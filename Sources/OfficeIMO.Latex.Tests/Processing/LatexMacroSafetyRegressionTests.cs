@@ -136,17 +136,14 @@ public sealed class LatexMacroSafetyRegressionTests {
     }
 
     [Fact]
-    public void OriginalFourParameterExpandSignatureRemainsAvailableForCompiledCallers() {
-        Assert.Contains(typeof(LatexSimpleMacroExpander).GetMethods(), method => {
-            if (method.Name != nameof(LatexSimpleMacroExpander.Expand)) return false;
-            Type[] parameterTypes = method.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
-            return parameterTypes.SequenceEqual(new[] {
-                typeof(string),
-                typeof(IReadOnlyList<LatexMacroDefinition>),
-                typeof(int),
-                typeof(int)
-            });
-        });
+    public void NamedInputLimitRetainsTheDefaultExpansionLimits() {
+        LatexDocument document = LatexDocument.Parse(
+            "\\newcommand{\\x}{hello}",
+            new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions });
+
+        var result = LatexSimpleMacroExpander.Expand("\\x", document.MacroDefinitions, maxInputLength: 2);
+        Assert.Equal("hello", result.Value);
+        Assert.Empty(result.Diagnostics);
     }
 
     [Fact]

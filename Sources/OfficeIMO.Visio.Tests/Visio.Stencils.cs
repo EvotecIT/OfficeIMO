@@ -465,40 +465,16 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void StencilMetadataKeepsPreviousPublicOverloads() {
-            Type enumerableType = typeof(IEnumerable<string>);
-
-            Assert.NotNull(typeof(VisioStencilShape).GetConstructor(new[] {
-                typeof(string),
-                typeof(string),
-                typeof(string),
-                typeof(string),
-                typeof(OfficeLength),
-                typeof(OfficeLength),
-                enumerableType,
-                enumerableType,
-                enumerableType,
-                typeof(string)
-            }));
-            Assert.NotNull(typeof(VisioStencilShape).GetConstructor(new[] {
-                typeof(string),
-                typeof(string),
-                typeof(string),
-                typeof(string),
-                typeof(OfficeLength),
-                typeof(OfficeLength),
-                enumerableType,
-                enumerableType,
-                enumerableType,
-                typeof(string),
-                typeof(VisioMeasurementUnit?),
-                typeof(string),
-                typeof(VisioStencilPreviewImage),
-                typeof(IEnumerable<VisioStencilConnectionPoint>)
-            }));
-            Assert.Contains(
-                typeof(VisioStencilCatalogBuilder).GetMethods().Where(method => method.Name == nameof(VisioStencilCatalogBuilder.AddWithMetadata)),
-                method => method.GetParameters().Length == 10);
+        public void StencilMetadataCanSetSourceAttributionWithoutOptionalPreviewData() {
+            var catalog = VisioStencilCatalog.Create("Infrastructure", builder => {
+                builder.AddWithMetadata("infra.api", "API", "Process", "Infrastructure",
+                    OfficeLength.Inches(1.8), OfficeLength.Inches(0.9), sourceAttribution: "Design team");
+            });
+            var shape = Assert.Single(catalog.Shapes);
+            Assert.True(shape.IsSupported);
+            Assert.Equal("Design team", shape.SourceAttribution);
+            Assert.Null(shape.DefaultUnit);
+            Assert.Empty(shape.SourceConnectionPoints);
         }
 
         [Fact]

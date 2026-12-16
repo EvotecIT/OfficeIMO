@@ -5,22 +5,11 @@ namespace OfficeIMO.Tests;
 
 public partial class DrawingTests {
     [Fact]
-    public void AddPositionedTextRetainsNineParameterBinarySignature() {
-        Type[] legacyParameters = {
-            typeof(string),
-            typeof(double),
-            typeof(double),
-            typeof(double),
-            typeof(double),
-            typeof(OfficeFontInfo),
-            typeof(OfficeColor?),
-            typeof(OfficeAlignment),
-            typeof(double?)
-        };
-
-        Assert.NotNull(typeof(OfficeDrawing).GetMethod(
-            nameof(OfficeDrawing.AddPositionedText),
-            legacyParameters));
+    public void PositionedTextUsesTheFrameWidthWhenAdvanceIsOmitted() {
+        var drawing = new OfficeDrawing(100D, 40D);
+        drawing.AddPositionedText("text", 0D, 0D, 80D, 20D, null, null, OfficeAlignment.Left, null);
+        var text = Assert.IsType<OfficeDrawingText>(Assert.Single(drawing.Elements));
+        Assert.Equal(80D, text.TextAdvanceWidth);
     }
 
     [Fact]

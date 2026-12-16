@@ -436,7 +436,6 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown
 *REMOVED*static OfficeIMO.Markdown.TableCellFluent.TextColor(this OfficeIMO.Markdown.TableCell! tableCell, string? value) -> OfficeIMO.Markdown.TableCell!
 OfficeIMO.Markdown.ImageBlock.AltText.get -> string?
 OfficeIMO.Markdown.ImageBlock.ImageBlock(string! path, string? altText = null, string? title = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) -> void
-OfficeIMO.Markdown.ImageBlock.ImageBlock(string! path, string? altText, string? title) -> void
 OfficeIMO.Markdown.ImageBlock.PlainAltText.get -> string?
 OfficeIMO.Markdown.ImageInline.AltText.get -> string!
 OfficeIMO.Markdown.ImageInline.ImageInline(string! altText, string! src, string? title = null, string? plainAltText = null) -> void

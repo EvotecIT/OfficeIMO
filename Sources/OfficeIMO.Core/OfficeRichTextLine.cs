@@ -29,11 +29,6 @@ public sealed class OfficeRichTextLine {
     // Native layout snapshots retain exact word/space advances for every output backend.
     internal List<OfficeTextBlockRenderer.RichTextRenderToken>? RenderTokens { get; set; }
 
-    /// <summary>Creates a line with renderer-resolved height and no horizontal offset.</summary>
-    public OfficeRichTextLine(IReadOnlyList<OfficeRichTextSegment> segments)
-        : this(segments, 0D, 0D) {
-    }
-
     /// <summary>
     /// Creates a measured rich text line.
     /// </summary>

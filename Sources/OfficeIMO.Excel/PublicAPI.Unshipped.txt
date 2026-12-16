@@ -3014,3 +3014,4 @@ OfficeIMO.Excel.ExcelDocument.GetOrAddSheet(string! name, OfficeIMO.Excel.ExcelS
 OfficeIMO.Excel.ExcelSheet.LinkCells(string! range, OfficeIMO.Excel.ExcelLinkTarget! target, System.Func<string!, string!>? display = null, bool style = true) -> int
 *REMOVED*OfficeIMO.Excel.IExcelQueryExecutionHost.ExecuteAsync(OfficeIMO.Excel.ExcelQueryExecutionRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelQueryExecutionResult!>!
 OfficeIMO.Excel.IExcelQueryExecutionHost.ExecuteAsync(OfficeIMO.Excel.ExcelQueryExecutionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelQueryExecutionResult!>!
+*REMOVED*OfficeIMO.Excel.ExcelPivotDataField.ExcelPivotDataField(string! fieldName, OfficeIMO.Excel.ExcelPivotDataFunction? function, string? displayName, uint? numberFormatId) -> void

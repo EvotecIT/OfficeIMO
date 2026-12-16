@@ -1,0 +1,19 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Latex",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio"
+  ],
+  "description": "Shorter calls to drawing, chart, Markdown, LaTeX, PDF and stencil APIs now use optional arguments. Rich text runs accept a named paragraph indent, and the kerning argument is named threshold. PowerPoint numbering distinguishes continuing a list from setting a start value.",
+  "breaking": [
+    "general/optional-argument-overloads",
+    "core/rich-text-run-font-size-length",
+    "powerpoint/powerpoint-lists-fields"
+  ]
+}

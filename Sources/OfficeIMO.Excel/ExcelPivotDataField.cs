@@ -11,20 +11,6 @@ namespace OfficeIMO.Excel {
         /// <param name="function">Aggregation function (Sum, Count, Average, ...).</param>
         /// <param name="displayName">Optional display name for the data field.</param>
         /// <param name="numberFormatId">Optional number format id to apply to the data field.</param>
-        public ExcelPivotDataField(string fieldName,
-            ExcelPivotDataFunction? function,
-            string? displayName,
-            uint? numberFormatId)
-            : this(fieldName, function, displayName, numberFormatId, null) {
-        }
-
-        /// <summary>
-        /// Creates a pivot data field definition.
-        /// </summary>
-        /// <param name="fieldName">Header name from the source range.</param>
-        /// <param name="function">Aggregation function (Sum, Count, Average, ...).</param>
-        /// <param name="displayName">Optional display name for the data field.</param>
-        /// <param name="numberFormatId">Optional number format id to apply to the data field.</param>
         /// <param name="numberFormat">Optional number format code to apply to the data field.</param>
         /// <param name="showDataAs">Optional show-values-as calculation mode.</param>
         /// <param name="baseField">Optional base field index for show-values-as calculations that require one.</param>

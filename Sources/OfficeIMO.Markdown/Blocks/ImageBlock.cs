@@ -47,11 +47,6 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     internal MarkdownSourceSpan? LinkTargetSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
     internal MarkdownSourceSpan? LinkTitleSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
 
-    /// <summary>Create an image block.</summary>
-    public ImageBlock(string path, string? altText, string? title)
-        : this(path, altText, title, null, null, null, null, null, null, null) {
-    }
-
     /// <summary>Create an image block with optional size hints.</summary>
     public ImageBlock(string path, string? altText = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) {
         Path = path;

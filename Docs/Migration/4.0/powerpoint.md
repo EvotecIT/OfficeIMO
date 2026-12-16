@@ -425,7 +425,7 @@ OfficeColor? accent = presentation.GetThemeColor(OfficeColorRole.Accent1);
 
 ## Lists, strikethrough and fields
 
-`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format. Inside a slide composition block, replace `slide.Bullets(items)` with `slide.List(items)`.
+`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format. Inside a slide composition block, replace `slide.Bullets(items)` with `slide.List(items)`. The style overload takes a nullable `start`. Use `Numbered(style)` to continue a list or `Numbered(style, start)` to set the starting number explicitly.
 
 ```csharp
 // Before

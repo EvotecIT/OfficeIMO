@@ -581,26 +581,15 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Applies an auto-numbered bullet to the paragraph.
+        /// Applies the numbering style and continues the list unless a start value is supplied.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetNumbered(PowerPointNumberingScheme style, int start = 1) {
-            OfficeXmlNode numbered = SetAutoNumber(style);
-            numbered.SetInt32Attribute("startAt", start);
-        }
-
-        /// <summary>
-        /// Applies an auto-numbered bullet to the paragraph without resetting the start value.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetNumbered(PowerPointNumberingScheme style) => SetAutoNumber(style);
-
-        private OfficeXmlNode SetAutoNumber(PowerPointNumberingScheme style) {
+        internal void SetNumbered(PowerPointNumberingScheme style, int? start = null) {
             OfficeXmlNode properties = EnsureProperties();
             ClearBulletInternal(properties);
             OfficeXmlNode numbered = properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buAutoNum", ATextParagraphPropertiesView.Order);
             numbered.SetAttribute("type", style.ToOpenXmlToken());
-            return numbered;
+            if (start.HasValue) numbered.SetInt32Attribute("startAt", start.Value);
         }
 
         /// <summary>

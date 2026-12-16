@@ -1757,7 +1757,6 @@ OfficeIMO.PowerPoint.PowerPointParagraphScope.Alignment(OfficeIMO.OfficeAlignmen
 OfficeIMO.PowerPoint.PowerPointParagraphScope.Alignment(OfficeIMO.OfficeAlignment? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
 OfficeIMO.PowerPoint.PowerPointParagraphScope.LineSpacing(OfficeIMO.OfficeLineSpacing value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
 OfficeIMO.PowerPoint.PowerPointParagraphScope.LineSpacing(OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
-OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int start = 1) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
 OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(int start = 1) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
@@ -2248,7 +2247,6 @@ static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Alignment(this OfficeIMO.P
 static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Alignment(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 static OfficeIMO.PowerPoint.PowerPointParagraphFluent.LineSpacing(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLineSpacing value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 static OfficeIMO.PowerPoint.PowerPointParagraphFluent.LineSpacing(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
-static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Numbered(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int start = 1) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Numbered(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, int start = 1) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 static OfficeIMO.PowerPoint.PowerPointRectExtensions.Inset(this OfficeIMO.OfficeRect rect, OfficeIMO.OfficeInsets insets) -> OfficeIMO.OfficeRect
 static OfficeIMO.PowerPoint.PowerPointRectExtensions.Inset(this OfficeIMO.OfficeRect rect, OfficeIMO.OfficeLength inset) -> OfficeIMO.OfficeRect
@@ -2333,3 +2331,7 @@ static OfficeIMO.PowerPoint.PowerPointTextRunFluent.UnderlineStyle(this OfficeIM
 static OfficeIMO.PowerPoint.PowerPointTextSearchOptionsFluent.MatchMode(this OfficeIMO.PowerPoint.PowerPointTextSearchOptions! powerPointTextSearchOptions, OfficeIMO.OfficeTextMatchMode value) -> OfficeIMO.PowerPoint.PowerPointTextSearchOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, OfficeIMO.PowerPoint.PowerPointShape? value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(OfficeIMO.PowerPoint.PowerPointNumberingScheme style) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Numbered(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.PowerPoint.PowerPointNumberingScheme style) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int? start = null) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Numbered(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int? start = null) -> OfficeIMO.PowerPoint.PowerPointParagraph!

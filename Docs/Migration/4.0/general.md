@@ -549,3 +549,27 @@ Implement the four storage methods with a final `CancellationToken cancellationT
 | Before | After |
 | --- | --- |
 | `Task ClearAsync()` | `Task ClearAsync(CancellationToken cancellationToken = default)` |
+
+## Optional arguments replace forwarding overloads
+
+Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.AddWithMetadata` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeConversionCapability (16 parameters)` | `OfficeConversionCapability` | Support evidence still works without a text formatting assessment. |
+| `OfficeDrawing.AddText (9 parameters)` | `OfficeDrawing.AddText` | The default vertical alignment is Top. |
+| `OfficeDrawing.AddPositionedText (9 parameters)` | `OfficeDrawing.AddPositionedText` | An omitted text advance uses the frame width. |
+| `OfficeDrawingText (9 or 20 parameters)` | `OfficeDrawingText` | The defaults use normal baseline and no decoration. |
+| `OfficeImagePatternLayout (4 parameters)` | `OfficeImagePatternLayout` | Repeat steps default to the tile dimensions. |
+| `OfficeRichTextLine (1 parameter)` | `OfficeRichTextLine` | Pass lineHeight and offsetX only to override the defaults. |
+| `OfficeRichTextRun (9 or 12 parameters)` | `OfficeRichTextRun` | Use OfficeLength for fontSize. Supply paragraphIndent by name. |
+| `OfficeRichTextSegment (10 parameters)` | `OfficeRichTextSegment` | Underline style, strike style and baseline are optional. |
+| `ExcelPivotDataField (4 parameters)` | `ExcelPivotDataField` | Number format and display settings are optional. |
+| `ImageBlock (3 parameters)` | `ImageBlock` | Use OfficeLength for optional width and height. |
+| `LatexSimpleMacroExpander.Expand (4 or 5 parameters)` | `LatexSimpleMacroExpander.Expand` | Pass maxInputLength or maxTokenCount by name. |
+| `PdfEmbeddedFontFallbackSet.PlanText (2 parameters)` | `PdfEmbeddedFontFallbackSet.PlanText` | Pass shapingMode to override UnicodeScalar. |
+| `PdfEmbeddedFontFallbackSet.PlanTextRuns (3 parameters)` | `PdfEmbeddedFontFallbackSet.PlanTextRuns` | Pass shapingMode to override UnicodeScalar. |
+| `PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)` | `PdfEmbeddedFontFallbackSet.TryPlanTextRuns` | Pass shapingMode to override UnicodeScalar. |
+| `PdfUnderstandingSemanticElement (4 parameters)` | `PdfUnderstandingSemanticElement` | An omitted level stays unspecified. |
+| `VisioStencilShape (10 to 14 parameters)` | `VisioStencilShape` | Metadata after defaultHeight is optional. |
+| `VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)` | `VisioStencilCatalogBuilder.AddWithMetadata` | Metadata after defaultHeight is optional. |

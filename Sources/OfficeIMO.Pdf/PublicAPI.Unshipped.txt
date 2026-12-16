@@ -2609,3 +2609,7 @@ OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourceReferences.set -> void
 OfficeIMO.Pdf.PdfFontInspectionOptions.MaxToUnicodeBytes.set -> void
 OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalDecodedFontBytes.set -> void
 OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalResourcePathCharacters.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet.PlanText(string! text, string! source) -> OfficeIMO.Pdf.PdfTextFallbackPlan!
+*REMOVED*OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet.PlanTextRuns(string! text, string! source, OfficeIMO.Pdf.PdfTextRun? styleTemplate) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextRun!>!
+*REMOVED*OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet.TryPlanTextRuns(string! text, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextRun!>! runs, string! source, OfficeIMO.Pdf.PdfTextRun? styleTemplate, OfficeIMO.Pdf.PdfConversionReport? report, string! converter) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfUnderstandingSemanticElement.PdfUnderstandingSemanticElement(OfficeIMO.Pdf.PdfUnderstandingRegion! region, OfficeIMO.Pdf.PdfUnderstandingSemanticKind kind, double confidence, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfInferenceEvidence!>? evidence) -> void

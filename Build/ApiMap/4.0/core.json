@@ -2041,7 +2041,7 @@
         "OfficeRichTextRun.FontSize",
         "OfficeRichTextRun.EffectiveFontSize"
       ],
-      "replacement": "`OfficeRichTextRun` constructors take the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed.",
+      "replacement": "The `OfficeRichTextRun` constructor takes the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed. The optional `paragraphIndent` can be passed by name. The native kerning threshold still takes points. Rename the named argument `thresholdPoints` to `threshold`.",
       "renames": [
         {
           "old": "new OfficeRichTextRun(text, 12, color)",
@@ -2050,6 +2050,10 @@
         {
           "old": "run.FontSize",
           "new": "run.FontSize.ToPoints()"
+        },
+        {
+          "old": "run.WithAutomaticPairKerningThreshold(thresholdPoints: 12)",
+          "new": "run.WithAutomaticPairKerningThreshold(threshold: 12)"
         }
       ],
       "example": {

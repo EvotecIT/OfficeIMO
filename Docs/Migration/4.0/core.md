@@ -738,12 +738,13 @@ new OfficeRichTextParagraph(runs, OfficeAlignment.Left, OfficeLineSpacing.Exact(
 
 ## Rich text run font sizes are `OfficeLength`
 
-`OfficeRichTextRun` constructors take the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed.
+The `OfficeRichTextRun` constructor takes the font size as an `OfficeLength`, and `FontSize` and `EffectiveFontSize` return one. Drawings read the size in points, so pass `OfficeLength.Points(size)` and call `ToPoints()` where a number is needed. The optional `paragraphIndent` can be passed by name. The native kerning threshold still takes points. Rename the named argument `thresholdPoints` to `threshold`.
 
 | Before | After |
 | --- | --- |
 | `new OfficeRichTextRun(text, 12, color)` | `new OfficeRichTextRun(text, OfficeLength.Points(12), color)` |
 | `run.FontSize` | `run.FontSize.ToPoints()` |
+| `run.WithAutomaticPairKerningThreshold(thresholdPoints: 12)` | `run.WithAutomaticPairKerningThreshold(threshold: 12)` |
 
 ```csharp
 // Before

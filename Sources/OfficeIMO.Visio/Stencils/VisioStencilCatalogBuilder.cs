@@ -41,7 +41,7 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>
-        /// Adds a stencil shape with explicit search metadata.
+        /// Adds a stencil shape with explicit support state and source licensing metadata.
         /// </summary>
         public VisioStencilCatalogBuilder AddWithMetadata(
             string id,
@@ -53,112 +53,14 @@ namespace OfficeIMO.Visio.Stencils {
             IEnumerable<string>? keywords = null,
             IEnumerable<string>? aliases = null,
             IEnumerable<string>? tags = null,
-            string? iconNameU = null) {
-            return AddWithMetadata(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, null);
-        }
-
-        /// <summary>
-        /// Adds a stencil shape with explicit search metadata and default-size unit.
-        /// </summary>
-        public VisioStencilCatalogBuilder AddWithMetadata(
-            string id,
-            string name,
-            string masterNameU,
-            string category,
-            OfficeLength defaultWidth,
-            OfficeLength defaultHeight,
-            IEnumerable<string>? keywords,
-            IEnumerable<string>? aliases,
-            IEnumerable<string>? tags,
-            string? iconNameU,
-            VisioMeasurementUnit? defaultUnit) {
-            return AddWithMetadata(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, null);
-        }
-
-        /// <summary>
-        /// Adds a stencil shape with explicit search metadata, default-size unit, and source package path.
-        /// </summary>
-        public VisioStencilCatalogBuilder AddWithMetadata(
-            string id,
-            string name,
-            string masterNameU,
-            string category,
-            OfficeLength defaultWidth,
-            OfficeLength defaultHeight,
-            IEnumerable<string>? keywords,
-            IEnumerable<string>? aliases,
-            IEnumerable<string>? tags,
-            string? iconNameU,
-            VisioMeasurementUnit? defaultUnit,
-            string? sourcePackagePath) {
-            return AddWithMetadata(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, sourcePackagePath, null);
-        }
-
-        /// <summary>
-        /// Adds a stencil shape with explicit search metadata, default-size unit, source package path, and preview image metadata.
-        /// </summary>
-        public VisioStencilCatalogBuilder AddWithMetadata(
-            string id,
-            string name,
-            string masterNameU,
-            string category,
-            OfficeLength defaultWidth,
-            OfficeLength defaultHeight,
-            IEnumerable<string>? keywords,
-            IEnumerable<string>? aliases,
-            IEnumerable<string>? tags,
-            string? iconNameU,
-            VisioMeasurementUnit? defaultUnit,
-            string? sourcePackagePath,
-            VisioStencilPreviewImage? previewImage) {
-            return AddWithMetadata(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, sourcePackagePath, previewImage, null);
-        }
-
-        /// <summary>
-        /// Adds a stencil shape with explicit search metadata, default-size unit, source package path, preview image, and native connection point metadata.
-        /// </summary>
-        public VisioStencilCatalogBuilder AddWithMetadata(
-            string id,
-            string name,
-            string masterNameU,
-            string category,
-            OfficeLength defaultWidth,
-            OfficeLength defaultHeight,
-            IEnumerable<string>? keywords,
-            IEnumerable<string>? aliases,
-            IEnumerable<string>? tags,
-            string? iconNameU,
-            VisioMeasurementUnit? defaultUnit,
-            string? sourcePackagePath,
-            VisioStencilPreviewImage? previewImage,
-            IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints) {
-            return AddWithMetadata(id, name, masterNameU, category, defaultWidth,
-                defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit,
-                sourcePackagePath, previewImage, sourceConnectionPoints,
-                isSupported: true, sourceLicense: null, sourceAttribution: null);
-        }
-
-        /// <summary>
-        /// Adds a stencil shape with explicit support state and source licensing metadata.
-        /// </summary>
-        public VisioStencilCatalogBuilder AddWithMetadata(
-            string id,
-            string name,
-            string masterNameU,
-            string category,
-            OfficeLength defaultWidth,
-            OfficeLength defaultHeight,
-            IEnumerable<string>? keywords,
-            IEnumerable<string>? aliases,
-            IEnumerable<string>? tags,
-            string? iconNameU,
-            VisioMeasurementUnit? defaultUnit,
-            string? sourcePackagePath,
-            VisioStencilPreviewImage? previewImage,
-            IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints,
-            bool isSupported,
-            string? sourceLicense,
-            string? sourceAttribution) {
+            string? iconNameU = null,
+            VisioMeasurementUnit? defaultUnit = null,
+            string? sourcePackagePath = null,
+            VisioStencilPreviewImage? previewImage = null,
+            IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints = null,
+            bool isSupported = true,
+            string? sourceLicense = null,
+            string? sourceAttribution = null) {
             return Add(CreateShape(id, name, masterNameU, category, defaultWidth,
                 defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit,
                 sourcePackagePath, previewImage, sourceConnectionPoints,

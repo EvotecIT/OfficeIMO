@@ -1138,6 +1138,137 @@
           "new": "Task ClearAsync(CancellationToken cancellationToken = default)"
         }
       ]
+    },
+    {
+      "id": "optional-argument-overloads",
+      "title": "Optional arguments replace forwarding overloads",
+      "action": "merge",
+      "old": [
+        "OfficeConversionCapability (16 parameters)",
+        "OfficeDrawing.AddText (9 parameters)",
+        "OfficeDrawing.AddPositionedText (9 parameters)",
+        "OfficeDrawingText (9 or 20 parameters)",
+        "OfficeImagePatternLayout (4 parameters)",
+        "OfficeRichTextLine (1 parameter)",
+        "OfficeRichTextRun (9 or 12 parameters)",
+        "OfficeRichTextSegment (10 parameters)",
+        "ExcelPivotDataField (4 parameters)",
+        "ImageBlock (3 parameters)",
+        "LatexSimpleMacroExpander.Expand (4 or 5 parameters)",
+        "PdfEmbeddedFontFallbackSet.PlanText (2 parameters)",
+        "PdfEmbeddedFontFallbackSet.PlanTextRuns (3 parameters)",
+        "PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)",
+        "PdfUnderstandingSemanticElement (4 parameters)",
+        "VisioStencilShape (10 to 14 parameters)",
+        "VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)"
+      ],
+      "new": [
+        "OfficeConversionCapability",
+        "OfficeDrawing.AddText",
+        "OfficeDrawing.AddPositionedText",
+        "OfficeDrawingText",
+        "OfficeImagePatternLayout",
+        "OfficeRichTextLine",
+        "OfficeRichTextRun",
+        "OfficeRichTextSegment",
+        "ExcelPivotDataField",
+        "ImageBlock",
+        "LatexSimpleMacroExpander.Expand",
+        "PdfEmbeddedFontFallbackSet.PlanText",
+        "PdfEmbeddedFontFallbackSet.PlanTextRuns",
+        "PdfEmbeddedFontFallbackSet.TryPlanTextRuns",
+        "PdfUnderstandingSemanticElement",
+        "VisioStencilShape",
+        "VisioStencilCatalogBuilder.AddWithMetadata"
+      ],
+      "replacement": "Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.AddWithMetadata` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.",
+      "renames": [
+        {
+          "old": "OfficeConversionCapability (16 parameters)",
+          "new": "OfficeConversionCapability",
+          "note": "Support evidence still works without a text formatting assessment."
+        },
+        {
+          "old": "OfficeDrawing.AddText (9 parameters)",
+          "new": "OfficeDrawing.AddText",
+          "note": "The default vertical alignment is Top."
+        },
+        {
+          "old": "OfficeDrawing.AddPositionedText (9 parameters)",
+          "new": "OfficeDrawing.AddPositionedText",
+          "note": "An omitted text advance uses the frame width."
+        },
+        {
+          "old": "OfficeDrawingText (9 or 20 parameters)",
+          "new": "OfficeDrawingText",
+          "note": "The defaults use normal baseline and no decoration."
+        },
+        {
+          "old": "OfficeImagePatternLayout (4 parameters)",
+          "new": "OfficeImagePatternLayout",
+          "note": "Repeat steps default to the tile dimensions."
+        },
+        {
+          "old": "OfficeRichTextLine (1 parameter)",
+          "new": "OfficeRichTextLine",
+          "note": "Pass lineHeight and offsetX only to override the defaults."
+        },
+        {
+          "old": "OfficeRichTextRun (9 or 12 parameters)",
+          "new": "OfficeRichTextRun",
+          "note": "Use OfficeLength for fontSize. Supply paragraphIndent by name."
+        },
+        {
+          "old": "OfficeRichTextSegment (10 parameters)",
+          "new": "OfficeRichTextSegment",
+          "note": "Underline style, strike style and baseline are optional."
+        },
+        {
+          "old": "ExcelPivotDataField (4 parameters)",
+          "new": "ExcelPivotDataField",
+          "note": "Number format and display settings are optional."
+        },
+        {
+          "old": "ImageBlock (3 parameters)",
+          "new": "ImageBlock",
+          "note": "Use OfficeLength for optional width and height."
+        },
+        {
+          "old": "LatexSimpleMacroExpander.Expand (4 or 5 parameters)",
+          "new": "LatexSimpleMacroExpander.Expand",
+          "note": "Pass maxInputLength or maxTokenCount by name."
+        },
+        {
+          "old": "PdfEmbeddedFontFallbackSet.PlanText (2 parameters)",
+          "new": "PdfEmbeddedFontFallbackSet.PlanText",
+          "note": "Pass shapingMode to override UnicodeScalar."
+        },
+        {
+          "old": "PdfEmbeddedFontFallbackSet.PlanTextRuns (3 parameters)",
+          "new": "PdfEmbeddedFontFallbackSet.PlanTextRuns",
+          "note": "Pass shapingMode to override UnicodeScalar."
+        },
+        {
+          "old": "PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)",
+          "new": "PdfEmbeddedFontFallbackSet.TryPlanTextRuns",
+          "note": "Pass shapingMode to override UnicodeScalar."
+        },
+        {
+          "old": "PdfUnderstandingSemanticElement (4 parameters)",
+          "new": "PdfUnderstandingSemanticElement",
+          "note": "An omitted level stays unspecified."
+        },
+        {
+          "old": "VisioStencilShape (10 to 14 parameters)",
+          "new": "VisioStencilShape",
+          "note": "Metadata after defaultHeight is optional."
+        },
+        {
+          "old": "VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)",
+          "new": "VisioStencilCatalogBuilder.AddWithMetadata",
+          "note": "Metadata after defaultHeight is optional."
+        }
+      ]
     }
   ]
 }
