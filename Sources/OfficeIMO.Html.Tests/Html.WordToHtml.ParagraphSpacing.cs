@@ -51,7 +51,7 @@ public partial class HtmlWordToHtml {
     public void WordToHtml_ParagraphSpacing_OverridesTheVisualThemesRules() {
         using WordDocument document = LoadSpacingDocument();
 
-        string output = document.ToHtml(new WordHtmlExportOptions { Style = OfficeIMO.Drawing.OfficeVisualThemeKind.Report });
+        string output = document.ToHtml(new WordHtmlExportOptions { Style = OfficeHtmlStyle.Report });
 
         var html = new HtmlParser().ParseDocument(output);
         string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
