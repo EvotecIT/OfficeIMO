@@ -16,10 +16,10 @@ namespace OfficeIMO.Word.Html {
             /// The label of a note, numbered at its first reference. A custom mark replaces the number and
             /// takes none; an empty one keeps a number so the reference stays a usable link.
             /// </summary>
-            internal string Assign(bool endnote, long id, OfficeXmlNode reference) {
+            internal string Assign(bool endnote, long id, OfficeXmlNode reference, Func<OfficeXmlNode, bool>? visible) {
                 Dictionary<long, string> labels = endnote ? endnoteLabels : footnoteLabels;
                 if (labels.TryGetValue(id, out string? existing)) return existing;
-                string? custom = reference.Exists && WordNoteLabels.HasCustomMark(reference) ? WordNoteLabels.CustomMarkText(reference) : null;
+                string? custom = reference.Exists && WordNoteLabels.HasCustomMark(reference) ? WordNoteLabels.CustomMarkText(reference, visible) : null;
                 string label = string.IsNullOrEmpty(custom) ? Labels.Next(endnote) : custom!;
                 labels[id] = label;
                 return label;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordEndNote Note)> endnotes,
             Dictionary<long, int> endnoteMap,
             NoteMarks noteMarks,
-            OfficeXmlNode artifactElement = default) {
+            OfficeXmlNode artifactElement, Func<OfficeXmlNode, bool>? visible) {
             if (!processNotes) {
                 return false;
             }
@@ -59,7 +59,7 @@ namespace OfficeIMO.Word.Html {
                 if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs?.Skip(1).Select(r => r.Text))) {
                     long id = note.ReferenceId ?? 0;
                     OfficeXmlNode reference = artifactElement.IsW("footnoteReference") ? artifactElement : run.RunNode().WChild("footnoteReference");
-                    string label = noteMarks.Assign(false, id, reference);
+                    string label = noteMarks.Assign(false, id, reference, visible);
                     if (!footnoteMap.TryGetValue(id, out int number)) {
                         number = footnotes.Count + 1;
                         footnoteMap[id] = number;
@@ -90,7 +90,7 @@ namespace OfficeIMO.Word.Html {
                 if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs?.Skip(1).Select(r => r.Text))) {
                     long id = note.ReferenceId ?? 0;
                     OfficeXmlNode reference = artifactElement.IsW("endnoteReference") ? artifactElement : run.RunNode().WChild("endnoteReference");
-                    string label = noteMarks.Assign(true, id, reference);
+                    string label = noteMarks.Assign(true, id, reference, visible);
                     if (!endnoteMap.TryGetValue(id, out int number)) {
                         number = endnotes.Count + 1;
                         endnoteMap[id] = number;
@@ -214,7 +214,9 @@ namespace OfficeIMO.Word.Html {
                         if (IsBlockquoteCiteReference(run.CharacterStyleId) ||
                             string.Equals(run.CharacterStyleId, "HtmlAbbr", StringComparison.Ordinal))
                             continue;
-                        IEnumerable<OfficeXmlNode> children = run.VisibleRunSourceChildNodes() ?? run.RunNode().Elements();
+                        var selected = run.VisibleRunSourceChildNodes();
+                        IEnumerable<OfficeXmlNode> children = selected ?? run.RunNode().Elements();
+                        Func<OfficeXmlNode, bool>? visible = selected == null ? null : new HashSet<OfficeXmlNode>(selected).Contains;
                         foreach (OfficeXmlNode child in children) {
                             foreach (OfficeXmlNode reference in child.IsW("footnoteReference") && child.IsModelElement()
                                 ? new[] { child } : child.ModelDescendants("footnoteReference")) {
@@ -222,7 +224,7 @@ namespace OfficeIMO.Word.Html {
                                 var note = run.FootNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (footnoteMap.ContainsKey(id)) continue;
-                                noteMarks.Assign(false, id, reference);
+                                noteMarks.Assign(false, id, reference, visible);
                                 int number = footnotes.Count + 1;
                                 footnoteMap.Add(id, number);
                                 footnotes.Add((number, note));
@@ -233,7 +235,7 @@ namespace OfficeIMO.Word.Html {
                                 var note = run.EndNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (endnoteMap.ContainsKey(id)) continue;
-                                noteMarks.Assign(true, id, reference);
+                                noteMarks.Assign(true, id, reference, visible);
                                 int number = endnotes.Count + 1;
                                 endnoteMap.Add(id, number);
                                 endnotes.Add((number, note));

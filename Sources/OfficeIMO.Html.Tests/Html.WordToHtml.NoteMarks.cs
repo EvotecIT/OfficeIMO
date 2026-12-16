@@ -49,6 +49,42 @@ public class HtmlWordToHtmlNoteMarks {
     }
 
     [Fact]
+    public void LargeChicagoMarksKeepTheNoteWithADecimalLabel() {
+        using var document = WordDocument.Create();
+        document.Sections[0].AddFootnoteProperties(WordNumberFormat.Chicago, startNumber: 4097);
+        document.AddParagraph("Main").AddFootNote("Text");
+
+        var html = Parse(document);
+        Assert.Equal("4097", Assert.Single(html.QuerySelectorAll("sup > a")).TextContent);
+        Assert.Contains("Text", Assert.Single(html.QuerySelectorAll("section.footnotes li")).TextContent);
+    }
+
+    [Fact]
+    public void ACustomMarkUsesOnlyTheVisibleFieldResult() {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph("Body");
+        paragraph.AddFootNote("Note");
+        var reference = paragraph.Node().ModelDescendants("footnoteReference").First();
+        reference.SetAttribute(WordXml.W, "customMarkFollows", "1");
+        var run = reference.Parent;
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("*");
+        run.Append(run.CreateElement(WordXml.W, "fldChar")).SetAttribute(WordXml.W, "fldCharType", "begin");
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Instruction");
+        run.Append(run.CreateElement(WordXml.W, "fldChar")).SetAttribute(WordXml.W, "fldCharType", "separate");
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Result");
+        run.Append(run.CreateElement(WordXml.W, "fldChar")).SetAttribute(WordXml.W, "fldCharType", "end");
+
+        var html = Parse(document);
+        Assert.Equal("*Result", Assert.Single(html.QuerySelectorAll("sup > a")).TextContent);
+        Assert.Equal("Body*Result", html.QuerySelector("p")!.TextContent);
+        Assert.DoesNotContain("Instruction", html.DocumentElement!.OuterHtml);
+
+        var withoutNotes = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = false }));
+        Assert.Empty(withoutNotes.QuerySelectorAll("sup > a"));
+        Assert.Equal("Body*Result", withoutNotes.QuerySelector("p")!.TextContent);
+    }
+
+    [Fact]
     public void FootnotesRestartInEachSectionThatAsks() {
         using var document = WordDocument.Create();
         document.Sections[0].AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);

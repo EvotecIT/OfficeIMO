@@ -442,10 +442,11 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
 
-                bool AppendRunArtifacts(WordParagraph run, List<INode> target, OfficeXmlNode artifactElement = default) {
+                bool AppendRunArtifacts(WordParagraph run, List<INode> target, OfficeXmlNode artifactElement = default,
+                    Func<OfficeXmlNode, bool>? visible = null) {
                     bool includeAll = artifactElement.IsNone;
                     if ((includeAll || artifactElement.IsW("footnoteReference") || artifactElement.IsW("endnoteReference")) &&
-                        TryAppendNoteReference(htmlDoc, run, options, processNotes, target, footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, artifactElement)) {
+                        TryAppendNoteReference(htmlDoc, run, options, processNotes, target, footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, artifactElement, visible)) {
                         return true;
                     }
 
@@ -681,16 +682,17 @@ namespace OfficeIMO.Word.Html {
                             options)
                         : null;
 
-                    // A custom note mark is written as the note's link, not again as text.
-                    HashSet<OfficeXmlNode>? customMarkTexts = WordNoteLabels.CustomMarkTexts(container);
-                    bool IncludeVisibleRunElement(OfficeXmlNode element) {
-                        if (customMarkTexts != null && customMarkTexts.Contains(element)) return false;
+                    bool Visible(OfficeXmlNode element) {
                         if (visibleRunChildren == null || element.Equals(container)) return true;
                         OfficeXmlNode directChild = element;
                         while (directChild.Parent.Exists && !directChild.Parent.Equals(container))
                             directChild = directChild.Parent;
                         return visibleChildren!.Contains(directChild);
                     }
+                    // Keep the typed text when no link will replace it.
+                    HashSet<OfficeXmlNode>? customMarkTexts = WordNoteLabels.CustomMarkTexts(container,
+                        processNotes && options.IncludeFootnotes, processNotes && options.IncludeEndnotes, Visible);
+                    bool IncludeVisibleRunElement(OfficeXmlNode element) => Visible(element) && customMarkTexts?.Contains(element) != true;
                     foreach (WordEquationContentSegment segment in WordConverterNodes.VisibleEquationContentSegments(
                         container, coveringEquations, IncludeVisibleRunElement)) {
                         WordParagraph sourceRun = segment.CreateSourceParagraph(
@@ -719,7 +721,7 @@ namespace OfficeIMO.Word.Html {
                         }
                         if (segment.IsRunArtifact) {
                             var artifactNodes = new List<INode>();
-                            AppendRunArtifacts(sourceRun, artifactNodes, segment.ArtifactNode());
+                            AppendRunArtifacts(sourceRun, artifactNodes, segment.ArtifactNode(), Visible);
                             if (artifactNodes.Count == 0) continue;
                             if (string.Equals(sourceRun.CharacterStyleId, HtmlSemanticStyleIds.InsertedText, StringComparison.Ordinal) ||
                                 string.Equals(sourceRun.CharacterStyleId, HtmlSemanticStyleIds.DeletedText, StringComparison.Ordinal)) {

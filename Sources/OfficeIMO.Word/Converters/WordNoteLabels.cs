@@ -13,8 +13,8 @@ namespace OfficeIMO.Word;
 /// </summary>
 internal sealed class WordNoteLabels {
     private readonly OfficeXmlNode settings;
-    private int? nextFootnote;
-    private int? nextEndnote;
+    private long? nextFootnote;
+    private long? nextEndnote;
     private bool hasFootnotes;
     private bool hasEndnotes;
     private string footnoteFormat = "decimal";
@@ -51,37 +51,35 @@ internal sealed class WordNoteLabels {
     internal static bool HasCustomMark(OfficeXmlNode reference) =>
         WordXml.ParseBoolean(reference.WAttr("customMarkFollows")) == true;
 
-    /// <summary>
-    /// The mark typed after a custom-mark reference: the text that follows it in its run, up to the
-    /// next note reference.
-    /// </summary>
-    internal static string CustomMarkText(OfficeXmlNode reference) {
+    /// <summary>Reads the visible text following a custom reference up to the next reference in its run.</summary>
+    internal static string CustomMarkText(OfficeXmlNode reference, Func<OfficeXmlNode, bool>? visible) {
         var text = new StringBuilder();
         for (OfficeXmlNode sibling = reference.NextSibling; sibling.Exists; sibling = sibling.NextSibling) {
             if (IsNoteReference(sibling)) break;
-            if (sibling.IsW("t")) text.Append(sibling.InnerText);
+            if (sibling.IsW("t") && (visible == null || visible(sibling))) text.Append(sibling.InnerText);
         }
         return text.ToString();
     }
 
-    /// <summary>
-    /// The run text elements under <paramref name="container"/> that are the typed marks of custom-mark
-    /// references, found in one pass over each run; null when there are none.
-    /// </summary>
-    internal static HashSet<OfficeXmlNode>? CustomMarkTexts(OfficeXmlNode container) {
+    /// <summary>Finds the visible text that will be written inside exported note links.</summary>
+    internal static HashSet<OfficeXmlNode>? CustomMarkTexts(OfficeXmlNode container, bool footnotes, bool endnotes,
+        Func<OfficeXmlNode, bool> visible) {
+        if (!footnotes && !endnotes) return null;
         HashSet<OfficeXmlNode>? marks = null;
-        if (container.IsW("r")) CollectCustomMarkTexts(container, ref marks);
+        if (container.IsW("r")) Collect(container);
         foreach (OfficeXmlNode element in container.DescendantElements()) {
-            if (element.IsW("r")) CollectCustomMarkTexts(element, ref marks);
+            if (element.IsW("r")) Collect(element);
         }
         return marks;
-    }
 
-    private static void CollectCustomMarkTexts(OfficeXmlNode run, ref HashSet<OfficeXmlNode>? marks) {
-        bool inMark = false;
-        for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
-            if (IsNoteReference(child)) inMark = HasCustomMark(child);
-            else if (inMark && child.IsW("t")) (marks ??= new HashSet<OfficeXmlNode>()).Add(child);
+        void Collect(OfficeXmlNode run) {
+            bool inMark = false;
+            for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
+                if (IsNoteReference(child))
+                    inMark = (child.IsW("footnoteReference") ? footnotes : endnotes) && HasCustomMark(child) && visible(child);
+                else if (inMark && child.IsW("t") && visible(child))
+                    (marks ??= new HashSet<OfficeXmlNode>()).Add(child);
+            }
         }
     }
 
@@ -93,13 +91,18 @@ internal sealed class WordNoteLabels {
     /// other formats leave that label blank before continuing at 1.
     /// </summary>
     internal string Next(bool endnote) {
-        int number = (endnote ? nextEndnote : nextFootnote) ?? 1;
-        if (endnote) { nextEndnote = checked(number + 1); hasEndnotes = true; }
-        else { nextFootnote = checked(number + 1); hasFootnotes = true; }
+        long ordinal = (endnote ? nextEndnote : nextFootnote) ?? 1;
+        if (endnote) { nextEndnote = ordinal + 1; hasEndnotes = true; }
+        else { nextFootnote = ordinal + 1; hasFootnotes = true; }
         LastUsedPageRestart = endnote ? endnotePageRestart : footnotePageRestart;
         LastUsedUnsupportedFormat = false;
         string format = endnote ? endnoteFormat : footnoteFormat;
-        if (format == "chicago") return number < 1 ? string.Empty : Chicago(number);
+        if (ordinal < 0 || ordinal > int.MaxValue) return DecimalFallback(ordinal);
+        int number = (int)ordinal;
+        if (format == "chicago") {
+            if (number == 0) return string.Empty;
+            return number > MaximumChicagoRepeat * ChicagoSymbols.Length ? DecimalFallback(number) : Chicago(number);
+        }
         OfficeNumberStyle style;
         if (format == "lowerRoman") style = OfficeNumberStyle.LowerRoman;
         else if (format == "upperRoman") style = OfficeNumberStyle.UpperRoman;
@@ -109,7 +112,18 @@ internal sealed class WordNoteLabels {
             style = OfficeNumberStyle.Decimal;
             LastUsedUnsupportedFormat = format != "decimal";
         }
-        return number == 0 ? (style == OfficeNumberStyle.Decimal ? "0" : string.Empty) : OfficeNumberFormatter.Format(number, style);
+        if (number == 0) return style == OfficeNumberStyle.Decimal ? "0" : string.Empty;
+        try {
+            return OfficeNumberFormatter.Format(number, style);
+        } catch (InvalidDataException) {
+            // The expanded Roman or repeated-letter label would exceed the formatter's limit.
+            return DecimalFallback(number);
+        }
+    }
+
+    private string DecimalFallback(long number) {
+        LastUsedUnsupportedFormat = true;
+        return number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     // Word's chicago note marks: *, †, ‡, §, then each doubled, tripled and so on.
@@ -118,8 +132,6 @@ internal sealed class WordNoteLabels {
 
     private static string Chicago(int number) {
         int repeat = (number - 1) / ChicagoSymbols.Length + 1;
-        if (repeat > MaximumChicagoRepeat)
-            throw new InvalidDataException("The chicago note label exceeds the supported expansion limit.");
-        return new StringBuilder(repeat).Append(ChicagoSymbols[(number - 1) % ChicagoSymbols.Length], repeat).ToString();
+        return new string(ChicagoSymbols[(number - 1) % ChicagoSymbols.Length], repeat);
     }
 }
