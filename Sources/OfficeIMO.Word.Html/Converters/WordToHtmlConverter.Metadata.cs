@@ -172,7 +172,8 @@ namespace OfficeIMO.Word.Html {
             string source) {
             ReserveOutputCharacters(
                 htmlDoc,
-                GetHtmlEncodedLength(value, attributeValue: false),
+                // Style content is raw text. In particular, a child selector is written as >, not &gt;.
+                element.LocalName == "style" ? value.Length : GetHtmlEncodedLength(value, attributeValue: false),
                 "Generated HTML metadata exceeds the configured output-character limit before DOM construction.",
                 source);
             element.TextContent = value;

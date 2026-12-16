@@ -25,13 +25,19 @@ namespace OfficeIMO.Word.Html {
             IElement listElement,
             WordDocumentTraversal.ListInfo listInfo,
             string? listStyleType,
-            HashSet<HtmlListDefinition> listDefinitions) {
+            HashSet<HtmlListDefinition> listDefinitions, bool inline) {
             var effectiveStyle = string.IsNullOrWhiteSpace(listStyleType)
                 ? listInfo.Ordered ? "decimal" : "disc"
                 : listStyleType!;
             var className = BuildListDefinitionClass(listInfo, effectiveStyle);
 
-            AppendClass(listElement, className);
+            if (inline) {
+                var declarations = new StringBuilder();
+                AppendListDeclarations(declarations, effectiveStyle, listInfo.LeftIndentTwips);
+                SetOutputAttribute(listElement, "style", declarations.ToString(), "ListDefinition:style");
+            } else {
+                AppendClass(listElement, className);
+            }
             SetOutputAttribute(listElement, "data-word-list-level", listInfo.Level.ToString(CultureInfo.InvariantCulture), "ListDefinition:level");
             if (listInfo.LeftIndentTwips.HasValue) {
                 SetOutputAttribute(listElement, "data-left-indent-twips", listInfo.LeftIndentTwips.Value.ToString(CultureInfo.InvariantCulture), "ListDefinition:left-indent");
@@ -40,12 +46,20 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(listElement, "data-hanging-indent-twips", listInfo.HangingIndentTwips.Value.ToString(CultureInfo.InvariantCulture), "ListDefinition:hanging-indent");
             }
 
+            if (inline) return;
             listDefinitions.Add(new HtmlListDefinition(
                 className,
                 effectiveStyle,
                 listInfo.Level,
                 listInfo.LeftIndentTwips,
                 listInfo.HangingIndentTwips));
+        }
+
+        private static void AppendListDeclarations(StringBuilder rule, string style, int? leftIndentTwips) {
+            rule.Append("list-style-type:").Append(style).Append(';');
+            if (leftIndentTwips.HasValue && leftIndentTwips.Value > 0) {
+                rule.Append("padding-left:").Append(FormatListTwips(leftIndentTwips.Value)).Append(';');
+            }
         }
 
         private static void AppendListDefinitions(
@@ -64,10 +78,7 @@ namespace OfficeIMO.Word.Html {
                 cancellationToken.ThrowIfCancellationRequested();
                 var rule = new StringBuilder();
                 rule.Append('.').Append(definition.ClassName).Append(" { ");
-                rule.Append("list-style-type:").Append(definition.ListStyleType).Append(';');
-                if (definition.LeftIndentTwips.HasValue && definition.LeftIndentTwips.Value > 0) {
-                    rule.Append("padding-left:").Append(FormatListTwips(definition.LeftIndentTwips.Value)).Append(';');
-                }
+                AppendListDeclarations(rule, definition.ListStyleType, definition.LeftIndentTwips);
                 rule.Append(" }\n");
                 string ruleText = rule.ToString();
                 ReserveOutputCharacters(
