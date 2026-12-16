@@ -37,8 +37,9 @@ name = "docs"
 version = "1.0"
 '@ | Set-Content -LiteralPath $local -NoNewline
 
-# Check both files before merging; -Detailed says where a broken file fails.
-Test-OfficeToml -Path $shared, $local -Detailed | Select-Object -Property Path, IsValid, Line, Column, Code
+# Check both files before merging; each finding says where a broken file fails.
+Test-OfficeToml -Path $shared, $local | ForEach-Object Diagnostics |
+    Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, Location, Code, Message
 
 # Merge: tables merge key by key, [[plugin]] tables match by name, and the shared file keeps its comments.
 $report = Merge-OfficeDocument -Path $shared, $local -OutputPath $merged -Options @{ Lists = @{ MergeByKey = 'name' } } -PassThruReport

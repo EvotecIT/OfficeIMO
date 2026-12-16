@@ -309,21 +309,22 @@ Describe 'YAML data conversion' {
 }
 
 Describe 'YAML validation' {
-    It 'returns Booleans and, with Detailed, the diagnostic code and 1-based position' {
+    It 'returns a report with the diagnostic code and 1-based position, and Booleans with Quiet' {
         $bad = Join-Path $TestDrive 'bad.yaml'
         $good = Join-Path $TestDrive 'good.yaml'
         [IO.File]::WriteAllText($bad, "name: web`nports: [80, 443`n")
         [IO.File]::WriteAllText($good, "name: web`n")
 
-        Test-OfficeYaml -Path $bad, $good | Should -Be @($false, $true)
+        Test-OfficeYaml -Path $bad, $good -Quiet | Should -Be @($false, $true)
 
-        $result = Test-OfficeYaml -LiteralPath $bad -Detailed
+        $result = Test-OfficeYaml -LiteralPath $bad
+        $result | Should -BeOfType OfficeIMO.OfficeValidationReport
         $result.IsValid | Should -BeFalse
-        $result.Path | Should -Be $bad
-        $result.Code | Should -BeLike 'yaml-syntax-*'
-        $result.Line | Should -Be 3
-        $result.Column | Should -Be 1
-        @($result.Diagnostics.Code) | Should -Contain $result.Code
+        $failure = $result.Diagnostics | Where-Object Severity -eq Error
+        $failure.Code | Should -BeLike 'yaml-syntax-*'
+        $failure.Details.Path | Should -Be $bad
+        $failure.Details.Line | Should -Be '3'
+        $failure.Details.Column | Should -Be '1'
 
         { Open-OfficeYaml -Text "ports: [80, 443`n" } | Should -Throw -ErrorId 'yaml-syntax-*'
     }
@@ -335,7 +336,7 @@ Describe 'YAML validation' {
         [IO.File]::WriteAllText($good, "a: 1`n")
         $stream = [IO.File]::Open($locked, 'Open', 'ReadWrite', 'None')
         try {
-            $results = @(Test-OfficeYaml -LiteralPath $locked, $good -ErrorVariable failures -ErrorAction SilentlyContinue)
+            $results = @(Test-OfficeYaml -LiteralPath $locked, $good -Quiet -ErrorVariable failures -ErrorAction SilentlyContinue)
         } finally {
             $stream.Dispose()
         }
@@ -346,10 +347,10 @@ Describe 'YAML validation' {
 
     It 'applies Strict to input the default mode accepts with a warning' {
         $lenient = "steps: [build,`ntest]`n"
-        $default = Test-OfficeYaml -Text $lenient -Detailed
+        $default = Test-OfficeYaml -Text $lenient
         $default.IsValid | Should -BeTrue
         @($default.Diagnostics.Code) | Should -Contain 'yaml-lenient-indentation'
-        Test-OfficeYaml -Text $lenient -Strict | Should -BeFalse
+        Test-OfficeYaml -Text $lenient -Strict -Quiet | Should -BeFalse
     }
 
     It 'checks every YAML stream part against a literal local JSON Schema' {
@@ -360,14 +361,14 @@ Describe 'YAML validation' {
         $path = Join-Path $TestDrive 'deployment.yaml'
         [IO.File]::WriteAllText($path, $text)
 
-        $result = Test-OfficeYaml -LiteralPath $path -JsonSchemaPath $jsonSchema -Detailed
+        $result = Test-OfficeYaml -LiteralPath $path -JsonSchemaPath $jsonSchema
         $result.IsValid | Should -BeFalse
-        $result.Code | Should -Be 'json-schema-validation-failed'
-        $result.Line | Should -Be 4
-        $result.SchemaValidation.DocumentNumber | Should -Be @(1, 2)
-        $result.SchemaValidation[0].IsValid | Should -BeTrue
-        $result.SchemaValidation[1].Findings[0].InstancePath | Should -BeExactly '/replicas'
-        $result.SchemaValidation[1].Findings[0].Keyword | Should -BeExactly 'type'
+        $finding = $result.Diagnostics | Where-Object Code -eq 'json-schema-validation-failed'
+        $finding.Details.Line | Should -Be '4'
+        $finding.Details.Document | Should -Be '2'
+        $finding.Details.InstancePath | Should -BeExactly '/replicas'
+        $finding.Details.Keyword | Should -BeExactly 'type'
+        @($result.NativeReports.IsValid) | Should -Be @($true, $false)
     }
 }
 

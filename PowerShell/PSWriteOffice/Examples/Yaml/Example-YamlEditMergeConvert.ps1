@@ -32,4 +32,4 @@ Merge-OfficeDocument -Path $values, $production -OutputPath $merged -PassThruRep
 # Read the result as data and check it loads under the strict rules.
 $settings = Import-OfficeYaml -Path $merged
 '{0}:{1} x{2}' -f $settings.image.repository, $settings.image.tag, $settings.replicas
-"Loads under the strict rules: $(Test-OfficeYaml -Path $merged -Strict)"
+"Loads under the strict rules: $(Test-OfficeYaml -Path $merged -Strict -Quiet)"
