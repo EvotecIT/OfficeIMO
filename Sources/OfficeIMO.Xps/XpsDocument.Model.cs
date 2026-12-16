@@ -90,7 +90,7 @@ internal sealed partial class XpsDocumentModelProjection {
                 assets.Add(asset); pageAssets.Add(asset);
             }
             pages.Add(new OfficeDocumentModelPage { Number = pageIndex + 1, Name = page.PartName,
-                Width = page.Width * .75, Height = page.Height * .75, Text = string.Join("\n", blocks.Select(b => b.Text)),
+                Width = page.PixelWidth * .75, Height = page.PixelHeight * .75, Text = string.Join("\n", blocks.Select(b => b.Text)),
                 Blocks = blocks, Tables = tablesByPage[pageIndex + 1].ToArray(), Assets = pageAssets,
                 Links = linksByPage[pageIndex + 1].ToArray(),
                 Location = Location(pageIndex, null, "fixed-page") });

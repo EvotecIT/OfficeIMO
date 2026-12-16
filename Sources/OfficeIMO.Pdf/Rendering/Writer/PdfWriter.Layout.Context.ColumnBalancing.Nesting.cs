@@ -79,7 +79,7 @@ internal static partial class PdfWriter {
             if (units == null) return null;
             double firstHeight = remainder != null || container.Blocks.Count == 0 ? 0D :
                 MeasureWithContainerPaddingReservation(style, () => MeasureNextBlockFirstVisualHeight(
-                    container.Blocks[0], frame.X + style.PaddingX.ToPoints(), frame.ContentWidth, currentOpts.DefaultFontSize.ToPoints(),
+                    container.Blocks[0], frame.X + style.LeftPadding, frame.ContentWidth, currentOpts.DefaultFontSize.ToPoints(),
                     allowTableFragments: true, suppressParagraphSpacingBefore: true));
             return new() { new(new ColumnBalanceContainer(style, units, firstHeight, remainder != null)) };
         }

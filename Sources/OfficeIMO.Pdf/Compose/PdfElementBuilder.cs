@@ -8,8 +8,7 @@ public sealed class PdfElementBuilder {
     private readonly PdfDocument _document;
     private PdfPanelStyle _style = new PdfPanelStyle {
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-        PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+        Padding = default,
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };
@@ -56,13 +55,9 @@ public sealed class PdfElementBuilder {
         return this;
     }
 
-    /// <summary>Sets equal padding on every side, in points.</summary>
-    public PdfElementBuilder Padding(global::OfficeIMO.OfficeLength value) => Padding(value, value);
-
-    /// <summary>Sets vertical and horizontal padding, in points.</summary>
-    public PdfElementBuilder Padding(global::OfficeIMO.OfficeLength vertical, global::OfficeIMO.OfficeLength horizontal) {
-        _style.PaddingY = vertical;
-        _style.PaddingX = horizontal;
+    /// <summary>Sets the padding between the element border and its content, per side. Use <see cref="global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength)"/> for equal padding.</summary>
+    public PdfElementBuilder Padding(global::OfficeIMO.OfficeInsets padding) {
+        _style.Padding = padding;
         _hasLayoutDecoration = true;
         return this;
     }

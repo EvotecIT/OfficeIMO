@@ -2809,6 +2809,70 @@
           "new": "options.MaxInputBytes"
         }
       ]
+    },
+    {
+      "id": "pdf-panel-padding",
+      "title": "PDF panel and element padding",
+      "action": "merge",
+      "old": [
+        "PdfPanelStyle.PaddingX",
+        "PdfPanelStyle.PaddingY",
+        "PdfElementBuilder.Padding(OfficeLength)",
+        "PdfElementBuilder.Padding(OfficeLength, OfficeLength)"
+      ],
+      "new": [
+        "PdfPanelStyle.Padding",
+        "PdfElementBuilder.Padding(OfficeInsets)"
+      ],
+      "replacement": "Panel and element padding is one `OfficeInsets` value with a separate length for each side, like page margins. Use `OfficeInsets.Uniform` for equal padding.",
+      "renames": [
+        {
+          "old": "new PdfPanelStyle { PaddingX = OfficeLength.Points(10), PaddingY = OfficeLength.Points(8) }",
+          "new": "new PdfPanelStyle { Padding = new OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(8), OfficeLength.Points(10), OfficeLength.Points(8)) }"
+        },
+        {
+          "old": "element.Padding(OfficeLength.Points(6))",
+          "new": "element.Padding(OfficeInsets.Uniform(OfficeLength.Points(6)))"
+        },
+        {
+          "old": "element.Padding(vertical, horizontal)",
+          "new": "element.Padding(new OfficeInsets(horizontal, vertical, horizontal, vertical))"
+        }
+      ]
+    },
+    {
+      "id": "xps-page-size",
+      "title": "XPS page size",
+      "action": "change",
+      "old": [
+        "XpsDocument.AddPage(double, double, string)",
+        "XpsFixedDocument.AddPage(double, double, string)",
+        "XpsFixedDocument.InsertPage(int, double, double, string)",
+        "XpsPage.Width",
+        "XpsPage.Height"
+      ],
+      "new": [
+        "XpsDocument.AddPage(OfficePageSize?, string)",
+        "XpsFixedDocument.AddPage(OfficePageSize?, string)",
+        "XpsFixedDocument.InsertPage(int, OfficePageSize?, string)",
+        "XpsPage.Width",
+        "XpsPage.Height"
+      ],
+      "replacement": "New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1/96-inch numbers, and `XpsPage.Width` and `Height` return `OfficeLength`.",
+      "renames": [
+        {
+          "old": "document.AddPage(816, 1056)",
+          "new": "document.AddPage(OfficePageSizes.Letter)"
+        },
+        {
+          "old": "document.AddPage(width, height)",
+          "new": "document.AddPage(new OfficePageSize(OfficeLength.Pixels(width), OfficeLength.Pixels(height)))"
+        },
+        {
+          "old": "page.Width",
+          "new": "page.Width.ToPixels()"
+        }
+      ]
     }
   ]
 }

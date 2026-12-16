@@ -92,14 +92,14 @@ public sealed class XpsAccessibilityTests {
         for (int i = 0; i < 512; i++) {
             var extra = new XElement(first); extra.Attribute("Name")!.Remove(); xml.Add(extra);
         }
-        page.ReplaceMarkup(xml); doc.AddPage(100, 80);
+        page.ReplaceMarkup(xml); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80)));
         var model = doc.ToOfficeDocumentModel(new XpsDocumentModelOptions { IncludeSvgPreviewAssets = true });
         Assert.Equal(2, model.Assets.Count(asset => asset.Kind == "page-preview"));
         Assert.Equal(513, model.Assets.Count(asset => asset.Kind == "graphic-description"));
     }
 
     internal static XpsDocument Described(XpsFormat format, bool canvas) {
-        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(100, 80).AddPath("M10,10H70V60H10Z", OfficeColor.Parse("#336699")).Page;
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80))).AddPath("M10,10H70V60H10Z", OfficeColor.Parse("#336699")).Page;
         var xml = page.GetMarkup(); XElement element = xml.Elements().Single();
         if (canvas) { element.Remove(); element = new XElement(xml.Name.Namespace + "Canvas", element); xml.Add(element); }
         element.SetAttributeValue("Name", "Graphic"); element.SetAttributeValue("AutomationProperties.Name", Short);

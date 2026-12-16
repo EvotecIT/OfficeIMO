@@ -37,7 +37,7 @@ internal static partial class PdfWriter {
                     var frame = ResolveContainerFrame(container, ResolveContainerStyle(container), columnXOffset, columnWidth);
                     group.XOffset = frame.X;
                     group.OuterWidth = frame.Width;
-                    childX = frame.X + ResolveContainerStyle(container).PaddingX.ToPoints();
+                    childX = frame.X + ResolveContainerStyle(container).LeftPadding;
                     childWidth = frame.ContentWidth;
                     blocks = ResolveContainerContentBlocks(container, group.Style, childX, childWidth,
                         currentOpts.DefaultFontSize.ToPoints(), reservedImageHeight);

@@ -27,8 +27,7 @@ namespace OfficeIMO.Examples.Pdf {
                     Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.96, 0.96, 0.98),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210, 210, 210),
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
                     MaxWidth = global::OfficeIMO.OfficeLength.Points(380),
                     Alignment = OfficeAlignment.Center
                 })))

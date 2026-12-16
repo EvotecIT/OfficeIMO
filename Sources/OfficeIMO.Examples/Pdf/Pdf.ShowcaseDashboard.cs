@@ -51,9 +51,7 @@ namespace OfficeIMO.Examples.Pdf {
                                                 Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
                                                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7),
-                                                PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-                                                PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-                                            });
+                                                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))});
                                         column.List(new[] {
                                             "Resolved tickets: 2,617, up from 2,274 last quarter.",
                                             "Security and Billing answer in about an hour.",
@@ -80,9 +78,7 @@ namespace OfficeIMO.Examples.Pdf {
                 Background = background,
                 BorderColor = border,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-            };
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))};
         }
 
         private static PdfParagraphStyle SectionLabel() {

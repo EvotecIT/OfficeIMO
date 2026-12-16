@@ -22,7 +22,7 @@ internal static partial class PdfWriter {
                 reserved += scope.Style.GetFragmentTopPadding(isContinuation: true);
                 if (ownerDepth <= sequenceDepth) {
                     var frame = ResolveContainerFrame(scope.Container, scope.Style, frameX, frameWidth);
-                    frameX = frame.X + scope.Style.PaddingX.ToPoints();
+                    frameX = frame.X + scope.Style.LeftPadding;
                     frameWidth = frame.ContentWidth;
                     reserved += scope.Style.FragmentBottomInset.ToPoints();
                 } else {

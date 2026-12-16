@@ -25,7 +25,7 @@ public static partial class WordPdfConverterExtensions {
                 var inner = new NativePdfColumnFlow(content, _flow.PageSize);
                 foreach (var item in _objects) item.Render(inner);
             }, new OfficeIMO.Pdf.PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D), BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingBefore = _style.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Points((_style.SpacingAfter?.ToPoints()) ?? 0D),
                 KeepTogether = true, KeepTogetherOnlyWhenItFits = true, KeepWithNext = _style.KeepWithNext,
                 AnchoredCanvas = _style.AnchoredCanvas,

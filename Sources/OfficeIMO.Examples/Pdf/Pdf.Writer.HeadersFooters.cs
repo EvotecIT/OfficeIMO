@@ -19,9 +19,7 @@ namespace OfficeIMO.Examples.Pdf {
                     new PdfPanelStyle {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                    })
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
                 .PageBreak()
                 .H2("Continuation Page", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("Page numbers stay correct after an explicit page break."))

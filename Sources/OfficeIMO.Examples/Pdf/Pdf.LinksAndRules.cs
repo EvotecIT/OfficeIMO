@@ -45,9 +45,7 @@ namespace OfficeIMO.Examples.Pdf {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                    })), new PdfCreateOptions {
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf links and rules", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }

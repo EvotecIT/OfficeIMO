@@ -147,8 +147,7 @@ public sealed partial class PdfTheme {
                 Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                 BorderColor = ruleColor,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(2),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
                 KeepTogether = true
@@ -182,8 +181,7 @@ public sealed partial class PdfTheme {
             Background = Color(248, 250, 252),
             BorderColor = Color(203, 213, 225),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(7),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(2),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(9),
             KeepTogether = true
@@ -227,8 +225,7 @@ public sealed partial class PdfTheme {
             Background = Color(248, 250, 252),
             BorderColor = Color(203, 213, 225),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.4),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(7),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(5)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(1),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(5),
             KeepTogether = true
@@ -289,8 +286,7 @@ public sealed partial class PdfTheme {
             Background = Color(239, 246, 255),
             BorderColor = Color(191, 219, 254),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(3),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(10),
             KeepTogether = true

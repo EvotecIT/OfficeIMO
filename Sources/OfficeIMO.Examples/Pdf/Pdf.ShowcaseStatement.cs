@@ -47,9 +47,7 @@ namespace OfficeIMO.Examples.Pdf {
                                                 Background = global::OfficeIMO.OfficeColor.FromRgb(247, 250, 252),
                                                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(211, 219, 229),
                                                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6),
-                                                PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                                                PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-                                            },
+                                                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(8))},
                                             color: global::OfficeIMO.OfficeColor.FromRgb(51, 65, 85));
                                     })
                                     .PercentColumn(42, column => {

@@ -18,7 +18,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
             }
             if (layout == "row") content.Row(row => row.PercentColumn(100D, AddStory));
             else if (layout == "panel") content.Panel(AddStory, new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
             });
             else AddStory(content);
         }, global::OfficeIMO.OfficeLength.Points(36D)));
@@ -47,7 +47,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
                 }
                 if (layout == "row") content.Row(row => row.PercentColumn(100D, AddStory));
                 else if (layout == "panel") content.Panel(AddStory, new PdfPanelStyle {
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
                 });
                 else AddStory(content);
             }, global::OfficeIMO.OfficeLength.Points(48D)));
@@ -132,7 +132,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
                     columns.Style(new PdfRowStyle { KeepTogether = true }).PercentColumn(100D, AddSequence);
                 } else {
                     columns.PercentColumn(100D, flow => flow.Panel(AddSequence, new PdfPanelStyle {
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
                     }));
                 }
             });
@@ -164,7 +164,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
                     if (rowKeepsNext) flow.Table(new[] { new[] { "OVERLAY" } }, new PdfTableOptions { Alignment = OfficeAlignment.Right, Style = OverlayStyle(36D) });
                     else flow.Panel(panel => panel.Table(new[] { new[] { "OVERLAY" } }, new PdfTableOptions { Alignment = OfficeAlignment.Right, Style = OverlayStyle(36D) }),
                         new PdfPanelStyle {
-                            PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
+                            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
                         });
                     if (!rowKeepsNext) flow.Paragraph(paragraph => paragraph.AddText("FOLLOWING"), style: ParagraphStyle());
                 });

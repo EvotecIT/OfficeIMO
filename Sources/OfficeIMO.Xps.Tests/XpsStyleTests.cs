@@ -79,7 +79,7 @@ public sealed class XpsStyleTests {
     [Fact]
     public void DocumentPageWithManySmallBoldRunsUsesLocalCoverageSurfaces() {
         var doc = XpsDocument.Create(); string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")));
-        var page = doc.AddPage(816, 1056);
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(816), global::OfficeIMO.OfficeLength.Pixels(1056)));
         for (int i = 0; i < 30; i++) page.AddText("Heading", font, OfficeLength.Pixels(14), OfficeLength.Pixels(30), OfficeLength.Pixels(30 + i * 25));
         var xml = page.GetMarkup(); foreach (var glyph in xml.Elements()) glyph.SetAttributeValue("StyleSimulations", "BoldSimulation"); page.ReplaceMarkup(xml);
         Assert.NotNull(page.ToDrawing()); Assert.NotEmpty(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
@@ -87,7 +87,7 @@ public sealed class XpsStyleTests {
 
     private static XpsDocument Create(string simulation, bool sideways = false, bool rtl = false, XpsFormat format = XpsFormat.OpenXps) {
         var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); string font = doc.AddFont(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "RobotoFlex.ttf")));
-        var page = doc.AddPage(300, 180).AddText("II", font, OfficeLength.Pixels(100), OfficeLength.Pixels(rtl ? 250 : 30), OfficeLength.Pixels(120)).Page;
+        var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(300), global::OfficeIMO.OfficeLength.Pixels(180))).AddText("II", font, OfficeLength.Pixels(100), OfficeLength.Pixels(rtl ? 250 : 30), OfficeLength.Pixels(120)).Page;
         var xml = page.GetMarkup(); var run = xml.Elements().Single(); run.SetAttributeValue("StyleSimulations", simulation);
         run.SetAttributeValue("IsSideways", sideways ? "true" : "false"); run.SetAttributeValue("BidiLevel", rtl ? "1" : "0"); page.ReplaceMarkup(xml);
         return doc;

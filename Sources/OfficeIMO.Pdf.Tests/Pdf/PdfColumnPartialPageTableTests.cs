@@ -82,7 +82,7 @@ public sealed class PdfColumnPartialPageTableTests {
             content.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
             content.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("TooTall") } }, new PdfTableOptions { Style = style }),
                 new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20) });
-        }, new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(0) });
+        }, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20))});
         ArgumentException error = Assert.Throws<ArgumentException>(() => document.ToBytes());
         Assert.Contains("height", error.Message, StringComparison.Ordinal);
     }
@@ -113,7 +113,7 @@ public sealed class PdfColumnPartialPageTableTests {
                 inner.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
                 inner.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("FittingCell") } }, new PdfTableOptions { Style = style }),
                     new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20) });
-            }, new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10), PaddingX = global::OfficeIMO.OfficeLength.Points(0) }), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(0) }).ToBytes());
+            }, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10))}), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20))}).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text == "FittingCell");
         Assert.Single(pdf.GetPage(2).GetWords(), word => word.Text == "FittingCell");

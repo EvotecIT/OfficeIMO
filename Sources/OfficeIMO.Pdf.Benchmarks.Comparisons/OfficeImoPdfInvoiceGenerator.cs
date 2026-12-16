@@ -127,7 +127,7 @@ internal static class OfficeImoPdfInvoiceGenerator {
 
     private static PdfPanelStyle CardStyle() => new() {
         Background = Surface, BorderColor = Border, BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6D), CornerRadius = global::OfficeIMO.OfficeLength.Points(7D),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(10D), PaddingY = global::OfficeIMO.OfficeLength.Points(9D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(9D)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };
 
     private static PdfTableStyle IdentityStyle() => new() {

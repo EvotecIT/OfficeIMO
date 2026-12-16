@@ -35,7 +35,7 @@ internal sealed class ContainerBlock : IPdfBlock {
         double topBorderThickness = frame.Border?.Top == true ? frame.Border.TopBorderSnapshot?.PaintThickness ?? 0D : 0D;
         Style = new PdfPanelStyle {
             Background = frame.Background,
-            PaddingX = global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), PaddingY = global::OfficeIMO.OfficeLength.Points(frame.Spacing),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing), global::OfficeIMO.OfficeLength.Points(frame.Spacing + frame.HorizontalInset), global::OfficeIMO.OfficeLength.Points(frame.Spacing)),
             PaddingTopOverride = frame.Spacing + topBorderThickness,
             // A continued body row starts at half the gap; repeated headers
             // preserve the first fragment's complete leading spacing.

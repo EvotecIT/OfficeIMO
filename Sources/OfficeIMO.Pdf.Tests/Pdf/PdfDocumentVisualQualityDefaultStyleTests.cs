@@ -175,8 +175,7 @@ public partial class PdfDocumentVisualQualityTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(20, 40, 60),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(1.2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(12),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(8)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(180),
             Alignment = OfficeAlignment.Center,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(5),
@@ -188,28 +187,28 @@ public partial class PdfDocumentVisualQualityTests {
             DefaultPanelStyle = style
         };
 
-        style.PaddingX = global::OfficeIMO.OfficeLength.Points(30);
+        style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(30), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(30), style.Padding.Bottom);
         style.Alignment = OfficeAlignment.Right;
         style.Background = global::OfficeIMO.OfficeColor.Black;
         style.KeepWithNext = false;
 
         PdfPanelStyle readback = options.DefaultPanelStyle!;
-        readback.PaddingX = global::OfficeIMO.OfficeLength.Points(44);
+        readback.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(44), readback.Padding.Top, global::OfficeIMO.OfficeLength.Points(44), readback.Padding.Bottom);
 
         PdfCreateOptions clone = options.Clone();
 
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255), options.DefaultPanelStyle!.Background);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(20, 40, 60), options.DefaultPanelStyle.BorderColor);
         Assert.Equal(1.2, options.DefaultPanelStyle.BorderWidth.ToPoints());
-        Assert.Equal(12, options.DefaultPanelStyle.PaddingX.ToPoints());
-        Assert.Equal(8, options.DefaultPanelStyle.PaddingY.ToPoints());
+        Assert.Equal(12, options.DefaultPanelStyle.Padding.Left.ToPoints());
+        Assert.Equal(8, options.DefaultPanelStyle.Padding.Top.ToPoints());
         Assert.Equal(180, (options.DefaultPanelStyle.MaxWidth?.ToPoints()));
         Assert.Equal(OfficeAlignment.Center, options.DefaultPanelStyle.Alignment);
         Assert.Equal(5, options.DefaultPanelStyle.SpacingBefore.ToPoints());
         Assert.Equal(13, options.DefaultPanelStyle.SpacingAfter.ToPoints());
         Assert.True(options.DefaultPanelStyle.KeepTogether);
         Assert.True(options.DefaultPanelStyle.KeepWithNext);
-        Assert.Equal(12, clone.DefaultPanelStyle!.PaddingX.ToPoints());
+        Assert.Equal(12, clone.DefaultPanelStyle!.Padding.Left.ToPoints());
         Assert.True(clone.DefaultPanelStyle.KeepWithNext);
     }
 
@@ -227,8 +226,7 @@ public partial class PdfDocumentVisualQualityTests {
                 Color = blue,
                 Width = global::OfficeIMO.OfficeLength.Points(1.5)
             },
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         };
         var options = new PdfCreateOptions {
@@ -333,7 +331,7 @@ public partial class PdfDocumentVisualQualityTests {
             KeepWithNext = true
         };
         var panelStyle = new PdfPanelStyle {
-            PaddingX = global::OfficeIMO.OfficeLength.Points(16),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(6)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(190),
             Background = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255),
             KeepWithNext = true
@@ -375,7 +373,7 @@ public partial class PdfDocumentVisualQualityTests {
         listStyle.FontSize = global::OfficeIMO.OfficeLength.Points(8);
         listStyle.KeepTogether = false;
         listStyle.KeepWithNext = false;
-        panelStyle.PaddingX = global::OfficeIMO.OfficeLength.Points(4);
+        panelStyle.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(4), panelStyle.Padding.Top, global::OfficeIMO.OfficeLength.Points(4), panelStyle.Padding.Bottom);
         panelStyle.KeepWithNext = false;
         horizontalRuleStyle.Thickness = global::OfficeIMO.OfficeLength.Points(5);
         horizontalRuleStyle.Color = global::OfficeIMO.OfficeColor.Black;
@@ -404,7 +402,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(18, options.DefaultListStyle.IndentStart.ToPoints());
         Assert.True(options.DefaultListStyle.KeepTogether);
         Assert.True(options.DefaultListStyle.KeepWithNext);
-        Assert.Equal(16, options.DefaultPanelStyle!.PaddingX.ToPoints());
+        Assert.Equal(16, options.DefaultPanelStyle!.Padding.Left.ToPoints());
         Assert.Equal(190, (options.DefaultPanelStyle.MaxWidth?.ToPoints()));
         Assert.True(options.DefaultPanelStyle.KeepWithNext);
         Assert.Equal(1.4, options.DefaultHorizontalRuleStyle!.Thickness.ToPoints());
@@ -424,7 +422,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(13, (clone.DefaultListStyle!.FontSize?.ToPoints()));
         Assert.True(clone.DefaultListStyle.KeepTogether);
         Assert.True(clone.DefaultListStyle.KeepWithNext);
-        Assert.Equal(16, clone.DefaultPanelStyle!.PaddingX.ToPoints());
+        Assert.Equal(16, clone.DefaultPanelStyle!.Padding.Left.ToPoints());
         Assert.True(clone.DefaultPanelStyle.KeepWithNext);
         Assert.Equal(1.4, clone.DefaultHorizontalRuleStyle!.Thickness.ToPoints());
         Assert.True(clone.DefaultHorizontalRuleStyle.KeepWithNext);

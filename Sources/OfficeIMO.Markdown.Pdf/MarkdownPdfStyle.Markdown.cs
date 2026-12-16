@@ -175,8 +175,7 @@ public sealed partial class MarkdownPdfStyle {
         Background = ToPdfColorOrNull(background),
         BorderColor = ToPdfColorOrNull(border),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth),
-        PaddingX = global::OfficeIMO.OfficeLength.Points(paddingX),
-        PaddingY = global::OfficeIMO.OfficeLength.Points(paddingY),
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(paddingY), global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(paddingY)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter),
         KeepTogether = false

@@ -95,7 +95,7 @@ public sealed class PdfReusableContentLayoutTests {
         document.Content.Row(row => row.Gap(global::OfficeIMO.OfficeLength.Points(10))
             .RelativeColumn(column => column.Panel(panel => panel.Semantic(PdfSemanticRole.Section,
                 semantic => semantic.Component(new LinesComponent(), capture: capture)),
-                new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(8), PaddingY = global::OfficeIMO.OfficeLength.Points(5), Background = global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250) }))
+                new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(5)), Background = global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250) }))
             .RelativeColumn(column => column.Paragraph("Adjacent")));
         byte[] bytes = document.ToBytes();
         using var parsed = PdfPigDocument.Open(bytes);
@@ -144,7 +144,7 @@ public sealed class PdfReusableContentLayoutTests {
         var document = PdfDocument.Create(Options());
         document.Content.Row(row => row.RelativeColumn(column => column.Panel(panel =>
             panel.Table(rows, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1, RepeatHeaderRowCount = 1 } }),
-            new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10) })));
+            new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(10))})));
         using var parsed = PdfPigDocument.Open(document.ToBytes());
         Assert.True(parsed.NumberOfPages > 1);
         foreach (var page in parsed.GetPages()) Assert.Contains("Header", page.Text);
@@ -160,7 +160,7 @@ public sealed class PdfReusableContentLayoutTests {
                     p.AddText("Line");
                 }
             }, style: new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(100), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
-            new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10), KeepTogether = true })));
+            new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(10)), KeepTogether = true })));
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
 }

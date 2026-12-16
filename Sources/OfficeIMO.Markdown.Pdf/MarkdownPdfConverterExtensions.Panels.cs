@@ -101,7 +101,7 @@ public static partial class MarkdownPdfConverterExtensions {
         TryGetAvailablePdfContentWidth(options, out double pageWidth) ? pageWidth - options.PanelReservedWidth : 0D;
 
     private static PdfCore.PdfPanelStyle FitPanelStyle(PdfCore.PdfPanelStyle style, MarkdownPdfExportOptions options, out double reservedWidth) {
-        double requested = style.LeftInset.ToPoints() + style.RightInset.ToPoints() + 2D * style.PaddingX.ToPoints();
+        double requested = style.LeftInset.ToPoints() + style.RightInset.ToPoints() + (style.Padding.Left.ToPoints() + style.Padding.Right.ToPoints());
         double spare = Math.Max(0D, GetPanelFrameWidth(options) - MinimumPanelTextWidth);
         if (requested <= spare) {
             reservedWidth = requested;
@@ -111,7 +111,7 @@ public static partial class MarkdownPdfConverterExtensions {
         double scale = spare / requested;
         style.LeftInset = OfficeLength.Points(style.LeftInset.ToPoints() * scale);
         style.RightInset = OfficeLength.Points(style.RightInset.ToPoints() * scale);
-        style.PaddingX = OfficeLength.Points(style.PaddingX.ToPoints() * scale);
+        style.Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(style.Padding.Left.ToPoints() * scale), style.Padding.Top, OfficeLength.Points(style.Padding.Right.ToPoints() * scale), style.Padding.Bottom);
         reservedWidth = spare;
         AddLayoutClampWarning(options, "panel-indent-reduced", "Nested content", "Nested content is deeper than the page width allows, so its indentation was reduced to keep the text readable.");
         return style;

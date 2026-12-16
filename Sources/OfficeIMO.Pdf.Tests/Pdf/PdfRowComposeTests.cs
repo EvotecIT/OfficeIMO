@@ -414,7 +414,7 @@ namespace OfficeIMO.Tests.Pdf {
                     .Gap(global::OfficeIMO.OfficeLength.Points(10))
                     .AutoColumn(column => column.PanelParagraph(
                         paragraph => paragraph.AddText("LongPanelMarker"),
-                        new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(18), PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }))
+                        new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(18), global::OfficeIMO.OfficeLength.Points(2)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }))
                     .RelativeColumn(column => column.Paragraph("RelativeMarker")))))
                 .ToBytes();
 
@@ -526,8 +526,7 @@ namespace OfficeIMO.Tests.Pdf {
                                 new PdfPanelStyle {
                                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                                    PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-                                    PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
                                     KeepTogether = true
                                 }))))));
 
@@ -610,7 +609,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void RowColumn_PreservesDecoratedContent() {
             var document = PdfDocument.Create(document => document.Content(content => content.Row(row =>
                 row.RelativeColumn(column => column.Element(element => element
-                    .Padding(global::OfficeIMO.OfficeLength.Points(4))
+                    .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(4)))
                     .Content(container => container.Paragraph("Nested")))))));
             Assert.Contains("Nested", PdfReadDocument.Open(document.ToBytes()).ExtractText());
         }

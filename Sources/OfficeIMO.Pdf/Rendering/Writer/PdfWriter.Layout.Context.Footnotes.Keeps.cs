@@ -75,7 +75,7 @@ internal static partial class PdfWriter {
             if (block is ContainerBlock container) {
                 PdfPanelStyle style = ResolveContainerStyle(container);
                 var frame = ResolveContainerFrame(container, style, frameX, frameWidth);
-                return FirstNestedFootnoteSegments(container.Blocks, frame.X + style.PaddingX.ToPoints(), frame.ContentWidth);
+                return FirstNestedFootnoteSegments(container.Blocks, frame.X + style.LeftPadding, frame.ContentWidth);
             }
             if (block is TableBlock table) return GetFirstTableFootnoteSegments(table);
             if (block is FlowBlock { StaticBlocks: { } flow }) return FirstNestedFootnoteSegments(flow, frameX, frameWidth);

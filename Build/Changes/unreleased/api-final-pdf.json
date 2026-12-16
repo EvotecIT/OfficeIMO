@@ -77,6 +77,8 @@
     "pdf/pdf-page-size-core",
     "pdf/pdf-read-result-conversions",
     "pdf/pdf-finding-outcome",
-    "pdf/pdf-load-max-input-bytes"
+    "pdf/pdf-load-max-input-bytes",
+    "pdf/pdf-panel-padding",
+    "pdf/xps-page-size"
   ]
 }

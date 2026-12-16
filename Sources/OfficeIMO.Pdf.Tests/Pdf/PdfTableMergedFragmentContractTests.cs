@@ -204,7 +204,7 @@ public partial class PdfDocumentVisualQualityTests {
     private static void AddTable(PdfDocument document, PdfTableCell[][] rows, PdfTableStyle style, bool inRow, bool reserveClosing = false) {
         document.Compose(builder => builder.Page(page => page.Content(content => {
             if (reserveClosing) content.Element(element => element
-                .Style(new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
+                .Style(new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
                 .Content(inner => inner.Table(rows, new PdfTableOptions { Style = style })));
             else if (inRow) content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style })));
             else content.Table(rows, new PdfTableOptions { Style = style });

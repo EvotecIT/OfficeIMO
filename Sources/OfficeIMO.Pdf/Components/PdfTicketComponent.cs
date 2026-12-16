@@ -52,8 +52,7 @@ public sealed class PdfTicketComponent : IPdfComponent {
         }, new PdfPanelStyle {
             BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.15, 0.15, 0.15),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(1.2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(16),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(14),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(14), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(14)),
             KeepTogether = true
         });
     }

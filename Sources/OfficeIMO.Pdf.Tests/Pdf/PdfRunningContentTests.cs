@@ -102,7 +102,7 @@ public sealed class PdfRunningContentTests {
         document.Panel(panel => {
             panel.Paragraph(paragraph => paragraph.AddText("FIRST")).PageBreak();
             if (!breakEndsPanel) panel.Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(20)));
-        }, new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(12), PaddingY = global::OfficeIMO.OfficeLength.Points(20), RepeatFragmentDecoration = repeatDecoration, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+        }, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(20)), RepeatFragmentDecoration = repeatDecoration, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         if (breakEndsPanel) document.Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(20)));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -126,7 +126,7 @@ public sealed class PdfRunningContentTests {
         document.Header(header => header.Text("TEXT").Content(content =>
             content.Table(new[] { new[] { "TALL" } }, new PdfTableOptions { Style = TableStyle(230) }), global::OfficeIMO.OfficeLength.Points(18)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
-        var style = new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(12), PaddingY = global::OfficeIMO.OfficeLength.Points(0), FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(nested ? 10 : 20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
+        var style = new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(0)), FragmentBottomInset = global::OfficeIMO.OfficeLength.Points(nested ? 10 : 20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         document.Panel(panel => {
             if (nested) panel.Panel(inner => inner.Paragraph(paragraph =>
                 { paragraph.AddText("SMALL"); paragraph.AddLineBreak(); paragraph.AddText("LARGE").FontSize(global::OfficeIMO.OfficeLength.Points(20)); }), style);
@@ -154,7 +154,7 @@ public sealed class PdfRunningContentTests {
             document.Page(page => page.Content(content => content.Panel(panel => panel
                 .Semantic(PdfSemanticRole.Division, empty => { })
                 .Paragraph(paragraph => paragraph.AddText("BODY").FontSize(global::OfficeIMO.OfficeLength.Points(40))),
-                new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })));
+                new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(2)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })));
         } else if (leadingKind == 1) {
             document.Page(page => page.Content(content => content
                 .Semantic(PdfSemanticRole.Division, empty => { })

@@ -65,8 +65,7 @@ public class PdfContainerAndColumnTests {
                 Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
                 BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1D, 0.2D, 0.4D),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(1.5D),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(12D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(10D),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(12D), global::OfficeIMO.OfficeLength.Points(10D)),
                 MaxWidth = global::OfficeIMO.OfficeLength.Points(300D),
                 Alignment = OfficeAlignment.Center
             })
@@ -100,8 +99,7 @@ public class PdfContainerAndColumnTests {
             Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
             BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1D, 0.2D, 0.4D),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(1.5D),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8D),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6D),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8D), global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(8D), global::OfficeIMO.OfficeLength.Points(6D)),
             KeepTogether = false
         });
 
@@ -124,9 +122,7 @@ public class PdfContainerAndColumnTests {
                 .PageBreak()
                 .Paragraph("After break"), new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(6D)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(6D))})
             .ToBytes();
 
         PdfReadDocument read = PdfReadDocument.Open(bytes);

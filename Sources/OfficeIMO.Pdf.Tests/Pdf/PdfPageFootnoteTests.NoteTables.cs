@@ -172,7 +172,7 @@ public partial class PdfPageFootnoteTests {
             } }, new PdfTableOptions { Style = NoteGridStyle() });
             panel.Paragraph("PanelAfterTable", style: Style());
         }, new PdfPanelStyle {
-            PaddingX = global::OfficeIMO.OfficeLength.Points(horizontalPadding), PaddingY = global::OfficeIMO.OfficeLength.Points(verticalPadding), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(horizontalPadding), global::OfficeIMO.OfficeLength.Points(verticalPadding), global::OfficeIMO.OfficeLength.Points(horizontalPadding), global::OfficeIMO.OfficeLength.Points(verticalPadding)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .2D, .2D), BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D)
         }));
         document.Content.Paragraph("PreviousBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(60));

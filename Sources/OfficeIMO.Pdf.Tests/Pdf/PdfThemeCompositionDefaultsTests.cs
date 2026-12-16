@@ -143,7 +143,7 @@ public class PdfThemeCompositionDefaultsTests {
 
     [Fact]
     public void PanelParagraph_DropsTrailingParagraphSpacingInsideThePanel() {
-        var style = new PdfPanelStyle { PaddingX = OfficeLength.Points(10), PaddingY = OfficeLength.Points(10), SpacingAfter = OfficeLength.Points(0) };
+        var style = new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10)), SpacingAfter = OfficeLength.Points(0) };
         byte[] collapsed = PdfDocument.Create(SmallPage())
             .PanelParagraph(p => p.AddText("Inside"), style)
             .Paragraph(p => p.AddText("After"))

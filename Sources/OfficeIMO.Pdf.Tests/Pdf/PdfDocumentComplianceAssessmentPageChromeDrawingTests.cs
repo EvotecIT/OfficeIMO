@@ -148,9 +148,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-        };
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))};
         PdfTableStyle tableStyle = PdfTableStyles.Minimal();
         tableStyle.HeaderRowCount = 1;
         tableStyle.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(229, 231, 235);

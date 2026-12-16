@@ -365,7 +365,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column => column
                                 .PanelParagraph(p => p.AddText("ColumnPanelKeepWithNext"), new PdfPanelStyle {
                                     KeepWithNext = true,
-                                    PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5)),
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                                 })
                                 .Paragraph(p => p.AddText("ColumnFollowingPanelBody")))))))

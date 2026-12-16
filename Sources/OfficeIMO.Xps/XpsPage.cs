@@ -10,14 +10,16 @@ public sealed partial class XpsPage {
     private HashSet<string>? _namedTargets;
     internal XpsPage(XpsDocument document, string partName, XElement markup) {
         Document = document; PartName = partName; _markup = markup;
-        ValidatePageDimension(Width); ValidatePageDimension(Height);
+        ValidatePageDimension(PixelWidth); ValidatePageDimension(PixelHeight);
     }
     /// <summary>Native package part name, without a leading slash.</summary>
     public string PartName { get; }
-    /// <summary>Width in 1/96-inch units.</summary>
-    public double Width => XpsPackage.Number((string?)_markup.Attribute("Width"));
-    /// <summary>Height in 1/96-inch units.</summary>
-    public double Height => XpsPackage.Number((string?)_markup.Attribute("Height"));
+    /// <summary>Page width.</summary>
+    public global::OfficeIMO.OfficeLength Width => global::OfficeIMO.OfficeLength.Pixels(PixelWidth);
+    /// <summary>Page height.</summary>
+    public global::OfficeIMO.OfficeLength Height => global::OfficeIMO.OfficeLength.Pixels(PixelHeight);
+    internal double PixelWidth => XpsPackage.Number((string?)_markup.Attribute("Width"));
+    internal double PixelHeight => XpsPackage.Number((string?)_markup.Attribute("Height"));
     /// <summary>A detached copy of native page markup. Use ReplaceMarkup to apply edits.</summary>
     public XElement GetMarkup() => new(_markup);
     /// <summary>Replaces page markup in the same dialect; native unsupported features remain available for preservation.</summary>

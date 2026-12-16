@@ -46,8 +46,7 @@ public sealed partial class PdfTheme {
                 Background = Resolve(theme.Surfaces.Surface, theme),
                 BorderColor = Resolve(theme.Surfaces.Rule, theme),
                 BorderWidth = theme.TableStyle.BorderWidth,
-                PaddingX = global::OfficeIMO.OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 2D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 1.4D),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 2D), global::OfficeIMO.OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 1.4D), global::OfficeIMO.OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 2D), global::OfficeIMO.OfficeLength.Points(theme.TableStyle.CellPadding.ToPoints() * 1.4D)),
                 SpacingBefore = theme.Spacing.ParagraphBefore,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(paragraphAfter),
                 KeepTogether = true

@@ -78,8 +78,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         PdfDocument document = CreateContentDocument(content => content.Panel(panel =>
             panel.Paragraph(paragraph => paragraph.AddText("PANEL"), style: TargetStyle(keepTogether: false)),
             new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(padding),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(padding),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(padding), global::OfficeIMO.OfficeLength.Points(padding), global::OfficeIMO.OfficeLength.Points(padding), global::OfficeIMO.OfficeLength.Points(padding)),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
                 KeepTogether = true
@@ -333,7 +332,7 @@ public sealed class PdfRunningFrameAdmissionTests {
             content.Spacer(global::OfficeIMO.OfficeLength.Points(90D));
             content.Panel(panel => panel.Paragraph(paragraph => paragraph.AddText("PANEL"),
                 style: TargetStyle(keepTogether: false)), new PdfPanelStyle {
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
                     KeepTogether = true, KeepWithNext = true
                 });
             content.Paragraph(paragraph => paragraph.AddText("NEXT"), style: TargetStyle(keepTogether: false));
@@ -408,7 +407,7 @@ public sealed class PdfRunningFrameAdmissionTests {
             });
             if (kind == "flow") content.Flow(body, new PdfFlowOptions { KeepTogether = true }, capture);
             else content.Panel(body, new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), KeepTogether = true
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), KeepTogether = true
             });
         }, header => ConfigureStaticHeader(header, LargeBodyHeight, LargeBodyHeight, SmallBodyHeight));
 

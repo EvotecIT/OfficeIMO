@@ -3,13 +3,12 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Xps;
 
 public sealed partial class XpsDocument {
-    /// <summary>Appends a page to the last fixed document, creating one when the sequence is empty. Dimensions use 1/96-inch units.</summary>
-    public XpsPage AddPage(double width = 816, double height = 1056, string language = "en-US") {
-        XpsPage.ValidatePageDimension(width); XpsPage.ValidatePageDimension(height);
+    /// <summary>Appends a page to the last fixed document, creating one when the sequence is empty. The size defaults to US Letter.</summary>
+    public XpsPage AddPage(global::OfficeIMO.OfficePageSize? size = null, string language = "en-US") {
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
-        if (_documents.Count > 0) return _documents[_documents.Count - 1].AddPage(width, height, language);
+        if (_documents.Count > 0) return _documents[_documents.Count - 1].AddPage(size, language);
         var document = new XpsFixedDocument(this, NewPartName("Documents/", "/FixedDocument.fdoc"), new XElement(XName.Get("FixedDocument", XpsPackage.Namespace(Format))));
-        return document.InsertNewPage(0, width, height, language, attach: true);
+        return document.InsertNewPage(0, size, language, attach: true);
     }
     /// <summary>Embeds a caller-provided font and returns its absolute package URI.</summary>
     /// <remarks>

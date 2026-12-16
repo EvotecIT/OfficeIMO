@@ -51,9 +51,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .ToBytes();
     }
 
@@ -90,9 +88,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .Table(new[] {
                 new[] { "Signal", "Evidence", "Action" },
                 new[] { "DMARC", "Policy is enforced for the primary domain and aligned subdomains.", "Monitor" },
@@ -170,8 +166,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210, 218, 226),
                                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                                        PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-                                        PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+                                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
                                         SpacingBefore = global::OfficeIMO.OfficeLength.Points(10),
                                         SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                                     });
@@ -375,8 +370,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(230, 247, 238),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(42, 132, 82),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(1.2),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(5)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(245)
         };
     }

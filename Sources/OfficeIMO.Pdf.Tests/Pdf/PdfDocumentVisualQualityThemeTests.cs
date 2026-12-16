@@ -400,8 +400,7 @@ public partial class PdfDocumentVisualQualityTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(20, 40, 60),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(14),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(8),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(14), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(14), global::OfficeIMO.OfficeLength.Points(8)),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(180),
             Alignment = OfficeAlignment.Center,
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(16)
@@ -423,7 +422,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .ToBytes();
 
-        style.PaddingX = global::OfficeIMO.OfficeLength.Points(2);
+        style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(2), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(2), style.Padding.Bottom);
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(300);
         style.Alignment = OfficeAlignment.Right;
         style.Background = global::OfficeIMO.OfficeColor.Black;
@@ -613,7 +612,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(8, (options.DefaultListStyle.SpacingAfter?.ToPoints()));
         Assert.Equal(5, options.DefaultTableStyle!.EffectiveCellPaddingLeft);
         Assert.Equal(5, options.DefaultTableStyle.EffectiveCellPaddingTop);
-        Assert.Equal(8, options.DefaultPanelStyle!.PaddingX.ToPoints());
+        Assert.Equal(8, options.DefaultPanelStyle!.Padding.Left.ToPoints());
         Assert.Equal(8, options.DefaultPanelStyle.SpacingAfter.ToPoints());
         Assert.Equal(0.7, options.DefaultHorizontalRuleStyle!.Thickness.ToPoints());
         Assert.Equal(8, options.DefaultHorizontalRuleStyle.SpacingAfter.ToPoints());

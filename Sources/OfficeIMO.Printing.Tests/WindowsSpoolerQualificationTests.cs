@@ -37,7 +37,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
             .Select(e => (string?)e.Attribute("Data")));
         Assert.True(contours.Count(c => c is 'M' or 'm') >= 13, contours[..Math.Min(400, contours.Length)]);
         Assert.DoesNotContain(markup.Descendants(), e => e.Name.LocalName == "ImageBrush");
-        Assert.Equal(OfficePageSizes.A4.Width.ToPoints() * 96D / 72, page.Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), page.Width.ToPoints(), 2);
     }
 
     [WindowsPrintQualificationFact]

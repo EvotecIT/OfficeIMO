@@ -173,7 +173,7 @@ public sealed class PdfImportedLineFrameFitTests {
         var document = PdfDocument.Create(Options(50D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
             FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => AddImportedText(panel, "paragraph", "A"), new PdfPanelStyle {
-            PaddingX = Pt(0D), PaddingY = Pt(0D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), RepeatFragmentDecoration = true
+            Padding = new global::OfficeIMO.OfficeInsets(Pt(0D), Pt(0D), Pt(0D), Pt(0D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), RepeatFragmentDecoration = true
         });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
@@ -382,7 +382,7 @@ public sealed class PdfImportedLineFrameFitTests {
                 Math.Abs(Math.Max(line.From.X, line.To.X) - 180D) < .001D);
 
     private static PdfPanelStyle StrictPanel(double padding, double inset = 0D) => new() {
-        PaddingX = Pt(0D), PaddingY = Pt(padding), FragmentBottomInset = Pt(inset), RepeatFragmentDecoration = false,
+        Padding = new global::OfficeIMO.OfficeInsets(Pt(0D), Pt(padding), Pt(0D), Pt(padding)), FragmentBottomInset = Pt(inset), RepeatFragmentDecoration = false,
         SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), BorderColor = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 0)
     };
 

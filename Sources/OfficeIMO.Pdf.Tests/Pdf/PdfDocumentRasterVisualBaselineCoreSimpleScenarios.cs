@@ -60,9 +60,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                },
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))},
                 color: global::OfficeIMO.OfficeColor.FromRgb(35, 88, 65))
             .HR(thickness: 1, color: global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120), spacingBefore: 8, spacingAfter: 8)
             .Table(new[] {
@@ -137,9 +135,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .Table(rows)
             .ToBytes();
     }
@@ -165,9 +161,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7)
-                })
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))})
             .Paragraph(p => {
                 p.AddText("You can mix ");
                 p.AddText("bold ").Bold();
@@ -242,8 +236,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(9),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(7),
+                    Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7)),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(10),
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
                 })

@@ -66,8 +66,7 @@ public class PdfRoundedCornerTests {
                 BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2, 0.3, 0.4),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(1),
                 CornerRadius = global::OfficeIMO.OfficeLength.Points(8),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(12),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(10),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(10)),
             })
             .ToBytes();
 

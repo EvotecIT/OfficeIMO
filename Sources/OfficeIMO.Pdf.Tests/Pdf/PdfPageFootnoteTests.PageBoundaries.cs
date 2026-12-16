@@ -31,7 +31,7 @@ public partial class PdfPageFootnoteTests {
                 Before(body);
                 body.Section("After", after => after.Paragraph("FollowingBody", style: Style()),
                     new PdfSectionOptions { StartOnNewPage = true, IncludeHeading = false });
-            }, new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            }, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         } else {
             Before(document.Content);
             if (boundary == "Section") document.Content.Section("After", body => body.Paragraph("FollowingBody", style: Style()),
@@ -81,7 +81,7 @@ public partial class PdfPageFootnoteTests {
         }
         if (insidePanel)
             document.Content.Panel(AddBody, new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             });
         else AddBody(document.Content);
 

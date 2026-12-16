@@ -71,7 +71,7 @@ public sealed class PdfNestedColumnBalancingTests {
     [Fact]
     public void Columns_NestedPanelsRepeatTheAccumulatedPaddingOnTheBalancedContinuation() {
         byte[] bytes = PdfDocument.Create(Options()).Columns(columns => columns.Panel(outer => {
-            var inner = PanelStyle(); inner.PaddingY = global::OfficeIMO.OfficeLength.Points(5);
+            var inner = PanelStyle(); inner.Padding = new global::OfficeIMO.OfficeInsets(inner.Padding.Left, global::OfficeIMO.OfficeLength.Points(5), inner.Padding.Right, global::OfficeIMO.OfficeLength.Points(5));
             outer.Panel(content => content.Flow(flow => AddContent(flow, "paragraph", 43)), inner);
         }, PanelStyle()), new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
@@ -84,7 +84,7 @@ public sealed class PdfNestedColumnBalancingTests {
 
     [Fact]
     public void Columns_NestedPanelMeasurementUsesItsMaximumWidthAndHorizontalPadding() {
-        var style = PanelStyle(); style.MaxWidth = global::OfficeIMO.OfficeLength.Points(100); style.PaddingX = global::OfficeIMO.OfficeLength.Points(10); style.Alignment = OfficeAlignment.Center;
+        var style = PanelStyle(); style.MaxWidth = global::OfficeIMO.OfficeLength.Points(100); style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(10), style.Padding.Bottom); style.Alignment = OfficeAlignment.Center;
         byte[] bytes = PdfDocument.Create(Options()).Columns(columns => columns.Panel(panel => panel.Paragraph(p =>
             p.AddText(string.Join(" ", Enumerable.Range(1, 21).Select(index => $"Marker{index:D3}"))), style: ParagraphStyle()), style),
             new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true }).ToBytes();
@@ -136,7 +136,7 @@ public sealed class PdfNestedColumnBalancingTests {
         var runs = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, 16).Select(index => $"Marker{index:D3}"))) };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false, keepTogether: true) });
-        var panel = PanelStyle(); panel.PaddingY = global::OfficeIMO.OfficeLength.Points(20);
+        var panel = PanelStyle(); panel.Padding = new global::OfficeIMO.OfficeInsets(panel.Padding.Left, global::OfficeIMO.OfficeLength.Points(20), panel.Padding.Right, global::OfficeIMO.OfficeLength.Points(20));
         byte[] bytes = PdfDocument.Create(Options()).Columns(columns => columns.Panel(content => content.Table(new[] { new[] { cell } },
             new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0 } }), panel),
@@ -177,5 +177,5 @@ public sealed class PdfNestedColumnBalancingTests {
     }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false };
     private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false };
-    private static PdfPanelStyle PanelStyle() => new() { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
+    private static PdfPanelStyle PanelStyle() => new() { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
 }

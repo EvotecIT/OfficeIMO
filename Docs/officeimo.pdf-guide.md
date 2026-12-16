@@ -427,7 +427,7 @@ using var document = PdfDocument.Create();
 document.Content.Panel(panel => panel.Paragraph(p => p.AddText("Content in a continuous panel.")),
         new PdfPanelStyle {
             RepeatFragmentDecoration = false,
-            PaddingY = OfficeLength.Points(4),
+            Padding = new OfficeInsets(OfficeLength.Points(6), OfficeLength.Points(4), OfficeLength.Points(6), OfficeLength.Points(4)),
             LeftBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = OfficeLength.Points(2) },
             RightBorder = new PdfPanelBorder { Color = OfficeColor.Black, Offset = OfficeLength.Points(2) }
         });

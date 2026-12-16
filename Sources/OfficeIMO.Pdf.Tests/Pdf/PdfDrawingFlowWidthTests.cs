@@ -15,7 +15,7 @@ public sealed class PdfDrawingFlowWidthTests {
             .AddLink(EmbeddedLink, 100, 40, 200, 80);
         var document = PdfDocument.Create(Options(300, 220));
         document.Content.Panel(content => content.Drawing(drawing, style: Constrained(), linkUri: ObjectLink),
-            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(180), PaddingX = global::OfficeIMO.OfficeLength.Points(10), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
+            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(180), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
 
         byte[] bytes = document.ToBytes();
@@ -160,7 +160,7 @@ public sealed class PdfDrawingFlowWidthTests {
         options.MaxGeneratedPages = 2;
         var document = PdfDocument.Create(options);
         PdfPanelStyle panelStyle = PlainPanel(0);
-        panelStyle.PaddingY = global::OfficeIMO.OfficeLength.Points(20);
+        panelStyle.Padding = new global::OfficeIMO.OfficeInsets(panelStyle.Padding.Left, global::OfficeIMO.OfficeLength.Points(20), panelStyle.Padding.Right, global::OfficeIMO.OfficeLength.Points(20));
         panelStyle.RepeatFragmentDecoration = false;
         PdfParagraphStyle paragraphStyle = Paragraph();
         paragraphStyle.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(230));
@@ -331,7 +331,7 @@ public sealed class PdfDrawingFlowWidthTests {
     private static PdfDrawingStyle Constrained() => new() { ConstrainToContentWidth = true };
 
     private static PdfPanelStyle PlainPanel(double paddingX) => new() {
-        PaddingX = global::OfficeIMO.OfficeLength.Points(paddingX), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(paddingX), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
     };
 
     private static PdfCreateOptions Options(double width, double height) => new() {

@@ -51,9 +51,7 @@ namespace OfficeIMO.Examples.Pdf {
                 Background = palette.Background,
                 BorderColor = palette.Success,
                 BorderWidth = OfficeLength.Points(1),
-                PaddingX = OfficeLength.Points(10),
-                PaddingY = OfficeLength.Points(7)
-            };
+                Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(7), OfficeLength.Points(10), OfficeLength.Points(7))};
         }
 
         private static byte[] CreateFallbackLogo() {

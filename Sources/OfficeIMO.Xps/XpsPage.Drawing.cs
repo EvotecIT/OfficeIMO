@@ -19,7 +19,7 @@ public sealed partial class XpsPage {
         XNamespace ns = _markup.Name.Namespace;
         var clips = new Dictionary<string, string>(StringComparer.Ordinal);
         var canvas = new XElement(ns + "Canvas", new XAttribute("RenderTransform",
-            FormattableString.Invariant($"{Width / drawing.Width:R},0,0,{Height / drawing.Height:R},0,0")));
+            FormattableString.Invariant($"{PixelWidth / drawing.Width:R},0,0,{PixelHeight / drawing.Height:R},0,0")));
         foreach (XElement definition in root.Descendants().Where(e => e.Name.LocalName == "clipPath")) {
             if (definition.Attribute("id") is not { } id || definition.Elements().Count() != 1 ||
                 definition.Attributes().Any(a => a.Name.LocalName != "id")) return false;

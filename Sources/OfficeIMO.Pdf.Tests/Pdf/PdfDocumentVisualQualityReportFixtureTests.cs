@@ -46,8 +46,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         new PdfPanelStyle {
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
                                             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                                            PaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                                            PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                                            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5)),
                                             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
                                         }))
                                 .PercentColumn(50, column => column
@@ -62,8 +61,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         new PdfPanelStyle {
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
                                             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                                            PaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                                            PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                                            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5)),
                                             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
                                         }))))))
             .ToBytes();
@@ -169,8 +167,7 @@ public partial class PdfDocumentVisualQualityTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6),
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(2),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(10)
         };

@@ -400,7 +400,7 @@ public partial class PdfDocumentVisualQualityTests {
                 doc.Numbered(new[] { "ListTopMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
                 break;
             case "panel":
-                doc.PanelParagraph(p => p.AddText("PanelTopMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), PaddingX = global::OfficeIMO.OfficeLength.Points(4), PaddingY = global::OfficeIMO.OfficeLength.Points(4) });
+                doc.PanelParagraph(p => p.AddText("PanelTopMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4))});
                 break;
             case "horizontal-rule":
                 doc.HR(style: new PdfHorizontalRuleStyle { Thickness = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
@@ -449,7 +449,7 @@ public partial class PdfDocumentVisualQualityTests {
                 column.NumberedList(new[] { "ColumnListMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
                 break;
             case "panel":
-                column.PanelParagraph(p => p.AddText("ColumnPanelMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), PaddingX = global::OfficeIMO.OfficeLength.Points(4), PaddingY = global::OfficeIMO.OfficeLength.Points(4) });
+                column.PanelParagraph(p => p.AddText("ColumnPanelMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4))});
                 break;
             case "horizontal-rule":
                 column.HorizontalRule(style: new PdfHorizontalRuleStyle { Thickness = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })

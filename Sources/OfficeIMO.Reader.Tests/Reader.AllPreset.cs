@@ -89,7 +89,7 @@ public sealed class ReaderAllPresetTests {
         var reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
         foreach (var format in new[] { OfficeIMO.Xps.XpsFormat.Xps, OfficeIMO.Xps.XpsFormat.OpenXps }) {
             var document = OfficeIMO.Xps.XpsDocument.Create(new OfficeIMO.Xps.XpsCreateOptions { Format = format });
-            var page = document.AddPage(200, 100);
+            var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(100)));
             var markup = page.GetMarkup();
             markup.Add(new System.Xml.Linq.XElement(markup.Name.Namespace + "Glyphs",
                 new System.Xml.Linq.XAttribute("UnicodeString", "Native preset text")));

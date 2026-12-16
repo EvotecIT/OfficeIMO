@@ -12,8 +12,8 @@ public sealed class XpsMicrosoftProducerTests {
         var document = XpsDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "MicrosoftWpf", file)));
         Assert.Single(document.Documents);
         var page = Assert.Single(document.Pages);
-        Assert.Equal(width, page.Width);
-        Assert.Equal(height, page.Height);
+        Assert.Equal(width, page.Width.ToPixels());
+        Assert.Equal(height, page.Height.ToPixels());
         if (text.Length == 0) Assert.Empty(page.ExtractText());
         else Assert.Contains(text, page.ExtractText());
         var markup = page.GetMarkup();
@@ -26,7 +26,7 @@ public sealed class XpsMicrosoftProducerTests {
             name.EndsWith("_PT.xml", StringComparison.OrdinalIgnoreCase) ||
             name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(name => name, document.GetPartBytes);
-        document.Documents[0].InsertPage(0, 100, 80).AddPath("M0,0H20V20Z");
+        document.Documents[0].InsertPage(0, new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80))).AddPath("M0,0H20V20Z");
         var reopened = XpsDocument.Load(document.ToBytes());
         Assert.Equal(2, reopened.Pages.Count);
         Assert.True(XNode.DeepEquals(markup, reopened.Pages[1].GetMarkup()));

@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void ComposePage_DefaultPanelStyleAppliesOnlyToThatPageAndSnapshotsInput() {
             var style = new PdfPanelStyle {
-                PaddingX = global::OfficeIMO.OfficeLength.Points(16),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(16), global::OfficeIMO.OfficeLength.Points(6)),
                 MaxWidth = global::OfficeIMO.OfficeLength.Points(180),
                 Alignment = OfficeAlignment.Center,
                 Background = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255)
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests.Pdf {
                 DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
                 // Page two measures the document's six-point panel inset.
-                DefaultPanelStyle = new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(6), PaddingY = global::OfficeIMO.OfficeLength.Points(6) }
+                DefaultPanelStyle = new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(6))}
             });
 
             doc.Compose(c => {
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests.Pdf {
                             column.Item().PanelParagraph(p => p.AddText("PageOnePanel"))));
                 });
 
-                style.PaddingX = global::OfficeIMO.OfficeLength.Points(2);
+                style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(2), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(2), style.Padding.Bottom);
                 style.MaxWidth = global::OfficeIMO.OfficeLength.Points(300);
                 style.Alignment = OfficeAlignment.Right;
                 style.Background = global::OfficeIMO.OfficeColor.Black;

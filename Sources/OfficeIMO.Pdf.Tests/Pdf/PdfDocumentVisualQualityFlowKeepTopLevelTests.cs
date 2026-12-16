@@ -523,7 +523,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .H3("PanelSignalHeading")
             .PanelParagraph(p => p.AddText("PanelSignalBody"), new PdfPanelStyle {
-                PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5)),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             })
             .ToBytes();
@@ -554,7 +554,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .PanelParagraph(p => p.AddText("PanelKeepWithNext"), new PdfPanelStyle {
                 KeepWithNext = true,
-                PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5)),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             })
             .Paragraph(p => p.AddText("FollowingPanelBody"))
@@ -586,7 +586,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .PanelParagraph(p => p.AddText("PanelChainKeepWithNext"), new PdfPanelStyle {
                 KeepWithNext = true,
-                PaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(5)),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             })
             .H3("FollowingPanelHeading")

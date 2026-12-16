@@ -85,8 +85,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create(options)
             .PanelParagraph(p => p.AddText(longText), new PdfPanelStyle {
                 KeepTogether = false,
-                PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-            })
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8))})
             .ToBytes();
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));

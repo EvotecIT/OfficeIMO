@@ -336,8 +336,7 @@ public static partial class MarkdownPdfConverterExtensions {
             BorderColor = null,
             BorderWidth = OfficeLength.Zero,
             LeftInset = OfficeLength.Points(indent),
-            PaddingX = OfficeLength.Zero,
-            PaddingY = OfficeLength.Zero,
+            Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero),
             SpacingBefore = OfficeLength.Zero,
             SpacingAfter = OfficeLength.Points(4D)
         };

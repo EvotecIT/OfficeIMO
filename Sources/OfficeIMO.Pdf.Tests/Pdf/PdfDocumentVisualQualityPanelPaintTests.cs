@@ -19,7 +19,7 @@ public partial class PdfDocumentVisualQualityTests {
             DefaultFontSize = Pt(10), MaxGeneratedPages = 1
         };
         var style = new PdfPanelStyle {
-            PaddingX = Pt(0), PaddingY = Pt(0), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
+            Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(0), Pt(0), Pt(0)), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), BorderWidth = Pt(2),
             Background = global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0), RepeatFragmentDecoration = false
         };
@@ -41,7 +41,7 @@ public partial class PdfDocumentVisualQualityTests {
                     FontSize = Pt(10), LineSpacing = PdfLineSpacing.Exact(Pt(20)),
                     SpacingBefore = Pt(0), SpacingAfter = Pt(0), WidowControl = false
                 }), new PdfPanelStyle {
-                    PaddingX = Pt(0), PaddingY = Pt(0), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
+                    Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(0), Pt(0), Pt(0)), SpacingBefore = Pt(0), SpacingAfter = Pt(0),
                     BorderWidth = Pt(0), Background = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)
                 });
             }
@@ -76,7 +76,7 @@ public partial class PdfDocumentVisualQualityTests {
         void Image(PdfContentBuilder content) => content.Image(PdfPngTestImages.CreateRgbaPng(255, 0, 0, 255), Pt(40), Pt(20),
             style: new PdfImageStyle { SpacingBefore = Pt(0), SpacingAfter = Pt(0), Alignment = OfficeAlignment.Center, ScaleDownToFit = false });
         byte[] bytes = PdfDocument.Create(options).Compose(document => document.Page(page => page.Content(content =>
-            content.Panel(Image, new PdfPanelStyle { PaddingX = Pt(0), PaddingY = Pt(2), SpacingBefore = Pt(0), SpacingAfter = Pt(0) })))).ToBytes();
+            content.Panel(Image, new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(2), Pt(0), Pt(2)), SpacingBefore = Pt(0), SpacingAfter = Pt(0) })))).ToBytes();
         PdfImagePlacement placement = Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(80, placement.X, 3);
         Assert.Equal(68, placement.Y, 3);

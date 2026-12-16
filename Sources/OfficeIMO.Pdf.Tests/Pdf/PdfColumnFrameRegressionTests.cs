@@ -23,7 +23,7 @@ public sealed class PdfColumnFrameRegressionTests {
             content.Paragraph(p => p.AddText("Lead"), style: line).Spacer(global::OfficeIMO.OfficeLength.Points(378));
             content.Panel(panel => panel.Image(image, global::OfficeIMO.OfficeLength.Points(332), global::OfficeIMO.OfficeLength.Points(400), style: imageStyle)
                 .Image(image, global::OfficeIMO.OfficeLength.Points(332), global::OfficeIMO.OfficeLength.Points(400), style: imageStyle),
-                new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
+                new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true, KeepWithNext = true });
             content.Paragraph(p => p.AddText("Caption"), style: line);
         }, columns);
@@ -152,7 +152,7 @@ public sealed class PdfColumnFrameRegressionTests {
         if (kind == "keep") style.KeepTogether = true;
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => {
             if (kind == "panel") content.Panel(panel => panel.Paragraph(p => p.AddText(Lines("Line", 8)), style: style),
-                new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+                new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
             else content.Paragraph(p => p.AddText(Lines("Line", 8)), style: style);
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true, BalanceKeptParagraphLines = true }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
@@ -210,7 +210,7 @@ public sealed class PdfColumnFrameRegressionTests {
         var options = Options(); options.MaxGeneratedPages = 2;
         var document = PdfDocument.Create(options).Columns(content => content.Panel(panel =>
             panel.TextField("Impossible", width: global::OfficeIMO.OfficeLength.Points(80), height: global::OfficeIMO.OfficeLength.Points(20)),
-            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(60), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }), Unequal());
+            new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(60), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }), Unequal());
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
 

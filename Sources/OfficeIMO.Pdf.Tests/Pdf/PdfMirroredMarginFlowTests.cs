@@ -32,7 +32,7 @@ public sealed class PdfMirroredMarginFlowTests {
                         .PercentColumn(50, column => column.Paragraph("RightColumn")));
                     break;
                 case "container":
-                    content.Element(outer => outer.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(7)).Content(nested => nested.Element(inner => inner.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5)).Content(body => {
+                    content.Element(outer => outer.Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(2))).Content(nested => nested.Element(inner => inner.Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2))).Content(body => {
                         foreach (string marker in markers) body.Paragraph(marker);
                     }))));
                     content.Paragraph("AfterContainer");

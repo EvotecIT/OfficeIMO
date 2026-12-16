@@ -26,7 +26,7 @@ internal static partial class PdfWriter {
             double contentWidth = frame.ContentWidth;
 
             double spacingBefore = ResolveContainerSpacingBefore(style);
-            var firstVisual = MeasureContainerFirstVisual(container, style, outerX + style.PaddingX.ToPoints(), contentWidth, GetClosingContainerSpace());
+            var firstVisual = MeasureContainerFirstVisual(container, style, outerX + style.LeftPadding, contentWidth, GetClosingContainerSpace());
             double firstVisualHeight = firstVisual.Height;
             double minimumStartHeight = spacingBefore + style.TopPadding + style.FragmentPaddingReservation + style.FragmentBottomInset.ToPoints() + firstVisualHeight;
             double firstContentHeight = minimumStartHeight - spacingBefore;
@@ -37,7 +37,7 @@ internal static partial class PdfWriter {
                 parentLeft = currentOpts.MarginLeft.ToPoints(); parentWidth = width;
                 frame = ResolveContainerFrame(container, style, parentLeft, parentWidth);
                 outerWidth = frame.Width; outerX = frame.X; contentWidth = frame.ContentWidth;
-                firstVisual = MeasureContainerFirstVisual(container, style, frame.X + style.PaddingX.ToPoints(), frame.ContentWidth, GetClosingContainerSpace());
+                firstVisual = MeasureContainerFirstVisual(container, style, frame.X + style.LeftPadding, frame.ContentWidth, GetClosingContainerSpace());
                 firstVisualHeight = firstVisual.Height;
                 minimumStartHeight = spacingBefore + style.TopPadding + style.FragmentPaddingReservation + style.FragmentBottomInset.ToPoints() + firstVisualHeight;
                 firstContentHeight = minimumStartHeight - spacingBefore;
@@ -151,10 +151,10 @@ internal static partial class PdfWriter {
             outerWidth = frame.Width;
             contentWidth = frame.ContentWidth;
             IReadOnlyList<IPdfBlock> contentBlocks = ResolveContainerContentBlocks(container, style,
-                outerX + style.PaddingX.ToPoints(), contentWidth, currentOpts.DefaultFontSize.ToPoints());
+                outerX + style.LeftPadding, contentWidth, currentOpts.DefaultFontSize.ToPoints());
             var nestedOptions = currentOpts.Clone();
-            nestedOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(outerX + style.PaddingX.ToPoints());
-            nestedOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(nestedOptions.PageWidth.ToPoints() - (outerX + outerWidth - style.PaddingX.ToPoints()));
+            nestedOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(outerX + style.LeftPadding);
+            nestedOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(nestedOptions.PageWidth.ToPoints() - (outerX + outerWidth - style.RightPadding));
             nestedOptions.MarginBottom += style.FragmentBottomInset;
             // Imported fixed table frames may extend beyond the physical page.
             // Their derived horizontal margins are coordinates, while the page
@@ -209,7 +209,7 @@ internal static partial class PdfWriter {
                 OfficeAlignment.Right => parentLeft + parentWidth - outerWidth,
                 _ => parentLeft
             };
-            double contentWidth = outerWidth - 2D * style.PaddingX.ToPoints();
+            double contentWidth = outerWidth - style.HorizontalPadding;
             if (contentWidth <= 0.001D) throw new ArgumentException("Container padding must leave positive content width.");
             return (outerX, outerWidth, contentWidth);
         }
@@ -249,11 +249,11 @@ internal static partial class PdfWriter {
                 }
                 // Only the frame changes during continuation. Reuse child options
                 // and their accumulated font usage instead of copying assets per page.
-                scope.NestedOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(scope.OuterX + scope.Style.PaddingX.ToPoints());
+                scope.NestedOptions.MarginLeft = global::OfficeIMO.OfficeLength.Points(scope.OuterX + scope.Style.LeftPadding);
                 scope.NestedOptions.MarginTop = currentOpts.MarginTop;
                 scope.NestedOptions.MarginBottom = currentOpts.MarginBottom + scope.Style.FragmentBottomInset;
                 scope.NestedOptions.MarginRight = global::OfficeIMO.OfficeLength.Points(currentOpts.PageWidth.ToPoints() -
-                    (scope.OuterX + scope.OuterWidth - scope.Style.PaddingX.ToPoints()));
+                    (scope.OuterX + scope.OuterWidth - scope.Style.RightPadding));
                 currentOpts = scope.NestedOptions;
                 width = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
                 scope.IsContinuation = true;

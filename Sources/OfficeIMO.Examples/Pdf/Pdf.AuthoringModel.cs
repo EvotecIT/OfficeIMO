@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Pdf {
                         .Semantic(PdfSemanticRole.Article)
                         .Background(OfficeColor.FromRgb(248, 250, 252))
                         .Border(OfficeColor.FromRgb(148, 163, 184))
-                        .Padding(vertical: OfficeLength.Points(16), horizontal: OfficeLength.Points(18))
+                        .Padding(new global::OfficeIMO.OfficeInsets(OfficeLength.Points(18), OfficeLength.Points(16), OfficeLength.Points(18), OfficeLength.Points(16)))
                         .KeepTogether()
                         .Content(article => article
                             .H1("Operational summary")

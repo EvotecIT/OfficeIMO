@@ -183,7 +183,7 @@ try {
         .Page(page => page.Content(content => content
             .Element(element => element
                 .Semantic(PdfSemanticRole.Article)
-                .Padding(global::OfficeIMO.OfficeLength.Points(6))
+                .Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6)))
                 .Content(article => article
                     .Paragraph(paragraph => paragraph.AddText("Native workflow source"))
                     .Row(row => row

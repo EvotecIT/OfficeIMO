@@ -33,13 +33,13 @@ internal static partial class PdfWriter {
             parentLeft += ResolveContainerInsets(style, parentWidth).Left;
             parentWidth = ResolveContainerAvailableWidth(style, parentWidth);
             PdfTableStyle tableStyle = PreparePairedTableBorders(table, table.Style!);
-            double available = parentWidth - container.FrameTableIndent - 2D * style.PaddingX.ToPoints();
+            double available = parentWidth - container.FrameTableIndent - style.HorizontalPadding;
             int columns = GetTableColumnCount(table);
             int headers = Math.Min(tableStyle.HeaderRowCount, table.Rows.Count);
             int footerStart = table.Rows.Count - Math.Min(tableStyle.FooterRowCount, table.Rows.Count - headers);
             double contentWidth = ResolveTableColumnLayout(table, currentOpts, tableStyle, columns, available,
                 GetTableBodyFontSize(tableStyle, fontSize ?? currentOpts.DefaultFontSize.ToPoints()), headers, footerStart).Width;
-            double outerWidth = contentWidth + 2D * style.PaddingX.ToPoints();
+            double outerWidth = contentWidth + style.HorizontalPadding;
             ValidatePanelStyle(style, outerWidth);
             PdfTableStyle placement = tableStyle.Clone();
             placement.IndentStart = global::OfficeIMO.OfficeLength.Points(container.FrameTableIndent);

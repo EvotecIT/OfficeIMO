@@ -1131,8 +1131,7 @@ namespace OfficeIMO.Word.Pdf {
                 Background = textBox.FillColor,
                 BorderColor = global::OfficeIMO.OfficeColor.Black,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.75D),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(4D),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(4D), global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(4D)),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D),
                 Alignment = MapNativeTextBoxBoxAlign(textBox.HorizontalAlignment)
             };
@@ -1141,7 +1140,7 @@ namespace OfficeIMO.Word.Pdf {
             if (maxWidth > 0D) {
                 style.MaxWidth = global::OfficeIMO.OfficeLength.Points(maxWidth);
                 // A text box narrower than its padding keeps a sliver of text width.
-                if (maxWidth <= 2D * style.PaddingX.ToPoints()) style.PaddingX = global::OfficeIMO.OfficeLength.Points(maxWidth / 4D);
+                if (maxWidth <= (style.Padding.Left.ToPoints() + style.Padding.Right.ToPoints())) style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(maxWidth / 4D), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(maxWidth / 4D), style.Padding.Bottom);
             }
 
             return style;
@@ -1188,8 +1187,7 @@ namespace OfficeIMO.Word.Pdf {
             var panelStyle = new PdfCore.PdfPanelStyle {
                 Background = fill,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),
                 PaddingTopOverride = 0D,
                 PaddingBottomOverride = 0D,
                 LeftInset = global::OfficeIMO.OfficeLength.Points(style.LeftIndent),

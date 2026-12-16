@@ -9,8 +9,7 @@ internal static class ServiceCatalog {
         OfficeColor muted = palette.TextMuted;
         PdfPanelStyle Note(OfficeColor accent) => new PdfPanelStyle {
             Background = palette.Background, BorderColor = accent,
-            BorderWidth = OfficeLength.Points(0.75), PaddingX = OfficeLength.Points(10), PaddingY = OfficeLength.Points(8)
-        };
+            BorderWidth = OfficeLength.Points(0.75), Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(10), OfficeLength.Points(8), OfficeLength.Points(10), OfficeLength.Points(8))};
         PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => {
             content.Title("Choose the support you need");
             content.Paragraph(p => p.AddText("Northwind \u00B7 Service catalog").FontSize(OfficeLength.Points(9)), color: muted);

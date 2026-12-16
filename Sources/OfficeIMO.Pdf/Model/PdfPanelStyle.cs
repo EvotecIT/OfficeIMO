@@ -19,8 +19,7 @@ public sealed class PdfPanelStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _cornerRadius;
-    private global::OfficeIMO.OfficeLength _paddingY = global::OfficeIMO.OfficeLength.Points(6);
-    private global::OfficeIMO.OfficeLength _paddingX = global::OfficeIMO.OfficeLength.Points(6);
+    private global::OfficeIMO.OfficeInsets _padding = global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(6));
     private global::OfficeIMO.OfficeLength _fragmentBottomInset;
     private global::OfficeIMO.OfficeLength? _maxWidth;
     private global::OfficeIMO.OfficeLength _spacingBefore;
@@ -51,8 +50,11 @@ public sealed class PdfPanelStyle {
     internal bool FitInsetsToFrame { get; set; }
     /// <summary>Imported document policy releasing <see cref="KeepTogether"/> when the whole container can't fit a page frame, so it flows instead of failing.</summary>
     internal bool KeepTogetherOnlyWhenItFits { get; set; }
-    internal double TopPadding => PaddingTopOverride ?? PaddingY.ToPoints();
-    internal double BottomPadding => PaddingBottomOverride ?? PaddingY.ToPoints();
+    internal double TopPadding => PaddingTopOverride ?? _padding.Top.ToPoints();
+    internal double BottomPadding => PaddingBottomOverride ?? _padding.Bottom.ToPoints();
+    internal double LeftPadding => _padding.Left.ToPoints();
+    internal double RightPadding => _padding.Right.ToPoints();
+    internal double HorizontalPadding => LeftPadding + RightPadding;
 
     /// <summary>Background fill color. Set to null for no fill.</summary>
     public global::OfficeIMO.OfficeColor? Background { get; set; }
@@ -103,12 +105,15 @@ public sealed class PdfPanelStyle {
     internal PdfPanelBorder? BottomBorderSnapshot => _bottomBorder;
     internal PdfPanelBorder? LeftBorderSnapshot => _leftBorder;
     internal bool HasSideBorders => _topBorder != null || _rightBorder != null || _bottomBorder != null || _leftBorder != null;
-    /// <summary>Vertical padding inside the panel (points).</summary>
-    public global::OfficeIMO.OfficeLength PaddingY {
-        get => _paddingY;
+    /// <summary>Padding between the panel border and its content, per side. Defaults to 6 points on every side.</summary>
+    public global::OfficeIMO.OfficeInsets Padding {
+        get => _padding;
         set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(PaddingY), "Panel vertical padding must be a non-negative finite value.");
-            _paddingY = value;
+            ValidateNonNegativeFiniteValue(value.Left.ToPoints(), nameof(Padding), "Panel padding must be a non-negative finite value.");
+            ValidateNonNegativeFiniteValue(value.Top.ToPoints(), nameof(Padding), "Panel padding must be a non-negative finite value.");
+            ValidateNonNegativeFiniteValue(value.Right.ToPoints(), nameof(Padding), "Panel padding must be a non-negative finite value.");
+            ValidateNonNegativeFiniteValue(value.Bottom.ToPoints(), nameof(Padding), "Panel padding must be a non-negative finite value.");
+            _padding = value;
         }
     }
     /// <summary>
@@ -146,14 +151,6 @@ public sealed class PdfPanelStyle {
 
     internal double GetActiveFragmentImageReservation(bool isContinuation) =>
         Math.Max(0D, BottomPadding - FragmentBottomInset.ToPoints()) + (!RepeatFragmentDecoration && !isContinuation ? TopPadding : 0D);
-    /// <summary>Horizontal padding inside the panel (points).</summary>
-    public global::OfficeIMO.OfficeLength PaddingX {
-        get => _paddingX;
-        set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(PaddingX), "Panel horizontal padding must be a non-negative finite value.");
-            _paddingX = value;
-        }
-    }
     /// <summary>Space before the panel's left edge, relative to its containing frame. Negative values extend the frame outward.</summary>
     public OfficeLength LeftInset { get; set; }
     /// <summary>Space after the panel's right edge, relative to its containing frame. Negative values extend the frame outward.</summary>
@@ -217,10 +214,9 @@ public sealed class PdfPanelStyle {
             RightBorder = _rightBorder,
             BottomBorder = _bottomBorder,
             LeftBorder = _leftBorder,
-            PaddingY = PaddingY,
+            Padding = Padding,
             RepeatFragmentDecoration = RepeatFragmentDecoration,
             FragmentBottomInset = FragmentBottomInset,
-            PaddingX = PaddingX,
             LeftInset = LeftInset,
             RightInset = RightInset,
             MaxWidth = MaxWidth,

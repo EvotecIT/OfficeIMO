@@ -2494,3 +2494,15 @@ static OfficeIMO.Pdf.PdfLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Pdf.PdfLo
 *REMOVED*OfficeIMO.Pdf.PdfProductionFindingSeverity
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxInputBytes.get -> long
 *REMOVED*OfficeIMO.Pdf.PdfAccessibilityFindingSeverity.Review = 1 -> OfficeIMO.Pdf.PdfAccessibilityFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfElementBuilder.Padding(OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfElementBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfElementBuilder.Padding(OfficeIMO.OfficeLength vertical, OfficeIMO.OfficeLength horizontal) -> OfficeIMO.Pdf.PdfElementBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfPanelStyle.PaddingX.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPanelStyle.PaddingX.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfPanelStyle.PaddingY.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPanelStyle.PaddingY.set -> void
+*REMOVED*static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingX(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+*REMOVED*static OfficeIMO.Pdf.PdfPanelStyleFluent.PaddingY(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPanelStyle!
+OfficeIMO.Pdf.PdfElementBuilder.Padding(OfficeIMO.OfficeInsets padding) -> OfficeIMO.Pdf.PdfElementBuilder!
+OfficeIMO.Pdf.PdfPanelStyle.Padding.get -> OfficeIMO.OfficeInsets
+OfficeIMO.Pdf.PdfPanelStyle.Padding.set -> void
+static OfficeIMO.Pdf.PdfPanelStyleFluent.Padding(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeInsets value) -> OfficeIMO.Pdf.PdfPanelStyle!

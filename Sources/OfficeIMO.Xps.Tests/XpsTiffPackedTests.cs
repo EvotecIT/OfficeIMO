@@ -15,7 +15,7 @@ public sealed class XpsTiffPackedTests {
             string[] fields = row.Split(',');
             var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string resource = document.AddResource("Images/packed.tif", File.ReadAllBytes(Path.Combine(corpus, fields[0])), "image/tiff");
-            document.AddPage(57, 51).PlaceImageResource(resource, 0, 0, 57, 51);
+            document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(57), global::OfficeIMO.OfficeLength.Pixels(51))).PlaceImageResource(resource, 0, 0, 57, 51);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];
             var svg = page.ToSvg();
             Assert.Empty(svg.Diagnostics);

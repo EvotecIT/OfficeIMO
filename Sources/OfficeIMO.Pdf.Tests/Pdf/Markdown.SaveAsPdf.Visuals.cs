@@ -180,9 +180,7 @@ public class MarkdownSaveAsPdfVisualTests {
         MarkdownPdfStyle visualTheme = MarkdownPdfStyle.Plain();
         visualTheme.QuotePanelStyle = new PdfCore.PdfPanelStyle {
             Background = global::OfficeIMO.OfficeColor.FromRgb(0xff, 0, 0),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(8),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(6)
-        };
+            Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6))};
         var options = CreateVisualOptions();
         options.Style = visualTheme;
 

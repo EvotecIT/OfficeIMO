@@ -27,9 +27,7 @@ namespace OfficeIMO.Examples.Pdf {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-                    })), StandardOptions("OfficeIMO.Pdf manipulation source A"));
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))})), StandardOptions("OfficeIMO.Pdf manipulation source A"));
             pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Manipulation Source A", Author = "OfficeIMO" });
             pdfWithInfo.Save(sourceAPath);
 
