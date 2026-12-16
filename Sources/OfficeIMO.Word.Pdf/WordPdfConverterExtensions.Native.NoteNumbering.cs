@@ -13,16 +13,8 @@ public static partial class WordPdfConverterExtensions {
         private readonly Dictionary<int, string> labelsByToken = new();
         private int generatedLabelCharacters;
         private readonly WordDocument document;
-        private readonly OfficeXmlNode settings;
         private readonly WordPdfExportOptions? options;
-        private int? nextFootnote;
-        private int? nextEndnote;
-        private bool hasFootnotes;
-        private bool hasEndnotes;
-        private string footnoteFormat = "decimal";
-        private string endnoteFormat = "lowerRoman";
-        private bool footnotePageRestart;
-        private bool endnotePageRestart;
+        private readonly WordNoteLabels labels;
         private bool pageRestartReported;
         private bool placementFallbackReported;
         private bool separatorMarkOmissionReported;
@@ -41,7 +33,7 @@ public static partial class WordPdfConverterExtensions {
 
         internal NativeNoteNumbering(WordDocument document, WordPdfExportOptions? options) {
             this.document = document;
-            settings = document.SettingsNode();
+            labels = new WordNoteLabels(document);
             this.options = options;
             EndnotesAtDocumentEnd = document.EndnoteSettings.Position == WordEndnotePosition.DocumentEnd;
         }
@@ -57,20 +49,7 @@ public static partial class WordPdfConverterExtensions {
 
         internal void BeginSection(WordSection section) {
             currentSection = section;
-            OfficeXmlNode foot = section.Node().WChild("footnotePr");
-            OfficeXmlNode end = section.Node().WChild("endnotePr");
-            OfficeXmlNode documentFoot = settings.WChild("footnotePr");
-            OfficeXmlNode documentEnd = settings.WChild("endnotePr");
-            footnoteFormat = foot.ChildVal("numFmt") ?? documentFoot.ChildVal("numFmt") ?? "decimal";
-            endnoteFormat = end.ChildVal("numFmt") ?? documentEnd.ChildVal("numFmt") ?? "lowerRoman";
-            string? footRestart = foot.ChildVal("numRestart") ?? documentFoot.ChildVal("numRestart");
-            string? endRestart = end.ChildVal("numRestart") ?? documentEnd.ChildVal("numRestart");
-            if (!hasFootnotes || footRestart == "eachSect")
-                nextFootnote = WordXml.ParseInt32(foot.ChildVal("numStart")) ?? WordXml.ParseInt32(documentFoot.ChildVal("numStart")) ?? 1;
-            if (!hasEndnotes || endRestart == "eachSect")
-                nextEndnote = WordXml.ParseInt32(end.ChildVal("numStart")) ?? WordXml.ParseInt32(documentEnd.ChildVal("numStart")) ?? 1;
-            footnotePageRestart = footRestart == "eachPage";
-            endnotePageRestart = endRestart == "eachPage";
+            labels.BeginSection(section);
         }
 
         internal void ReportSeparatorMarkOmission() {
@@ -110,7 +89,7 @@ public static partial class WordPdfConverterExtensions {
                     foreach (OfficeXmlNode reference in root.DescendantElements()) {
                         bool footnote = reference.IsW("footnoteReference");
                         if (!footnote && !reference.IsW("endnoteReference")) continue;
-                        if (WordXml.ParseBoolean(reference.WAttr("customMarkFollows")) != true) continue;
+                        if (!WordNoteLabels.HasCustomMark(reference)) continue;
                         if (WordXml.ParseInt64(reference.WAttr("id")) is not long id) continue;
                         customMarkReferences.Add(footnote ? GetNativeFootnoteKey(id) : GetNativeEndnoteKey(id));
                     }
@@ -126,31 +105,15 @@ public static partial class WordPdfConverterExtensions {
                 labelsByToken.Add(customToken, string.Empty);
                 return string.Empty;
             }
-            int number = (endnote ? nextEndnote : nextFootnote) ?? 1;
-            if (endnote) { nextEndnote = checked(number + 1); hasEndnotes = true; }
-            else { nextFootnote = checked(number + 1); hasFootnotes = true; }
-            string format = endnote ? endnoteFormat : footnoteFormat;
-            OfficeNumberStyle style;
-            if (format == "lowerRoman") style = OfficeNumberStyle.LowerRoman;
-            else if (format == "upperRoman") style = OfficeNumberStyle.UpperRoman;
-            else if (format == "lowerLetter") style = OfficeNumberStyle.RepeatedLowerLetter;
-            else if (format == "upperLetter") style = OfficeNumberStyle.RepeatedUpperLetter;
-            else {
-                style = OfficeNumberStyle.Decimal;
-                if (format != "decimal" && options != null)
-                    AddNativeExportWarning(options, "native-note-number-format-unsupported", endnote ? "endnote" : "footnote",
-                        "The note numbering format is outside the supported decimal, Roman and letter formats; a decimal label was used.");
-            }
-            if ((endnote ? endnotePageRestart : footnotePageRestart) && !pageRestartReported && options != null) {
+            string label = labels.Next(endnote);
+            if (labels.LastUsedUnsupportedFormat && options != null)
+                AddNativeExportWarning(options, "native-note-number-format-unsupported", endnote ? "endnote" : "footnote",
+                    "The note numbering format is outside the supported decimal, Roman, letter and symbol formats; a decimal label was used.");
+            if (labels.LastUsedPageRestart && !pageRestartReported && options != null) {
                 AddNativeExportWarning(options, "native-note-page-restart-approximated", "notes",
                     "Page-based note numbering restart is not applied; note labels continue through the section.");
                 pageRestartReported = true;
             }
-            // Word permits a zero DOCX note start. Decimal displays 0; Roman and
-            // letter formats leave that marker blank before continuing at 1.
-            // Keep the shared formatter's positive page-number contract intact.
-            string label = number == 0 ? (style == OfficeNumberStyle.Decimal ? "0" : string.Empty) :
-                OfficeNumberFormatter.Format(number, style);
             if (label.Length > MaximumGeneratedLabelCharacters - generatedLabelCharacters)
                 throw new InvalidDataException("The document's note labels exceed the cumulative character limit.");
             int token = tokensById.Count + 1;

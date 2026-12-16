@@ -1,0 +1,86 @@
+using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
+using OfficeIMO.Word.OpenXml;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+// Note marks were always 1, 2, 3 whatever number format, start or custom mark the document gave.
+public class HtmlWordToHtmlNoteMarks {
+    [Fact]
+    public void EndnotesUseWordsLowerRomanDefault() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("One").AddEndNote("First");
+        document.AddParagraph("Two").AddEndNote("Second");
+
+        IDocument html = Parse(document);
+
+        Assert.Equal(new[] { "i", "ii" }, html.QuerySelectorAll("sup > a").Select(_ => _.TextContent));
+        Assert.Equal(new[] { "list-style-type:'i. '", "list-style-type:'ii. '" },
+            html.QuerySelectorAll("section.endnotes li").Select(_ => _.GetAttribute("style")));
+    }
+
+    [Fact]
+    public void FootnotesFollowTheSectionFormatAndStart() {
+        using var document = WordDocument.Create();
+        document.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
+        document.AddParagraph("One").AddFootNote("First");
+        document.AddParagraph("Two").AddFootNote("Second");
+
+        IDocument html = Parse(document);
+
+        Assert.Equal(new[] { "C", "D" }, html.QuerySelectorAll("sup > a").Select(_ => _.TextContent));
+        Assert.Equal(new[] { "fn1", "fn2" }, html.QuerySelectorAll("section.footnotes li").Select(_ => _.Id));
+        Assert.Equal("Back to reference D", html.QuerySelectorAll("a.word-note-backref")[1].GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void ChicagoFootnotesUseWordsSymbols() {
+        using var document = WordDocument.Create();
+        document.Sections[0].AddFootnoteProperties(WordNumberFormat.Chicago);
+        for (int i = 0; i < 6; i++) document.AddParagraph("Note " + i).AddFootNote("Text " + i);
+
+        IDocument html = Parse(document);
+
+        Assert.Equal(new[] { "*", "†", "‡", "§", "**", "††" }, html.QuerySelectorAll("sup > a").Select(_ => _.TextContent));
+        Assert.Equal("list-style-type:'† '", html.QuerySelectorAll("section.footnotes li")[1].GetAttribute("style"));
+    }
+
+    [Fact]
+    public void FootnotesRestartInEachSectionThatAsks() {
+        using var document = WordDocument.Create();
+        document.Sections[0].AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);
+        document.AddParagraph("One").AddFootNote("First");
+        WordSection second = document.AddSection();
+        second.AddFootnoteProperties(restartNumbering: WordNoteNumberRestart.EachSection);
+        second.AddParagraph("Two").AddFootNote("Second");
+
+        IDocument html = Parse(document);
+
+        Assert.Equal(new[] { "1", "1" }, html.QuerySelectorAll("sup > a").Select(_ => _.TextContent));
+    }
+
+    [Fact]
+    public void CustomMarkReplacesTheNumberAndTakesNone() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("First").AddFootNote("one");
+        WordParagraph custom = document.AddParagraph("Custom");
+        custom.AddFootNote("starred");
+        var reference = custom.Node().ModelDescendants("footnoteReference").First();
+        reference.SetAttribute(WordXml.W, "customMarkFollows", "1");
+        var run = reference.Parent;
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("*");
+        document.AddParagraph("Second").AddFootNote("two");
+
+        IDocument html = Parse(document);
+
+        Assert.Equal(new[] { "1", "*", "2" }, html.QuerySelectorAll("sup > a").Select(_ => _.TextContent));
+        Assert.Equal("Custom*", html.QuerySelectorAll("p")[1].TextContent);
+        Assert.Equal(new[] { null, "list-style-type:'* '", "list-style-type:'2. '" },
+            html.QuerySelectorAll("section.footnotes li").Select(_ => _.GetAttribute("style")));
+    }
+
+    private static IDocument Parse(WordDocument document) => new HtmlParser().ParseDocument(document.ToHtml());
+}

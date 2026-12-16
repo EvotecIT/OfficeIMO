@@ -342,6 +342,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordComment Comment)> comments = new();
             Dictionary<long, int> footnoteMap = new();
             Dictionary<long, int> endnoteMap = new();
+            var noteMarks = new NoteMarks(document);
             IReadOnlyList<WordComment> documentComments = options.IncludeComments ? document.Comments : Array.Empty<WordComment>();
             Dictionary<string, WordComment> commentsById = options.IncludeComments
                 ? documentComments
@@ -444,7 +445,7 @@ namespace OfficeIMO.Word.Html {
                 bool AppendRunArtifacts(WordParagraph run, List<INode> target, OfficeXmlNode artifactElement = default) {
                     bool includeAll = artifactElement.IsNone;
                     if ((includeAll || artifactElement.IsW("footnoteReference") || artifactElement.IsW("endnoteReference")) &&
-                        TryAppendNoteReference(htmlDoc, run, options, processNotes, target, footnotes, footnoteMap, endnotes, endnoteMap, artifactElement)) {
+                        TryAppendNoteReference(htmlDoc, run, options, processNotes, target, footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, artifactElement)) {
                         return true;
                     }
 
@@ -681,6 +682,8 @@ namespace OfficeIMO.Word.Html {
                         : null;
 
                     bool IncludeVisibleRunElement(OfficeXmlNode element) {
+                        // A custom note mark is written as the note's link, not again as text.
+                        if (WordNoteLabels.IsCustomMarkText(element)) return false;
                         if (visibleRunChildren == null || element.Equals(container)) return true;
                         OfficeXmlNode directChild = element;
                         while (directChild.Parent.Exists && !directChild.Parent.Equals(container))
@@ -2377,6 +2380,7 @@ namespace OfficeIMO.Word.Html {
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentSection = section;
+                noteMarks.Labels.BeginSection(section);
                 IElement sectionContainer = body;
                 bool startsPage = true;
                 if (options.IncludeSectionMetadata) {
@@ -2610,9 +2614,9 @@ namespace OfficeIMO.Word.Html {
             CloseLists();
             ResolveTableOfContentsLinks();
 
-            DiscoverTransitiveNotes(footnotes, footnoteMap, endnotes, endnoteMap, options, cancellationToken);
-            AppendFootnotes(htmlDoc, body, footnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
-            AppendEndnotes(htmlDoc, body, endnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
+            DiscoverTransitiveNotes(footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, options, cancellationToken);
+            AppendFootnotes(htmlDoc, body, footnotes, noteMarks, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
+            AppendEndnotes(htmlDoc, body, endnotes, noteMarks, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
