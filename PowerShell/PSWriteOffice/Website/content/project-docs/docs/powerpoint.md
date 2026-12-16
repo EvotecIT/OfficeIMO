@@ -14,7 +14,7 @@ Create without a content block, add slides through an explicit presentation targ
 $presentation = New-OfficePowerPoint -Path '.\Briefing.pptx'
 $slide = Add-OfficePowerPointSlide -Document $presentation -TemplateLayout 2 -PassThru
 Set-OfficePowerPointSlide -Slide $slide -Title 'Actions'
-Add-OfficePowerPointTextBox -Slide $slide -Text 'Confirm the production date.' -X 90 -Y 170 -Width 700 -Height 60
+Add-OfficePowerPointTextBox -Slide $slide -Text 'Confirm the production date.' -Left 90 -Top 170 -Width 700 -Height 60
 $presentation | Save-OfficePowerPoint
 $presentation | Close-OfficePowerPoint
 ```

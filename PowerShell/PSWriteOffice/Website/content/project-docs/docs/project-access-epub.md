@@ -72,7 +72,7 @@ Open-OfficeAccess -Path .\contacts.accdb {
 }
 
 $database = Open-OfficeAccess -Path .\contacts.accdb -ReadOnly
-$database | Get-OfficeAccessRow -TableName Contacts
+$database | Get-OfficeAccessRow -Table Contacts
 $database | Close-OfficeAccess
 ```
 
@@ -91,7 +91,7 @@ $handbook | Add-OfficeEpubChapter -Title Procedures -Markdown (Get-Content .\pro
 $handbook | Save-OfficeEpub -Path .\handbook.epub
 ```
 
-Plain chapter text is escaped, so `&` and `<` appear as written. Use `-Markdown` or `-Xhtml` when the chapter has its own structure. `Add-OfficeEpubResource` adds images and other files, and `Set-OfficeEpubMetadata` changes the title, author, and language. `Open-OfficeEpub` and `Get-OfficeEpubChapter` read an existing book.
+Plain chapter text is escaped, so `&` and `<` appear as written. Use `-Markdown` or `-Xhtml` when the chapter has its own structure. `Add-OfficeEpubResource` adds images and other files, and `Set-OfficeEpubDocumentProperty` changes the title, author, and language. `Open-OfficeEpub` and `Get-OfficeEpubChapter` read an existing book.
 
 To publish an EPUB as PDF or another format, use `Convert-OfficeDocument`; the [conversion routes guide](/docs/pswriteoffice/conversion-routes/) lists what each route keeps.
 

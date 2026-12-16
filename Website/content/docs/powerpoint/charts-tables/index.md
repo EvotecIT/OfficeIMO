@@ -67,7 +67,7 @@ record ProductSales(string Product, int Q1, int Q2, int Q3, int Q4);
 $rows = Import-Csv .\product-sales.csv
 New-OfficePowerPoint -Path .\sales.pptx {
     Add-OfficePowerPointSlide -Title 'Sales by product' {
-        Add-OfficePowerPointTable -InputObject $rows -X 2cm -Y 4cm -Width 22cm -Height 5cm
+        Add-OfficePowerPointTable -InputObject $rows -Left 2cm -Top 4cm -Width 22cm -Height 5cm
     }
 }
 ```
@@ -109,7 +109,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\quarters.pptx {
     $slide = Add-OfficePowerPointSlide -Title '2026 sales' -PassThru
-    $table = Add-OfficePowerPointTable -Slide $slide -Rows 2 -Columns 4 -X 2cm -Y 4cm -Width 20cm -Height 3cm -PassThru
+    $table = Add-OfficePowerPointTable -Slide $slide -Rows 2 -Columns 4 -Left 2cm -Top 4cm -Width 20cm -Height 3cm -PassThru
     $quarters = 'Q1', 'Q2', 'Q3', 'Q4'
     for ($c = 1; $c -le 4; $c++) {
         $table | Set-OfficePowerPointTableCell -Row 1 -Column $c -Text $quarters[$c - 1]

@@ -8,7 +8,7 @@ packages:
   - OfficeIMO.Visio.Pdf
 cmdlets:
   - Export-OfficeDocumentImage
-  - New-OfficeVisioImageOptions
+  - New-OfficeVisioImageExportOptions
   - Convert-OfficeDocument
 commands:
   - officeimo convert
@@ -88,7 +88,7 @@ foreach (OfficeImageExportResult preview in previews) {
 ### PowerShell
 
 ```powershell
-$options = New-OfficeVisioImageOptions -Font Arial -Content ShapeText, StencilArtwork
+$options = New-OfficeVisioImageExportOptions -Font Arial -Content ShapeText, StencilArtwork
 Export-OfficeDocumentImage -Path .\runbook.vsdx -Format Jpeg -OutputDirectory .\runbook-pages -Options $options
 ```
 

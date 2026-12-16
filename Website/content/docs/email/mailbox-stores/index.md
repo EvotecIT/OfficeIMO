@@ -93,7 +93,7 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 
 ```powershell
 $options = New-OfficeEmailMailboxLoadOptions -MaxMessageCount 5000
-$mailbox = Open-OfficeEmailMailbox -Path .\archive.mbox -Options $options
+$mailbox = Open-OfficeEmailMailbox -Path .\archive.mbox -LoadOptions $options
 $mailbox.Messages | ForEach-Object { $_.Document.Subject }
 $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox
 ```

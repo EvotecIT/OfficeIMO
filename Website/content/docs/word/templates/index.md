@@ -225,7 +225,7 @@ document.Save();
 ### PowerShell
 
 ```powershell
-Update-OfficeWordText -Path .\report.docx -OldValue 'FY25' -NewValue 'FY26'
+Update-OfficeWordText -Path .\report.docx -Pattern 'FY25' -Replacement 'FY26'
 ```
 
 ## Keep templates reliable

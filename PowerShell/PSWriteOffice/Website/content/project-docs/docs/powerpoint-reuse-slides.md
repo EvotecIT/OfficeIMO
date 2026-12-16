@@ -18,13 +18,13 @@ $targetPath = '.\Customer-Briefing.pptx'
 
 New-OfficePowerPoint -Path $sourcePath {
     PowerPointSlide -Title 'Reusable Architecture' {
-        PowerPointTextBox -Text 'Shared platform diagram' -X 80pt -Y 150pt -Width 500pt -Height 80pt
+        PowerPointTextBox -Text 'Shared platform diagram' -Left 80pt -Top 150pt -Width 500pt -Height 80pt
     }
 }
 
 New-OfficePowerPoint -Path $targetPath {
     PowerPointSlide -Title 'Customer Briefing' {
-        PowerPointTextBox -Text 'Prepared for review' -X 80pt -Y 150pt -Width 500pt -Height 80pt
+        PowerPointTextBox -Text 'Prepared for review' -Left 80pt -Top 150pt -Width 500pt -Height 80pt
     }
     Import-OfficePowerPointSlide -Path $sourcePath -SourceSlide 1 -Position 2
     Copy-OfficePowerPointSlide -Slide 1 -Position 3

@@ -63,24 +63,18 @@ Added Replaced              Removed
 
 ## Validate before deploying
 
-`Test-OfficeYaml` returns `$true` or `$false`. Add `-Strict` to reject duplicate keys, which YAML otherwise resolves as last-wins with a warning:
+`Test-OfficeYaml -Quiet` returns `$true` or `$false`. Add `-Strict` to reject duplicate keys, which YAML otherwise resolves as last-wins with a warning:
 
 ```powershell
-if (-not (Test-OfficeYaml -Path .\values.merged.yaml -Strict)) {
+if (-not (Test-OfficeYaml -Path .\values.merged.yaml -Strict -Quiet)) {
     throw 'values.merged.yaml is not valid YAML.'
 }
 ```
 
-Add `-Detailed` when a person needs to fix the file. The result carries a stable error code, the line and column, and the offending text:
+Leave out `-Quiet` when a person needs to fix the file. The command returns a validation report: `IsValid` says whether the file passed, and each finding in `Diagnostics` carries a stable code, a message and its location, with the line and column in `Details`:
 
 ```powershell
-Test-OfficeYaml -Path .\broken.yaml -Detailed | Select-Object IsValid, Code, Line, Column
-```
-
-```text
-IsValid Code                         Line Column
-------- ----                         ---- ------
-  False yaml-syntax-unexpected-token    3      2
+Test-OfficeYaml -Path .\broken.yaml | ForEach-Object Diagnostics | Select-Object Code, Location, Message
 ```
 
 Use `-Untrusted` on `Import-OfficeYaml`, `Import-OfficeToml` and the `Test-` commands for files from outside your pipeline. It applies tighter limits on depth, size, and alias expansion.
@@ -147,16 +141,10 @@ Added                                       Replaced
 
 TOML has no null, so where tables merge an overlay cannot remove a key; only a replaced array drops the items, and keys of table items, that the overlay's array lacks. When an overlay changes a value's kind, such as a table where the base has a string, the overlay wins and the report's `Diagnostics` lists a `toml-merge-kind-conflict` warning.
 
-`Test-OfficeToml` returns `$true` or `$false` for each file, and `-Detailed` gives the stable error code with its line and column. A file that can't be read gets an error instead of a result, so a deployment gate should also stop on errors, for example with `-ErrorAction Stop`:
+`Test-OfficeToml` returns a validation report for each file, with the stable error code, line and column of each finding in `Diagnostics`; add `-Quiet` for `$true` or `$false`. A file that can't be read gets an error instead of a result, so a deployment gate should also stop on errors, for example with `-ErrorAction Stop`:
 
 ```powershell
-Test-OfficeToml -Path .\Cargo.toml -Detailed | Select-Object IsValid, Code, Line, Column
-```
-
-```text
-IsValid Code                     Line Column
-------- ----                     ---- ------
-  False toml-load-duplicate-key    12      1
+Test-OfficeToml -Path .\Cargo.toml | ForEach-Object Diagnostics | Select-Object Code, Location, Message
 ```
 
 ## Convert between data formats

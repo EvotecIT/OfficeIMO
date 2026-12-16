@@ -51,7 +51,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\results.pptx {
     Add-OfficePowerPointSlide -Title 'Quarterly results' {
-        Add-OfficePowerPointTextBox -Text 'Generated from the reporting pipeline.' -X 2cm -Y 4cm -Width 20cm -Height 2cm
+        Add-OfficePowerPointTextBox -Text 'Generated from the reporting pipeline.' -Left 2cm -Top 4cm -Width 20cm -Height 2cm
     }
 }
 ```
@@ -94,7 +94,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\formatted.pptx {
     Add-OfficePowerPointSlide -Title 'Highlights' {
-        Add-OfficePowerPointTextBox -X 2cm -Y 4cm -Width 20cm -Height 4cm {
+        Add-OfficePowerPointTextBox -Left 2cm -Top 4cm -Width 20cm -Height 4cm {
             Add-OfficePowerPointParagraph {
                 Add-OfficePowerPointText 'Ship '
                 Add-OfficePowerPointText 'faster' -Bold -Color '#C00000'
@@ -185,7 +185,7 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\evidence.pptx {
     Add-OfficePowerPointSlide -Title 'Deployment health' {
-        Add-OfficePowerPointImage -Path .\dashboard.png -X 2cm -Y 4cm -Width 16cm -Height 9cm -AlternativeText 'Dashboard showing all regions healthy'
+        Add-OfficePowerPointImage -Path .\dashboard.png -Left 2cm -Top 4cm -Width 16cm -Height 9cm -AltText 'Dashboard showing all regions healthy'
     }
 }
 ```

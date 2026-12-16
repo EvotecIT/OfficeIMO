@@ -48,7 +48,7 @@ PSWriteOffice's YAML commands are built on the same public API, with `Yaml` as t
 | `Get-OfficeYamlNode -Select` / `Set-OfficeYamlNode -Select -Value` / `Remove-OfficeYamlNode -Select` | Read and edit by path inside a live document. `-Select` uses the C# path grammar; `-Path` stays the file, as everywhere |
 | `Import-OfficeYaml -Path` / `Export-OfficeYaml -InputObject -Path` | Objects from and to files through the serializer, with the same parameters as the text commands |
 | `ConvertFrom-OfficeYaml` / `ConvertTo-OfficeYaml` | Text to objects and objects to text, following PowerShell's `ConvertFrom-Json`/`ConvertTo-Json` pattern: `-AsHashtable` (ordered), `-Depth`, `-NoEnumerate`, plus `-AllDocuments` for streams and `-Schema` (`Failsafe` keeps every scalar a string) |
-| `Test-OfficeYaml` | Validate without changing the file. Returns `$true`/`$false` like `Test-Json`; `-Detailed` returns the error code, 1-based line and column, and the load diagnostics |
+| `Test-OfficeYaml` | Validate without changing the file. Returns a validation report with the error code, 1-based line and column, and the load diagnostics; `-Quiet` returns `$true`/`$false` like `Test-Json` |
 | `Merge-OfficeDocument` | The shared cross-format command; for YAML (`.yaml` and `.yml`) it overlays files or a live document with the [merge](#merging) rules, and `-PassThruReport` writes one `OfficeEditReport` per overlay |
 
 Typical script:

@@ -103,7 +103,7 @@ These rules apply in every format:
 
 ## PowerPoint layouts
 
-OfficeIMO builds every slide from a small set of designed layouts. The layout is chosen from the slide's content, its geometry comes from a 12-column grid, and its colours, fonts and base sizes come from the theme. Nobody gives coordinates, sizes or colours to get a good slide; `-X`, `-Y`, `-Width`, `-Height`, `-Column` and `-Span` remain for deliberate placement.
+OfficeIMO builds every slide from a small set of designed layouts. The layout is chosen from the slide's content, its geometry comes from a 12-column grid, and its colours, fonts and base sizes come from the theme. Nobody gives coordinates, sizes or colours to get a good slide; `-Left`, `-Top`, `-Width`, `-Height`, `-Column` and `-Span` remain for deliberate placement.
 
 [`Build/Visual/powerpoint-layouts.json`](../Build/Visual/powerpoint-layouts.json) is the machine-readable source for everything below. `Build/Visual/powerpoint-mockups.py` renders reference slides from that file and `Build/Visual/themes.json`, so the pictures cannot drift from the values.
 

@@ -138,7 +138,7 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelCell -Address A2 -Value $scope
         if ($records.Count) {
             ExcelTable -InputObject $records -StartRow 4 -Name EventRegister `
-                -TableStyle TableStyleMedium2
+                -Style TableStyleMedium2
             for ($row = 5; $row -lt 5 + $records.Count; $row++) {
                 Set-OfficeExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated `
                     -NumberFormat 'yyyy-mm-dd hh:mm:ss.000'

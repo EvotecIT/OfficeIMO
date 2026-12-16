@@ -18,8 +18,8 @@ $outputPath = Join-Path $outputDirectory 'ServiceBrief.pptx'
 $deck = New-OfficePowerPoint -Path $outputPath
 try {
     $slide = Add-OfficePowerPointSlide -Document $deck -Title 'Service Brief' -PassThru
-    Add-OfficePowerPointTextBox -Slide $slide -Text 'Generated with PSWriteOffice' -X 80pt -Y 145pt -Width 360pt -Height 50pt
-    Add-OfficePowerPointList -Slide $slide -Items 'Current state', 'Risks', 'Next steps' -X 80pt -Y 220pt -Width 520pt -Height 180pt
+    Add-OfficePowerPointTextBox -Slide $slide -Text 'Generated with PSWriteOffice' -Left 80pt -Top 145pt -Width 360pt -Height 50pt
+    Add-OfficePowerPointList -Slide $slide -Items 'Current state', 'Risks', 'Next steps' -Left 80pt -Top 220pt -Width 520pt -Height 180pt
     Set-OfficePowerPointNotes -Slide $slide -Text 'Use this slide as the spoken summary.'
     Add-OfficePowerPointSection -Document $deck -Name 'Opening' -Slide 1
     Set-OfficePowerPointSlide -Slide $slide -Transition Fade

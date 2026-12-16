@@ -165,7 +165,7 @@ document.Save();
 ```powershell
 New-OfficeWord -Path .\links.docx {
     Add-OfficeWordParagraph {
-        Add-OfficeWordText 'Jump to the appendix' -Anchor Appendix
+        Add-OfficeWordText 'Jump to the appendix' -LinkBookmark Appendix
     }
     Add-OfficeWordParagraph {
         Add-OfficeWordText 'Project site' -Link 'https://github.com/EvotecIT/OfficeIMO'

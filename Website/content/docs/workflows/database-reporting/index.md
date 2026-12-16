@@ -25,7 +25,7 @@ ORDER BY Department;
 
 $rows | Export-OfficeExcel `
     -Path '.\Monthly-Revenue.xlsx' `
-    -WorksheetName 'Revenue' `
+    -Sheet 'Revenue' `
     -TableName 'MonthlyRevenue'
 ```
 
@@ -36,7 +36,7 @@ This route is useful for scheduled operational reports because the query layer s
 ```powershell
 $table = Import-OfficeExcel `
     -Path '.\Monthly-Revenue.xlsx' `
-    -WorksheetName 'Revenue' `
+    -Sheet 'Revenue' `
     -As DataTable
 
 if ($table.Rows.Count -eq 0) {

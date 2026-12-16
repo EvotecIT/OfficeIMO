@@ -12,7 +12,7 @@ Open the presentation in a content block to save the completed edit atomically. 
 
 ```powershell
 Open-OfficePowerPoint -Path '.\FY24-Review.pptx' {
-    Update-OfficePowerPointText -OldValue FY24 -NewValue FY25 -IncludeNotes
+    Update-OfficePowerPointText -Pattern FY24 -Replacement FY25 -IncludeNotes
 }
 ```
 

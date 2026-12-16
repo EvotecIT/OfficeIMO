@@ -181,10 +181,11 @@ Convert-OfficeDocument -Path .\Report.md -To Word
 
 ## YAML and TOML
 
-Check every document in a Kubernetes manifest against a local JSON Schema. Use `-Detailed` to see findings with source positions and document numbers.
+Check every document in a Kubernetes manifest against a local JSON Schema. The report lists each finding in `Diagnostics`, with its source position and document number; add `-Quiet` for `$true` or `$false`.
 
 ```powershell
-Test-OfficeYaml -Path ./deployment.yaml -JsonSchemaPath ./deployment.schema.json -Detailed
+Test-OfficeYaml -Path ./deployment.yaml -JsonSchemaPath ./deployment.schema.json |
+    ForEach-Object Diagnostics
 ```
 
 Preview a patch and get a unified diff without changing the open document or the file.
@@ -202,7 +203,7 @@ try {
 
 ## Notebooks
 
-Use `Convert-OfficeDocument` for file-to-file conversion and `Open-OfficeNotebook`
+Use `Convert-OfficeDocument` for file-to-file conversion and `Open-OfficeJupyter`
 for editing or inspecting a live notebook. These commands use saved content
 without starting a notebook kernel.
 
@@ -210,28 +211,28 @@ without starting a notebook kernel.
 Get-OfficeDocumentCapability -Conversion -From Notebook -Executable
 Convert-OfficeDocument -Path ./lab.ipynb -OutputPath ./lab.pdf
 
-$notebook = Open-OfficeNotebook -Path ./lab.ipynb
+$notebook = Open-OfficeJupyter -Path ./lab.ipynb
 try {
-    $notebook | Get-OfficeNotebookCell
-    $notebook | Add-OfficeNotebookCell -Kind Markdown -Source 'Reviewed.'
-    $notebook | Save-OfficeNotebook -Path ./reviewed.ipynb
-    $notebook | Export-OfficeNotebook -Path ./reviewed.html -IncludeCode:$false -IncludeInteractiveCharts
+    $notebook | Get-OfficeJupyterCell
+    $notebook | Add-OfficeJupyterCell -Kind Markdown -Source 'Reviewed.'
+    $notebook | Save-OfficeJupyter -Path ./reviewed.ipynb
+    Convert-OfficeDocument -Document $notebook -OutputPath ./reviewed.html -Options @{ IncludeInteractiveCharts = $true }
 } finally {
-    $notebook | Close-OfficeNotebook
+    $notebook | Close-OfficeJupyter
 }
 ```
 
-Run trusted PowerShell code cells with `Invoke-OfficeNotebook`. Cells share
+Run trusted PowerShell code cells with `Invoke-OfficeJupyter`. Cells share
 one session per notebook. Use `-CellIndex` to select cells by position, starting at 1,
 `-TimeoutSeconds` to set a per-cell limit, and `-OutputPath` to write the
 executed notebook with its new saved outputs and execution counts.
 
 ```powershell
-$report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber
+$report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber
 try {
     $report.Cells
 } finally {
-    $report.Notebook | Close-OfficeNotebook
+    $report.Notebook | Close-OfficeJupyter
 }
 ```
 
@@ -282,7 +283,7 @@ Close-OfficeWord -Document $document
 
 Every command follows the same rules:
 
-- `New-` refuses to replace an existing file unless you pass `-Force`. `Export-` and `Convert-` replace their output unless you pass `-NoClobber`. Commands that write files support `-WhatIf`.
+- `New-` refuses to replace an existing file unless you pass `-Force`. `Save-`, `Export-` and `Convert-` replace their output unless you pass `-NoClobber`. Commands that write files support `-WhatIf`.
 - `-Path` is the file a command reads, or creates when it reads none; `-OutputPath` and `-OutputDirectory` name the output when there is also an input. `-LiteralPath` takes names with wildcard characters, and `Get-ChildItem` output pipes into every command that reads files.
 - Lengths take a number of points or a unit: `-Width 5cm`, `-SpacingBefore 12pt`, `-Margin 1in`.
 - Colors take `#RRGGBB`, a CSS name or a theme role (`Accent1`, `Success`, `Danger`). `-Theme` takes `Modern`, `Classic`, `Minimal`, `Boardroom`, `Dark` or the path of a `.potx`, `.dotx` or `.xltx` template.

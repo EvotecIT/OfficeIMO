@@ -199,8 +199,8 @@ Attachment names come from the message. Sanitize them before using them as file 
 
 ```powershell
 $options = New-OfficeEmailLoadOptions -MaxInputBytes 64MB -MaxAttachmentBytes 32MB
-$result = Open-OfficeEmail -Path .\large-message.msg -Options $options -AsResult
-$result.Diagnostics | Format-Table Severity, Code, Message
+$message = Open-OfficeEmail -Path .\large-message.msg -LoadOptions $options -ReportVariable report
+$report.Diagnostics | Format-Table Severity, Code, Message
 ```
 
 ## Read Outlook appointments and other items

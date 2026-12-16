@@ -7,7 +7,7 @@ packages:
   - OfficeIMO.Visio
 cmdlets:
   - New-OfficeVisio
-  - Add-OfficeVisioRectangle
+  - Add-OfficeVisioShape
   - Add-OfficeVisioConnector
 commands:
   - officeimo convert
@@ -62,9 +62,9 @@ document.Save();
 
 ```powershell
 New-OfficeVisio -Path .\service-map.vsdx -Title 'Service map' {
-    Add-OfficeVisioRectangle -Key web -Text 'Web' -X 2in -Y 4in
-    Add-OfficeVisioRectangle -Key api -Text 'API' -X 5in -Y 4in
-    Add-OfficeVisioConnector -From web -To api -Kind RightAngle -EndArrow Triangle -Label 'calls'
+    Add-OfficeVisioShape -Key web -Text 'Web' -Left 1in -Top 2in
+    Add-OfficeVisioShape -Key api -Text 'API' -Left 4in -Top 2in
+    Add-OfficeVisioConnector -From web -To api -Kind Elbow -EndArrow Triangle -Label 'calls'
 }
 ```
 

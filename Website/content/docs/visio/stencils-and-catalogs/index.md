@@ -54,9 +54,9 @@ document.Save();
 ```powershell
 New-OfficeVisio -Path .\network.vsdx -UseMastersByDefault {
     Import-OfficeVisioStencilCatalog -BuiltIn Network -Name Net -Default
-    Add-OfficeVisioStencilShape -Catalog Net -Stencil server -Key server -Text 'Application server' -X 2 -Y 4
-    Add-OfficeVisioStencilShape -Catalog Net -Stencil database -Key database -Text 'Orders database' -X 6 -Y 4
-    Add-OfficeVisioConnector -From server -To database -Kind RightAngle
+    Add-OfficeVisioStencilShape -Catalog Net -Stencil server -Key server -Text 'Application server' -Left 1in -Top 2in
+    Add-OfficeVisioStencilShape -Catalog Net -Stencil database -Key database -Text 'Orders database' -Left 5in -Top 2in
+    Add-OfficeVisioConnector -From server -To database -Kind Elbow
 }
 ```
 

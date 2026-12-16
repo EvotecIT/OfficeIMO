@@ -51,8 +51,8 @@ Console.WriteLine(message.Subject);
 
 ```powershell
 $options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 64MB
-$result = Open-OfficeEmail -Path .\message.msg -Options $options -AsResult
-$result.Diagnostics | Format-Table Severity, Code, Message
+$message = Open-OfficeEmail -Path .\message.msg -LoadOptions $options -ReportVariable report
+$report.Diagnostics | Format-Table Severity, Code, Message
 ```
 
 ## Compare two messages

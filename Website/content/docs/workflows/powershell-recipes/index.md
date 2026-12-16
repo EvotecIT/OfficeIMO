@@ -14,7 +14,7 @@ $rows = Get-Service | Select-Object Name, Status, StartType
 
 $rows | Export-OfficeExcel `
     -Path '.\Service-Inventory.xlsx' `
-    -WorksheetName 'Services' `
+    -Sheet 'Services' `
     -TableName 'ServiceInventory'
 ```
 

@@ -41,7 +41,7 @@ document.Save();
 ```powershell
 New-OfficeWord -Path .\images.docx {
     Add-OfficeWordParagraph {
-        Add-OfficeWordImage -Path .\photo.jpg -Width 8cm -Description 'Team photo at the 2026 kickoff'
+        Add-OfficeWordImage -Path .\photo.jpg -Width 8cm -AltText 'Team photo at the 2026 kickoff'
     }
 }
 ```
@@ -96,7 +96,7 @@ document.Save();
 ```powershell
 New-OfficeWord -Path .\wrapped.docx {
     Add-OfficeWordParagraph {
-        Add-OfficeWordImage -Path .\chart.png -Width 8cm -Height 6cm -Wrap Square -Description 'Revenue by quarter'
+        Add-OfficeWordImage -Path .\chart.png -Width 8cm -Height 6cm -Wrap Square -AltText 'Revenue by quarter'
         Add-OfficeWordText 'Revenue grew in every quarter.'
     }
 }
