@@ -19,6 +19,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <para>Adds a text watermark while generating the PDF.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfWatermark", DefaultParameterSetName = ParameterSetContext)]
+[OutputType(typeof(void))]
 [Alias("PdfWatermark") ]
 public sealed class AddOfficePdfWatermarkCommand : PSCmdlet
 {

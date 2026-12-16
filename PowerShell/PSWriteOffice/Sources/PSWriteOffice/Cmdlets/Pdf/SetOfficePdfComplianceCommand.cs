@@ -17,6 +17,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <para>Applies OfficeIMO.Pdf compliance groundwork during composition, saves the PDF, then inspects the saved file.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfCompliance", DefaultParameterSetName = "Context")]
+[OutputType(typeof(void))]
 public sealed class SetOfficePdfComplianceCommand : PSCmdlet
 {
     /// <summary>Requested generated PDF compliance profile.</summary>

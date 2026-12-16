@@ -45,9 +45,9 @@ public sealed class GetOfficeMarkdownFrontMatterCommand : PSCmdlet {
     /// <summary>Markdown source text.</summary>
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetText), AllowEmptyString]
     public string Text { get; set; } = string.Empty;
-    /// <summary>Native reader options and optional native-property hashtable overrides.</summary>
-    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText)]
-    public object[]? LoadOptions { get; set; }
+    /// <summary>Load options, or a hashtable of their properties.</summary>
+    [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText), OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
+    public MarkdownLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Optional wildcard pattern matched against front matter keys.</summary>
     [Parameter]

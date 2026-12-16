@@ -32,28 +32,6 @@ internal interface IMarkdownWriteOptionSource
 internal static class MarkdownOptionUtilities
 {
     /// <summary>Captures native reader settings and applies explicit hashtable overrides to an independent snapshot.</summary>
-    internal static MarkdownLoadOptions? BindReaderOptions(EngineIntrinsics engine, object[]? inputs)
-    {
-        MarkdownLoadOptions? options = null;
-        var binder = new OfficeOptionsTransformationAttribute(typeof(MarkdownLoadOptions));
-        foreach (object input in inputs ?? Array.Empty<object>())
-        {
-            object? value = OfficeArgumentValue.Unwrap(input);
-            if (value is MarkdownLoadOptions typed)
-            {
-                if (options != null) throw new PSArgumentException("Supply one Markdown reader options object before any hashtable overrides.");
-                options = typed.Clone();
-            }
-            else if (value is IDictionary dictionary)
-            {
-                options ??= MarkdownLoadOptions.CreateOfficeIMOProfile();
-                options = ((MarkdownLoadOptions)binder.ApplyTo(engine, options, dictionary)).Clone();
-            }
-            else throw new PSArgumentException("Options accepts Markdown reader settings or a hashtable of native reader properties.");
-        }
-        return options;
-    }
-
     internal static MarkdownLoadOptions? BuildReaderOptions(IMarkdownReaderOptionSource source)
     {
         if (source.LoadOptions != null && source.Profile.HasValue)

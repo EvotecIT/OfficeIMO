@@ -23,6 +23,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <para>Creates a polished generated page background without hand-drawing PDF primitives.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfBackgroundShape", DefaultParameterSetName = ParameterSetContext)]
+[OutputType(typeof(void))]
 [Alias("PdfBackgroundShape") ]
 public sealed class AddOfficePdfBackgroundShapeCommand : PSCmdlet
 {

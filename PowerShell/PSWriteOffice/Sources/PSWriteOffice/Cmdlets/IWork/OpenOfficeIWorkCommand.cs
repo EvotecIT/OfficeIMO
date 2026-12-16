@@ -34,7 +34,7 @@ public sealed class OpenOfficeIWorkCommand : PSCmdlet
     public IWorkDocumentKind? Kind { get; set; }
 
     /// <summary>Bounded OfficeIMO iWork read options.</summary>
-    [Parameter]
+    [Parameter, OfficeOptionsTransformation(typeof(IWorkLoadOptions)), ValidateNotNull]
     public IWorkLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />

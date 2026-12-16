@@ -43,14 +43,26 @@ public sealed class OpenOfficeEpubCommand : OfficeLifecycleCmdlet<EpubPublicatio
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
+    /// <summary>Load options, or a hashtable of their properties: package and entry limits.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(EpubPublicationLoadOptions)), ValidateNotNull]
+    public EpubPublicationLoadOptions? LoadOptions { get; set; }
+
+    /// <summary>Save options for the editing block, or a hashtable of their properties.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [OfficeOptionsTransformation(typeof(EpubSaveOptions)), ValidateNotNull]
+    public EpubSaveOptions? SaveOptions { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
-            RunDocument(source, isNew: false, force: false, path => EpubPublication.Load(path!),
+            RunDocument(source, isNew: false, force: false, path => EpubPublication.Load(path!, LoadOptions),
                 (document, path, allowLoss) => {
-                    return document.Save(path, new EpubSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
-                });
+                    EpubSaveOptions options = SaveOptions?.Clone() ?? new EpubSaveOptions();
+                    if (SaveOptions == null || allowLoss) options.LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+                    return document.Save(path, options);
+                }, saveOptions: SaveOptions);
         }
     }
 }

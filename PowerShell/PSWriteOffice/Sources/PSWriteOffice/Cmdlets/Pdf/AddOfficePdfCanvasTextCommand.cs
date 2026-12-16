@@ -10,6 +10,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds plain or rich native text to the active PDF canvas.</summary>
 [Cmdlet(VerbsCommon.Add, "OfficePdfCanvasText", DefaultParameterSetName = "Text")]
+[OutputType(typeof(void))]
 [Alias("PdfCanvasText")]
 public sealed class AddOfficePdfCanvasTextCommand : OfficeCmdlet {
     /// <summary>Text for this content.</summary>

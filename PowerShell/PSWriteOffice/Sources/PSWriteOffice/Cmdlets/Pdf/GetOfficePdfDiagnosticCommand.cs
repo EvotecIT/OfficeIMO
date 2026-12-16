@@ -10,6 +10,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics.</summary>
 [Cmdlet(VerbsCommon.Get, "OfficePdfDiagnostic", DefaultParameterSetName = "Path")]
+[OutputType(typeof(OfficeIMO.Pdf.PdfDocumentPreflight), typeof(OfficeIMO.Pdf.PdfDiagnosticReport), typeof(OfficeIMO.Pdf.PdfAppendOnlyMutationReport), typeof(OfficeIMO.Pdf.PdfOptimizationReport), typeof(OfficeIMO.Pdf.PdfTextEncodingDiagnostic), typeof(OfficeIMO.Pdf.PdfTextShapingDiagnostic))]
 public sealed class GetOfficePdfDiagnosticCommand : PSCmdlet {
     /// <summary>Input PDF files with wildcard expansion.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path"), SupportsWildcards]

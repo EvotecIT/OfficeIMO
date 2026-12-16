@@ -18,6 +18,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <para>Decorates generated pages with an OfficeIMO.Pdf page border.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfPageBorder", DefaultParameterSetName = ParameterSetContext)]
+[OutputType(typeof(void))]
 public sealed class SetOfficePdfPageBorderCommand : PSCmdlet
 {
     private const string ParameterSetContext = "Border";

@@ -10,6 +10,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Sets or clears color, image and shape backgrounds in the enclosing PDF composition.</summary>
 [Cmdlet(VerbsCommon.Set, "OfficePdfBackground", DefaultParameterSetName = "Color")]
+[OutputType(typeof(void))]
 public sealed class SetOfficePdfBackgroundCommand : PSCmdlet {
     /// <summary>Background color.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Color"), OfficeColorTransformation]
