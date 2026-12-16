@@ -12,9 +12,9 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 [Cmdlet(VerbsCommon.New, "OfficePowerPointOdpOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointOdpExportOptions))]
 public sealed class NewOfficePowerPointOdpOptionsCommand : OfficeCmdlet {
-    /// <summary>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</summary>
+    /// <summary>Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public OfficeLossPolicy? LossPolicy { get; set; }
+    public SwitchParameter FailOnLoss { get; set; }
     /// <summary>Gets or sets whether embedded images are omitted.</summary>
     [Parameter]
     public SwitchParameter NoImages { get; set; }
@@ -37,7 +37,7 @@ public sealed class NewOfficePowerPointOdpOptionsCommand : OfficeCmdlet {
             IncludeSpeakerNotes = FeatureEnabled("SpeakerNotes"),
             IncludeBasicFormatting = FeatureEnabled("BasicFormatting")
         };
-        if (LossPolicy.HasValue) options.LossPolicy = LossPolicy.Value;
+        if (FailOnLoss.IsPresent) options.LossPolicy = OfficeLossPolicy.Fail;
         if (MaxTableRows.HasValue) options.MaxTableRows = MaxTableRows.Value;
         if (MaxTableColumns.HasValue) options.MaxTableColumns = MaxTableColumns.Value;
         WriteObject(options);

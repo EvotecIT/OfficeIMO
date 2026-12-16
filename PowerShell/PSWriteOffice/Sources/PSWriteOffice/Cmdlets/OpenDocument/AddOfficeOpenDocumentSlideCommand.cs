@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <summary>Add a slide with positioned text.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
-///     Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -X 2 -Y 2 -Width 20 -Height 3
+///     Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2 -Top 2 -Width 20 -Height 3
 /// }</code>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeOpenDocumentSlide")]

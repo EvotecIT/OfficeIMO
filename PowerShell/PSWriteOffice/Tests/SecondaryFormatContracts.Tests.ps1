@@ -63,7 +63,7 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeOpenDocument -Kind Presentation
         try {
             $slide = Add-OfficeOpenDocumentSlide -Document $document -Name Review -PassThru
-            $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -X 72 -Y 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wavy -Strikethrough -Color Navy -Alignment Center -PassThru
+            $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -Left 72 -Top 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wavy -Strikethrough -Color Navy -Alignment Center -PassThru
             $box.Bounds.Left.ToCentimeters() | Should -Be 2.54
             $box.Bounds.Top.ToCentimeters() | Should -Be 2.54
             $box.Bounds.Width.ToCentimeters() | Should -Be 5.08

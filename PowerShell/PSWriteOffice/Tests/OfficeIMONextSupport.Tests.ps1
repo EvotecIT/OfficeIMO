@@ -179,7 +179,7 @@ Describe 'Expanded OfficeIMO support' {
         $presentationPath = Join-Path $TestDrive 'authored.odp'
         New-OfficeOpenDocument -Kind Presentation -Path $presentationPath -Content {
             Add-OfficeOpenDocumentSlide -Name 'Overview' -Content {
-                Add-OfficeOpenDocumentTextBox -Text 'Quarterly review' -X 1cm -Y 1cm -Width 20cm -Height 3cm
+                Add-OfficeOpenDocumentTextBox -Text 'Quarterly review' -Left 1cm -Top 1cm -Width 20cm -Height 3cm
             }
         }
         $presentation = Open-OfficeOpenDocument -Path $presentationPath

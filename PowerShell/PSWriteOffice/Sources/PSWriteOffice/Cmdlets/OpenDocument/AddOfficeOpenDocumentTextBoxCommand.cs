@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <example>
 ///   <summary>Place a text box using centimetre coordinates.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>Add-OfficeOpenDocumentTextBox -Text 'Approved' -X 18cm -Y 12cm -Width 6cm -Height 2cm</code>
+///   <code>Add-OfficeOpenDocumentTextBox -Text 'Approved' -Left 18cm -Top 12cm -Width 6cm -Height 2cm</code>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeOpenDocumentTextBox", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdpTextBox))]
@@ -24,10 +24,10 @@ public sealed class AddOfficeOpenDocumentTextBoxCommand : OfficeOpenDocumentText
     [Parameter(Mandatory = true, Position = 0)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Horizontal position as a physical length; a number means points.</summary>
-    [Parameter, OfficeLengthTransformation] public OfficeLength X { get; set; } = OfficeLength.Centimeters(1);
-    /// <summary>Vertical position as a physical length; a number means points.</summary>
-    [Parameter, OfficeLengthTransformation] public OfficeLength Y { get; set; } = OfficeLength.Centimeters(1);
+    /// <summary>Distance from the left edge of the slide as a physical length; a number means points.</summary>
+    [Parameter, OfficeLengthTransformation] public OfficeLength Left { get; set; } = OfficeLength.Centimeters(1);
+    /// <summary>Distance from the top edge of the slide as a physical length; a number means points.</summary>
+    [Parameter, OfficeLengthTransformation] public OfficeLength Top { get; set; } = OfficeLength.Centimeters(1);
     /// <summary>Width as a physical length; a number means points.</summary>
     [Parameter, OfficeLengthTransformation] public OfficeLength Width { get; set; } = OfficeLength.Centimeters(20);
     /// <summary>Height as a physical length; a number means points.</summary>
@@ -41,7 +41,7 @@ public sealed class AddOfficeOpenDocumentTextBoxCommand : OfficeOpenDocumentText
     protected override void ProcessRecord() {
         if (Width.ToPoints() <= 0 || Height.ToPoints() <= 0) throw new PSArgumentOutOfRangeException(nameof(Width), Width, "Text box dimensions must be positive.");
         OdpSlide slide = Slide ?? OpenDocumentDslContext.Require(this).RequireSlide();
-        OdpTextBox textBox = slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(X.ToCentimeters()), OfficeLength.Centimeters(Y.ToCentimeters()), OfficeLength.Centimeters(Width.ToCentimeters()), OfficeLength.Centimeters(Height.ToCentimeters())), Text, Name);
+        OdpTextBox textBox = slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(Left.ToCentimeters()), OfficeLength.Centimeters(Top.ToCentimeters()), OfficeLength.Centimeters(Width.ToCentimeters()), OfficeLength.Centimeters(Height.ToCentimeters())), Text, Name);
         foreach (OdpParagraph paragraph in textBox.Paragraphs) ApplyTextStyle(paragraph);
         if (PassThru.IsPresent) WriteObject(textBox);
     }

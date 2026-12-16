@@ -14,8 +14,8 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 [Cmdlet(VerbsCommon.New, "OfficeWordOdtOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordOdtExportOptions))]
 public sealed class NewOfficeWordOdtOptionsCommand : PSCmdlet {
-    /// <summary>Whether conversion loss is reported or rejected.</summary>
-    [Parameter(ParameterSetName = "Default")] public OfficeLossPolicy? LossPolicy { get; set; }
+    /// <summary>Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.</summary>
+    [Parameter(ParameterSetName = "Default")] public SwitchParameter FailOnLoss { get; set; }
     /// <summary>Omit embedded images.</summary>
     [Parameter] public SwitchParameter NoImages { get; set; }
     /// <summary>Omit default headers and footers.</summary>
@@ -24,7 +24,7 @@ public sealed class NewOfficeWordOdtOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new WordOdtExportOptions();
-        if (LossPolicy.HasValue) options.LossPolicy = LossPolicy.Value;
+        if (FailOnLoss.IsPresent) options.LossPolicy = OfficeLossPolicy.Fail;
         if (IsBound(nameof(NoImages))) options.IncludeImages = !NoImages.IsPresent;
         if (IsBound(nameof(NoHeadersAndFooters))) options.IncludeHeadersAndFooters = !NoHeadersAndFooters.IsPresent;
         WriteObject(options);

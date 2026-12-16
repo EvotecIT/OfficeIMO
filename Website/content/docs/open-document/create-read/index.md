@@ -152,7 +152,7 @@ presentation.Save("summary.odp");
 ```powershell
 New-OfficeOpenDocument -Path ./summary.odp {
     Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
-        Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -X 2cm -Y 1cm -Width 24cm -Height 3cm
+        Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2cm -Top 1cm -Width 24cm -Height 3cm
     }
 }
 ```
