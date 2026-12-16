@@ -292,7 +292,7 @@ Describe 'Visio cmdlets' {
         $catalogType = $visioAssembly.GetType('OfficeIMO.Visio.Stencils.VisioStencilCatalog', $true)
         $measurementUnitType = $visioAssembly.GetType('OfficeIMO.Visio.VisioMeasurementUnit', $true)
 
-        $stencil = [Activator]::CreateInstance($stencilType, [object[]]@(
+        $stencil = $stencilType::new(
             'metric.process',
             'Metric Process',
             'MetricProcess',
@@ -303,7 +303,7 @@ Describe 'Visio cmdlets' {
             $null,
             $null,
             $null,
-            [Enum]::Parse($measurementUnitType, 'Centimeters')))
+            [Enum]::Parse($measurementUnitType, 'Centimeters'))
         $stencils = [Array]::CreateInstance($stencilType, 1)
         $stencils.SetValue($stencil, 0)
         $catalog = [Activator]::CreateInstance($catalogType, [object[]]@('Metric', $stencils))
