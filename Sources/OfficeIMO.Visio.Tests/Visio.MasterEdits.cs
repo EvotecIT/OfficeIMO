@@ -20,7 +20,7 @@ public class VisioMasterEditsTests {
     [Fact]
     public void ConnectionEditPreservesOtherFormulasAndUnmodeledCells() {
         var document = LoadMaster("<Connection IX='0'><X F='Width*0.5'>1</X><Y F='Height*0.5'>1</Y><DirX>0</DirX><DirY>1</DirY><Type>2</Type><Prompt>Keep this</Prompt></Connection>");
-        document.Masters.First().Shape.ConnectionPoints[0].X = 2;
+        document.Masters.First().Shape.ConnectionPoints[0].X = OfficeLength.Inches(2);
         var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         var row = xml.Descendants(Ns + "Connection").Single();
         Assert.Equal("2", row.Element(Ns + "X")!.Value);

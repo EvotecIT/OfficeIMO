@@ -122,7 +122,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             edge.SourceId != edge.TargetId && edge.Topology.Routing != TopologyEdgeRouting.Straight).Select(edge => edge.Id), StringComparer.Ordinal);
         foreach (var connector in page.Connectors.Where(connector => computed.Contains(connector.Id))) {
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions { IncludeDiagramAdornments = true });
-            if (connector.Waypoints.Any(point => point.X < 0 || point.Y < 0 || point.X > page.Width.ToInches() || point.Y > page.Height.ToInches()))
+            if (connector.Waypoints.Any(point => point.X < OfficeLength.Zero || point.Y < OfficeLength.Zero || point.X > page.Width || point.Y > page.Height))
                 report.Warn(OfficeVisioVisualDiagnosticCode.GeometryOutsidePage, OfficeVisioVisualEntityKind.Edge, connector.Id, "route",
                     "The normalized obstacle route extends beyond the declared page.");
         }

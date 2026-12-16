@@ -67,8 +67,8 @@ namespace OfficeIMO.Visio.Diagrams {
             for (long dx = -1; dx <= 1; dx++) for (long dy = -1; dy <= 1; dy++) {
                 if (!buckets.TryGetValue((bucket.X + dx, bucket.Y + dy), out var points)) continue;
                 foreach (VisioConnectionPoint point in points) {
-                    if (Math.Abs(point.X - localX) < RouteEndpointTolerance &&
-                        Math.Abs(point.Y - localY) < RouteEndpointTolerance) return point;
+                    if (Math.Abs(point.XInches - localX) < RouteEndpointTolerance &&
+                        Math.Abs(point.YInches - localY) < RouteEndpointTolerance) return point;
                 }
             }
             var created = new VisioConnectionPoint(localX, localY, 0, 0);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Visio.Diagrams {
 
         private static void AddIndexedPoint(Dictionary<(long X, long Y), List<VisioConnectionPoint>> buckets,
             VisioConnectionPoint point) {
-            var bucket = RouteEndpointBucket(point.X, point.Y);
+            var bucket = RouteEndpointBucket(point.XInches, point.YInches);
             if (!buckets.TryGetValue(bucket, out var points)) buckets.Add(bucket, points = new List<VisioConnectionPoint>());
             points.Add(point);
         }

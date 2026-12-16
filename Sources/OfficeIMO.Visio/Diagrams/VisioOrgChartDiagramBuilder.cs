@@ -573,11 +573,11 @@ namespace OfficeIMO.Visio.Diagrams {
                 if (node.Kind == VisioOrgChartNodeKind.Assistant) {
                     connector = page.AddConnector(manager.Shape, node.Shape, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
                     _theme.ControlConnector.ApplyTo(connector);
-                    connector.RouteOrthogonal(VisioConnectorRouteStyle.HorizontalThenVertical, (routeIndex % 2) * 0.04D);
+                    connector.RouteOrthogonalInches(VisioConnectorRouteStyle.HorizontalThenVertical, (routeIndex % 2) * 0.04D);
                 } else {
                     connector = page.AddConnector(manager.Shape, node.Shape, ConnectorKind.RightAngle, VisioSide.Bottom, VisioSide.Top);
                     _theme.Connector.ApplyTo(connector);
-                    connector.RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, (routeIndex % 3) * 0.04D);
+                    connector.RouteOrthogonalInches(VisioConnectorRouteStyle.VerticalThenHorizontal, (routeIndex % 3) * 0.04D);
                 }
 
                 routeIndex++;
@@ -616,7 +616,7 @@ namespace OfficeIMO.Visio.Diagrams {
                              bounds.RightInches > page.WidthInches - horizontalMargin ||
                              bounds.TopInches > page.HeightInches - verticalMargin;
             if (overflows) {
-                page.FitToContent(horizontalMargin, verticalMargin);
+                page.FitToContentInches(horizontalMargin, verticalMargin);
             }
         }
 

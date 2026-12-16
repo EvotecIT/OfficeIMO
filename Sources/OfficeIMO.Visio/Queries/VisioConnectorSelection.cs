@@ -83,11 +83,11 @@ namespace OfficeIMO.Visio {
         /// Places connector labels along every selected connector.
         /// </summary>
         /// <param name="position">Position along each connector path, from 0.0 to 1.0.</param>
-        /// <param name="offsetX">Horizontal page-coordinate offset.</param>
-        /// <param name="offsetY">Vertical page-coordinate offset.</param>
-        /// <param name="width">Label text box width in page units.</param>
-        /// <param name="height">Label text box height in page units.</param>
-        public VisioConnectorSelection LabelPosition(double position = 0.5D, double offsetX = 0D, double offsetY = 0D, double width = 1.25D, double height = 0.3D) {
+        /// <param name="offsetX">Horizontal page-coordinate offset. Defaults to zero.</param>
+        /// <param name="offsetY">Vertical page-coordinate offset. Defaults to zero.</param>
+        /// <param name="width">Label text box width. Defaults to 1.25 inches.</param>
+        /// <param name="height">Label text box height. Defaults to 0.3 inch.</param>
+        public VisioConnectorSelection LabelPosition(double position = 0.5D, OfficeLength? offsetX = null, OfficeLength? offsetY = null, OfficeLength? width = null, OfficeLength? height = null) {
             foreach (VisioConnector connector in _connectors) {
                 connector.PlaceLabel(position, offsetX, offsetY, width, height);
             }

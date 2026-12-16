@@ -195,8 +195,8 @@ namespace OfficeIMO.Visio {
             VisioPage page = result.Pages[0];
             VisioDataGraphic graphic = VisioDataGraphic.Create();
             graphic.Placement = VisioDataGraphicPlacement.Right;
-            graphic.Gap = 0.42D;
-            graphic.ItemSpacing = 0.62D;
+            graphic.GapInches = 0.42D;
+            graphic.ItemSpacingInches = 0.62D;
             graphic.Badge("Status", style: new VisioShapeStyle(Color.FromRgb(255, 247, 237), Color.FromRgb(234, 88, 12), 0.01D) {
                 TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",

@@ -562,7 +562,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 connector.Label = flow.Label;
                 RouteFlow(connector, from, to, routeIndex);
                 if (!string.IsNullOrWhiteSpace(flow.Label)) {
-                    connector.PlaceLabel(0.5, offsetY: 0.16, width: 1.1);
+                    connector.PlaceLabelInches(0.5, offsetY: 0.16, width: 1.1);
                 }
 
                 routeIndex++;
@@ -601,7 +601,7 @@ namespace OfficeIMO.Visio.Diagrams {
                              bounds.RightInches > page.WidthInches - horizontalMargin ||
                              bounds.TopInches > page.HeightInches - verticalMargin;
             if (overflows) {
-                page.FitToContent(horizontalMargin, verticalMargin);
+                page.FitToContentInches(horizontalMargin, verticalMargin);
             }
         }
 
@@ -624,16 +624,16 @@ namespace OfficeIMO.Visio.Diagrams {
             double offset = (routeIndex % 3) * 0.04;
 
             if (fromLane != toLane && fromPhase != toPhase) {
-                connector.RouteOrthogonal(VisioConnectorRouteStyle.HorizontalThenVertical, offset);
+                connector.RouteOrthogonalInches(VisioConnectorRouteStyle.HorizontalThenVertical, offset);
                 return;
             }
 
             if (fromLane != toLane) {
-                connector.RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, offset);
+                connector.RouteOrthogonalInches(VisioConnectorRouteStyle.VerticalThenHorizontal, offset);
                 return;
             }
 
-            connector.RouteOrthogonal(VisioConnectorRouteStyle.HorizontalThenVertical, offset);
+            connector.RouteOrthogonalInches(VisioConnectorRouteStyle.HorizontalThenVertical, offset);
         }
 
         private void ApplyLaneBodyStyle(VisioShape shape, int laneIndex) {

@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
 
                 VisioPage firstPage = document.AddPage("Page1");
                 firstPage.ViewScale = 1.25;
-                firstPage.ViewCenterX = 4;
-                firstPage.ViewCenterY = 5;
+                firstPage.ViewCenterX = OfficeLength.Inches(4);
+                firstPage.ViewCenterY = OfficeLength.Inches(5);
 
                 VisioShape firstShape = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "First");
                 firstShape.Name = "FirstShape";
@@ -31,8 +31,8 @@ namespace OfficeIMO.Tests {
 
                 VisioPage secondPage = document.AddPage("Page2");
                 secondPage.ViewScale = 0.75;
-                secondPage.ViewCenterX = 3;
-                secondPage.ViewCenterY = 2.5;
+                secondPage.ViewCenterX = OfficeLength.Inches(3);
+                secondPage.ViewCenterY = OfficeLength.Inches(2.5);
 
                 VisioShape thirdShape = new("3", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "Third");
                 VisioShape fourthShape = new("4", OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1.25), OfficeLength.Inches(1.25), "Fourth");
@@ -48,8 +48,8 @@ namespace OfficeIMO.Tests {
 
                 VisioPage reloadedFirstPage = reloaded.Pages[0];
                 Assert.Equal(1.25, reloadedFirstPage.ViewScale, 5);
-                Assert.Equal(4, reloadedFirstPage.ViewCenterX, 5);
-                Assert.Equal(5, reloadedFirstPage.ViewCenterY, 5);
+                Assert.Equal(4, reloadedFirstPage.ViewCenterX.ToInches(), 5);
+                Assert.Equal(5, reloadedFirstPage.ViewCenterY.ToInches(), 5);
                 Assert.Equal(new[] { "1", "2" }, reloadedFirstPage.Shapes.Select(s => s.Id));
                 Assert.Single(reloadedFirstPage.Connectors);
                 VisioConnector reloadedConnector = reloadedFirstPage.Connectors.Single();
@@ -61,8 +61,8 @@ namespace OfficeIMO.Tests {
 
                 VisioPage reloadedSecondPage = reloaded.Pages[1];
                 Assert.Equal(0.75, reloadedSecondPage.ViewScale, 5);
-                Assert.Equal(3, reloadedSecondPage.ViewCenterX, 5);
-                Assert.Equal(2.5, reloadedSecondPage.ViewCenterY, 5);
+                Assert.Equal(3, reloadedSecondPage.ViewCenterX.ToInches(), 5);
+                Assert.Equal(2.5, reloadedSecondPage.ViewCenterY.ToInches(), 5);
                 Assert.Equal(new[] { "3", "4" }, reloadedSecondPage.Shapes.Select(s => s.Id));
                 Assert.Empty(reloadedSecondPage.Connectors);
             } finally {

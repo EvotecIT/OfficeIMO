@@ -139,9 +139,9 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(rightLoop.LabelPlacement);
             Assert.True(leftLoop.LabelPlacement.PinX > leftLoop.Waypoints.Max(waypoint => waypoint.X));
             Assert.True(rightLoop.LabelPlacement.PinX < rightLoop.Waypoints.Min(waypoint => waypoint.X));
-            Assert.InRange(rightLoop.LabelPlacement.Width, 0.2D, 2.4D);
+            Assert.InRange(rightLoop.LabelPlacement.Width.ToInches(), 0.2D, 2.4D);
             VisioShape rightParticipant = Assert.Single(page.Shapes, shape => shape.Id == "right");
-            double leftLabelRight = leftLoop.LabelPlacement.PinX!.Value + (leftLoop.LabelPlacement.Width / 2D);
+            double leftLabelRight = leftLoop.LabelPlacement.PinX!.Value.ToInches() + (leftLoop.LabelPlacement.Width.ToInches() / 2D);
             Assert.True(leftLabelRight < Left(rightParticipant));
 
             document.Save();
@@ -170,9 +170,9 @@ namespace OfficeIMO.Tests {
             VisioConnector submit = Assert.Single(page.Connectors, connector => connector.Id == "submit");
 
             Assert.NotNull(submit.LabelPlacement);
-            double labelLeft = submit.LabelPlacement!.PinX!.Value - (submit.LabelPlacement.Width / 2D);
-            double labelRight = submit.LabelPlacement.PinX.Value + (submit.LabelPlacement.Width / 2D);
-            Assert.NotInRange(submit.LabelPlacement.PinX.Value, api.PinX.ToInches() - 0.08D, api.PinX.ToInches() + 0.08D);
+            double labelLeft = submit.LabelPlacement!.PinX!.Value.ToInches() - (submit.LabelPlacement.Width.ToInches() / 2D);
+            double labelRight = submit.LabelPlacement.PinX.Value.ToInches() + (submit.LabelPlacement.Width.ToInches() / 2D);
+            Assert.NotInRange(submit.LabelPlacement.PinX.Value.ToInches(), api.PinX.ToInches() - 0.08D, api.PinX.ToInches() + 0.08D);
             Assert.True(labelRight < api.PinX.ToInches() - 0.08D || labelLeft > api.PinX.ToInches() + 0.08D);
             Assert.True(labelRight < queue.PinX.ToInches() - 0.08D);
 
@@ -689,10 +689,10 @@ namespace OfficeIMO.Tests {
             Assert.True(connector.LabelPlacement!.PinX.HasValue);
             Assert.True(connector.LabelPlacement.PinY.HasValue);
 
-            double left = Math.Max(connector.LabelPlacement.PinX.Value - (connector.LabelPlacement.Width / 2D), shape.PinX.ToInches() - (shape.Width.ToInches() / 2D) - padding);
-            double right = Math.Min(connector.LabelPlacement.PinX.Value + (connector.LabelPlacement.Width / 2D), shape.PinX.ToInches() + (shape.Width.ToInches() / 2D) + padding);
-            double bottom = Math.Max(connector.LabelPlacement.PinY.Value - (connector.LabelPlacement.Height / 2D), shape.PinY.ToInches() - (shape.Height.ToInches() / 2D) - padding);
-            double top = Math.Min(connector.LabelPlacement.PinY.Value + (connector.LabelPlacement.Height / 2D), shape.PinY.ToInches() + (shape.Height.ToInches() / 2D) + padding);
+            double left = Math.Max(connector.LabelPlacement.PinX.Value.ToInches() - (connector.LabelPlacement.Width.ToInches() / 2D), shape.PinX.ToInches() - (shape.Width.ToInches() / 2D) - padding);
+            double right = Math.Min(connector.LabelPlacement.PinX.Value.ToInches() + (connector.LabelPlacement.Width.ToInches() / 2D), shape.PinX.ToInches() + (shape.Width.ToInches() / 2D) + padding);
+            double bottom = Math.Max(connector.LabelPlacement.PinY.Value.ToInches() - (connector.LabelPlacement.Height.ToInches() / 2D), shape.PinY.ToInches() - (shape.Height.ToInches() / 2D) - padding);
+            double top = Math.Min(connector.LabelPlacement.PinY.Value.ToInches() + (connector.LabelPlacement.Height.ToInches() / 2D), shape.PinY.ToInches() + (shape.Height.ToInches() / 2D) + padding);
             return right > left && top > bottom;
         }
     }

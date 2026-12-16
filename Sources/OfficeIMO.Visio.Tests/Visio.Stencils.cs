@@ -819,14 +819,14 @@ namespace OfficeIMO.Tests {
             document.Save();
 
             Assert.Equal(3, shape.ConnectionPoints.Count);
-            Assert.Equal(0, shape.ConnectionPoints[0].X, 6);
-            Assert.Equal(1.1, shape.ConnectionPoints[0].Y, 6);
-            Assert.Equal(6.4, shape.ConnectionPoints[1].X, 6);
-            Assert.Equal(1.1, shape.ConnectionPoints[1].Y, 6);
-            Assert.Equal(3.2, shape.ConnectionPoints[2].X, 6);
-            Assert.Equal(2.2, shape.ConnectionPoints[2].Y, 6);
-            Assert.Equal(6.4, overriddenDefaultShape.ConnectionPoints[1].X, 6);
-            Assert.Equal(2.2, overriddenDefaultShape.ConnectionPoints[2].Y, 6);
+            Assert.Equal(0, shape.ConnectionPoints[0].X.ToInches(), 6);
+            Assert.Equal(1.1, shape.ConnectionPoints[0].Y.ToInches(), 6);
+            Assert.Equal(6.4, shape.ConnectionPoints[1].X.ToInches(), 6);
+            Assert.Equal(1.1, shape.ConnectionPoints[1].Y.ToInches(), 6);
+            Assert.Equal(3.2, shape.ConnectionPoints[2].X.ToInches(), 6);
+            Assert.Equal(2.2, shape.ConnectionPoints[2].Y.ToInches(), 6);
+            Assert.Equal(6.4, overriddenDefaultShape.ConnectionPoints[1].X.ToInches(), 6);
+            Assert.Equal(2.2, overriddenDefaultShape.ConnectionPoints[2].Y.ToInches(), 6);
             Assert.Empty(VisioValidator.Validate(filePath));
 
             VisioDocument loaded = VisioDocument.Load(filePath);

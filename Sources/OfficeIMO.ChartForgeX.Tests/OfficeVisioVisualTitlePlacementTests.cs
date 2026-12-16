@@ -29,8 +29,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             var connector = Assert.Single(page.Connectors);
             Assert.True(bounds.Bottom.ToInches() >= connector.GetConnectorContentBounds().Top.ToInches() + 0.08D - 0.000001D);
             Assert.Collection(connector.Waypoints,
-                point => { Assert.Equal(300D / 96D, point.X, 6); Assert.Equal(128D / 96D, point.Y, 6); },
-                point => { Assert.Equal(300D / 96D, point.X, 6); Assert.Equal(110D / 96D, point.Y, 6); });
+                point => { Assert.Equal(300D / 96D, point.X.ToInches(), 6); Assert.Equal(128D / 96D, point.Y.ToInches(), 6); },
+                point => { Assert.Equal(300D / 96D, point.X.ToInches(), 6); Assert.Equal(110D / 96D, point.Y.ToInches(), 6); });
         }
 
         Check(result.Page);

@@ -27,7 +27,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 return;
             }
 
-            page.FitToContent(
+            page.FitToContentInches(
                 Math.Min(_leftMargin, _rightMargin).ToInches(_unit),
                 Math.Min(_topMargin, _bottomMargin).ToInches(_unit));
         }
@@ -118,8 +118,8 @@ namespace OfficeIMO.Visio.Diagrams {
             foreach (VisioConnector connector in page.Connectors) {
                 AddConnectorSegmentReservedBounds(connector, reservedBounds);
                 VisioConnectorLabelPlacement? label = connector.LabelPlacement;
-                if (label != null && label.PinX.HasValue && label.PinY.HasValue) {
-                    reservedBounds.Add(LayoutBounds.FromCenter(label.PinX.Value, label.PinY.Value, label.Width, label.Height).Inflate(NoteCollisionPadding));
+                if (label != null && label.AbsolutePinX.HasValue && label.AbsolutePinY.HasValue) {
+                    reservedBounds.Add(LayoutBounds.FromCenter(label.AbsolutePinX.Value, label.AbsolutePinY.Value, label.WidthInches, label.HeightInches).Inflate(NoteCollisionPadding));
                 }
             }
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Visio.Diagrams {
             (double X, double Y) end = connector.To != null ? (connector.To.PinXInches, connector.To.PinYInches) : (connector.EndPoint.X, connector.EndPoint.Y);
             List<(double X, double Y)> points = new() { start };
             foreach (VisioConnectorWaypoint waypoint in connector.Waypoints) {
-                points.Add((waypoint.X, waypoint.Y));
+                points.Add((waypoint.XInches, waypoint.YInches));
             }
 
             if (connector.Waypoints.Count == 0 && connector.RoutingKind == ConnectorKind.RightAngle) {

@@ -31,15 +31,15 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.DoesNotContain(page.Shapes, item => item.Id.StartsWith("group-endpoint-", StringComparison.Ordinal));
         Assert.Equal(2, connector.Waypoints.Count);
         if (resolved) {
-            Assert.Equal(2.4, connector.StartConnectionPoint!.X, 6);
-            Assert.Equal(.95, connector.StartConnectionPoint.Y, 6);
+            Assert.Equal(2.4, connector.StartConnectionPoint!.X.ToInches(), 6);
+            Assert.Equal(.95, connector.StartConnectionPoint.Y.ToInches(), 6);
         }
         if (reflow) {
             var saved = connector.Waypoints.Select(point => (point.X, point.Y)).ToArray();
             connector.RouteOrthogonal();
             for (var index = 0; index < saved.Length; index++) {
-                Assert.Equal(connector.Waypoints[index].X, saved[index].X, 6);
-                Assert.Equal(connector.Waypoints[index].Y, saved[index].Y, 6);
+                Assert.Equal(connector.Waypoints[index].X.ToInches(), saved[index].X.ToInches(), 6);
+                Assert.Equal(connector.Waypoints[index].Y.ToInches(), saved[index].Y.ToInches(), 6);
             }
         }
         if (!includeGroups) Assert.Equal(0, connector.StartShape!.NativeLinePattern);
@@ -57,13 +57,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var loop = Assert.Single(page.Connectors);
         Assert.Same(group, loop.StartShape);
         Assert.Same(group, loop.EndShape);
-        Assert.Equal(group.Width.ToInches(), loop.StartConnectionPoint!.X, 6);
-        Assert.Equal(group.Height.ToInches() / 2, loop.StartConnectionPoint.Y, 6);
-        Assert.Equal(group.Width.ToInches() / 2, loop.EndConnectionPoint!.X, 6);
-        Assert.Equal(group.Height.ToInches(), loop.EndConnectionPoint.Y, 6);
+        Assert.Equal(group.Width.ToInches(), loop.StartConnectionPoint!.X.ToInches(), 6);
+        Assert.Equal(group.Height.ToInches() / 2, loop.StartConnectionPoint.Y.ToInches(), 6);
+        Assert.Equal(group.Width.ToInches() / 2, loop.EndConnectionPoint!.X.ToInches(), 6);
+        Assert.Equal(group.Height.ToInches(), loop.EndConnectionPoint.Y.ToInches(), 6);
         Assert.Equal(3, loop.Waypoints.Count);
-        Assert.Equal(group.PinY.ToInches(), loop.Waypoints[0].Y, 6);
-        Assert.Equal(group.PinX.ToInches(), loop.Waypoints[2].X, 6);
+        Assert.Equal(group.PinY.ToInches(), loop.Waypoints[0].Y.ToInches(), 6);
+        Assert.Equal(group.PinX.ToInches(), loop.Waypoints[2].X.ToInches(), 6);
     }
 
     private static VisualArtifactInterchangeEnvelope GroupEndpointEnvelope() {
@@ -142,8 +142,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Same(member, connector.StartShape);
         Assert.Same(page.GetShape("database"), connector.EndShape);
         Assert.Collection(connector.Waypoints,
-            point => { Assert.Equal(4D, point.X, 6); Assert.Equal(6.75D, point.Y, 6); },
-            point => { Assert.Equal(4D, point.X, 6); Assert.Equal(3.5D, point.Y, 6); });
+            point => { Assert.Equal(4D, point.X.ToInches(), 6); Assert.Equal(6.75D, point.Y.ToInches(), 6); },
+            point => { Assert.Equal(4D, point.X.ToInches(), 6); Assert.Equal(3.5D, point.Y.ToInches(), 6); });
     }
 
     [Theory]

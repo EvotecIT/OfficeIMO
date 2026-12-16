@@ -81,10 +81,10 @@ public static class VisioDocumentModelExtensions {
                     Text = BuildShapeText(shape),
                     Location = BuildLocation(sourceName, pageIndex, "shape", "page-" + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + "-shape-" + shape.Id),
                     Region = new OfficeDocumentModelRegion {
-                        X = InchesToPoints(shape.PinX - (shape.Width / 2D)),
-                        Y = InchesToPoints(shape.PinY - (shape.Height / 2D)),
-                        Width = InchesToPoints(shape.Width),
-                        Height = InchesToPoints(shape.Height)
+                        X = InchesToPoints(shape.PinXInches - (shape.WidthInches / 2D)),
+                        Y = InchesToPoints(shape.PinYInches - (shape.HeightInches / 2D)),
+                        Width = InchesToPoints(shape.WidthInches),
+                        Height = InchesToPoints(shape.HeightInches)
                     }
                 };
             }
@@ -144,8 +144,8 @@ public static class VisioDocumentModelExtensions {
                 Name = page.Name,
                 Text = BuildPageText(page),
                 Markdown = BuildPageMarkdown(snapshot, page),
-                Width = InchesToPoints(page.Width),
-                Height = InchesToPoints(page.Height),
+                Width = InchesToPoints(page.WidthInches),
+                Height = InchesToPoints(page.HeightInches),
                 Location = BuildLocation(sourceName, pageIndex, "page", "page-" + pageNumber.ToString(CultureInfo.InvariantCulture)),
                 Blocks = blocks.Where(block => block.Location.Page == pageNumber).ToArray(),
                 Tables = tables.Where(table => table.Location?.Page == pageNumber).ToArray(),
@@ -317,10 +317,10 @@ public static class VisioDocumentModelExtensions {
                 Content = content,
                 PayloadHash = ComputeSha256Hex(Encoding.UTF8.GetBytes(content)),
                 SourceName = page.Name,
-                Width = InchesToPoints(page.Width),
-                Height = InchesToPoints(page.Height),
-                PlacedWidth = InchesToPoints(page.Width),
-                PlacedHeight = InchesToPoints(page.Height),
+                Width = InchesToPoints(page.WidthInches),
+                Height = InchesToPoints(page.HeightInches),
+                PlacedWidth = InchesToPoints(page.WidthInches),
+                PlacedHeight = InchesToPoints(page.HeightInches),
                 PlacementCount = 1,
                 HasGeometry = true,
                 IsAxisAligned = true,
@@ -333,14 +333,14 @@ public static class VisioDocumentModelExtensions {
         var builder = new StringBuilder();
         builder.Append("page\t").Append(EscapeTopologyValue(page.Id.ToString(CultureInfo.InvariantCulture))).Append('\t')
             .Append(EscapeTopologyValue(page.Name)).Append('\t')
-            .Append(page.Width.ToString(CultureInfo.InvariantCulture)).Append('\t')
-            .Append(page.Height.ToString(CultureInfo.InvariantCulture)).AppendLine();
+            .Append(page.WidthInches.ToString(CultureInfo.InvariantCulture)).Append('\t')
+            .Append(page.HeightInches.ToString(CultureInfo.InvariantCulture)).AppendLine();
         foreach (VisioInspectionShapeSnapshot shape in page.Shapes) {
             builder.Append("node\t").Append(EscapeTopologyValue(shape.Id)).Append('\t')
                 .Append(EscapeTopologyValue(shape.Text)).Append('\t')
                 .Append(EscapeTopologyValue(shape.MasterNameU)).Append('\t')
-                .Append(shape.PinX.ToString(CultureInfo.InvariantCulture)).Append('\t')
-                .Append(shape.PinY.ToString(CultureInfo.InvariantCulture)).AppendLine();
+                .Append(shape.PinXInches.ToString(CultureInfo.InvariantCulture)).Append('\t')
+                .Append(shape.PinYInches.ToString(CultureInfo.InvariantCulture)).AppendLine();
         }
         foreach (VisioInspectionConnectorSnapshot connector in page.Connectors) {
             builder.Append("edge\t").Append(EscapeTopologyValue(connector.Id)).Append('\t')

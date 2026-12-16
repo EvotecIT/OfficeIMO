@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             page.LineJumpCode = VisioLineJumpCode.DisplayOrder;
             page.HorizontalLineJumpDirection = VisioHorizontalLineJumpDirection.Up;
             page.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Right;
-            page.ConnectorSpacing(0.4, 0.5, 0.6, 0.7);
+            page.ConnectorSpacing(OfficeLength.Inches(0.4), OfficeLength.Inches(0.5), OfficeLength.Inches(0.6), OfficeLength.Inches(0.7));
             page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Start");
             page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "End");
 
@@ -131,10 +131,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(VisioLineJumpCode.DisplayOrder, loadedPage.LineJumpCode);
             Assert.Equal(VisioHorizontalLineJumpDirection.Up, loadedPage.HorizontalLineJumpDirection);
             Assert.Equal(VisioVerticalLineJumpDirection.Right, loadedPage.VerticalLineJumpDirection);
-            Assert.Equal(0.4, loadedPage.LineToLineX.GetValueOrDefault(), 6);
-            Assert.Equal(0.5, loadedPage.LineToLineY.GetValueOrDefault(), 6);
-            Assert.Equal(0.6, loadedPage.LineToNodeX.GetValueOrDefault(), 6);
-            Assert.Equal(0.7, loadedPage.LineToNodeY.GetValueOrDefault(), 6);
+            Assert.Equal(0.4, loadedPage.LineToLineX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(0.5, loadedPage.LineToLineY.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(0.6, loadedPage.LineToNodeX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(0.7, loadedPage.LineToNodeY.GetValueOrDefault().ToInches(), 6);
 
             loadedPage.ConnectorRouteStyle = VisioPageRouteStyle.Network;
             loadedPage.ConnectorRouteAppearance = VisioLineRouteExtension.Straight;
@@ -142,12 +142,13 @@ namespace OfficeIMO.Tests {
             loadedPage.LineJumpCode = VisioLineJumpCode.Horizontal;
             loadedPage.HorizontalLineJumpDirection = VisioHorizontalLineJumpDirection.Down;
             loadedPage.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Left;
-            loadedPage.ConnectorSpacing(8, 9, 10, 11, VisioMeasurementUnit.Millimeters);
+            loadedPage.DefaultUnit = VisioMeasurementUnit.Millimeters;
+            loadedPage.ConnectorSpacing(OfficeLength.Millimeters(8), OfficeLength.Millimeters(9), OfficeLength.Millimeters(10), OfficeLength.Millimeters(11));
             loaded.Save(roundTripPath);
 
             Assert.Empty(VisioValidator.Validate(roundTripPath));
             AssertPageRoutingXml(roundTripPath, "Routing", "9", "1", "3", "1", "2", "1");
-            AssertPageRoutingSpacingXml(roundTripPath, "Routing", "0.31496062992125984", "0.35433070866141736", "0.3937007874015748", "0.4330708661417323", "MM");
+            AssertPageRoutingSpacingXml(roundTripPath, "Routing", "0.31496062992125984", "0.3543307086614173", "0.3937007874015748", "0.4330708661417323", "MM");
 
             VisioDocument cleared = VisioDocument.Load(roundTripPath);
             VisioPage clearedPage = cleared.Pages.Single(current => current.Name == "Routing");
@@ -213,7 +214,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Mixed Routing", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.ConnectorSpacing(1, 1, 1, 1);
+            page.ConnectorSpacing(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));
             document.Save();
 
             RewritePageSheetCells(filePath, "Mixed Routing", (pageSheet, ns) => {
@@ -224,10 +225,10 @@ namespace OfficeIMO.Tests {
             });
 
             VisioPage loadedPage = VisioDocument.Load(filePath).Pages.Single(current => current.Name == "Mixed Routing");
-            Assert.Equal(2, loadedPage.LineToLineX.GetValueOrDefault(), 6);
-            Assert.Equal(2, loadedPage.LineToLineY.GetValueOrDefault(), 6);
-            Assert.Equal(2, loadedPage.LineToNodeX.GetValueOrDefault(), 6);
-            Assert.Equal(2, loadedPage.LineToNodeY.GetValueOrDefault(), 6);
+            Assert.Equal(2, loadedPage.LineToLineX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(2, loadedPage.LineToLineY.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(2, loadedPage.LineToNodeX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(2, loadedPage.LineToNodeY.GetValueOrDefault().ToInches(), 6);
         }
 
         [Fact]
@@ -239,7 +240,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Grid", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             page.EnableLayoutGrid = true;
-            page.LayoutGridSizing(1.2, 1.1, 0.35, 0.4);
+            page.LayoutGridSizing(OfficeLength.Inches(1.2), OfficeLength.Inches(1.1), OfficeLength.Inches(0.35), OfficeLength.Inches(0.4));
             page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "One");
             page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Two");
 
@@ -251,17 +252,18 @@ namespace OfficeIMO.Tests {
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioPage loadedPage = loaded.Pages.Single(current => current.Name == "Grid");
             Assert.True(loadedPage.EnableLayoutGrid);
-            Assert.Equal(1.2, loadedPage.LayoutBlockSizeX.GetValueOrDefault(), 6);
-            Assert.Equal(1.1, loadedPage.LayoutBlockSizeY.GetValueOrDefault(), 6);
-            Assert.Equal(0.35, loadedPage.LayoutAvenueSizeX.GetValueOrDefault(), 6);
-            Assert.Equal(0.4, loadedPage.LayoutAvenueSizeY.GetValueOrDefault(), 6);
+            Assert.Equal(1.2, loadedPage.LayoutBlockSizeX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(1.1, loadedPage.LayoutBlockSizeY.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(0.35, loadedPage.LayoutAvenueSizeX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(0.4, loadedPage.LayoutAvenueSizeY.GetValueOrDefault().ToInches(), 6);
 
             loadedPage.EnableLayoutGrid = false;
-            loadedPage.LayoutGridSizing(20, 21, 8, 9, VisioMeasurementUnit.Millimeters);
+            loadedPage.DefaultUnit = VisioMeasurementUnit.Millimeters;
+            loadedPage.LayoutGridSizing(OfficeLength.Millimeters(20), OfficeLength.Millimeters(21), OfficeLength.Millimeters(8), OfficeLength.Millimeters(9));
             loaded.Save(roundTripPath);
 
             Assert.Empty(VisioValidator.Validate(roundTripPath));
-            AssertPageLayoutGridXml(roundTripPath, "Grid", "0", "0.7874015748031497", "0.8267716535433072", "0.31496062992125984", "0.35433070866141736", "MM");
+            AssertPageLayoutGridXml(roundTripPath, "Grid", "0", "0.7874015748031497", "0.8267716535433071", "0.31496062992125984", "0.3543307086614173", "MM");
 
             VisioDocument cleared = VisioDocument.Load(roundTripPath);
             cleared.Pages.Single(current => current.Name == "Grid").ClearLayoutGridPolicy();
@@ -278,7 +280,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Mixed Grid", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             page.EnableLayoutGrid = true;
-            page.LayoutGridSizing(1, 1, 1, 1);
+            page.LayoutGridSizing(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));
             document.Save();
 
             RewritePageSheetCells(filePath, "Mixed Grid", (pageSheet, ns) => {
@@ -289,10 +291,10 @@ namespace OfficeIMO.Tests {
             });
 
             VisioPage loadedPage = VisioDocument.Load(filePath).Pages.Single(current => current.Name == "Mixed Grid");
-            Assert.Equal(2, loadedPage.LayoutBlockSizeX.GetValueOrDefault(), 6);
-            Assert.Equal(2, loadedPage.LayoutBlockSizeY.GetValueOrDefault(), 6);
-            Assert.Equal(2, loadedPage.LayoutAvenueSizeX.GetValueOrDefault(), 6);
-            Assert.Equal(2, loadedPage.LayoutAvenueSizeY.GetValueOrDefault(), 6);
+            Assert.Equal(2, loadedPage.LayoutBlockSizeX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(2, loadedPage.LayoutBlockSizeY.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(2, loadedPage.LayoutAvenueSizeX.GetValueOrDefault().ToInches(), 6);
+            Assert.Equal(2, loadedPage.LayoutAvenueSizeY.GetValueOrDefault().ToInches(), 6);
         }
 
 

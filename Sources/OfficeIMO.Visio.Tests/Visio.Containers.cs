@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
             VisioShape worker = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Worker");
 
             VisioShape container = page.AddContainer("app-tier", "Application tier", new[] { api, worker }, new VisioContainerOptions {
-                Margin = 0.3,
-                HeadingHeight = 0.4,
+                Margin = OfficeLength.Inches(0.3),
+                HeadingHeight = OfficeLength.Inches(0.4),
                 FillColor = Color.LightCyan,
                 LineColor = Color.DodgerBlue
             });
@@ -61,8 +61,8 @@ namespace OfficeIMO.Tests {
             OfficeIMO.Visio.VisioShapeBounds memberBounds = new[] { api, worker }.GetShapeBounds();
 
             VisioShape container = page.AddContainer("metric-tier", "Metric tier", new[] { api, worker }, new VisioContainerOptions {
-                Margin = 1.27,
-                HeadingHeight = 2.54
+                Margin = OfficeLength.Centimeters(1.27),
+                HeadingHeight = OfficeLength.Centimeters(2.54)
             });
 
             Assert.Equal("0.5", container.GetUserCellValue("msvSDContainerMargin"));
@@ -95,12 +95,12 @@ namespace OfficeIMO.Tests {
             VisioShape loadedDb = loadedPage.GetShape("db")!;
 
             loadedPage.AddToContainer(loadedContainer, loadedDb, resizeToFit: true, resizeOptions: new VisioContainerOptions {
-                Margin = 0.4,
-                HeadingHeight = 0.25
+                Margin = OfficeLength.Inches(0.4),
+                HeadingHeight = OfficeLength.Inches(0.25)
             });
             loadedPage.RemoveFromContainer(loadedContainer, loadedApi, resizeToFit: true, resizeOptions: new VisioContainerOptions {
-                Margin = 0.4,
-                HeadingHeight = 0.25
+                Margin = OfficeLength.Inches(0.4),
+                HeadingHeight = OfficeLength.Inches(0.25)
             });
             loaded.Save(updatedPath);
 
@@ -126,8 +126,8 @@ namespace OfficeIMO.Tests {
             VisioShape api = AddRect(page, "api", 2, 5, 1.4, 0.7, "API");
             VisioShape worker = AddRect(page, "worker", 4.5, 5, 1.4, 0.7, "Worker");
             page.AddContainer("tier", "Runtime tier", new[] { api, worker }, new VisioContainerOptions {
-                Margin = 0.2,
-                HeadingHeight = 0.3
+                Margin = OfficeLength.Inches(0.2),
+                HeadingHeight = OfficeLength.Inches(0.3)
             });
             document.Save();
 
@@ -137,12 +137,12 @@ namespace OfficeIMO.Tests {
             VisioContainerInfo before = loadedPage.GetContainerInfo(loadedContainer);
 
             Assert.Equal(2, before.MemberCount);
-            Assert.Equal(0.2, before.Margin, 6);
-            Assert.Equal(0.3, before.HeadingHeight, 6);
+            Assert.Equal(0.2, before.Margin.ToInches(), 6);
+            Assert.Equal(0.3, before.HeadingHeight.ToInches(), 6);
 
             loadedPage.ConfigureContainer(loadedContainer, options => {
-                options.Margin = 0.45;
-                options.HeadingHeight = 0.55;
+                options.Margin = OfficeLength.Inches(0.45);
+                options.HeadingHeight = OfficeLength.Inches(0.55);
                 options.AutoResize = false;
                 options.Locked = true;
                 options.NoHighlight = true;
@@ -168,8 +168,8 @@ namespace OfficeIMO.Tests {
             VisioContainerInfo info = updatedPage.GetContainerInfo(updatedContainer);
 
             Assert.Equal(2, info.MemberCount);
-            Assert.Equal(0.45, info.Margin, 6);
-            Assert.Equal(0.55, info.HeadingHeight, 6);
+            Assert.Equal(0.45, info.Margin.ToInches(), 6);
+            Assert.Equal(0.55, info.HeadingHeight.ToInches(), 6);
             Assert.False(info.AutoResize);
             Assert.True(info.Locked);
             Assert.True(info.NoHighlight);
@@ -221,8 +221,8 @@ namespace OfficeIMO.Tests {
             VisioShape api = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), "API");
             VisioShape worker = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), "Worker");
             page.AddContainer("metric-tier", "Metric tier", new[] { api, worker }, new VisioContainerOptions {
-                Margin = 1.27,
-                HeadingHeight = 2.54
+                Margin = OfficeLength.Centimeters(1.27),
+                HeadingHeight = OfficeLength.Centimeters(2.54)
             });
             document.Save();
 
@@ -235,8 +235,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(memberBounds.Width.ToInches() + 1.0, loadedContainer.Width.ToInches(), 6);
             Assert.Equal(memberBounds.Height.ToInches() + 2.0, loadedContainer.Height.ToInches(), 6);
-            Assert.Equal(1.27, loadedPage.GetContainerInfo(loadedContainer).Margin, 6);
-            Assert.Equal(2.54, loadedPage.GetContainerInfo(loadedContainer).HeadingHeight, 6);
+            Assert.Equal(1.27, loadedPage.GetContainerInfo(loadedContainer).Margin.ToCentimeters(), 6);
+            Assert.Equal(2.54, loadedPage.GetContainerInfo(loadedContainer).HeadingHeight.ToCentimeters(), 6);
         }
 
         [Fact]
@@ -249,7 +249,7 @@ namespace OfficeIMO.Tests {
                 page.AddRectangleAtPin("api", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.3), OfficeLength.Inches(0.7), "API");
                 page.AddRectangleAtPin("db", OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(1.3), OfficeLength.Inches(0.7), "Database");
                 page.AddContainer("tier", "Runtime tier", new[] { page.GetShape("api")!, page.GetShape("db")! },
-                    new VisioContainerOptions { Margin = 0.25, HeadingHeight = 0.35 });
+                    new VisioContainerOptions { Margin = OfficeLength.Inches(0.25), HeadingHeight = OfficeLength.Inches(0.35) });
             });
             nativeDocument4.Save();
 
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
             nativeDocument3.GetPageWith("Fluent containers", page => {
                 page.AddRectangleAtPin("cache", OfficeLength.Inches(6), OfficeLength.Inches(4), OfficeLength.Inches(1.3), OfficeLength.Inches(0.7), "Cache");
                 VisioShape tier = page.GetShape("tier")!;
-                var resize = new VisioContainerOptions { Margin = 0.35, HeadingHeight = 0.3 };
+                var resize = new VisioContainerOptions { Margin = OfficeLength.Inches(0.35), HeadingHeight = OfficeLength.Inches(0.3) };
                 page.AddToContainer(tier, page.GetShape("cache")!, resizeOptions: resize);
                 page.RemoveFromContainer(tier, page.GetShape("db")!, resizeOptions: resize);
             });
@@ -292,8 +292,8 @@ namespace OfficeIMO.Tests {
                     VisioShape tier = page.GetShape("tier")!;
                     seenMemberCount = page.GetContainerInfo(tier).MemberCount;
                     page.ConfigureContainer(tier, options => {
-                        options.Margin = 0.4;
-                        options.HeadingHeight = 0.25;
+                        options.Margin = OfficeLength.Inches(0.4);
+                        options.HeadingHeight = OfficeLength.Inches(0.25);
                         options.NoRibbon = true;
                         options.ShapeStyle = new VisioShapeStyle(Color.LightCyan, Color.DodgerBlue, OfficeLength.Inches(0.025));
                     }, refit: true);

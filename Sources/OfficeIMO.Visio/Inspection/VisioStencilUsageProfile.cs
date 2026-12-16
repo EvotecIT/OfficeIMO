@@ -231,10 +231,10 @@ namespace OfficeIMO.Visio {
                 shapeIds,
                 pageNames,
                 shapeDataKeys,
-                shapeList.Min(shape => shape.Width),
-                shapeList.Max(shape => shape.Width),
-                shapeList.Min(shape => shape.Height),
-                shapeList.Max(shape => shape.Height));
+                shapeList.Min(shape => shape.WidthInches),
+                shapeList.Max(shape => shape.WidthInches),
+                shapeList.Min(shape => shape.HeightInches),
+                shapeList.Max(shape => shape.HeightInches));
         }
 
         internal void AppendText(StringBuilder builder) {

@@ -98,35 +98,55 @@ namespace OfficeIMO.Visio {
         /// <summary>Vertical text alignment.</summary>
         public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
 
-        /// <summary>Left text margin in inches.</summary>
-        public double? LeftMargin { get; set; }
+        /// <summary>Left text margin.</summary>
+        public OfficeLength? LeftMargin { get => LeftMarginInches.HasValue ? OfficeLength.Inches(LeftMarginInches.Value) : (OfficeLength?)null; set => LeftMarginInches = value?.ToInches(); }
 
-        /// <summary>Right text margin in inches.</summary>
-        public double? RightMargin { get; set; }
+        internal double? LeftMarginInches { get; set; }
 
-        /// <summary>Top text margin in inches.</summary>
-        public double? TopMargin { get; set; }
+        /// <summary>Right text margin.</summary>
+        public OfficeLength? RightMargin { get => RightMarginInches.HasValue ? OfficeLength.Inches(RightMarginInches.Value) : (OfficeLength?)null; set => RightMarginInches = value?.ToInches(); }
 
-        /// <summary>Bottom text margin in inches.</summary>
-        public double? BottomMargin { get; set; }
+        internal double? RightMarginInches { get; set; }
 
-        /// <summary>Text block pin X relative to the shape origin, in inches.</summary>
-        public double? TextPinX { get; set; }
+        /// <summary>Top text margin.</summary>
+        public OfficeLength? TopMargin { get => TopMarginInches.HasValue ? OfficeLength.Inches(TopMarginInches.Value) : (OfficeLength?)null; set => TopMarginInches = value?.ToInches(); }
 
-        /// <summary>Text block pin Y relative to the shape origin, in inches.</summary>
-        public double? TextPinY { get; set; }
+        internal double? TopMarginInches { get; set; }
 
-        /// <summary>Text block width in inches.</summary>
-        public double? TextWidth { get; set; }
+        /// <summary>Bottom text margin.</summary>
+        public OfficeLength? BottomMargin { get => BottomMarginInches.HasValue ? OfficeLength.Inches(BottomMarginInches.Value) : (OfficeLength?)null; set => BottomMarginInches = value?.ToInches(); }
 
-        /// <summary>Text block height in inches.</summary>
-        public double? TextHeight { get; set; }
+        internal double? BottomMarginInches { get; set; }
 
-        /// <summary>Text block local pin X relative to the text block origin, in inches.</summary>
-        public double? TextLocPinX { get; set; }
+        /// <summary>Text block pin X relative to the shape origin.</summary>
+        public OfficeLength? TextPinX { get => TextPinXInches.HasValue ? OfficeLength.Inches(TextPinXInches.Value) : (OfficeLength?)null; set => TextPinXInches = value?.ToInches(); }
 
-        /// <summary>Text block local pin Y relative to the text block origin, in inches.</summary>
-        public double? TextLocPinY { get; set; }
+        internal double? TextPinXInches { get; set; }
+
+        /// <summary>Text block pin Y relative to the shape origin.</summary>
+        public OfficeLength? TextPinY { get => TextPinYInches.HasValue ? OfficeLength.Inches(TextPinYInches.Value) : (OfficeLength?)null; set => TextPinYInches = value?.ToInches(); }
+
+        internal double? TextPinYInches { get; set; }
+
+        /// <summary>Text block width.</summary>
+        public OfficeLength? TextWidth { get => TextWidthInches.HasValue ? OfficeLength.Inches(TextWidthInches.Value) : (OfficeLength?)null; set => TextWidthInches = value?.ToInches(); }
+
+        internal double? TextWidthInches { get; set; }
+
+        /// <summary>Text block height.</summary>
+        public OfficeLength? TextHeight { get => TextHeightInches.HasValue ? OfficeLength.Inches(TextHeightInches.Value) : (OfficeLength?)null; set => TextHeightInches = value?.ToInches(); }
+
+        internal double? TextHeightInches { get; set; }
+
+        /// <summary>Text block local pin X relative to the text block origin.</summary>
+        public OfficeLength? TextLocPinX { get => TextLocPinXInches.HasValue ? OfficeLength.Inches(TextLocPinXInches.Value) : (OfficeLength?)null; set => TextLocPinXInches = value?.ToInches(); }
+
+        internal double? TextLocPinXInches { get; set; }
+
+        /// <summary>Text block local pin Y relative to the text block origin.</summary>
+        public OfficeLength? TextLocPinY { get => TextLocPinYInches.HasValue ? OfficeLength.Inches(TextLocPinYInches.Value) : (OfficeLength?)null; set => TextLocPinYInches = value?.ToInches(); }
+
+        internal double? TextLocPinYInches { get; set; }
 
         /// <summary>Text block rotation angle in radians.</summary>
         public double? TextAngle { get; set; }
@@ -170,16 +190,16 @@ namespace OfficeIMO.Visio {
                 Baseline = Baseline,
                 HorizontalAlignment = HorizontalAlignment,
                 VerticalAlignment = VerticalAlignment,
-                LeftMargin = LeftMargin,
-                RightMargin = RightMargin,
-                TopMargin = TopMargin,
-                BottomMargin = BottomMargin,
-                TextPinX = TextPinX,
-                TextPinY = TextPinY,
-                TextWidth = TextWidth,
-                TextHeight = TextHeight,
-                TextLocPinX = TextLocPinX,
-                TextLocPinY = TextLocPinY,
+                LeftMarginInches = LeftMarginInches,
+                RightMarginInches = RightMarginInches,
+                TopMarginInches = TopMarginInches,
+                BottomMarginInches = BottomMarginInches,
+                TextPinXInches = TextPinXInches,
+                TextPinYInches = TextPinYInches,
+                TextWidthInches = TextWidthInches,
+                TextHeightInches = TextHeightInches,
+                TextLocPinXInches = TextLocPinXInches,
+                TextLocPinYInches = TextLocPinYInches,
                 TextAngle = TextAngle,
                 BackgroundColor = BackgroundColor,
                 BackgroundTransparency = BackgroundTransparency,
@@ -209,24 +229,24 @@ namespace OfficeIMO.Visio {
             }
             if (inheritParagraph) HorizontalAlignment ??= source.HorizontalAlignment;
             VerticalAlignment ??= source.VerticalAlignment;
-            LeftMargin ??= source.LeftMargin;
-            RightMargin ??= source.RightMargin;
-            TopMargin ??= source.TopMargin;
-            BottomMargin ??= source.BottomMargin;
-            TextPinX ??= source.TextPinX;
-            TextPinY ??= source.TextPinY;
-            TextWidth ??= source.TextWidth;
-            TextHeight ??= source.TextHeight;
-            TextLocPinX ??= source.TextLocPinX;
-            TextLocPinY ??= source.TextLocPinY;
+            LeftMarginInches ??= source.LeftMarginInches;
+            RightMarginInches ??= source.RightMarginInches;
+            TopMarginInches ??= source.TopMarginInches;
+            BottomMarginInches ??= source.BottomMarginInches;
+            TextPinXInches ??= source.TextPinXInches;
+            TextPinYInches ??= source.TextPinYInches;
+            TextWidthInches ??= source.TextWidthInches;
+            TextHeightInches ??= source.TextHeightInches;
+            TextLocPinXInches ??= source.TextLocPinXInches;
+            TextLocPinYInches ??= source.TextLocPinYInches;
             TextAngle ??= source.TextAngle;
             _backgroundColor ??= source.BackgroundColor;
             _backgroundTransparency ??= source.BackgroundTransparency;
         }
 
         internal void ScaleTextBlock(double x, double y) {
-            TextPinX *= x; TextPinY *= y; TextWidth *= x; TextHeight *= y;
-            TextLocPinX *= x; TextLocPinY *= y;
+            TextPinXInches *= x; TextPinYInches *= y; TextWidthInches *= x; TextHeightInches *= y;
+            TextLocPinXInches *= x; TextLocPinYInches *= y;
         }
 
         private static void ValidateNativeDecoration(OfficeTextDecorationStyle? style, string propertyName) {

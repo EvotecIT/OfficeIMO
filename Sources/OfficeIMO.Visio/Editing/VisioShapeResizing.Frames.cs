@@ -11,17 +11,17 @@ internal static partial class VisioShapeResizing {
     private static void ScaleTextFrame(VisioShape source, VisioShape target, double x, double y) {
         if (target.TextStyle is not VisioTextStyle style) return;
         (double frameX, double frameY) = FrameScale(style.TextAngle ?? 0, x, y);
-        style.TextPinX *= x; style.TextPinY *= y;
+        style.TextPinXInches *= x; style.TextPinYInches *= y;
         if (frameX == x && frameY == y) {
-            style.TextWidth *= x; style.TextHeight *= y;
+            style.TextWidthInches *= x; style.TextHeightInches *= y;
         } else {
             // A rotated frame's omitted extents would otherwise default to the
             // resized shape axes rather than its own swapped axes.
-            style.TextWidth = (style.TextWidth ?? source.WidthInches) * frameX;
-            style.TextHeight = (style.TextHeight ?? source.HeightInches) * frameY;
+            style.TextWidthInches = (style.TextWidthInches ?? source.WidthInches) * frameX;
+            style.TextHeightInches = (style.TextHeightInches ?? source.HeightInches) * frameY;
         }
-        style.TextLocPinX *= frameX; style.TextLocPinY *= frameY;
-        foreach (double? value in new[] { style.TextPinX, style.TextPinY, style.TextWidth, style.TextHeight, style.TextLocPinX, style.TextLocPinY })
+        style.TextLocPinXInches *= frameX; style.TextLocPinYInches *= frameY;
+        foreach (double? value in new[] { style.TextPinXInches, style.TextPinYInches, style.TextWidthInches, style.TextHeightInches, style.TextLocPinXInches, style.TextLocPinYInches })
             if (value.HasValue && !Finite(value.Value)) throw new NotSupportedException("Resizing requires finite cached text frames.");
     }
 }

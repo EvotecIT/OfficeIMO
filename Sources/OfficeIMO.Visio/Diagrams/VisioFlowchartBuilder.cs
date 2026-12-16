@@ -448,7 +448,7 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             if (!string.IsNullOrWhiteSpace(edge.Label)) {
-                connector.PlaceLabel(0.5D, offsetY: 0.18D);
+                connector.PlaceLabelInches(0.5D, offsetY: 0.18D);
             }
 
             return connector;
@@ -517,8 +517,8 @@ namespace OfficeIMO.Visio.Diagrams {
                     ? (fromBounds.RightInches + toBounds.LeftInches) / 2D
                     : (toBounds.RightInches + fromBounds.LeftInches) / 2D;
                 connector.RouteThrough(
-                    VisioConnectorWaypoint.At(laneX, fromBounds.CenterYInches),
-                    VisioConnectorWaypoint.At(laneX, toBounds.CenterYInches));
+                    new VisioConnectorWaypoint(laneX, fromBounds.CenterYInches),
+                    new VisioConnectorWaypoint(laneX, toBounds.CenterYInches));
                 return;
             }
 
@@ -534,8 +534,8 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             connector.RouteThrough(
-                VisioConnectorWaypoint.At(laneXCandidate, fromBounds.CenterYInches),
-                VisioConnectorWaypoint.At(laneXCandidate, toBounds.CenterYInches));
+                new VisioConnectorWaypoint(laneXCandidate, fromBounds.CenterYInches),
+                new VisioConnectorWaypoint(laneXCandidate, toBounds.CenterYInches));
         }
 
         private static void ResolveBranchSides(VisioShape from, VisioShape to, out VisioSide fromSide, out VisioSide toSide) {

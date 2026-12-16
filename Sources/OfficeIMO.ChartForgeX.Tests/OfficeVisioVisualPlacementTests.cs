@@ -54,9 +54,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(1, node.Height.ToInches(), 6);
             var connector = Assert.Single(page.Connectors);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
-            Assert.Equal(2, connector.StartConnectionPoint!.X, 6);
-            Assert.Equal(.75, connector.StartConnectionPoint.Y, 6);
-            Assert.Contains(connector.Waypoints, point => Math.Abs(point.X - 4) < .000001 && Math.Abs(point.Y - 6.75) < .000001);
+            Assert.Equal(2, connector.StartConnectionPoint!.X.ToInches(), 6);
+            Assert.Equal(.75, connector.StartConnectionPoint.Y.ToInches(), 6);
+            Assert.Contains(connector.Waypoints, point => Math.Abs(point.X.ToInches() - 4) < .000001 && Math.Abs(point.Y.ToInches() - 6.75) < .000001);
         }
         Check(result.Page);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -340,8 +340,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.Topology!.Waypoints.Clear();
         var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100 });
         var connector = Assert.Single(result.Page.Connectors);
-        Assert.Equal(.75, connector.StartConnectionPoint!.Y, 6);
-        Assert.Equal(.75, connector.EndConnectionPoint!.Y, 6);
+        Assert.Equal(.75, connector.StartConnectionPoint!.Y.ToInches(), 6);
+        Assert.Equal(.75, connector.EndConnectionPoint!.Y.ToInches(), 6);
         Assert.True(connector.Waypoints.Count >= 3);
         Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(new OfficeVisioVisualOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }

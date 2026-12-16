@@ -35,7 +35,9 @@ namespace OfficeIMO.Visio {
         public bool RequireConnectorLabels { get; set; }
 
         /// <summary>Allowed distance beyond the page edge before a shape or label is reported.</summary>
-        public double PageBoundsTolerance { get; set; } = 0.01D;
+        public OfficeLength PageBoundsTolerance { get => OfficeLength.Inches(PageBoundsToleranceInches); set => PageBoundsToleranceInches = value.ToInches(); }
+
+        internal double PageBoundsToleranceInches { get; set; } = 0.01D;
 
         /// <summary>Minimum overlap ratio before overlapping shapes are reported.</summary>
         public double MinShapeOverlapRatio { get; set; } = 0.05D;
@@ -56,7 +58,7 @@ namespace OfficeIMO.Visio {
                 CheckConnectorLabelOverlaps = CheckConnectorLabelOverlaps,
                 CheckConnectorLabelPathOverlaps = CheckConnectorLabelPathOverlaps,
                 RequireConnectorLabels = RequireConnectorLabels,
-                PageBoundsTolerance = PageBoundsTolerance,
+                PageBoundsToleranceInches = PageBoundsToleranceInches,
                 MinShapeOverlapRatio = MinShapeOverlapRatio,
                 MinConnectorLabelOverlapRatio = MinConnectorLabelOverlapRatio
             };

@@ -39,8 +39,8 @@ internal static partial class VisioShapeResizing {
         nodes.Add(source, new Node { Source = source, Candidate = target, X = x, Y = y });
         foreach (XElement cell in source.PreservedCellElements) target.PreservedCellElements.Add(new XElement(cell));
         foreach (var point in source.ConnectionPoints) {
-            if (!Finite(point.X * x) || !Finite(point.Y * y)) throw new NotSupportedException("Resizing requires finite connection points.");
-            target.ConnectionPoints.Add(new VisioConnectionPoint(point.X * x, point.Y * y, point.DirX, point.DirY));
+            if (!Finite(point.XInches * x) || !Finite(point.YInches * y)) throw new NotSupportedException("Resizing requires finite connection points.");
+            target.ConnectionPoints.Add(new VisioConnectionPoint(point.XInches * x, point.YInches * y, point.DirX, point.DirY));
         }
         ScaleTextFrame(source, target, x, y);
         VisioShape geometrySource = source;
@@ -85,13 +85,13 @@ internal static partial class VisioShapeResizing {
         shape.LocPinXInches = target.LocPinXInches; shape.LocPinYInches = target.LocPinYInches;
         shape.HasExplicitWidth = true; shape.HasExplicitHeight = true;
         for (int i = 0; i < shape.ConnectionPoints.Count; i++) {
-            shape.ConnectionPoints[i].X = target.ConnectionPoints[i].X;
-            shape.ConnectionPoints[i].Y = target.ConnectionPoints[i].Y;
+            shape.ConnectionPoints[i].XInches = target.ConnectionPoints[i].XInches;
+            shape.ConnectionPoints[i].YInches = target.ConnectionPoints[i].YInches;
         }
         if (shape.TextStyle is VisioTextStyle style && target.TextStyle is VisioTextStyle resized) {
-            style.TextPinX = resized.TextPinX; style.TextPinY = resized.TextPinY;
-            style.TextWidth = resized.TextWidth; style.TextHeight = resized.TextHeight;
-            style.TextLocPinX = resized.TextLocPinX; style.TextLocPinY = resized.TextLocPinY;
+            style.TextPinXInches = resized.TextPinXInches; style.TextPinYInches = resized.TextPinYInches;
+            style.TextWidthInches = resized.TextWidthInches; style.TextHeightInches = resized.TextHeightInches;
+            style.TextLocPinXInches = resized.TextLocPinXInches; style.TextLocPinYInches = resized.TextLocPinYInches;
         }
         shape.PreservedGeometrySections.Clear();
         foreach (XElement section in target.PreservedGeometrySections) shape.PreservedGeometrySections.Add(section);

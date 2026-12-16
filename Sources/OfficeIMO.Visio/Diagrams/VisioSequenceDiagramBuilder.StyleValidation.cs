@@ -13,10 +13,10 @@ namespace OfficeIMO.Visio.Diagrams {
             style.Bold = true;
             style.HorizontalAlignment = OfficeAlignment.Left;
             style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-            style.LeftMargin = 0.06D;
-            style.RightMargin = 0.04D;
-            style.TopMargin = 0.02D;
-            style.BottomMargin = 0.02D;
+            style.LeftMarginInches = 0.06D;
+            style.RightMarginInches = 0.04D;
+            style.TopMarginInches = 0.02D;
+            style.BottomMarginInches = 0.02D;
             style.BackgroundColor = _theme.Container.FillColor;
             style.BackgroundTransparency = 0D;
             return style;

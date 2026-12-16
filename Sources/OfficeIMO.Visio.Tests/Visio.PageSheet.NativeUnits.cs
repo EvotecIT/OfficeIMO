@@ -62,14 +62,14 @@ public sealed class VisioPageSheetNativeUnitsTests {
             Assert.Equal(0.375, page.RightMargin.ToInches(), 12);
             Assert.Equal(0.5, page.TopMargin.ToInches(), 12);
             Assert.Equal(0.625, page.BottomMargin.ToInches(), 12);
-            Assert.Equal(0.5, page.LayoutBlockSizeX.GetValueOrDefault(), 12);
-            Assert.Equal(0.75, page.LayoutBlockSizeY.GetValueOrDefault(), 12);
-            Assert.Equal(0.125, page.LayoutAvenueSizeX.GetValueOrDefault(), 12);
-            Assert.Equal(0.375, page.LayoutAvenueSizeY.GetValueOrDefault(), 12);
-            Assert.Equal(0.125, page.LineToLineX.GetValueOrDefault(), 12);
-            Assert.Equal(0.25, page.LineToLineY.GetValueOrDefault(), 12);
-            Assert.Equal(0.375, page.LineToNodeX.GetValueOrDefault(), 12);
-            Assert.Equal(0.5, page.LineToNodeY.GetValueOrDefault(), 12);
+            Assert.Equal(0.5, page.LayoutBlockSizeX.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.75, page.LayoutBlockSizeY.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.125, page.LayoutAvenueSizeX.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.375, page.LayoutAvenueSizeY.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.125, page.LineToLineX.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.25, page.LineToLineY.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.375, page.LineToNodeX.GetValueOrDefault().ToInches(), 12);
+            Assert.Equal(0.5, page.LineToNodeY.GetValueOrDefault().ToInches(), 12);
             Assert.Equal(VisioMeasurementUnit.Millimeters, page.PageScale.Unit);
             Assert.Equal(1, page.PageScale.Value, 12);
             Assert.Equal(VisioMeasurementUnit.Centimeters, page.DrawingScale.Unit);
@@ -105,10 +105,11 @@ public sealed class VisioPageSheetNativeUnitsTests {
         Assert.Equal(LegacyDistances(sourceCells), LegacyDistances(copiedSheet));
 
         original.Width = OfficeLength.Centimeters(12.7);
+        original.DefaultUnit = VisioMeasurementUnit.Millimeters;
+        original.LayoutGridSizing(OfficeLength.Millimeters(25.4), OfficeLength.Millimeters(50.8), OfficeLength.Millimeters(12.7), OfficeLength.Millimeters(6.35));
         original.DefaultUnit = VisioMeasurementUnit.Centimeters;
         original.Margins(OfficeLength.Centimeters(1.27));
-        original.LayoutGridSizing(25.4, 50.8, 12.7, 6.35, VisioMeasurementUnit.Millimeters);
-        original.ConnectorSpacing(2.54, 5.08, 1.27, 0.635, VisioMeasurementUnit.Centimeters);
+        original.ConnectorSpacing(OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(5.08), OfficeLength.Centimeters(1.27), OfficeLength.Centimeters(0.635));
         original.PageScale = new VisioScaleSetting(2.54, VisioMeasurementUnit.Centimeters);
         original.DrawingScale = new VisioScaleSetting(50.8, VisioMeasurementUnit.Millimeters);
         foreach (VisioDocument candidate in new[] { document, Reopen(document), ReloadLegacy(document) }) {

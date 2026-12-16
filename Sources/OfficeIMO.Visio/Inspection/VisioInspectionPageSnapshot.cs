@@ -19,8 +19,8 @@ namespace OfficeIMO.Visio {
             Id = id;
             Name = name;
             NameU = nameU;
-            Width = width;
-            Height = height;
+            WidthInches = width;
+            HeightInches = height;
             TotalShapeDataRows = totalShapeDataRows;
             Layers = layers;
             Shapes = shapes;
@@ -36,11 +36,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Page universal name.</summary>
         public string? NameU { get; }
 
-        /// <summary>Page width in inches.</summary>
-        public double Width { get; }
+        /// <summary>Page width.</summary>
+        public OfficeLength Width => OfficeLength.Inches(WidthInches);
 
-        /// <summary>Page height in inches.</summary>
-        public double Height { get; }
+        internal double WidthInches { get; }
+
+        /// <summary>Page height.</summary>
+        public OfficeLength Height => OfficeLength.Inches(HeightInches);
+
+        internal double HeightInches { get; }
 
         /// <summary>Total number of shape-data rows on the page, including rows omitted by a bounded snapshot.</summary>
         public int TotalShapeDataRows { get; }
@@ -58,8 +62,8 @@ namespace OfficeIMO.Visio {
             string prefix = "page[" + Id.ToString(CultureInfo.InvariantCulture) + ":" + Escape + "]";
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".id", Id);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".nameU", NameU);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".width", Width);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".height", Height);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".width", WidthInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".height", HeightInches);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".layers", string.Join(",", Layers));
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".shapeCount", Shapes.Count);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".connectorCount", Connectors.Count);

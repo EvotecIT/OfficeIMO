@@ -328,7 +328,7 @@ namespace OfficeIMO.Visio {
             }
 
             foreach (VisioConnectorWaypoint waypoint in source.Waypoints) {
-                clone.Waypoints.Add(new VisioConnectorWaypoint(waypoint.X + offsetX, waypoint.Y + offsetY));
+                clone.Waypoints.Add(new VisioConnectorWaypoint(waypoint.XInches + offsetX, waypoint.YInches + offsetY));
             }
 
             CopyLayerNames(source.LayerNames, clone.LayerNames);
@@ -418,7 +418,7 @@ namespace OfficeIMO.Visio {
 
         private static void CopyConnectionPoints(VisioShape source, VisioShape clone, Dictionary<VisioConnectionPoint, VisioConnectionPoint> connectionPointMap) {
             foreach (VisioConnectionPoint point in source.ConnectionPoints) {
-                VisioConnectionPoint clonedPoint = new(point.X, point.Y, point.DirX, point.DirY) {
+                VisioConnectionPoint clonedPoint = new(point.XInches, point.YInches, point.DirX, point.DirY) {
                     SectionIndex = point.SectionIndex
                 };
                 clone.ConnectionPoints.Add(clonedPoint);
@@ -546,8 +546,8 @@ namespace OfficeIMO.Visio {
             target.ApplyLoadedPageScale(source.GetEffectivePageScale());
             target.ApplyLoadedDrawingScale(source.GetEffectiveDrawingScale());
             target.ViewScale = source.ViewScale;
-            target.ViewCenterX = source.ViewCenterX;
-            target.ViewCenterY = source.ViewCenterY;
+            target.ViewCenterXInches = source.ViewCenterXInches;
+            target.ViewCenterYInches = source.ViewCenterYInches;
             target.GridVisible = source.GridVisible;
             target.Snap = source.Snap;
             target.PageLockReplace = source.PageLockReplace;
@@ -581,19 +581,19 @@ namespace OfficeIMO.Visio {
 
             if (source.HasConnectorSpacing) {
                 target.SetLoadedConnectorSpacingInches(
-                    source.LineToLineX,
-                    source.LineToLineY,
-                    source.LineToNodeX,
-                    source.LineToNodeY,
+                    source.LineToLineXInches,
+                    source.LineToLineYInches,
+                    source.LineToNodeXInches,
+                    source.LineToNodeYInches,
                     source.ConnectorSpacingUnit);
             }
 
             if (source.HasLayoutGridSizing) {
                 target.SetLoadedLayoutGridSizingInches(
-                    source.LayoutBlockSizeX,
-                    source.LayoutBlockSizeY,
-                    source.LayoutAvenueSizeX,
-                    source.LayoutAvenueSizeY,
+                    source.LayoutBlockSizeXInches,
+                    source.LayoutBlockSizeYInches,
+                    source.LayoutAvenueSizeXInches,
+                    source.LayoutAvenueSizeYInches,
                     source.LayoutGridUnit);
             }
         }

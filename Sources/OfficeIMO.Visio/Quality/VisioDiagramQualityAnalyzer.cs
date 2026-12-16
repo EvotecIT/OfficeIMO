@@ -112,7 +112,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyDictionary<VisioShape, VisioShapeBounds> boundsByShape,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double tolerance = Math.Max(0D, options.PageBoundsTolerance);
+            double tolerance = Math.Max(0D, options.PageBoundsToleranceInches);
             foreach (KeyValuePair<VisioShape, VisioShapeBounds> entry in boundsByShape) {
                 VisioShapeBounds bounds = entry.Value;
                 if (bounds.LeftInches < -tolerance ||
@@ -206,7 +206,7 @@ namespace OfficeIMO.Visio {
                     ConnectorLabelBounds connectorLabel = new(connector, labelBounds);
                     connectorLabelBounds.Add(connectorLabel);
 
-                    if (IsOutsidePage(labelBounds, page, options.PageBoundsTolerance)) {
+                    if (IsOutsidePage(labelBounds, page, options.PageBoundsToleranceInches)) {
                         issues.Add(new VisioDiagramQualityIssue(
                             OfficeDiagnosticSeverity.Warning,
                             ConnectorLabelOutsidePageKind,
@@ -414,14 +414,14 @@ namespace OfficeIMO.Visio {
 
             Point pin = placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue
                 ? new Point(placement.AbsolutePinX.Value, placement.AbsolutePinY.Value)
-                : ResolvePathPoint(path, placement.Position).Offset(placement.OffsetX, placement.OffsetY);
+                : ResolvePathPoint(path, placement.Position).Offset(placement.OffsetXInches, placement.OffsetYInches);
             double locPinX = placement.GetLocPinX();
             double locPinY = placement.GetLocPinY();
             bounds = new VisioShapeBounds(
                 pin.X - locPinX,
                 pin.Y - locPinY,
-                pin.X - locPinX + placement.Width,
-                pin.Y - locPinY + placement.Height);
+                pin.X - locPinX + placement.WidthInches,
+                pin.Y - locPinY + placement.HeightInches);
             return true;
         }
 

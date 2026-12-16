@@ -143,19 +143,19 @@ public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet
             selection.RelayoutAsGrid(new VisioSelectionLayoutOptions
             {
                 Columns = Columns <= 0 ? null : Columns,
-                HorizontalSpacing = HorizontalSpacing.ToInches(),
-                VerticalSpacing = VerticalSpacing.ToInches(),
+                HorizontalSpacing = HorizontalSpacing,
+                VerticalSpacing = VerticalSpacing,
                 PreserveTopLeft = !PreserveFirstShapeCenter.IsPresent,
                 RouteInternalConnectors = !NoRouteInternalConnectors.IsPresent
             });
         }
         else if (HorizontalStack.IsPresent)
         {
-            selection.RelayoutAsHorizontalStack(HorizontalSpacing.ToInches(), !NoRouteInternalConnectors.IsPresent);
+            selection.RelayoutAsHorizontalStack(HorizontalSpacing, !NoRouteInternalConnectors.IsPresent);
         }
         else if (VerticalStack.IsPresent)
         {
-            selection.RelayoutAsVerticalStack(VerticalSpacing.ToInches(), !NoRouteInternalConnectors.IsPresent);
+            selection.RelayoutAsVerticalStack(VerticalSpacing, !NoRouteInternalConnectors.IsPresent);
         }
 
         if (PassThru.IsPresent)

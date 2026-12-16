@@ -154,10 +154,10 @@ namespace OfficeIMO.Visio.Diagrams {
             style.Bold = true;
             style.HorizontalAlignment = OfficeAlignment.Left;
             style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-            style.LeftMargin = 0.08D;
-            style.RightMargin = 0.08D;
-            style.TopMargin = 0D;
-            style.BottomMargin = 0D;
+            style.LeftMarginInches = 0.08D;
+            style.RightMarginInches = 0.08D;
+            style.TopMarginInches = 0D;
+            style.BottomMarginInches = 0D;
             return style;
         }
 

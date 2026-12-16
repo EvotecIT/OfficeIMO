@@ -30,7 +30,7 @@ public class VisioFreeConnectorTests {
         Assert.Same(shape.ConnectionPoints[1], start ? edge.FromConnectionPoint : edge.ToConnectionPoint);
         edge.RouteThrough(new VisioConnectorWaypoint(2, 1), new VisioConnectorWaypoint(2, 2));
         shape.PinX += OfficeLength.Inches(1);
-        shape.ConnectionPoints[1].Y = 1.5;
+        shape.ConnectionPoints[1].Y = OfficeLength.Inches(1.5);
         AssertPoint(6, 3.5, start ? edge.StartPoint : edge.EndPoint);
 
         var saved = RoundTrip(document, package);
@@ -48,8 +48,8 @@ public class VisioFreeConnectorTests {
         AssertPoint(1, 1, start ? route.EndPoint : route.StartPoint);
         AssertPoint(6, 5.5, start ? route.StartPoint : route.EndPoint);
         Assert.Collection(route.Waypoints,
-            p => AssertPoint(2, 1, new OfficePoint(p.X, p.Y)),
-            p => AssertPoint(2, 2, new OfficePoint(p.X, p.Y)));
+            p => AssertPoint(2, 1, new OfficePoint(p.X.ToInches(), p.Y.ToInches())),
+            p => AssertPoint(2, 2, new OfficePoint(p.X.ToInches(), p.Y.ToInches())));
     }
 
     [Theory]
@@ -181,7 +181,7 @@ public class VisioFreeConnectorTests {
         Assert.Equal(0, frame.Angle + Read(text, "TxtAngle"), 8);
         foreach (bool package in new[] { false, true }) {
             var loaded = RoundTrip(document, package).Pages[0].Connectors[0];
-            Assert.Equal(point.X, loaded.LabelPlacement!.PinX!.Value, 8); Assert.Equal(point.Y, loaded.LabelPlacement.PinY!.Value, 8);
+            Assert.Equal(point.X, loaded.LabelPlacement!.PinX!.Value.ToInches(), 8); Assert.Equal(point.Y, loaded.LabelPlacement.PinY!.Value.ToInches(), 8);
             Assert.Equal(0, loaded.TextStyle!.TextAngle!.Value, 8);
         }
     }

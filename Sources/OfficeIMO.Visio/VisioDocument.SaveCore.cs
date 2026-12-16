@@ -259,8 +259,8 @@ namespace OfficeIMO.Visio {
                             viewScale = 1;
                         }
                         writer.WriteAttributeString("ViewScale", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(viewScale));
-                        writer.WriteAttributeString("ViewCenterX", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(page.ViewCenterX));
-                        writer.WriteAttributeString("ViewCenterY", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(page.ViewCenterY));
+                        writer.WriteAttributeString("ViewCenterX", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(page.ViewCenterXInches));
+                        writer.WriteAttributeString("ViewCenterY", OfficeIMO.Core.Internal.OfficeRoundTripText.FormatXmlDouble(page.ViewCenterYInches));
                         foreach (XAttribute preservedAttribute in page.PreservedPageAttributes) {
                             writer.WriteAttributeString(
                                 preservedAttribute.Name.LocalName,

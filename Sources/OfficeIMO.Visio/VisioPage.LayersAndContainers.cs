@@ -89,7 +89,7 @@ namespace OfficeIMO.Visio {
             }
 
             VisioContainerOptions effectiveOptions = options ?? new VisioContainerOptions();
-            GetContainerBounds(memberList, effectiveOptions, DefaultUnit, out double pinX, out double pinY, out double width, out double height);
+            GetContainerBounds(memberList, effectiveOptions, out double pinX, out double pinY, out double width, out double height);
             VisioShape container = AddContainerInches(id, pinX, pinY, width, height, text, effectiveOptions);
 
             foreach (VisioShape member in memberList) {
@@ -124,16 +124,16 @@ namespace OfficeIMO.Visio {
                 Name = "Container",
                 NameU = "Container"
             };
-            ApplyContainerSemantics(container, effectiveOptions, DefaultUnit);
+            ApplyContainerSemantics(container, effectiveOptions);
             ShapeList.Insert(0, container);
             return container;
         }
 
-        private static void ApplyContainerSemantics(VisioShape container, VisioContainerOptions options, VisioMeasurementUnit unit) {
-            VisioContainerSemantics.Apply(container, options, unit);
+        private static void ApplyContainerSemantics(VisioShape container, VisioContainerOptions options) {
+            VisioContainerSemantics.Apply(container, options);
         }
 
-        private static void GetContainerBounds(IReadOnlyList<VisioShape> members, VisioContainerOptions options, VisioMeasurementUnit unit, out double pinX, out double pinY, out double width, out double height) {
+        private static void GetContainerBounds(IReadOnlyList<VisioShape> members, VisioContainerOptions options, out double pinX, out double pinY, out double width, out double height) {
             double left = double.PositiveInfinity;
             double bottom = double.PositiveInfinity;
             double right = double.NegativeInfinity;
@@ -147,8 +147,8 @@ namespace OfficeIMO.Visio {
                 top = Math.Max(top, memberTop);
             }
 
-            double margin = options.Margin.ToInches(unit);
-            double headingHeight = options.HeadingHeight.ToInches(unit);
+            double margin = options.MarginInches;
+            double headingHeight = options.HeadingHeightInches;
             left -= margin;
             right += margin;
             bottom -= margin;

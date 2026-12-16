@@ -46,16 +46,16 @@ namespace OfficeIMO.Visio {
             MasterShapeId = masterShapeId;
             ParentId = parentId;
             Text = text;
-            PinX = pinX;
-            PinY = pinY;
-            Width = width;
-            Height = height;
+            PinXInches = pinX;
+            PinYInches = pinY;
+            WidthInches = width;
+            HeightInches = height;
             Angle = angle;
             LineColor = lineColor;
             FillColor = fillColor;
             LinePattern = linePattern;
             FillPattern = fillPattern;
-            LineWeight = lineWeight;
+            LineWeightInches = lineWeight;
             IsContainer = isContainer;
             IsCallout = isCallout;
             IsBackgroundSurface = isBackgroundSurface;
@@ -97,16 +97,24 @@ namespace OfficeIMO.Visio {
         public string? Text { get; }
 
         /// <summary>Shape pin X coordinate.</summary>
-        public double PinX { get; }
+        public OfficeLength PinX => OfficeLength.Inches(PinXInches);
+
+        internal double PinXInches { get; }
 
         /// <summary>Shape pin Y coordinate.</summary>
-        public double PinY { get; }
+        public OfficeLength PinY => OfficeLength.Inches(PinYInches);
+
+        internal double PinYInches { get; }
 
         /// <summary>Shape width.</summary>
-        public double Width { get; }
+        public OfficeLength Width => OfficeLength.Inches(WidthInches);
+
+        internal double WidthInches { get; }
 
         /// <summary>Shape height.</summary>
-        public double Height { get; }
+        public OfficeLength Height => OfficeLength.Inches(HeightInches);
+
+        internal double HeightInches { get; }
 
         /// <summary>Shape rotation angle in radians.</summary>
         public double Angle { get; }
@@ -124,7 +132,9 @@ namespace OfficeIMO.Visio {
         public int FillPattern { get; }
 
         /// <summary>Shape line weight.</summary>
-        public double LineWeight { get; }
+        public OfficeLength LineWeight => OfficeLength.Inches(LineWeightInches);
+
+        internal double LineWeightInches { get; }
 
         /// <summary>Whether the shape is marked as a Visio container.</summary>
         public bool IsContainer { get; }
@@ -172,16 +182,16 @@ namespace OfficeIMO.Visio {
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".masterShapeId", MasterShapeId);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".parentId", ParentId);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".text", Text);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".pinX", PinX);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".pinY", PinY);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".width", Width);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".height", Height);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".pinX", PinXInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".pinY", PinYInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".width", WidthInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".height", HeightInches);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".angle", Angle);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineColor", LineColor);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".fillColor", FillColor);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".linePattern", LinePattern);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".fillPattern", FillPattern);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineWeight", LineWeight);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineWeight", LineWeightInches);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".isContainer", IsContainer);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".isCallout", IsCallout);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".isBackgroundSurface", IsBackgroundSurface);
@@ -200,8 +210,8 @@ namespace OfficeIMO.Visio {
             foreach (VisioInspectionConnectionPointSnapshot point in points) {
                 string pointPrefix = prefix + ".connectionPoint[" + point.Index.ToString(CultureInfo.InvariantCulture) + "]";
                 VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".sectionIndex", point.SectionIndex);
-                VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".x", point.X);
-                VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".y", point.Y);
+                VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".x", point.XInches);
+                VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".y", point.YInches);
                 VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".dirX", point.DirX);
                 VisioInspectionSnapshot.AppendLine(builder, pointPrefix + ".dirY", point.DirY);
             }

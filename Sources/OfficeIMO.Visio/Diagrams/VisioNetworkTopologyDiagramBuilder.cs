@@ -544,10 +544,10 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioConnector connector = page.AddConnector(from.Shape, to.Shape, ConnectorKind.RightAngle, fromSide, toSide);
                 VisioNetworkDiagramVisuals.GetConnectorStyle(_theme, link.Kind).ApplyTo(connector);
                 connector.Label = link.Label;
-                connector.RouteOrthogonal(offset: (routeIndex % 5) * 0.06);
+                connector.RouteOrthogonalInches(offset: (routeIndex % 5) * 0.06);
                 if (!string.IsNullOrWhiteSpace(link.Label)) {
-                    connector.PlaceLabel(0.5, offsetY: 0.16);
-                    connector.ResizeLabelToText(maximumWidth: 1.4);
+                    connector.PlaceLabelInches(0.5, offsetY: 0.16);
+                    connector.ResizeLabelToTextInches(maximumWidth: 1.4);
                 }
 
                 routeIndex++;

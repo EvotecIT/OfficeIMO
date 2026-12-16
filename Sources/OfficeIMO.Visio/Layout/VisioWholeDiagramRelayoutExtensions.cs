@@ -48,16 +48,16 @@ namespace OfficeIMO.Visio {
                     if (resolved.LeftToRight) {
                         node.PinXInches = layerCenter;
                         node.PinYInches = cursor - node.HeightInches / 2D;
-                        cursor -= node.HeightInches + resolved.NodeSpacing;
+                        cursor -= node.HeightInches + resolved.NodeSpacingInches;
                     } else {
                         node.PinXInches = cursor + node.WidthInches / 2D;
                         node.PinYInches = layerCenter;
-                        cursor += node.WidthInches + resolved.NodeSpacing;
+                        cursor += node.WidthInches + resolved.NodeSpacingInches;
                     }
                 }
                 layerCursor += resolved.LeftToRight
-                    ? layerSize + resolved.LayerSpacing
-                    : -(layerSize + resolved.LayerSpacing);
+                    ? layerSize + resolved.LayerSpacingInches
+                    : -(layerSize + resolved.LayerSpacingInches);
             }
 
             if (resolved.RouteConnectors) {
@@ -193,9 +193,9 @@ namespace OfficeIMO.Visio {
         }
 
         private static void Validate(VisioWholeDiagramRelayoutOptions options) {
-            if (options.LayerSpacing <= 0D || double.IsNaN(options.LayerSpacing) || double.IsInfinity(options.LayerSpacing))
+            if (options.LayerSpacingInches <= 0D || double.IsNaN(options.LayerSpacingInches) || double.IsInfinity(options.LayerSpacingInches))
                 throw new ArgumentOutOfRangeException(nameof(options), "Layer spacing must be positive and finite.");
-            if (options.NodeSpacing < 0D || double.IsNaN(options.NodeSpacing) || double.IsInfinity(options.NodeSpacing))
+            if (options.NodeSpacingInches < 0D || double.IsNaN(options.NodeSpacingInches) || double.IsInfinity(options.NodeSpacingInches))
                 throw new ArgumentOutOfRangeException(nameof(options), "Node spacing must be non-negative and finite.");
             if (options.PolishOptions == null) throw new ArgumentException("Polish options cannot be null.", nameof(options));
         }

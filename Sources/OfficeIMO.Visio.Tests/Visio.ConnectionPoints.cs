@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
                 FromConnectionPoint = from.ConnectionPoints[0],
                 ToConnectionPoint = to.ConnectionPoints[0]
             };
-            connector.Waypoints.Add(VisioConnectorWaypoint.At(4, 3));
+            connector.Waypoints.Add(VisioConnectorWaypoint.At(OfficeLength.Inches(4), OfficeLength.Inches(3)));
             page.ConnectorList.Add(connector);
 
             document.Save();

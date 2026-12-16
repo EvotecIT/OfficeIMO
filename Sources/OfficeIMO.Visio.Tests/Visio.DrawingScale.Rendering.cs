@@ -70,8 +70,8 @@ public sealed class VisioDrawingScaleRenderingTests {
             Assert.All(svg.Descendants().Attributes("font-size"), font => Assert.Equal(8, Parse(font.Value), 3));
             AssertRedCenter(RenderPng(page), 6.1 * Density, (8 - 4.2) * Density);
             Assert.Equal(before, candidate.ToVdx().Value);
-            Assert.Equal(8 / ratio, page.Shapes[0].TextStyle!.TextWidth);
-            Assert.Equal(0.4, page.Shapes[0].TextStyle!.LeftMargin);
+            Assert.Equal(8 / ratio, page.Shapes[0].TextStyle!.TextWidth?.ToInches());
+            Assert.Equal(0.4, page.Shapes[0].TextStyle!.LeftMargin?.ToInches());
         }
     }
 
@@ -123,7 +123,7 @@ public sealed class VisioDrawingScaleRenderingTests {
             SetScale(page, ratio);
             VisioConnector connector = page.AddConnector("route", new OfficePoint(1 / ratio, 3 / ratio), new OfficePoint(7 / ratio, 3 / ratio));
             connector.Label = "Review";
-            connector.PlaceLabel(0.5, width: 1.4 / ratio, height: 0.4 / ratio);
+            connector.PlaceLabel(0.5, width: OfficeLength.Inches(1.4 / ratio), height: OfficeLength.Inches(0.4 / ratio));
             connector.LineWeight = 0.08;
             connector.LineColor = OfficeColor.Blue;
             connector.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), BackgroundColor = OfficeColor.Red };
@@ -139,7 +139,7 @@ public sealed class VisioDrawingScaleRenderingTests {
         Assert.Equal(Labels(RenderSvg(reference.Pages[0], overlap)), Labels(RenderSvg(drawing.Pages[0], overlap)));
         Assert.Equal(reference.Pages[0].ToImage(PngOptions(overlap)).Bytes, drawing.Pages[0].ToImage(PngOptions(overlap)).Bytes);
         VisioDocument reopened = VisioDocument.Load(new MemoryStream(drawing.ToBytes()));
-        Assert.Equal(5.6, reopened.Pages[0].Connectors[0].LabelPlacement!.Width, 8);
+        Assert.Equal(5.6, reopened.Pages[0].Connectors[0].LabelPlacement!.Width.ToInches(), 8);
         Assert.Equal(16, reopened.Pages[0].Shapes[0].PinX.ToInches(), 8);
     }
 

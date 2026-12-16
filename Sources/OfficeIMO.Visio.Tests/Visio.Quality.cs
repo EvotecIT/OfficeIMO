@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             page.ShapeList.Add(obstacle);
             page.ShapeList.Add(target);
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(6.4, 4.2, width: 1.2, height: 0.3);
+                .PlaceLabelAt(OfficeLength.Inches(6.4), OfficeLength.Inches(4.2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
             connector.Label = "outside label";
 
             var issues = page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
             VisioShape obstacle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Obstacle");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             connector.Label = "covers node";
 
             IReadOnlyList<VisioDiagramQualityIssue> issues = page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             connector.Label = "inside region";
 
             IReadOnlyList<VisioDiagramQualityIssue> issues = page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
             VisioConnector labeled = page.AddConnector(labelSource,
                     labelTarget, ConnectorKind.Straight, VisioSide.Right,
                     VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             labeled.Label = "Preserved curve";
 
             IReadOnlyList<VisioDiagramQualityIssue> issues =
@@ -230,7 +230,7 @@ namespace OfficeIMO.Tests {
             VisioShape note = page.AddTextBoxAtPin("approval-note", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "User note");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.4, height: 0.45);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.45));
             connector.Label = "approval";
 
             IReadOnlyList<VisioDiagramQualityIssue> issues = page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -265,10 +265,10 @@ namespace OfficeIMO.Tests {
             VisioShape middle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Middle");
             VisioShape right = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Right");
             VisioConnector first = page.AddConnector(left, middle, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 3.4, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(3.4), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             first.Label = "first";
             VisioConnector second = page.AddConnector(middle, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3.2, 3.4, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3.2), OfficeLength.Inches(3.4), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             second.Label = "second";
 
             IReadOnlyList<VisioDiagramQualityIssue> issues = page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {

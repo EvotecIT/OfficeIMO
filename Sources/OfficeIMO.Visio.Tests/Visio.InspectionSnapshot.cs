@@ -35,21 +35,21 @@ namespace OfficeIMO.Tests {
             VisioInspectionConnectorSnapshot connectorSnapshot = Assert.Single(pageSnapshot.Connectors, item => item.Label == "HTTPS");
             Assert.True(connectorSnapshot.HasLabelPlacement);
             Assert.Equal(0.5, connectorSnapshot.LabelPosition);
-            Assert.Equal(0, connectorSnapshot.LabelOffsetX);
-            Assert.Equal(0, connectorSnapshot.LabelOffsetY);
-            Assert.Equal(1.25, connectorSnapshot.LabelWidth);
-            Assert.Equal(0.3, connectorSnapshot.LabelHeight);
-            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinX);
-            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinY);
-            Assert.Equal(0.625, connectorSnapshot.LabelLocPinX);
-            Assert.Equal(0.15, connectorSnapshot.LabelLocPinY);
+            Assert.Equal(0, connectorSnapshot.LabelOffsetX?.ToInches());
+            Assert.Equal(0, connectorSnapshot.LabelOffsetY?.ToInches());
+            Assert.Equal(1.25, connectorSnapshot.LabelWidth?.ToInches());
+            Assert.Equal(0.3, connectorSnapshot.LabelHeight?.ToInches());
+            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinX?.ToInches());
+            Assert.Equal(3.5, connectorSnapshot.LabelResolvedPinY?.ToInches());
+            Assert.Equal(0.625, connectorSnapshot.LabelLocPinX?.ToInches());
+            Assert.Equal(0.15, connectorSnapshot.LabelLocPinY?.ToInches());
             VisioInspectionShapeSnapshot gatewaySnapshot = Assert.Single(pageSnapshot.Shapes, shape => shape.Id == gateway.Id);
             Assert.Equal("Gateway", gatewaySnapshot.UserCells.Single(cell => cell.Name == VisioSemanticUserCells.Kind).Value);
             Assert.Equal("Platform", gatewaySnapshot.ShapeData.Single(row => row.Name == "Owner").Value);
             Assert.Equal("Edge", gatewaySnapshot.Data["Tier"]);
             Assert.Single(gatewaySnapshot.ConnectionPoints);
-            Assert.Equal(1.4, gatewaySnapshot.ConnectionPoints[0].X, 6);
-            Assert.Equal(0.35, gatewaySnapshot.ConnectionPoints[0].Y, 6);
+            Assert.Equal(1.4, gatewaySnapshot.ConnectionPoints[0].X.ToInches(), 6);
+            Assert.Equal(0.35, gatewaySnapshot.ConnectionPoints[0].Y.ToInches(), 6);
             Assert.Contains("document.title=Inspection sample", text, StringComparison.Ordinal);
             Assert.Contains("document.theme=Premium Blue", text, StringComparison.Ordinal);
             Assert.Contains("page[" + page.Id + ":Topology].shape[" + gateway.Id + "].connectionPointCount=1", text, StringComparison.Ordinal);
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
 
             VisioInspectionSnapshot before = document.Inspect();
 
-            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, offsetY: 0.25);
+            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, offsetY: OfficeLength.Inches(0.25));
             VisioInspectionDiff diff = before.Diff(document.Inspect());
 
             Assert.Contains(diff.Differences, difference =>
@@ -193,8 +193,8 @@ namespace OfficeIMO.Tests {
             VisioInspectionConnectorSnapshot snapshot = Assert.Single(document.Inspect().Pages[0].Connectors);
 
             Assert.Equal(connector.Id, snapshot.Id);
-            Assert.Equal(2.95, snapshot.LabelResolvedPinX);
-            Assert.Equal(3.5, snapshot.LabelResolvedPinY);
+            Assert.Equal(2.95, snapshot.LabelResolvedPinX?.ToInches());
+            Assert.Equal(3.5, snapshot.LabelResolvedPinY?.ToInches());
         }
     }
 }

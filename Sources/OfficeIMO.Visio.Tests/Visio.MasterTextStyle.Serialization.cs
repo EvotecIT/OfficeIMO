@@ -21,10 +21,10 @@ public sealed class VisioMasterTextStyleSerializationTests {
         VisioTextStyle? style = profile == 3 ? null : new VisioTextStyle {
             FontFamily = "Arial", FontSize = OfficeLength.Points(16), Color = OfficeColor.Black, BackgroundColor = OfficeColor.Red,
             HorizontalAlignment = OfficeAlignment.Center, VerticalAlignment = OfficeTextVerticalAlignment.Center,
-            LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0
+            LeftMargin = OfficeLength.Inches(0), RightMargin = OfficeLength.Inches(0), TopMargin = OfficeLength.Inches(0), BottomMargin = OfficeLength.Inches(0)
         };
-        if (profile == 1) { style!.TextLocPinX = 0.5; style.TextLocPinY = 0.1; style.TextAngle = Math.PI / 2; }
-        if (profile == 2) { style!.TextWidth = 0.8; style.TextHeight = 0.4; }
+        if (profile == 1) { style!.TextLocPinX = OfficeLength.Inches(0.5); style.TextLocPinY = OfficeLength.Inches(0.1); style.TextAngle = Math.PI / 2; }
+        if (profile == 2) { style!.TextWidth = OfficeLength.Inches(0.8); style.TextHeight = OfficeLength.Inches(0.4); }
         var blueprint = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), profile == 3 ? "Blueprint text" : "") { LinePattern = 0, FillPattern = 0, TextStyle = style };
         VisioMaster master = document.RegisterMaster("Default frame", blueprint);
         VisioPage seed = document.AddPage("Seed").Size(OfficeLength.Inches(8), OfficeLength.Inches(8));
@@ -66,10 +66,10 @@ public sealed class VisioMasterTextStyleSerializationTests {
         if (style == null) { Assert.Equal("Blueprint text", blueprint.Text); return; }
         Assert.Null(style.TextPinX);
         Assert.Null(style.TextPinY);
-        Assert.Equal(profile == 2 ? 0.8 : (double?)null, style.TextWidth);
-        Assert.Equal(profile == 2 ? 0.4 : (double?)null, style.TextHeight);
-        Assert.Equal(profile == 1 ? 0.5 : (double?)null, style.TextLocPinX);
-        Assert.Equal(profile == 1 ? 0.1 : (double?)null, style.TextLocPinY);
+        Assert.Equal(profile == 2 ? 0.8 : (double?)null, style.TextWidth?.ToInches());
+        Assert.Equal(profile == 2 ? 0.4 : (double?)null, style.TextHeight?.ToInches());
+        Assert.Equal(profile == 1 ? 0.5 : (double?)null, style.TextLocPinX?.ToInches());
+        Assert.Equal(profile == 1 ? 0.1 : (double?)null, style.TextLocPinY?.ToInches());
         Assert.Equal(profile == 1 ? Math.PI / 2 : (double?)null, style.TextAngle);
     }
 
@@ -167,9 +167,9 @@ public sealed class VisioMasterTextStyleSerializationTests {
     private static VisioTextStyle FrameStyle() => new() {
         FontFamily = "Arial", FontSize = OfficeLength.Points(16), Bold = true, Color = OfficeColor.Red,
         HorizontalAlignment = OfficeAlignment.Right, VerticalAlignment = OfficeTextVerticalAlignment.Center,
-        LeftMargin = 0.1, RightMargin = 0.2, TopMargin = 0.03, BottomMargin = 0.04,
-        TextPinX = 1.5, TextPinY = 0.5, TextWidth = 1, TextHeight = 0.25,
-        TextLocPinX = 1, TextLocPinY = 0.125, TextAngle = -Math.PI / 2
+        LeftMargin = OfficeLength.Inches(0.1), RightMargin = OfficeLength.Inches(0.2), TopMargin = OfficeLength.Inches(0.03), BottomMargin = OfficeLength.Inches(0.04),
+        TextPinX = OfficeLength.Inches(1.5), TextPinY = OfficeLength.Inches(0.5), TextWidth = OfficeLength.Inches(1), TextHeight = OfficeLength.Inches(0.25),
+        TextLocPinX = OfficeLength.Inches(1), TextLocPinY = OfficeLength.Inches(0.125), TextAngle = -Math.PI / 2
     };
 
     private static void AssertFrameStyle(VisioTextStyle? style) {
@@ -180,16 +180,16 @@ public sealed class VisioMasterTextStyleSerializationTests {
         Assert.Equal(OfficeColor.Red, style.Color);
         Assert.Equal(OfficeAlignment.Right, style.HorizontalAlignment);
         Assert.Equal(OfficeTextVerticalAlignment.Center, style.VerticalAlignment);
-        Assert.Equal(0.1, style.LeftMargin);
-        Assert.Equal(0.2, style.RightMargin);
-        Assert.Equal(0.03, style.TopMargin);
-        Assert.Equal(0.04, style.BottomMargin);
-        Assert.Equal(1.5, style.TextPinX);
-        Assert.Equal(0.5, style.TextPinY);
-        Assert.Equal(1, style.TextWidth);
-        Assert.Equal(0.25, style.TextHeight);
-        Assert.Equal(1, style.TextLocPinX);
-        Assert.Equal(0.125, style.TextLocPinY);
+        Assert.Equal(0.1, style.LeftMargin?.ToInches());
+        Assert.Equal(0.2, style.RightMargin?.ToInches());
+        Assert.Equal(0.03, style.TopMargin?.ToInches());
+        Assert.Equal(0.04, style.BottomMargin?.ToInches());
+        Assert.Equal(1.5, style.TextPinX?.ToInches());
+        Assert.Equal(0.5, style.TextPinY?.ToInches());
+        Assert.Equal(1, style.TextWidth?.ToInches());
+        Assert.Equal(0.25, style.TextHeight?.ToInches());
+        Assert.Equal(1, style.TextLocPinX?.ToInches());
+        Assert.Equal(0.125, style.TextLocPinY?.ToInches());
         Assert.Equal(-Math.PI / 2, style.TextAngle!.Value, 12);
     }
 
@@ -213,12 +213,12 @@ public sealed class VisioMasterTextStyleSerializationTests {
     private static void AssertResolvedFrame(VisioTextStyle? style, int profile, bool resized) {
         Assert.NotNull(style);
         if (profile != 3) Assert.Equal(16, style.FontSize?.ToPoints());
-        Assert.Equal(profile == 2 ? resized ? 1.6 : 0.8 : resized ? 3.5 : 1.75, style.TextWidth);
-        Assert.Equal(profile == 2 ? resized ? 1.2 : 0.4 : resized ? 2.25 : 0.75, style.TextHeight!.Value, 12);
-        Assert.Equal(resized ? 2 : 1, style.TextPinX);
-        Assert.Equal(resized ? 1.5 : 0.5, style.TextPinY);
-        Assert.Equal(profile == 1 ? resized ? 1 : 0.5 : profile == 2 ? resized ? 0.8 : 0.4 : resized ? 1.75 : 0.875, style.TextLocPinX);
-        Assert.Equal(profile == 1 ? resized ? 0.3 : 0.1 : profile == 2 ? resized ? 0.6 : 0.2 : resized ? 1.125 : 0.375, style.TextLocPinY!.Value, 12);
+        Assert.Equal(profile == 2 ? resized ? 1.6 : 0.8 : resized ? 3.5 : 1.75, style.TextWidth?.ToInches());
+        Assert.Equal(profile == 2 ? resized ? 1.2 : 0.4 : resized ? 2.25 : 0.75, style.TextHeight!.Value.ToInches(), 12);
+        Assert.Equal(resized ? 2 : 1, style.TextPinX?.ToInches());
+        Assert.Equal(resized ? 1.5 : 0.5, style.TextPinY?.ToInches());
+        Assert.Equal(profile == 1 ? resized ? 1 : 0.5 : profile == 2 ? resized ? 0.8 : 0.4 : resized ? 1.75 : 0.875, style.TextLocPinX?.ToInches());
+        Assert.Equal(profile == 1 ? resized ? 0.3 : 0.1 : profile == 2 ? resized ? 0.6 : 0.2 : resized ? 1.125 : 0.375, style.TextLocPinY!.Value.ToInches(), 12);
         Assert.Equal(profile == 1 ? Math.PI / 2 : 0, style.TextAngle!.Value, 12);
     }
 

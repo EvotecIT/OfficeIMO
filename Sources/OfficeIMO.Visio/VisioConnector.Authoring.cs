@@ -14,10 +14,10 @@ namespace OfficeIMO.Visio {
         /// <summary>Sets a connector label and places it along the connector path.</summary>
         /// <param name="text">Label text.</param>
         /// <param name="position">Position along the connector path, from 0.0 to 1.0.</param>
-        /// <param name="offsetX">Horizontal page-coordinate offset.</param>
-        /// <param name="offsetY">Vertical page-coordinate offset.</param>
+        /// <param name="offsetX">Horizontal page-coordinate offset. Defaults to zero.</param>
+        /// <param name="offsetY">Vertical page-coordinate offset. Defaults to zero.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioConnector SetLabel(string text, double position, double offsetX = 0D, double offsetY = 0D) { Label = text; this.PlaceLabel(position, offsetX, offsetY); return this; }
+        internal VisioConnector SetLabel(string text, double position, OfficeLength? offsetX = null, OfficeLength? offsetY = null) { Label = text; this.PlaceLabel(position, offsetX, offsetY); return this; }
 
         /// <summary>Sets the connector-label font family.</summary>
         [PowerForge.Fluent.FluentMutator("FontFamily")]

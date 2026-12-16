@@ -33,8 +33,8 @@ namespace OfficeIMO.Visio {
             ParentContainerIds = new ReadOnlyCollection<string>(new List<string>(parentContainerIds));
             NestedContainerIds = new ReadOnlyCollection<string>(new List<string>(nestedContainerIds));
             NestingDepth = nestingDepth;
-            Margin = margin;
-            HeadingHeight = headingHeight;
+            MarginInches = margin;
+            HeadingHeightInches = headingHeight;
             AutoResize = autoResize;
             Locked = locked;
             NoHighlight = noHighlight;
@@ -70,11 +70,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Maximum parent-container depth, where a top-level container has depth zero.</summary>
         public int NestingDepth { get; }
 
-        /// <summary>Outer member margin in the owning page unit.</summary>
-        public double Margin { get; }
+        /// <summary>Outer member margin.</summary>
+        public OfficeLength Margin => OfficeLength.Inches(MarginInches);
 
-        /// <summary>Heading height in the owning page unit.</summary>
-        public double HeadingHeight { get; }
+        internal double MarginInches { get; }
+
+        /// <summary>Heading height.</summary>
+        public OfficeLength HeadingHeight => OfficeLength.Inches(HeadingHeightInches);
+
+        internal double HeadingHeightInches { get; }
 
         /// <summary>Whether Visio may resize the container around members.</summary>
         public bool AutoResize { get; }

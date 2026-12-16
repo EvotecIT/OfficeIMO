@@ -206,8 +206,8 @@ public sealed class DrawioOfficeTests {
             Assert.Equal(route.Count - 2, connector.Waypoints.Count);
             for (int i = 0; i < connector.Waypoints.Count; i++) {
                 var point = route[i + 1];
-                Assert.Equal(point.X / pixelsPerInch, connector.Waypoints[i].X, precision: 5);
-                Assert.Equal((envelope.Height!.Value - point.Y) / pixelsPerInch, connector.Waypoints[i].Y, precision: 5);
+                Assert.Equal(point.X / pixelsPerInch, connector.Waypoints[i].X.ToInches(), precision: 5);
+                Assert.Equal((envelope.Height!.Value - point.Y) / pixelsPerInch, connector.Waypoints[i].Y.ToInches(), precision: 5);
             }
         } finally {
             if (File.Exists(file)) File.Delete(file);

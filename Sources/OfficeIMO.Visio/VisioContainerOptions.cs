@@ -7,14 +7,18 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioContainerOptions {
         /// <summary>
-        /// Outer margin around member shapes, in page units.
+        /// Outer margin around member shapes.
         /// </summary>
-        public double Margin { get; set; } = 0.25D;
+        public OfficeLength Margin { get => OfficeLength.Inches(MarginInches); set => MarginInches = value.ToInches(); }
+
+        internal double MarginInches { get; set; } = 0.25D;
 
         /// <summary>
-        /// Additional space reserved for the container heading, in page units.
+        /// Additional space reserved for the container heading.
         /// </summary>
-        public double HeadingHeight { get; set; } = 0.35D;
+        public OfficeLength HeadingHeight { get => OfficeLength.Inches(HeadingHeightInches); set => HeadingHeightInches = value.ToInches(); }
+
+        internal double HeadingHeightInches { get; set; } = 0.35D;
 
         /// <summary>
         /// Whether Visio may resize the container around members.

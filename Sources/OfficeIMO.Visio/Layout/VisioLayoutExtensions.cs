@@ -90,10 +90,11 @@ namespace OfficeIMO.Visio {
         /// Moves top-level page shapes so content starts at the requested margin and optionally resizes the page to fit.
         /// </summary>
         /// <param name="page">Page to update.</param>
-        /// <param name="margin">Margin in inches around content.</param>
+        /// <param name="margin">Margin around content. Defaults to 0.5 inch.</param>
         /// <param name="resizePage">Whether to resize the page around the content.</param>
-        public static VisioPage FitToContent(this VisioPage page, double margin = 0.5D, bool resizePage = true) {
-            return FitToContent(page, margin, margin, resizePage);
+        public static VisioPage FitToContent(this VisioPage page, OfficeLength? margin = null, bool resizePage = true) {
+            OfficeLength effectiveMargin = margin ?? OfficeLength.Inches(0.5D);
+            return FitToContent(page, effectiveMargin, effectiveMargin, resizePage);
         }
 
         /// <summary>
@@ -104,26 +105,26 @@ namespace OfficeIMO.Visio {
             VisioFitToContentOptions options) {
             ArgumentNullException.ThrowIfNull(page);
             ArgumentNullException.ThrowIfNull(options);
-            if (options.HorizontalMargin < 0D || double.IsNaN(options.HorizontalMargin) || double.IsInfinity(options.HorizontalMargin))
+            if (options.HorizontalMarginInches < 0D || double.IsNaN(options.HorizontalMarginInches) || double.IsInfinity(options.HorizontalMarginInches))
                 throw new ArgumentOutOfRangeException(nameof(options), "Horizontal margin must be non-negative and finite.");
-            if (options.VerticalMargin < 0D || double.IsNaN(options.VerticalMargin) || double.IsInfinity(options.VerticalMargin))
+            if (options.VerticalMarginInches < 0D || double.IsNaN(options.VerticalMarginInches) || double.IsInfinity(options.VerticalMarginInches))
                 throw new ArgumentOutOfRangeException(nameof(options), "Vertical margin must be non-negative and finite.");
             VisioShapeBounds bounds = page.GetContentBounds(options.IncludeGroupChildren,
                 options.IncludeConnectors);
             if (bounds.IsEmpty) return page;
             if (options.MoveContent) {
-                double deltaX = options.HorizontalMargin - bounds.LeftInches;
-                double deltaY = options.VerticalMargin - bounds.BottomInches;
+                double deltaX = options.HorizontalMarginInches - bounds.LeftInches;
+                double deltaY = options.VerticalMarginInches - bounds.BottomInches;
                 MoveShapes(page.Shapes, deltaX, deltaY);
                 MoveConnectorPageCoordinates(page.Connectors, deltaX, deltaY);
             }
             if (options.ResizePage) {
                 page.WidthInches = Math.Max(MinimumPageSize, options.MoveContent
-                    ? bounds.WidthInches + options.HorizontalMargin * 2D
-                    : Math.Max(0D, bounds.RightInches) + options.HorizontalMargin);
+                    ? bounds.WidthInches + options.HorizontalMarginInches * 2D
+                    : Math.Max(0D, bounds.RightInches) + options.HorizontalMarginInches);
                 page.HeightInches = Math.Max(MinimumPageSize, options.MoveContent
-                    ? bounds.HeightInches + options.VerticalMargin * 2D
-                    : Math.Max(0D, bounds.TopInches) + options.VerticalMargin);
+                    ? bounds.HeightInches + options.VerticalMarginInches * 2D
+                    : Math.Max(0D, bounds.TopInches) + options.VerticalMarginInches);
             }
             return page;
         }
@@ -132,10 +133,14 @@ namespace OfficeIMO.Visio {
         /// Moves top-level page shapes so content starts at the requested margins and optionally resizes the page to fit.
         /// </summary>
         /// <param name="page">Page to update.</param>
-        /// <param name="horizontalMargin">Horizontal margin in inches.</param>
-        /// <param name="verticalMargin">Vertical margin in inches.</param>
+        /// <param name="horizontalMargin">Horizontal margin.</param>
+        /// <param name="verticalMargin">Vertical margin.</param>
         /// <param name="resizePage">Whether to resize the page around the content.</param>
-        public static VisioPage FitToContent(this VisioPage page, double horizontalMargin, double verticalMargin, bool resizePage = true) {
+        public static VisioPage FitToContent(this VisioPage page, OfficeLength horizontalMargin, OfficeLength verticalMargin, bool resizePage = true) {
+            return FitToContentInches(page, horizontalMargin.ToInches(), verticalMargin.ToInches(), resizePage);
+        }
+
+        internal static VisioPage FitToContentInches(this VisioPage page, double horizontalMargin, double verticalMargin, bool resizePage = true) {
             ArgumentNullException.ThrowIfNull(page);
 
             if (horizontalMargin < 0) {
@@ -185,10 +190,14 @@ namespace OfficeIMO.Visio {
         /// Moves overlapping top-level shapes apart using a deterministic nearest-open-position search.
         /// </summary>
         /// <param name="page">Page to update.</param>
-        /// <param name="step">Search step in inches.</param>
+        /// <param name="step">Search step. Defaults to 0.25 inch.</param>
         /// <param name="maxAttempts">Number of search rings to try around each overlapping shape.</param>
         /// <param name="includeContainers">Whether container and background surface shapes should be moved and treated as obstacles.</param>
-        public static VisioPage ResolveShapeOverlaps(this VisioPage page, double step = 0.25D, int maxAttempts = 24, bool includeContainers = false) {
+        public static VisioPage ResolveShapeOverlaps(this VisioPage page, OfficeLength? step = null, int maxAttempts = 24, bool includeContainers = false) {
+            return ResolveShapeOverlapsInches(page, (step ?? OfficeLength.Inches(0.25D)).ToInches(), maxAttempts, includeContainers);
+        }
+
+        internal static VisioPage ResolveShapeOverlapsInches(this VisioPage page, double step = 0.25D, int maxAttempts = 24, bool includeContainers = false) {
             ArgumentNullException.ThrowIfNull(page);
 
             if (step <= 0D || double.IsNaN(step) || double.IsInfinity(step)) {

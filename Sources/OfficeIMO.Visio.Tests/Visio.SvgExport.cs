@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(start, decision, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
             connector.EndArrow = OfficeLineMarkerKind.Arrow;
             connector.Label = "yes";
-            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.2);
+            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, OfficeLength.Inches(0), OfficeLength.Inches(0.2));
 
             string svg = document.ToSvgText(new VisioImageExportOptions {
                 Scale = 100D / 96D,
@@ -441,19 +441,19 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.55, page.DefaultUnit)), "Customer onboarding approval");
             source.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(12),
-                TextWidth = 0.85,
-                TextHeight = 0.42,
+                TextWidth = OfficeLength.Inches(0.85),
+                TextHeight = OfficeLength.Inches(0.42),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.55, page.DefaultUnit)), "Done");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
             connector.Label = "manual review required";
-            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.18);
+            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, OfficeLength.Inches(0), OfficeLength.Inches(0.18));
             connector.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(9),
-                TextWidth = 0.72,
-                TextHeight = 0.32
+                TextWidth = OfficeLength.Inches(0.72),
+                TextHeight = OfficeLength.Inches(0.32)
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
@@ -488,8 +488,8 @@ namespace OfficeIMO.Tests {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(12),
                 Bold = true,
-                TextWidth = 0.76,
-                TextHeight = 0.96,
+                TextWidth = OfficeLength.Inches(0.76),
+                TextHeight = OfficeLength.Inches(0.96),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
@@ -538,8 +538,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), "Alpha\nBeta\nGamma");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(11),
-                TextWidth = 1.4,
-                TextHeight = 0.8,
+                TextWidth = OfficeLength.Inches(1.4),
+                TextHeight = OfficeLength.Inches(0.8),
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
@@ -570,8 +570,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Escalation window");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(11),
-                TextWidth = 1.2,
-                TextHeight = 0.42,
+                TextWidth = OfficeLength.Inches(1.2),
+                TextHeight = OfficeLength.Inches(0.42),
                 BackgroundColor = OfficeColor.FromRgb(255, 236, 179),
                 BackgroundTransparency = 25
             };
@@ -597,8 +597,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Escalation");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(11),
-                TextWidth = 1.2,
-                TextHeight = 0.42,
+                TextWidth = OfficeLength.Inches(1.2),
+                TextHeight = OfficeLength.Inches(0.42),
                 Color = OfficeColor.FromRgba(220, 38, 38, 128)
             };
 
@@ -621,8 +621,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(18),
-                TextWidth = 1.6,
-                TextHeight = 0.5,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.5),
                 Underline = true,
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
@@ -645,8 +645,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(18),
-                TextWidth = 1.6,
-                TextHeight = 0.5,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.5),
                 Italic = true,
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
@@ -669,8 +669,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(18),
-                TextWidth = 1.6,
-                TextHeight = 0.5,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.5),
                 TextAngle = Math.PI / 4D,
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
@@ -693,12 +693,12 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Left pinned");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(8),
-                TextPinX = 0.2,
-                TextPinY = 0.2,
-                TextWidth = 0.8,
-                TextHeight = 0.4,
-                TextLocPinX = 0,
-                TextLocPinY = 0
+                TextPinX = OfficeLength.Inches(0.2),
+                TextPinY = OfficeLength.Inches(0.2),
+                TextWidth = OfficeLength.Inches(0.8),
+                TextHeight = OfficeLength.Inches(0.4),
+                TextLocPinX = OfficeLength.Inches(0),
+                TextLocPinY = OfficeLength.Inches(0)
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
@@ -719,8 +719,8 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(18),
-                TextWidth = 1.6,
-                TextHeight = 0.5,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.5),
                 TextAngle = Math.PI / 4D,
                 BackgroundColor = OfficeColor.FromRgb(220, 38, 38),
                 BackgroundTransparency = 0,
@@ -750,7 +750,7 @@ namespace OfficeIMO.Tests {
             page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Obstacle");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.Label = "handoff";
-            connector.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            connector.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
@@ -776,12 +776,12 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.LinePattern = 0;
             connector.Label = "locpin";
-            connector.PlaceLabelAt(2, 1.5, width: 0.9, height: 0.4);
+            connector.PlaceLabelAt(OfficeLength.Inches(2), OfficeLength.Inches(1.5), width: OfficeLength.Inches(0.9), height: OfficeLength.Inches(0.4));
             connector.TextStyle = new VisioTextStyle {
-                TextWidth = 0.9,
-                TextHeight = 0.4,
-                TextLocPinX = 0,
-                TextLocPinY = 0
+                TextWidth = OfficeLength.Inches(0.9),
+                TextHeight = OfficeLength.Inches(0.4),
+                TextLocPinX = OfficeLength.Inches(0),
+                TextLocPinY = OfficeLength.Inches(0)
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
@@ -808,7 +808,7 @@ namespace OfficeIMO.Tests {
             page.ShapeList.Add(group);
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.Label = "handoff";
-            connector.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            connector.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
@@ -832,7 +832,7 @@ namespace OfficeIMO.Tests {
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.Label = "endpoint collision";
-            connector.PlaceLabel(0, width: 1.2, height: 0.3);
+            connector.PlaceLabel(0, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
@@ -856,7 +856,7 @@ namespace OfficeIMO.Tests {
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "Target");
             VisioConnector labeled = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             labeled.Label = "handoff";
-            labeled.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            labeled.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             VisioShape top = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "Top");
             VisioShape bottom = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "Bottom");
@@ -885,13 +885,13 @@ namespace OfficeIMO.Tests {
             VisioShape lowerTarget = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, page.DefaultUnit)), string.Empty);
             VisioConnector lower = page.AddConnector(lowerSource, lowerTarget, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             lower.Label = "phase one";
-            lower.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            lower.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             VisioShape upperSource = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.82, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, page.DefaultUnit)), string.Empty);
             VisioShape upperTarget = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.82, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, page.DefaultUnit)), string.Empty);
             VisioConnector upper = page.AddConnector(upperSource, upperTarget, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             upper.Label = "phase two";
-            upper.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            upper.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             string svg = page.ToSvgText(new VisioImageExportOptions {
                 BackgroundColor = OfficeColor.Transparent,

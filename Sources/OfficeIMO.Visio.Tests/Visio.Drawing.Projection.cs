@@ -160,11 +160,11 @@ public sealed class VisioDrawingProjectionTests {
         VisioPage page = source.AddPage("Fitting");
         page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.3, page.DefaultUnit)), "Fit me fully").TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(24) };
         page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.001, page.DefaultUnit)), "Cannot fit").TextStyle = new VisioTextStyle {
-            FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
+            FontSize = OfficeLength.Points(24), TopMargin = OfficeLength.Inches(0), BottomMargin = OfficeLength.Inches(0)
         };
         // Like Visio, text taller than its block overflows it instead of disappearing.
         page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.1, page.DefaultUnit)), "Overflows the block").TextStyle = new VisioTextStyle {
-            FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
+            FontSize = OfficeLength.Points(24), TopMargin = OfficeLength.Inches(0), BottomMargin = OfficeLength.Inches(0)
         };
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToVdx().Value;

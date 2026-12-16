@@ -21,7 +21,7 @@ public sealed class VisioRasterRotationTests {
         if (connector) {
             var line = page.AddConnector("c", new OfficePoint(1, 2), new OfficePoint(7, 2));
             line.LinePattern = 0; line.Label = "MMMMMMMM"; line.TextStyle = style;
-            line.PlaceLabelAt(4, 4, 3, .6);
+            line.PlaceLabelAt(OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(3), OfficeLength.Inches(.6));
         } else {
             var shape = page.AddRectangleAtPin(OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(3), OfficeLength.Inches(.6), "MMMMMMMM");
             shape.FillPattern = 0; shape.LinePattern = 0; shape.TextStyle = style;

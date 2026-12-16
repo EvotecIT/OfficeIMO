@@ -33,7 +33,7 @@ namespace OfficeIMO.Visio {
                     throw new ArgumentException("Route waypoints cannot contain null entries.", nameof(waypoints));
                 }
 
-                double x = waypoint.X, y = waypoint.Y;
+                double x = waypoint.XInches, y = waypoint.YInches;
                 if (double.IsNaN(x) || double.IsInfinity(x) || double.IsNaN(y) || double.IsInfinity(y)) {
                     throw new ArgumentException("Route waypoint coordinates must be finite.", nameof(waypoints));
                 }
@@ -52,8 +52,12 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="connector">Connector to route.</param>
         /// <param name="style">Orthogonal route orientation.</param>
-        /// <param name="offset">Optional offset applied to the center routing lane.</param>
-        public static VisioConnector RouteOrthogonal(this VisioConnector connector, VisioConnectorRouteStyle style = VisioConnectorRouteStyle.Auto, double offset = 0D) {
+        /// <param name="offset">Optional offset applied to the center routing lane. Defaults to zero.</param>
+        public static VisioConnector RouteOrthogonal(this VisioConnector connector, VisioConnectorRouteStyle style = VisioConnectorRouteStyle.Auto, OfficeLength? offset = null) {
+            return connector.RouteOrthogonalInches(style, offset?.ToInches() ?? 0D);
+        }
+
+        internal static VisioConnector RouteOrthogonalInches(this VisioConnector connector, VisioConnectorRouteStyle style = VisioConnectorRouteStyle.Auto, double offset = 0D) {
             ArgumentNullException.ThrowIfNull(connector);
 
             VisioConnectorEndpoints.Resolve(connector, out double startX, out double startY, out double endX, out double endY);
@@ -71,8 +75,12 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Routes a connector from a shape back to itself as an external orthogonal loop.</summary>
         /// <param name="connector">Self-connector to route.</param>
-        /// <param name="clearance">Clearance outside the shape bounds, in page units.</param>
-        public static VisioConnector RouteSelfLoop(this VisioConnector connector, double clearance = 0.35D) {
+        /// <param name="clearance">Clearance outside the shape bounds. Defaults to 0.35 inch.</param>
+        public static VisioConnector RouteSelfLoop(this VisioConnector connector, OfficeLength? clearance = null) {
+            return connector.RouteSelfLoopInches(clearance?.ToInches() ?? 0.35D);
+        }
+
+        internal static VisioConnector RouteSelfLoopInches(this VisioConnector connector, double clearance = 0.35D) {
             ArgumentNullException.ThrowIfNull(connector);
             if (connector.From == null || !ReferenceEquals(connector.From, connector.To)) {
                 throw new ArgumentException("Self-loop routing requires the same source and target shape.", nameof(connector));
@@ -95,11 +103,11 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="connector">Connector to route.</param>
         /// <param name="obstacles">Shapes that the route should avoid. Source, target, containers, background surfaces, and generated adornments are ignored.</param>
-        /// <param name="padding">Padding added around each obstacle while testing route intersections.</param>
+        /// <param name="padding">Padding added around each obstacle while testing route intersections. Defaults to 0.15 inch.</param>
         /// <param name="maxLanes">Number of positive and negative routing lanes to try on each axis.</param>
-        public static VisioConnector RouteOrthogonalAroundShapes(this VisioConnector connector, IEnumerable<VisioShape> obstacles, double padding = 0.15D, int maxLanes = 12) {
+        public static VisioConnector RouteOrthogonalAroundShapes(this VisioConnector connector, IEnumerable<VisioShape> obstacles, OfficeLength? padding = null, int maxLanes = 12) {
             return connector.RouteOrthogonalAroundShapes(obstacles, new VisioConnectorRoutingOptions {
-                Padding = padding,
+                PaddingInches = padding?.ToInches() ?? 0.15D,
                 MaxLanes = maxLanes
             });
         }
@@ -117,7 +125,7 @@ namespace OfficeIMO.Visio {
 
             ArgumentNullException.ThrowIfNull(options);
 
-            double padding = options.Padding;
+            double padding = options.PaddingInches;
             int maxLanes = options.MaxLanes;
             if (padding < 0D || double.IsNaN(padding) || double.IsInfinity(padding)) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Padding must be a non-negative finite value.");
@@ -172,11 +180,11 @@ namespace OfficeIMO.Visio {
         /// Routes every connector on the page around unrelated top-level shapes using deterministic orthogonal lanes.
         /// </summary>
         /// <param name="page">Page whose connectors should be rerouted.</param>
-        /// <param name="padding">Padding added around each obstacle while testing route intersections.</param>
+        /// <param name="padding">Padding added around each obstacle while testing route intersections. Defaults to 0.15 inch.</param>
         /// <param name="maxLanes">Number of positive and negative routing lanes to try on each axis.</param>
-        public static VisioPage RouteConnectorsOrthogonalAroundShapes(this VisioPage page, double padding = 0.15D, int maxLanes = 12) {
+        public static VisioPage RouteConnectorsOrthogonalAroundShapes(this VisioPage page, OfficeLength? padding = null, int maxLanes = 12) {
             return page.RouteConnectorsOrthogonalAroundShapes(new VisioConnectorRoutingOptions {
-                Padding = padding,
+                PaddingInches = padding?.ToInches() ?? 0.15D,
                 MaxLanes = maxLanes
             });
         }
@@ -245,14 +253,21 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="connector">Connector whose label should be placed.</param>
         /// <param name="position">Position along the connector path, from 0.0 to 1.0.</param>
-        /// <param name="offsetX">Horizontal page-coordinate offset.</param>
-        /// <param name="offsetY">Vertical page-coordinate offset.</param>
-        /// <param name="width">Label text box width in page units.</param>
-        /// <param name="height">Label text box height in page units.</param>
-        public static VisioConnector PlaceLabel(this VisioConnector connector, double position = 0.5D, double offsetX = 0D, double offsetY = 0D, double width = 1.25D, double height = 0.3D) {
+        /// <param name="offsetX">Horizontal page-coordinate offset. Defaults to zero.</param>
+        /// <param name="offsetY">Vertical page-coordinate offset. Defaults to zero.</param>
+        /// <param name="width">Label text box width. Defaults to 1.25 inches.</param>
+        /// <param name="height">Label text box height. Defaults to 0.3 inch.</param>
+        public static VisioConnector PlaceLabel(this VisioConnector connector, double position = 0.5D, OfficeLength? offsetX = null, OfficeLength? offsetY = null, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(connector);
 
             connector.LabelPlacement = VisioConnectorLabelPlacement.Along(position, offsetX, offsetY, width, height);
+            return connector;
+        }
+
+        internal static VisioConnector PlaceLabelInches(this VisioConnector connector, double position = 0.5D, double offsetX = 0D, double offsetY = 0D, double width = 1.25D, double height = 0.3D) {
+            ArgumentNullException.ThrowIfNull(connector);
+
+            connector.LabelPlacement = VisioConnectorLabelPlacement.AlongInches(position, offsetX, offsetY, width, height);
             return connector;
         }
 
@@ -262,12 +277,19 @@ namespace OfficeIMO.Visio {
         /// <param name="connector">Connector whose label should be placed.</param>
         /// <param name="pinX">Text pin X coordinate.</param>
         /// <param name="pinY">Text pin Y coordinate.</param>
-        /// <param name="width">Label text box width in page units.</param>
-        /// <param name="height">Label text box height in page units.</param>
-        public static VisioConnector PlaceLabelAt(this VisioConnector connector, double pinX, double pinY, double width = 1.25D, double height = 0.3D) {
+        /// <param name="width">Label text box width. Defaults to 1.25 inches.</param>
+        /// <param name="height">Label text box height. Defaults to 0.3 inch.</param>
+        public static VisioConnector PlaceLabelAt(this VisioConnector connector, OfficeLength pinX, OfficeLength pinY, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(connector);
 
             connector.LabelPlacement = VisioConnectorLabelPlacement.At(pinX, pinY, width, height);
+            return connector;
+        }
+
+        internal static VisioConnector PlaceLabelAtInches(this VisioConnector connector, double pinX, double pinY, double width = 1.25D, double height = 0.3D) {
+            ArgumentNullException.ThrowIfNull(connector);
+
+            connector.LabelPlacement = VisioConnectorLabelPlacement.AtInches(pinX, pinY, width, height);
             return connector;
         }
     }

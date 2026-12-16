@@ -77,7 +77,7 @@ document.Flowchart("Approval", flow => flow
     .End("done", "Done")
     .Branch("approved", "No", "review"));
 
-document.Pages[0].FitToContent(0.7, 0.55);
+document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
 document.Save();
 ```
 

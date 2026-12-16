@@ -49,7 +49,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             var group = page.GetShape("api-container")!;
             double x = group.PinX.ToInches(), y = group.PinY.ToInches();
             double w = group.Width.ToInches() / 2, h = group.Height.ToInches() / 2;
-            var points = loop.Waypoints.Select(point => (point.X, point.Y)).Prepend((X: loop.StartX.ToInches(), Y: loop.StartY.ToInches()))
+            var points = loop.Waypoints.Select(point => (X: point.X.ToInches(), Y: point.Y.ToInches())).Prepend((X: loop.StartX.ToInches(), Y: loop.StartY.ToInches()))
                 .Append((X: loop.EndX.ToInches(), Y: loop.EndY.ToInches())).ToArray();
             Assert.True(points.Length >= 4);
             for (int i = 1; i < points.Length; i++) {

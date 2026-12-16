@@ -289,23 +289,23 @@ namespace OfficeIMO.Visio {
                     }
                     return true;
                 case "LeftMargin":
-                    if (connector.TextStyle?.LeftMargin.HasValue == true) {
-                        WriteCell(writer, ns, "LeftMargin", connector.TextStyle.LeftMargin.Value);
+                    if (connector.TextStyle?.LeftMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "LeftMargin", connector.TextStyle.LeftMarginInches.Value);
                     }
                     return true;
                 case "RightMargin":
-                    if (connector.TextStyle?.RightMargin.HasValue == true) {
-                        WriteCell(writer, ns, "RightMargin", connector.TextStyle.RightMargin.Value);
+                    if (connector.TextStyle?.RightMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "RightMargin", connector.TextStyle.RightMarginInches.Value);
                     }
                     return true;
                 case "TopMargin":
-                    if (connector.TextStyle?.TopMargin.HasValue == true) {
-                        WriteCell(writer, ns, "TopMargin", connector.TextStyle.TopMargin.Value);
+                    if (connector.TextStyle?.TopMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "TopMargin", connector.TextStyle.TopMarginInches.Value);
                     }
                     return true;
                 case "BottomMargin":
-                    if (connector.TextStyle?.BottomMargin.HasValue == true) {
-                        WriteCell(writer, ns, "BottomMargin", connector.TextStyle.BottomMargin.Value);
+                    if (connector.TextStyle?.BottomMarginInches.HasValue == true) {
+                        WriteCell(writer, ns, "BottomMargin", connector.TextStyle.BottomMarginInches.Value);
                     }
                     return true;
                 case "VerticalAlign":
@@ -428,8 +428,8 @@ namespace OfficeIMO.Visio {
                 return false;
             }
 
-            width = placement.Width;
-            height = placement.Height;
+            width = placement.WidthInches;
+            height = placement.HeightInches;
             locPinX = placement.GetLocPinX();
             locPinY = placement.GetLocPinY();
 
@@ -438,8 +438,8 @@ namespace OfficeIMO.Visio {
                 pinY = placement.AbsolutePinY.Value;
             } else {
                 (pinX, pinY) = ResolveConnectorPathPoint(connector, startX, startY, endX, endY, placement.Position);
-                pinX += placement.OffsetX;
-                pinY += placement.OffsetY;
+                pinX += placement.OffsetXInches;
+                pinY += placement.OffsetYInches;
             }
             VisioShape frame = VisioConnectorGeometry.CreateShape(connector);
             OfficeIMO.Drawing.OfficePoint local = VisioConnectorEndpoints.ToLocalPoint(frame, new OfficeIMO.Drawing.OfficePoint(pinX, pinY));

@@ -45,16 +45,16 @@ public partial class VisioDocument {
                     connector.LineColor = ParseColor(v, connector.LineColor);
                     break;
                 case "LeftMargin":
-                    EnsureConnectorTextStyle(connector).LeftMargin = ParseDouble(v);
+                    EnsureConnectorTextStyle(connector).LeftMarginInches = ParseDouble(v);
                     break;
                 case "RightMargin":
-                    EnsureConnectorTextStyle(connector).RightMargin = ParseDouble(v);
+                    EnsureConnectorTextStyle(connector).RightMarginInches = ParseDouble(v);
                     break;
                 case "TopMargin":
-                    EnsureConnectorTextStyle(connector).TopMargin = ParseDouble(v);
+                    EnsureConnectorTextStyle(connector).TopMarginInches = ParseDouble(v);
                     break;
                 case "BottomMargin":
-                    EnsureConnectorTextStyle(connector).BottomMargin = ParseDouble(v);
+                    EnsureConnectorTextStyle(connector).BottomMarginInches = ParseDouble(v);
                     break;
                 case "VerticalAlign":
                     if (TryParseCellIntValue(v, out int connectorVerticalAlign) &&
@@ -80,10 +80,10 @@ public partial class VisioDocument {
                     EnsureConnectorLabelPlacement(connector).AbsolutePinY = ParseDouble(v);
                     break;
                 case "TxtWidth":
-                    EnsureConnectorLabelPlacement(connector).Width = ParseDouble(v);
+                    EnsureConnectorLabelPlacement(connector).WidthInches = ParseDouble(v);
                     break;
                 case "TxtHeight":
-                    EnsureConnectorLabelPlacement(connector).Height = ParseDouble(v);
+                    EnsureConnectorLabelPlacement(connector).HeightInches = ParseDouble(v);
                     break;
                 case "TxtLocPinX":
                     EnsureConnectorLabelPlacement(connector).LocPinX = ParseDouble(v);
@@ -221,8 +221,8 @@ public partial class VisioDocument {
         };
         connector.NativeGeometry = new VisioConnectorNativeGeometry(frame, startPoint ?? connector.StartPoint, endPoint ?? connector.EndPoint,
             connector.RoutingKind, TryGetTruthyCellValue(connectorElement, "FlipX"), TryGetTruthyCellValue(connectorElement, "FlipY"));
-        if (connector.LabelPlacement is VisioConnectorLabelPlacement placement && placement.PinX.HasValue && placement.PinY.HasValue) {
-            (double x, double y) = connector.NativeGeometry.SourceToPage(placement.PinX.Value, placement.PinY.Value);
+        if (connector.LabelPlacement is VisioConnectorLabelPlacement placement && placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue) {
+            (double x, double y) = connector.NativeGeometry.SourceToPage(placement.AbsolutePinX.Value, placement.AbsolutePinY.Value);
             placement.SetAbsolutePin(x, y);
         }
         if (connector.TextStyle?.TextAngle.HasValue == true || connector.LabelPlacement != null)
@@ -230,9 +230,9 @@ public partial class VisioDocument {
         bool restoredLabelAnchor = RestoreConnectorLabelAnchor(connector);
         if (connector.LabelPlacement is VisioConnectorLabelPlacement nativePlacement &&
             (!restoredLabelAnchor || nativePlacement.AnchorKind == VisioConnectorLabelAnchorKind.Native) &&
-            nativePlacement.PinX.HasValue && nativePlacement.PinY.HasValue) {
+            nativePlacement.AbsolutePinX.HasValue && nativePlacement.AbsolutePinY.HasValue) {
             nativePlacement.AnchorKind = VisioConnectorLabelAnchorKind.Native;
-            nativePlacement.NativeFrame = new VisioConnectorNativeTextFrame(nativePlacement.PinX.Value, nativePlacement.PinY.Value, connector.TextStyle?.TextAngle ?? 0);
+            nativePlacement.NativeFrame = new VisioConnectorNativeTextFrame(nativePlacement.AbsolutePinX.Value, nativePlacement.AbsolutePinY.Value, connector.TextStyle?.TextAngle ?? 0);
         }
         TryHydrateConnectorWaypoints(connector, connectorElement, vNs);
         connector.NativeGeometry.CaptureRoute(connector);

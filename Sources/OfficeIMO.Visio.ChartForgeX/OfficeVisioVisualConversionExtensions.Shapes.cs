@@ -33,7 +33,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 var font = edge.Topology.TextStyle;
                 if ((!preserve || !edge.ResolvedLabelBounds.HasValue) && font != null &&
                     (font.FontSize.HasValue || font.FontFamily != null || font.FontWeight.HasValue || font.Italic)) {
-                    connector.ResizeLabelToText(maximumWidth: 1.5D);
+                    connector.ResizeLabelToText(maximumWidth: OfficeLength.Inches(1.5D));
                 }
             }
         }

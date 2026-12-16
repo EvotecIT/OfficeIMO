@@ -35,7 +35,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioShapeBounds bounds = page.GetContentBounds();
                 if (bounds.LeftInches < 0 || bounds.BottomInches < 0) {
                     // Reuse the page owner so routes, label coordinates, and shapes move together.
-                    page.FitToContent(
+                    page.FitToContentInches(
                         bounds.LeftInches < 0 ? _leftMargin.ToInches(_unit) : bounds.LeftInches,
                         bounds.BottomInches < 0 ? _bottomMargin.ToInches(_unit) : bounds.BottomInches,
                         resizePage: false);

@@ -24,10 +24,10 @@ public sealed class VisioConnectorLabelRenderingTests {
             : VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
 
         VisioConnector connector = Assert.Single(reopened.Pages[0].Connectors);
-        Assert.Equal(0.4, connector.LabelPlacement!.Width, 8);
-        Assert.Equal(0.12, connector.LabelPlacement.Height, 8);
-        Assert.Equal(2, connector.LabelPlacement.PinX!.Value, 8);
-        Assert.Equal(1.5, connector.LabelPlacement.PinY!.Value, 8);
+        Assert.Equal(0.4, connector.LabelPlacement!.Width.ToInches(), 8);
+        Assert.Equal(0.12, connector.LabelPlacement.Height.ToInches(), 8);
+        Assert.Equal(2, connector.LabelPlacement.PinX!.Value.ToInches(), 8);
+        Assert.Equal(1.5, connector.LabelPlacement.PinY!.Value.ToInches(), 8);
         AssertRenderedCenter(reopened.Pages[0], 2, 1.5, resolveOverlaps);
     }
 
@@ -61,7 +61,7 @@ public sealed class VisioConnectorLabelRenderingTests {
         VisioPage page = document.Pages[0];
         VisioConnector connector = Assert.Single(page.Connectors);
         connector.Label = "Review!";
-        connector.PlaceLabel(0.5, width: 0.4, height: 0.12);
+        connector.PlaceLabel(0.5, width: OfficeLength.Inches(0.4), height: OfficeLength.Inches(0.12));
         VisioShape obstacle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.73, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.1, page.DefaultUnit)), string.Empty);
 
         XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
@@ -83,7 +83,7 @@ public sealed class VisioConnectorLabelRenderingTests {
         VisioConnector connector = page.AddConnector("label", new OfficePoint(1, 1.5), new OfficePoint(3, 1.5));
         connector.LinePattern = 0;
         connector.Label = "X";
-        connector.PlaceLabelAt(2, 1.5, width: 0.4, height: 0.12);
+        connector.PlaceLabelAt(OfficeLength.Inches(2), OfficeLength.Inches(1.5), width: OfficeLength.Inches(0.4), height: OfficeLength.Inches(0.12));
         connector.TextStyle = new VisioTextStyle {
             FontSize = OfficeLength.Points(9),
             Color = OfficeColor.Black,

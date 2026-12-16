@@ -10,7 +10,7 @@ namespace OfficeIMO.Visio {
         /// <param name="container">Container shape.</param>
         public static VisioContainerInfo GetContainerInfo(this VisioPage page, VisioShape container) {
             ValidatePageAndContainer(page, container);
-            VisioContainerOptions options = VisioContainerSemantics.CreateOptionsFrom(container, page.DefaultUnit);
+            VisioContainerOptions options = VisioContainerSemantics.CreateOptionsFrom(container);
             return new VisioContainerInfo(
                 container.Id,
                 container.Text,
@@ -18,8 +18,8 @@ namespace OfficeIMO.Visio {
                 GetDirectParentContainers(page, container).Select(item => item.Id).ToList(),
                 page.GetContainerMembers(container).Where(item => item.IsContainer).Select(item => item.Id).ToList(),
                 GetNestingDepth(page, container),
-                options.Margin,
-                options.HeadingHeight,
+                options.MarginInches,
+                options.HeadingHeightInches,
                 options.AutoResize,
                 options.Locked,
                 options.NoHighlight,
@@ -41,7 +41,7 @@ namespace OfficeIMO.Visio {
         /// <param name="container">Container shape.</param>
         public static VisioContainerOptions GetContainerOptions(this VisioPage page, VisioShape container) {
             ValidatePageAndContainer(page, container);
-            return VisioContainerSemantics.CreateOptionsFrom(container, page.DefaultUnit);
+            return VisioContainerSemantics.CreateOptionsFrom(container);
         }
 
         /// <summary>
@@ -53,7 +53,7 @@ namespace OfficeIMO.Visio {
         /// <param name="refit">Whether the container should be refit around current members after metadata is applied.</param>
         public static VisioShape ApplyContainerOptions(this VisioPage page, VisioShape container, VisioContainerOptions options, bool refit = false) {
             ValidatePageAndContainer(page, container);
-            VisioContainerSemantics.Apply(container, options, page.DefaultUnit);
+            VisioContainerSemantics.Apply(container, options);
             ClearRelationshipFormula(container);
 
             if (refit) {
@@ -195,10 +195,10 @@ namespace OfficeIMO.Visio {
                 return container;
             }
 
-            VisioContainerOptions effectiveOptions = options ?? VisioContainerSemantics.CreateOptionsFrom(container, page.DefaultUnit);
+            VisioContainerOptions effectiveOptions = options ?? VisioContainerSemantics.CreateOptionsFrom(container);
             VisioContainerSemantics.Validate(effectiveOptions);
             GetContainerBounds(container, members, effectiveOptions,
-                page.DefaultUnit, out double pinX, out double pinY,
+                out double pinX, out double pinY,
                 out double width, out double height);
             container.PinXInches = pinX;
             container.PinYInches = pinY;
@@ -206,7 +206,7 @@ namespace OfficeIMO.Visio {
             container.HeightInches = height;
             container.LocPinXInches = width / 2D;
             container.LocPinYInches = height / 2D;
-            VisioContainerSemantics.Apply(container, effectiveOptions, page.DefaultUnit);
+            VisioContainerSemantics.Apply(container, effectiveOptions);
             return container;
         }
 
@@ -331,7 +331,7 @@ namespace OfficeIMO.Visio {
 
         private static void GetContainerBounds(VisioShape container,
             IReadOnlyList<VisioShape> members, VisioContainerOptions options,
-            VisioMeasurementUnit unit, out double pinX, out double pinY,
+            out double pinX, out double pinY,
             out double width, out double height) {
             List<(double X, double Y)> points = members
                 .SelectMany(GetPageCorners)
@@ -342,8 +342,8 @@ namespace OfficeIMO.Visio {
             VisioShapeBounds bounds = new(points.Min(point => point.X),
                 points.Min(point => point.Y), points.Max(point => point.X),
                 points.Max(point => point.Y));
-            double margin = options.Margin.ToInches(unit);
-            double headingHeight = options.HeadingHeight.ToInches(unit);
+            double margin = options.MarginInches;
+            double headingHeight = options.HeadingHeightInches;
             double left = bounds.LeftInches - margin;
             double right = bounds.RightInches + margin;
             double bottom = bounds.BottomInches - margin;

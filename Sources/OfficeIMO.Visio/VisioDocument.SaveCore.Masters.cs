@@ -375,12 +375,12 @@ namespace OfficeIMO.Visio {
             // Emit defaults only for unassigned cells; the canonical text writer emits
             // modeled overrides once. Local pin defaults follow the effective frame size.
             VisioTextStyle effective = ResolveSimpleMasterTextFrameStyle(width, height, textStyle);
-            if (textStyle?.TextPinX == null) WriteCell(writer, ns, "TxtPinX", effective.TextPinX!.Value, "MM", "Width*0.5");
-            if (textStyle?.TextPinY == null) WriteCell(writer, ns, "TxtPinY", effective.TextPinY!.Value, "MM", "Height*0.5");
-            if (textStyle?.TextWidth == null) WriteCell(writer, ns, "TxtWidth", effective.TextWidth!.Value, "MM", "Width*0.875");
-            if (textStyle?.TextHeight == null) WriteCell(writer, ns, "TxtHeight", effective.TextHeight!.Value, "MM", "Height*0.75");
-            if (textStyle?.TextLocPinX == null) WriteCell(writer, ns, "TxtLocPinX", effective.TextLocPinX!.Value, "MM", "TxtWidth*0.5");
-            if (textStyle?.TextLocPinY == null) WriteCell(writer, ns, "TxtLocPinY", effective.TextLocPinY!.Value, "MM", "TxtHeight*0.5");
+            if (textStyle?.TextPinXInches == null) WriteCell(writer, ns, "TxtPinX", effective.TextPinXInches!.Value, "MM", "Width*0.5");
+            if (textStyle?.TextPinYInches == null) WriteCell(writer, ns, "TxtPinY", effective.TextPinYInches!.Value, "MM", "Height*0.5");
+            if (textStyle?.TextWidthInches == null) WriteCell(writer, ns, "TxtWidth", effective.TextWidthInches!.Value, "MM", "Width*0.875");
+            if (textStyle?.TextHeightInches == null) WriteCell(writer, ns, "TxtHeight", effective.TextHeightInches!.Value, "MM", "Height*0.75");
+            if (textStyle?.TextLocPinXInches == null) WriteCell(writer, ns, "TxtLocPinX", effective.TextLocPinXInches!.Value, "MM", "TxtWidth*0.5");
+            if (textStyle?.TextLocPinYInches == null) WriteCell(writer, ns, "TxtLocPinY", effective.TextLocPinYInches!.Value, "MM", "TxtHeight*0.5");
             if (textStyle?.TextAngle == null) WriteCell(writer, ns, "TxtAngle", effective.TextAngle!.Value);
         }
 
