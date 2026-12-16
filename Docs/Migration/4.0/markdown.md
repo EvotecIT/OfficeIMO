@@ -363,3 +363,7 @@ Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPo
 | `table.Alignments.Add(alignment)` | `table.AddColumn(header, alignment)` |
 | `table.Rows.Add(cells)` | `table.AddRow(cells)` |
 | `table.Rows.RemoveAt(index)` | `table.RemoveRow(index)` |
+
+## Markdown repository templates move to the examples
+
+Create the document with `MarkdownDocument.Create()` and add sections with the Markdown builder. The sample templates, including badge setup, are in `Sources/OfficeIMO.Examples/Markdown/Scaffold`.

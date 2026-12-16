@@ -113,22 +113,19 @@ document.SaveAsHtml("hello.html", new MarkdownHtmlExportOptions {
 Console.WriteLine(fragment);
 ```
 
-## Start from a scaffold
+## Create a README
 
-Scaffolds return a ready-made `MarkdownDocument` for common repository files, which you can extend before saving.
+Build a README from headings, paragraphs and code blocks. The [repository examples](https://github.com/EvotecIT/OfficeIMO/tree/master/Sources/OfficeIMO.Examples/Markdown/Scaffold) include templates for README, changelog and contributing files.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Markdown;
 
-MarkdownDocument readme = MarkdownScaffold.Readme("MyProject", options => options
-    .Description("A cross-platform library for data processing.")
-    .NuGet("MyProject")
-    .GettingStarted("dotnet add package MyProject", "var client = new MyClient();")
-    .LicenseMIT());
+MarkdownDocument readme = MarkdownDocument.Create();
+readme.AddHeading("MyProject", 1);
+readme.AddParagraph("A cross-platform library for data processing.");
+readme.AddHeading("Install", 2);
+readme.AddCode("bash", "dotnet add package MyProject");
 readme.Save("README.md");
-
-MarkdownChangelogScaffold.Changelog("MyProject").Save("CHANGELOG.md");
-MarkdownContributingScaffold.Contributing("MyProject").Save("CONTRIBUTING.md");
 ```

@@ -56,7 +56,7 @@ namespace OfficeIMO.Examples.Markdown {
                     .BuildForGitHub("EvotecIT","OfficeIMO", workflow: null) // set workflow for dynamic build badge
                     .CoverageCodecov("EvotecIT","OfficeIMO"))
                 .GettingStarted("dotnet add package OfficeIMO.Markdown",
-                    "var md = MarkdownDocument.Create().H1(\"Hello\").Paragraph(\"World\");\nFile.WriteAllText(\"README.md\", md.ToMarkdown());")
+                    "var md = MarkdownDocument.Create();\nmd.AddHeading(\"Hello\", 1);\nmd.AddParagraph(\"World\");\nFile.WriteAllText(\"README.md\", md.ToMarkdown());")
                 .LicenseMIT()
                 .Links(("Docs","https://evotec.xyz/hub/"), ("Issues","https://github.com/EvotecIT/OfficeIMO/issues")));
 

@@ -1,9 +1,11 @@
-namespace OfficeIMO.Markdown;
+using OfficeIMO.Markdown;
+
+namespace OfficeIMO.Examples.Markdown;
 
 /// <summary>
 /// Helper to add common badges to README.
 /// </summary>
-public sealed class MarkdownBadgeBuilder {
+internal sealed class MarkdownBadgeBuilder {
     private readonly List<(string Text, string Url, string? Title)> _badges;
     private readonly List<(string Alt, string LinkUrl, string ImageUrl)> _imageBadges;
     internal MarkdownBadgeBuilder(List<(string Text, string Url, string? Title)> list, List<(string Alt, string LinkUrl, string ImageUrl)> images) { _badges = list; _imageBadges = images; }

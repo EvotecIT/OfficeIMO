@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
             Console.WriteLine("[*] Visio - Data-driven CI/CD inventory graph");
             string filePath = Path.Combine(folderPath, "Data Driven CI-CD Inventory Graph.vsdx");
 
-            VisioDocument document = VisioGallery.CreateCiCdInventoryGraph(filePath);
+            VisioDocument document = VisioGallerySamples.CreateCiCdInventoryGraph(filePath);
             document.Save();
 
             IReadOnlyList<string> issues = VisioValidator.Validate(filePath);

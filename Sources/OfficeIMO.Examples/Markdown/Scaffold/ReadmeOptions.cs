@@ -1,9 +1,11 @@
-namespace OfficeIMO.Markdown;
+using OfficeIMO.Markdown;
+
+namespace OfficeIMO.Examples.Markdown;
 
 /// <summary>
 /// Options for README scaffolding.
 /// </summary>
-public sealed class MarkdownReadmeOptions {
+internal sealed class MarkdownReadmeOptions {
     internal string ProjectName { get; }
     internal string? NuGetPackageId { get; private set; }
     internal string? DescriptionText { get; private set; }

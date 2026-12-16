@@ -579,3 +579,7 @@ double width = snapshot.Pages[0].Shapes[0].Width;
 // After
 double width = snapshot.Pages[0].Shapes[0].Width.ToInches();
 ```
+
+## Use the diagram builders for individual Visio samples
+
+Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one diagram, start with `VisioDocument.Create(path)` and the data-driven builders in `Sources/OfficeIMO.Visio/Gallery/VisioGallerySamples.cs` and the accompanying gallery files.

@@ -16,22 +16,27 @@ dotnet add package OfficeIMO.Visio
 <!-- powerforge:code source="Build/DocumentationExamples/Visio/Program.cs" region="QuickStart" -->
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
 using var document = VisioDocument.Create("Flow.vsdx");
 document.Properties.Title = "Approval flow";
 var page = document.AddPage("Page-1");
 page.AddTitle("Approval flow");
-page.AddRectangle("start", OfficeLength.Inches(1), OfficeLength.Inches(1),
+var start = page.AddRectangle(OfficeLength.Inches(0.5), OfficeLength.Inches(1.5),
     OfficeLength.Inches(2), OfficeLength.Inches(1), "Start").Bold();
-page.AddDiamond("decision", OfficeLength.Inches(4), OfficeLength.Inches(1.5),
+var decision = page.AddDiamond(OfficeLength.Inches(3), OfficeLength.Inches(1),
     OfficeLength.Inches(2), OfficeLength.Inches(2), "Approved?");
-page.AddEllipse("end", OfficeLength.Inches(7), OfficeLength.Inches(1.5),
+var end = page.AddEllipse(OfficeLength.Inches(6), OfficeLength.Inches(1.5),
     OfficeLength.Inches(2), OfficeLength.Inches(1), "Done");
-page.AddConnector("start", "decision", fromSide: VisioSide.Right, toSide: VisioSide.Left)
-    .Kind(ConnectorKind.RightAngle).ArrowEnd(EndArrow.Triangle);
-page.AddConnector("decision", "end", fromSide: VisioSide.Right, toSide: VisioSide.Left)
-    .Kind(ConnectorKind.RightAngle).ArrowEnd(EndArrow.Triangle).Label("Yes");
+page.AddConnector(start, decision, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left,
+    EndArrow = OfficeLineMarkerKind.Triangle
+});
+page.AddConnector(decision, end, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left,
+    EndArrow = OfficeLineMarkerKind.Triangle, Label = "Yes"
+});
 document.Save();
 ```
 <!-- /powerforge:code -->

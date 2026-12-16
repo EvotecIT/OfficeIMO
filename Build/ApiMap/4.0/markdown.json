@@ -960,6 +960,25 @@
           "new": "table.RemoveRow(index)"
         }
       ]
+    },
+    {
+      "id": "repository-templates",
+      "title": "Markdown repository templates move to the examples",
+      "action": "remove",
+      "old": [
+        "MarkdownScaffold.Readme",
+        "MarkdownChangelogScaffold.Changelog",
+        "MarkdownContributingScaffold.Contributing",
+        "MarkdownReadmeOptions",
+        "MarkdownBadgeBuilder"
+      ],
+      "new": [
+        "MarkdownDocument.Create",
+        "MarkdownDocument.AddHeading",
+        "MarkdownDocument.AddParagraph",
+        "MarkdownDocument.AddCode"
+      ],
+      "replacement": "Create the document with `MarkdownDocument.Create()` and add sections with the Markdown builder. The sample templates, including badge setup, are in `Sources/OfficeIMO.Examples/Markdown/Scaffold`."
     }
   ]
 }

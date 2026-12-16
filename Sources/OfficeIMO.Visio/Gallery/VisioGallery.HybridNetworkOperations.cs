@@ -2,12 +2,12 @@ using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
 
 namespace OfficeIMO.Visio {
-    public static partial class VisioGallery {
+    internal static partial class VisioGallerySamples {
         /// <summary>
         /// Creates a data-driven hybrid network operations graph that demonstrates racks, servers, storage, edge routing, and telemetry.
         /// </summary>
         /// <param name="path">Target VSDX file path.</param>
-        public static VisioDocument CreateHybridNetworkOperationsGraph(string path) {
+        internal static VisioDocument CreateHybridNetworkOperationsGraph(string path) {
             VisioGraphNodeRecord users = CreateNode("users", "Remote Users", VisioStencils.CollaborationBusiness, "person", "actor");
             users.IsRoot = true;
             users.ShapeData.Add("Population", "Hybrid workforce");

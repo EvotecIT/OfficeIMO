@@ -2,12 +2,12 @@ using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
 
 namespace OfficeIMO.Visio {
-    public static partial class VisioGallery {
+    internal static partial class VisioGallerySamples {
         /// <summary>
         /// Creates a data-driven process governance review graph that demonstrates approval, evidence, policy, exception, and audit flows.
         /// </summary>
         /// <param name="path">Target VSDX file path.</param>
-        public static VisioDocument CreateProcessGovernanceReviewGraph(string path) {
+        internal static VisioDocument CreateProcessGovernanceReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Business Request", VisioStencils.CollaborationBusiness, "document", "record");
             requester.IsRoot = true;
             requester.ShapeData.Add("Intake", "ServiceNow");

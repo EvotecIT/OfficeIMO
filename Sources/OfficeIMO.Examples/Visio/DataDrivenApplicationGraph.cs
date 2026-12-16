@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
             Console.WriteLine("[*] Visio - Data-driven application dependency graph");
             string filePath = Path.Combine(folderPath, "Data Driven Application Dependency Graph.vsdx");
 
-            VisioDocument document = VisioGallery.CreateApplicationDependencyGraph(filePath);
+            VisioDocument document = VisioGallerySamples.CreateApplicationDependencyGraph(filePath);
             document.Save();
 
             IReadOnlyList<string> issues = VisioValidator.Validate(filePath);

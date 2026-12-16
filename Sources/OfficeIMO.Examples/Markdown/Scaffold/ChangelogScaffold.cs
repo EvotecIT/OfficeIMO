@@ -1,9 +1,11 @@
-namespace OfficeIMO.Markdown;
+using OfficeIMO.Markdown;
+
+namespace OfficeIMO.Examples.Markdown;
 
 /// <summary>
 /// Scaffolds a simple Keep a Changelog-compliant CHANGELOG.md skeleton.
 /// </summary>
-public static class MarkdownChangelogScaffold {
+internal static class MarkdownChangelogScaffold {
     /// <summary>Builds a basic CHANGELOG document.</summary>
     /// <param name="projectName">Optional project name for the header.</param>
     public static MarkdownDocument Changelog(string? projectName = null) {

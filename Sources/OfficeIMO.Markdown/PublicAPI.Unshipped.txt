@@ -494,3 +494,24 @@ OfficeIMO.Markdown.TableBlock.ColumnWidths.get -> System.Collections.Generic.IRe
 OfficeIMO.Markdown.TableBlock.Headers.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Markdown.TableBlock.RemoveRow(int index) -> void
 OfficeIMO.Markdown.TableBlock.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder.Build(string! url) -> OfficeIMO.Markdown.MarkdownBadgeBuilder!
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder.BuildForGitHub(string! owner, string! repo, string? workflow = null, string? branch = null) -> OfficeIMO.Markdown.MarkdownBadgeBuilder!
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder.Coverage(string! url) -> OfficeIMO.Markdown.MarkdownBadgeBuilder!
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder.CoverageCodecov(string! owner, string! repo, string? branch = null) -> OfficeIMO.Markdown.MarkdownBadgeBuilder!
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder.Custom(string! text, string! url, string? title = null) -> OfficeIMO.Markdown.MarkdownBadgeBuilder!
+*REMOVED*OfficeIMO.Markdown.MarkdownBadgeBuilder.NuGet(string! id) -> OfficeIMO.Markdown.MarkdownBadgeBuilder!
+*REMOVED*OfficeIMO.Markdown.MarkdownChangelogScaffold
+*REMOVED*OfficeIMO.Markdown.MarkdownContributingScaffold
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.Badges(System.Action<OfficeIMO.Markdown.MarkdownBadgeBuilder!>! build) -> OfficeIMO.Markdown.MarkdownReadmeOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.Description(string! description) -> OfficeIMO.Markdown.MarkdownReadmeOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.GettingStarted(string! installCommand, string! codeBlock) -> OfficeIMO.Markdown.MarkdownReadmeOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.LicenseMIT() -> OfficeIMO.Markdown.MarkdownReadmeOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.Links(params (string! Text, string! Url)[]! links) -> OfficeIMO.Markdown.MarkdownReadmeOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.MarkdownReadmeOptions(string! projectName) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownReadmeOptions.NuGet(string! packageId) -> OfficeIMO.Markdown.MarkdownReadmeOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownScaffold
+*REMOVED*static OfficeIMO.Markdown.MarkdownChangelogScaffold.Changelog(string? projectName = null) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*static OfficeIMO.Markdown.MarkdownContributingScaffold.Contributing(string? projectName = null) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*static OfficeIMO.Markdown.MarkdownScaffold.Readme(string! projectName, System.Action<OfficeIMO.Markdown.MarkdownReadmeOptions!>! configure) -> OfficeIMO.Markdown.MarkdownDocument!

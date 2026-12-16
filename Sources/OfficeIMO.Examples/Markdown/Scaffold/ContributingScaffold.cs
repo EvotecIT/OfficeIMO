@@ -1,9 +1,11 @@
-namespace OfficeIMO.Markdown;
+using OfficeIMO.Markdown;
+
+namespace OfficeIMO.Examples.Markdown;
 
 /// <summary>
 /// Scaffolds a CONTRIBUTING.md skeleton.
 /// </summary>
-public static class MarkdownContributingScaffold {
+internal static class MarkdownContributingScaffold {
     /// <summary>Builds a basic CONTRIBUTING document.</summary>
     /// <param name="projectName">Optional project name used in the intro sentence.</param>
     public static MarkdownDocument Contributing(string? projectName = null) {

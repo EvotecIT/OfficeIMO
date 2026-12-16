@@ -1554,6 +1554,28 @@
         "before": "double width = snapshot.Pages[0].Shapes[0].Width;",
         "after": "double width = snapshot.Pages[0].Shapes[0].Width.ToInches();"
       }
+    },
+    {
+      "id": "gallery-samples",
+      "title": "Use the diagram builders for individual Visio samples",
+      "action": "internalize",
+      "old": [
+        "VisioGallery.CreateDataPlatformLineageGraph",
+        "VisioGallery.CreateHybridNetworkOperationsGraph",
+        "VisioGallery.CreateProcessGovernanceReviewGraph",
+        "VisioGallery.CreatePrivilegedAccessReviewGraph",
+        "VisioGallery.CreateCiCdInventoryGraph",
+        "VisioGallery.CreateIdentityAuthenticationGraph",
+        "VisioGallery.CreateKubernetesServiceMeshGraph",
+        "VisioGallery.CreateApplicationDependencyGraph",
+        "VisioGallery.CreateIncidentRunbookSequence",
+        "VisioGallery.CreateNetworkSegmentationDiagram"
+      ],
+      "new": [
+        "VisioGallery.Create",
+        "VisioDocument.Create"
+      ],
+      "replacement": "Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one diagram, start with `VisioDocument.Create(path)` and the data-driven builders in `Sources/OfficeIMO.Visio/Gallery/VisioGallerySamples.cs` and the accompanying gallery files."
     }
   ]
 }

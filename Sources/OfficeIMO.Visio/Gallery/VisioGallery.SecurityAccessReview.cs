@@ -2,12 +2,12 @@ using OfficeIMO.Visio.Diagrams;
 using OfficeIMO.Visio.Stencils;
 
 namespace OfficeIMO.Visio {
-    public static partial class VisioGallery {
+    internal static partial class VisioGallerySamples {
         /// <summary>
         /// Creates a data-driven privileged-access review graph that demonstrates identity, approval, secret, ticket, and audit evidence flows.
         /// </summary>
         /// <param name="path">Target VSDX file path.</param>
-        public static VisioDocument CreatePrivilegedAccessReviewGraph(string path) {
+        internal static VisioDocument CreatePrivilegedAccessReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Requestor", VisioStencils.SecurityIdentity, "user", "person");
             requester.IsRoot = true;
             requester.ShapeData.Add("Role", "Engineer");

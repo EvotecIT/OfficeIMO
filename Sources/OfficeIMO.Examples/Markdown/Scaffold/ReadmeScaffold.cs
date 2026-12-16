@@ -1,9 +1,11 @@
-namespace OfficeIMO.Markdown;
+using OfficeIMO.Markdown;
+
+namespace OfficeIMO.Examples.Markdown;
 
 /// <summary>
 /// Helpers to scaffold common Markdown files such as README.
 /// </summary>
-public static class MarkdownScaffold {
+internal static class MarkdownScaffold {
     /// <summary>
     /// Builds a README document with common sections using provided options.
     /// </summary>
