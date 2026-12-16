@@ -22,6 +22,23 @@ public sealed class AsciiDocDocumentIOTests {
     }
 
     [Fact]
+    public void CreateWithPathSavesToThatPathWithoutWritingFirst() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-asciidoc-" + Guid.NewGuid().ToString("N") + ".adoc");
+        try {
+            using AsciiDocDocument document = AsciiDocDocument.Create(path);
+            Assert.False(File.Exists(path));
+
+            document.AddHeading(1, "Notes").AddParagraph("Body");
+            document.Save();
+
+            Assert.Equal(Path.GetFullPath(path), document.FilePath);
+            Assert.Equal(document.ToAsciiDoc(), AsciiDocDocument.Load(path).ToAsciiDoc());
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task StreamLifecycle_UsesCompleteArtifactsAndLeavesCallerStreamsOpen() {
         const string source = "= Title\n\nBody\n";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
