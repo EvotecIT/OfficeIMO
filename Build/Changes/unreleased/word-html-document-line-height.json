@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word to HTML line height follows Word: the page's body takes the default paragraph style's line spacing in the body font's own single line height rather than the theme's 1.4, and a paragraph whose style, table style or the document defaults space its lines otherwise writes its own line height."
+  "description": "Word to HTML line height follows Word: the page's body takes the default paragraph style's line spacing in the body font's own single line height rather than the theme's 1.4, and a paragraph whose style, table style or the document defaults space its lines otherwise writes its own line height.",
+  "pr": 4556
 }
