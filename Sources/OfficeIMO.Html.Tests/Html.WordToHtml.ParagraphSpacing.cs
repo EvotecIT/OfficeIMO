@@ -31,6 +31,21 @@ public partial class HtmlWordToHtml {
         Assert.DoesNotContain("margin", InlineStyle(FindParagraph(html, "Same")), StringComparison.Ordinal);
     }
 
+    // Word's single line is the font's own line height. The page's body takes the default paragraph style's
+    // line spacing in the body font, and a paragraph whose table style spaces it otherwise writes its own.
+    [Fact]
+    public void WordToHtml_LineSpacing_FollowsTheStylesAndDocumentDefaults() {
+        using WordDocument document = LoadSpacingDocument();
+
+        string output = document.ToHtml(new WordHtmlExportOptions());
+
+        var html = new HtmlParser().ParseDocument(output);
+        string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
+        Assert.Contains("body{line-height:1.1499}", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "Body")), StringComparison.Ordinal);
+        Assert.Contains("line-height:2.2998", InlineStyle(FindParagraph(html, "Cell")), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void WordToHtml_ParagraphSpacing_LeavesThePageRuleOutWithoutSpacingStyles() {
         using WordDocument document = LoadSpacingDocument();
@@ -59,14 +74,16 @@ public partial class HtmlWordToHtml {
                 // The default style named, so it inherits what the page's rule gives.
                 SpacingParagraph("Same", new ParagraphStyleId { Val = "Normal" })));
             main.AddNewPart<StyleDefinitionsPart>().Styles = new Styles(
-                new DocDefaults(new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines { After = "120" }))),
+                new DocDefaults(
+                    new RunPropertiesDefault(new RunPropertiesBaseStyle(new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" })),
+                    new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines { After = "120" }))),
                 new Style(new StyleName { Val = "Normal" }) { Type = StyleValues.Paragraph, StyleId = "Normal", Default = true },
                 new Style(new StyleName { Val = "Compact" }, new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new SpacingBetweenLines { Before = "240", After = "0" })) {
                     Type = StyleValues.Paragraph, StyleId = "Compact"
                 },
                 new Style(new StyleName { Val = "Grid" },
-                    new StyleParagraphProperties(new SpacingBetweenLines { After = "0" })) {
+                    new StyleParagraphProperties(new SpacingBetweenLines { After = "0", Line = "480", LineRule = LineSpacingRuleValues.Auto })) {
                     Type = StyleValues.Table, StyleId = "Grid"
                 });
         }

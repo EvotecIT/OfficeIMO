@@ -1192,10 +1192,12 @@ namespace OfficeIMO.Word.Html {
             bool lastCodeCheckInTableCell = false;
             bool lastCodeCheckResult = false;
             WordParagraph? lastNonPlainParagraph = null;
-            // The spacing the page's paragraph rule gives a p, when the page has the rule.
+            // The spacing the page's paragraph rule gives a p, and the line spacing its body rule gives, when the page has the rules.
             (int Before, int After)? pageParagraphSpacing = null;
+            WordLineSpacing? pageLineSpacing = null;
             if (options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                 pageParagraphSpacing = DefaultParagraphSpacing(document);
+                pageLineSpacing = DefaultLineSpacing(document);
             }
 
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
@@ -1321,8 +1323,11 @@ namespace OfficeIMO.Word.Html {
                     (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
                     return false;
                 }
-                // A table style can give a paragraph other spacing than the page's paragraph rule.
+                // A table style can give a paragraph other spacing than the page's rules.
                 if (pageParagraphSpacing is { } pageSpacing && ParagraphSpacing(para) != pageSpacing) {
+                    return false;
+                }
+                if (pageLineSpacing is { } pageLine && ParagraphLineSpacing(para) != pageLine) {
                     return false;
                 }
 
@@ -1500,15 +1505,20 @@ namespace OfficeIMO.Word.Html {
                             pStyles.Add($"margin-bottom:{SpacingCss(spacing.After)}");
                         }
                     }
-                    if (para.LineSpacing is WordLineSpacing lineSpacing) {
-                        if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
-                            // Word's single line is the font's own line height, not 1em.
-                            double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
-                            pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
-                        } else if (lineSpacing.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
-                            // CSS has no minimum line-height mode; retain the existing approximation.
-                            pStyles.Add($"line-height:{FormatTwips(checked((int)height.ToTwips()))}");
-                        }
+                    WordLineSpacing? lineSpacing = para.LineSpacing;
+                    // Line spacing the paragraph inherits is written where it differs from the page's, which a
+                    // heading's own line-height replaces.
+                    if (lineSpacing == null && pageLineSpacing is { } pageLine && level == 0 &&
+                        ParagraphLineSpacing(para) is var inheritedLine && inheritedLine != pageLine) {
+                        lineSpacing = inheritedLine;
+                    }
+                    if (lineSpacing is WordLineSpacing { MultipleValue: double multiple } && multiple > 0) {
+                        // Word's single line is the font's own line height, not 1em.
+                        double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
+                        pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
+                    } else if (lineSpacing?.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
+                        // CSS has no minimum line-height mode; retain the existing approximation.
+                        pStyles.Add($"line-height:{FormatTwips(checked((int)height.ToTwips()))}");
                     }
                 }
                 if (pStyles.Count > 0) {
