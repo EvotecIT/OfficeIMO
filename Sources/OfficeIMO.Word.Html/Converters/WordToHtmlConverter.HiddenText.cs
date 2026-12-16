@@ -30,6 +30,14 @@ namespace OfficeIMO.Word.Html {
         /// template answer the reader is not meant to see.
         /// </summary>
         private static bool IsHiddenRun(IDocument htmlDoc, WordParagraph run) {
+            if (run.SdtRunNode().Exists && !run.IsPictureControl) {
+                bool hasRuns = false;
+                foreach (WordParagraph part in run.GetControlRuns()) {
+                    hasRuns = true;
+                    if (!IsHiddenRun(htmlDoc, part)) return false;
+                }
+                if (hasRuns) return true;
+            }
             OfficeXmlNode direct = WordRunFormatting.GetDirectRunProperties(run).WChild("vanish");
             if (direct.Exists) return direct.IsOn();
             // Hiding is a toggle: the character, paragraph and table style levels combine, as in Word.
@@ -44,9 +52,12 @@ namespace OfficeIMO.Word.Html {
             if (!IsHiddenParagraphMark(htmlDoc, paragraph)) return false;
             // Runs leave out Office Math, so an equation is checked on the paragraph itself.
             if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
-            foreach (WordParagraph run in paragraph.GetRuns()) {
+            var expansion = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent
+                ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None;
+            foreach (WordParagraph run in paragraph.GetRuns(expansion)) {
                 if (options.IncludeComments && run.RunNode().WChild("commentReference").Exists) return false;
-                bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || HasGraphicContent(run) || run.IsCheckBox ||
+                bool hasContent = (options.ContentControlPolicy == WordContentControlExportPolicy.FormControls &&
+                    run.IsStructuredDocumentTag && !run.IsRepeatingSection) || !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || HasGraphicContent(run) || run.IsCheckBox ||
                     run.IsDropDownList || run.IsComboBox || run.IsDatePicker || run.FootNote != null || run.EndNote != null;
                 if (hasContent && !IsHiddenRun(htmlDoc, run)) return false;
             }
@@ -56,11 +67,28 @@ namespace OfficeIMO.Word.Html {
         // A navigation label, title or comment is plain text, but still follows the visible runs.
         private static string VisibleText(IDocument htmlDoc, IEnumerable<WordParagraph> runs, WordHtmlExportOptions options) {
             var text = new System.Text.StringBuilder();
-            foreach (WordParagraph run in runs) {
-                if (!IsHiddenRun(htmlDoc, run)) text.Append(run.Text);
-                else ReportHiddenTextOmitted(htmlDoc, run._document, options);
+            foreach (WordParagraph run in VisibleRuns(htmlDoc, runs, options)) {
+                text.Append(VisibleRunText(htmlDoc, run, options));
             }
             return text.ToString();
+        }
+
+        private static IEnumerable<WordParagraph> ExpandedStoryRuns(IEnumerable<WordParagraph> paragraphs) =>
+            paragraphs.Distinct(ParagraphElementComparer.Instance)
+                .SelectMany(p => p.GetRuns(WordContentControlExpansion.AllButPictures));
+
+        private static IEnumerable<WordParagraph> VisibleRuns(IDocument htmlDoc, IEnumerable<WordParagraph> runs, WordHtmlExportOptions options) {
+            foreach (WordParagraph run in runs) {
+                if (IsHiddenRun(htmlDoc, run)) ReportHiddenTextOmitted(htmlDoc, run._document, options);
+                else yield return run;
+            }
+        }
+
+        private static string VisibleRunText(IDocument htmlDoc, WordParagraph run, WordHtmlExportOptions options) {
+            OfficeXmlNode ruby = run.RunNode().ModelChild("ruby");
+            if (ruby.IsNone) return run.Text;
+            // Plain text uses the base reading, without the pronunciation annotation.
+            return string.Concat(VisibleRubyRuns(htmlDoc, run, ruby.ModelChild("rubyBase"), options).Select(r => r.InnerText));
         }
 
         private static bool IsHiddenParagraphMark(IDocument htmlDoc, WordParagraph paragraph) {

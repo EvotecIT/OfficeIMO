@@ -492,13 +492,13 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsDropDownList && run.DropDownList != null) {
-                        target.Add(CreateDropDownListSelect(htmlDoc, run.DropDownList));
+                        target.Add(CreateDropDownListSelect(htmlDoc, run.DropDownList, VisibleText(htmlDoc, run.GetControlRuns(), options)));
                         return true;
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsComboBox && run.ComboBox != null) {
                         formListIndex++;
-                        target.AddRange(CreateComboBoxNodes(htmlDoc, run.ComboBox, formListIndex));
+                        target.AddRange(CreateComboBoxNodes(htmlDoc, run.ComboBox, formListIndex, VisibleText(htmlDoc, run.GetControlRuns(), options)));
                         return true;
                     }
 
@@ -508,7 +508,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsStructuredDocumentTag && run.StructuredDocumentTag != null && !run.IsPictureControl && !run.IsRepeatingSection) {
-                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag, run.Text));
+                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag, VisibleText(htmlDoc, run.GetControlRuns(), options)));
                         return true;
                     }
 
@@ -1131,7 +1131,9 @@ namespace OfficeIMO.Word.Html {
                 int maxLevel = Math.Max(minLevel, tableOfContent.MaxLevel);
                 var nav = CreateOutputElement(htmlDoc, "nav");
                 SetOutputAttribute(nav, "class", "toc", "TableOfContents:class");
-                string title = tableOfContent.Text;
+                string title = tableOfContent.TitleParagraph is { } titleParagraph
+                    ? VisibleText(htmlDoc, titleParagraph.GetRuns(WordContentControlExpansion.AllButPictures), options)
+                    : string.Empty;
                 if (!string.IsNullOrWhiteSpace(title)) {
                     var heading = CreateOutputElement(htmlDoc, "p");
                     SetOutputAttribute(heading, "class", "toc-title", "TableOfContents:class");
@@ -1152,7 +1154,7 @@ namespace OfficeIMO.Word.Html {
                     if (level < minLevel || level > maxLevel) continue;
                     OfficeXmlNode headingElement = headingParagraph.Node();
                     if (!listedHeadings.Add(headingElement)) continue;
-                    string text = VisibleText(htmlDoc, headingParagraph.GetRuns(), options).Trim();
+                    string text = VisibleText(htmlDoc, headingParagraph.GetRuns(WordContentControlExpansion.AllButPictures), options).Trim();
                     if (text.Length == 0) continue;
 
                     while (stack.Count > 1 && stack[stack.Count - 1].Level > level) stack.RemoveAt(stack.Count - 1);
@@ -1427,7 +1429,7 @@ namespace OfficeIMO.Word.Html {
                 int level = para.Style.HasValue ? WordHeadingStyleMapper.GetLevelForHeadingStyle(para.Style.Value) : 0;
                 bool isBlockQuote = IsBlockQuoteParagraph(para, level);
                 var element = CreateOutputElement(htmlDoc, isBlockQuote ? "blockquote" : (level > 0 ? $"h{level}" : "p"));
-                if (isBlockQuote && TryGetBlockquoteCiteAttribute(para, out var blockquoteCite)) {
+                if (isBlockQuote && TryGetBlockquoteCiteAttribute(htmlDoc, para, options, out var blockquoteCite)) {
                     SetOutputAttribute(element, "cite", blockquoteCite, "Paragraph:cite");
                 }
                 ApplyBookmarkId(element, para);

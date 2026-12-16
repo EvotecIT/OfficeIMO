@@ -22,6 +22,15 @@ namespace OfficeIMO.Word {
             foreach (WordParagraph run in runs) yield return run;
         }
 
+        // A form field keeps its control wrapper, but its displayed value can span runs
+        // with different formatting. Keep the original paragraph for style inheritance.
+        internal IEnumerable<WordParagraph> GetControlRuns() {
+            OfficeXmlNode content = InlineControl.Child(W, "sdtContent");
+            if (content.IsNone) return Array.Empty<WordParagraph>();
+            return EnumerateVisibleRuns(ParagraphNode, content, default, WordComplexFieldRunVisibility.ForParagraph(ParagraphNode),
+                WordContentControlExpansion.AllButPictures, depth: 0);
+        }
+
         private IEnumerable<WordParagraph> EnumerateVisibleRuns(OfficeXmlNode paragraph, OfficeXmlNode container,
             OfficeXmlNode hyperlink, WordComplexFieldRunVisibility visibility, WordContentControlExpansion expansion, int depth) {
             if (depth >= MaximumVisibleTextDepth) throw new InvalidDataException("Word inline runs exceed the supported depth.");

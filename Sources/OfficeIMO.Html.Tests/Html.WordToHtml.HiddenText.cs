@@ -222,6 +222,137 @@ public class HtmlWordToHtmlHiddenText {
         Assert.Single(result.Report.Diagnostics, item => item.Code == "word-hidden-text-omitted");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MixedControlKeepsOnlyVisibleRunsInHeadingTitleAndNavigation(bool hiddenFirst) {
+        using var document = WordDocument.Create();
+        document.AddTableOfContent();
+        var heading = document.AddParagraph();
+        heading.Style = WordParagraphStyles.Heading1;
+        HideMark(heading);
+        AddMixedRuns(heading, hiddenFirst, field: false);
+
+        string output = document.ToHtml(new WordHtmlExportOptions {
+            ContentControlPolicy = WordContentControlExportPolicy.VisibleContent
+        });
+        var html = new HtmlParser().ParseDocument(output);
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", Assert.Single(html.QuerySelectorAll("h1")).TextContent);
+        Assert.Equal("Public", Assert.Single(html.QuerySelectorAll("nav.toc a")).TextContent);
+        Assert.Equal("Public", html.Title);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CommentControlAndFieldResultsFilterIndividualRuns(bool field) {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Body").AddComment("Author", "A", "Feedback");
+        var paragraph = Assert.Single(document.Comments).Paragraphs.Last();
+        AddMixedRuns(paragraph, hiddenFirst: false, field: field);
+
+        string output = document.ToHtml(new WordHtmlExportOptions { IncludeComments = true });
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Contains("FeedbackPublic", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("FeedbackFeedback", output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MixedControlKeepsItsVisibleValueInAForm(bool hiddenFirst) {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph();
+        HideMark(paragraph);
+        AddMixedRuns(paragraph, hiddenFirst, field: false);
+        string output = document.ToHtml();
+        var html = new HtmlParser().ParseDocument(output);
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", Assert.Single(html.QuerySelectorAll("input")).GetAttribute("value"));
+    }
+
+    [Fact]
+    public void EmptyTextInputSurvivesAHiddenParagraphMark() {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph();
+        paragraph.AddStructuredDocumentTag();
+        HideMark(paragraph);
+        Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("input"));
+    }
+
+    [Fact]
+    public void ComboBoxDisplaysOnlyVisibleRunsWithoutAnExplicitSelection() {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph();
+        AddMixedRuns(paragraph, hiddenFirst: true, field: false);
+        var control = paragraph.Node().WChild("sdt");
+        var properties = control.InsertBefore(control.CreateElement(WordXml.W, "sdtPr"), control.FirstChild);
+        properties.Append(properties.CreateElement(WordXml.W, "comboBox"));
+        string output = document.ToHtml();
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("input")?.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void NavigationTitleUsesVisibleRunsInItsOwnHeading() {
+        using var document = WordDocument.Create();
+        var contents = document.AddTableOfContent();
+        contents.Text = "Private";
+        var title = contents.TitleParagraph!;
+        title.Hidden = true;
+        title.AddText("Public").Hidden = false;
+        string output = document.ToHtml();
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("nav")?.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void WarpedTextOmitsHiddenSegmentsFromBothDrawingAndLabel() {
+        using var document = WordDocument.Create();
+        var art = document.AddParagraph().AddWordArt("Public", new WordArtOptions { Warp = WordTextWarp.Wave });
+        art.Paragraphs[0].AddText("Private").Hidden = true;
+        string output = document.ToHtml();
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("svg text")?.TextContent);
+    }
+
+    [Fact]
+    public void AbbreviationTitlesOmitHiddenNoteRuns() {
+        using var document = OfficeIMO.Html.HtmlConversionDocument.Parse("<abbr title='Public'>term</abbr>").ToWord();
+        Assert.Single(document.FootNotes!).Paragraphs![1].AddText("Private").Hidden = true;
+        string output = document.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("abbr")?.GetAttribute("title"));
+    }
+
+    [Fact]
+    public void HiddenRubyAnnotationsAreAbsentFromTheHeadingAndDocumentTitle() {
+        using var document = OfficeIMO.Html.HtmlConversionDocument.Parse("<h1><ruby>Public<rt>Private</rt></ruby></h1>").ToWord();
+        var annotation = document.Paragraphs[0].Node().ModelDescendants("rt").Single().WChild("r");
+        var properties = annotation.WChild("rPr");
+        if (properties.IsNone) properties = annotation.InsertBefore(annotation.CreateElement(WordXml.W, "rPr"), annotation.FirstChild);
+        properties.Append(properties.CreateElement(WordXml.W, "vanish"));
+        string output = document.ToHtml();
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("h1")?.TextContent);
+    }
+
+    private static void AddMixedRuns(WordParagraph paragraph, bool hiddenFirst, bool field) {
+        var node = paragraph.Node();
+        var wrapper = node.Append(node.CreateElement(WordXml.W, field ? "fldSimple" : "sdt"));
+        if (field) wrapper.SetAttribute(WordXml.W, "instr", " AUTHOR ");
+        var content = field ? wrapper : wrapper.Append(wrapper.CreateElement(WordXml.W, "sdtContent"));
+        foreach (bool hidden in new[] { hiddenFirst, !hiddenFirst }) {
+            var run = content.Append(content.CreateElement(WordXml.W, "r"));
+            if (hidden) {
+                var properties = run.Append(run.CreateElement(WordXml.W, "rPr"));
+                properties.Append(properties.CreateElement(WordXml.W, "vanish"));
+            }
+            run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText(hidden ? "Private" : "Public");
+        }
+    }
+
     private static void HideMark(WordParagraph paragraph) {
         var paragraphProperties = paragraph.Node().WChild("pPr");
         if (paragraphProperties.IsNone) {

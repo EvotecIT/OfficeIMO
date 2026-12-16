@@ -202,7 +202,10 @@ namespace OfficeIMO.Word.Html {
             }
 
             var paragraph = CreateOutputElement(htmlDoc, "p");
-            SetOutputText(htmlDoc, paragraph, VisibleText(htmlDoc, comment.Paragraphs, options), "Comment:text");
+            // The comment exposes both paragraph and inline views. Enumerate each paragraph
+            // once so field results and text controls are filtered run by run.
+            var runs = ExpandedStoryRuns(comment.Paragraphs);
+            SetOutputText(htmlDoc, paragraph, VisibleText(htmlDoc, runs, options), "Comment:text");
             li.AppendChild(paragraph);
 
             string? paraId = comment.ParaId;

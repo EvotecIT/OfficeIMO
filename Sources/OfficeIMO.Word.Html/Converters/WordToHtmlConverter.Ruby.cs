@@ -13,36 +13,39 @@ namespace OfficeIMO.Word.Html {
 
             OfficeXmlNode rubyBase = ruby.ModelChild("rubyBase");
             OfficeXmlNode rubyContent = ruby.ModelChild("rt");
-            var baseText = rubyBase.Text();
-            if (string.IsNullOrEmpty(baseText)) {
-                return false;
-            }
-
-            var rubyText = rubyContent.Text();
-            if (string.IsNullOrEmpty(rubyText)) {
-                node = htmlDoc.CreateTextNode(baseText);
+            var baseRuns = VisibleRubyRuns(htmlDoc, run, rubyBase, options).ToList();
+            var annotationRuns = VisibleRubyRuns(htmlDoc, run, rubyContent, options).ToList();
+            if (baseRuns.Count == 0) return true;
+            if (annotationRuns.Count == 0) {
+                node = htmlDoc.CreateTextNode(string.Concat(baseRuns.Select(r => r.InnerText)));
                 return true;
             }
 
             var rubyElement = CreateOutputElement(htmlDoc, "ruby");
             var baseElement = CreateOutputElement(htmlDoc, "rb");
-            AppendRubyRuns(htmlDoc, baseElement, rubyBase, options);
+            AppendRubyRuns(htmlDoc, baseElement, baseRuns, options);
             rubyElement.AppendChild(baseElement);
 
             var annotationElement = CreateOutputElement(htmlDoc, "rt");
-            AppendRubyRuns(htmlDoc, annotationElement, rubyContent, options);
+            AppendRubyRuns(htmlDoc, annotationElement, annotationRuns, options);
             rubyElement.AppendChild(annotationElement);
 
             node = rubyElement;
             return true;
         }
 
+        private static IEnumerable<OfficeXmlNode> VisibleRubyRuns(IDocument htmlDoc, WordParagraph owner,
+            OfficeXmlNode source, WordHtmlExportOptions options) {
+            var runs = source.ModelChildren("r").Select(r => owner._document.RunView(owner.Node(), r));
+            return VisibleRuns(htmlDoc, runs, options).Select(r => r.RunNode());
+        }
+
         private static void AppendRubyRuns(
             IDocument htmlDoc,
             IElement target,
-            OfficeXmlNode source,
+            IEnumerable<OfficeXmlNode> source,
             WordHtmlExportOptions options) {
-            foreach (OfficeXmlNode run in source.ModelChildren("r")) {
+            foreach (OfficeXmlNode run in source) {
                 INode node = htmlDoc.CreateTextNode(run.InnerText);
                 OfficeXmlNode properties = run.ModelChild("rPr");
                 if (properties.IsNone) {

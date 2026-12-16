@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 var note = footnote;
-                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs?.Skip(1).Select(r => r.Text))) {
+                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs, options)) {
                     long id = note.ReferenceId ?? 0;
                     if (!footnoteMap.TryGetValue(id, out int number)) {
                         number = footnotes.Count + 1;
@@ -56,7 +56,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 var note = endnote;
-                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs?.Skip(1).Select(r => r.Text))) {
+                if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs, options)) {
                     long id = note.ReferenceId ?? 0;
                     if (!endnoteMap.TryGetValue(id, out int number)) {
                         number = endnotes.Count + 1;
@@ -101,7 +101,8 @@ namespace OfficeIMO.Word.Html {
             }
 
             // An imported blockquote citation is stored as a cite-reference note and survives a save.
-            if (paragraph.IndentationBefore > OfficeLength.Zero && headingLevel == 0 && TryGetBlockquoteCiteAttribute(paragraph, out _)) {
+            if (paragraph.IndentationBefore > OfficeLength.Zero && headingLevel == 0 && (HtmlSemanticMetadata.TryGetBlockquoteCite(paragraph, out _) ||
+                paragraph.GetRuns().Any(run => IsBlockquoteCiteReference(run.CharacterStyleId)))) {
                 return true;
             }
 
@@ -114,21 +115,21 @@ namespace OfficeIMO.Word.Html {
                 borders.BottomStyle == null && string.IsNullOrEmpty(paragraph.ShadingFillValue);
         }
 
-        private static bool TryGetBlockquoteCiteAttribute(WordParagraph paragraph, out string cite) {
+        private static bool TryGetBlockquoteCiteAttribute(IDocument htmlDoc, WordParagraph paragraph, WordHtmlExportOptions options, out string cite) {
             if (HtmlSemanticMetadata.TryGetBlockquoteCite(paragraph, out cite)) {
                 return true;
             }
 
-            foreach (var run in paragraph.GetRuns()) {
+            foreach (var run in VisibleRuns(htmlDoc, paragraph.GetRuns(), options)) {
                 if (!IsBlockquoteCiteReference(run.CharacterStyleId)) {
                     continue;
                 }
 
-                if (run.FootNote != null && TryGetNoteCitation(run.FootNote.Paragraphs, out cite)) {
+                if (run.FootNote != null && TryGetNoteCitation(htmlDoc, options, run.FootNote.Paragraphs, out cite)) {
                     return true;
                 }
 
-                if (run.EndNote != null && TryGetNoteCitation(run.EndNote.Paragraphs, out cite)) {
+                if (run.EndNote != null && TryGetNoteCitation(htmlDoc, options, run.EndNote.Paragraphs, out cite)) {
                     return true;
                 }
             }
@@ -137,22 +138,18 @@ namespace OfficeIMO.Word.Html {
             return false;
         }
 
-        private static bool TryGetNoteCitation(IEnumerable<WordParagraph>? noteParagraphs, out string cite) {
-            foreach (var paragraph in noteParagraphs?.Skip(1) ?? Enumerable.Empty<WordParagraph>()) {
-                if (paragraph.Hyperlink?.Uri != null) {
-                    cite = paragraph.Hyperlink.Uri.ToString();
-                    return true;
-                }
-
-                foreach (var run in paragraph.GetRuns()) {
+        private static bool TryGetNoteCitation(IDocument htmlDoc, WordHtmlExportOptions options, IEnumerable<WordParagraph>? noteParagraphs, out string cite) {
+            foreach (var paragraph in (noteParagraphs ?? Enumerable.Empty<WordParagraph>()).Skip(1).Distinct(ParagraphElementComparer.Instance)) {
+                var runs = VisibleRuns(htmlDoc, paragraph.GetRuns(WordContentControlExpansion.AllButPictures), options).ToList();
+                foreach (var run in runs) {
                     if (run.Hyperlink?.Uri != null) {
                         cite = run.Hyperlink.Uri.ToString();
                         return true;
                     }
                 }
-
-                if (!string.IsNullOrWhiteSpace(paragraph.Text)) {
-                    cite = paragraph.Text.Trim();
+                string text = string.Concat(runs.Select(r => VisibleRunText(htmlDoc, r, options))).Trim();
+                if (text.Length > 0) {
+                    cite = text;
                     return true;
                 }
             }
@@ -209,12 +206,12 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static bool TryReplaceLastNodeWithAbbreviation(string? characterStyleId, IDocument htmlDoc, List<INode> nodes, IEnumerable<string?>? noteParagraphs) {
+        private static bool TryReplaceLastNodeWithAbbreviation(string? characterStyleId, IDocument htmlDoc, List<INode> nodes, IEnumerable<WordParagraph>? noteParagraphs, WordHtmlExportOptions options) {
             if (!string.Equals(characterStyleId, "HtmlAbbr", StringComparison.Ordinal) || nodes.Count == 0) {
                 return false;
             }
 
-            string text = string.Join(string.Empty, noteParagraphs ?? Enumerable.Empty<string?>());
+            string text = noteParagraphs == null ? string.Empty : VisibleText(htmlDoc, ExpandedStoryRuns(noteParagraphs.Skip(1)), options);
             var abbr = CreateOutputElement(htmlDoc, "abbr");
             SetOutputAttribute(htmlDoc, abbr, "title", text, "NoteAbbreviation:title");
             var lastNode = nodes[nodes.Count - 1];
