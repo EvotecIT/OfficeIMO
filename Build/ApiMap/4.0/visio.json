@@ -25,7 +25,7 @@
       "new": [
         "FontFamily"
       ],
-      "replacement": "Configuration methods of shapes, connectors, pages, comments and document properties drop the `Set` prefix, except `SetFont`, which becomes `FontFamily`.",
+      "replacement": "Configuration methods of shapes, connectors, pages, comments and document properties drop the `Set` prefix and follow the property names: `SetFont` becomes `FontFamily`, `SetFill` becomes `FillColor`, `SetStroke` becomes `StrokeColor`, `SetArrowEnd` becomes `EndArrow`.",
       "renames": [
         {
           "old": "shape.SetText(...)",
@@ -33,11 +33,11 @@
         },
         {
           "old": "shape.SetFill(...)",
-          "new": "shape.Fill(color)"
+          "new": "shape.FillColor(color)"
         },
         {
           "old": "shape.SetStroke(...)",
-          "new": "shape.Stroke(color)"
+          "new": "shape.StrokeColor(color)"
         },
         {
           "old": "SetFont(name)",
@@ -45,11 +45,11 @@
         },
         {
           "old": "connector.SetKind(...)",
-          "new": "connector.Kind(ConnectorKind.RightAngle)"
+          "new": "connector.Kind(OfficeConnectorKind.Elbow)"
         },
         {
           "old": "connector.SetArrowEnd(...)",
-          "new": "connector.ArrowEnd(EndArrow.Triangle)"
+          "new": "connector.EndArrow(OfficeLineMarkerKind.Triangle)"
         },
         {
           "old": "connector.SetLabel(...)",
@@ -78,7 +78,7 @@
       "example": {
         "language": "csharp",
         "before": "shape.SetText(\"Start\").SetFill(color);\nconnector.SetKind(ConnectorKind.RightAngle).SetLabel(\"Yes\");\nshape.SetLayer(\"Data\");",
-        "after": "shape.Text(\"Start\").Fill(color);\nconnector.Kind(ConnectorKind.RightAngle).Label(\"Yes\");\nshape.AddToLayer(\"Data\");"
+        "after": "shape.Text(\"Start\").FillColor(color);\nconnector.Kind(OfficeConnectorKind.Elbow).Label(\"Yes\");\nshape.AddToLayer(\"Data\");"
       }
     },
     {
@@ -249,7 +249,7 @@
         "VisioLoadLimits.MaxLegacyBinaryDecompressedBytes",
         "VisioLoadLimits.MaxLegacyBinaryDepth"
       ],
-      "replacement": "Binary `.vsd`, `.vss` and `.vst` files load through `VisioDocument.Load`, so their budgets sit with the other load limits. The record, item, text and input budgets are `Limits.LegacyBinary`; the decoded-stream and nesting budgets are `MaxLegacyBinaryDecompressedBytes` and `MaxLegacyBinaryDepth`. `Limits.MaxInputBytes` also caps the binary input.",
+      "replacement": "Binary `.vsd`, `.vss` and `.vst` files load through `VisioDocument.Load`, so their budgets sit with the other load limits. The record, item, text and input budgets are `Limits.LegacyBinary`; the decoded-stream and nesting budgets are `MaxLegacyBinaryDecompressedBytes` and `MaxLegacyBinaryDepth`. `VisioLoadOptions.MaxInputBytes` also caps the binary input.",
       "renames": [
         {
           "old": "VisioLegacyBinaryImportOptions.Limits",
@@ -478,6 +478,768 @@
         "before": "VisioStencilCatalogManifest.Save(catalog, \"shapes.xml\");",
         "after": "catalog.Save(\"shapes.xml\");"
       }
+    },
+    {
+      "id": "visio-image-export-results",
+      "title": "Visio image export returns conversion results",
+      "action": "change",
+      "old": [
+        "VisioDocument.ToImagesAsync",
+        "VisioDocument.ToImageAsync",
+        "VisioDocument.ToImages(OfficeImageExportConsumer)"
+      ],
+      "new": [
+        "Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync",
+        "Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync"
+      ],
+      "replacement": "`ToImagesAsync` and `ToImageAsync` return the images with their conversion report, like `ToPdfAsync`. Read `.Value` for the images and `.Report` for diagnostics. The overloads that streamed each image to a callback are removed; `SaveAsImages` writes pages to a folder without keeping them in memory.",
+      "renames": [
+        {
+          "old": "await document.ToImagesAsync(options)",
+          "new": "(await document.ToImagesAsync(options)).Value"
+        }
+      ]
+    },
+    {
+      "id": "visio-load-input-limit",
+      "title": "The Visio input size limit is `VisioLoadOptions.MaxInputBytes`",
+      "action": "move",
+      "old": [
+        "VisioLoadLimits.MaxInputBytes"
+      ],
+      "new": [
+        "VisioLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size cap sits on the load options, as in the other formats. It is a `long` with the same 512 MiB default.",
+      "renames": [
+        {
+          "old": "new VisioLoadOptions { Limits = { MaxInputBytes = n } }",
+          "new": "new VisioLoadOptions { MaxInputBytes = n }"
+        }
+      ]
+    },
+    {
+      "id": "visio-limit-names",
+      "title": "Visio limit properties use `Max` and `Min`",
+      "action": "rename",
+      "old": [
+        "VisioDiagramPolishOptions.MaximumConnectorLabelWidth",
+        "VisioDiagramPolishOptions.MinimumShapeWidth",
+        "VisioDiagramPolishOptions.MinimumShapeHeight",
+        "VisioDiagramPolishOptions.MinimumConnectorLabelWidth",
+        "VisioDiagramQualityOptions.MinimumConnectorLabelHeight",
+        "VisioDiagramQualityOptions.MinimumConnectorLabelOverlapRatio",
+        "VisioDiagramQualityOptions.MinimumConnectorLabelWidth",
+        "VisioDiagramQualityOptions.MinimumShapeHeight",
+        "VisioDiagramQualityOptions.MinimumShapeOverlapRatio",
+        "VisioDiagramQualityOptions.MinimumShapeWidth"
+      ],
+      "new": [
+        "MaxConnectorLabelWidth",
+        "MinShapeWidth",
+        "MinShapeHeight",
+        "MinConnectorLabelWidth",
+        "MinConnectorLabelHeight",
+        "MinConnectorLabelOverlapRatio",
+        "MinShapeOverlapRatio"
+      ],
+      "replacement": "Limits are named `Max...` and `Min...` across the libraries.",
+      "renames": [
+        {
+          "old": "Maximum",
+          "new": "Max"
+        },
+        {
+          "old": "Minimum",
+          "new": "Min"
+        }
+      ]
+    },
+    {
+      "id": "visio-selection-queries",
+      "title": "Visio queries go through `Select...` methods",
+      "action": "change",
+      "old": [
+        "VisioPage.FindShapeById",
+        "VisioPage.ShapesWithData",
+        "VisioPage.ShapesContainingText",
+        "VisioPage.ShapesContainedIn",
+        "VisioPage.PathBetween",
+        "VisioPage.ConnectedComponent",
+        "VisioPage.ConnectedConnectors",
+        "VisioPage.OutgoingConnectors",
+        "VisioPage.ConnectorsInLayer",
+        "VisioPage.ConfigureConnectors",
+        "VisioShapeListExtensions",
+        "VisioConnectorListExtensions",
+        "VisioShapeSelection(IEnumerable<VisioShape>)",
+        "VisioConnectorSelection(IEnumerable<VisioConnector>)"
+      ],
+      "new": [
+        "VisioPage.GetShape",
+        "VisioPage.SelectWithData",
+        "VisioPage.SelectContainingText",
+        "VisioPage.SelectContainedIn",
+        "VisioPage.SelectPathBetween",
+        "VisioPage.SelectConnectedComponent",
+        "VisioPage.SelectConnectedConnectors",
+        "VisioPage.SelectOutgoingConnectors",
+        "VisioPage.SelectConnectorsInLayer",
+        "VisioPage.SelectConnectors"
+      ],
+      "replacement": "Each query is one `Select...` method that returns a selection you edit directly; the callback forms that took shape ids are removed. `GetShape(id)` finds a shape anywhere on the page, including inside groups, and returns null when it is missing. Selections are created by the page, so their constructors are internal.",
+      "renames": [
+        {
+          "old": "page.FindShapeById(id)",
+          "new": "page.GetShape(id)"
+        },
+        {
+          "old": "page.ShapesWithData(key, value, s => s.Fill(color))",
+          "new": "page.SelectWithData(key, value).Fill(color)"
+        },
+        {
+          "old": "page.OutgoingConnectors(\"api\", s => ...)",
+          "new": "page.SelectOutgoingConnectors(page.GetShape(\"api\")!)..."
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.ShapesWithData(\"Owner\", \"Ops\", selection => selection.Fill(Color.LightBlue));",
+        "after": "page.SelectWithData(\"Owner\", \"Ops\").Fill(Color.LightBlue);"
+      }
+    },
+    {
+      "id": "visio-page-authoring-callbacks",
+      "title": "Visio callback and shape-id authoring overloads are removed",
+      "action": "remove",
+      "old": [
+        "VisioDocument.AddPage(string, Action<VisioPage>)",
+        "VisioDocument.AddBackgroundPage(string, Action<VisioPage>)",
+        "VisioDocument.GetPage(..., Action<VisioPage>)",
+        "VisioDocument.GetOrAddPage(string, Action<VisioPage>)",
+        "VisioDocument.ConfigureProperties",
+        "VisioPage.Configure",
+        "VisioPage.GetShape(string, Action<VisioShape>)",
+        "VisioPage.AddConnector(string, string, ...)",
+        "VisioPage.AddContainer(string, string, IEnumerable<string>)",
+        "VisioPage.AddToContainer(string, IEnumerable<string>)",
+        "VisioPage.RemoveFromContainer(string, IEnumerable<string>)",
+        "VisioPage.ContainerInfo(string)",
+        "VisioPage.ConfigureContainer(string, ...)",
+        "VisioPage.RefitContainer(string, ...)",
+        "VisioPage.ReplaceMaster(string, ...)",
+        "VisioPage.ReplaceMasters",
+        "VisioPage.ReplaceMastersByMaster",
+        "VisioPage.AlignShapes",
+        "VisioPage.DistributeShapes",
+        "VisioPage.RelayoutShapesAsGrid",
+        "VisioPage.RelayoutShapesAsHorizontalStack",
+        "VisioPage.RelayoutShapesAsVerticalStack",
+        "VisioPage.RelayoutConnectedComponentAsGrid",
+        "VisioPage.RelayoutContainerMembers(string, ...)",
+        "VisioPage.DuplicateShape(string, ...)",
+        "VisioPage.DuplicateShapes(IEnumerable<string>, ...)",
+        "VisioPage.MoveSwimlaneActivity(string, string, string, Action<VisioSwimlaneRelayoutOptions>)"
+      ],
+      "new": [
+        "VisioPage.GetShape",
+        "VisioPage.AddConnector(VisioShape, VisioShape, VisioConnectorOptions?)",
+        "VisioPage.AddContainer(string, string, IEnumerable<VisioShape>, VisioContainerOptions?)",
+        "VisioPage.AddToContainer(VisioShape, ...)",
+        "VisioPage.GetContainerInfo(VisioShape)",
+        "VisioShapeSelection.Align",
+        "VisioShapeSelection.ReplaceMaster"
+      ],
+      "replacement": "Each operation has one entry point that takes the shapes themselves. Get a shape with `page.GetShape(id)` or a selection with a `Select...` method, then call the operation on it. Pages are returned by `AddPage` and `GetPage`; edit them directly instead of through a callback. Document properties are set on `document.Properties`.",
+      "renames": [
+        {
+          "old": "document.AddPage(\"Flow\", page => { ... })",
+          "new": "VisioPage page = document.AddPage(\"Flow\"); ..."
+        },
+        {
+          "old": "page.AddConnector(\"a\", \"b\")",
+          "new": "page.AddConnector(page.GetShape(\"a\")!, page.GetShape(\"b\")!)"
+        },
+        {
+          "old": "page.AlignShapes(alignment, ids)",
+          "new": "page.SelectShapes(shape => ids.Contains(shape.Id)).Align(alignment)"
+        },
+        {
+          "old": "document.ConfigureProperties(p => p.Title(\"X\"))",
+          "new": "document.Properties.Title = \"X\""
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.AddPage(\"Flow\", page => {\n    page.AddRectangle(\"a\", 1, 1, 2, 1, \"A\");\n    page.AddRectangle(\"b\", 4, 1, 2, 1, \"B\");\n    page.AddConnector(\"a\", \"b\");\n});",
+        "after": "VisioPage page = document.AddPage(\"Flow\");\nVisioShape a = page.AddRectangle(OfficeLength.Inches(0), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), \"A\");\nVisioShape b = page.AddRectangle(OfficeLength.Inches(3), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), \"B\");\npage.AddConnector(a, b);"
+      }
+    },
+    {
+      "id": "visio-timeline-milestone",
+      "title": "Timeline builder `AddMilestone` is `Milestone`",
+      "action": "rename",
+      "old": [
+        "VisioTimelineDiagramBuilder.AddMilestone"
+      ],
+      "new": [
+        "VisioTimelineDiagramBuilder.Milestone"
+      ],
+      "replacement": "The timeline builder names items without an `Add` prefix, like the other diagram builders.",
+      "renames": [
+        {
+          "old": ".AddMilestone(",
+          "new": ".Milestone("
+        }
+      ]
+    },
+    {
+      "id": "visio-stencil-preview-save",
+      "title": "Stencil preview images save with a report",
+      "action": "change",
+      "old": [
+        "VisioStencilPreviewImageData.Save",
+        "VisioStencilPreviewImageData.SaveAsync",
+        "VisioStencilPreviewImageData.SaveToDirectory",
+        "VisioStencilPreviewImageData.SaveToDirectoryAsync",
+        "VisioStencilPackageCatalog.ExtractPreviewImagesToDirectory",
+        "VisioStencilPreviewImageData.ByteLength",
+        "VisioStencilPreviewImage.ByteLength",
+        "VisioMaster.StencilPreviewImageByteLength",
+        "VisioInspectionMasterSnapshot.StencilPreviewImageByteLength"
+      ],
+      "new": [
+        "OfficeConversionReport Save(string, VisioStencilPreviewSaveOptions?, CancellationToken)",
+        "VisioStencilPreviewSaveOptions",
+        "Length",
+        "StencilPreviewImageLength"
+      ],
+      "replacement": "`Save` and `SaveAsync` take `VisioStencilPreviewSaveOptions` (an `OfficeOutputOptions`, so `FileConflict` and `MaxOutputBytes` apply) and return the conversion report. The directory helpers are removed: loop over `ExtractPreviewImages` and save each image to the path you choose. Sizes are `long Length`. The stencil loaders take a trailing `CancellationToken`.",
+      "renames": [
+        {
+          "old": "image.SaveToDirectory(folder)",
+          "new": "image.Save(Path.Combine(folder, image.FileName))"
+        },
+        {
+          "old": "ByteLength",
+          "new": "Length"
+        },
+        {
+          "old": "StencilPreviewImageByteLength",
+          "new": "StencilPreviewImageLength"
+        }
+      ]
+    },
+    {
+      "id": "visio-showcase-internal",
+      "title": "Visio showcase generators are internal",
+      "action": "remove",
+      "old": [
+        "VisioShowcase",
+        "VisioShowcaseDocument",
+        "VisioShowcaseOptions"
+      ],
+      "new": [],
+      "replacement": "The showcase generators build OfficeIMO's own sample documents and are no longer public. Use the diagram builders and `VisioGallery` for sample diagrams."
+    },
+    {
+      "id": "visio-migration-plan-text",
+      "title": "`VisioStencilMigrationPlan.SaveText` and `LoadText` are removed",
+      "action": "remove",
+      "old": [
+        "VisioStencilMigrationPlan.SaveText",
+        "VisioStencilMigrationPlan.LoadText"
+      ],
+      "new": [
+        "VisioStencilMigrationPlan.ToText",
+        "VisioStencilMigrationPlan.FromText"
+      ],
+      "replacement": "Write and read the text yourself.",
+      "renames": [
+        {
+          "old": "plan.SaveText(path)",
+          "new": "File.WriteAllText(path, plan.ToText())"
+        },
+        {
+          "old": "VisioStencilMigrationPlan.LoadText(path)",
+          "new": "VisioStencilMigrationPlan.FromText(File.ReadAllText(path))"
+        }
+      ]
+    },
+    {
+      "id": "visio-drawing-projection",
+      "title": "`ToDrawing` and `ToDrawings` return drawings",
+      "action": "change",
+      "old": [
+        "VisioPage.ToDrawing",
+        "VisioDocument.ToDrawings",
+        "VisioDrawingOptions.LossPolicy"
+      ],
+      "new": [
+        "OfficeDrawing ToDrawing(VisioDrawingOptions?, CancellationToken)",
+        "IReadOnlyList<OfficeDrawing> ToDrawings(VisioDrawingOptions?, CancellationToken)",
+        "VisioDrawingOptions : OfficeOutputOptions"
+      ],
+      "replacement": "The projection returns the drawing directly. `VisioDrawingOptions` derives from `OfficeOutputOptions`: `LossPolicy = Fail` throws on loss, and `OnReport` receives the `VisioDrawingConversionReport`.",
+      "renames": [
+        {
+          "old": "page.ToDrawing().Value",
+          "new": "page.ToDrawing()"
+        },
+        {
+          "old": "page.ToDrawing().Report",
+          "new": "new VisioDrawingOptions { OnReport = report => ... }"
+        }
+      ]
+    },
+    {
+      "id": "visio-add-page",
+      "title": "`AddPage` takes optional name and lengths",
+      "action": "change",
+      "old": [
+        "VisioDocument.AddPage(string, OfficeLength?, OfficeLength?, VisioMeasurementUnit, int?, Action<VisioPage>?)",
+        "VisioDocument.AddBackgroundPage(..., VisioMeasurementUnit, ...)",
+        "VisioDocument.GetOrAddPage(..., VisioMeasurementUnit, ...)",
+        "VisioPage(string)",
+        "VisioPage(string, OfficeLength, OfficeLength)"
+      ],
+      "new": [
+        "VisioDocument.AddPage(string? name = null, OfficeLength? width = null, OfficeLength? height = null, int? id = null)"
+      ],
+      "replacement": "`AddPage()` names the page `Page-N` when no name is given. The `scaleUnit` parameter is removed; set `page.DefaultUnit` and `page.ScaleMeasurementUnit` when the drawing scale needs another unit. Pages are created through the document, so the `VisioPage` constructors are internal.",
+      "renames": [
+        {
+          "old": "AddPage(name, width, height, VisioMeasurementUnit.Centimeters)",
+          "new": "AddPage(name, width, height) then page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters"
+        }
+      ]
+    },
+    {
+      "id": "visio-add-shapes",
+      "title": "Visio `Add...` shape methods place shapes by their top-left corner",
+      "action": "change",
+      "old": [
+        "VisioPage.AddRectangle(string, OfficeLength, OfficeLength, OfficeLength, OfficeLength, string?)",
+        "VisioPage.AddRectangle(OfficeLength pinX, OfficeLength pinY, ...)",
+        "VisioPage.AddShape(string, VisioMaster, ...)",
+        "VisioPage.AddContainer(string, OfficeLength, ...)",
+        "VisioPage.AddTextBox(..., Action<VisioShape>?)",
+        "VisioShape(string)",
+        "VisioShape(string, OfficeLength, OfficeLength, OfficeLength, OfficeLength, string?)",
+        "VisioStencilPageExtensions.AddStencilShape(VisioPage, ..., string id, OfficeLength x, OfficeLength y, ...)"
+      ],
+      "new": [
+        "VisioPage.Add{Kind}(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null)",
+        "VisioPage.AddSquare(left, top, size, text, id)",
+        "VisioPage.AddCircle(left, top, diameter, text, id)",
+        "VisioPage.AddShape(VisioMaster | string masterNameU, left, top, width, height, text, id)",
+        "VisioPage.AddContainer(left, top, width, height, text, options, id)",
+        "VisioStencilPageExtensions.AddStencilShape(VisioPage, ..., OfficeLength left, OfficeLength top, ..., string? text = null, string? id = null)"
+      ],
+      "replacement": "Every `Add{Kind}` method (Rectangle, Process, Ellipse, Diamond, Decision, Data, Preparation, Parallelogram, Hexagon, Trapezoid, Pentagon, ManualOperation, OffPageReference, Triangle, TextBox, Square, Circle, Shape, Container, and `AddStencilShape`) takes the position of the shape's top-left corner measured from the page's top-left corner, then the size, text and an optional id. The old forms took the shape's centre measured up from the page's bottom edge and the id first. To keep a centre position, set `PinX` and `PinY` after adding the shape. Shapes are created through the page, so the `VisioShape` constructors are internal.",
+      "renames": [
+        {
+          "old": "page.AddRectangle(\"api\", pinX, pinY, width, height, \"API\")",
+          "new": "page.AddRectangle(left, top, width, height, \"API\", \"api\")"
+        },
+        {
+          "old": "page.AddStencilShape(stencil, \"db\", pinX, pinY, \"DB\")",
+          "new": "page.AddStencilShape(stencil, left, top, \"DB\", \"db\")"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "VisioShape api = page.AddRectangle(\"api\", OfficeLength.Inches(2), OfficeLength.Inches(10), OfficeLength.Inches(2), OfficeLength.Inches(1), \"API\");",
+        "after": "VisioShape api = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), \"API\", \"api\");"
+      }
+    },
+    {
+      "id": "visio-shape-outline-rotation",
+      "title": "Visio shape rotation and outline use shared drawing types",
+      "action": "change",
+      "old": [
+        "VisioShape.Angle",
+        "VisioShape.LineColor",
+        "VisioShape.LineWeight",
+        "VisioShape.LinePattern",
+        "VisioShape.FontSize(double)",
+        "VisioShapeStyle(Color, Color, double, int, int)",
+        "VisioShapeStyle.LineColor",
+        "VisioShapeStyle.LineWeight",
+        "VisioShapeStyle.LinePattern",
+        "VisioShapeSelection.Stroke(Color, double, int)",
+        "VisioShapeSelection.LineColor",
+        "VisioShapeSelection.LineWeight",
+        "VisioShapeSelection.LinePattern",
+        "VisioContainerOptions.LineColor",
+        "VisioContainerOptions.LineWeight",
+        "VisioContainerInfo.LineColor",
+        "VisioContainerInfo.LineWeight",
+        "VisioContainerInfo.LinePattern",
+        "VisioGraphNodeRecord.LineColor",
+        "VisioGraphClusterRecord.LineColor",
+        "VisioShape.SetText",
+        "VisioShape.SetPlacementStyle",
+        "VisioShape.SetPlow"
+      ],
+      "new": [
+        "VisioShape.Rotation",
+        "VisioShape.StrokeColor",
+        "VisioShape.StrokeWidth",
+        "VisioShape.StrokeDashStyle",
+        "VisioShape.NativeLinePattern",
+        "VisioShape.FontSize(OfficeLength)",
+        "VisioShapeSelection.Stroke(Color, OfficeLength?, OfficeStrokeDashStyle?)"
+      ],
+      "replacement": "`Rotation` is clockwise degrees; Visio's counterclockwise radians stay internal. The outline is `StrokeColor`, `StrokeWidth` (`OfficeLength`) and `StrokeDashStyle` (`OfficeStrokeDashStyle`, null for no outline), the same names as the other drawing engines. `NativeLinePattern` keeps the exact Visio line pattern number. Text sizes are `OfficeLength`. The fluent methods that duplicated a property setter are removed; use the property's fluent method.",
+      "renames": [
+        {
+          "old": "shape.Angle = Math.PI / 6",
+          "new": "shape.Rotation = -30"
+        },
+        {
+          "old": "LineColor",
+          "new": "StrokeColor"
+        },
+        {
+          "old": "LineWeight = 0.02",
+          "new": "StrokeWidth = OfficeLength.Inches(0.02)"
+        },
+        {
+          "old": "LinePattern = 2",
+          "new": "StrokeDashStyle = OfficeStrokeDashStyle.Dash"
+        },
+        {
+          "old": "shape.FontSize(11)",
+          "new": "shape.FontSize(OfficeLength.Points(11))"
+        },
+        {
+          "old": "shape.SetText(\"A\")",
+          "new": "shape.Text(\"A\")"
+        }
+      ]
+    },
+    {
+      "id": "visio-connector-model",
+      "title": "Visio connectors use shared line and arrow types",
+      "action": "change",
+      "old": [
+        "ConnectorKind",
+        "EndArrow",
+        "VisioConnector.Kind",
+        "VisioConnector.BeginArrow",
+        "VisioConnector.EndArrow",
+        "VisioConnector.From",
+        "VisioConnector.To",
+        "VisioConnector.FromConnectionPoint",
+        "VisioConnector.ToConnectionPoint",
+        "VisioConnector.FromSide",
+        "VisioConnector.ToSide",
+        "VisioConnector.StartPoint",
+        "VisioConnector.EndPoint",
+        "VisioConnector.LineColor",
+        "VisioConnector.LineWeight",
+        "VisioConnector.LinePattern",
+        "VisioConnector(VisioShape, VisioShape)",
+        "VisioConnector(string, VisioShape, VisioShape)",
+        "VisioConnector(string, OfficePoint, OfficePoint)",
+        "VisioPage.AddConnector(VisioShape, VisioShape, ConnectorKind, VisioSide, VisioSide)",
+        "VisioPage.AddConnector(string, VisioShape, VisioShape, ConnectorKind, ...)",
+        "VisioPage.AddConnector(string, OfficePoint, OfficePoint, ConnectorKind, VisioMeasurementUnit?)",
+        "VisioConnectorStyle(Color, double, int, EndArrow?)",
+        "VisioConnectorStyle.BeginArrow",
+        "VisioConnectorStyle.Kind",
+        "VisioConnectorSelection.Kind(ConnectorKind)",
+        "VisioConnectorSelection.BeginArrow",
+        "VisioConnectorSelection.EndArrow",
+        "VisioConnectorSelection.LineColor",
+        "VisioConnectorSelection.LineWeight",
+        "VisioConnectorSelection.LinePattern",
+        "VisioGraphEdgeRecord.BeginArrow",
+        "VisioGraphEdgeRecord.LineStyle",
+        "VisioGraphEdgeRecord.LineColor",
+        "VisioCalloutOptions.LeaderKind",
+        "VisioConnector.SetRouteStyle",
+        "VisioConnector.SetLineJumps"
+      ],
+      "new": [
+        "OfficeConnectorKind",
+        "OfficeLineMarkerKind",
+        "VisioConnector.Kind",
+        "VisioConnector.DynamicRouting",
+        "VisioConnector.StartArrow",
+        "VisioConnector.StartShape",
+        "VisioConnector.EndShape",
+        "VisioConnector.StartConnectionPoint",
+        "VisioConnector.EndConnectionPoint",
+        "VisioConnector.StartSide",
+        "VisioConnector.EndSide",
+        "VisioConnector.StartX",
+        "VisioConnector.StartY",
+        "VisioConnector.EndX",
+        "VisioConnector.EndY",
+        "VisioConnector.Start(OfficeLength, OfficeLength)",
+        "VisioConnector.End(OfficeLength, OfficeLength)",
+        "VisioConnector.StrokeColor",
+        "VisioConnector.StrokeWidth",
+        "VisioConnector.StrokeDashStyle",
+        "VisioConnector.NativeLinePattern",
+        "VisioConnectorOptions",
+        "VisioPage.AddConnector(VisioShape, VisioShape, VisioConnectorOptions?)",
+        "VisioPage.AddConnector(OfficeLength, OfficeLength, OfficeLength, OfficeLength, VisioConnectorOptions?)",
+        "VisioConnectorSelection.DynamicRouting",
+        "VisioConnectorSelection.Arrows"
+      ],
+      "replacement": "`Kind` is an `OfficeConnectorKind` (`Straight`, `Elbow`, `Curved`); Visio's dynamic connector is `DynamicRouting = true`, the default between shapes. Arrowheads are `OfficeLineMarkerKind` (`None`, `Arrow`, `Triangle`, `Oval`, `Diamond`; `Stealth` saves as Visio's triangle), and the `EndArrow` enum is removed. The ends are named start and end throughout. Line properties match shapes: `StrokeColor`, `StrokeWidth`, `StrokeDashStyle`, `NativeLinePattern`. Free endpoints are `StartX`, `StartY`, `EndX` and `EndY`, measured from the page's left and bottom edges as Visio does. Connectors are created by `AddConnector`, which takes a `VisioConnectorOptions` for the id, kind, sides, arrows, line and label.",
+      "renames": [
+        {
+          "old": "ConnectorKind.RightAngle",
+          "new": "OfficeConnectorKind.Elbow"
+        },
+        {
+          "old": "ConnectorKind.Dynamic",
+          "new": "DynamicRouting = true"
+        },
+        {
+          "old": "EndArrow.Triangle",
+          "new": "OfficeLineMarkerKind.Triangle"
+        },
+        {
+          "old": "BeginArrow",
+          "new": "StartArrow"
+        },
+        {
+          "old": "connector.From",
+          "new": "connector.StartShape"
+        },
+        {
+          "old": "connector.To",
+          "new": "connector.EndShape"
+        },
+        {
+          "old": "FromSide(side)",
+          "new": "StartSide(side)"
+        },
+        {
+          "old": "ToSide(side)",
+          "new": "EndSide(side)"
+        },
+        {
+          "old": "page.AddConnector(a, b, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left)",
+          "new": "page.AddConnector(a, b, new VisioConnectorOptions { Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left })"
+        },
+        {
+          "old": "LeaderKind = ConnectorKind.RightAngle",
+          "new": "LeaderKind = OfficeConnectorKind.Elbow"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "VisioConnector c = page.AddConnector(api, db, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);\nc.EndArrow = EndArrow.Triangle;\nc.LineColor = Color.DarkBlue;",
+        "after": "VisioConnector c = page.AddConnector(api, db, new VisioConnectorOptions {\n    Kind = OfficeConnectorKind.Elbow,\n    StartSide = VisioSide.Right,\n    EndSide = VisioSide.Left,\n    EndArrow = OfficeLineMarkerKind.Triangle,\n    StrokeColor = Color.DarkBlue\n});"
+      }
+    },
+    {
+      "id": "visio-collections-readonly",
+      "title": "Visio page and shape collections are read-only",
+      "action": "readonly",
+      "old": [
+        "VisioPage.Shapes",
+        "VisioPage.Connectors",
+        "VisioPage.Layers",
+        "VisioPage.Comments",
+        "VisioShape.Children",
+        "VisioShape.Hyperlinks",
+        "VisioConnector.Hyperlinks",
+        "VisioDocument.Masters",
+        "VisioPage.ReparentShape",
+        "VisioPage.UngroupShape"
+      ],
+      "new": [
+        "IReadOnlyList<T>",
+        "VisioPage.Add...",
+        "VisioPage.AddConnector",
+        "VisioPage.AddLayer",
+        "VisioPage.RemoveLayer",
+        "VisioPage.AddComment",
+        "VisioPage.RemoveComment",
+        "VisioPage.GroupShapes",
+        "VisioShape.AddChild",
+        "VisioShape.Remove",
+        "VisioShape.Ungroup",
+        "VisioConnector.Remove",
+        "VisioShape.AddHyperlink"
+      ],
+      "replacement": "The collections are `IReadOnlyList<T>`. Add items through the `Add...` methods and remove them with `Remove()` on the shape or connector, or `RemoveLayer` and `RemoveComment` on the page. `GroupShapes` groups top-level shapes and `Ungroup` puts the children back on the page at the position they had in the group.",
+      "renames": [
+        {
+          "old": "page.Shapes.Remove(shape)",
+          "new": "shape.Remove()"
+        },
+        {
+          "old": "group.Children.Add(child)",
+          "new": "group.AddChild(child)"
+        },
+        {
+          "old": "page.UngroupShape(\"group\")",
+          "new": "page.GetShape(\"group\")!.Ungroup()"
+        }
+      ]
+    },
+    {
+      "id": "visio-comments",
+      "title": "Visio comment helpers are page and comment members",
+      "action": "change",
+      "old": [
+        "VisioCommentExtensions",
+        "VisioPage.AddCommentToShape",
+        "VisioPage.CommentsForShape",
+        "VisioPage.FindComment",
+        "VisioPage.UnresolvedComments",
+        "VisioPage.ResolvedComments",
+        "VisioPage.CommentsByAuthor",
+        "VisioPage.UpdateCommentText",
+        "VisioPage.ResolveComment",
+        "VisioPage.ReopenComment",
+        "VisioPage.RemoveComment(int)",
+        "VisioPage.RemoveCommentsForShape",
+        "VisioPage.ReplyToComment(int, ...)"
+      ],
+      "new": [
+        "VisioPage.AddComment(VisioShape | VisioConnector, ...)",
+        "VisioPage.GetComments(string shapeId)",
+        "VisioPage.GetComment(int)",
+        "VisioPage.RemoveComment(VisioComment)",
+        "VisioPage.RemoveComments(string shapeId)",
+        "VisioPage.ReplyToComment(VisioComment, ...)",
+        "VisioComment.UpdateText",
+        "VisioComment.Resolve",
+        "VisioComment.Reopen"
+      ],
+      "replacement": "Comments are added for a shape or connector object, found with `GetComment` and `GetComments`, and edited on the comment itself. Filter `page.Comments` for resolved, unresolved or per-author lists.",
+      "renames": [
+        {
+          "old": "page.AddCommentToShape(\"api\", text, ...)",
+          "new": "page.AddComment(page.GetShape(\"api\")!, text, ...)"
+        },
+        {
+          "old": "page.ResolveComment(id)",
+          "new": "page.GetComment(id)!.Resolve()"
+        },
+        {
+          "old": "page.UnresolvedComments()",
+          "new": "page.Comments.Where(c => !c.Done)"
+        },
+        {
+          "old": "page.RemoveComment(id)",
+          "new": "page.RemoveComment(page.GetComment(id)!)"
+        }
+      ]
+    },
+    {
+      "id": "visio-duplication",
+      "title": "One Visio page and shape duplication method each",
+      "action": "merge",
+      "old": [
+        "VisioDocument.DuplicatePage(VisioPage, string?)",
+        "VisioPage.Duplicate",
+        "VisioPage.DuplicateShapes(IEnumerable<VisioShape>, double, double, bool)",
+        "VisioShapeSelection.Duplicate(double, double, bool)",
+        "VisioShapeDuplicationOptions.OffsetX",
+        "VisioShapeDuplicationOptions.OffsetY"
+      ],
+      "new": [
+        "VisioDocument.DuplicatePage(VisioPage, VisioPageDuplicationOptions? options = null)",
+        "VisioPage.DuplicateShapes(IEnumerable<VisioShape>, VisioShapeDuplicationOptions? options = null)",
+        "VisioShapeSelection.Duplicate(VisioShapeDuplicationOptions? options = null)"
+      ],
+      "replacement": "Duplication settings, including the copy name and the offsets, go in the options object. Offsets are `OfficeLength`.",
+      "renames": [
+        {
+          "old": "document.DuplicatePage(page, \"Copy\")",
+          "new": "document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = \"Copy\" })"
+        },
+        {
+          "old": "page.Duplicate(\"Copy\")",
+          "new": "document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = \"Copy\" })"
+        },
+        {
+          "old": "selection.Duplicate(1.5, -0.75)",
+          "new": "selection.Duplicate(new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(1.5), OffsetY = OfficeLength.Inches(-0.75) })"
+        }
+      ]
+    },
+    {
+      "id": "visio-builder-page-size",
+      "title": "Diagram builder `PageSize` takes lengths",
+      "action": "change",
+      "old": [
+        "PageSize(double, double, VisioMeasurementUnit)"
+      ],
+      "new": [
+        "PageSize(OfficeLength, OfficeLength)"
+      ],
+      "replacement": "All diagram builders take the page size as `OfficeLength`. Their other numbers (positions, gaps, callout sizes) are inches.",
+      "renames": [
+        {
+          "old": ".PageSize(20, 12, VisioMeasurementUnit.Centimeters)",
+          "new": ".PageSize(OfficeLength.Centimeters(20), OfficeLength.Centimeters(12))"
+        }
+      ]
+    },
+    {
+      "id": "visio-horizontal-alignment",
+      "title": "`VisioHorizontalAlignment` is `OfficeAlignment`",
+      "action": "rename",
+      "old": [
+        "VisioHorizontalAlignment"
+      ],
+      "new": [
+        "OfficeAlignment"
+      ],
+      "replacement": "Horizontal alignment of selections uses the shared enum. `Justify` is not valid for shape alignment.",
+      "renames": [
+        {
+          "old": "VisioHorizontalAlignment.Center",
+          "new": "OfficeAlignment.Center"
+        }
+      ]
+    },
+    {
+      "id": "visio-absolute-point",
+      "title": "`GetAbsolutePoint` takes and returns lengths",
+      "action": "change",
+      "old": [
+        "VisioShape.GetAbsolutePoint(double, double)"
+      ],
+      "new": [
+        "VisioShape.GetAbsolutePoint(OfficeLength, OfficeLength)"
+      ],
+      "replacement": "The local point and the returned page point are `OfficeLength` values.",
+      "renames": [
+        {
+          "old": "shape.GetAbsolutePoint(0, 0).X",
+          "new": "shape.GetAbsolutePoint(OfficeLength.Zero, OfficeLength.Zero).X.ToInches()"
+        }
+      ]
+    },
+    {
+      "id": "visio-master-relationship-bytes",
+      "title": "`MasterRelationshipContent.Data` is `Bytes`",
+      "action": "rename",
+      "old": [
+        "VisioAssets.MasterRelationshipContent.Data"
+      ],
+      "new": [
+        "VisioAssets.MasterRelationshipContent.Bytes"
+      ],
+      "replacement": "Byte payload properties are named `Bytes` across the libraries.",
+      "renames": [
+        {
+          "old": "Data",
+          "new": "Bytes"
+        }
+      ]
     }
   ]
 }
