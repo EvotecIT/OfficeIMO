@@ -21,7 +21,8 @@ public static partial class WordDocumentService
         RegisterDocument(WordDocument.Create(new WordCreateOptions { Template = templatePath }));
 
     /// <summary>Loads an existing Word document.</summary>
-    public static WordDocument LoadDocument(string filePath, bool readOnly, bool autoSave, string? password = null)
+    public static WordDocument LoadDocument(string filePath, bool readOnly, bool autoSave, string? password = null,
+        WordLoadOptions? loadOptions = null, bool untrusted = false)
     {
         var resolvedPath = Path.GetFullPath(filePath);
         if (!File.Exists(resolvedPath))
@@ -29,10 +30,10 @@ public static partial class WordDocumentService
             throw new FileNotFoundException($"File {resolvedPath} doesn't exist.", resolvedPath);
         }
 
-        var options = CreateLoadOptions(readOnly, autoSave);
-        options.Password = password;
+        var options = CreateLoadOptions(readOnly, autoSave, loadOptions, untrusted);
+        if (password != null || loadOptions == null) options.Password = password;
         var document = RegisterDocument(WordDocument.Load(resolvedPath, options));
-        UpdateSaveAssociation(document, resolvedPath, encrypted: password != null);
+        UpdateSaveAssociation(document, resolvedPath, encrypted: options.Password != null);
         return document;
     }
 
@@ -126,12 +127,18 @@ public static partial class WordDocumentService
         document.Save(path, new WordSaveOptions { Password = null });
     }
 
-    private static WordLoadOptions CreateLoadOptions(bool readOnly, bool autoSave) => new()
+    /// <summary>
+    /// Copies the caller's load options (secure package defaults when none are given) and applies the command's access mode.
+    /// Untrusted replaces the package policy with the engine's untrusted defaults.
+    /// </summary>
+    private static WordLoadOptions CreateLoadOptions(bool readOnly, bool autoSave, WordLoadOptions? source = null, bool untrusted = false)
     {
-        AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-        PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit,
-        PackageSecurity = OfficePackageSecurityOptions.SecureDefaults
-    };
+        var options = source?.Clone() ?? new WordLoadOptions { PackageSecurity = OfficePackageSecurityOptions.SecureDefaults };
+        options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
+        options.PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit;
+        if (untrusted) options.PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults;
+        return options;
+    }
 
     /// <summary>Returns the most recently tracked Word document for the current runspace.</summary>
     public static WordDocument? GetCurrentTrackedDocument()

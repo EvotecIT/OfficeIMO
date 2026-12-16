@@ -50,9 +50,13 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
     [Parameter]
     public Hashtable? ColumnFormat { get; set; }
 
-    /// <summary>Built-in table style.</summary>
+    /// <summary>Built-in table style; TableGrid by default.</summary>
     [Parameter]
     public WordTableStyle Style { get; set; } = WordTableStyle.TableGrid;
+
+    /// <summary>Write the table without a table style.</summary>
+    [Parameter]
+    public SwitchParameter NoStyle { get; set; }
 
     /// <summary>Table layout behavior.</summary>
     [Parameter]
@@ -60,7 +64,6 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
 
     /// <summary>Skip writing header row.</summary>
     [Parameter]
-    [Alias("SkipHeader")]
     public SwitchParameter NoHeader { get; set; }
 
     /// <summary>Projection to apply before writing the table.</summary>
@@ -175,6 +178,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
                 layout: legacyLayout);
         }
 
+        if (NoStyle.IsPresent) table.Style = null;
         ApplyLayout(table, Layout);
         context.RegisterTableSource(table, tableRows);
 

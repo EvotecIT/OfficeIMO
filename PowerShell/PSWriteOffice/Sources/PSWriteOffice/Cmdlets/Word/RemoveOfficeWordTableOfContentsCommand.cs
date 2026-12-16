@@ -14,6 +14,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Removes the TOC from an OfficeIMO document object and saves the changed document to a new file.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeWordTableOfContents", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordDocument))]
 public sealed class RemoveOfficeWordTableOfContentsCommand : PSCmdlet
 {
     /// <summary>Document to modify when provided explicitly.</summary>
@@ -33,7 +34,7 @@ public sealed class RemoveOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        document.RemoveTableOfContent();
+        document.TableOfContents?.Remove();
 
         if (PassThru.IsPresent)
         {

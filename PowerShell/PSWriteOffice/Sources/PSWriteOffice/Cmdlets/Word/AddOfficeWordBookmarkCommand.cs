@@ -12,6 +12,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Creates a bookmark named <c>Intro</c> on the paragraph.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordBookmark", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordBookmark))]
 [Alias("WordBookmark") ]
 public sealed class AddOfficeWordBookmarkCommand : PSCmdlet
 {
@@ -23,7 +24,7 @@ public sealed class AddOfficeWordBookmarkCommand : PSCmdlet
     [Parameter(ValueFromPipeline = true)]
     public WordParagraph? Paragraph { get; set; }
 
-    /// <summary>Emit the paragraph after adding the bookmark.</summary>
+    /// <summary>Emit the created bookmark.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -42,11 +43,11 @@ public sealed class AddOfficeWordBookmarkCommand : PSCmdlet
             throw new PSArgumentException("Bookmark name cannot be empty.", nameof(Name));
         }
 
-        paragraph.AddBookmark(Name.Trim());
+        var bookmark = paragraph.AddBookmark(Name.Trim());
 
         if (PassThru.IsPresent)
         {
-            WriteObject(paragraph);
+            WriteObject(bookmark);
         }
     }
 }

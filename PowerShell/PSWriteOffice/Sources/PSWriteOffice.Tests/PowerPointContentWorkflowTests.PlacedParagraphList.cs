@@ -16,13 +16,13 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.Runspace = runspace;
         string prefix = pipeline ? "$slide | " : string.Empty;
         shell.AddScript("$paragraph = " + prefix + "PowerPointParagraph " + selection + """
-             -X 2cm -Y 3cm -Width 12cm -Height 1cm -PassThru {
+             -Left 2cm -Top 3cm -Width 12cm -Height 1cm -PassThru {
                 PowerPointText 'Status' -Bold
                 PowerPointText ' ready' -Italic
             }
             $paragraph.AddText(' updated') | Out-Null
             """ + "\n$list = " + prefix + "PowerPointList " + selection + """
-             -Column 7 -Span 6 -Y 5cm -Height 2cm -Numbering RomanUpperCharacterPeriod -PassThru {
+             -Column 7 -Span 6 -Top 5cm -Height 2cm -Numbering RomanUpperCharacterPeriod -PassThru {
                 PowerPointListItem 'First action'
                 PowerPointListItem { PowerPointText 'Second action' -Bold }
             }

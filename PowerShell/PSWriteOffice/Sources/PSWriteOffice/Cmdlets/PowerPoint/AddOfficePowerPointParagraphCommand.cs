@@ -48,10 +48,10 @@ public sealed class AddOfficePowerPointParagraphCommand : PowerPointTextPlacemen
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets the font family.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Font { get; set; }
@@ -92,8 +92,8 @@ public sealed class AddOfficePowerPointParagraphCommand : PowerPointTextPlacemen
                 using (OfficeDocumentContext.Push(inline.Document))
                 using (OfficeDocumentContext.Push(inline)) Content.Invoke();
             } else foreach (var run in paragraph.Runs) {
-                if (body != null) PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size);
-                else PowerPointTextFormatting.Apply(run, textScope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size);
+                if (body != null) PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size);
+                else PowerPointTextFormatting.Apply(run, textScope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size);
             }
             if (body != null) scope!.Blocks.Add(new PowerPointLayoutText(Text) { NativeBody = body });
             if (fixedBox != null) fixedScope?.TrackFixedFigure(fixedBox);

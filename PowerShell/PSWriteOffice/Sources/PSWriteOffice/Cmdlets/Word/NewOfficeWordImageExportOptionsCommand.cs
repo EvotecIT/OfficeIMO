@@ -7,11 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.</summary>
 /// <example><summary>Render two pages with bounded raster output.</summary>
-/// <code>$options = New-OfficeWordImageOptions -MaxRasterPixelCount 10000000
+/// <code>$options = New-OfficeWordImageExportOptions -MaxRasterPixelCount 10000000
 /// Export-OfficeDocumentImage -Path ./Report.docx -Page 1-2 -Dpi 144 -OutputDirectory ./Pages -Options $options</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeWordImageOptions", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.New, "OfficeWordImageExportOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordImageExportOptions))]
-public sealed class NewOfficeWordImageOptionsCommand : OfficeImageOptionsCommandBase<WordImageExportOptions> {
+public sealed class NewOfficeWordImageExportOptionsCommand : OfficeImageOptionsCommandBase<WordImageExportOptions> {
 
     /// <summary>Maximum output width in pixels.</summary>
     [Parameter(ParameterSetName = "Default"), ValidateRange(1, int.MaxValue)]

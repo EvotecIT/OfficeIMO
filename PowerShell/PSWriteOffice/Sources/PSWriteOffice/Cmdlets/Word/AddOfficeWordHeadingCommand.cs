@@ -73,7 +73,7 @@ public sealed class AddOfficeWordHeadingCommand : PSWriteOffice.Cmdlets.OfficeMu
         if (Level is WordHeadingLevel.Title or WordHeadingLevel.Subtitle)
             paragraph.StyleId(Level.ToString());
         else
-            paragraph.Style = WordHeadingStyleMapper.GetHeadingStyleForLevel((int)Level);
+            paragraph.Style = (WordParagraphStyle)Enum.Parse(typeof(WordParagraphStyle), "Heading" + ((int)Level).ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (Alignment.HasValue) {
             paragraph.Alignment = Alignment.Value switch {
                 OfficeAlignment.Left or OfficeAlignment.Start => OfficeAlignment.Left,

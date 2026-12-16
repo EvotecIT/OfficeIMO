@@ -32,9 +32,9 @@ public sealed class AddOfficePowerPointTextCommand : OfficeCmdlet {
     /// <summary>Gets or sets text color or a theme role.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets the font family.</summary>
     [Parameter]
     public string? Font { get; set; }
@@ -70,8 +70,8 @@ public sealed class AddOfficePowerPointTextCommand : OfficeCmdlet {
         PowerPointTextRun? run = null;
         try {
             run = paragraph.AddText(Text);
-            if (textScope != null) PowerPointTextFormatting.Apply(run, textScope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size, Link);
-            else PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size, Link);
+            if (textScope != null) PowerPointTextFormatting.Apply(run, textScope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size, Link);
+            else PowerPointTextFormatting.Apply(run, scope!, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size, Link);
             if (Baseline.HasValue) run.BaselinePercent = Baseline.Value switch {
                 OfficeTextBaseline.Superscript => 30D,
                 OfficeTextBaseline.Subscript => -25D,

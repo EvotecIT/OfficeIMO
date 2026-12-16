@@ -13,83 +13,82 @@ namespace PSWriteOffice.Cmdlets.Word;
 [OutputType(typeof(MarkdownWordExportOptions))]
 public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
     /// <summary>Template override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string? Template { get; set; }
     /// <summary>BookmarkName override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string? BookmarkName { get; set; }
     /// <summary>ContentControlTag override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string? ContentControlTag { get; set; }
     /// <summary>ContentControlAlias override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string? ContentControlAlias { get; set; }
     /// <summary>KeepPlaceholder override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter KeepPlaceholder { get; set; }
     /// <summary>NoFrontMatter override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter NoFrontMatter { get; set; }
     /// <summary>Font override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string? Font { get; set; }
     /// <summary>BaseUri override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string? BaseUri { get; set; }
     /// <summary>AllowLocalImages override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter AllowLocalImages { get; set; }
     /// <summary>AllowedImageDirectory override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public string[]? AllowedImageDirectory { get; set; }
     /// <summary>Built-in theme, shared theme object or theme template.</summary>
-    [Parameter(ParameterSetName = "Default"), OfficeThemeTransformation]
+    [Parameter, OfficeThemeTransformation]
     public OfficeThemeInput? Theme { get; set; }
     /// <summary>Allow the native bounded HTTP image loader. Omission keeps remote images disabled.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter AllowRemoteImages { get; set; }
     /// <summary>LoadOptions override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     [OfficeOptionsTransformation(typeof(MarkdownLoadOptions))]
     public MarkdownLoadOptions? LoadOptions { get; set; }
     /// <summary>Profile override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Profile")]
     public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
     /// <summary>NormalizeInput override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public MarkdownInputNormalizationPreset? NormalizeInput { get; set; }
     /// <summary>NoDataUriImages override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter NoDataUriImages { get; set; }
     /// <summary>MaxDataUriImageBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public long? MaxDataUriImageBytes { get; set; }
     /// <summary>PreferNarrativeSingleLineDefinitions override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter PreferNarrativeSingleLineDefinitions { get; set; }
     /// <summary>Width images are fitted to: the text width less list and quote indents (the default), the page text width, or None.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public WordMarkdownImageFitMode? ImageFit { get; set; }
     /// <summary>MaxImageWidth override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     [OfficeLengthTransformation]
     public OfficeLength? MaxImageWidth { get; set; }
     /// <summary>MaxImageHeight override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     [OfficeLengthTransformation]
     public OfficeLength? MaxImageHeight { get; set; }
     /// <summary>MaxImageWidthPercentOfContent override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public double? MaxImageWidthPercentOfContent { get; set; }
     /// <summary>Paragraph style, by identifier or name, for Markdown paragraphs outside lists. The template must define it unless it is a built-in style. With -PreferDocumentStyles, quoted paragraphs take the template's quote style instead when it has one.</summary>
-    [Parameter(ParameterSetName = "Default"), ValidateNotNullOrEmpty]
+    [Parameter, ValidateNotNullOrEmpty]
     public string? DefaultParagraphStyle { get; set; }
     /// <summary>Format block quotes with the template's quote style instead of a direct indent; nested levels add an indent to the style's own. Without a quote style in the template, block quotes keep the direct indent.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter PreferDocumentStyles { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (LoadOptions != null && Profile.HasValue) throw new PSArgumentException("Specify either -LoadOptions or -Profile.");
         if (string.IsNullOrWhiteSpace(Template) && (BookmarkName != null || ContentControlTag != null || ContentControlAlias != null))
             throw new PSArgumentException("Template insertion parameters require -Template.");
         var options = new MarkdownWordExportOptions();

@@ -16,8 +16,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript($$"""
             New-OfficePowerPoint -Path $target {
                 PowerPointSlide -Title 'Manual table' {
-                    PowerPointTable {{data}} -X 60 -Y 140 -Width 420 -Height 200
-                    PowerPointShape -Type Ellipse -Name Signal -X 520 -Y 140 -Width 100 -Height 100
+                    PowerPointTable {{data}} -Left 60 -Top 140 -Width 420 -Height 200
+                    PowerPointShape -Type Ellipse -Name Signal -Left 520 -Top 140 -Width 100 -Height 100
                 }
             }
             """);

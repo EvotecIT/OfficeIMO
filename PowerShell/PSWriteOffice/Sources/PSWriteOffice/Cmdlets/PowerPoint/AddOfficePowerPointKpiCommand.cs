@@ -8,6 +8,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Adds a metric to the current designed slide.</summary>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointKpi", DefaultParameterSetName = "Value")]
+[OutputType(typeof(void))]
 [Alias("PowerPointKpi") ]
 public sealed class AddOfficePowerPointKpiCommand : OfficeCmdlet {
     /// <summary>Gets or sets the value.</summary>

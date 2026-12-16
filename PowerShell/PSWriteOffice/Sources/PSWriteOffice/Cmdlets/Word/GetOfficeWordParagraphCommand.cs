@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Each run is the part of a paragraph that shares one formatting; use $paragraph.GetRuns() for a single paragraph.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordParagraph", DefaultParameterSetName = "Document")]
-[OutputType(typeof(WordParagraph), typeof(WordSearchResult))]
+[OutputType(typeof(WordParagraph))]
 public sealed class GetOfficeWordParagraphCommand : PSCmdlet {
     /// <summary>Document paths; supports wildcards.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -41,13 +41,6 @@ public sealed class GetOfficeWordParagraphCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Section")]
     public SwitchParameter CaseSensitive { get; set; }
 
-    /// <summary>Emit native grouped match details; requires Pattern.</summary>
-    [Parameter(ParameterSetName = "Path")]
-    [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Document")]
-    [Parameter(ParameterSetName = "Section")]
-    public SwitchParameter AsResult { get; set; }
-
     /// <summary>Return the text runs of each selected paragraph instead of the paragraphs.</summary>
     [Parameter]
     public SwitchParameter Run { get; set; }
@@ -66,11 +59,6 @@ public sealed class GetOfficeWordParagraphCommand : PSCmdlet {
     public WordSection? Section { get; set; }
 
     /// <inheritdoc />
-    protected override void BeginProcessing() {
-        if (Run && AsResult) throw new PSArgumentException("Use either -Run or -AsResult.");
-    }
-
-    /// <inheritdoc />
     protected override void ProcessRecord() {
         if (ParameterSetName == "Section") InspectSection(Section!);
         else WordQuerySource.Visit(this, ParameterSetName, Path, LiteralPath, Document, InspectDocument);
@@ -78,26 +66,22 @@ public sealed class GetOfficeWordParagraphCommand : PSCmdlet {
 
     private void InspectDocument(WordDocument document) {
         if (Pattern == null) {
-            if (AsResult) throw new PSArgumentException("-AsResult requires -Pattern.");
             WriteParagraphs(document.Paragraphs);
             return;
         }
         var result = SimpleMatch ? document.Find(Pattern, new OfficeTextSearchOptions { MatchCase = CaseSensitive })
             : document.Find(new Regex(Pattern, CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2)));
-        if (AsResult) WriteObject(result);
-        else WriteParagraphs(result.Paragraphs);
+        WriteParagraphs(result.Paragraphs);
     }
 
     private void InspectSection(WordSection section) {
         if (Pattern == null) {
-            if (AsResult) throw new PSArgumentException("-AsResult requires -Pattern.");
             WriteParagraphs(section.Paragraphs);
             return;
         }
         var result = SimpleMatch ? section.Find(Pattern, new OfficeTextSearchOptions { MatchCase = CaseSensitive })
             : section.Find(new Regex(Pattern, CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2)));
-        if (AsResult) WriteObject(result);
-        else WriteParagraphs(result.Paragraphs);
+        WriteParagraphs(result.Paragraphs);
     }
 
     private void WriteParagraphs(IEnumerable<WordParagraph> paragraphs) {

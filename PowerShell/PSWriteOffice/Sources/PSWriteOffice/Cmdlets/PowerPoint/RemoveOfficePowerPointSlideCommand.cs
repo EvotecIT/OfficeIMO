@@ -10,6 +10,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <example><summary>Preview removal of a native slide.</summary>
 /// <code>$slide | Remove-OfficePowerPointSlide -WhatIf</code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficePowerPointSlide", SupportsShouldProcess = true, DefaultParameterSetName = "Slide")]
+[OutputType(typeof(void))]
 public sealed class RemoveOfficePowerPointSlideCommand : OfficeCmdlet {
     /// <summary>Gets or sets the document for numeric selection; omission uses the enclosing scope or native slide owner.</summary>
     [Parameter, ValidateNotNull]

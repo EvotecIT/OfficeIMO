@@ -69,11 +69,11 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
 
     /// <summary>Left offset from the slide origin; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength X { get; set; } = OfficeLength.Points(40);
+    public OfficeLength Left { get; set; } = OfficeLength.Points(40);
 
     /// <summary>Top offset from the slide origin; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength Y { get; set; } = OfficeLength.Points(120);
+    public OfficeLength Top { get; set; } = OfficeLength.Points(120);
 
     /// <summary>Chart width; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
@@ -83,7 +83,7 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
     [Parameter, OfficeLengthTransformation]
     public OfficeLength Height { get; set; } = OfficeLength.Points(240);
 
-    /// <summary>One-based start column in the native twelve-column grid; explicit X overrides it.</summary>
+    /// <summary>One-based start column in the native twelve-column grid; explicit Left overrides it.</summary>
     [Parameter, ValidateRange(1, 12)]
     public int? Column { get; set; }
 
@@ -117,11 +117,11 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
             var scope = target.Scope;
             var slide = target.Slide;
             var horizontal = PowerPointManualPlacement.Horizontal(slide,
-                MyInvocation.BoundParameters.ContainsKey(nameof(X)) ? X : null,
+                MyInvocation.BoundParameters.ContainsKey(nameof(Left)) ? Left : null,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Width)) ? Width : null, Column, Span);
             var data = ParameterSetName == ParameterSetSample ? BuildSampleData() : BuildChartData();
             chart = slide.AddChart(Type, data, new PowerPointChartOptions {
-                Left = horizontal.X ?? X, Top = Y, Width = horizontal.Width ?? Width, Height = Height
+                Left = horizontal.X ?? Left, Top = Top, Width = horizontal.Width ?? Width, Height = Height
             });
 
             if (!string.IsNullOrWhiteSpace(Title)) {

@@ -8,6 +8,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Adds a process step to the current designed slide.</summary>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointStep", DefaultParameterSetName = "Step")]
+[OutputType(typeof(void))]
 [Alias("PowerPointStep") ]
 public sealed class AddOfficePowerPointStepCommand : OfficeCmdlet {
     /// <summary>Gets or sets the title.</summary>

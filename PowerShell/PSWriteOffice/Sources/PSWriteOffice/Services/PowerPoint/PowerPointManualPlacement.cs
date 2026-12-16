@@ -8,7 +8,7 @@ namespace PSWriteOffice.Services.PowerPoint;
 internal static class PowerPointManualPlacement {
     /// <summary>Explicit coordinates select fixed placement instead of the automatic content zones.</summary>
     internal static bool HasExplicitBounds(IEnumerable<string> parameters) =>
-        parameters.Any(name => name is "X" or "Y" or "Width" or "Height");
+        parameters.Any(name => name is "Left" or "Top" or "Width" or "Height");
 
     internal static (PowerPointSlide Slide, PowerPointContentScope? Scope) Resolve(PowerPointSlideSelector? selection, PowerPointDocument? document = null) {
         var scope = PowerPointContentScope.Current;

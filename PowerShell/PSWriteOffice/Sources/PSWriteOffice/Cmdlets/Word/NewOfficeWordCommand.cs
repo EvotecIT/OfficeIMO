@@ -34,6 +34,11 @@ public sealed class NewOfficeWordCommand : OfficeNewLifecycleCmdlet<WordDocument
     [Parameter]
     public SwitchParameter Force { get; set; }
 
+    /// <summary>Native save options or a hashtable, applied when a completed content block is saved.</summary>
+    [Parameter(ParameterSetName = "Content")]
+    [OfficeOptionsTransformation(typeof(WordSaveOptions)), ValidateNotNull]
+    public WordSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Password for a completed content block's saved file; use Save-OfficeWord for a live document.</summary>
     [Parameter(ParameterSetName = "Content"), OfficePasswordTransformation]
     public SecureString? Password { get; set; }
@@ -47,10 +52,9 @@ public sealed class NewOfficeWordCommand : OfficeNewLifecycleCmdlet<WordDocument
         };
         RunDocument(Path, isNew: true, force: Force.IsPresent,
             path => WordDocumentService.RegisterDocument(path == null ? WordDocument.Create(options) : WordDocument.Create(path, options)),
-            (document, path, allowLoss) => {
-                return document.Save(path, WordDocumentService.NativeSaveOptions(allowLoss, Password,
-                    MyInvocation.BoundParameters.ContainsKey(nameof(Password))));
-            });
+            (document, path, allowLoss) => document.Save(path, WordDocumentService.NativeSaveOptions(SaveOptions, allowLoss, Password,
+                MyInvocation.BoundParameters.ContainsKey(nameof(Password)))),
+            saveOptions: SaveOptions);
     }
 
     /// <inheritdoc />

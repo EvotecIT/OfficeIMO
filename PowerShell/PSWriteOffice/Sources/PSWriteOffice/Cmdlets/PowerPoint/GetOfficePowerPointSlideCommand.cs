@@ -22,9 +22,9 @@ public sealed class GetOfficePowerPointSlideCommand : OfficeCmdlet {
     /// <summary>Gets or sets literal file paths, including FileInfo pipeline input.</summary>
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath"), Alias("PSPath", "FullName"), ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Gets or sets one-based slide positions; omission selects every slide.</summary>
-    [Parameter, ValidateRange(1, int.MaxValue)]
-    public int[]? Slide { get; set; }
+    /// <summary>Gets or sets native slides or one-based slide positions; omission selects every slide.</summary>
+    [Parameter, PowerPointSlideTransformation, ValidateNotNullOrEmpty]
+    public PowerPointSlideSelector[]? Slide { get; set; }
     /// <summary>Gets or sets whether to return summaries; required when inspecting files.</summary>
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "Path")]
@@ -59,8 +59,7 @@ public sealed class GetOfficePowerPointSlideCommand : OfficeCmdlet {
     }
 
     private void WriteSlides(PowerPointDocument document, string? path) {
-        int[] indices = Slide?.Select(position => position - 1).ToArray() ?? Enumerable.Range(0, document.Slides.Count).ToArray();
-        if (indices.Any(index => index < 0 || index >= document.Slides.Count)) throw new ArgumentOutOfRangeException(nameof(Slide), "A selected slide does not exist in this document.");
-        foreach (int index in indices) WriteObject(Summary ? (object)PowerPointSlideSummaryReader.Read(document.Slides[index], index, path) : document.Slides[index]);
+        PowerPointSlide[] slides = Slide?.Select(selection => selection.Resolve(document)).ToArray() ?? document.Slides.ToArray();
+        foreach (PowerPointSlide slide in slides) WriteObject(Summary ? (object)PowerPointSlideSummaryReader.Read(slide, slide.Index, path) : slide);
     }
 }

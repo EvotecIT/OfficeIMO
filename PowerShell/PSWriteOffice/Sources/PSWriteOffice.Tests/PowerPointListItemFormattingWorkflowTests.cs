@@ -11,7 +11,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         Invoke(runspace, """
             PowerPointSlide -Document $deck -Title 'Escalation' {
                 PowerPointList {
-                    $script:item = PowerPointListItem 'Escalate capacity' -Level 2 -Bold -Italic -Strikethrough -Underline Double -Color Accent2 -Highlight '#FEF3C7' -Font Aptos -Size '0.25in' -PassThru
+                    $script:item = PowerPointListItem 'Escalate capacity' -Level 2 -Bold -Italic -Strikethrough -Underline Double -Color Accent2 -BackgroundColor '#FEF3C7' -Font Aptos -Size '0.25in' -PassThru
                 }
             }
             """);

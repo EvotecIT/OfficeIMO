@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// New-OfficeWord -Path .\RegionalReport.docx {
 ///     Add-OfficeWordParagraph -Text 'Regional revenue'
 ///     Add-OfficeWordChart -Type Pie -InputObject $rows -Category Region -Value Revenue -Title 'Revenue mix' -FitToPageWidth -WidthFraction 0.75
-///     Add-OfficeWordChart -Type Bar -InputObject $rows -Category Region -Value Revenue, Profit -Legend -XAxisTitle 'Region' -YAxisTitle 'Amount'
+///     Add-OfficeWordChart -Type Bar -InputObject $rows -Category Region -Value Revenue, Profit -Legend -CategoryAxisTitle 'Region' -ValueAxisTitle 'Amount' -ShowValue
 /// }</code>
 ///   <para>Creates a report with a pie chart and a multi-series bar chart from PowerShell objects.</para>
 /// </example>
@@ -68,10 +68,10 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetParagraph)]
     public WordParagraph? Paragraph { get; set; }
 
-    /// <summary>Chart type to create.</summary>
+    /// <summary>Chart type to create; clustered columns by default.</summary>
     [Parameter]
     [OfficeChartTypeTransformation]
-    public OfficeChartType Type { get; set; } = OfficeChartType.Pie;
+    public OfficeChartType Type { get; set; } = OfficeChartType.ColumnClustered;
 
     /// <summary>Source objects used to build chart data.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true)]
@@ -114,13 +114,41 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
     [Parameter]
     public OfficeChartLegendPosition LegendPosition { get; set; } = OfficeChartLegendPosition.Right;
 
-    /// <summary>Optional X axis title for non-pie charts.</summary>
+    /// <summary>Optional category axis title for charts with axes.</summary>
     [Parameter]
-    public string? XAxisTitle { get; set; }
+    public string? CategoryAxisTitle { get; set; }
 
-    /// <summary>Optional Y axis title for non-pie charts.</summary>
+    /// <summary>Optional value axis title for charts with axes.</summary>
     [Parameter]
-    public string? YAxisTitle { get; set; }
+    public string? ValueAxisTitle { get; set; }
+
+    /// <summary>Show each point's value as a data label.</summary>
+    [Parameter]
+    public SwitchParameter ShowValue { get; set; }
+
+    /// <summary>Show each point's category name as a data label.</summary>
+    [Parameter]
+    public SwitchParameter ShowCategoryName { get; set; }
+
+    /// <summary>Show the series name as a data label.</summary>
+    [Parameter]
+    public SwitchParameter ShowSeriesName { get; set; }
+
+    /// <summary>Show each point's share of the total as a data label (pie and doughnut charts).</summary>
+    [Parameter]
+    public SwitchParameter ShowPercent { get; set; }
+
+    /// <summary>Data label position relative to its point.</summary>
+    [Parameter]
+    public OfficeChartDataLabelPosition? DataLabelPosition { get; set; }
+
+    /// <summary>Number format for data label values, for example <c>0.0%</c>.</summary>
+    [Parameter]
+    public string? DataLabelNumberFormat { get; set; }
+
+    /// <summary>Separator placed between data label parts.</summary>
+    [Parameter]
+    public string? DataLabelSeparator { get; set; }
 
     /// <summary>Scale the chart width to the page content width.</summary>
     [Parameter]
@@ -216,10 +244,9 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
     private OfficeChartData BuildData(IReadOnlyList<object> items)
     {
         OfficeChartData source = PSWriteOffice.Services.OfficeChartDataBuilder.Build(items.ToArray(), Category, Value, Type);
-        WordDocument document = Paragraph?._document ?? Document ?? WordDslContext.Require(this).Document;
         var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values) {
             XValues = item.XValues,
-            Color = OfficeColor.Parse(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex(), OfficeColorSyntax.Hex)
+            Color = ResolveSeriesColor(index)
         }).ToArray();
         return new OfficeChartData(source.Categories, series);
     }
@@ -231,23 +258,37 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
             chart.WidthToPageContent(WidthFraction,Height);
         }
 
-        // Office 2016 chart types keep their own axes and legend.
-        if (chart.IsChartEx)
+        // Office 2016 chart types keep their own axes, labels and legend.
+        if (IsOffice2016Chart(Type))
         {
             return;
         }
 
-        if (Type != OfficeChartType.Pie)
+        if (!IsRadial(Type))
         {
-            if (!string.IsNullOrWhiteSpace(XAxisTitle))
+            if (!string.IsNullOrWhiteSpace(CategoryAxisTitle))
             {
-                chart.CategoryAxisTitle(XAxisTitle!);
+                chart.CategoryAxisTitle(CategoryAxisTitle!);
             }
 
-            if (!string.IsNullOrWhiteSpace(YAxisTitle))
+            if (!string.IsNullOrWhiteSpace(ValueAxisTitle))
             {
-                chart.ValueAxisTitle(YAxisTitle!);
+                chart.ValueAxisTitle(ValueAxisTitle!);
             }
+        }
+
+        if (ShowValue.IsPresent || ShowCategoryName.IsPresent || ShowSeriesName.IsPresent || ShowPercent.IsPresent ||
+            DataLabelPosition.HasValue || DataLabelNumberFormat != null || DataLabelSeparator != null)
+        {
+            chart.DataLabels(new OfficeChartDataLabelTemplate {
+                ShowValue = ShowValue.IsPresent ? true : null,
+                ShowCategoryName = ShowCategoryName.IsPresent ? true : null,
+                ShowSeriesName = ShowSeriesName.IsPresent ? true : null,
+                ShowPercent = ShowPercent.IsPresent ? true : null,
+                Position = DataLabelPosition,
+                NumberFormat = DataLabelNumberFormat,
+                Separator = DataLabelSeparator
+            });
         }
 
         if (Legend.IsPresent || Value.Length > 1)
@@ -255,6 +296,13 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
             chart.Legend(LegendPosition);
         }
     }
+
+    private static bool IsOffice2016Chart(OfficeChartType type) => type is OfficeChartType.Funnel or OfficeChartType.Waterfall or
+        OfficeChartType.BoxWhisker or OfficeChartType.Treemap or OfficeChartType.Sunburst or OfficeChartType.Histogram or
+        OfficeChartType.Pareto;
+
+    private static bool IsRadial(OfficeChartType type) => type.ToString().IndexOf("Pie", StringComparison.Ordinal) >= 0 ||
+        type.ToString().StartsWith("Doughnut", StringComparison.Ordinal);
 
     private OfficeColor ResolveSeriesColor(int index) => index < SeriesColor.Length
         ? SeriesColor[index] : OfficeColor.Parse(DefaultSeriesPalette[index % DefaultSeriesPalette.Length]);

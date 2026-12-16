@@ -11,6 +11,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <example><summary>Remove a section with its slides.</summary>
 /// <code>Remove-OfficePowerPointSection -Document $deck -Name Drafts -RemoveSlides</code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficePowerPointSection", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
+[OutputType(typeof(void))]
 public sealed class RemoveOfficePowerPointSectionCommand : OfficeCmdlet {
     /// <summary>Gets or sets the live document; omission uses its enclosing content block.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Document")]

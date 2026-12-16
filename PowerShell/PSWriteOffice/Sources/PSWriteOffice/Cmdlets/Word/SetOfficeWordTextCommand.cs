@@ -59,9 +59,11 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
     [Parameter]
     public string? Font { get; set; }
 
-    /// <summary>Highlight color.</summary>
+    /// <summary>Background color: a Word highlight color becomes a highlight, any other color run shading; null clears both.</summary>
     [Parameter]
-    public WordHighlightColor? Highlight { get; set; }
+    [OfficeColorTransformation(AllowNull = true)]
+    [ArgumentCompleter(typeof(OfficeColorCompleter))]
+    public OfficeColor? BackgroundColor { get; set; }
 
     /// <summary>Set or clear strikethrough.</summary>
     [Parameter]
@@ -113,7 +115,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
         if (IsBound(nameof(Color))) { if (Color.HasValue) text.Color = Color; else text.Color = null; }
         if (IsBound(nameof(Size))) text.FontSize = Size;
         if (IsBound(nameof(Font))) text.FontFamily = Font;
-        if (Highlight.HasValue) text.Highlight = Highlight.Value;
+        if (IsBound(nameof(BackgroundColor))) WordTextRunService.ApplyBackground(text, BackgroundColor);
         if (BoundSwitch(nameof(Strikethrough)) is bool strikethrough) text.Strikethrough = strikethrough;
         if (BoundSwitch(nameof(DoubleStrikethrough)) is bool doublestrikethrough) text.DoubleStrikethrough = doublestrikethrough;
         if (CapsStyle.HasValue) text.Capitalization = CapsStyle.Value;

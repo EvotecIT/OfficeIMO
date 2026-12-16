@@ -16,6 +16,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Applies a light highlight when the quantity column exceeds 10.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTableCondition", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordTable))]
 [Alias("WordTableCondition") ]
 public sealed class AddOfficeWordTableConditionCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Predicate executed per data row (uses <c>$_</c>).</summary>

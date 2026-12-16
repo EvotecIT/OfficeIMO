@@ -23,11 +23,12 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\DraftReport.docx {
 ///     Add-OfficeWordParagraph -Text 'Draft report'
-///     Add-OfficeWordWatermark -ImagePath .\Assets\Draft.png -Scale 0.6 -X 20 -Y 40
+///     Add-OfficeWordWatermark -ImagePath .\Assets\Draft.png -Scale 0.6 -Left 20 -Top 40
 /// }</code>
 ///   <para>Uses the image watermark path and placement parameters exposed by OfficeIMO.Word.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordWatermark", DefaultParameterSetName = ParameterSetText)]
+[OutputType(typeof(WordWatermark))]
 [Alias("WordWatermark") ]
 public sealed class AddOfficeWordWatermarkCommand : PSCmdlet
 {
@@ -44,12 +45,15 @@ public sealed class AddOfficeWordWatermarkCommand : PSCmdlet
 
     /// <summary>Horizontal offset for the watermark.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
 
     /// <summary>Vertical offset for the watermark.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
 
+    /// <summary>Clockwise rotation in degrees; omission keeps the default diagonal.</summary>
+    [Parameter]
+    public double? Rotation { get; set; }
     /// <summary>Scale factor for the watermark.</summary>
     [Parameter]
     public double Scale { get; set; } = 1.0;
@@ -67,8 +71,9 @@ public sealed class AddOfficeWordWatermarkCommand : PSCmdlet
 
         var options = new WordWatermarkOptions
         {
-            HorizontalOffset = X,
-            VerticalOffset = Y,
+            HorizontalOffset = Left,
+            VerticalOffset = Top,
+            Rotation = Rotation,
             Scale = Scale
         };
         if (ParameterSetName == ParameterSetImage)
