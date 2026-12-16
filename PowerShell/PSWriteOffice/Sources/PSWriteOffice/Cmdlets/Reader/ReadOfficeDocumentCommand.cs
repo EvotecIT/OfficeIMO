@@ -200,6 +200,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     protected override async Task EndProcessingAsync() {
         if (ParameterSetName == "InputObject" || _paths.Count == 0) return;
         if (_ocrOptions != null) {
+            OfficeReadOcr.KeepImagePayloads(_configuration.Formats);
             var builder = ReaderCommandUtilities.CreateBuilder(_configuration.Formats).WithMaxConcurrentReads(ThrottleLimit);
             if (As != OfficeReadView.Ocr) {
                 IOcrEngine engine = await OfficeReadOcr.CreateEngineAsync(_ocrOptions, CancelToken);
