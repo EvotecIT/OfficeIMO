@@ -126,7 +126,7 @@ public sealed class OpenDocumentShapeTextFittingTests {
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, text.VerticalAlignment); Assert.False(text.WrapText);
             Assert.Equal("FIRST\nSECOND\nEND_MARKER", text.PlainText);
             Assert.Equal(20, text.X); Assert.Equal(30, text.Y); Assert.Equal(240, text.Width); Assert.Equal(65, text.Height);
-            Assert.Equal(2, text.Padding.Top); Assert.Equal(36, Assert.Single(text.Paragraphs).Runs[0].FontSize);
+            Assert.Equal(2, text.Padding.Top); Assert.Equal(36, Assert.Single(text.Paragraphs).Runs[0].FontSize.ToPoints());
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-fitting", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
             Assert.DoesNotContain(result.Report.Mappings, m => m.Status is OdfConversionMappingStatus.Unsupported or OdfConversionMappingStatus.Skipped);
             XElement[] rendered = SvgText(result.Value);

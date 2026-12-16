@@ -95,9 +95,9 @@ namespace OfficeIMO.Examples.Word {
 
                 wordListToc.AddItem("Adding custom properties and page numbers to document");
 
-                document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = DateTime.Today });
-                document.CustomProperties.Add("MyName", new WordCustomProperty("Some text"));
-                document.CustomProperties.Add("IsTodayGreatDay", new WordCustomProperty(true));
+                document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(DateTime.Today));
+                document.CustomProperties.Set("MyName", new OfficeCustomProperty("Some text"));
+                document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
                 // add page numbers
                 document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);

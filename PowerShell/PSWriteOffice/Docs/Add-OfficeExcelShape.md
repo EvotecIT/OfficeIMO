@@ -11,7 +11,7 @@ Draws a native preset shape or text box at a worksheet cell or over a range.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelShape [[-Text] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Type <OfficePresetShapeType>] [-TextBox] [-Name <string>] [-AltText <string>] [-FillColor <OfficeColor>] [-GradientColor <OfficeColor[]>] [-GradientAngle <double>] [-OutlineColor <OfficeColor>] [-OutlineWidth <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextAlignment <OfficeTextAlignment>] [-TextVerticalAlignment <OfficeTextVerticalAlignment>] [-Placement <ExcelImagePlacement>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelShape [[-Text] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Type <OfficePresetShapeType>] [-TextBox] [-Name <string>] [-AltText <string>] [-FillColor <OfficeColor>] [-GradientColor <OfficeColor[]>] [-GradientAngle <double>] [-OutlineColor <OfficeColor>] [-OutlineWidth <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextAlignment <OfficeAlignment>] [-TextVerticalAlignment <OfficeTextVerticalAlignment>] [-Placement <ExcelImagePlacement>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -267,10 +267,10 @@ Accept wildcard characters: False
 Horizontal text alignment.
 
 ```yaml
-Type: OfficeTextAlignment
+Type: OfficeAlignment
 Parameter Sets: Default
 Aliases: None
-Possible values: Left, Center, Right, Justify
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

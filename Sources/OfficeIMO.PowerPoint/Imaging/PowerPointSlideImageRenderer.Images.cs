@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddImage(OfficeDrawing drawing, PowerPointImage picture,
-        List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
+        List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         PowerPointEmbeddedImageReadBudget imageBudget) {
         if (!TryGetBounds(picture, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
             return;
@@ -71,10 +71,10 @@ internal static partial class PowerPointSlideImageRenderer {
         string? contentType,
         OfficeImageProjection projection,
         string source,
-        List<OfficeImageExportDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         PowerPointShape? shape) {
         try {
-            drawing.AddImage(bytes, contentType, projection, source);
+            drawing.AddImage(bytes, contentType, projection, new OfficeDrawingImageOptions { AltText = source });
         } catch (ArgumentOutOfRangeException) {
             if (shape == null) {
                 AddDiagnostic(

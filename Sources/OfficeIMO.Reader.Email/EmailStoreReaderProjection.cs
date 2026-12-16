@@ -108,8 +108,8 @@ internal static class EmailStoreReaderProjection {
                     "EMAIL_STORE_READER_ITEM_SKIPPED",
                     exception.Message,
                     exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
-                        ? EmailDiagnosticSeverity.Warning
-                        : EmailDiagnosticSeverity.Error,
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Error,
                     string.Concat("item/", reference.Id)));
             }
         }
@@ -118,7 +118,7 @@ internal static class EmailStoreReaderProjection {
             itemDiagnostics.Add(new EmailDiagnostic(
                 "EMAIL_STORE_READER_SELECTION_LIMIT",
                 "Reader stopped at the configured email-store item or query result bound.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 sourceName));
         }
         IReadOnlyList<EmailDiagnostic> diagnostics = session.Diagnostics
@@ -192,7 +192,7 @@ internal static class EmailStoreReaderProjection {
                 diagnostics.Add(new EmailDiagnostic(
                     "EMAIL_STORE_DUPLICATE_FOLDER_ID",
                     "The email store contains more than one folder with the same identifier.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     folder.Id));
             }
         }
@@ -225,7 +225,7 @@ internal static class EmailStoreReaderProjection {
                 diagnostics.Add(new EmailDiagnostic(
                     "EMAIL_STORE_FOLDER_CYCLE",
                     "A cycle in the email-store folder hierarchy was isolated.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     current.Id));
                 break;
             }
@@ -236,7 +236,7 @@ internal static class EmailStoreReaderProjection {
                 diagnostics.Add(new EmailDiagnostic(
                     "EMAIL_STORE_FOLDER_PARENT_MISSING",
                     "A folder references a parent that is not present in the materialized store.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     current.Id));
                 break;
             }
@@ -282,11 +282,11 @@ internal static class EmailStoreReaderProjection {
     }
 
     internal static EmailDiagnostic MapDiagnostic(EmailStoreDiagnostic diagnostic) {
-        EmailDiagnosticSeverity severity = diagnostic.Severity == EmailStoreDiagnosticSeverity.Error
-            ? EmailDiagnosticSeverity.Error
-            : diagnostic.Severity == EmailStoreDiagnosticSeverity.Information
-                ? EmailDiagnosticSeverity.Information
-                : EmailDiagnosticSeverity.Warning;
+        OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+            ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                ? OfficeDiagnosticSeverity.Information
+                : OfficeDiagnosticSeverity.Warning;
         return new EmailDiagnostic(diagnostic.Code, diagnostic.Message, severity, diagnostic.Location);
     }
 

@@ -187,7 +187,7 @@ public sealed partial class MainWindowViewModel {
             string name = signature.Signature.SignerName ?? signature.Signature.FieldName ?? UiText("Signing.Validation.Unnamed");
             SignatureValidationFindings.Add(UiFormat(signature.IsStructurallyValid ? "Signing.Validation.StructureValid" : "Signing.Validation.StructureIssue", name));
         }
-        foreach (PdfSignatureValidationFinding finding in report.Findings.Where(static finding => finding.Severity != PdfDiagnosticSeverity.Info)) {
+        foreach (PdfSignatureValidationFinding finding in report.Findings.Where(static finding => finding.Severity != OfficeDiagnosticSeverity.Information)) {
             SignatureValidationFindings.Add(finding.Severity + " · " + finding.Message);
         }
         OperationStatus = UiText("Signing.Validation.Complete");

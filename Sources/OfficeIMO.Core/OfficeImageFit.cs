@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Reusable image fitting modes for placing raster images inside a target box.</summary>
 public enum OfficeImageFit {

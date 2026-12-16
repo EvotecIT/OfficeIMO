@@ -31,7 +31,7 @@ public sealed class SaxonInvoiceRulesRunner {
     public string Identity => SaxonInvoiceRuntime.Identity;
 
     internal async Task<IReadOnlyList<InvoiceDiagnostic>> RunAsync(byte[] xml, byte[] source, bool compile,
-        IReadOnlyDictionary<string, InvoiceDiagnosticSeverity> overrides, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, OfficeDiagnosticSeverity> overrides, CancellationToken cancellationToken,
         IReadOnlyDictionary<string, byte[]>? supportingFiles = null, string? sourcePath = null, Action? ruleProcessStarted = null) {
         cancellationToken.ThrowIfCancellationRequested();
         SaxonInvoiceRuntime runtime = SaxonInvoiceRuntime.Load(_jar);
@@ -135,7 +135,7 @@ public sealed class SaxonInvoiceRulesRunner {
         }
         return result.ToString();
     }
-    internal static IReadOnlyList<InvoiceDiagnostic> ReadSvrl(Stream input, IReadOnlyDictionary<string, InvoiceDiagnosticSeverity> overrides) {
+    internal static IReadOnlyList<InvoiceDiagnostic> ReadSvrl(Stream input, IReadOnlyDictionary<string, OfficeDiagnosticSeverity> overrides) {
         using XmlReader reader = XmlReader.Create(input, InvoiceRuleBundle.XmlSettings());
         XDocument document = XDocument.Load(reader);
         XNamespace svrl = "http://purl.oclc.org/dsdl/svrl";
@@ -146,7 +146,7 @@ public sealed class SaxonInvoiceRulesRunner {
             string code = (string?)element.Attribute("id") ?? "SCHEMATRON";
             string text = string.Join(" ", element.Elements(svrl + "text").Select(e => e.Value.Trim()));
             string? flag = (string?)element.Attribute("flag") ?? (string?)element.Attribute("role");
-            InvoiceDiagnosticSeverity severity = overrides.TryGetValue(code, out InvoiceDiagnosticSeverity value) ? value : InvoiceRuleBundle.ParseSeverity(flag);
+            OfficeDiagnosticSeverity severity = overrides.TryGetValue(code, out OfficeDiagnosticSeverity value) ? value : InvoiceRuleBundle.ParseSeverity(flag);
             diagnostics.Add(code, text, (string?)element.Attribute("location") ?? "Invoice", severity);
             if (diagnostics.HasTruncated) {
                 diagnostics.MarkWorkStopped();

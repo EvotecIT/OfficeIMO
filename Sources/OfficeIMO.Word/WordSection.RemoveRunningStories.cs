@@ -5,7 +5,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 public partial class WordDocument {
-    internal bool TryRemoveOwnedRunningStories(bool header, WordHeaderFooterType[]? types) {
+    internal bool TryRemoveOwnedRunningStories(bool header, OfficeHeaderFooterKind[]? types) {
         if (_ownedModel is not { } model || IsOwnedReadOnly) return false;
         const int W = OfficeXmlNamespaces.WordprocessingML;
         const int R = OfficeXmlNamespaces.Relationships;
@@ -100,10 +100,10 @@ public partial class WordDocument {
 }
 
 public partial class WordSection {
-    internal static string RunningStoryTypeToken(WordHeaderFooterType type) => type switch {
-        WordHeaderFooterType.Default => "default",
-        WordHeaderFooterType.First => "first",
-        WordHeaderFooterType.Even => "even",
+    internal static string RunningStoryTypeToken(OfficeHeaderFooterKind type) => type switch {
+        OfficeHeaderFooterKind.Default => "default",
+        OfficeHeaderFooterKind.First => "first",
+        OfficeHeaderFooterKind.Even => "even",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported running story type.")
     };
 

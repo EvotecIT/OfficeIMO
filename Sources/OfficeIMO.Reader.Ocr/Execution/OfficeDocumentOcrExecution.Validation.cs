@@ -16,7 +16,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         int selectedCount = Math.Min(candidates.Count, options.MaxCandidates - budget.SelectedCandidates);
         if (candidates.Count > selectedCount) {
             diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Limit,
                 Code = "ocr-candidate-limit",
                 Message = "OCR candidates were limited to MaxCandidates (" + options.MaxCandidates + ").",
@@ -40,7 +40,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     candidate,
                     null,
                     engineId,
-                    OfficeDocumentDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeDocumentDiagnosticCategory.Ocr,
                     resolutionCode ?? "ocr-asset-missing",
                     resolutionCode == "ocr-asset-ambiguous"
@@ -52,30 +52,30 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
 
             byte[]? sourcePayload = asset.PayloadBytes;
             if (sourcePayload == null || sourcePayload.Length == 0) {
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
+                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
                     "ocr-asset-payload-missing", "The OCR source asset has no materialized payload bytes.", true));
                 continue;
             }
             if (sourcePayload.LongLength > options.MaxInputBytesPerCandidate) {
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                     "ocr-input-limit", "The OCR source asset exceeds MaxInputBytesPerCandidate.", true,
                     BuildLimitAttributes(sourcePayload.LongLength, options.MaxInputBytesPerCandidate)));
                 continue;
             }
             if (sourcePayload.LongLength > options.MaxTotalInputBytes - budget.ReservedInputBytes) {
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                     "ocr-total-input-limit", "The OCR source asset was skipped because MaxTotalInputBytes was reached.", true,
                     BuildLimitAttributes(budget.ReservedInputBytes + sourcePayload.LongLength, options.MaxTotalInputBytes)));
                 continue;
             }
             if (!capabilities.SupportsMediaType(asset.MediaType)) {
                 string mediaType = string.IsNullOrWhiteSpace(asset.MediaType) ? "(unknown)" : asset.MediaType!;
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
+                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
                     "ocr-media-type-unsupported", "The OCR engine does not advertise support for media type '" + mediaType + "'.", true));
                 continue;
             }
             if (options.RequirePayloadHashMatch && !string.IsNullOrWhiteSpace(asset.PayloadHash) && !asset.PayloadHashMatches(out string? actualHash)) {
-                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDocumentDiagnosticSeverity.Error, OfficeDocumentDiagnosticCategory.Input,
+                diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Error, OfficeDocumentDiagnosticCategory.Input,
                     "ocr-payload-hash-mismatch", "The OCR source asset payload does not match its declared hash.", false,
                     new Dictionary<string, string>(StringComparer.Ordinal) { ["actualHash"] = actualHash ?? string.Empty }));
                 continue;
@@ -138,7 +138,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         int remainingRecognizedCharacters = Math.Min(options.MaxRecognizedCharactersPerCandidate, budget.RemainingCharacters);
         result.Text = ConsumeRequiredText(result.Text, ref remainingRecognizedCharacters, ref truncatedRecognizedText);
         if (truncatedRecognizedText) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-text-limit", "OCR recognized text was truncated at a per-candidate or total character limit.", true));
         }
         bool truncatedResultMetadata = false;
@@ -153,7 +153,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             result.Language = ConsumeOptionalText(options.Language, ref remainingResultMetadataCharacters, ref truncatedResultMetadata);
         }
         if (truncatedResultMetadata) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-result-metadata-limit", "OCR result metadata was truncated at MaxResultMetadataCharactersPerCandidate.", true));
         }
         bool adjustedConfidence = false;
@@ -172,7 +172,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             .ThenBy(static span => span.Level)
             .ToArray();
         if (result.OmittedSpanCount > 0 || returnedSpans.Count > spanLimit) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-span-limit", "OCR detailed spans were truncated at a per-candidate or total span limit.", true));
         }
         bool truncatedSpanCharacters = false;
@@ -202,15 +202,15 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         }
         result.Spans = spans;
         if (truncatedSpanCharacters) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-span-text-limit", "OCR span text and metadata were truncated at a per-candidate or total character limit.", true));
         }
         if (adjustedConfidence) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
                 "ocr-confidence-out-of-range", "One or more OCR confidence values were invalid and removed; they are not usable as quality evidence.", true));
         }
         if (discardedHierarchyId) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Ocr,
                 "ocr-hierarchy-id-limit", "One or more OCR hierarchy identifiers exceeded 256 characters and were discarded.", true));
         }
 
@@ -239,19 +239,19 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         }
         result.Diagnostics = providerDiagnostics.ToArray();
         if (result.OmittedDiagnosticCount > 0 || returnedDiagnostics.Count > options.MaxProviderDiagnosticsPerCandidate) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-provider-diagnostic-limit", "OCR provider diagnostics were truncated at MaxProviderDiagnosticsPerCandidate.", true));
         }
         if (truncatedDiagnosticCharacters) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-provider-diagnostic-text-limit", "OCR provider diagnostic text was truncated at MaxProviderDiagnosticCharactersPerCandidate.", true));
         }
         if (truncatedDiagnosticAttributes) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-provider-diagnostic-attribute-limit", "OCR provider diagnostic attributes were truncated at MaxProviderDiagnosticAttributesPerCandidate.", true));
         }
         if (truncatedDiagnosticAttributeCharacters) {
-            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+            executionDiagnostics.Add(BuildDiagnostic(candidate, null, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                 "ocr-provider-diagnostic-attribute-text-limit", "OCR provider diagnostic attribute text was truncated at MaxProviderDiagnosticAttributeCharactersPerCandidate.", true));
         }
     }
@@ -314,9 +314,9 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         string engineId,
         OfficeDocumentOcrCandidate candidate) => new OfficeDocumentDiagnostic {
             Severity = diagnostic.Severity switch {
-                OcrDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-                OcrDiagnosticSeverity.Warning => OfficeDocumentDiagnosticSeverity.Warning,
-                _ => OfficeDocumentDiagnosticSeverity.Information
+                OcrDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OcrDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                _ => OfficeDiagnosticSeverity.Information
             },
             Category = OfficeDocumentDiagnosticCategory.Ocr,
             Code = diagnostic.Code ?? string.Empty,
@@ -399,7 +399,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         OfficeDocumentOcrCandidate candidate,
         OfficeDocumentAsset? asset,
         string source,
-        OfficeDocumentDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeDocumentDiagnosticCategory category,
         string code,
         string message,

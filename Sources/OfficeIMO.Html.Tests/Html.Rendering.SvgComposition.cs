@@ -47,7 +47,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? raster));
         OfficeImageExportResult svg = document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg.Bytes, out OfficeDrawing? svgDrawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg.Bytes, null, out OfficeDrawing? svgDrawing, out int unsupported));
         Assert.Equal(0, unsupported);
         byte[] pdf = (document.ToPdf(new HtmlPdfExportOptions(options))).ToBytes();
         Assert.Empty(OfficeIMO.Pdf.PdfImageExtractor.ExtractImages(pdf));
@@ -103,7 +103,7 @@ public sealed partial class HtmlRenderingTests {
             </svg>
             """;
         byte[] sourceBytes = Encoding.UTF8.GetBytes(source);
-        Assert.True(OfficeSvgDrawingReader.TryRead(sourceBytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(sourceBytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         string html = "<style>@page{size:400px 240px;margin:0}body{margin:0}img{display:block}</style>" +
             "<img width='400' height='240' src='data:image/svg+xml;base64," + Convert.ToBase64String(sourceBytes) + "'>";
@@ -113,10 +113,10 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? reference));
         Assert.Equal(400, reference!.Width);
         Assert.Equal(240, reference.Height);
-        OfficeImageExportDiagnostic approximation = Assert.Single(png.Diagnostics);
+        OfficeDiagnostic approximation = Assert.Single(png.Diagnostics);
         Assert.Equal("HtmlPdfDrawingEffectRasterized", approximation.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, approximation.LossKind);
-        Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, approximation.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, approximation.Severity);
         HtmlRenderOptions strict = options.Clone();
         strict.LossPolicy = OfficeLossPolicy.Fail;
         OfficeConversionException strictFailure = Assert.ThrowsAny<OfficeConversionException>(() =>

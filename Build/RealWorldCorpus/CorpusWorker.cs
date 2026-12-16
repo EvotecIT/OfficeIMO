@@ -49,9 +49,9 @@ internal static class CorpusWorker {
             PageCount = result.Pages.Count,
             BlockCount = result.Blocks.Count,
             AssetCount = result.Assets.Count,
-            InformationDiagnostics = result.Diagnostics.Count(item => item.Severity == OfficeDocumentDiagnosticSeverity.Information),
-            WarningDiagnostics = result.Diagnostics.Count(item => item.Severity == OfficeDocumentDiagnosticSeverity.Warning),
-            ErrorDiagnostics = result.Diagnostics.Count(item => item.Severity == OfficeDocumentDiagnosticSeverity.Error),
+            InformationDiagnostics = result.Diagnostics.Count(item => item.Severity == OfficeDiagnosticSeverity.Information),
+            WarningDiagnostics = result.Diagnostics.Count(item => item.Severity == OfficeDiagnosticSeverity.Warning),
+            ErrorDiagnostics = result.Diagnostics.Count(item => item.Severity == OfficeDiagnosticSeverity.Error),
             PdfEvidence = pdfEvidence,
             DiagnosticCodes = result.Diagnostics.Select(item => item.Code)
                 .Where(code => !string.IsNullOrWhiteSpace(code))
@@ -75,7 +75,7 @@ internal static class CorpusWorker {
             inspection = OfficePackageSecurityInspector.Inspect(snapshot, CorpusPackagePolicy.Create(maxFileBytes));
         } catch (Exception exception) when (exception is not (OutOfMemoryException or OfficePackageSecurityException)) {
         }
-        if (inspection != null && inspection.Findings.Any(finding => finding.Severity == OfficePackageSecuritySeverity.Error && IsResourceRule(finding.Rule))) {
+        if (inspection != null && inspection.Findings.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error && IsResourceRule(finding.Rule))) {
             OfficePackageSecurityInspector.Validate(snapshot, CorpusPackagePolicy.Create(maxFileBytes));
         }
         ReaderInputKind family = CorpusOpenXmlFamilies.FromExtension(Path.GetExtension(path));

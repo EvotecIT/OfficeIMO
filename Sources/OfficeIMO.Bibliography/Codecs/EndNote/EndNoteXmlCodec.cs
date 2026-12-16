@@ -68,9 +68,9 @@ internal static class EndNoteXmlCodec {
                     items.Add(item);
                 }
             }
-            if (items.Count == 0) diagnosticGuard.Add(new BibliographyDiagnostic("BIBEND001", BibliographyDiagnosticSeverity.Warning, "EndNote XML contains no record elements."));
+            if (items.Count == 0) diagnosticGuard.Add(new BibliographyDiagnostic("BIBEND001", OfficeDiagnosticSeverity.Warning, "EndNote XML contains no record elements."));
         } catch (XmlException exception) {
-            diagnosticGuard.Add(new BibliographyDiagnostic("BIBEND002", BibliographyDiagnosticSeverity.Error, exception.Message, line: exception.LineNumber, column: exception.LinePosition));
+            diagnosticGuard.Add(new BibliographyDiagnostic("BIBEND002", OfficeDiagnosticSeverity.Error, exception.Message, line: exception.LineNumber, column: exception.LinePosition));
         }
         return items;
     }
@@ -90,8 +90,8 @@ internal static class EndNoteXmlCodec {
                 writer.WriteStartElement(rootPrefix, rootElementName, outputNamespace);
                 WriteDocumentAttributes(writer, document, rootElementName, report, cancellationToken);
                 foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => entry.Format == BibliographyFormat.EndNoteXml && entry.Kind == "element")) {
-                    if (TryWriteRootElement(writer, entry, outputNamespace, cancellationToken)) report.Add("BIBCONV015", BibliographyDiagnosticSeverity.Information, $"Preserved document-level EndNote XML element '{entry.Name}'.", BibliographyConversionAction.PreservedExtension, field: entry.Name);
-                    else report.Add("BIBCONV117", BibliographyDiagnosticSeverity.Warning, $"Document-level EndNote XML element '{entry.Name}' is malformed or reserved and was omitted.", BibliographyConversionAction.Omitted, field: entry.Name);
+                    if (TryWriteRootElement(writer, entry, outputNamespace, cancellationToken)) report.Add("BIBCONV015", OfficeDiagnosticSeverity.Information, $"Preserved document-level EndNote XML element '{entry.Name}'.", BibliographyConversionAction.PreservedExtension, field: entry.Name);
+                    else report.Add("BIBCONV117", OfficeDiagnosticSeverity.Warning, $"Document-level EndNote XML element '{entry.Name}' is malformed or reserved and was omitted.", BibliographyConversionAction.Omitted, field: entry.Name);
                 }
             }
             string recordsElementName = document.EndNoteRecordsElementName ?? "records";
@@ -100,8 +100,8 @@ internal static class EndNoteXmlCodec {
             writer.WriteStartElement(recordsPrefix, recordsElementName, recordsNamespace);
             WriteDocumentAttributes(writer, document, recordsElementName, report, cancellationToken);
             foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => entry.Format == BibliographyFormat.EndNoteXml && entry.Kind == RecordsElementEntryKind)) {
-                if (TryWriteRecordsElement(writer, entry, recordsNamespace, cancellationToken)) report.Add("BIBCONV015", BibliographyDiagnosticSeverity.Information, $"Preserved EndNote XML records-container element '{entry.Name}'.", BibliographyConversionAction.PreservedExtension, field: entry.Name);
-                else report.Add("BIBCONV117", BibliographyDiagnosticSeverity.Warning, $"EndNote XML records-container element '{entry.Name}' is malformed, reserved, or otherwise unsafe and was omitted.", BibliographyConversionAction.Omitted, field: entry.Name);
+                if (TryWriteRecordsElement(writer, entry, recordsNamespace, cancellationToken)) report.Add("BIBCONV015", OfficeDiagnosticSeverity.Information, $"Preserved EndNote XML records-container element '{entry.Name}'.", BibliographyConversionAction.PreservedExtension, field: entry.Name);
+                else report.Add("BIBCONV117", OfficeDiagnosticSeverity.Warning, $"EndNote XML records-container element '{entry.Name}' is malformed, reserved, or otherwise unsafe and was omitted.", BibliographyConversionAction.Omitted, field: entry.Name);
             }
             for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
                 BibliographyItem item = document.Items[itemIndex];
@@ -133,11 +133,11 @@ internal static class EndNoteXmlCodec {
                         wroteUrls = true;
                         continue;
                     } else if (field.Format == BibliographyFormat.EndNoteXml && !ConflictsWithTypedRecordElement(item, field, recordNamespace, cancellationToken) && TryWriteNativeField(writer, field, recordNamespace, cancellationToken)) {
-                        report.Add("BIBCONV014", BibliographyDiagnosticSeverity.Information, $"Preserved native EndNote XML element '{field.Name}'.", BibliographyConversionAction.PreservedExtension, item, field.Name);
+                        report.Add("BIBCONV014", OfficeDiagnosticSeverity.Information, $"Preserved native EndNote XML element '{field.Name}'.", BibliographyConversionAction.PreservedExtension, item, field.Name);
                     } else if (field.Format != BibliographyFormat.EndNoteXml) {
-                        report.Add("BIBCONV115", BibliographyDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in EndNote XML.", BibliographyConversionAction.Omitted, item, field.Name);
+                        report.Add("BIBCONV115", OfficeDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in EndNote XML.", BibliographyConversionAction.Omitted, item, field.Name);
                     } else {
-                        report.Add("BIBCONV123", BibliographyDiagnosticSeverity.Warning, $"Native EndNote XML field '{field.Name}' conflicts with a typed element or is malformed.", BibliographyConversionAction.Omitted, item, field.Name);
+                        report.Add("BIBCONV123", OfficeDiagnosticSeverity.Warning, $"Native EndNote XML field '{field.Name}' conflicts with a typed element or is malformed.", BibliographyConversionAction.Omitted, item, field.Name);
                     }
                 }
                 writer.WriteEndElement();
@@ -146,7 +146,7 @@ internal static class EndNoteXmlCodec {
             if (!recordsRoot) writer.WriteEndElement();
             writer.WriteEndDocument();
         }
-        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => !IsConsumedEndNoteEntry(document, entry))) report.Add("BIBCONV116", BibliographyDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in EndNote XML.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
+        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => !IsConsumedEndNoteEntry(document, entry))) report.Add("BIBCONV116", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in EndNote XML.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         return builder.ToString();
     }
 
@@ -160,9 +160,9 @@ internal static class EndNoteXmlCodec {
         AddStructuralTextDiagnostic(record, diagnostics, cancellationToken, item.Key);
         if (refType?.Attribute("name") != null) {
             if (!int.TryParse(refType.Value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int nativeTypeNumber))
-                diagnostics.Add(new BibliographyDiagnostic("BIBEND004", BibliographyDiagnosticSeverity.Warning, $"EndNote XML ref-type name '{type}' has nonnumeric code '{refType.Value}'.", GetOffset(refType), itemKey: item.Key, field: "ref-type"));
+                diagnostics.Add(new BibliographyDiagnostic("BIBEND004", OfficeDiagnosticSeverity.Warning, $"EndNote XML ref-type name '{type}' has nonnumeric code '{refType.Value}'.", GetOffset(refType), itemKey: item.Key, field: "ref-type"));
             else if (nativeTypeNumber != ToEndNoteNumber(item.Type))
-                diagnostics.Add(new BibliographyDiagnostic("BIBEND004", BibliographyDiagnosticSeverity.Warning, $"EndNote XML ref-type name '{type}' conflicts with numeric code '{nativeTypeNumber}'.", GetOffset(refType), itemKey: item.Key, field: "ref-type"));
+                diagnostics.Add(new BibliographyDiagnostic("BIBEND004", OfficeDiagnosticSeverity.Warning, $"EndNote XML ref-type name '{type}' conflicts with numeric code '{nativeTypeNumber}'.", GetOffset(refType), itemKey: item.Key, field: "ref-type"));
         }
         if (HasElementMetadata(record) || !string.Equals(record.Name.LocalName, "record", StringComparison.Ordinal)) {
             string recordMetadata = SerializeAttributes(record, partial, limits, cancellationToken);
@@ -210,7 +210,7 @@ internal static class EndNoteXmlCodec {
                 foreach (XElement relatedUrl in Cancellable(preservedUrls, cancellationToken)) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", relatedUrl.Value, SerializeBoundedElement(relatedUrl, partial, limits, cancellationToken)));
             }
         }
-        if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBEND003", BibliographyDiagnosticSeverity.Warning, "EndNote XML record has no rec-number."));
+        if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBEND003", OfficeDiagnosticSeverity.Warning, "EndNote XML record has no rec-number."));
         return item;
     }
 
@@ -281,15 +281,15 @@ internal static class EndNoteXmlCodec {
         writer.WriteStartElement(null, "dates", xmlNamespace);
         BibliographyNativeField? nativeYear = Cancellable(date.NativeFields, cancellationToken).FirstOrDefault(field => CanPreserveNativeDateField(date, field, cancellationToken));
         if (nativeYear != null) {
-            if (TryWriteNativeField(writer, nativeYear, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", BibliographyDiagnosticSeverity.Information, "Preserved a distinct EndNote XML year component.", BibliographyConversionAction.PreservedExtension, item, "dates.year");
-            else report.Add("BIBCONV123", BibliographyDiagnosticSeverity.Warning, "A distinct EndNote XML year component is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "dates.year");
+            if (TryWriteNativeField(writer, nativeYear, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", OfficeDiagnosticSeverity.Information, "Preserved a distinct EndNote XML year component.", BibliographyConversionAction.PreservedExtension, item, "dates.year");
+            else report.Add("BIBCONV123", OfficeDiagnosticSeverity.Warning, "A distinct EndNote XML year component is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "dates.year");
         } else if (date.Year.HasValue) WriteElement(writer, "year", date.Year.Value.ToString(CultureInfo.InvariantCulture), xmlNamespace, cancellationToken);
         string formatted = CodecMappings.FormatDate(date);
         BibliographyNativeField? nativePublicationDate = Cancellable(date.NativeFields, cancellationToken).FirstOrDefault(field => CanPreserveNativePublicationDateField(date, field, cancellationToken));
         writer.WriteStartElement(null, "pub-dates", xmlNamespace);
         if (nativePublicationDate != null) {
-            if (TryWriteNativeField(writer, nativePublicationDate, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", BibliographyDiagnosticSeverity.Information, "Preserved a distinct empty EndNote XML publication-date component.", BibliographyConversionAction.PreservedExtension, item, "dates.date");
-            else report.Add("BIBCONV123", BibliographyDiagnosticSeverity.Warning, "A distinct empty EndNote XML publication-date component is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "dates.date");
+            if (TryWriteNativeField(writer, nativePublicationDate, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", OfficeDiagnosticSeverity.Information, "Preserved a distinct empty EndNote XML publication-date component.", BibliographyConversionAction.PreservedExtension, item, "dates.date");
+            else report.Add("BIBCONV123", OfficeDiagnosticSeverity.Warning, "A distinct empty EndNote XML publication-date component is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "dates.date");
         } else WriteElement(writer, "date", formatted, xmlNamespace, cancellationToken);
         writer.WriteEndElement();
         writer.WriteEndElement();
@@ -311,8 +311,8 @@ internal static class EndNoteXmlCodec {
         writer.WriteStartElement(null, "urls", xmlNamespace); writer.WriteStartElement(null, "related-urls", xmlNamespace);
         if (includePrimary) WriteElement(writer, "url", item.Url ?? string.Empty, xmlNamespace, cancellationToken);
         if (additionalUrl != null) {
-            if (TryWriteNativeField(writer, additionalUrl, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", BibliographyDiagnosticSeverity.Information, "Preserved an additional EndNote XML related URL.", BibliographyConversionAction.PreservedExtension, item, "url");
-            else report.Add("BIBCONV123", BibliographyDiagnosticSeverity.Warning, "An additional EndNote XML related URL is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "url");
+            if (TryWriteNativeField(writer, additionalUrl, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", OfficeDiagnosticSeverity.Information, "Preserved an additional EndNote XML related URL.", BibliographyConversionAction.PreservedExtension, item, "url");
+            else report.Add("BIBCONV123", OfficeDiagnosticSeverity.Warning, "An additional EndNote XML related URL is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "url");
         }
         writer.WriteEndElement(); writer.WriteEndElement();
     }
@@ -534,8 +534,8 @@ internal static class EndNoteXmlCodec {
     private static void WriteDocumentAttributes(XmlWriter writer, BibliographyDocument document, string elementName, BibliographyConversionReport report, CancellationToken cancellationToken) {
         BibliographyNativeEntry? entry = Cancellable(document.NativeEntries, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
         if (entry == null) return;
-        if (TryWriteAttributes(writer, entry.Value, elementName, cancellationToken)) report.Add("BIBCONV018", BibliographyDiagnosticSeverity.Information, $"Preserved EndNote XML attributes on '{elementName}'.", BibliographyConversionAction.PreservedExtension, field: elementName);
-        else report.Add("BIBCONV131", BibliographyDiagnosticSeverity.Warning, $"EndNote XML attributes on '{elementName}' are malformed or conflicting and were omitted.", BibliographyConversionAction.Omitted, field: elementName);
+        if (TryWriteAttributes(writer, entry.Value, elementName, cancellationToken)) report.Add("BIBCONV018", OfficeDiagnosticSeverity.Information, $"Preserved EndNote XML attributes on '{elementName}'.", BibliographyConversionAction.PreservedExtension, field: elementName);
+        else report.Add("BIBCONV131", OfficeDiagnosticSeverity.Warning, $"EndNote XML attributes on '{elementName}' are malformed or conflicting and were omitted.", BibliographyConversionAction.Omitted, field: elementName);
     }
     internal static bool CoalescesRecordsContainerMetadata(BibliographyDocument document, CancellationToken cancellationToken) {
         return HasDuplicateDocumentAttributes(document, "records", cancellationToken);
@@ -552,12 +552,12 @@ internal static class EndNoteXmlCodec {
         bool wroteAttributes = false;
         foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, RecordAttributesFieldName, StringComparison.Ordinal))) {
             if (wroteAttributes) {
-                report.Add("BIBCONV249", BibliographyDiagnosticSeverity.Warning, "Additional EndNote XML record-attribute metadata was omitted to keep one source-preserving carrier.", BibliographyConversionAction.Omitted, item, field.Name);
+                report.Add("BIBCONV249", OfficeDiagnosticSeverity.Warning, "Additional EndNote XML record-attribute metadata was omitted to keep one source-preserving carrier.", BibliographyConversionAction.Omitted, item, field.Name);
                 continue;
             }
             wroteAttributes = true;
-            if (TryWriteAttributes(writer, field.Value, GetRecordElementName(item, cancellationToken), cancellationToken)) report.Add("BIBCONV019", BibliographyDiagnosticSeverity.Information, "Preserved EndNote XML record attributes.", BibliographyConversionAction.PreservedExtension, item, field.Name);
-            else report.Add("BIBCONV132", BibliographyDiagnosticSeverity.Warning, "EndNote XML record attributes are malformed or conflicting and were omitted.", BibliographyConversionAction.Omitted, item, field.Name);
+            if (TryWriteAttributes(writer, field.Value, GetRecordElementName(item, cancellationToken), cancellationToken)) report.Add("BIBCONV019", OfficeDiagnosticSeverity.Information, "Preserved EndNote XML record attributes.", BibliographyConversionAction.PreservedExtension, item, field.Name);
+            else report.Add("BIBCONV132", OfficeDiagnosticSeverity.Warning, "EndNote XML record attributes are malformed or conflicting and were omitted.", BibliographyConversionAction.Omitted, item, field.Name);
         }
     }
     private static bool TryWriteAttributes(XmlWriter writer, string serializedCarrier, string expectedElementName, CancellationToken cancellationToken) {
@@ -794,7 +794,7 @@ internal static class EndNoteXmlCodec {
     }
     private static void AddStructuralTextDiagnostic(XElement element, BibliographyDiagnosticGuard diagnostics, CancellationToken cancellationToken, string? itemKey = null) {
         if (!Cancellable(element.Nodes(), cancellationToken).Any(static node => node is XText text && !string.IsNullOrWhiteSpace(text.Value))) return;
-        diagnostics.Add(new BibliographyDiagnostic("BIBEND005", BibliographyDiagnosticSeverity.Warning,
+        diagnostics.Add(new BibliographyDiagnostic("BIBEND005", OfficeDiagnosticSeverity.Warning,
             $"EndNote XML structural element '{element.Name.LocalName}' contains direct text that canonical output cannot retain.",
             GetOffset(element), itemKey: itemKey, field: element.Name.LocalName));
     }

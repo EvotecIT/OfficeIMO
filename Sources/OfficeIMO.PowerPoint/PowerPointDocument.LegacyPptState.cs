@@ -86,8 +86,8 @@ namespace OfficeIMO.PowerPoint {
             _legacyPptImportDiagnostics = legacy.Diagnostics.ToArray();
             _sourceLoadDiagnostics = legacy.CreateImportReport().Diagnostics.Select(d => new OfficeDiagnostic(d.Code,
                 legacy.Diagnostics.FirstOrDefault(item => item.Code == d.Code)?.Severity switch {
-                    PptDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
-                    PptDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                     _ => OfficeDiagnosticSeverity.Warning
                 }, d.Message, d.Location, d.Format, d.LossKind)).ToArray();
             _legacyPptPackage = legacy.Package;

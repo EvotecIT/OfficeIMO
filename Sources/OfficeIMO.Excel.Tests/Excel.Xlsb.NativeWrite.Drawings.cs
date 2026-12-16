@@ -76,7 +76,7 @@ public sealed class ExcelXlsbDrawingTests {
     }
 
     [Theory]
-    [InlineData(OfficeChartType.Column, false)]
+    [InlineData(OfficeChartType.ColumnClustered, false)]
     [InlineData(OfficeChartType.Line, false)]
     [InlineData(OfficeChartType.Pie, true)]
     public void Charts_keep_their_type_and_series_references_in_native_xlsb(OfficeChartType type, bool styled) {
@@ -114,7 +114,7 @@ public sealed class ExcelXlsbDrawingTests {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteSales(sheet);
             sheet.AddImage(8, 1, Png(), new ExcelImageOptions { ContentType = "image/png" });
-            sheet.AddChart(OfficeChartType.Column, "A1:C4", new ExcelChartOptions { Row = 6, Column = 4 });
+            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new ExcelChartOptions { Row = 6, Column = 4 });
         }), package => {
             var payload = new C.Formula(opaqueFormula);
             var extension = new C.ChartSpaceExtension { Uri = "urn:officeimo:test:rename-payload" };
@@ -148,7 +148,7 @@ public sealed class ExcelXlsbDrawingTests {
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelSheet values = reloaded["Values"];
         Assert.Single(values.Images);
-        Assert.Equal(OfficeChartType.Column, Assert.Single(values.Charts).ChartType);
+        Assert.Equal(OfficeChartType.ColumnClustered, Assert.Single(values.Charts).ChartType);
         Assert.Contains("'Values'!$B$2:$B$4", SeriesFormulas(values));
         Assert.Equal(15D, values.Cell(2, 2).GetValue<double>());
     }
@@ -180,7 +180,7 @@ public sealed class ExcelXlsbDrawingTests {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 WriteSales(sheet);
-                sheet.AddChart(OfficeChartType.Column, "A1:C4", new ExcelChartOptions { Row = 6, Column = 2 });
+                sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new ExcelChartOptions { Row = 6, Column = 2 });
                 document.Save(path);
                 sheet.Name = "Values";
                 document.Save();

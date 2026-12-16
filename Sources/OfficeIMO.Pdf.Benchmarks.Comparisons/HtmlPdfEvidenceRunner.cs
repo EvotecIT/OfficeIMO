@@ -260,7 +260,7 @@ internal static class HtmlPdfEvidenceRunner {
             PdfPageRenderResult visual = pdfDocument.Render.Pages(
                 new PdfImageExportOptions {
                     PageSelector = OfficePageSelector.Parse("1"),
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Png,
                     Scale = 120D / 96D,
                     ContinueOnError = false,
                     MaxOutputs = 1

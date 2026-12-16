@@ -36,7 +36,7 @@ public sealed class PdfDrawingImageRotationCenterTests {
             rotationCenterX: rotationCenterX,
             rotationCenterY: rotationCenterY);
         var drawing = new OfficeDrawing(120D, 120D)
-            .AddImage(Png, "image/png", projection, "Rotated marker");
+            .AddImage(Png, "image/png", projection, new OfficeDrawingImageOptions { AltText = "Rotated marker" });
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Drawing(drawing)
             .ToBytes();

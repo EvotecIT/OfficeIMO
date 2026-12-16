@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Excel {
 
             // Built-in document properties
             doc.Properties.Title = "Scan Summary";
-            doc.Properties.Creator = "OfficeIMO";
+            doc.Properties.Author = "OfficeIMO";
             doc.ApplicationProperties.Company = "Evotec";
 
             var sheet = doc.AddSheet("Summary");

@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.Excel
             using var doc = ExcelDocument.Create(filePath);
             {
                 doc.Properties.Title = "OfficeIMO — Clickable Hyperlinks Example";
-                doc.Properties.Creator = "OfficeIMO";
+                doc.Properties.Author = "OfficeIMO";
                 doc.ApplicationProperties.Company = "Evotec";
                 doc.ApplicationProperties.ApplicationName = "OfficeIMO.Excel";
             }

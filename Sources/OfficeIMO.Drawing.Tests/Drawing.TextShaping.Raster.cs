@@ -26,7 +26,7 @@ public partial class DrawingTests {
             0D,
             24D,
             OfficeColor.Black,
-            alignment: OfficeTextAlignment.Left,
+            alignment: OfficeAlignment.Left,
             fontFamily: "Shaping Demo");
 
         OfficeTextShapingRequest request = Assert.Single(provider.Requests);
@@ -49,14 +49,14 @@ public partial class DrawingTests {
         var second = new OfficeRasterCanvas(secondImage, font: null, fonts: fonts, textShapingProvider: provider);
 
         double firstWidth = first.MeasureText("A", 12D, "Shaping Cache");
-        first.DrawTextLine("A", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeTextAlignment.Left, fontFamily: "Shaping Cache");
+        first.DrawTextLine("A", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeAlignment.Left, fontFamily: "Shaping Cache");
         OfficeTextShapingRequest firstRequest = Assert.Single(provider.Requests);
         byte[] firstPixels = firstImage.GetPixels();
         byte[] firstPublicSnapshot = firstRequest.FontData;
         firstPublicSnapshot[0] ^= 0xff;
 
         double secondWidth = second.MeasureText("AA", 12D, "Shaping Cache");
-        second.DrawTextLine("AA", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeTextAlignment.Left, fontFamily: "Shaping Cache");
+        second.DrawTextLine("AA", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeAlignment.Left, fontFamily: "Shaping Cache");
         Assert.Equal(firstWidth * 2D, secondWidth);
         Assert.Equal(2, provider.Requests.Count);
         OfficeTextShapingRequest secondRequest = provider.Requests[1];
@@ -267,7 +267,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void RasterCanvas_ReportsIncompleteFallbackForIndicShaping() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var fonts = new OfficeFontFaceCollection().Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(0x0915, 0x093F));
@@ -280,7 +280,7 @@ public partial class DrawingTests {
 
         canvas.MeasureText("कि", 18D, ManagedTextShapingTestAssets.FamilyName);
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, diagnostic.Code);
         Assert.Contains("cannot provide complete", diagnostic.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
@@ -288,7 +288,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void RasterCanvasReportsIncompleteFallbackForUnresolvedVariationSelector() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var fonts = new OfficeFontFaceCollection().Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(0x2764));
@@ -301,7 +301,7 @@ public partial class DrawingTests {
 
         canvas.MeasureText("\u2764\uFE0F", 18D, ManagedTextShapingTestAssets.FamilyName);
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, diagnostic.Code);
         Assert.Contains("cannot provide complete", diagnostic.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
@@ -327,7 +327,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void RasterCanvas_ReportsOneManagedFallbackApproximation() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var fonts = new OfficeFontFaceCollection().Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(
@@ -351,15 +351,15 @@ public partial class DrawingTests {
             OfficeColor.Black,
             fontFamily: ManagedTextShapingTestAssets.FamilyName);
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Equal("managed Arabic test", diagnostic.Source);
+        Assert.Equal("managed Arabic test", diagnostic.Location);
     }
 
     [Fact]
     public void RasterCanvas_ReportsIncompleteFallbackForUnsupportedJoiningScript() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var fonts = new OfficeFontFaceCollection().Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(0x0710, 0x0720, 0x072B));
@@ -371,14 +371,14 @@ public partial class DrawingTests {
 
         canvas.MeasureText("ܫܠܐ", 18D, ManagedTextShapingTestAssets.FamilyName);
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, diagnostic.Code);
         Assert.Contains("cannot provide complete", diagnostic.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RasterCanvas_HostProviderSuppressesManagedFallbackDiagnostic() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var fonts = new OfficeFontFaceCollection().Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(0x0627, 0x0628));
@@ -406,7 +406,7 @@ public partial class DrawingTests {
         var result = topToBottom
             ? new OfficeTextShapingResult(new[] { glyph }, OfficeTextDirection.TopToBottom)
             : new OfficeTextShapingResult(new[] { glyph });
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var canvas = new OfficeRasterCanvas(
             new OfficeRasterImage(80, 80, OfficeColor.White),
             font: null,

@@ -16,12 +16,13 @@ namespace OfficeIMO.Word.Markdown {
 
             try {
                 OfficeChartSnapshot officeSnapshot = snapshot;
-                OfficeChartRenderingResult rendering = OfficeChartDrawingRenderer.RenderWithQuality(officeSnapshot, useMinimumCanvas: false);
-                if (rendering.QualityReport.HasIssues) {
-                    options.Warn("Rendered Word chart '" + GetChartDisplayName(snapshot) + "' with shared drawing quality warnings: " + FormatQualityIssues(rendering.QualityReport));
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+                OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
+                if (quality.HasIssues) {
+                    options.Warn("Rendered Word chart '" + GetChartDisplayName(snapshot) + "' with shared drawing quality warnings: " + FormatQualityIssues(quality));
                 }
 
-                byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(rendering.Drawing);
+                byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(drawing);
                 string displayName = GetChartDisplayName(snapshot);
                 string source = options.VisualFallbackMode == WordMarkdownVisualFallbackMode.SvgFile
                     ? WriteVisualFallbackSvgResource(svgBytes, displayName, options)

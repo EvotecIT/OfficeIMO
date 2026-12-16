@@ -164,7 +164,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ReportConstrainedProjectionBoundary(HtmlRenderFlowBlock block, string reason) =>
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ConstrainedOverflowPaginationPending,
             "Constrained overflow retained shared pagination outside the qualified independent ordinary-flow projection.",
-            HtmlDiagnosticSeverity.Warning, block.Source, reason);
+            OfficeDiagnosticSeverity.Warning, block.Source, reason);
 
     private string? ResolveConstrainedProjectionBoundary(IElement owner) {
         foreach (KeyValuePair<IElement, HtmlRenderBoxStyle> item in _layoutStyles) {

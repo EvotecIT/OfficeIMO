@@ -5,7 +5,7 @@ internal sealed partial class OfficeRasterCanvas {
     // horizontal advance scaling and synthetic styles used by DrawPositionedText.
     internal (double Left, double Top, double Right, double Bottom, bool HasInk, bool IsMeasured, bool IsClipped) MeasurePositionedTextBounds(
         string text, double x, double y, double width, double height, double size,
-        OfficeFontInfo fontInfo, double advance, OfficeTextAlignment alignment,
+        OfficeFontInfo fontInfo, double advance, OfficeAlignment alignment,
         OfficeTextFeatureSettings features, string palette, double baselineSize,
         OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle,
         OfficeTextDirection textDirection = OfficeTextDirection.Auto, bool inkOnly = false,
@@ -29,7 +29,7 @@ internal sealed partial class OfficeRasterCanvas {
                     double runAdvance = MeasurePositionedText(run.Text, size, run.FamilyRequest, fontInfo.Style, features, runDirection) * advance / measured;
                     var bounds = MeasurePositionedTextBounds(run.Text, cursor, y, Math.Max(.01D, runAdvance), height,
                         size, fontInfo.WithFamilyName(run.FamilyRequest), Math.Max(.01D, runAdvance),
-                        OfficeTextAlignment.Left, features, palette, baselineSize, underlineStyle, strikethroughStyle,
+                        OfficeAlignment.Left, features, palette, baselineSize, underlineStyle, strikethroughStyle,
                         runDirection, inkOnly, inkTransform, color, decorationColor, inkClips);
                     isMeasured &= bounds.IsMeasured;
                     isClipped |= bounds.IsClipped;
@@ -85,7 +85,9 @@ internal sealed partial class OfficeRasterCanvas {
             if (style == OfficeTextDecorationStyle.None || (inkOnly && (decorationColor ?? foreground).A == 0)) return;
             // Single strokes use the positioned font size. Patterned decorations use
             // the line height, matching DrawTextCore and DrawTransformedTextDecoration.
-            double thickness = Math.Max(1D, (style == OfficeTextDecorationStyle.Single ? size : lineHeight) / 16D);
+            double thickness = Math.Max(1D, (style == OfficeTextDecorationStyle.Single ? size : lineHeight) / 16D)
+                * OfficeTextDecorationStyles.ThicknessScale(style);
+            style = OfficeTextDecorationStyles.Pattern(style);
             double vertical = thickness / 2D;
             if (style == OfficeTextDecorationStyle.Double) vertical += Math.Max(2D, thickness * 1.8D) / 2D;
             if (style == OfficeTextDecorationStyle.Wavy) vertical += Math.Max(1D, thickness);

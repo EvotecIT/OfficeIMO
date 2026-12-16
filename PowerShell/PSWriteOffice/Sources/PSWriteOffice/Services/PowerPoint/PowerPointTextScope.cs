@@ -81,6 +81,7 @@ internal static class PowerPointTextFormatting {
         OfficeAlignment.Center => PowerPointTextAlignment.Center,
         OfficeAlignment.Right or OfficeAlignment.End => PowerPointTextAlignment.Right,
         OfficeAlignment.Justify => PowerPointTextAlignment.Justified,
+        OfficeAlignment.Distribute => PowerPointTextAlignment.Distributed,
         _ => PowerPointTextAlignment.Left
     };
 }

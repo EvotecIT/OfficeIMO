@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     string rasterMessage = materializeRasterImages
                         ? $"Slide {slideIndex + 1} contains {unsupportedFeatureCount} feature(s) without a dependable native Slides equivalent and was rendered to PNG."
                         : $"Slide {slideIndex + 1} contains {unsupportedFeatureCount} feature(s) without a dependable native Slides equivalent and will be rendered to PNG during export.";
-                    report.Add(TranslationSeverity.Warning, "ComplexSlides", rasterMessage,
+                    report.Add(OfficeDiagnosticSeverity.Warning, "ComplexSlides", rasterMessage,
                         path: $"slide/{slideIndex + 1}", code: "SLIDES.COMPLEX_SLIDE.RASTERIZED", action: TranslationAction.Rasterize, count: unsupportedFeatureCount);
                     batch.Add(target);
                     continue;
@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 if (unsupportedBackground) {
                     plan.UnsupportedElementCount++;
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "Backgrounds",
                         UnsupportedBackgroundMessage(background),
                         path: $"slide/{slideIndex + 1}/background",
@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         case PowerPointImage picture when HasImageCrop(picture):
                             plan.UnsupportedElementCount++;
                             report.Add(
-                                TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Images",
                                 $"Skipped cropped image '{picture.Name ?? id}' because Google Slides exposes image crop properties as read-only. Use RasterizeComplexSlides to preserve its rendered appearance.",
                                 path: $"slide/{slideIndex + 1}/{picture.Name ?? id}",
@@ -119,7 +119,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         case PowerPointImage picture:
                             plan.UnsupportedElementCount++;
                             report.Add(
-                                TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Images",
                                 $"Skipped image '{picture.Name ?? id}' with content type '{picture.ContentType ?? "unknown"}' because Google Slides createImage accepts PNG, JPEG, or GIF only.",
                                 path: $"slide/{slideIndex + 1}/{picture.Name ?? id}",
@@ -134,14 +134,14 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                             break;
                         default:
                             plan.UnsupportedElementCount++;
-                            report.Add(TranslationSeverity.Warning, "PageElements", $"Skipped {shape.ShapeContentType} element '{shape.Name ?? id}' because PreferNativeAndReport was selected.",
+                            report.Add(OfficeDiagnosticSeverity.Warning, "PageElements", $"Skipped {shape.ShapeContentType} element '{shape.Name ?? id}' because PreferNativeAndReport was selected.",
                                 path: $"slide/{slideIndex + 1}/{shape.Name ?? id}", code: "SLIDES.PAGE_ELEMENT.SKIPPED", action: TranslationAction.Skip);
                             break;
                     }
                 }
                 batch.Add(target);
             }
-            if (presentation.Slides.Count == 0) report.Add(TranslationSeverity.Warning, "Slides", "The source presentation contains no slides.", code: "SLIDES.EMPTY_SOURCE", action: TranslationAction.Skip);
+            if (presentation.Slides.Count == 0) report.Add(OfficeDiagnosticSeverity.Warning, "Slides", "The source presentation contains no slides.", code: "SLIDES.EMPTY_SOURCE", action: TranslationAction.Skip);
             return batch;
         }
 

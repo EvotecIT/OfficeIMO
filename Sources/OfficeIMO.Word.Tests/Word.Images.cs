@@ -52,8 +52,8 @@ namespace OfficeIMO.Tests {
             string svgId = svgBlip.GetAttribute("embed", "http://schemas.openxmlformats.org/officeDocument/2006/relationships").Value!;
 
             // Word draws the SVG; the ordinary blip carries the PNG fallback that older consumers display.
-            Assert.Equal(OfficeImageInfo.GetMimeType(OfficeImageFormat.Png), mainPart.GetPartById(blip.Embed!.Value!).ContentType);
-            Assert.Equal(OfficeImageInfo.GetMimeType(OfficeImageFormat.Svg), mainPart.GetPartById(svgId).ContentType);
+            Assert.Equal(OfficeImageInfo.GetContentType(OfficeImageFormat.Png), mainPart.GetPartById(blip.Embed!.Value!).ContentType);
+            Assert.Equal(OfficeImageInfo.GetContentType(OfficeImageFormat.Svg), mainPart.GetPartById(svgId).ContentType);
             Assert.Equal("http://schemas.microsoft.com/office/drawing/2016/SVG/main", svgBlip.NamespaceUri);
         }
 
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create(filePath);
 
             document.Properties.Title = "This is sparta";
-            document.Properties.Creator = "Przemek";
+            document.Properties.Author = "Przemek";
 
             var paragraph = document.AddParagraph("This paragraph starts with some text");
             paragraph.Text = "0th This paragraph started with some other text and was overwritten and made bold.";

@@ -124,7 +124,7 @@ internal sealed partial class WordMl2003Projection {
                     OfficeImageInfo info;
                     try { info = OfficeImageReader.Identify(bytes); }
                     catch (NotSupportedException error) { throw new InvalidDataException("WordML 2003 contains an unsupported image payload.", error); }
-                    image = (bytes, info.MimeType);
+                    image = (bytes, info.ContentType);
                     _decodedImages.Add(name, image);
                 }
                 if (image.Bytes.LongLength > _remainingReconstructionBytes)

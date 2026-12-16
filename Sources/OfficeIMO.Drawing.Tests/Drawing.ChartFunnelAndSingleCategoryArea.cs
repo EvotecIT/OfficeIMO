@@ -41,9 +41,11 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     [InlineData(true)]
     [InlineData(false)]
     public void SingleCategoryAreaDrawsOnlyItsExplicitMarker(bool showMarkers) {
-        var series = new OfficeSeries("Total", new[] { 5d }, null, null, null, showMarkers,
-            markerShape: OfficeChartMarkerShape.Circle);
-        OfficeDrawing drawing = Render(OfficeChartType.Area, new[] { "Only" }, new OfficeChartLayout(showLegend: false, showMarkers: true), series);
+        var series = new OfficeSeries("Total", new[] { 5d }) {
+            ShowMarkers = showMarkers,
+            MarkerShape = OfficeChartMarkerShape.Circle
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.Area, new[] { "Only" }, new OfficeChartLayout() { ShowLegend = false, ShowMarkers = true }, series);
 
         OfficeColor seriesColor = OfficeChartDrawingRenderer.GetSeriesColor(0);
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Polygon && shape.Shape.FillColor == seriesColor);
@@ -51,11 +53,14 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     private static OfficeDrawing Render(OfficeChartType kind, string[] categories, params OfficeSeries[] series) =>
-        Render(kind, categories, new OfficeChartLayout(showLegend: false), series);
+        Render(kind, categories, new OfficeChartLayout() { ShowLegend = false }, series);
 
     private static OfficeDrawing Render(OfficeChartType kind, string[] categories, OfficeChartLayout layout, params OfficeSeries[] series) =>
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, kind, new OfficeChartData(categories, series),
-            global::OfficeIMO.OfficeLength.Points(Width), global::OfficeIMO.OfficeLength.Points(Height), null, layout), false);
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, series)) {
+            Width = global::OfficeIMO.OfficeLength.Points(Width),
+            Height = global::OfficeIMO.OfficeLength.Points(Height),
+            Layout = layout
+        }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
 
     private static OfficePoint[][] Stages(OfficeDrawing drawing) => drawing.Shapes
         .Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon && shape.Shape.Points.Count == 4)

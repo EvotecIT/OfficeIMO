@@ -49,7 +49,7 @@ public sealed partial class RtfDocument {
             Properties.NumberOfWords = null;
             Properties.NumberOfCharacters = null;
             Properties.NumberOfCharactersWithSpaces = null;
-            if (hadCounts) report.Add(RtfConversionSeverity.Warning, "RtfMergeStatisticsInvalidated",
+            if (hadCounts) report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeStatisticsInvalidated",
                 "Source and destination page, word, and character counts are omitted because they do not describe the combined content. Recalculate them in the consuming application.",
                 RtfConversionAction.Omitted, sourcePath: "Info", feature: "DocumentStatistics");
         } else {
@@ -69,7 +69,7 @@ public sealed partial class RtfDocument {
     }
 
     private static void ReportMergeMetadataConflict(RtfConversionReport report, string path) =>
-        report.Add(RtfConversionSeverity.Warning, "RtfMergeMetadataConflict",
+        report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeMetadataConflict",
             "The destination's document metadata was retained because the source declared a conflicting value.",
             RtfConversionAction.Omitted, sourcePath: path, feature: "DocumentMetadata");
 }

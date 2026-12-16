@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(estimates, item => item.Source == body.Source && item.Detail!.Contains("weight=700", StringComparison.Ordinal));
         Assert.Contains(estimates, item => item.Source == "@page @top-left");
         Assert.All(estimates, item => {
-            Assert.Equal(HtmlDiagnosticSeverity.Warning, item.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, item.Severity);
             Assert.Equal(OfficeConversionLossKind.Approximation, item.LossKind);
             Assert.Contains("estimator=OfficeTextMeasurer;axes=width;family=Unselected", item.Detail, StringComparison.Ordinal);
         });
@@ -46,8 +46,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options);
         HtmlRenderText body = Assert.Single(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>(), item => item.Text == "VISIBLE");
-        Assert.True(rendered.Fonts.TryResolveFaceForText(body.Text, body.Font.FamilyName,
-            body.FontDescriptor, body.Font.Size, out OfficeFontFace? face));
+        Assert.True(rendered.Fonts.TryResolveFaceForText(body.Text, body.Font.FamilyName, out OfficeFontFace? face,
+            body.FontDescriptor, body.Font.Size));
 
         Assert.Equal(face!.Program.Measure(body.Text, body.Font.Size), body.TextAdvanceWidth!.Value, 6);
         Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.FontMetricsEstimated);

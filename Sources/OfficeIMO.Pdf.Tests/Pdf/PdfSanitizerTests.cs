@@ -42,8 +42,8 @@ public partial class PdfSanitizerTests {
         Assert.Contains(info.Annotations, static annotation => annotation.Subtype == "Link");
         Assert.Contains(info.Annotations, static annotation => annotation.Subtype == "Widget");
         Assert.Equal("OfficeIMO-Test", ReadInfoString(result.ToBytes(), "Producer"));
-        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), info.Metadata.CreationDate);
-        Assert.Equal(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero), info.Metadata.ModificationDate);
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), info.Metadata.Created);
+        Assert.Equal(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero), info.Metadata.Modified);
         Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
         Assert.DoesNotContain("PRIVATE-", raw, StringComparison.Ordinal);
         Assert.Contains("VISIBLE-PAGE-CONTENT", result.ToDocument().Read().Text, StringComparison.Ordinal);

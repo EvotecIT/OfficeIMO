@@ -53,7 +53,7 @@ public class PowerPointPdfThemeColorTests {
         nativeLine.ShapeProperties.GetFirstChild<A.Outline>()!.Append(new A.HeadEnd { Type = A.LineEndValues.Triangle });
         PowerPointPackageFixture.WriteShapeMarkup(line, nativeLine);
         OfficeShape lineAppearance = OfficeShape.Line(0, 0, 130, 0);
-        var lineDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var lineDiagnostics = new List<OfficeDiagnostic>();
         PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(lineAppearance, line, lineDiagnostics);
         Assert.Empty(lineDiagnostics);
         Assert.NotNull(lineAppearance.StrokeStartMarker);
@@ -362,7 +362,7 @@ public class PowerPointPdfThemeColorTests {
         PowerPointPackageFixture.WriteFormatScheme(slide, format);
         PowerPointPackageFixture.WriteShapeMarkup(source, native);
         OfficeShape appearance = OfficeShape.Rectangle(80, 60);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(appearance, source, diagnostics);
         Assert.Empty(diagnostics);
         Assert.NotNull(appearance.FillGradient);

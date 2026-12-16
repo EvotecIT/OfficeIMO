@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
             if (paragraphs.Count == 0 || paragraphs.Any(paragraph => paragraph.Clipped)) return null;
 
             PowerPointParagraphDrawing last = paragraphs[paragraphs.Count - 1];
-            double lastFontSize = last.RichRuns.Count == 0 ? last.Font.Size : last.RichRuns.Max(run => run.FontSize);
+            double lastFontSize = last.RichRuns.Count == 0 ? last.Font.Size : last.RichRuns.Max(run => run.FontSize.ToPoints());
             // Tight leading advances consecutive lines. The final line still needs
             // its normal line box when measuring a shape's natural height.
             double naturalLineHeight = lastFontSize * OfficeDrawingTextLayout.ResolveLineHeightFactor(null, lastFontSize);
@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
         /// paragraphs; shape fitting grows only the exported frame, without editing the deck.
         /// </summary>
         private static OfficeDrawing CreateFittedTextBoxDrawing(PowerPointTextBox textBox, double width, double height,
-            List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colors,
+            List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colors,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
                 double verticalScale = Math.Min(1D, height * 0.99D / Math.Max(0.01D, marginTop + marginBottom));
                 marginLeft *= horizontalScale; marginRight *= horizontalScale;
                 marginTop *= verticalScale; marginBottom *= verticalScale;
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-padding", "Reduced PowerPoint text box margins because they leave no renderable text area.",
                     DescribeShape(textBox), OfficeConversionLossKind.Approximation));
             }
@@ -69,7 +69,7 @@ namespace OfficeIMO.PowerPoint {
             // Drawing fonts must remain positive, including an authored zero scale.
             if (fontScale <= 0D) {
                 fontScale = 0.001D;
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-scale-approximated", "Approximated a zero text font scale with a positive rendering size.",
                     DescribeShape(textBox), OfficeConversionLossKind.Approximation));
             }
@@ -84,7 +84,7 @@ namespace OfficeIMO.PowerPoint {
             List<PowerPointParagraphDrawing> measured = Measure(fontScale);
             if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && options?.FontScalePercent == null) {
                 double maximumFontSize = measured.Max(paragraph => paragraph.RichRuns.Count == 0
-                    ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize));
+                    ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize.ToPoints()));
                 fontScale = OfficeTextLayoutEngine.ResolveFrameFitScale(Math.Min(1D, 1D / maximumFontSize),
                     scale => TextBoxFlowFits(Measure(scale), textWidth, textHeight), cancellationToken);
                 measured = Measure(fontScale);
@@ -104,12 +104,12 @@ namespace OfficeIMO.PowerPoint {
             bool exceedsFrame = paintedBottom > textHeight + 0.001D ||
                 measured.Any(paragraph => paragraph.HasContent && paragraph.MeasuredWidth > textWidth + 0.001D);
             if (exceedsFrame) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-overflow", "PowerPoint text exceeds the text frame and is rendered beyond its boundary without truncation.",
                     DescribeShape(textBox), OfficeConversionLossKind.None));
             }
             if (measured.Any(paragraph => paragraph.Clipped)) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-layout-limit", "PowerPoint text exceeded the shared text layout safety limits; some content could not be laid out.",
                     DescribeShape(textBox), OfficeConversionLossKind.Omission));
             }
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
                         // Keep fixed point leading exact across every visual line.
                         // Unwrapped text may overhang its authored alignment anchor.
                         content.AddRichTextParagraphs(new[] { new OfficeRichTextParagraph(paragraph.RichRuns,
-                            paragraph.Alignment, lineHeight: paragraph.LineHeight, indent: paragraph.Indent) },
+                            paragraph.Alignment, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(paragraph.LineHeight)), indent: paragraph.Indent) },
                             0D, 0D, renderWidth, renderHeight, wrapText: wrap);
                     } else if (paragraph.RichRuns.Count > 0) {
                         content.AddRichText(paragraph.RichRuns, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,
@@ -170,7 +170,7 @@ namespace OfficeIMO.PowerPoint {
             var scaled = new List<OfficeRichTextRun>(runs.Count);
             foreach (OfficeRichTextRun run in runs) {
                 cancellationToken.ThrowIfCancellationRequested();
-                scaled.Add(new OfficeRichTextRun(run.Text, run.FontSize * scale, run.Color, run.Bold, run.Italic,
+                scaled.Add(new OfficeRichTextRun(run.Text, OfficeLength.Points(run.FontSize.ToPoints() * scale), run.Color, run.Bold, run.Italic,
                     run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                     run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
                     LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName

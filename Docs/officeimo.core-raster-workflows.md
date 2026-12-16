@@ -120,18 +120,18 @@ OfficeImageMetadata metadata = OfficeImageMetadata.Read(bytes, cancellationToken
 metadata.Resolution = new OfficeImageResolution(300, 300);
 metadata.SetExifValue(OfficeExifTag.Software, "Photo workflow");
 
-OfficeRasterEncodingResult encoded = OfficeRasterImageEncoder.EncodeWithMetadata(cover,
-    OfficeImageExportFormat.Jpeg, metadata,
+byte[] output = OfficeRasterImageEncoder.Encode(cover, OfficeImageExportFormat.Jpeg,
     new OfficeRasterEncodingOptions {
-        Jpeg = new OfficeJpegEncodeOptions { Quality = 90 }
-    }, cancellationToken: cancellationToken);
-byte[] output = encoded.RequireMetadataPreservation();
+        Jpeg = new OfficeJpegEncodeOptions { Quality = 90 },
+        Metadata = metadata,
+        RequireMetadataPreservation = true
+    }, cancellationToken);
 OfficeImageFileWriter.WriteAllBytes("cover.jpg", output, cancellationToken);
 ```
 
-The result reports supplied metadata profile families omitted by the emitted container. `RequireMetadataPreservation()` rejects those omissions; it does not promise lossless JPEG or WebP pixels. `EncodedBytes` is the independently owned output array. `Metadata` is an independent snapshot of the requested destination projection; read the encoded bytes to inspect exact density after native quantization.
+`RequireMetadataPreservation` rejects output whose container has no carrier for a supplied metadata profile family; without it those families are omitted. It does not promise lossless JPEG or WebP pixels. The metadata is snapshotted when encoding starts; read the encoded bytes to inspect exact density after native quantization.
 
-The frame overload supports TIFF pages and icon resolutions, or a single still frame. It rejects multiple-frame output in still formats that cannot retain it. Metadata edits describe the primary TIFF image, with a shared page-density setting; they do not promise per-page EXIF or profile preservation. GIF/APNG pixel encoding stays with the animation owner. Its completed bytes can pass through `OfficeImageMetadata.ApplyForEncoding` for the same metadata projection and omission evidence.
+`EncodeFrames` writes TIFF pages and icon resolutions, or a single still image. It rejects several images in still formats that cannot retain them. Metadata describes the primary TIFF image, with a shared page-density setting; it does not promise per-page EXIF or profile preservation. GIF/APNG pixel encoding stays with the animation owner; use `OfficeImageMetadata.Apply` to write metadata into its completed bytes.
 
 `OfficeRasterEncodingOptions.Resolution` is an explicit nullable override. In the pixel encoder, null leaves the selected codec's own density settings in control. In metadata-aware encoding, null takes density from the supplied metadata, while a nonnull value overrides it. `WriteResolutionMetadata` controls density emission. This separates an intentional override from reading and reassigning a default scalar value.
 
@@ -170,11 +170,8 @@ using OfficeIMO.Drawing.ImageIO;
 
 OfficeImageIOCodec.Register();
 byte[] source = File.ReadAllBytes("photo.heic");
-if (!OfficeRasterImageDecoder.TryDecode(source, new OfficeRasterDecodeOptions {
-        CancellationToken = cancellationToken
-    }, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info)) {
-    throw new NotSupportedException($"{info.DiagnosticCode} [{info.CodecUnavailableReason}]: {info.Diagnostic}");
-}
+// Throws OfficeRasterDecodeException with the codec-unavailable reason when no codec can decode the file.
+OfficeRasterImage image = OfficeRasterImageDecoder.Decode(source, cancellationToken: cancellationToken);
 byte[] png = OfficeImageReader.NormalizeForEmbedding(source, null, out OfficeImageInfo embeddedInfo);
 ```
 

@@ -13,10 +13,17 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save(OfficeIMO.Markdown.MarkdownSaveOptions! options) -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null) -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.Save(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string! path, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsync(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> string!
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options, out OfficeIMO.OfficeConversionReport! report) -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.Markdown.MarkdownHtmlParts!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown() -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options) -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options, System.Threading.CancellationToken cancellationToken) -> string!
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.ApplyDefaultTheme.get -> bool
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.ApplyDefaultTheme.set -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.BodyClass.get -> string?
@@ -53,10 +60,18 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlKind.Document = 1 -> OfficeIMO.Markdown.MarkdownHtmlKind
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlKind.Fragment = 0 -> OfficeIMO.Markdown.MarkdownHtmlKind
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.List<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnostic.Severity.get -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticInfo.Severity.get -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity.Error = 2 -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity.Info = 0 -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity.Warning = 1 -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.get -> string?
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.Drawing.OfficeVisualThemeKind
+*REMOVED*OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.List<string!>!
 *REMOVED*const OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes = 4194304 -> int
@@ -84,7 +99,10 @@
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Title(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AllowLoss(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.OutputLineEnding(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.Drawing.OfficeVisualThemeKind kind) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+*REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.Drawing.OfficeVisualThemeKind kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.ResolveOrDefault(OfficeIMO.Markdown.MarkdownVisualTheme? theme, bool applyDefaultTheme = true) -> OfficeIMO.Markdown.MarkdownVisualTheme?
+*REMOVED*static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Drawing.OfficeVisualThemeKind value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.MarkdownAssetOutputMode
 OfficeIMO.Markdown.MarkdownAssetOutputMode.Include = 0 -> OfficeIMO.Markdown.MarkdownAssetOutputMode
@@ -92,9 +110,14 @@ OfficeIMO.Markdown.MarkdownAssetOutputMode.ManifestOnly = 1 -> OfficeIMO.Markdow
 OfficeIMO.Markdown.MarkdownDocument.Save(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Markdown.MarkdownDocument.Save(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Markdown.MarkdownDocument.Save(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string! path, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Markdown.MarkdownDocument.SaveAsync(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Markdown.MarkdownDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Markdown.MarkdownDocument.SaveAsync(string! path, OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownHtmlParts!
+OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Markdown.MarkdownHtmlColorOverrides.Clone() -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.ArticleClass.get -> string?
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.ArticleClass.set -> void
@@ -108,9 +131,13 @@ OfficeIMO.Markdown.MarkdownHtmlExportOptions.ReaderOptions.get -> OfficeIMO.Mark
 OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
 OfficeIMO.Markdown.MarkdownLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Markdown.MarkdownLoadOptions.OnReport.set -> void
+OfficeIMO.Markdown.MarkdownNativeDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Markdown.MarkdownNativeDiagnosticInfo.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Markdown.MarkdownPrismOptions.Clone() -> OfficeIMO.Markdown.MarkdownPrismOptions!
 OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.get -> string?
 OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.set -> void
+OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IList<string!>!
 static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
@@ -137,15 +164,6 @@ static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.MaxOutputBytes(this OfficeIM
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.NewLine(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes.get -> int
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.OfficeConversionReport!
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string! path, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.OfficeConversionReport!
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> string!
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null) -> OfficeIMO.Markdown.MarkdownHtmlParts!
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown() -> string!
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options) -> string!
-*REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options, System.Threading.CancellationToken cancellationToken) -> string!
-OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownHtmlParts!
-OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string! path, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeHtmlStyle kind) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeHtmlStyle kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Markdown.MarkdownVisualTheme!

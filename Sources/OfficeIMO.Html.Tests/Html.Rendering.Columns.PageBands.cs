@@ -262,7 +262,7 @@ public sealed partial class HtmlRenderingTests {
         };
         string fonts = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts");
         options.Fonts.Add("PageBandWitness", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Regular.ttf")));
-        options.Fonts.Add("PageBandWitness", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontStyle.Bold);
+        options.Fonts.Add("PageBandWitness", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         return options;
     }
 

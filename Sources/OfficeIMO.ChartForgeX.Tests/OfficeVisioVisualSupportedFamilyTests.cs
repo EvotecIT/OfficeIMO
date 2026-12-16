@@ -113,7 +113,7 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
         Assert.True(result.Report.AllProjectedObjectsEditable);
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == code && item.EntityId == entityId &&
-            item.Severity == OfficeVisioVisualDiagnosticSeverity.Warning);
+            item.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.Throws<OfficeVisioVisualFidelityException>(() => result.Envelope.ToOfficeVisio(
             new OfficeVisioVisualOptions { RequireLossless = true }));
     }

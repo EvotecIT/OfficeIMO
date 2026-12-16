@@ -39,7 +39,7 @@ internal static partial class IWorkTableReader {
         }
         if (complete) return;
         supportsEditableReconstruction = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_TABLE_HIDDEN_STATES_UNASSESSED",
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_TABLE_HIDDEN_STATES_UNASSESSED",
             "An iWork table selects hidden/filtered states, collapsed groups or active filters, or contains unreadable visibility declarations. "
                 + "Visibility is not reconstructed; partial editable output and Reader may include source-hidden content.",
             model.EntryPath, model.Identifier, global::OfficeIMO.OfficeConversionLossKind.Unassessed));

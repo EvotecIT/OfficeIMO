@@ -97,7 +97,7 @@ internal sealed class ProjectNativeNotes {
         var source = new ProjectNativeValue(encoded, 0, encoded.Length);
         var result = Load(source, token);
         using var verified = result;
-        if (result.Diagnostics.Any(d => d.Severity == RtfDiagnosticSeverity.Error)) return false;
+        if (result.Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error)) return false;
         if (ProjectText(verified.Blocks) != text) return false;
         saved = new ProjectNativeNotes(source, text, HasRichFeatures(result));
         bytes = encoded;
@@ -187,14 +187,14 @@ internal sealed class ProjectNativeNotes {
     private static bool HasRichFeatures(RtfDocument result) =>
         result.Blocks.Any(block => block is not RtfParagraph) ||
         result.Paragraphs.Any(paragraph => HasRichFormatting(result, paragraph)) ||
-        result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Warning);
+        result.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
 
     internal static void Read(ProjectDocument document, IProjectNoteOwner owner, ProjectNativeValue source, CancellationToken token) {
         if (source.Length == 0) return;
         try {
             RtfDocument result = Load(source, token);
             using var decoded = result;
-            if (result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error))
+            if (result.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error))
                 throw new InvalidDataException("The RTF reader could not decode the note.");
             string text = ProjectText(decoded.Blocks);
 

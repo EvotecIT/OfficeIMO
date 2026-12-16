@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             string svg = vertical
                 ? "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1000' viewBox='0 0 1000 1' preserveAspectRatio='none'><rect width='1000' height='1' fill='white'/><rect width='1000' height='.25'/></svg>"
                 : "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1' viewBox='0 0 1 1000' preserveAspectRatio='none'><rect width='1' height='1000' fill='white'/><rect width='.25' height='1000'/></svg>";
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int loss));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int loss));
             Assert.Equal(0, loss);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!,

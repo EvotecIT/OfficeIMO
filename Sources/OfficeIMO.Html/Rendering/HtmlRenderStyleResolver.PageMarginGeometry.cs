@@ -73,7 +73,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (_reportedPageMarginDimensions.Add(identity)) {
                 _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
                     "An intrinsic page-margin width used auto sizing or omitted its minimum or maximum constraint.",
-                    HtmlDiagnosticSeverity.Warning, source, property + "=" + value, OfficeConversionLossKind.Approximation);
+                    OfficeDiagnosticSeverity.Warning, source, property + "=" + value, OfficeConversionLossKind.Approximation);
             }
             return null;
         }
@@ -89,7 +89,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (_reportedPageMarginDimensions.Add(source + " " + property + "=" + value)) {
                 _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
                     "An intrinsic page-margin height used auto sizing or omitted its minimum or maximum constraint.",
-                    HtmlDiagnosticSeverity.Warning, source, property + "=" + value, OfficeConversionLossKind.Approximation);
+                    OfficeDiagnosticSeverity.Warning, source, property + "=" + value, OfficeConversionLossKind.Approximation);
             }
             return null;
         }

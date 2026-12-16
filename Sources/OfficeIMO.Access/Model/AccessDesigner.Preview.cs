@@ -144,8 +144,8 @@ namespace OfficeIMO.Access {
                     }
                     string? text = display.Text;
                     if (text == null || text.Length == 0) continue;
-                    var alignment = button ? OfficeTextAlignment.Center :
-                        display.Right ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
+                    var alignment = button ? OfficeAlignment.Center :
+                        display.Right ? OfficeAlignment.Right : OfficeAlignment.Left;
                     double inset = control.Kind == 100 ? 0 : Math.Min(3, width / 4);
                     drawing.AddClippedText(text, x, y, width, height, x, y, OfficeClipPath.Rectangle(width, height),
                         font ?? OfficeFontInfo.Default, OfficeColor.FromRgb(32, 43, 54), alignment,

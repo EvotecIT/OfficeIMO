@@ -26,7 +26,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     [Fact]
     public void LineSeriesWithRoundCapsAreDrawnWithRoundCaps() {
         string svg = RenderSvg(CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", Accent1Line + "<c:marker><c:symbol val=\"none\"/></c:marker>"),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains("stroke-linecap=\"round\"", svg, StringComparison.Ordinal);
@@ -37,7 +37,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string plot = "<c:pieChart><c:varyColors val=\"1\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() + Categories() + Values() +
             "</c:ser><c:firstSliceAng val=\"0\"/></c:pieChart>";
 
-        RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
     }
@@ -51,7 +51,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     [InlineData("[>=45000]yyyy-mm-dd;\"early\"", ">early<")]
     public void OfficeAxisNumberFormatsAreDrawn(string format, string expectedText) {
         string svg = RenderSvg(CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty, format),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
@@ -64,7 +64,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     [InlineData("m/d/yyyy", ">1/4/1900<")]
     public void ConditionalScientificAndDateAxisFormatsAreDrawn(string format, string expectedText) {
         string svg = RenderSvg(CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty, format),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
@@ -76,7 +76,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string labels = SeriesLabels.Replace("<c:dLbls>", "<c:dLbls><c:numFmt formatCode=\"# ?/?\" sourceLinked=\"0\"/>");
         string svg = RenderSvg(CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>",
                 "<c:spPr><a:solidFill><a:schemeClr val=\"accent1\"/></a:solidFill></c:spPr><c:invertIfNegative val=\"0\"/>" + labels),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(">4 2/7<", svg, StringComparison.Ordinal);
@@ -85,7 +85,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     [Fact]
     public void InvalidAxisNumberFormatIsDrawnAsGeneralWithADiagnostic() {
         string svg = RenderSvg(CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty, "#,##0\"x"),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
@@ -100,7 +100,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<c:trendlineType val=\"linear\"/><c:forward val=\"1\"/><c:dispRSqr val=\"1\"/><c:dispEq val=\"0\"/></c:trendline>" +
             "<c:errBars><c:errBarType val=\"both\"/><c:errValType val=\"fixedVal\"/><c:noEndCap val=\"0\"/><c:val val=\"0.5\"/></c:errBars>";
         string svg = RenderSvg(CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", series),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
@@ -118,7 +118,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string plot = "<c:pieChart><c:varyColors val=\"1\"/><c:ser><c:idx val=\"0\"/><c:order val=\"0\"/>" + SeriesName() + labels + Categories() + values +
             "</c:ser><c:firstSliceAng val=\"0\"/></c:pieChart>";
 
-        string svg = RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
@@ -131,7 +131,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string labels = SeriesLabels.Replace("<c:dLbls>", "<c:dLbls><c:dLbl><c:idx val=\"2\"/><c:delete val=\"1\"/></c:dLbl>");
         string svg = RenderSvg(CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>",
                 "<c:spPr><a:solidFill><a:schemeClr val=\"accent1\"/></a:solidFill></c:spPr><c:invertIfNegative val=\"0\"/>" + labels),
-            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+            OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(">4.3<", svg, StringComparison.Ordinal);
@@ -145,13 +145,13 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<a:gs pos=\"100000\"><a:srgbClr val=\"445566\"/></a:gs></a:gsLst></a:gradFill></c:spPr><c:invertIfNegative val=\"0\"/>";
         string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", gradient);
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> strict);
-        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> bestEffort);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
+        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> bestEffort);
 
         Assert.Contains(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart &&
             diagnostic.Message.IndexOf("series fill, line or effect", StringComparison.Ordinal) >= 0);
         AssertDrawn(bestEffort);
-        OfficeImageExportDiagnostic approximation = Assert.Single(bestEffort, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        OfficeDiagnostic approximation = Assert.Single(bestEffort, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
         Assert.EndsWith("it is drawn in its plain series colour.", approximation.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Approximation, approximation.LossKind);
         Assert.Contains(">North<", svg, StringComparison.Ordinal);
@@ -179,8 +179,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
             .Replace("<c:roundedCorners val=\"0\"/>", "<c:roundedCorners val=\"1\"/>");
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> strict);
-        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> bestEffort);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
+        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> bestEffort);
 
         Assert.Contains(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
         AssertDrawn(bestEffort);
@@ -212,7 +212,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
                 "<c:dLbls><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/></c:dLbls>")
             .Replace("<c:gapWidth", "<c:dLbls><c:showLegendKey val=\"1\"/><c:showVal val=\"1\"/></c:dLbls><c:gapWidth");
 
-        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(">4.3<", svg, StringComparison.Ordinal);
@@ -225,8 +225,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<c:extLst><c:ext uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\" xmlns:c15=\"http://schemas.microsoft.com/office/drawing/2012/chart\">" +
             "<c15:showDataLabelsRange val=\"1\"/></c:ext></c:extLst></c:dLbls>");
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> strict);
-        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> bestEffort);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
+        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> bestEffort);
 
         Assert.Contains(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
         Assert.Contains(bestEffort, diagnostic => diagnostic.Message == "Data labels taken from cell ranges are left out of the label text.");
@@ -239,8 +239,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
                 "<c:trendlineType val=\"linear\"/><c:dispRSqr val=\"0\"/><c:dispEq val=\"0\"/></c:trendline>")
             .Replace("<c:legendPos val=\"b\"/>", "<c:legendPos val=\"b\"/><c:legendEntry><c:idx val=\"1\"/><c:delete val=\"1\"/></c:legendEntry>");
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> strict);
-        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> bestEffort);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
+        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> bestEffort);
 
         Assert.Contains(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart &&
             diagnostic.Message.IndexOf("trendline dash", StringComparison.Ordinal) >= 0);
@@ -252,7 +252,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointChart chart = slide.AddChart(OfficeChartType.Scatter, new OfficeChartData(new[] { "0.25", "0.5" }, new[] {
-            new OfficeSeries("Values", new[] { 3d, 4d }, xValues: new[] { .25d, .5d })
+            new OfficeSeries("Values", new[] { 3d, 4d }) { XValues = new[] { .25d, .5d } }
         }));
         C.ChartSpace space = PowerPointPackageFixture.ReadChartSpace(chart);
         // The chart's external data relationship is missing, so it uses the cached number format.
@@ -312,7 +312,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             // Hidden cells are not left out, so the chart needs its workbook only for the linked format.
             .Replace("<c:plotVisOnly val=\"1\"/>", "<c:plotVisOnly val=\"0\"/>");
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
@@ -326,7 +326,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             Categories() + Values() + "</c:ser><c:dLbls><c:dLblPos val=\"inEnd\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/></c:dLbls>" +
             "<c:firstSliceAng val=\"0\"/></c:pieChart>";
 
-        string svg = RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(ChartSpace(plot, ExcelChartArea), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(">4.3<", svg, StringComparison.Ordinal);
@@ -337,7 +337,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", string.Empty)
             .Replace("<c:gapWidth", "<c:dLbls><c:dLbl><c:idx val=\"0\"/><c:delete val=\"1\"/></c:dLbl><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/></c:dLbls><c:gapWidth");
 
-        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(">2.5<", svg, StringComparison.Ordinal);
@@ -351,7 +351,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             "<c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/></c:dLbl>");
         string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", labels);
 
-        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
@@ -366,7 +366,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string chart = CategoryChart("barChart", "<c:barDir val=\"col\"/><c:grouping val=\"clustered\"/>", seriesLabels)
             .Replace("<c:gapWidth", "<c:dLbls><c:numFmt formatCode=\"0.00\" sourceLinked=\"0\"/><c:dLblPos val=\"outEnd\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"0\"/></c:dLbls><c:gapWidth");
 
-        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains(">4.30<", svg, StringComparison.Ordinal);
@@ -383,7 +383,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             .Replace("</c:chart>" + ExcelChartArea, "</c:chart>" + ExcelChartArea +
                 TextProperties("<a:defRPr><a:solidFill><a:srgbClr val=\"0070C0\"/></a:solidFill></a:defRPr>"));
 
-        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.Contains("c00000", svg.ToLowerInvariant(), StringComparison.Ordinal);
@@ -394,8 +394,8 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         string chart = CategoryChart("lineChart", "<c:grouping val=\"standard\"/>", Accent1Line + "<c:marker><c:symbol val=\"none\"/></c:marker>" +
             "<c:trendline><c:trendlineType val=\"movingAvg\"/><c:period val=\"300\"/><c:dispRSqr val=\"0\"/><c:dispEq val=\"0\"/></c:trendline>");
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> strict);
-        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeImageExportDiagnostic> bestEffort);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
+        RenderSvg(chart, OfficeChartFidelity.BestEffort, out IReadOnlyList<OfficeDiagnostic> bestEffort);
 
         Assert.Contains(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart &&
             diagnostic.Message.IndexOf("trendline type", StringComparison.Ordinal) >= 0);
@@ -411,7 +411,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             .Replace("<c:legendPos val=\"b\"/>", "<c:legendPos val=\"b\"/><c:legendEntry><c:idx val=\"1\"/><c:delete val=\"1\"/></c:legendEntry>");
 
         string without = RenderSvg(Chart(series), OfficeChartFidelity.Strict, out _);
-        string svg = RenderSvg(Chart(series + trendline), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics);
+        string svg = RenderSvg(Chart(series + trendline), OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> diagnostics);
 
         AssertDrawn(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
@@ -428,7 +428,7 @@ public sealed class PowerPointChartOfficeDefaultsTests {
         chart = chart.Substring(0, valueAxis) + chart.Substring(valueAxis)
             .Replace("<c:scaling><c:orientation val=\"minMax\"/></c:scaling>", "<c:scaling><c:logBase val=\"10\"/><c:orientation val=\"minMax\"/></c:scaling>");
 
-        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeImageExportDiagnostic> strict);
+        RenderSvg(chart, OfficeChartFidelity.Strict, out IReadOnlyList<OfficeDiagnostic> strict);
 
         AssertDrawn(strict);
         Assert.DoesNotContain(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
@@ -449,21 +449,21 @@ public sealed class PowerPointChartOfficeDefaultsTests {
             new C.NoEndCap { Val = false }), series.GetFirstChild<C.XValues>());
 
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
-        IReadOnlyList<OfficeImageExportDiagnostic> Render(OfficeChartFidelity fidelity) => slide.ToImage(new PowerPointImageExportOptions {
+        IReadOnlyList<OfficeDiagnostic> Render(OfficeChartFidelity fidelity) => slide.ToImage(new PowerPointImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
             ChartRendering = { Fidelity = fidelity }
         }).Diagnostics;
 
         Assert.Contains(Render(OfficeChartFidelity.Strict), diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart &&
             diagnostic.Message.IndexOf("Trendlines on bubble charts", StringComparison.Ordinal) >= 0);
-        IReadOnlyList<OfficeImageExportDiagnostic> bestEffort = Render(OfficeChartFidelity.BestEffort);
+        IReadOnlyList<OfficeDiagnostic> bestEffort = Render(OfficeChartFidelity.BestEffort);
         AssertDrawn(bestEffort);
         Assert.Contains(bestEffort, diagnostic => diagnostic.Message == "Trendlines on bubble charts are left out.");
         Assert.DoesNotContain(bestEffort, diagnostic => diagnostic.Message.IndexOf("Error bars", StringComparison.Ordinal) >= 0);
 
         series.RemoveAllChildren<C.Trendline>();
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
-        IReadOnlyList<OfficeImageExportDiagnostic> strict = Render(OfficeChartFidelity.Strict);
+        IReadOnlyList<OfficeDiagnostic> strict = Render(OfficeChartFidelity.Strict);
         AssertDrawn(strict);
         Assert.DoesNotContain(strict, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
@@ -473,10 +473,10 @@ public sealed class PowerPointChartOfficeDefaultsTests {
     private static string TextProperties(string runProperties) =>
         "<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr>" + runProperties + "</a:pPr><a:endParaRPr lang=\"en-US\"/></a:p></c:txPr>";
 
-    private static void AssertDrawn(IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) =>
+    private static void AssertDrawn(IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
 
-    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+    private static string RenderSvg(string chartXml, OfficeChartFidelity fidelity, out IReadOnlyList<OfficeDiagnostic> diagnostics) {
         using MemoryStream stream = CreateDeck(chartXml);
         using PowerPointDocument presentation = PowerPointDocument.Load(stream);
         OfficeImageExportResult image = presentation.Slides[0].ToImage(new PowerPointImageExportOptions {

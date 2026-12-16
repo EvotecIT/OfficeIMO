@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     private static void AppendRadialPaintDefinition(StringBuilder builder, string id, OfficeRadialGradient gradient,
         OfficeDrawingShape drawingShape, CancellationToken cancellationToken) {
         if (gradient.OutsideColor == null) { builder.AppendRadialGradientDefinition(id, gradient); return; }

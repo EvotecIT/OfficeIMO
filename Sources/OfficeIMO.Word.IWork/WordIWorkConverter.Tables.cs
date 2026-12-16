@@ -15,7 +15,7 @@ public static partial class WordIWorkConverter {
         // Keep row wrappers once and materialize cells only when a row needs them.
         IReadOnlyList<WordTableRow> rows = table.Rows;
         var mergedBorders = new Dictionary<(int Row, int Column), OfficeBorderBox>();
-        var hiddenEdge = new OfficeBorderSide(default, 0);
+        var hiddenEdge = new OfficeBorderSide(default, OfficeLength.Points(0));
         foreach (var merge in source.ResolveMergedBorders(cancellationToken)) {
             for (int row = merge.Range.FirstRow; row <= merge.Range.LastRow; row++) {
                 cancellationToken.ThrowIfCancellationRequested();

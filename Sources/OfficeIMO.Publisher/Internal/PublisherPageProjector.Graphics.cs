@@ -48,7 +48,6 @@ internal sealed partial class PublisherPageProjector {
         byte[] projectedBytes = ProjectImage(image, source.Id, effects, out string projectedContentType);
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0, 0, drawing.Width, drawing.Height), crop);
         if (clipShape == null) drawing.AddImage(projectedBytes, projectedContentType, projection);
-        else drawing.AddClippedImage(projectedBytes, projectedContentType, projection, 0, 0,
-            OfficeClipPath.Path(drawing.Width, drawing.Height, clipShape.PathCommands, clipShape.FillRule));
+        else drawing.AddImage(projectedBytes, projectedContentType, projection, new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Path(drawing.Width, drawing.Height, clipShape.PathCommands, clipShape.FillRule) });
     }
 }

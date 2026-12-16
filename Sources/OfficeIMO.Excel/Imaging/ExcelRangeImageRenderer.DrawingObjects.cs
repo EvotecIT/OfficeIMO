@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
             OfficeRasterCanvas canvas,
             ExcelVisualDrawingObject drawingObject,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             AddRotatedTextApproximationDiagnostic(drawingObject, diagnostics);
@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             if (plan.Diagnostic != null) diagnostics?.Add(plan.Diagnostic);
             scene.Drawing.Fonts.AddRange(options.Fonts);
             scene.Drawing.AppendFontDiagnostics(
-                diagnostics ?? new List<OfficeImageExportDiagnostic>(),
+                diagnostics ?? new List<OfficeDiagnostic>(),
                 drawingObject.Source);
             OfficeRasterImage drawingImage = OfficeDrawingRasterRenderer.Render(
                 scene.Drawing,
@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
             StringBuilder builder,
             ExcelVisualDrawingObject drawingObject,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             AddRotatedTextApproximationDiagnostic(drawingObject, diagnostics);
@@ -193,25 +193,25 @@ namespace OfficeIMO.Excel {
                 ? shape
                 : OfficeShape.Rectangle(width, height);
 
-        private static void AddRotatedTextApproximationDiagnostic(ExcelVisualDrawingObject drawingObject, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddRotatedTextApproximationDiagnostic(ExcelVisualDrawingObject drawingObject, List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || !UsesDrawingTextRotation(drawingObject) || string.IsNullOrWhiteSpace(drawingObject.Text)) {
                 return;
             }
 
             diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.DrawingShapeTextRotationApproximation,
                 "Worksheet drawing object text is rendered through shared Drawing rotation without Excel-exact text-box metrics.",
                 drawingObject.Source));
         }
 
-        private static void AddTextVerticalOrientationUnsupportedDiagnostic(ExcelVisualDrawingObject drawingObject, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddTextVerticalOrientationUnsupportedDiagnostic(ExcelVisualDrawingObject drawingObject, List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || IsSupportedTextOrientation(drawingObject) || string.IsNullOrWhiteSpace(drawingObject.Text)) {
                 return;
             }
 
             diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.DrawingShapeTextVerticalOrientationUnsupported,
                 "Worksheet drawing object text requested a non-horizontal orientation; image export renders it as horizontal text inside the authored shape bounds.",
                 drawingObject.Source));
@@ -280,13 +280,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void AddTextAutoFitUnsupportedDiagnostic(ExcelVisualDrawingObject drawingObject, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddTextAutoFitUnsupportedDiagnostic(ExcelVisualDrawingObject drawingObject, List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || !drawingObject.TextResizeShapeToFit || string.IsNullOrWhiteSpace(drawingObject.Text)) {
                 return;
             }
 
             diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.DrawingShapeTextAutoFitUnsupported,
                 "Worksheet drawing object text requested resizing the shape to fit text; image export keeps the authored shape bounds and renders text inside them.",
                 drawingObject.Source));

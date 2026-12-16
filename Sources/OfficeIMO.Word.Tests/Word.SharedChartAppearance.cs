@@ -35,12 +35,18 @@ public sealed class WordSharedChartAppearanceTests {
     public void SharedAppearance_RadialOverrideHidesEveryLegendCategory(OfficeChartType renderKind) {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B", "C" },
-            new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d }, null, null, null, true,
-                showInLegend: false, renderKind: renderKind) }));
+            new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d }) {
+                ShowMarkers = true,
+                ShowInLegend = false,
+                ChartType = renderKind
+            } }));
         Assert.Equal(new uint[] { 0, 1, 2 }, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
         chart.Data(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" },
-            new[] { new OfficeSeries("Updated", new[] { 3d, 2d, 1d }, null, null, null, true,
-                showInLegend: false, renderKind: renderKind) }));
+            new[] { new OfficeSeries("Updated", new[] { 3d, 2d, 1d }) {
+                ShowMarkers = true,
+                ShowInLegend = false,
+                ChartType = renderKind
+            } }));
         Assert.Equal(new uint[] { 0, 1, 2 }, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
         Assert.Empty(document.ValidateDocument());
     }
@@ -138,6 +144,12 @@ public sealed class WordSharedChartAppearanceTests {
         space.Descendants<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(e => e.LocalName == "ser");
 
     private static OfficeChartData Data(OfficeChartType kind, bool connect = true, bool legend = true, OfficeColor? color = null, OfficeLength? markerSize = null) =>
-        new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d },
-            kind == OfficeChartType.Scatter ? new[] { 1d, 2d, 3d } : null, color, null, true, legend, connect, markerSize) });
+        new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d }) {
+            XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d, 3d } : null,
+            Color = color,
+            ShowMarkers = true,
+            ShowInLegend = legend,
+            ConnectLine = connect,
+            MarkerSize = markerSize
+        } });
 }

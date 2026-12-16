@@ -183,10 +183,15 @@ public sealed class WordSharedChartAuthoringTests {
     public void SharedChart_AuthorsAndUpdatesComboAxesAndExplicitPointStyleReset() {
         using WordDocument document = WordDocument.Create();
         OfficeChartData Combo(int offset) => new OfficeChartData(new[] { "A", "B", "C" }, new[] {
-            new OfficeSeries("Count", new[] { 1d + offset, 2d + offset, 3d + offset }, null, null, null, false,
-                renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Rate", new[] { 10d + offset, 20d + offset, 30d + offset }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Count", new[] { 1d + offset, 2d + offset, 3d + offset }) {
+                ShowMarkers = false,
+                ChartType = OfficeChartType.ColumnClustered
+            },
+            new OfficeSeries("Rate", new[] { 10d + offset, 20d + offset, 30d + offset }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         WordChart combo = document.AddChart(OfficeChartType.ColumnClustered,Combo(0));
         combo.Data(OfficeChartType.ColumnClustered, Combo(10));
@@ -197,16 +202,20 @@ public sealed class WordSharedChartAuthoringTests {
         Assert.Equal(new[] { "20", "30", "40" }, plot.Descendants<C.LineChartSeries>().Single()
             .Descendants<C.NumericPoint>().Select(point => point.NumericValue!.Text));
 
-        var styled = new OfficeSeries("Status", new[] { 1d, 2d, 3d }).WithPointStyles(new OfficeChartPointStyle?[] {
+        var styled = new OfficeSeries("Status", new[] { 1d, 2d, 3d }) {
+            PointStyles = new OfficeChartPointStyle?[] {
             new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#008000")),
             new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: global::OfficeIMO.OfficeLength.Points(2)),
             new OfficeChartPointStyle(hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Black)
-        });
+        }
+        };
         WordChart pie = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A", "B", "C" }, new[] { styled }));
         Assert.Single(WordChartXml.Read(pie).Descendants<A.NoFill>(), fill => fill.Parent is C.ChartShapeProperties);
         Assert.Single(WordChartXml.Read(pie).Descendants<A.PatternFill>());
         pie.Data(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
-            new OfficeSeries("Status", new[] { 4d, 5d, 6d }).WithPointStyles(new OfficeChartPointStyle?[3])
+            new OfficeSeries("Status", new[] { 4d, 5d, 6d }) {
+                PointStyles = new OfficeChartPointStyle?[3]
+            }
         }));
         Assert.Empty(WordChartXml.Read(pie).Descendants<A.PatternFill>());
         Assert.DoesNotContain(WordChartXml.Read(pie).Descendants<A.NoFill>(), fill => fill.Parent is C.ChartShapeProperties);
@@ -222,8 +231,10 @@ public sealed class WordSharedChartAuthoringTests {
         string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<NotSupportedException>(() => chart.Data(OfficeChartType.Pie,
             new OfficeChartData(new[] { "A" }, new[] {
-                new OfficeSeries("Secondary", new[] { 1d }, null, null, null, true,
-                    axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Secondary", new[] { 1d }) {
+                    ShowMarkers = true,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             })));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
@@ -244,7 +255,7 @@ public sealed class WordSharedChartAuthoringTests {
         var values = new[] { 1d + offset, 2d + offset, 3d + offset };
         OfficeSeries series = kind == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble("Results", new[] { 1d, 2d, 3d }, values, new[] { 1d, 2d, 3d })
-            : new OfficeSeries("Results", values, kind == OfficeChartType.Scatter ? new[] { 1d, 2d, 3d } : null);
+            : new OfficeSeries("Results", values) { XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d, 3d } : null };
         return new OfficeChartData(new[] { "A", "B", "C" }, new[] { series });
     }
 }

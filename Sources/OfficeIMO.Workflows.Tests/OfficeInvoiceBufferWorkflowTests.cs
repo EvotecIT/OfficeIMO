@@ -76,7 +76,7 @@ public class OfficeInvoiceBufferWorkflowTests {
             InvoiceProfile.BasicWithoutLines, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
         OfficeInvoiceWorkflowResult result = await OfficeInvoiceBufferWorkflow.RunAsync(new(Xml(), OfficeInvoiceWorkflowOperation.Convert, target));
         Assert.True(result.Succeeded);
-        Assert.Contains(result.Diagnostics, d => d.Code == "INV-TARGET-PROJECTION" && d.Location == "Lines" && d.Severity == InvoiceDiagnosticSeverity.Warning);
+        Assert.Contains(result.Diagnostics, d => d.Code == "INV-TARGET-PROJECTION" && d.Location == "Lines" && d.Severity == OfficeDiagnosticSeverity.Warning);
         byte[] output = result.ToOutputBytes()!;
         Assert.Empty(InvoiceParser.Read(output).Invoice.Lines);
         Array.Clear(output);

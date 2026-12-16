@@ -80,7 +80,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
             Assert.False(result.Report.HasSkippedOrUnsupported);
             OfficeDrawingRichText text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
             OfficeRichTextRun run = text.Paragraphs[0].Runs.Single();
-            Assert.Equal("Master text", run.Text); Assert.Equal(10, run.FontSize); Assert.True(run.Italic);
+            Assert.Equal("Master text", run.Text); Assert.Equal(10, run.FontSize.ToPoints()); Assert.True(run.Italic);
             Assert.Equal(OfficeColor.Parse("#112233"), run.Color);
             Assert.Equal("*", text.Paragraphs[1].Label!.Run.Text); Assert.True(text.Paragraphs[1].Label!.Run.Italic);
             Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());

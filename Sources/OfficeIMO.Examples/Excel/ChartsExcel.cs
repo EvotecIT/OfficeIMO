@@ -37,8 +37,14 @@ namespace OfficeIMO.Examples.Excel {
                 var comboData = new OfficeChartData(
                     new[] { "Q1", "Q2", "Q3", "Q4" },
                     new[] {
-                        new OfficeSeries("Sales", new[] { 10500d, 19800d, 25300d, 30100d }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                        new OfficeSeries("Trend", new[] { 12000d, 18000d, 28000d, 35000d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                        new OfficeSeries("Sales", new[] { 10500d, 19800d, 25300d, 30100d }) {
+                            ChartType = OfficeChartType.ColumnClustered,
+                            AxisGroup = OfficeChartAxisGroup.Primary
+                        },
+                        new OfficeSeries("Trend", new[] { 12000d, 18000d, 28000d, 35000d }) {
+                            ChartType = OfficeChartType.Line,
+                            AxisGroup = OfficeChartAxisGroup.Secondary
+                        }
                     });
 
                 var comboChart = sheet.AddChart(OfficeChartType.ColumnClustered, comboData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });
@@ -69,7 +75,7 @@ namespace OfficeIMO.Examples.Excel {
                           .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
                 comboChart.SetSeriesTrendline(1, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
                     lineColor: OfficeColor.Parse("A5A5A5"), lineWidth: OfficeLength.Points(1));
-                var labelTemplate = new ExcelChartDataLabelTemplate {
+                var labelTemplate = new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     Position = OfficeChartDataLabelPosition.Top,
                     NumberFormat = "#,##0",
@@ -85,7 +91,10 @@ namespace OfficeIMO.Examples.Excel {
 
                 var scatterData = new OfficeChartData(
                     new[] { "1", "2", "3", "4" },
-                    new[] { new OfficeSeries("Points", new[] { 2d, 4d, 3d, 5d }).WithRenderKind(OfficeChartType.Scatter) });
+                    new[] { new OfficeSeries("Points", new[] { 2d, 4d, 3d, 5d }) {
+                        ChartType = OfficeChartType.Scatter,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    } });
 
                 var scatterChart = sheet.AddChart(OfficeChartType.Scatter, scatterData, new OfficeIMO.Excel.ExcelChartOptions { Row = 22, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Scatter Sample" });
                 scatterChart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);

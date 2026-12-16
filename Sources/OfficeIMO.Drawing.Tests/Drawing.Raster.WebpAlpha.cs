@@ -82,8 +82,8 @@ public sealed class DrawingWebpAlphaTests {
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)));
         OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { ImageCodec = codec });
         Assert.Equal(0, codec.Calls);
-        var nearest = new OfficeDrawing(49, 33).AddImageWithInterpolation(bytes, "image/webp",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), interpolate: false);
+        var nearest = new OfficeDrawing(49, 33).AddImage(bytes, "image/webp",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), new OfficeDrawingImageOptions { Interpolate = false });
         bool nearestRejected = false;
         try {
             OfficeDrawingSvgExporter.ToSvg(nearest, 1D, OfficeSvgSizeUnit.Pixel, imageCodec: codec);
@@ -115,8 +115,8 @@ public sealed class DrawingWebpAlphaTests {
         }
         Assert.False(OfficeImageReader.TryIdentifyByContent(bytes, null, out _));
         var codec = new CountingCodec();
-        var drawing = new OfficeDrawing(49, 33).AddImageWithInterpolation(bytes, "image/webp",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), interpolate: false);
+        var drawing = new OfficeDrawing(49, 33).AddImage(bytes, "image/webp",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), new OfficeDrawingImageOptions { Interpolate = false });
         Assert.Throws<InvalidOperationException>(() => OfficeDrawingSvgExporter.ToSvg(
             drawing, 1D, OfficeSvgSizeUnit.Pixel, imageCodec: codec));
         Assert.False(OfficeSvgImageRenderer.TryCreateDataUri("image/bmp", bytes, null, codec, out _));

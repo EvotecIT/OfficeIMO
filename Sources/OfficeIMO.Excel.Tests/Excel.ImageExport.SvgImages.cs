@@ -37,9 +37,9 @@ public sealed class ExcelSvgImageExportTests {
         OfficeImageExportResult result = document.Sheets[0].Range("A1:A1").ToImage(
             new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-        Assert.Equal("Svg!Probe", diagnostic.Source);
+        Assert.Equal("Svg!Probe", diagnostic.Location);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
         Assert.NotEqual(OfficeColor.White, image!.GetPixel(8, 8));
     }
@@ -108,7 +108,7 @@ public sealed class ExcelSvgImageExportTests {
         Assert.Equal(validContainer ? 1 : 0, codec.Calls);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
         Assert.Equal(validContainer ? OfficeColor.Red : OfficeColor.White, image!.GetPixel(8, 8));
-        Assert.Contains(result.Diagnostics, d => d.Source == "Inspected!Probe" && d.Code == (validContainer
+        Assert.Contains(result.Diagnostics, d => d.Location == "Inspected!Probe" && d.Code == (validContainer
             ? OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec
             : OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted));
     }
@@ -136,19 +136,19 @@ public sealed class ExcelSvgImageExportTests {
         OfficeImageExportResult result = sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(callerDecodedSvg ? 1 : 0, codec.Calls);
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted);
-        Assert.Equal("Limited!Oversized", diagnostic.Source);
+        Assert.Equal("Limited!Oversized", diagnostic.Location);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
         Assert.Equal(OfficeColor.White, image!.GetPixel(8, 8));
 
-        options.Policy = new OfficeImageExportPolicy { RequireNoOmissions = true };
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
             sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
-        Assert.Contains(exception.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted &&
-            d.Source == "Limited!Oversized" && d.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Contains(exception.Report.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted &&
+            d.Location == "Limited!Oversized" && d.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(callerDecodedSvg ? 2 : 0, codec.Calls);
     }
 

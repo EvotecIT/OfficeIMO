@@ -72,7 +72,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddLink(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.Link(text, uri, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None, d.StrikeStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikeStyle));
     }
 
     /// <summary>Appends a hyperlink run that points to a document bookmark.</summary>
@@ -84,7 +84,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddBookmarkLink(string text, string bookmarkName, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.LinkToBookmark(text, bookmarkName, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None, d.StrikeStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikeStyle));
     }
 
     /// <summary>Appends an inline visual; flexible rules take their typography from <see cref="RunDefaults"/>.</summary>
@@ -96,7 +96,7 @@ public sealed class PdfParagraph {
     }
 
     /// <summary>Appends an image that participates in paragraph wrapping.</summary>
-    public PdfTextRun AddInlineImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText = null, OfficeIMO.Drawing.OfficeImageFit fit = OfficeIMO.Drawing.OfficeImageFit.Contain, global::OfficeIMO.OfficeLength? baselineOffset = null) =>
+    public PdfTextRun AddInlineImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText = null, OfficeIMO.OfficeImageFit fit = OfficeIMO.OfficeImageFit.Contain, global::OfficeIMO.OfficeLength? baselineOffset = null) =>
         AddInline(new PdfInlineImage(imageBytes, width, height, altText, fit, baselineOffset ?? global::OfficeIMO.OfficeLength.Points(0D)));
 
     /// <summary>Appends a filled and/or bordered box that participates in paragraph wrapping.</summary>

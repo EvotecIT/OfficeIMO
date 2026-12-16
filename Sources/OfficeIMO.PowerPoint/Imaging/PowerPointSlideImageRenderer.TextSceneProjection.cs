@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void ReportTextBoxOverflow(OfficeDrawingElement element, PowerPointTextBox textBox,
-        List<OfficeImageExportDiagnostic> diagnostics, Func<string?, double, string?, OfficeFontStyle, double> measure) {
+        List<OfficeDiagnostic> diagnostics, Func<string?, double, string?, OfficeFontStyle, double> measure) {
         bool clipped = false;
         if (element is OfficeDrawingRichText rich) {
             double availableHeight = Math.Max(0D, rich.Height - rich.Padding.Vertical);
@@ -26,8 +26,8 @@ internal static partial class PowerPointSlideImageRenderer {
             clipped = layout.Clipped || OfficeTextPlacement.ResolveTop(0D, availableHeight, layout.Height, plain.VerticalAlignment) +
                 Math.Max(layout.Height, OfficeDrawingTextLayout.PaintedHeight(layout)) > availableHeight + 0.001D;
         }
-        if (clipped) diagnostics.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.PowerpointTextOverflow,
+        if (clipped) diagnostics.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.PowerpointTextOverflow,
             "Clipped PowerPoint text because it exceeds the available text frame.",
             DescribeShape(textBox), OfficeConversionLossKind.Omission));
     }

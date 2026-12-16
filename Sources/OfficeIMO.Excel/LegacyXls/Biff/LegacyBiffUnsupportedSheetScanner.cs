@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsDecodedImageBudget? decodedImageBudget) {
             if (sheet.StreamOffset >= workbookStream.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-unsupported-sheet-offset-invalid",
                     $"Unsupported sheet stream offset {sheet.StreamOffset} is outside the BIFF stream.",
                     sheetName: sheet.Name,
@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             while (offset < workbookStream.Length) {
                 if (offset + 4 > workbookStream.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-unsupported-sheet-truncated-header",
                         "An unsupported sheet substream ended inside a record header.",
                         sheetName: sheet.Name,
@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > workbookStream.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-unsupported-sheet-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the unsupported sheet substream ends early.",
                         sheetName: sheet.Name,
@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (payloadLength < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-chart-metadata-short",
                     "The chart sheet PrintSize record is shorter than expected.",
                     sheetName: sheet.Name,
@@ -215,7 +215,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ushort printSize = BiffRecordReader.ReadUInt16(workbookStream, payloadOffset);
                 if (printSize > 3) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-chart-printsize-unexpected",
                         $"The chart sheet PrintSize record contains unexpected value {printSize}.",
                         sheetName: sheet.Name,

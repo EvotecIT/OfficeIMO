@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Represents a physical page size used by image/page composition.
@@ -35,6 +37,16 @@ public readonly struct OfficePageSize {
     /// </summary>
     public OfficePageSize Landscape() =>
         Width >= Height ? this : new OfficePageSize(Height, Width);
+
+    /// <summary>
+    /// Returns this page size in the requested orientation, swapping width and height when needed.
+    /// </summary>
+    /// <param name="orientation">Requested orientation. A square page is returned unchanged.</param>
+    public OfficePageSize WithOrientation(OfficePageOrientation orientation) => orientation switch {
+        OfficePageOrientation.Portrait => Portrait(),
+        OfficePageOrientation.Landscape => Landscape(),
+        _ => throw new ArgumentOutOfRangeException(nameof(orientation))
+    };
 
     /// <summary>
     /// Converts the page width to pixels for the requested DPI and scale.

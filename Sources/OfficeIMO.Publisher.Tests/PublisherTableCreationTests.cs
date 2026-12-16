@@ -25,8 +25,8 @@ public sealed class PublisherTableCreationTests {
                 OfficeRichTextParagraph[] paragraphs = clear ? Array.Empty<OfficeRichTextParagraph>()
                     : (index == 0 ? new[] { "Updated", "Item" } : new[] { "7" }).Select(text =>
                         new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, run.FontSize, run.Color,
-                            run.Bold, run.Italic, run.Underline, run.FontFamily) }, template.Alignment, template.LineHeight,
-                            template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray();
+                            run.Bold, run.Italic, run.Underline, run.FontFamily) }, template.Alignment, template.LineSpacing,
+                            template.Margins, template.Indent).WithTabStops(template.TabStops)).ToArray();
                 document.ReplaceTableCellParagraphs(table.Id, cell.RowIndex, cell.ColumnIndex, paragraphs);
             }
             byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
@@ -57,7 +57,7 @@ public sealed class PublisherTableCreationTests {
         foreach (PublisherTableCell cell in table.Cells) {
             Assert.All(cell.Paragraphs, paragraph => {
                 Assert.Equal(18D, paragraph.LineHeight);
-                Assert.All(paragraph.Runs, run => { Assert.Equal(12D, run.FontSize); Assert.Equal(cell.RowIndex == 0, run.Bold); });
+                Assert.All(paragraph.Runs, run => { Assert.Equal(12D, run.FontSize.ToPoints()); Assert.Equal(cell.RowIndex == 0, run.Bold); });
             });
         }
     }

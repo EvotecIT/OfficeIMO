@@ -50,6 +50,7 @@ public sealed class ExportOfficePowerPointCommand : OfficeCmdlet {
 
     /// <summary>Shared native chart kind; defaults to clustered columns.</summary>
     [Parameter]
+    [OfficeChartTypeTransformation]
     public OfficeChartType ChartType { get; set; } = OfficeChartType.ColumnClustered;
 
     /// <summary>Chart slide title; omission uses the category property name.</summary>

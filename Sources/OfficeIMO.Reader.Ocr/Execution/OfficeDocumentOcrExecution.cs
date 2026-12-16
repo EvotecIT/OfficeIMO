@@ -56,7 +56,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             OcrResult engineResult = outcome.Result ?? new OcrResult();
             int diagnosticStart = diagnostics.Count;
             NormalizeEngineResult(engineResult, engineId, effective, budget, outcome.Job.Candidate, diagnostics, cancellationToken);
-            bool normalizationLoss = diagnostics.Skip(diagnosticStart).Any(item => item.Severity != OfficeDocumentDiagnosticSeverity.Information);
+            bool normalizationLoss = diagnostics.Skip(diagnosticStart).Any(item => item.Severity != OfficeDiagnosticSeverity.Information);
             budget.Consume(engineResult);
             recognitions.Add(new OfficeDocumentOcrRecognition {
                 DocumentId = documentId,
@@ -74,7 +74,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     outcome.Job.Candidate,
                     outcome.Job.Asset,
                     engineId,
-                    OfficeDocumentDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeDocumentDiagnosticCategory.Ocr,
                     "ocr-empty-result",
                     "The OCR engine completed without recognized text.",
@@ -143,7 +143,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     if (!budget.CanRecognize) {
                         CandidateJob skipped = jobs[nextJob++];
                         accept(CandidateOutcome.Skipped(skipped, BuildDiagnostic(skipped.Candidate, skipped.Asset, engineId,
-                            OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
+                            OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
                             budget.RemainingTime <= TimeSpan.Zero ? "ocr-total-time-limit" : "ocr-total-text-limit",
                             "OCR was not started because the execution's total time or recognized-text budget was reached.", true)));
                     } else {
@@ -187,7 +187,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                     job.Candidate,
                     job.Asset,
                     engineId,
-                    OfficeDocumentDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     OfficeDocumentDiagnosticCategory.Ocr,
                     "ocr-engine-timeout",
                     "OCR was not started because an earlier provider call exceeded its execution timeout.",
@@ -230,7 +230,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                         job.Candidate,
                         job.Asset,
                         engineId,
-                        OfficeDocumentDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         OfficeDocumentDiagnosticCategory.Ocr,
                         totalDeadline ? "ocr-total-time-limit" : "ocr-engine-timeout",
                         totalDeadline
@@ -252,7 +252,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 job.Candidate,
                 job.Asset,
                 engineId,
-                OfficeDocumentDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 OfficeDocumentDiagnosticCategory.Ocr,
                 "ocr-engine-failed",
                 "OCR engine failed for this candidate. Check the configured provider and its private logs.",

@@ -629,7 +629,7 @@ namespace OfficeIMO.Word.Pdf {
             return format!.Replace("{current}", "{page}").Replace("{total}", "{pages}");
         }
 
-        private static string? BuildNativeKeywords(WordPdfExportOptions? options, WordBuiltinDocumentProperties properties) {
+        private static string? BuildNativeKeywords(WordPdfExportOptions? options, OfficeDocumentProperties properties) {
             return options?.PdfOptions.Metadata.Keywords ?? properties.Keywords;
         }
 

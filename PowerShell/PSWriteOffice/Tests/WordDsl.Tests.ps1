@@ -1479,7 +1479,7 @@ Describe 'Word DSL surface' {
         try {
             $document.Hyperlinks.Count | Should -Be 4
             $document.Properties.Title | Should -Be 'DSL document'
-            $document.Properties.Creator | Should -Be 'PSWriteOffice'
+            $document.Properties.Author | Should -Be 'PSWriteOffice'
             $document.CustomProperties['BuildNumber'].Value | Should -Be 21
         } finally {
             $document.Dispose()

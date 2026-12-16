@@ -26,8 +26,8 @@ public sealed class DrawingAvifPublicDecodeTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(bytes,options,out var image,out var info));
         Assert.Equal(OfficeImageFormat.Avif,info.Format);Assert.Equal(1,info.FrameCount);Assert.True(info.Succeeded);
         Assert.False(info.AnimationDiscarded);Assert.False(info.FramesOrPagesDiscarded);Assert.Null(info.Diagnostic);
-        Assert.Equal("image/avif",OfficeImageInfo.GetMimeType(info.Format));Assert.Equal(".avif",OfficeImageInfo.GetDefaultExtension(info.Format));
-        Assert.Equal(OfficeImageFormat.Avif,OfficeImageInfo.FromMimeType("IMAGE/AVIF; charset=binary"));
+        Assert.Equal("image/avif",OfficeImageInfo.GetContentType(info.Format));Assert.Equal(".avif",OfficeImageInfo.GetDefaultExtension(info.Format));
+        Assert.Equal(OfficeImageFormat.Avif,OfficeImageInfo.FromContentType("IMAGE/AVIF; charset=binary"));
         Assert.Equal(OfficeImageFormat.Avif,OfficeImageReader.FromExtension(name+".avif"));
         Assert.True(OfficeImageReader.TryValidateContent(bytes,name+".avif",out var metadata));Assert.Equal(49,metadata.Width);Assert.Equal(33,metadata.Height);
         Assert.True(OfficeRasterContainerInspector.TryInspect(bytes,out var inspected));Assert.Equal(1,inspected!.Count);
@@ -113,8 +113,8 @@ public sealed class DrawingAvifPublicDecodeTests {
             Buffer.BlockCopy(bytes, 0, prefixed, 8, bytes.Length); bytes = prefixed;
         }
         var codec = new AcceptingCodec();
-        var drawing = new OfficeDrawing(49, 33).AddImageWithInterpolation(bytes, "image/avif",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), interpolate: false);
+        var drawing = new OfficeDrawing(49, 33).AddImage(bytes, "image/avif",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), new OfficeDrawingImageOptions { Interpolate = false });
         Assert.Throws<InvalidOperationException>(() => OfficeDrawingSvgExporter.ToSvg(
             drawing, 1D, OfficeSvgSizeUnit.Pixel, imageCodec: codec));
         Assert.Equal(0, codec.Calls);
@@ -130,8 +130,8 @@ public sealed class DrawingAvifPublicDecodeTests {
             bytes[container!.Alpha!.Offset] = 0x80;
         }
         var codec = new AcceptingCodec();
-        var drawing = new OfficeDrawing(49, 33).AddImageWithInterpolation(bytes, "image/avif",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), interpolate: false);
+        var drawing = new OfficeDrawing(49, 33).AddImage(bytes, "image/avif",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 49, 33)), new OfficeDrawingImageOptions { Interpolate = false });
         OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions { ImageCodec = codec });
         Assert.Equal(0, codec.Calls);
     }

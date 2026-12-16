@@ -65,7 +65,7 @@ public sealed class PowerPointCardAdmissionTests {
             Assert.True(declaredHeight <= frame.Height.ToPoints() + 0.1D,
                 "The saved card's declared line spacing needs " + declaredHeight + "pt in a " + frame.Height.ToPoints() + "pt frame.");
             Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics,
-                d => d.Code == "powerpoint-text-overflow" && d.Source?.Contains("Card Text", StringComparison.Ordinal) == true);
+                d => d.Code == "powerpoint-text-overflow" && d.Location?.Contains("Card Text", StringComparison.Ordinal) == true);
         }
         foreach (string line in lines) Assert.Equal(1, saved.Slides.SelectMany(slide => slide.TextBoxes).Count(box => box.Text.Contains(line, StringComparison.Ordinal)));
         using var pdf = saved.ToPdf(null, out var report);

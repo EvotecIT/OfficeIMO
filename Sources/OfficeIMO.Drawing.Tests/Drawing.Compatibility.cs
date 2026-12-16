@@ -52,7 +52,7 @@ public sealed class DrawingCompatibilityTests {
                     "Charts",
                     "Chart was rendered as a picture.",
                     OfficeCompatibilityState.Rasterized,
-                    OfficeCompatibilitySeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Behavioral,
                     representsLoss: true,
                     sourceLocation: "body/chart1")
@@ -89,7 +89,7 @@ public sealed class DrawingCompatibilityTests {
             "Conversion",
             "The conversion could not be completed.",
             OfficeCompatibilityState.Equivalent,
-            OfficeCompatibilitySeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             representsLoss: false);
         var report = new OfficeCompatibilityReport(
             Doc,

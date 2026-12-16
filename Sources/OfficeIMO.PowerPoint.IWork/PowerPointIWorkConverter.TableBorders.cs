@@ -12,7 +12,7 @@ public static partial class PowerPointIWorkConverter {
 
         void Apply(OfficeBorderSide? side, PowerPointTableCellBorders edge) {
             if (side is not { } value) return;
-            if (value.IsVisible) target.Borders(edge, value.Color, global::OfficeIMO.OfficeLength.Points(value.Width));
+            if (value.IsVisible) target.Borders(edge, value.Color, value.Width);
             else target.HideBorders(edge);
         }
     }
@@ -23,10 +23,10 @@ public static partial class PowerPointIWorkConverter {
             token.ThrowIfCancellationRequested();
             for (int column = 1; column <= table.ColumnCount; column++) {
                 var borders = table.GetBorders(row, column);
-                if (borders.Left is { IsVisible: true } left) yield return left.Width;
-                if (borders.Top is { IsVisible: true } top) yield return top.Width;
-                if (borders.Right is { IsVisible: true } right) yield return right.Width;
-                if (borders.Bottom is { IsVisible: true } bottom) yield return bottom.Width;
+                if (borders.Left is { IsVisible: true } left) yield return left.Width.ToPoints();
+                if (borders.Top is { IsVisible: true } top) yield return top.Width.ToPoints();
+                if (borders.Right is { IsVisible: true } right) yield return right.Width.ToPoints();
+                if (borders.Bottom is { IsVisible: true } bottom) yield return bottom.Width.ToPoints();
             }
         }
     }

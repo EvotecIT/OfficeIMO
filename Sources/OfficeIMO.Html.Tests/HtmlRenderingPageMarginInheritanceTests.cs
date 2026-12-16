@@ -205,14 +205,14 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("bottom-left", "", OfficeTextAlignment.Left)]
-    [InlineData("bottom-center", "", OfficeTextAlignment.Center)]
-    [InlineData("bottom-right", "", OfficeTextAlignment.Right)]
-    [InlineData("bottom-center", "text-align:inherit", OfficeTextAlignment.Right)]
-    [InlineData("bottom-center", "text-align:unset", OfficeTextAlignment.Right)]
-    [InlineData("bottom-center", "text-align:initial", OfficeTextAlignment.Left)]
+    [InlineData("bottom-left", "", OfficeAlignment.Left)]
+    [InlineData("bottom-center", "", OfficeAlignment.Center)]
+    [InlineData("bottom-right", "", OfficeAlignment.Right)]
+    [InlineData("bottom-center", "text-align:inherit", OfficeAlignment.Right)]
+    [InlineData("bottom-center", "text-align:unset", OfficeAlignment.Right)]
+    [InlineData("bottom-center", "text-align:initial", OfficeAlignment.Left)]
     public void HtmlPageMarginInheritance_OmittedAlignmentKeepsItsPositionWhileExplicitInheritanceUsesThePage(
-        string position, string marginDeclaration, OfficeTextAlignment expectedAlignment) {
+        string position, string marginDeclaration, OfficeAlignment expectedAlignment) {
         string html = PageMarginInheritanceSource("font:16px/1.25 Pinned;text-align:left",
             "text-align:right", marginDeclaration, position);
 
@@ -307,7 +307,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderPage page = Assert.Single(HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse(html), PageMarginTypographyOptions()).Pages);
 
-        Assert.Equal(OfficeTextAlignment.Left, PageMarginTypographyText(page).Alignment);
+        Assert.Equal(OfficeAlignment.Left, PageMarginTypographyText(page).Alignment);
     }
 
     [Fact]

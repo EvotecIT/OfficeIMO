@@ -65,11 +65,17 @@ public sealed class ExcelNativeAuthoringContracts {
         ExcelSheet source = workbook.AddSheet("Source Data");
         ExcelSheet target = workbook.AddSheet("Summary");
         var data = new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
-            new OfficeSeries("Revenue", new[] { 10d, 20d }).WithRenderKind(OfficeChartType.Column),
-            new OfficeSeries("Margin", new[] { 2d, 3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Revenue", new[] { 10d, 20d }) {
+                ChartType = OfficeChartType.ColumnClustered,
+                AxisGroup = OfficeChartAxisGroup.Primary
+            },
+            new OfficeSeries("Margin", new[] { 2d, 3d }) {
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         ExcelChartDataRange range = source.WriteChartData(data, 2, 3, orientation: ExcelChartDataOrientation.Horizontal);
-        target.AddChart(OfficeChartType.Column, range, new ExcelChartOptions { CachedData = data, Row = 3, Column = 2 });
+        target.AddChart(OfficeChartType.ColumnClustered, range, new ExcelChartOptions { CachedData = data, Row = 3, Column = 2 });
         using var output = Save(workbook);
         using var package = SpreadsheetDocument.Open(output, false);
         C.ChartSpace space = Assert.Single(ChartSheet(package).DrawingsPart!.ChartParts).ChartSpace;
@@ -99,7 +105,7 @@ public sealed class ExcelNativeAuthoringContracts {
         });
         sheet.Cell(headers ? 4 : 3, 1).Value("Total");
         sheet.Cell(headers ? 4 : 3, 2).Value(30d);
-        sheet.AddChart(OfficeChartType.Column, "RevenueTable", new ExcelChartOptions { IncludeCachedData = cache });
+        sheet.AddChart(OfficeChartType.ColumnClustered, "RevenueTable", new ExcelChartOptions { IncludeCachedData = cache });
         using var output = Save(workbook);
         using var package = SpreadsheetDocument.Open(output, false);
         C.ChartSpace space = Assert.Single(ChartSheet(package).DrawingsPart!.ChartParts).ChartSpace;
@@ -115,7 +121,11 @@ public sealed class ExcelNativeAuthoringContracts {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Data");
         var scatter = new OfficeChartData(new[] { "1", "3" }, new[] {
-            new OfficeSeries("Points", new[] { 20d, 40d }, new[] { 1d, 3d }).WithRenderKind(OfficeChartType.Scatter)
+            new OfficeSeries("Points", new[] { 20d, 40d }) {
+                XValues = new[] { 1d, 3d },
+                ChartType = OfficeChartType.Scatter,
+                AxisGroup = OfficeChartAxisGroup.Primary
+            }
         });
         sheet.AddChart(OfficeChartType.Scatter, scatter);
         sheet.SetValues(new[] { (1, 1, (object)1d), (2, 1, (object)3d),

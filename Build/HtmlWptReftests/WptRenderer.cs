@@ -88,7 +88,7 @@ internal sealed class WptRenderer(string root) {
         HtmlRenderResult result = await HtmlRenderEngine.ExecuteAsync(source,
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Png, exportOptions));
         if (blocked != null) throw new UnsupportedReftest(blocked);
-        HtmlDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
+        HtmlDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (error != null) throw new InvalidDataException($"{error.Code}: {error.Message}");
 
         return result.ToImages();

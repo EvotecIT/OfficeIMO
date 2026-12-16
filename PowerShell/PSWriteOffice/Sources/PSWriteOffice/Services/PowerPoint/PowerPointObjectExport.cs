@@ -62,8 +62,9 @@ internal static partial class PowerPointObjectExport {
             var labels = table.Rows.Cast<DataRow>().Select((row, index) => x == null
                 ? PowerShellObjectNormalizer.NormalizeCellText(row[categoryColumn], normalization)
                 : OfficeIMO.Core.Internal.OfficeRoundTripText.Format(x[index], CultureInfo.InvariantCulture)).ToArray();
-            var series = seriesColumns.Select(column => new OfficeSeries(column.ColumnName,
-                table.Rows.Cast<DataRow>().Select(row => ChartNumber(row[column], column.ColumnName, culture)), x)).ToArray();
+            var series = seriesColumns.Select(column => new OfficeSeries(column.ColumnName, table.Rows.Cast<DataRow>().Select(row => ChartNumber(row[column], column.ColumnName, culture))) {
+                XValues = x
+            }).ToArray();
             string heading = chartTitle ?? categoryColumn.ColumnName;
             plan.AddContent(heading, new[] { new PowerPointLayoutChart(kind, new OfficeChartData(labels, series)) {
                 Title = heading

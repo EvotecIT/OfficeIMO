@@ -16,10 +16,10 @@ internal static partial class PdfOcr {
         CancellationToken cancellationToken) {
         int concurrency = engine.Capabilities.SupportsConcurrentRequests ? options.MaxConcurrentPages : 1;
         var renderOptions = new PdfImageExportOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = options.Dpi / 96D,
             ImageCodec = options.ImageCodec,
-            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
             MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
             MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage

@@ -60,7 +60,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="document">Document to operate on.</param>
         /// <param name="types">Footer types to remove.</param>
-        public static void RemoveFooters(WordDocument document, params WordHeaderFooterType[] types) {
+        public static void RemoveFooters(WordDocument document, params OfficeHeaderFooterKind[] types) {
             if (!document.TryRemoveOwnedRunningStories(header: false, types)) {
                 if (document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
                 throw new InvalidOperationException("A read-only document's footers cannot be removed.");

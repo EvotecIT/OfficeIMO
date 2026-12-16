@@ -152,7 +152,7 @@ namespace OfficeIMO.Excel.Xlsb {
             // Defined-name formulas can use structured references, so they are decoded after the tables.
             ResolveDefinedNames(resolved, workbook, workbookPartName!);
             foreach (XlsbTable table in workbook.Tables.Values.Where(table => table.HasUnsupportedContent)) {
-                workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", XlsbImportDiagnosticSeverity.Warning,
+                workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", OfficeDiagnosticSeverity.Warning,
                     $"Projected table '{table.DisplayName}' while keeping records outside the supported table subset in its native part.", table.PartName));
             }
 
@@ -188,7 +188,7 @@ namespace OfficeIMO.Excel.Xlsb {
             if (workbook.PreservedRecords.Count > 0) {
                 workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-records-preserved",
-                    XlsbImportDiagnosticSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     $"Preserved {workbook.PreservedRecords.Count} BIFF12 records that are not yet projected into the normal workbook model."));
             }
 
@@ -212,7 +212,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     }
                 } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {
                     // An unreadable table stays in its native part; the worksheet then keeps all of its tables unprojected.
-                    workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", XlsbImportDiagnosticSeverity.Warning,
+                    workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", OfficeDiagnosticSeverity.Warning,
                         $"Kept table part '{partName}' native because it could not be decoded: {exception.Message}", partName));
                     unreadable = true;
                     continue;
@@ -402,7 +402,7 @@ namespace OfficeIMO.Excel.Xlsb {
 
                 workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-defined-name-preserved",
-                    XlsbImportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Preserved defined name '{definedName.Name}' without projecting {reason ?? "its formula"}.",
                     partName,
                     BrtName,
@@ -822,7 +822,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         if (worksheet.PageSetup.UseFirstPageNumber && worksheet.PageSetup.FirstPageNumber < 0) {
                             workbook.AddDiagnostic(new XlsbImportDiagnostic(
                                 "xlsb-pagesetup-first-page-preserved",
-                                XlsbImportDiagnosticSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 $"Preserved the negative first-page number {worksheet.PageSetup.FirstPageNumber} on worksheet '{worksheet.Name}', which has no equivalent in SpreadsheetML.",
                                 partName,
                                 record.Type,
@@ -888,7 +888,7 @@ namespace OfficeIMO.Excel.Xlsb {
             if (worksheet.AutoFilter?.HasUnsupportedContent == true) {
                 workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-autofilter-partial",
-                    XlsbImportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Projected the AutoFilter range on worksheet '{worksheet.Name}' while preserving criteria outside the supported equality-list, custom, top 10, dynamic and icon subset.",
                     partName));
             }
@@ -905,7 +905,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         byte[] extra = materialized.Skip(10 + count).ToArray();
                         if (XlsbFormulaTextReader.TryRead(materialized.Skip(6).Take(count).ToArray(), out string? text, workbook, sheetIndex, extra)) member.FormulaText = text;
                     } catch (NotSupportedException) {
-                        workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-formula-preserved", XlsbImportDiagnosticSeverity.Warning,
+                        workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-formula-preserved", OfficeDiagnosticSeverity.Warning,
                             "Preserved an unsupported grouped formula and its cached result.", partName));
                     }
                 }

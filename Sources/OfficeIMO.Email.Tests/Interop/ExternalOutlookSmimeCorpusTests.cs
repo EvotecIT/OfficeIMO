@@ -75,7 +75,7 @@ public sealed class ExternalOutlookSmimeCorpusTests {
         EmailReadResult read = new EmailDocumentReader().ReadDocument(path);
         try {
             Assert.DoesNotContain(read.Diagnostics, diagnostic =>
-                diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             if (path.EndsWith(".msg", StringComparison.OrdinalIgnoreCase)) {
                 Assert.Equal(EmailFileFormat.OutlookMsg, read.Document.Format);
                 Assert.StartsWith("IPM.Note.SMIME", read.Document.MessageClass, StringComparison.OrdinalIgnoreCase);

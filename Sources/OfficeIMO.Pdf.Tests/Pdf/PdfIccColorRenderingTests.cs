@@ -595,7 +595,7 @@ public class PdfIccColorRenderingTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.OfficeImageExportFormat.Svg, ContinueOnError = true }));
 
         Assert.Single(drawing.Shapes);
         Assert.DoesNotContain(

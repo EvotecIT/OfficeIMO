@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 paragraph.Bold().FontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Aqua);
+                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Cyan);
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 4");
                 paragraph.Alignment = WordParagraphAlignment.Center;

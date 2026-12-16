@@ -181,7 +181,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             hasEffect ? "A table header or footer retains its original source occurrence because repeated paint cannot share its ancestor opacity, transform or clipping."
                 : header ? "Parallel table headers retain their original source occurrence because independent repetition offsets are not qualified."
                 : "A table footer retains its original source occurrence because repeating it would skip neighboring content.",
-            HtmlDiagnosticSeverity.Warning, source ?? block.Source, detail, OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, source ?? block.Source, detail, OfficeConversionLossKind.Approximation);
     }
 
     private void ReportSharedTableRepetitionLoss(HtmlRenderFlowBlock block, double fragmentEnd) {

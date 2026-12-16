@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
             }
             ExcelChart chart = Assert.Single(sheet.Charts);
 
-            OfficeImageExportResult result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult result = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
 
             // Ten 14-point rows are 140 points, or 186.67 pixels; rounding each row first would give 190.
             Assert.Equal(187, result.Height);
@@ -257,8 +257,14 @@ namespace OfficeIMO.Tests {
             var data = new OfficeChartData(
                 new[] { "Jan", "Feb", "Mar" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 10D, 20D, 30D }).WithRenderKind(OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Trend", new[] { 12D, 18D, 28D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Sales", new[] { 10D, 20D, 30D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Trend", new[] { 12D, 18D, 28D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo" });
             chart.SetSeriesLineColor(1, OfficeColor.Parse("DC2626"), width: OfficeLength.Points(2.5D));
@@ -269,7 +275,7 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
             Assert.DoesNotContain(png.Diagnostics, diagnostic =>
-                diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartKindApproximated &&
+                diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
                 diagnostic.Message.Contains("combo chart", StringComparison.OrdinalIgnoreCase));
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -293,8 +299,14 @@ namespace OfficeIMO.Tests {
             var data = new OfficeChartData(
                 new[] { "Jan", "Feb" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 10D, 20D }).WithRenderKind(OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Trend", new[] { 12D, 22D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Sales", new[] { 10D, 20D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Trend", new[] { 12D, 22D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo Idx" });
             SetChartSeriesIndexes(document, 1U, 2U);
@@ -303,8 +315,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Collection(
                 visualChart.Snapshot.Data.Series,
-                series => Assert.Equal(OfficeChartType.ColumnClustered, series.RenderKind ?? visualChart.Snapshot.ChartType),
-                series => Assert.Equal(OfficeChartType.Line, series.RenderKind ?? visualChart.Snapshot.ChartType));
+                series => Assert.Equal(OfficeChartType.ColumnClustered, series.ChartType ?? visualChart.Snapshot.ChartType),
+                series => Assert.Equal(OfficeChartType.Line, series.ChartType ?? visualChart.Snapshot.ChartType));
         }
 
         [Fact]
@@ -729,7 +741,7 @@ namespace OfficeIMO.Tests {
                 new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Contains(result.Diagnostics, diagnostic =>
-                diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartKindUnsupported
+                diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart
                 && diagnostic.Message.Contains("incompatible category and scatter axis models", StringComparison.Ordinal));
         }
 
@@ -1014,13 +1026,13 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(15, 118, 110), visualChart.Snapshot.Style!.LegendTextColor);
             Assert.Equal(OfficeColor.FromRgb(234, 88, 12), visualChart.Snapshot.Style.DataLabelTextColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#0F766E", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#EA580C", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -1077,16 +1089,16 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(253, 230, 138), visualChart.Snapshot.Style!.DataLabelFillColor);
             Assert.Equal(OfficeColor.FromRgb(180, 83, 9), visualChart.Snapshot.Style.DataLabelBorderColor);
-            Assert.Equal(1.5D, visualChart.Snapshot.Style.DataLabelBorderWidth!.Value, 3);
+            Assert.Equal(1.5D, visualChart.Snapshot.Style.DataLabelBorderWidth!.Value.ToPoints(), 3);
             Assert.Equal(OfficeColor.FromRgb(124, 45, 18), visualChart.Snapshot.Style.DataLabelTextColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#FDE68A", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#B45309", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#7C2D12", svg, StringComparison.OrdinalIgnoreCase);
@@ -1135,11 +1147,11 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("DC7536", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#DC7536", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -1181,13 +1193,13 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(124, 58, 237), visualChart.Snapshot.Style!.MutedTextColor);
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style.AxisTitleColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#7C3AED", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#DC2626", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -1251,15 +1263,15 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
-            Assert.Equal(9D, visualChart.Snapshot.Layout!.LegendFontSize, 3);
-            Assert.Equal(11D, visualChart.Snapshot.Layout.DataLabelFontSize, 3);
-            Assert.Equal(8D, visualChart.Snapshot.Layout.AxisLabelFontSize, 3);
-            Assert.Equal(10D, visualChart.Snapshot.Layout.AxisTitleFontSize!.Value, 3);
+            Assert.Equal(9D, visualChart.Snapshot.Layout!.LegendFontSize.ToPoints(), 3);
+            Assert.Equal(11D, visualChart.Snapshot.Layout.DataLabelFontSize.ToPoints(), 3);
+            Assert.Equal(8D, visualChart.Snapshot.Layout.AxisLabelFontSize.ToPoints(), 3);
+            Assert.Equal(10D, visualChart.Snapshot.Layout.AxisTitleFontSize!.Value.ToPoints(), 3);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("font-size=\"9\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("font-size=\"11\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("font-size=\"8\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -1284,24 +1296,25 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(
+            OfficeDiagnostic diagnostic = Assert.Single(
                 png.Diagnostics,
                 item => item.Code ==
                         OfficeImageExportDiagnosticCodes.FontSubstituted &&
-                        item.Source == "ChartFont!" + chart.Name &&
+                        item.Location == "ChartFont!" + chart.Name &&
                         item.Message.Contains(
                             "OfficeIMO Missing Chart Font",
                             StringComparison.Ordinal));
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartFont!" + chart.Name, diagnostic.Source);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartFont!" + chart.Name, diagnostic.Location);
             Assert.Contains("OfficeIMO Missing Chart Font", diagnostic.Message);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
         public void ExcelRange_ImageExportUsesCallerScopedChartFont() {
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+            string? fontPath = font?.SourcePath;
             if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
 
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
@@ -1323,16 +1336,13 @@ namespace OfficeIMO.Tests {
                 File.ReadAllBytes(fontPath));
             options.Fonts.Add(
                 "OfficeIMO Scoped Chart Font",
-                File.ReadAllBytes(fontPath),
-                OfficeFontStyle.Bold);
+                File.ReadAllBytes(fontPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
             options.Fonts.Add(
                 "OfficeIMO Scoped Chart Font",
-                File.ReadAllBytes(fontPath),
-                OfficeFontStyle.Italic);
+                File.ReadAllBytes(fontPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic));
             options.Fonts.Add(
                 "OfficeIMO Scoped Chart Font",
-                File.ReadAllBytes(fontPath),
-                OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+                File.ReadAllBytes(fontPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
 
             OfficeImageExportResult svg = sheet.Range("A1:H9")
                 .ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
@@ -1341,7 +1351,7 @@ namespace OfficeIMO.Tests {
                 svg.Diagnostics,
                 item => item.Code ==
                         OfficeImageExportDiagnosticCodes.FontSubstituted &&
-                        item.Source == "ChartFont!" + chart.Name &&
+                        item.Location == "ChartFont!" + chart.Name &&
                         item.Message.Contains(
                             "OfficeIMO Scoped Chart Font",
                             StringComparison.Ordinal));
@@ -1371,14 +1381,14 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal("#,##0.0", visualChart.Snapshot.Layout!.VerticalAxisNumberFormat);
             Assert.Null(visualChart.Snapshot.Layout.HorizontalAxisNumberFormat);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("2,000.0", svg, StringComparison.Ordinal);
             Assert.Contains("1,000.0", svg, StringComparison.Ordinal);
             Assert.Contains("0.0", svg, StringComparison.Ordinal);
@@ -1405,14 +1415,14 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal("#,##0.0", visualChart.Snapshot.Layout!.HorizontalAxisNumberFormat);
             Assert.Null(visualChart.Snapshot.Layout.VerticalAxisNumberFormat);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("2,000.0", svg, StringComparison.Ordinal);
             Assert.Contains("0.0", svg, StringComparison.Ordinal);
         }
@@ -1425,8 +1435,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData data = new(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 120D, 180D, 160D }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                    new OfficeSeries("Margin", new[] { 0.12D, 0.18D, 0.16D }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Sales", new[] { 120D, 180D, 160D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Margin", new[] { 0.12D, 0.18D, 0.16D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
                 });
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Combo" });
 
@@ -1442,7 +1458,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartAxisGroup.Secondary, margin.AxisGroup);
             Assert.DoesNotContain(png.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ChartSecondaryAxisUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1463,11 +1479,11 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartAxisFormatDiag!" + chart.Name, diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartAxisFormatDiag!" + chart.Name, diagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1491,12 +1507,12 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("0.0", visualChart.Snapshot.Layout!.CategoryAxisNumberFormat);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("1.0", svg, StringComparison.Ordinal);
             Assert.Contains("2.0", svg, StringComparison.Ordinal);
             Assert.Contains("3.0", svg, StringComparison.Ordinal);
@@ -1520,11 +1536,11 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartCategoryFormatDiag!" + chart.Name, diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartCategoryFormatDiag!" + chart.Name, diagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1548,7 +1564,7 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.False(visualChart.Snapshot.Layout!.ShowCategoryAxisLabels);
@@ -1556,7 +1572,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("Feb", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("Mar", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1581,7 +1597,7 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.False(visualChart.Snapshot.Layout!.ShowValueAxisLabels);
@@ -1593,7 +1609,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("180.0", svgText);
             Assert.DoesNotContain("0.0", svgText);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1616,7 +1632,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.False(visualChart.Snapshot.Layout!.ShowLegend);
@@ -1644,7 +1660,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.False(visualChart.Snapshot.Layout!.ShowCategoryAxis);
@@ -1681,27 +1697,26 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal(OfficeChartAxisTickLabelPosition.High, visualChart.Snapshot.Layout!.VerticalAxisTickLabelPosition);
             Assert.Contains(
                 chartDrawing.Elements.OfType<OfficeDrawingText>(),
-                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeTextAlignment.Left);
+                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeAlignment.Left);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1727,18 +1742,17 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal(OfficeChartAxisTickMark.Outside, visualChart.Snapshot.Layout!.VerticalAxisMajorTickMark);
@@ -1752,7 +1766,7 @@ namespace OfficeIMO.Tests {
                     Math.Abs(shape.Shape.Points[0].Y - shape.Shape.Points[1].Y) < 0.001D) >= 5,
                 "Expected the shared chart renderer to draw vertical value-axis major tick marks.");
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelChartAxisTickMarkUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("<line", svg, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -1779,15 +1793,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
@@ -1802,11 +1815,11 @@ namespace OfficeIMO.Tests {
                     Math.Abs(Math.Abs(shape.Shape.Points[1].X - shape.Shape.Points[0].X) - 4D) < 0.001D &&
                     Math.Abs(shape.Shape.Points[0].Y - shape.Shape.Points[1].Y) < 0.001D) >= 4,
                 "Expected the shared chart renderer to draw vertical value-axis minor tick marks.");
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartMinorTicks!" + chart.Name, diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartMinorTicks!" + chart.Name, diagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelChartAxisTickMarkUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1832,27 +1845,26 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal(OfficeChartAxisCrossingPosition.Maximum, visualChart.Snapshot.Layout!.VerticalAxisCrossingPosition);
             Assert.Contains(
                 chartDrawing.Elements.OfType<OfficeDrawingText>(),
-                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeTextAlignment.Left);
+                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeAlignment.Left);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1878,18 +1890,17 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal(OfficeChartAxisCrossingPosition.Maximum, visualChart.Snapshot.Layout!.HorizontalAxisCrossingPosition);
@@ -1898,7 +1909,7 @@ namespace OfficeIMO.Tests {
                 text => text.Text == "Jan" && text.Y < chartDrawing.Height / 2D);
             Assert.Contains(">Jan<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1926,18 +1937,17 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal(100D, visualChart.Snapshot.Layout!.VerticalAxisMinimum);
@@ -1945,8 +1955,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(40D, visualChart.Snapshot.Layout.VerticalAxisMajorUnit);
             Assert.Equal(20D, visualChart.Snapshot.Layout.VerticalAxisMinorUnit);
             Assert.Equal(OfficeChartAxisTickMark.Outside, visualChart.Snapshot.Layout.VerticalAxisMinorTickMark);
-            Assert.Equal(true, visualChart.Snapshot.Style.ShowValueMinorGridLines);
-            Assert.Equal(OfficeColor.FromRgb(20, 184, 166), visualChart.Snapshot.Style.ValueMinorGridLineColor);
+            Assert.Equal(true, visualChart.Snapshot.Style.ShowValueMinorGridlines);
+            Assert.Equal(OfficeColor.FromRgb(20, 184, 166), visualChart.Snapshot.Style.ValueMinorGridlineColor);
             Assert.True(
                 chartDrawing.Shapes.Count(shape =>
                     shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -1954,7 +1964,7 @@ namespace OfficeIMO.Tests {
                 "Expected the shared chart renderer to draw value-axis minor gridlines at 120, 160, and 200.");
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisScaleApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">100<", svg, StringComparison.Ordinal);
             Assert.Contains(">140<", svg, StringComparison.Ordinal);
             Assert.Contains(">180<", svg, StringComparison.Ordinal);
@@ -1978,9 +1988,9 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics,
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         }
 
@@ -2005,13 +2015,13 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.Equal(1000D, visualChart.Snapshot.Layout!.VerticalAxisDisplayUnitDivisor);
             Assert.Equal("Thousands", visualChart.Snapshot.Layout.VerticalAxisDisplayUnitLabel);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelChartAxisDisplayUnitsUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.Contains("Thousands", svg, StringComparison.Ordinal);
         }
@@ -2039,18 +2049,17 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.ColumnClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.True(visualChart.Snapshot.Layout!.ReverseCategoryAxis);
@@ -2059,7 +2068,7 @@ namespace OfficeIMO.Tests {
             Assert.True(janLabel.X > marLabel.X, "Expected the shared renderer to place the first source category on the right when the category axis is reversed.");
             Assert.Contains(">Jan<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisScaleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -2084,15 +2093,14 @@ namespace OfficeIMO.Tests {
             OfficeChartData chartData = new OfficeChartData(
                 visualChart.Snapshot.Data.Categories,
                 visualChart.Snapshot.Data.Series.Select(series => new OfficeSeries(series.Name, series.Values)));
-            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(
-                visualChart.Snapshot.Name,
-                visualChart.Snapshot.Title,
-                OfficeChartType.BarClustered,
-                chartData,
-                global::OfficeIMO.OfficeLength.Points(visualChart.Width),
-                global::OfficeIMO.OfficeLength.Points(visualChart.Height),
-                visualChart.Snapshot.Style,
-                visualChart.Snapshot.Layout);
+            OfficeChartSnapshot officeChartSnapshot = new OfficeChartSnapshot(OfficeChartType.BarClustered, chartData) {
+                Name = visualChart.Snapshot.Name,
+                Title = visualChart.Snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(visualChart.Width),
+                Height = global::OfficeIMO.OfficeLength.Points(visualChart.Height),
+                Style = visualChart.Snapshot.Style,
+                Layout = visualChart.Snapshot.Layout
+            };
             OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(officeChartSnapshot);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
@@ -2152,7 +2160,7 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         private static void SetFirstChartValueAxisMajorTickMark(ExcelDocument document, TickMarkValues value) {

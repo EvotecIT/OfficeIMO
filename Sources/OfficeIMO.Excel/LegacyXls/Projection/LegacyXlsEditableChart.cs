@@ -131,7 +131,7 @@ internal sealed class LegacyXlsEditableChart {
             return null;
         var primary = groups.OrderBy(entry => entry.Key).First().Value;
         if (groups.Count > 1 && groups.Values.Any(group => group.Type is OfficeChartType.Pie or OfficeChartType.Scatter
-                or OfficeChartType.Bar or OfficeChartType.BarStacked or OfficeChartType.BarStacked100))
+                or OfficeChartType.BarClustered or OfficeChartType.BarStacked or OfficeChartType.BarStacked100))
             return null;
         // Point-level labels, bubble-size labels and a reordered plot order have no projection; scatter axis titles
         // cannot be told apart by axis kind.
@@ -157,7 +157,10 @@ internal sealed class LegacyXlsEditableChart {
                     var definition = series[index];
                     Group group = groups[definition.GroupIndex!.Value];
                     definition.Type = group.Type;
-                    return new OfficeSeries(item.Name, item.Values).WithRenderKind(group.Type, group.Axis);
+                    return new OfficeSeries(item.Name, item.Values) {
+                        ChartType = group.Type,
+                        AxisGroup = group.Axis
+                    };
                 }).ToArray();
                 options.CachedData = new OfficeChartData(values.Categories, editable);
             }
@@ -282,10 +285,10 @@ internal sealed class LegacyXlsEditableChart {
             return (bar.IsTransposed, bar.IsStacked, bar.IsPercentStacked) switch {
                 (true, true, true) => OfficeChartType.BarStacked100,
                 (true, true, false) => OfficeChartType.BarStacked,
-                (true, _, _) => OfficeChartType.Bar,
+                (true, _, _) => OfficeChartType.BarClustered,
                 (false, true, true) => OfficeChartType.ColumnStacked100,
                 (false, true, false) => OfficeChartType.ColumnStacked,
-                _ => OfficeChartType.Column
+                _ => OfficeChartType.ColumnClustered
             };
         }
         if (record.LineOptions is { } line)

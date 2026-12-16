@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     private static bool TryReadPng(byte[] data, CancellationToken cancellationToken, out OfficeImageInfo info) =>

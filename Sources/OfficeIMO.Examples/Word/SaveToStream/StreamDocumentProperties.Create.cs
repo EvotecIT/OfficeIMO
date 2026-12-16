@@ -19,10 +19,10 @@ namespace OfficeIMO.Examples.Word {
 
             document.Properties.Title = "Cover Page Templates";
             document.Properties.Subject = "How to use Cover Pages with TOC";
-            document.Properties.Creator = "foo";
+            document.Properties.Author = "foo";
             document.Properties.Description = "foo";
             document.Properties.Title = "foo";
-            document.Properties.Creator = "foo";
+            document.Properties.Author = "foo";
             document.Properties.Keywords = "foo";
 
             var stream = new MemoryStream();

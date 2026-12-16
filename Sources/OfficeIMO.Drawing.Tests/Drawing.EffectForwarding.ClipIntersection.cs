@@ -39,14 +39,14 @@ public partial class DrawingEffectForwardingContractTests {
         var source = new OfficeDrawing(2, 1);
         AddFill(source, OfficeColor.Red);
         AddFill(source, OfficeColor.Blue);
-        source.AddImageWithInterpolation(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black)),
-            "image/png", new OfficeImageProjection(new OfficeImagePlacement(1, 0, 1, 1)), interpolate: false);
+        source.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black)),
+            "image/png", new OfficeImageProjection(new OfficeImagePlacement(1, 0, 1, 1)), new OfficeDrawingImageOptions { Interpolate = false });
         OfficeRasterImage flattened = OfficeDrawingRasterRenderer.Render(source);
         double offset = translatedImage ? .5D : 0D;
         var effect = new OfficeDrawing(5, 2);
         if (translatedImage) {
-            var imageLayer = new OfficeDrawing(4, 2).AddImageWithInterpolation(OfficePngWriter.Encode(flattened),
-                "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 4, 2)), interpolate: false);
+            var imageLayer = new OfficeDrawing(4, 2).AddImage(OfficePngWriter.Encode(flattened),
+                "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 4, 2)), new OfficeDrawingImageOptions { Interpolate = false });
             effect.AddEffectDrawing(imageLayer, OfficeTransform.Translate(offset, 0));
         } else {
             effect.AddEffectDrawing(source, OfficeTransform.Scale(2, 2));

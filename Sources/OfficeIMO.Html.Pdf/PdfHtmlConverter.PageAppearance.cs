@@ -85,14 +85,14 @@ public static partial class PdfHtmlConverterExtensions {
         foreach (var diagnostic in sourcePage.GetRenderCapabilityDiagnostics(token)) {
             AddWarning(options, diagnostic.Code, "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + ": " + diagnostic.Message,
                 diagnostic.SupportLevel == PdfCore.PdfRenderSupportLevel.Unsupported
-                    ? PdfCore.PdfConversionWarningSeverity.Warning
-                    : PdfCore.PdfConversionWarningSeverity.Information,
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information,
                 diagnostic.LossKind);
         }
         if (drawing.Fonts.Faces.Count == 0 && page.TextBlocks.Count > 0) {
             AddWarning(options, OfficeDiagnosticCodes.PageAppearanceBrowserFonts,
                 "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + ": fonts are not embedded. Browser font substitution may change text appearance.",
-                PdfCore.PdfConversionWarningSeverity.Warning);
+                OfficeDiagnosticSeverity.Warning);
         }
         return true;
     }
@@ -152,21 +152,21 @@ public static partial class PdfHtmlConverterExtensions {
     private static bool ReportImageAppearanceFallback(PdfHtmlExportOptions options) {
         AddWarning(options, OfficeDiagnosticCodes.PageAppearanceImageFallback,
             "The page uses positioned images and text to avoid excessive SVG image expansion. Compare its appearance with the source PDF.",
-            PdfCore.PdfConversionWarningSeverity.Warning);
+            OfficeDiagnosticSeverity.Warning);
         return false;
     }
 
     private static bool ReportUnsafeImageAppearanceFallback(PdfHtmlExportOptions options) {
         AddWarning(options, OfficeDiagnosticCodes.PageAppearanceUnsafeImageFallback,
             "The page appearance SVG was not emitted because it could expose image pixels hidden by PDF clipping, transparency, or paint effects. Positioned HTML fallback was used instead.",
-            PdfCore.PdfConversionWarningSeverity.Information);
+            OfficeDiagnosticSeverity.Information);
         return false;
     }
 
     private static bool ReportUnaccountedImageAppearanceFallback(PdfHtmlExportOptions options) {
         AddWarning(options, OfficeDiagnosticCodes.PageAppearanceUnaccountedImageOmitted,
             "The page appearance SVG was not emitted because it contains image payloads that cannot be correlated with safely importable logical images. Positioned HTML fallback omitted those images.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission);
         return false;
     }

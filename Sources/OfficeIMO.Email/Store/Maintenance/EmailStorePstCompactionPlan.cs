@@ -50,7 +50,7 @@ public sealed class EmailStorePstCompactionPlan {
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
     /// <summary>Whether the verified rewrite may start.</summary>
     public bool IsExecutable => SelectedItems > 0 && !ItemLimitReached &&
-        !Diagnostics.Any(diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error) &&
+        !Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error) &&
         (Options.LossPolicy != OfficeLossPolicy.Fail || !Diagnostics.Any(diagnostic =>
-            diagnostic.Severity != EmailStoreDiagnosticSeverity.Information));
+            diagnostic.Severity != OfficeDiagnosticSeverity.Information));
 }

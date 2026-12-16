@@ -101,6 +101,26 @@ public sealed class C2paToolProvenanceSignerTests {
     }
 
     [Fact]
+    public void FileConflictFailKeepsExistingDestinationAndRenameIsRejected() {
+        using var fixture = new SigningFixture();
+        File.WriteAllText(fixture.Output, "existing");
+        var runner = new SigningRunner(0, createEmbeddedManifest: true);
+        var signer = new C2paToolProvenanceSigner("c2patool", "remote-signer", false, runner);
+
+        OfficeProvenanceSigningResult result = signer.Sign(
+            fixture.Request(),
+            new OfficeProvenanceSigningOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+
+        Assert.Equal(OfficeProvenanceSigningStatus.Rejected, result.Status);
+        Assert.Equal("existing", File.ReadAllText(fixture.Output));
+        Assert.Null(runner.Request);
+        Assert.Throws<ArgumentException>(() => signer.Sign(
+            fixture.Request(),
+            new OfficeProvenanceSigningOptions { FileConflict = OfficeFileConflictPolicy.Rename }));
+        Assert.Null(runner.Request);
+    }
+
+    [Fact]
     public void SuccessfulExitWithoutEmbeddedManifestIsRejectedAndNotCommitted() {
         using var fixture = new SigningFixture();
         var runner = new SigningRunner(0, createEmbeddedManifest: false, createPartialOutput: true);

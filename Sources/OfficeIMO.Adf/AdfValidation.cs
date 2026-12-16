@@ -1,18 +1,8 @@
 namespace OfficeIMO.Adf;
 
-/// <summary>Severity of an ADF validation issue.</summary>
-public enum AdfValidationSeverity {
-    /// <summary>Records validation information without affecting validity.</summary>
-    Information,
-    /// <summary>Records a concern that does not by itself invalidate the document.</summary>
-    Warning,
-    /// <summary>Records a structural error that makes the validation result invalid.</summary>
-    Error,
-}
-
 /// <summary>A structural ADF validation issue.</summary>
 public sealed class AdfValidationIssue {
-    internal AdfValidationIssue(string code, string path, string message, AdfValidationSeverity severity, bool isGraphSafetyFailure = false) {
+    internal AdfValidationIssue(string code, string path, string message, OfficeDiagnosticSeverity severity, bool isGraphSafetyFailure = false) {
         Code = code;
         Path = path;
         Message = message;
@@ -30,7 +20,7 @@ public sealed class AdfValidationIssue {
     public string Message { get; }
 
     /// <summary>Gets the issue severity used to determine whether validation succeeded.</summary>
-    public AdfValidationSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     internal bool IsGraphSafetyFailure { get; }
 }
@@ -41,9 +31,9 @@ public sealed class AdfValidationResult {
     /// <summary>Gets an immutable snapshot of validation issues, including non-fatal warnings.</summary>
     public IReadOnlyList<AdfValidationIssue> Issues { get; }
 
-    /// <summary>Gets whether the issue list contains no <see cref="AdfValidationSeverity.Error"/> entries.</summary>
+    /// <summary>Gets whether the issue list contains no <see cref="OfficeDiagnosticSeverity.Error"/> entries.</summary>
     /// <remarks>Unknown node and mark types may produce warnings while this value remains <see langword="true"/>.</remarks>
-    public bool IsValid => !Issues.Any(issue => issue.Severity == AdfValidationSeverity.Error);
+    public bool IsValid => !Issues.Any(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
 }
 
 internal static class AdfValidator {
@@ -276,6 +266,6 @@ internal static class AdfValidator {
 
     private static HashSet<string> Nodes(params string[] nodeTypes) => new HashSet<string>(nodeTypes, StringComparer.Ordinal);
 
-    private static AdfValidationIssue Error(string code, string path, string message) => new AdfValidationIssue(code, path, message, AdfValidationSeverity.Error);
-    private static AdfValidationIssue Warning(string code, string path, string message) => new AdfValidationIssue(code, path, message, AdfValidationSeverity.Warning);
+    private static AdfValidationIssue Error(string code, string path, string message) => new AdfValidationIssue(code, path, message, OfficeDiagnosticSeverity.Error);
+    private static AdfValidationIssue Warning(string code, string path, string message) => new AdfValidationIssue(code, path, message, OfficeDiagnosticSeverity.Warning);
 }

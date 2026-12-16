@@ -344,9 +344,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ReportUnsupportedGeneratedLayout(HtmlRenderBoxStyle style, string source) {
         string display = style.Display;
         if (display == "flex" || display == "inline-flex") {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexLayoutPending, "Flex layout is not yet active for generated content; text uses normal flow.", HtmlDiagnosticSeverity.Warning, source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexLayoutPending, "Flex layout is not yet active for generated content; text uses normal flow.", OfficeDiagnosticSeverity.Warning, source);
         } else if (display == "grid" || display == "inline-grid") {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridLayoutPending, "Grid layout is not yet active for generated content; text uses normal flow.", HtmlDiagnosticSeverity.Warning, source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridLayoutPending, "Grid layout is not yet active for generated content; text uses normal flow.", OfficeDiagnosticSeverity.Warning, source);
         }
     }
 }

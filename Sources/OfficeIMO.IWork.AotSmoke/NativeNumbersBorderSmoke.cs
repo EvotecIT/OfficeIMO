@@ -40,7 +40,7 @@ internal static class NativeNumbersBorderSmoke {
                 var nativeSide = Side(nativeBorders, edge.Name);
                 double width = edge.Value.GetProperty("widthPoints").GetDouble();
                 string rgb = edge.Value.GetProperty("rgb").GetString()!;
-                Require(side.HasValue && side.Value.Width == width && side.Value.Color.ToRgbHex() == rgb, "Recovered border changed.");
+                Require(side.HasValue && side.Value.Width.ToPoints() == width && side.Value.Color.ToRgbHex() == rgb, "Recovered border changed.");
                 Require((target?.Style ?? "none") == (width == 0 ? "none" : width == 1 ? "thin" : "medium"), "Saved border width changed.");
                 Require((nativeSide?.Style ?? "none") == (target?.Style ?? "none"), "Native border style changed.");
                 if (width > 0) Require(target!.ColorArgb == "FF" + rgb, "Saved border color changed.");

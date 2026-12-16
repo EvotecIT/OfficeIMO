@@ -26,10 +26,10 @@ public sealed class ReaderPublisherInMemoryTests {
 
         const string heading = "Edited **Publisher** story";
         string body = string.Join(" ", Enumerable.Repeat("Current semantic content", 40)) + " complete ending.";
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("•", 12, OfficeColor.Black, fontFamily: "Arial"), 0);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("•", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial"), 0);
         var paragraphs = new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(heading, 16, OfficeColor.Black, bold: true, fontFamily: "Arial") }, OfficeTextAlignment.Center),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, 12, OfficeColor.Black, italic: true, fontFamily: "Arial") }, label)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(heading, OfficeLength.Points(16), OfficeColor.Black, bold: true, fontFamily: "Arial") }, OfficeAlignment.Center),
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, OfficeLength.Points(12), OfficeColor.Black, italic: true, fontFamily: "Arial") }, label)
         };
         document.ReplaceStoryParagraphs(storyId, paragraphs);
         for (int index = 0; index < originalFrames.Length; index++)

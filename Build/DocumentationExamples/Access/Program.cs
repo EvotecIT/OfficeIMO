@@ -159,8 +159,10 @@ static void RenderReport() {
     var drawings = new System.Collections.Generic.List<string>();
     foreach (var page in pages) {
         var drawing = page.CreateDrawing();
-        drawings.Add(OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(
-            drawing, 1, OfficeIMO.Drawing.OfficeSvgSizeUnit.Point));
+        var svg = drawing.ToImage(new OfficeImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeIMO.Drawing.OfficeSvgSizeUnit.Point
+        });
+        drawings.Add(System.Text.Encoding.UTF8.GetString(svg.Bytes));
     }
     #endregion
 

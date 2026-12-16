@@ -15,8 +15,8 @@ public sealed class OfficeDocumentWordStatisticsTests {
                 source.AddParagraph("Native statistics evidence").AddBookmark("Evidence");
                 source.AddParagraph().AddImage(picture);
                 source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell evidence";
-                var chart = source.AddChart(OfficeChartType.Bar,
-                    new OfficeChartData(new[] { "Category" }, new[] { new OfficeSeries("Series", new double[] { 1 }, null, OfficeColor.Blue) }),
+                var chart = source.AddChart(OfficeChartType.BarClustered,
+                    new OfficeChartData(new[] { "Category" }, new[] { new OfficeSeries("Series", new double[] { 1 }) { Color = OfficeColor.Blue } }),
                     new OfficeChartOptions { Title = "Statistics chart" });
                 source.AddShape(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
                 source.AddList(WordListStyle.Numbered).AddItem("List evidence");

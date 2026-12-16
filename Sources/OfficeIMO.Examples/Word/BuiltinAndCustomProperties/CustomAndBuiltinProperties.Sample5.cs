@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Title = "This is my title";
-                document.Properties.Creator = "Przemysław Kłys";
+                document.Properties.Author = "Przemysław Kłys";
                 document.Properties.Keywords = "word, docx, test";
 
                 var paragraph = document.AddParagraph("Basic paragraph");

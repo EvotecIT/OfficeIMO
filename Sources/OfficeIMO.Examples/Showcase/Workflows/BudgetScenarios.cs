@@ -46,7 +46,7 @@ internal static class BudgetScenarios {
             new ExcelChartOptions { Row = 10, Column = 1, Width = OfficeLength.Pixels(660), Height = OfficeLength.Pixels(260), Title = "Contribution by scenario (EUR)" });
 
         sheet.Range("A1:F24").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

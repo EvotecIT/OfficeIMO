@@ -60,7 +60,7 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
         Assert.Empty(saved.Slides.Last().Tables);
         var chart = Assert.Single(saved.Slides.Last().Charts);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartKind);
+        Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartType);
         // Composed chart labels are native slide text above the plot, aligned with the content column.
         Assert.Contains(saved.Slides.Last().TextBoxes, box => box.Text == "Sales by region");
         Assert.Equal(new[] { "West", "East", "West", "East", "West", "East", "West" }, snapshot.Data.Categories);
@@ -139,7 +139,7 @@ public sealed class PowerPointObjectExportWorkflowTests : IDisposable {
         Assert.DoesNotContain("At a glance", string.Join("\n", saved.Slides.Select(Text)));
         var chart = Assert.Single(saved.Slides[1].Charts);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(OfficeChartType.BarClustered, snapshot.ChartKind);
+        Assert.Equal(OfficeChartType.BarClustered, snapshot.ChartType);
         Assert.Equal(new[] { 12.5D, 24.75D }, Assert.Single(snapshot.Data.Series).Values);
     }
 

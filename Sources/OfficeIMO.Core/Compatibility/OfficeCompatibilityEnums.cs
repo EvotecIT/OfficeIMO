@@ -78,16 +78,6 @@ public enum OfficeCompatibilityState {
     Blocked
 }
 
-/// <summary>Identifies the severity of a compatibility finding.</summary>
-public enum OfficeCompatibilitySeverity {
-    /// <summary>Informational compatibility detail.</summary>
-    Information,
-    /// <summary>A finding requiring review.</summary>
-    Warning,
-    /// <summary>A finding that prevented conversion.</summary>
-    Error
-}
-
 /// <summary>Identifies fidelity dimensions affected by a compatibility decision.</summary>
 [Flags]
 public enum OfficeCompatibilityImpact {

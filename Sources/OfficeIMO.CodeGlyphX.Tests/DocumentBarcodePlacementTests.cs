@@ -210,7 +210,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
     }
 
     private static byte[] RasterizeSvg(byte[] svg) {
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         return OfficeDrawingRasterRenderer.ToPng(drawing!, 1D);
     }

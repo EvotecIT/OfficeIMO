@@ -58,7 +58,7 @@ internal static class OutlookMessageSemanticsProjection {
         diagnostics.Add(new EmailDiagnostic(
             "EMAIL_MSG_VOTING_VERB_STREAM_INVALID",
             string.Concat("The Outlook voting option stream was retained but could not be decoded: ", error),
-            EmailDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             string.Concat(location, "/voting")));
     }
 }

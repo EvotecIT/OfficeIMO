@@ -49,7 +49,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
 
         Assert.True(fonts.TryResolveFaceForText(space, "Primary, Fallback", OfficeFontStyle.Regular, out OfficeFontFace? styled));
         Assert.Equal("Fallback", styled!.FamilyName);
-        Assert.True(fonts.TryResolveFaceForText(space, "Primary", OfficeFontFaceDescriptor.Regular, out OfficeFontFace? numeric));
+        Assert.True(fonts.TryResolveFaceForText(space, "Primary", out OfficeFontFace? numeric, OfficeFontFaceDescriptor.Regular));
         Assert.Equal("Fallback", numeric!.FamilyName);
         OfficeFontFallbackRun[] runs = fonts.PlanFallbackRuns("A" + space + "A", "Primary").ToArray();
         Assert.Equal(new[] { "Primary", "Fallback", "Primary" }, runs.Select(run => run.FamilyName));
@@ -63,9 +63,9 @@ public sealed class DrawingMissingSpaceMetricsTests {
     [InlineData("\u2003")]
     public void MissingEmSynthesisHonorsTheRequestedFamilyRangeInEitherOrder(string text) {
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", FontWithAdvance(250, 'A'), OfficeFontStyle.Regular, Ranges('A'));
+            .Add("Scoped", FontWithAdvance(250, 'A'), OfficeFontFaceDescriptor.Regular, Ranges('A'));
 
-        Assert.False(fonts.TryResolveFaceForText("\u2003", "Scoped", OfficeFontFaceDescriptor.Regular, out _));
+        Assert.False(fonts.TryResolveFaceForText("\u2003", "Scoped", out _, OfficeFontFaceDescriptor.Regular));
         Assert.False(fonts.TryMeasureText(text, 20D, "Scoped", OfficeFontStyle.Regular, out _));
     }
 
@@ -74,7 +74,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
     [InlineData("\u2003A")]
     public void ExplicitResourceRequestCanSynthesizeBeyondTheFamilyRange(string text) {
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", FontWithAdvance(250, 'A'), OfficeFontStyle.Regular, Ranges('A'));
+            .Add("Scoped", FontWithAdvance(250, 'A'), OfficeFontFaceDescriptor.Regular, Ranges('A'));
         string resource = Assert.Single(fonts.Faces).ResourceFamilyName;
 
         Assert.True(fonts.TryMeasureText(text, 20D, resource, OfficeFontStyle.Regular, out double width));
@@ -86,8 +86,8 @@ public sealed class DrawingMissingSpaceMetricsTests {
     [InlineData("\u2003A", true)]
     public void RangeEligibleFallbackSynthesizesTheMissingEmInEitherOrder(string text, bool spaceFirst) {
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", FontWithAdvance(250, 'A'), OfficeFontStyle.Regular, Ranges('A'))
-            .Add("Blank", FontWithAdvance(725, 'B'), OfficeFontStyle.Regular, Ranges(0x2003))
+            .Add("Scoped", FontWithAdvance(250, 'A'), OfficeFontFaceDescriptor.Regular, Ranges('A'))
+            .Add("Blank", FontWithAdvance(725, 'B'), OfficeFontFaceDescriptor.Regular, Ranges(0x2003))
             .AddFallbackFamily("Blank");
         string primary = fonts.Faces[0].ResourceFamilyName;
         string fallback = fonts.Faces[1].ResourceFamilyName;
@@ -137,10 +137,10 @@ public sealed class DrawingMissingSpaceMetricsTests {
     public void SynthesizedGraphemeRequiresTheCombiningMarkInsideTheDeclaredRange() {
         var fonts = new OfficeFontFaceCollection()
             .Add("Primary", FontWithAdvance(250, 'A'))
-            .Add("Fallback", FontWithAdvance(725, 0x0301), OfficeFontStyle.Regular, Ranges(0x2003))
+            .Add("Fallback", FontWithAdvance(725, 0x0301), OfficeFontFaceDescriptor.Regular, Ranges(0x2003))
             .AddFallbackFamily("Fallback");
 
-        Assert.False(fonts.TryResolveFaceForText("\u2003\u0301", "Primary", OfficeFontFaceDescriptor.Regular, out _));
+        Assert.False(fonts.TryResolveFaceForText("\u2003\u0301", "Primary", out _, OfficeFontFaceDescriptor.Regular));
         Assert.False(fonts.TryMeasureText("A\u2003\u0301A", 20D, "Primary", OfficeFontStyle.Regular, out _));
     }
 
@@ -151,7 +151,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
             .Add("Fallback", FontWithAdvance(725, 'B'))
             .AddFallbackFamily("Fallback");
 
-        Assert.False(fonts.TryResolveFaceForText("\u2003\u0301", "Primary", OfficeFontFaceDescriptor.Regular, out _));
+        Assert.False(fonts.TryResolveFaceForText("\u2003\u0301", "Primary", out _, OfficeFontFaceDescriptor.Regular));
         Assert.False(fonts.TryMeasureText("A\u2003\u0301A", 20D, "Primary", OfficeFontStyle.Regular, out _));
     }
 
@@ -190,7 +190,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
 
         Assert.True(fonts.TryMeasureText("A\u2003A", 20D, "Primary", OfficeFontStyle.Regular, out double width));
         Assert.Equal(30D, width, 6);
-        Assert.True(fonts.TryResolveFaceForText("\u2003", "Primary", OfficeFontFaceDescriptor.Regular, out OfficeFontFace? face));
+        Assert.True(fonts.TryResolveFaceForText("\u2003", "Primary", out OfficeFontFace? face, OfficeFontFaceDescriptor.Regular));
         Assert.Equal("Primary", face!.FamilyName);
         Assert.False(face.Program.HasGlyphs("\u2003"));
         // Controls still need no standalone mapping. Other absent spacing
@@ -266,7 +266,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
         var canvas = new OfficeRasterCanvas(image, font);
 
         Assert.Equal(30D, canvas.MeasureText("A\u2003A", 20D), 6);
-        canvas.DrawTextLine("A\u2003A", 0, 0, 20D, OfficeColor.Black, alignment: OfficeTextAlignment.Left);
+        canvas.DrawTextLine("A\u2003A", 0, 0, 20D, OfficeColor.Black, alignment: OfficeAlignment.Left);
 
         Assert.Contains(Enumerable.Range(0, image.Height), y => image.GetPixel(27, y).R < 128);
         Assert.All(Enumerable.Range(12, 11), x =>
@@ -326,7 +326,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
 
         Assert.True(fonts.TryResolveFaceForText(space, "Primary, Fallback", OfficeFontStyle.Regular, out OfficeFontFace? styled));
         Assert.Equal("Fallback", styled!.FamilyName);
-        Assert.True(fonts.TryResolveFaceForText(space, "Primary", OfficeFontFaceDescriptor.Regular, out OfficeFontFace? numeric));
+        Assert.True(fonts.TryResolveFaceForText(space, "Primary", out OfficeFontFace? numeric, OfficeFontFaceDescriptor.Regular));
         Assert.Equal("Fallback", numeric!.FamilyName);
         Assert.Equal(new[] { "Primary", "Fallback", "Primary" },
             fonts.PlanFallbackRuns("A" + space + "A", "Primary").Select(run => run.FamilyName));
@@ -338,7 +338,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
     public void WhitespaceControlsStillInheritTheScopedCurrentFace() {
         const string controls = "\t\r\n\v\f\u0085\u2028\u2029";
         var fonts = new OfficeFontFaceCollection()
-            .Add("Primary", FontWithAdvance(250, 'A'), OfficeFontStyle.Regular, Ranges('A'));
+            .Add("Primary", FontWithAdvance(250, 'A'), OfficeFontFaceDescriptor.Regular, Ranges('A'));
         OfficeFontFace primary = Assert.Single(fonts.Faces);
 
         Assert.True(primary.Program.HasGlyphs(controls));

@@ -265,7 +265,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.PaginationConvergenceLimitExceeded,
                     "Paged cross-reference, footnote or page-float reflow did not reach a fixed point within the bounded pass limit; the last internally consistent render pass was retained.",
-                    HtmlDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "document",
                     maximumConvergencePasses.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     OfficeConversionLossKind.Approximation);
@@ -839,7 +839,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
             "A fragment crossing into a page with different geometry retained its source-page layout.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             block.Source,
             "target-content-width=" + geometry.ContentWidth.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -1133,6 +1133,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Reports paint loss for DOM and generated contexts without synthesizing an element.</summary>
     private void AddUnsupported(string code, string message, string source, string? detail = null,
         OfficeConversionLossKind lossKind = OfficeConversionLossKind.Approximation) {
-        _diagnostics.Add(ComponentName, code, message, HtmlDiagnosticSeverity.Warning, source, detail, lossKind);
+        _diagnostics.Add(ComponentName, code, message, OfficeDiagnosticSeverity.Warning, source, detail, lossKind);
     }
 }

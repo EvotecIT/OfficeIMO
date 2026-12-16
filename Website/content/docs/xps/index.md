@@ -20,6 +20,7 @@ Both packages target `netstandard2.0`, `net10.0` and `net472` on Windows.
 ## Read and convert pages
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Xps;
 

@@ -149,7 +149,7 @@ using OfficeIMO.Rtf;
 RtfDocument rtf = RtfDocument.Create();
 rtf.AddParagraph("Hello from RTF");
 
-rtf.SaveAsHtml("hello.html", new RtfHtmlExportOptions { Style = OfficeVisualThemeKind.Report });
+rtf.SaveAsHtml("hello.html", new RtfHtmlExportOptions { Style = OfficeHtmlStyle.Report });
 
 OfficeConversionReport report = null!;
 string fragment = rtf.ToHtml(new RtfHtmlExportOptions {

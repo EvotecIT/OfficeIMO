@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             decryptedWorkbookStream = workbookStream;
             if (!TryReadDescriptor(filePassRecord.Payload, out XorDescriptor descriptor, out string? error)) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-filepass-invalid",
                     "The workbook contains an XOR FilePass record, but its obfuscation descriptor could not be parsed. " + error,
                     recordOffset: filePassRecord.Offset,
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte[] passwordBytes = GetSingleBytePassword(password);
             if (passwordBytes.Length == 0 || passwordBytes.Length > MaxPasswordLength) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-filepass-password-invalid",
                     "The supplied legacy XLS password cannot be used with XOR obfuscation because Excel XOR passwords must contain 1 through 15 single-byte characters.",
                     recordOffset: filePassRecord.Offset,
@@ -75,7 +75,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (CreateXorKey(passwordBytes) != descriptor.Key
                 || CreatePasswordVerifier(passwordBytes) != descriptor.VerificationBytes) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-filepass-password-invalid",
                     "The supplied legacy XLS password did not match the workbook XOR FilePass verifier.",
                     recordOffset: filePassRecord.Offset,

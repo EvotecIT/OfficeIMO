@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             try {
                 if (record.Payload.Length < 7) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-externname-short",
                         "An ExternName record was too short to parse.",
                         recordOffset: record.Offset,
@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-externname-invalid",
                     $"An ExternName record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,

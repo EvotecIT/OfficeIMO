@@ -218,7 +218,7 @@ internal static class AsciiDocInlineToMarkdownConverter {
         string message) {
         diagnostics.Add(new AsciiDocMarkdownConversionDiagnostic(
             code,
-            AsciiDocMarkdownDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             AsciiDocMarkdownConversionOutcome.Simplified,
             feature,
             message,

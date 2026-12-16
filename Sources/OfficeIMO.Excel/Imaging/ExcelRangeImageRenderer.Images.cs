@@ -3,21 +3,21 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     internal static partial class ExcelRangeImageRenderer {
-        private static void RenderRasterImages(OfficeRasterCanvas canvas, ExcelRangeVisualInfo snapshot, ExcelImageExportOptions options, List<OfficeImageExportDiagnostic>? diagnostics, System.Threading.CancellationToken cancellationToken) {
+        private static void RenderRasterImages(OfficeRasterCanvas canvas, ExcelRangeVisualInfo snapshot, ExcelImageExportOptions options, List<OfficeDiagnostic>? diagnostics, System.Threading.CancellationToken cancellationToken) {
             foreach (ExcelVisualImage image in snapshot.Images) {
                 cancellationToken.ThrowIfCancellationRequested();
                 RenderRasterImage(canvas, image, options, diagnostics, cancellationToken);
             }
         }
 
-        private static void AppendSvgImages(StringBuilder builder, ExcelRangeVisualInfo snapshot, ExcelImageExportOptions options, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AppendSvgImages(StringBuilder builder, ExcelRangeVisualInfo snapshot, ExcelImageExportOptions options, List<OfficeDiagnostic>? diagnostics) {
             int index = 0;
             foreach (ExcelVisualImage image in snapshot.Images) {
                 AppendSvgImage(builder, snapshot, image, options, diagnostics, ref index);
             }
         }
 
-        private static void RenderRasterImage(OfficeRasterCanvas canvas, ExcelVisualImage image, ExcelImageExportOptions options, List<OfficeImageExportDiagnostic>? diagnostics, System.Threading.CancellationToken cancellationToken) {
+        private static void RenderRasterImage(OfficeRasterCanvas canvas, ExcelVisualImage image, ExcelImageExportOptions options, List<OfficeDiagnostic>? diagnostics, System.Threading.CancellationToken cancellationToken) {
             var drawingImage = new OfficeDrawingImage(image.Bytes, image.ContentType, CreateImageProjection(image, options.Scale));
             OfficeDrawingRasterRenderer.RenderImage(
                 canvas,
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
                 diagnosticSource: image.Source);
         }
 
-        private static void AppendSvgImage(StringBuilder builder, ExcelRangeVisualInfo snapshot, ExcelVisualImage image, ExcelImageExportOptions options, List<OfficeImageExportDiagnostic>? diagnostics, ref int index) {
+        private static void AppendSvgImage(StringBuilder builder, ExcelRangeVisualInfo snapshot, ExcelVisualImage image, ExcelImageExportOptions options, List<OfficeDiagnostic>? diagnostics, ref int index) {
             double scale = options.Scale;
             var fallbackCodec = new OfficeRasterImageFallbackCodec(options.ImageCodec, diagnostics, image.Source);
             if (!OfficeSvgImageRenderer.TryCreateDataUri(image.ContentType, image.Bytes, image.Name, fallbackCodec, out string dataUri)) {
@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
                 builder.Append("<a href=\"").Append(EscapeXml(safeUri)).Append("\">");
             } else if (image.HyperlinkUri != null) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ImageHyperlinkUnsupported,
                     "The picture hyperlink target is not supported by the safe SVG link policy; the image is retained without an interactive link.",
                     image.Source));

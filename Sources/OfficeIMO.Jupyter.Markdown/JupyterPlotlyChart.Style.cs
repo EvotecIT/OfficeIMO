@@ -110,8 +110,12 @@ internal static partial class JupyterPlotlyChart {
         if (!TryReadPalette(colorway, out OfficeColor[]? palette) ||
             !TryReadColor(WithTemplateDefault(layout, templateLayout, "paper_bgcolor"), out OfficeColor? paperColor) ||
             !TryReadColor(WithTemplateDefault(layout, templateLayout, "plot_bgcolor"), out OfficeColor? plotColor)) return false;
-        style = new OfficeChartStyle(palette: palette, backgroundColor: paperColor,
-            plotAreaBackgroundColor: plotColor, showBorder: false);
+        style = new OfficeChartStyle() {
+            SeriesPalette = palette,
+            BackgroundColor = OfficeChartValues.Or(paperColor, OfficeChartStyle.Default.BackgroundColor),
+            PlotAreaBackgroundColor = plotColor,
+            ShowBorder = false
+        };
         return true;
     }
 

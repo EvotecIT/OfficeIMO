@@ -40,7 +40,7 @@ public static partial class ExcelHtmlConverterExtensions {
             } catch (ArgumentException) {
                 return null;
             }
-            foreach (OfficeImageExportDiagnostic diagnostic in snapshot.Diagnostics) {
+            foreach (OfficeDiagnostic diagnostic in snapshot.Diagnostics) {
                 if (diagnostic.Code == ExcelImageExportDiagnosticCodes.MergedCellBorderOmitted)
                     diagnostics.Add(ToHtmlDiagnostic(diagnostic, 1));
             }

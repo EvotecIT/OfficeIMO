@@ -14,7 +14,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     [Fact]
     public void PersistedSvgHeaderAndFooterMatchPngControl() {
         byte[] svg = Encoding.UTF8.GetBytes(ColorsSvg);
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int loss));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int loss));
         Assert.Equal(0, loss);
         byte[] png = OfficeDrawingRasterRenderer.ToPng(drawing!);
         OfficeImageExportResult vector = ExportPersisted(svg, "image/svg+xml");
@@ -53,7 +53,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         OfficeImageExportResult result = ExportPersisted(Encoding.UTF8.GetBytes(UnsupportedSvg), "image/svg+xml");
 
         string[] sources = result.Diagnostics.Where(d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback)
-            .Select(d => d.Source!).ToArray();
+            .Select(d => d.Location!).ToArray();
         Assert.Equal(new[] { "Report!headerFooter:header-left-image", "Report!headerFooter:footer-center-image" }, sources);
         Assert.All(result.Diagnostics.Where(d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback),
             d => Assert.Equal(OfficeConversionLossKind.Omission, d.LossKind));
@@ -102,12 +102,12 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
 
         OfficeImageExportResult result = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[0];
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted);
-        Assert.Equal("Report!headerFooter:header-left-image", diagnostic.Source);
+        Assert.Equal("Report!headerFooter:header-left-image", diagnostic.Location);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        options.Policy = new OfficeImageExportPolicy { RequireNoOmissions = true };
-        Assert.Throws<OfficeImageExportPolicyException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Throws<OfficeConversionException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Theory]
@@ -116,7 +116,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     public void SvgHeaderAndFooterRetainCallerTextShapingContext(bool footer) {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'>"
             + "<text x='4' y='24' font-family='Arial' font-size='20'>A</text></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int loss));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int loss));
         Assert.Equal(0, loss);
         var direct = new RecordingShaper();
         OfficeDrawingRasterRenderer.Render(drawing!, new OfficeDrawingRasterRenderOptions {

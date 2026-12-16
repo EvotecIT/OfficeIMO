@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     modified = ReadDate(summary, 13);
                 }
             }
-            presentation.Properties
+            presentation.CorePropertyStore
                 .SetReadOnlyLegacyDateOverrides(created, modified,
                     lastPrinted);
         }

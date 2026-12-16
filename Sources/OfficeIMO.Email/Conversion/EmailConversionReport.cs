@@ -32,7 +32,7 @@ public sealed class EmailConversionReport : OfficeConversionReport {
 
     /// <summary>True when the active conversion policy permits serialization.</summary>
     public bool CanWrite => !NativeDiagnostics.Any(diagnostic =>
-        diagnostic.Severity == EmailDiagnosticSeverity.Error || diagnostic.Disposition == EmailDiagnosticDisposition.Stopped);
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error || diagnostic.Disposition == EmailDiagnosticDisposition.Stopped);
 
     internal static IReadOnlyList<OfficeDiagnostic> Project(IReadOnlyList<EmailDiagnostic> diagnostics) =>
         Array.AsReadOnly(diagnostics.Select(static diagnostic =>

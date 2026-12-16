@@ -436,7 +436,7 @@ public sealed class AdfContractTests {
             "ADF_EXPLICIT_FAILURE",
             "$.content[0]",
             "The projection failed.",
-            AdfConversionSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             declaredLossKind);
         var report = new AdfConversionReport(new[] { diagnostic });
 

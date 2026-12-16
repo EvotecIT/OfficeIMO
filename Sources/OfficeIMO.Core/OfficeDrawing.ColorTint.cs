@@ -41,8 +41,8 @@ public sealed partial class OfficeDrawing {
                     var paragraphRuns = new List<OfficeRichTextRun>(paragraph.Runs.Count);
                     foreach (OfficeRichTextRun run in paragraph.Runs) paragraphRuns.Add(TintRichTextRun(run, tint));
                     OfficeRichTextParagraph tinted = (paragraph.Label == null
-                        ? new OfficeRichTextParagraph(paragraphRuns, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
-                        : new OfficeRichTextParagraph(paragraphRuns, paragraph.Label.WithRun(TintRichTextRun(paragraph.Label.Run, tint)), paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)).WithTabStops(TintTabStops(paragraph.TabStops, tint));
+                        ? new OfficeRichTextParagraph(paragraphRuns, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent)
+                        : new OfficeRichTextParagraph(paragraphRuns, paragraph.Label.WithRun(TintRichTextRun(paragraph.Label.Run, tint)), paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent)).WithTabStops(TintTabStops(paragraph.TabStops, tint));
                     tinted.SuppressAutomaticHyphenation = paragraph.SuppressAutomaticHyphenation;
                     tinted.Hyphenation = paragraph.Hyphenation;
                     tinted.ContinuesInNextRegion = paragraph.ContinuesInNextRegion;

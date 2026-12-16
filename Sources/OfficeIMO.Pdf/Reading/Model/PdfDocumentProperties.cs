@@ -18,7 +18,7 @@ public sealed class PdfDocumentProperties {
     /// <summary>Print trapping status from the Info dictionary.</summary>
     public PdfTrappingStatus? TrappingStatus { get; set; }
     /// <summary>Document creation date from the Info dictionary.</summary>
-    public DateTimeOffset? CreationDate {
+    public DateTimeOffset? Created {
         get => _creationDate;
         set {
             _creationDate = value;
@@ -27,7 +27,7 @@ public sealed class PdfDocumentProperties {
         }
     }
     /// <summary>Document modification date from the Info dictionary.</summary>
-    public DateTimeOffset? ModificationDate {
+    public DateTimeOffset? Modified {
         get => _modificationDate;
         set {
             _modificationDate = value;
@@ -50,8 +50,8 @@ public sealed class PdfDocumentProperties {
         !string.IsNullOrEmpty(Subject) ||
         !string.IsNullOrEmpty(Keywords) ||
         TrappingStatus.HasValue ||
-        CreationDate.HasValue ||
-        ModificationDate.HasValue ||
+        Created.HasValue ||
+        Modified.HasValue ||
         !string.IsNullOrEmpty(PdfXVersion) ||
         !string.IsNullOrEmpty(PdfXConformance);
 
@@ -69,7 +69,7 @@ public sealed class PdfDocumentProperties {
 
     internal void CopySourceDatesFrom(PdfDocumentProperties source) {
         Guard.NotNull(source, nameof(source));
-        SetCreationDateFromSource(source.CreationDate, source.CreationDateRaw, source.CreationDateIsProductionPrecise);
-        SetModificationDateFromSource(source.ModificationDate, source.ModificationDateRaw, source.ModificationDateIsProductionPrecise);
+        SetCreationDateFromSource(source.Created, source.CreationDateRaw, source.CreationDateIsProductionPrecise);
+        SetModificationDateFromSource(source.Modified, source.ModificationDateRaw, source.ModificationDateIsProductionPrecise);
     }
 }

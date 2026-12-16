@@ -11,7 +11,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-link-annotation-not-reconstructed",
                     "LinkAnnotation",
                     "PDF link annotations that are remote, named viewer actions, unsafe, or unresolved are reported as diagnostics.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["LinkCount"] = linkCount.ToString(CultureInfo.InvariantCulture)
@@ -27,7 +27,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-link-actions-not-reconstructed",
                     "LinkAnnotation/Actions",
                     "Additional and chained actions attached to PDF links were not copied into the editable Word document, including when the primary hyperlink was reconstructed.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["ActionCount"] = supplementalActionCount.ToString(CultureInfo.InvariantCulture)
@@ -50,7 +50,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-editable-layout-reconstructed",
                     "Document",
                     "Editable Word output reconstructs document flow from PDF semantics; exact coordinates, pagination, grouping, and original authoring structure cannot be recovered reliably.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     OfficeConversionLossKind.Approximation);
             }
             if (!options.ImportHeadings) {
@@ -95,7 +95,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-text-content-not-imported",
                         "Document/Text",
                         "Visible PDF text outside detected tables was not imported because every editable text option is disabled.",
-                        PdfCore.PdfConversionWarningSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["NonTableTextBlockCount"] = tableScope.NonTableTextBlockCount.ToString(CultureInfo.InvariantCulture)
@@ -107,7 +107,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-table-scope-analysis-truncated",
                         "Document/Text",
                         "Bounded table-scope analysis ended before every visible text block could be classified as represented by a table.",
-                        PdfCore.PdfConversionWarningSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         OfficeConversionLossKind.Approximation);
                 }
             }
@@ -128,7 +128,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-form-definitions-not-reconstructed",
                     "Document/Forms",
                     "PDF form definitions or widgets not attached to a page, including XFA content, are not reconstructed in editable Word output.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["Count"] = documentOnlyFormCount.ToString(CultureInfo.InvariantCulture),
@@ -143,7 +143,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-outline-hierarchy-not-reconstructed",
                     "Document/Outlines",
                     "PDF outline hierarchy is retained as diagnostic source metadata; semantic Word import reconstructs supported destinations and links, not the viewer outline tree.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> { ["OutlineCount"] = source.Outlines.Count.ToString(CultureInfo.InvariantCulture) });
             }
@@ -151,12 +151,12 @@ namespace OfficeIMO.Pdf.Word {
             if (source.HasSecurityState) {
                 AddWarning(options, "pdf-source-security-not-reconstructed", "Document/Security",
                     "PDF encryption, signature, permission, or revision state is not carried into the Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (source.PageLabels.Count > 0) {
                 AddWarning(options, "pdf-page-labels-not-reconstructed", "Document/PageLabels",
                     "PDF page-label rules are not carried into the Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (source.SourceFidelityFacts.HasTaggedContent) {
                 AddWarning(
@@ -164,7 +164,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-tagged-structure-not-reconstructed",
                     "Document/StructTreeRoot",
                     "Readable PDF tagged-structure evidence informed the logical source model but was not copied as a Word accessibility structure tree.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["StructureElementCount"] = source.SourceFidelityFacts.StructureElementCount.ToString(CultureInfo.InvariantCulture),
@@ -178,7 +178,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-optional-content-groups-flattened",
                     "Document/OCProperties",
                     "PDF optional-content groups were flattened into the visible logical reconstruction; Word layer controls were not created.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["GroupCount"] = source.SourceFidelityFacts.OptionalContentGroupCount.ToString(CultureInfo.InvariantCulture),
@@ -191,7 +191,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-catalog-actions-not-reconstructed",
                     "Document/CatalogActions",
                     "PDF document open and catalog actions were not copied into the editable Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["CatalogActionCount"] = source.SourceFidelityFacts.CatalogActionCount.ToString(CultureInfo.InvariantCulture),
@@ -207,7 +207,7 @@ namespace OfficeIMO.Pdf.Word {
                 "pdf-attachments-not-reconstructed",
                 "Document/Attachments",
                 "PDF embedded files were not copied into the Word document.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> { ["AttachmentCount"] = count.ToString(CultureInfo.InvariantCulture) });
         }
@@ -225,7 +225,7 @@ namespace OfficeIMO.Pdf.Word {
                 code,
                 source,
                 message,
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     [countName] = count.ToString(CultureInfo.InvariantCulture)
@@ -239,7 +239,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-artifact-text-omitted",
                     "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Artifacts",
                     "Text marked as a PDF artifact (running headers, footers or page numbers) was not imported. Set ReadOptions.IncludeArtifactText to keep it.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["ArtifactTextSpanCount"] = page.OmittedArtifactTextSpanCount.ToString(CultureInfo.InvariantCulture)
@@ -256,8 +256,8 @@ namespace OfficeIMO.Pdf.Word {
                     "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Vectors",
                     "PDF vector primitives are not projected as editable Word shapes; only primitives proven to be represented table borders are treated as reconstructed semantics.",
                     representedByImportedTableSemantics
-                        ? PdfCore.PdfConversionWarningSeverity.Information
-                        : PdfCore.PdfConversionWarningSeverity.Warning,
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                     representedByImportedTableSemantics
                         ? OfficeConversionLossKind.None
                         : OfficeConversionLossKind.Omission,
@@ -276,7 +276,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-annotations-not-reconstructed",
                     "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Annotations",
                     "Non-link PDF annotations are retained in source diagnostics but are not reconstructed as editable Word comments or drawing objects.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> { ["AnnotationCount"] = annotationCount.ToString(CultureInfo.InvariantCulture) });
             }
@@ -286,7 +286,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-page-actions-not-reconstructed",
                     "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Actions",
                     "PDF page actions and chained actions are not copied into the editable Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> { ["PageActionCount"] = page.PageActions.Count.ToString(CultureInfo.InvariantCulture) });
             }
@@ -294,7 +294,7 @@ namespace OfficeIMO.Pdf.Word {
 
         private static void CopyMetadata(PdfCore.PdfDocumentProperties source, WordDocument target) {
             target.Properties.Title = source.Title;
-            target.Properties.Creator = source.Author;
+            target.Properties.Author = source.Author;
             target.Properties.Subject = source.Subject;
             target.Properties.Keywords = source.Keywords;
         }
@@ -312,8 +312,8 @@ namespace OfficeIMO.Pdf.Word {
                 if (!string.IsNullOrWhiteSpace(source.Keywords)) copiedFieldOmissionCount++;
             }
             int unsupportedFieldCount = 0;
-            if (source.CreationDate.HasValue) unsupportedFieldCount++;
-            if (source.ModificationDate.HasValue) unsupportedFieldCount++;
+            if (source.Created.HasValue) unsupportedFieldCount++;
+            if (source.Modified.HasValue) unsupportedFieldCount++;
             if (source.TrappingStatus.HasValue) unsupportedFieldCount++;
             if (!string.IsNullOrWhiteSpace(source.PdfXVersion)) unsupportedFieldCount++;
             if (!string.IsNullOrWhiteSpace(source.PdfXConformance)) unsupportedFieldCount++;
@@ -327,7 +327,7 @@ namespace OfficeIMO.Pdf.Word {
                 options.IncludeMetadata
                     ? "PDF metadata outside Word's title, author, subject, and keyword fields was not reconstructed."
                     : "PDF metadata was not copied because IncludeMetadata is false or the source fields have no supported Word mapping.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     ["PropertyCount"] = count.ToString(CultureInfo.InvariantCulture),
@@ -340,7 +340,7 @@ namespace OfficeIMO.Pdf.Word {
             string code,
             string source,
             string message,
-            PdfCore.PdfConversionWarningSeverity severity,
+            OfficeDiagnosticSeverity severity,
             IReadOnlyDictionary<string, string>? details = null) =>
             AddWarning(options, code, source, message, severity, lossKind: null, details);
 
@@ -349,7 +349,7 @@ namespace OfficeIMO.Pdf.Word {
             string code,
             string source,
             string message,
-            PdfCore.PdfConversionWarningSeverity severity,
+            OfficeDiagnosticSeverity severity,
             OfficeConversionLossKind? lossKind,
             IReadOnlyDictionary<string, string>? details = null) {
             options.Report.Add(new PdfCore.PdfConversionWarning(
@@ -358,9 +358,9 @@ namespace OfficeIMO.Pdf.Word {
                 source,
                 message,
                 severity,
-                lossKind ?? (severity == PdfCore.PdfConversionWarningSeverity.Error
+                lossKind ?? (severity == OfficeDiagnosticSeverity.Error
                     ? OfficeConversionLossKind.Failure
-                    : severity == PdfCore.PdfConversionWarningSeverity.Information
+                    : severity == OfficeDiagnosticSeverity.Information
                         ? OfficeConversionLossKind.None
                         : OfficeConversionLossKind.Approximation),
                 details: details));

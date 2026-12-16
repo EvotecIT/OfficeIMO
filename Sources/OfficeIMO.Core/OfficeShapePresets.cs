@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Creates reusable <see cref="OfficeShape"/> descriptors for common DrawingML preset geometries.
 /// </summary>
-public static partial class OfficeShapePresets {
+internal static partial class OfficeShapePresets {
     /// <summary>
     /// Attempts to create a shared OfficeIMO shape for a DrawingML-style preset name.
     /// </summary>

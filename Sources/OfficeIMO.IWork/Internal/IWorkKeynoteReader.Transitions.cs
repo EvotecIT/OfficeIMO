@@ -17,7 +17,7 @@ internal static partial class IWorkKeynoteReader {
         }
         complete = false;
         references.Declarations.Record(slide, path, count, kind);
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_TRANSITION_UNSUPPORTED",
             "A selected Keynote slide has an effect, automatic advance, or unqualified transition declaration that is not reconstructed; editable conversion is incomplete.",
             slide.EntryPath, slide.Identifier));

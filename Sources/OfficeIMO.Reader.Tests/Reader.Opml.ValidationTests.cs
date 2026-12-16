@@ -20,7 +20,7 @@ public sealed class ReaderOpmlValidationTests {
 
         Assert.Equal("Feed", Assert.Single(strictResult.Chunks).Text);
         Assert.Contains(strictResult.Diagnostics, diagnostic => diagnostic.Code == "OPML015" &&
-            diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(compatible.ReadDocument(source, "subscriptions.opml").Diagnostics,
             diagnostic => diagnostic.Code == "OPML015");
     }

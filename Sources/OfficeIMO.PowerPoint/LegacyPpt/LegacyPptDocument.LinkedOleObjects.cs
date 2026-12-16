@@ -32,7 +32,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         || _oleObjectsById.ContainsKey(linked.Id)
                         || _linkedOleObjectsById.ContainsKey(linked.Id)) {
                         AddDiagnostic("ppt-ole-link-id-duplicate",
-                            PptDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             $"Linked OLE identifier {linked.Id} occurs more than once or collides with another object; later objects remain preserve-only.",
                             container.Offset);
                         continue;
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptImportOptions options) {
             if (container.Version != 0x0F || container.Instance != 0) {
                 AddDiagnostic("ppt-ole-link-container",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "An ExOleLinkContainer has an invalid record header and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -66,7 +66,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || objects[0].PayloadLength != 24
                 || metafiles.Length > 1) {
                 AddDiagnostic("ppt-ole-link-atom",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A linked OLE object has malformed identifying atoms and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || !IsOleDrawAspect(drawAspectValue)
                 || updateMode is not 1 and not 3) {
                 AddDiagnostic("ppt-ole-link-identity",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A linked OLE object uses an invalid type, identifier, persist reference, view aspect, or update mode.",
                     obj.Offset);
                 return null;
@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || !TryReadOleString(container, 3,
                     out string? clipboardName)) {
                 AddDiagnostic("ppt-ole-link-string",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Linked OLE identifier {id} has duplicate or malformed names and remains preserve-only.",
                     container.Offset);
                 return null;

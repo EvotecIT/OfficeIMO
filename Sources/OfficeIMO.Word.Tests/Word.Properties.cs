@@ -73,9 +73,9 @@ namespace OfficeIMO.Tests {
                 string date = "7/7/2011 10:48";
                 DateTime dateTime = DateTime.ParseExact(date, "M/d/yyyy hh:mm", CultureInfo.CurrentCulture);
 
-                document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = dateTime });
-                document.CustomProperties.Add("MyName", new WordCustomProperty("Evotec"));
-                document.CustomProperties.Add("IsTodayGreatDay", new WordCustomProperty(true));
+                document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(dateTime));
+                document.CustomProperties.Set("MyName", new OfficeCustomProperty("Evotec"));
+                document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
                 Assert.True(document.ApplicationProperties.Application == "", "Application not matching?");
 
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
                 Assert.True((bool)document.CustomProperties["IsTodayGreatDay"].Value == true, "Custom property should be as expected");
                 Assert.True((string)document.CustomProperties["MyName"].Value == "Evotec", "Custom property should be as expected");
 
-                document.CustomProperties["MyName"].Value = "Przemysław Kłys";
+                document.CustomProperties.Set("MyName", new OfficeCustomProperty("Przemysław Kłys"));
 
                 Assert.True((string)document.CustomProperties["MyName"].Value == "Przemysław Kłys", "Custom property should be as expected");
 

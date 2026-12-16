@@ -17,7 +17,7 @@ internal static class OfficeVisualPdfDrawingResolver {
             png,
             "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, conversion.WidthPoints, conversion.HeightPoints)),
-            conversion.AlternativeText);
+            new OfficeDrawingImageOptions { AltText = conversion.AlternativeText });
         return drawing;
     }
 

@@ -15,7 +15,7 @@ public sealed class OfficeDrawingRichText : OfficeDrawingElement {
         double y,
         double width,
         double height,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left,
+        OfficeAlignment alignment = OfficeAlignment.Left,
         double? lineHeight = null,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         double rotationDegrees = 0D,
@@ -35,7 +35,7 @@ public sealed class OfficeDrawingRichText : OfficeDrawingElement {
     // Native adapters may retain finite bleed coordinates until an enclosing clip
     // is painted. The public constructor and ordinary insertion bounds stay strict.
     internal OfficeDrawingRichText(IReadOnlyList<OfficeRichTextRun> runs,
-        double x, double y, double width, double height, OfficeTextAlignment alignment,
+        double x, double y, double width, double height, OfficeAlignment alignment,
         double? lineHeight, OfficeTextVerticalAlignment verticalAlignment,
         double rotationDegrees, double? rotationCenterX, double? rotationCenterY,
         bool wrapText, bool shrinkToFit, bool flipHorizontal, bool flipVertical,
@@ -128,7 +128,7 @@ public sealed class OfficeDrawingRichText : OfficeDrawingElement {
     public double Height { get; }
 
     /// <summary>Horizontal text alignment inside the text box.</summary>
-    public OfficeTextAlignment Alignment { get; }
+    public OfficeAlignment Alignment { get; }
 
     /// <summary>Optional line height in drawing units. Null lets renderers use their default line height.</summary>
     public double? LineHeight { get; }

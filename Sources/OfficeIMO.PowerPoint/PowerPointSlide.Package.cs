@@ -66,14 +66,14 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // Adds a picture to an editable drawing tree and reuses the part of an identical image.
-        private PowerPointImage? TryAddPackageImage(byte[] data, OfficeIMO.Drawing.OfficeImageFormat imageType, string contentType, string extension,
+        private PowerPointImage? TryAddPackageImage(byte[] data, OfficeIMO.OfficeImageFormat imageType, string contentType, string extension,
             long left, long top, long width, long height) {
             if (OwnerDocument is not { } document || !TryGetEditablePackageShapeTree(out OfficeXmlTree slide, out int tree)
                 || !TryGetPackageMaxShapeId(out uint maxShapeId) || maxShapeId == uint.MaxValue) return null;
             string? svgRelationshipId = null;
             string relationshipId;
             int pixelWidth, pixelHeight;
-            bool added = imageType == OfficeIMO.Drawing.OfficeImageFormat.Svg
+            bool added = imageType == OfficeIMO.OfficeImageFormat.Svg
                 ? document.TryAddPackageSvgImageParts(PackagePartName!, data, out relationshipId, out svgRelationshipId, out pixelWidth, out pixelHeight)
                 : document.TryAddPackageImagePart(PackagePartName!, data, contentType, extension, out relationshipId, out pixelWidth, out pixelHeight);
             if (!added) return null;

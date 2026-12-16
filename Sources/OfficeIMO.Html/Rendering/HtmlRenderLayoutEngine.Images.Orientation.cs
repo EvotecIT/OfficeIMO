@@ -59,13 +59,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && container != null && container.Frames.Count == 1) return true;
             _diagnostics.Add(ComponentName, HtmlConversionDiagnosticCodes.ResourceDecodeFailed,
                 "An embedded image could not be normalized as a supported static image.",
-                HtmlDiagnosticSeverity.Warning, source, "Invalid or multiframe orientation source",
+                OfficeDiagnosticSeverity.Warning, source, "Invalid or multiframe orientation source",
                 OfficeConversionLossKind.Omission);
             return false;
         }
         _diagnostics.Add(ComponentName, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
             "An embedded image was omitted because its normalization limit was reached.",
-            HtmlDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Omission);
+            OfficeDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Omission);
         return false;
     }
 

@@ -88,3 +88,12 @@ Every printer failure is a `PrinterException` with a `Reason`. `PrinterFailureRe
 ## `IPrintService`
 
 Implementations of the interface also provide `PreflightAsync` and `GetPrinterStatusAsync`.
+
+## Print an open PDF with `ToPrintRequest()`; `PrintAsync(path)` is removed
+
+An open `PdfDocument` becomes a request with `document.ToPrintRequest(printerName)`, the same shape as the Word, Excel and PowerPoint extensions in `OfficeIMO.Workflows`. Print a file by building its request with `PrintRequest.FromFile` and passing it to `PrintAsync`.
+
+| Before | After |
+| --- | --- |
+| `PrintRequest.FromDocument(document, printerName)` | `document.ToPrintRequest(printerName)` |
+| `await printers.PrintAsync(path, printerName)` | `await printers.PrintAsync(PrintRequest.FromFile(path, printerName))` |

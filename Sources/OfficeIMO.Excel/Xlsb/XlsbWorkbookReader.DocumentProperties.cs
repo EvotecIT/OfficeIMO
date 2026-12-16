@@ -28,7 +28,7 @@ internal static partial class XlsbWorkbookReader {
     }
 
     internal static void AddDocumentPropertiesSkipped(XlsbWorkbook workbook, string? partName, string message) =>
-        workbook.AddDiagnostic(new XlsbImportDiagnostic(DocumentPropertiesSkippedDiagnostic, XlsbImportDiagnosticSeverity.Warning, message, partName));
+        workbook.AddDiagnostic(new XlsbImportDiagnostic(DocumentPropertiesSkippedDiagnostic, OfficeDiagnosticSeverity.Warning, message, partName));
 
     private static byte[]? ReadPropertyPart(XlsbPackagePartReader parts,
         IReadOnlyDictionary<string, XlsbPackageRelationship> relationships, XlsbImportOptions options,

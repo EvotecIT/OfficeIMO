@@ -260,9 +260,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.True(document.Sections[0].PageSetup.DifferentFirstPage);
         Assert.True(document.Sections[0].DocumentOddEvenSettingEnabled);
-        Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.Default));
-        Assert.NotNull(document.PageSetup.GetHeader(WordHeaderFooterType.First));
-        Assert.NotNull(document.PageSetup.GetHeader(WordHeaderFooterType.Even));
+        Assert.Null(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+        Assert.NotNull(document.PageSetup.GetHeader(OfficeHeaderFooterKind.First));
+        Assert.NotNull(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         double[] baselines = pdf.GetPages().Select(page =>

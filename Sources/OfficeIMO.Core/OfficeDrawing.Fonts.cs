@@ -21,7 +21,7 @@ public sealed partial class OfficeDrawing {
 
     /// <summary>Adds or replaces a scoped TrueType face and returns this drawing.</summary>
     public OfficeDrawing AddFont(string familyName, byte[] data, OfficeFontStyle style = OfficeFontStyle.Regular) {
-        Fonts.Add(familyName, data, style);
+        Fonts.Add(familyName, data, OfficeFontFaceDescriptor.FromStyle(style));
         return this;
     }
 }

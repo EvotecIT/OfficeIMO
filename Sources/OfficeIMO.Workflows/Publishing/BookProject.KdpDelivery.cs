@@ -48,7 +48,7 @@ public sealed partial class BookProject {
         var (info, colorStructure) = ValidateKdpCover(cover, cancellationToken);
         var (publication, package, delivery) = CreateDeliveryPayloads(options, maximumOutputBytes, cancellationToken, out report);
         string coverName = info.Format == OfficeImageFormat.Jpeg ? "listing-cover.jpeg" : "listing-cover.tiff";
-        delivery.Files = [.. delivery.Files, DescribeDeliveryFile(coverName, info.MimeType, cover)];
+        delivery.Files = [.. delivery.Files, DescribeDeliveryFile(coverName, info.ContentType, cover)];
         var manifest = new BookKdpDeliveryManifest {
             Delivery = delivery,
             Cover = new BookKdpCoverChecks {

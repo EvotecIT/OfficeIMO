@@ -41,7 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.Direction == "rtl" || parentStyle.Direction == "rtl" || style.WritingMode != "horizontal-tb") {
             if (_reportedInlineEdgeFallbacks.Add(element)) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
                 "Horizontal inline box advances require a left-to-right horizontal formatting context; decoration paint retains its diagnosed fallback.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "inline-edges;direction=" + parentStyle.Direction + ";writing-mode=" + style.WritingMode,
                 OfficeConversionLossKind.Approximation);
             return null;

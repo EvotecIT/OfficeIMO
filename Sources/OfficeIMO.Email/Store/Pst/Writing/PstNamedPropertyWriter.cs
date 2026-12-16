@@ -67,7 +67,7 @@ internal sealed class PstNamedPropertyWriter {
                     string.Concat("Named property 0x", propertyId.ToString("X4",
                         CultureInfo.InvariantCulture),
                         " had no source Name-to-ID mapping and was preserved under an OfficeIMO placeholder property set."),
-                    EmailStoreDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
             if (name != null) propertyId = GetOrAdd(name).PropertyId;
             result.Add(new MapiProperty(propertyId, property.PropertyType,

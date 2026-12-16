@@ -26,12 +26,12 @@ public sealed partial class RtfDocument {
         foreach (RtfConversionDiagnostic diagnostic in _sourceNormalizationDiagnostics) report.Add(diagnostic);
         report.Merge(GetStyleReferenceDiagnostics());
         if (PageSetup.Landscape && Sections.Any(section => section.PageSetup.DirectLandscape == false)) {
-            report.Add(RtfConversionSeverity.Information, "RtfNormalizationOrientationDefaultsMaterialized",
+            report.Add(OfficeDiagnosticSeverity.Information, "RtfNormalizationOrientationDefaultsMaterialized",
                 "Mixed portrait and landscape output stores orientation on each section because native RTF requires a portrait document default. Effective orientation is preserved; the document-wide landscape default is materialized.",
                 RtfConversionAction.Preserved, sourcePath: "Document/PageSetup", feature: "LandscapeInheritance");
         }
         if (HtmlEncapsulation != null && (!effective.IncludeHtmlEncapsulation || !IsHtmlEncapsulationCurrent)) {
-            report.Add(RtfConversionSeverity.Warning, "RtfNormalizationHtmlOmitted", "Original encapsulated HTML is omitted from semantic output because it is disabled or no longer corresponds to the edited document.", RtfConversionAction.Omitted, feature: "htmltag");
+            report.Add(OfficeDiagnosticSeverity.Warning, "RtfNormalizationHtmlOmitted", "Original encapsulated HTML is omitted from semantic output because it is disabled or no longer corresponds to the edited document.", RtfConversionAction.Omitted, feature: "htmltag");
         }
         string text = Writing.RtfDocumentWriter.Write(this, effective, report, cancellationToken: cancellationToken);
         if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
@@ -47,11 +47,11 @@ public sealed partial class RtfDocument {
         RecordUnbound(isDestination ? "RtfNormalizationStyleDestinationOmitted" : "RtfNormalizationStyleControlOmitted", "Style setting '" + name + "'", name, position, isLoss);
 
     internal void RecordDroppedComplexScriptFormatting() =>
-        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(RtfConversionSeverity.Warning, "RtfNormalizationComplexScriptFormattingOmitted",
+        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(OfficeDiagnosticSeverity.Warning, "RtfNormalizationComplexScriptFormattingOmitted",
             "Right-to-left or complex-script text has its own font, size, bold or italic setting, which isn't kept.", RtfConversionAction.Omitted));
 
     private void RecordUnbound(string code, string subject, string name, int position, bool isLoss) =>
-        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(isLoss ? RtfConversionSeverity.Warning : RtfConversionSeverity.Information, code,
+        _sourceNormalizationDiagnostics.Add(new RtfConversionDiagnostic(isLoss ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, code,
             subject + (isLoss ? " isn't kept." : " isn't kept, which changes nothing in this document."),
             isLoss ? RtfConversionAction.Omitted : RtfConversionAction.Preserved, "Source/" + position.ToString(CultureInfo.InvariantCulture), name));
 

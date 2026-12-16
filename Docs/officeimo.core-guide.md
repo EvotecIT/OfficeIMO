@@ -708,7 +708,7 @@ viewports or symbol references whose viewport context cannot be resolved by that
 using OfficeIMO.Drawing;
 
 OfficeImageInfo info = OfficeImageReader.Identify("logo.png");
-Console.WriteLine($"{info.Width}x{info.Height} {info.MimeType}");
+Console.WriteLine($"{info.Width}x{info.Height} {info.ContentType}");
 
 // Use content verification when an extension must not identify invalid bytes.
 byte[] bytes = File.ReadAllBytes("upload.svg");
@@ -1386,7 +1386,7 @@ var drawing = new OfficeDrawing(width: 420, height: 180)
     .AddText("OfficeIMO.Drawing", 20, 18, 380, 32,
         new OfficeFontInfo("Aptos", 18, OfficeFontStyle.Bold),
         OfficeColor.Parse("#1F2937"),
-        OfficeTextAlignment.Left)
+        OfficeAlignment.Left)
     .AddShape(OfficeShape.RoundedRectangle(140, 44, 10), 20, 86)
     .AddText("Shared vector intent", 34, 98, 240, 24);
 
@@ -1425,24 +1425,24 @@ using OfficeIMO.Drawing;
 
 var drawing = new OfficeDrawing(300, 160).AddRichTextParagraphs(new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Invoice ", 16, OfficeColor.Black),
-        new OfficeRichTextRun("approved", 16, OfficeColor.Parse("#167A36"), bold: true)
-    }, OfficeTextAlignment.Center, lineHeight: 24),
+        new OfficeRichTextRun("Invoice ", OfficeLength.Points(16), OfficeColor.Black),
+        new OfficeRichTextRun("approved", OfficeLength.Points(16), OfficeColor.Parse("#167A36"), bold: true)
+    }, OfficeAlignment.Center, OfficeLineSpacing.Exact(OfficeLength.Points(24))),
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Ready for payment", 12, OfficeColor.Black)
-    }, margins: new OfficeTextPadding(8, 6, 8, 0), lineHeightFactor: 1.4)
+        new OfficeRichTextRun("Ready for payment", OfficeLength.Points(12), OfficeColor.Black)
+    }, lineSpacing: OfficeLineSpacing.Multiple(1.4), margins: new OfficeTextPadding(8, 6, 8, 0))
 }, 10, 10, 280, 140, padding: new OfficeTextPadding(6, 6, 6, 6));
 ```
 
-Absolute `lineHeight` applies to every visual line; `lineHeightFactor` scales each line's text extent. Choose one or leave both unset for the shared default. Hard line breaks continue the paragraph's indentation; a new paragraph restarts it. Adjacent vertical margins are added. The method snapshots caller collections and rejects inputs beyond 100,000 UTF-16 characters or 4,096 runs, counting paragraph separators. Layout omits paragraphs whose horizontal margins consume the frame, then continues with later paragraphs. Lines beyond the frame height are omitted; condensed line spacing can let glyph ink extend outside the line box. It does not infer native document auto-sizing.
+`OfficeLineSpacing.Exact` applies one height to every visual line, `OfficeLineSpacing.AtLeast` sets a minimum height, and `OfficeLineSpacing.Multiple` scales each line's text extent. Leave `lineSpacing` unset for the shared default. Hard line breaks continue the paragraph's indentation; a new paragraph restarts it. Adjacent vertical margins are added. The method snapshots caller collections and rejects inputs beyond 100,000 UTF-16 characters or 4,096 runs, counting paragraph separators. Layout omits paragraphs whose horizontal margins consume the frame, then continues with later paragraphs. Lines beyond the frame height are omitted; condensed line spacing can let glyph ink extend outside the line box. It does not infer native document auto-sizing.
 
 The overload with `OfficeTextAreaAlignment` positions the whole paragraph block independently of paragraph alignment. `FullWidth` preserves the default frame width. `Left`, `Center` and `Right` use the widest measured line, including paragraph margins, and anchor that intrinsic area inside the padded frame. Shorter lines keep their paragraph alignment within it. Wrapping is measured once at the authored frame width; anchoring retains those line breaks. With `wrapText: false`, an oversized centered or right area can extend beyond either side of the frame.
 
 ```csharp
 var anchored = new OfficeDrawing(300, 100).AddRichTextParagraphs(new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Longer heading\nShort", 12, OfficeColor.Black)
-    }, OfficeTextAlignment.Right)
+        new OfficeRichTextRun("Longer heading\nShort", OfficeLength.Points(12), OfficeColor.Black)
+    }, OfficeAlignment.Right)
 }, 10, 10, 280, 80, OfficeTextAreaAlignment.Center, wrapText: false,
     padding: new OfficeTextPadding(12, 4, 9, 4));
 ```
@@ -1451,11 +1451,11 @@ Use `OfficeTextParagraphLabel` to style and position a list label independently 
 
 ```csharp
 var label = OfficeTextParagraphLabel.InBox(
-    new OfficeRichTextRun("1.", 12, OfficeColor.Black),
-    position: 0, minimumWidth: 24, alignment: OfficeTextAlignment.Right,
+    new OfficeRichTextRun("1.", OfficeLength.Points(12), OfficeColor.Black),
+    position: 0, minimumWidth: 24, alignment: OfficeAlignment.Right,
     minimumDistance: 4);
 var item = new OfficeRichTextParagraph(
-    new[] { new OfficeRichTextRun("A body that can wrap", 12, OfficeColor.Black) },
+    new[] { new OfficeRichTextRun("A body that can wrap", OfficeLength.Points(12), OfficeColor.Black) },
     label, margins: new OfficeTextPadding(24, 0, 0, 0));
 ```
 
@@ -1465,7 +1465,7 @@ Use `WithTabStops` to position tabbed fields with the same measurements in SVG, 
 
 ```csharp
 var prices = new OfficeRichTextParagraph(new[] {
-    new OfficeRichTextRun("Item\t123.45", 12, OfficeColor.Black)
+    new OfficeRichTextRun("Item\t123.45", OfficeLength.Points(12), OfficeColor.Black)
 }).WithTabStops(new OfficeTextTabStops(new[] {
     new OfficeTextTabStop(180, OfficeTextTabAlignment.Character, ".").WithLeader(".")
 }, defaultInterval: 36));
@@ -1507,23 +1507,21 @@ of their temporary rendering buffers. Empty groups do not create overflow findin
 using OfficeIMO;
 using OfficeIMO.Drawing;
 
-var snapshot = new OfficeChartSnapshot(
-    name: "RevenueChart",
-    title: "Revenue by quarter",
-    chartKind: OfficeChartType.ColumnClustered,
-    data: new OfficeChartData(
+var snapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(
         new[] { "Q1", "Q2", "Q3", "Q4" },
         new[] {
             new OfficeSeries("Revenue", new[] { 10d, 18d, 24d, 30d }),
             new OfficeSeries("Forecast", new[] { 12d, 19d, 25d, 33d })
-        }),
-    width: OfficeLength.Points(420),
-    height: OfficeLength.Points(260));
+        })) {
+    Name = "RevenueChart",
+    Title = "Revenue by quarter",
+    Width = OfficeLength.Points(420),
+    Height = OfficeLength.Points(260)
+};
 
-OfficeChartRenderingResult rendered = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
-OfficeDrawing chartDrawing = rendered.Drawing;
+OfficeDrawing chartDrawing = OfficeChartDrawingRenderer.Render(snapshot);
 
-foreach (var issue in rendered.QualityReport.Issues) {
+foreach (var issue in OfficeDrawingQualityAnalyzer.Analyze(chartDrawing).Issues) {
     Console.WriteLine(issue.Message);
 }
 ```
@@ -1531,21 +1529,20 @@ foreach (var issue in rendered.QualityReport.Issues) {
 Set a legend frame fill and outline through the shared chart style:
 
 ```csharp
-var framedStyle = new OfficeChartStyle(
-    showBackground: true,
-    legendBackgroundColor: OfficeColor.Parse("#FFFFFF"),
-    legendBorderColor: OfficeColor.Parse("#375A7F"),
-    legendBorderWidth: 1);
-var framedSnapshot = new OfficeChartSnapshot("RevenueChart", "Revenue by quarter",
-    OfficeChartType.ColumnClustered, snapshot.Data, OfficeLength.Points(420), OfficeLength.Points(260), style: framedStyle);
-OfficeDrawing framedChart = OfficeChartDrawingRenderer.Render(framedSnapshot);
+var framedStyle = new OfficeChartStyle {
+    LegendBackgroundColor = OfficeColor.Parse("#FFFFFF"),
+    LegendBorderColor = OfficeColor.Parse("#375A7F"),
+    LegendBorderWidth = OfficeLength.Points(1)
+};
+OfficeDrawing framedChart = OfficeChartDrawingRenderer.Render(snapshot with { Style = framedStyle });
 ```
 
-The background and border are optional; the border width is a positive value in points.
+The background and border are optional; the border width must be positive.
+`OfficeChartRenderOptions.Style` and `Layout` replace the snapshot's own style and layout for one render.
 These settings style the chart legend frame in shared static renders.
 
-Use `layout.WithSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 1,
-majorUnit: 0.2, numberFormat: "0%").WithTitle("Completion rate"))` for an independent secondary value-axis scale and title.
+Use `layout with { SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum: 0, maximum: 1,
+majorUnit: 0.2, numberFormat: "0%").WithTitle("Completion rate") }` for an independent secondary value-axis scale and title.
 Updating the scale without `WithTitle` preserves an existing native title; `WithTitle(null)` removes it explicitly.
 Use optional `majorTickMark` and `minorTickMark` settings to select independent tick appearance.
 The returned layout preserves the primary axis settings and leaves the original layout unchanged.
@@ -1555,25 +1552,26 @@ do not gain false edge markers or labels. Data labels for visible points can ext
 
 ### Style individual chart points
 
-Use `OfficeSeries.WithSeriesStyle` for independent series fill and outline paint, and
-`WithPointStyles` for overrides aligned with the series values. Both use `OfficeChartPointStyle`.
-For example, `.WithSeriesStyle(new OfficeChartPointStyle(noFill: true,
-outlineColor: OfficeColor.Red, outlineWidth: OfficeLength.Points(2), showOutline: true))` draws an unfilled area,
+Use `OfficeSeries.SeriesStyle` for independent series fill and outline paint, and
+`PointStyles` for overrides aligned with the series values. Both use `OfficeChartPointStyle`.
+For example, `SeriesStyle = new OfficeChartPointStyle(noFill: true,
+outlineColor: OfficeColor.Red, outlineWidth: OfficeLength.Points(2), showOutline: true)` draws an unfilled area,
 column or bubble with a visible red outline. Point fills override inherited no-fill; outline-only
 point overrides keep the series fill policy. Line series use outline paint for their connecting
 line; their marker paint remains independent.
-The returned series preserves its data and other settings. A null entry inherits the point
+A `with` expression copies a series and keeps its data and other settings. A null entry inherits the point
 colour; an explicit no-fill style leaves an outlined slice visible without changing its value.
 
 ```csharp
-var status = new OfficeSeries("Status", new[] { 8d, 2d, 1d })
-    .WithPointStyles(new OfficeChartPointStyle?[] {
+var status = new OfficeSeries("Status", new[] { 8d, 2d, 1d }) {
+    PointStyles = new OfficeChartPointStyle?[] {
         new(fillColor: OfficeColor.Parse("#168A56")),
         new(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(2),
             outlineJoin: OfficeStrokeLineJoin.Round),
         new(hatch: OfficeChartHatchPattern.WideForwardDiagonal,
             hatchColor: OfficeColor.Parse("#7300A3"), outlineColor: OfficeColor.Black)
-    });
+    }
+};
 ```
 
 Hatches support horizontal, vertical, forward diagonal, backward diagonal, cross,
@@ -1582,28 +1580,30 @@ set `fillColor` to choose another background. Outline widths use points; joins c
 round, bevel, or miter. `showOutline: false` hides the outline explicitly.
 The renderer clips hatches to slice, bar, and marker geometry and styles category legend
 swatches with the same appearance. Per-point area styling is not applied by static rendering;
-`RenderWithQuality` reports `UnsupportedAppearance` and retains the opaque series fill.
+image and PDF exports report a `chart-approximation` diagnostic and keep the opaque series fill.
 An area series with no native outline renders without a connecting line.
 
 ### Pie and doughnut geometry
 
-Pass an `OfficeChartRadialLayout` as the final argument to the style/layout snapshot
-constructor to set the first slice boundary and doughnut hole. Rotation is clockwise
+Set `OfficeChartSnapshot.RadialLayout` to an `OfficeChartRadialLayout` to choose the first slice boundary and doughnut hole. Rotation is clockwise
 from the top, from 0 through 360 degrees; hole size is an inner-to-outer diameter
 percentage from 10 through 90, with a default of 50.
 
 ```csharp
-var series = new OfficeSeries("Status", new[] { 7d, 3d })
-    .WithPointExplosions(new[] { 25, 0 });
+var series = new OfficeSeries("Status", new[] { 7d, 3d }) { PointExplosions = new[] { 25, 0 } };
 var data = new OfficeChartData(new[] { "Complete", "Pending" }, new[] { series });
-var radial = new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70);
-var snapshot = new OfficeChartSnapshot("Status", null, OfficeChartType.Doughnut,
-    data, OfficeLength.Points(400), OfficeLength.Points(300), null, new OfficeChartLayout(showLegend: false), radial);
+var snapshot = new OfficeChartSnapshot(OfficeChartType.Doughnut, data) {
+    Name = "Status",
+    Width = OfficeLength.Points(400),
+    Height = OfficeLength.Points(300),
+    Layout = new OfficeChartLayout { ShowLegend = false },
+    RadialLayout = new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70)
+};
 OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
 ```
 
 Multiple doughnut series form contiguous rings, starting with the first series at the
-inside. `WithPointExplosions` offsets selected pie or doughnut slices by a percentage
+inside. `PointExplosions` offsets selected pie or doughnut slices by a percentage
 of their radius while preserving their native editable point records in Word,
 PowerPoint, and Excel. Supply one value per point, from 0 through 400; an explicit
 zero resets an earlier offset. The renderer keeps exploded slices within the chart
@@ -1611,7 +1611,7 @@ frame and moves their value-label anchors with them. For outside labels, set
 `showDataLabels: true`, select the label contents, and use
 `dataLabelPosition: OfficeChartDataLabelPosition.OutsideEnd` in `OfficeChartLayout`.
 The renderer reserves side gutters, separates labels on each side and connects
-them to visible slices. Call `layout.WithDataLabelLeaderLines(false)` to omit the lines.
+them to visible slices. Call `layout with { ShowDataLabelLeaderLines = false }` to omit the lines.
 For multi-series doughnuts, leaders work when `DataLabelSeriesIndexes` selects only the
 outer ring. Disable leaders if labeled inner rings would send lines through outer rings.
 Imported Word, PowerPoint and Excel charts retain that native line setting in

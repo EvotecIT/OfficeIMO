@@ -79,9 +79,9 @@ public sealed class PowerPointChartProjectionCompletionTests {
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.False(snapshot.Layout.ShowCategoryAxisLabels);
         Assert.True(snapshot.Layout.FillRadarSeries);
-        Assert.False(snapshot.Style.ShowCategoryGridLines);
-        Assert.True(snapshot.Style.ShowValueGridLines);
-        Assert.Equal(OfficeColor.FromRgb(0xBA, 0xDA, 0x55), snapshot.Style.ValueGridLineColor);
+        Assert.False(snapshot.Style.ShowCategoryGridlines);
+        Assert.True(snapshot.Style.ShowValueGridlines);
+        Assert.Equal(OfficeColor.FromRgb(0xBA, 0xDA, 0x55), snapshot.Style.ValueGridlineColor);
     }
 
 }

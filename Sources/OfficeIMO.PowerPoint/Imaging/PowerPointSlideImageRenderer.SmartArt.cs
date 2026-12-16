@@ -4,7 +4,7 @@ namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
         private static void AddSmartArt(OfficeDrawing drawing,
             PowerPointSmartArt smartArt,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             PowerPointShapeBoundsMapping mapping, string? cachedDrawingFailure) {
             if (!TryGetBounds(smartArt, drawing, diagnostics, mapping,
                     out double left, out double top, out double width,

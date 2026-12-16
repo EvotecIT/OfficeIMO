@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeRasterCanvas {
     private void DrawFallbackText(
         string text, double x, double y, double width, double height, OfficeColor color,
-        double size, OfficeTextAlignment alignment, OfficeFontStyle style,
+        double size, OfficeAlignment alignment, OfficeFontStyle style,
         OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth,
         OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle,
         OfficeColor? decorationColor, double? baselineFontSize) {
@@ -21,7 +21,7 @@ internal sealed partial class OfficeRasterCanvas {
         if (_positionedGlyphTransform.HasValue) transform = transform.Then(_positionedGlyphTransform.Value);
         DrawAffineStrokeText(value, textX, top + size / 2D, size, color,
             (style & OfficeFontStyle.Bold) != 0, (style & OfficeFontStyle.Italic) != 0,
-            OfficeTextAlignment.Left, transform);
+            OfficeAlignment.Left, transform);
         DrawTextLineDecorations(textX, advance, top, size, decorationColor ?? color, 0D, 0D, 0D,
             underlineStyle != OfficeTextDecorationStyle.None ? underlineStyle :
                 (style & OfficeFontStyle.Underline) != 0 ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None,
@@ -68,7 +68,7 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeColor color,
         bool bold,
         bool italic,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double rotationRadians,
         double rotationCenterX,
         double rotationCenterY,
@@ -98,7 +98,7 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeColor color,
         bool bold,
         bool italic,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         OfficeTransform transform) {
         if (string.IsNullOrEmpty(text) || color.A == 0 || height <= 0D) {
             return;

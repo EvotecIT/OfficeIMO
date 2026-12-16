@@ -103,6 +103,7 @@ public sealed partial class AddOfficeExcelChartCommand : PSCmdlet {
 
     /// <summary>Shared chart family. Bubble requires the separate native bubble-data contract.</summary>
     [Parameter()]
+    [OfficeChartTypeTransformation]
     public OfficeChartType Type { get; set; } = OfficeChartType.ColumnClustered;
 
     /// <summary>Chart title.</summary>

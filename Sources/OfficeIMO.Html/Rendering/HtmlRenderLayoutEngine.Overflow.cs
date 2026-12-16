@@ -50,7 +50,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.OverflowValueUnsupported,
                 "An overflow value used the visible fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 HtmlRenderStyleResolver.DescribeSource(element),
                 string.Join(";", details.Distinct(StringComparer.Ordinal)));
         }
@@ -60,7 +60,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.OverflowClipMarginValueUnsupported,
                 "An overflow-clip-margin value used its initial padding-box zero fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 HtmlRenderStyleResolver.DescribeSource(element),
                 "overflow-clip-margin=" + style.UnsupportedOverflowClipMargin);
         }
@@ -93,7 +93,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.OverflowScrollSnapshot,
                 "A scrollable overflow box was clipped at its initial static scroll position without interactive scrollbars.",
-                HtmlDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 HtmlRenderStyleResolver.DescribeSource(element),
                 "overflow-x=" + style.OverflowX + ";overflow-y=" + style.OverflowY);
         }

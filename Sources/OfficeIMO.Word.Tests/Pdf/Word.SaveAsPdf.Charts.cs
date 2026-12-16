@@ -32,7 +32,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
 
         using PdfPigDocument pdf = PdfPigDocument.Open(pdfPath);
         var words = pdf.GetPage(1).GetWords().ToList();

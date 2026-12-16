@@ -69,6 +69,6 @@ internal static class IcsDurationCodec {
         string location) {
         if (diagnostics.Any(diagnostic => diagnostic.Code == code &&
             string.Equals(diagnostic.Location, location, StringComparison.Ordinal))) return;
-        diagnostics.Add(new EmailDiagnostic(code, message, EmailDiagnosticSeverity.Warning, location));
+        diagnostics.Add(new EmailDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
     }
 }

@@ -49,7 +49,7 @@ internal static class ChmReaderAdapter {
         result.Visuals = documents.SelectMany(item => item.Visuals).ToArray();
         result.Diagnostics = documents.SelectMany(item => item.Diagnostics).Concat(book.Diagnostics.Select(item => new OfficeDocumentDiagnostic {
             Code = item.Code, Message = item.Message, Source = OfficeDocumentReaderBuilderChmExtensions.HandlerId,
-            Category = OfficeDocumentDiagnosticCategory.Parsing, Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Category = OfficeDocumentDiagnosticCategory.Parsing, Severity = OfficeDiagnosticSeverity.Warning,
             IsRecoverable = true, Location = new ReaderLocation { Path = input.Source.Path + "!" + (item.Path ?? "/") }
         })).ToArray();
         token.ThrowIfCancellationRequested();

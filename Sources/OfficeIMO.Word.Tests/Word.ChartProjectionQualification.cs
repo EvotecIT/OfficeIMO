@@ -66,7 +66,7 @@ public sealed class WordChartProjectionQualificationTests {
             bars.AddChild(new C.Overlap { Val = 0 }, true);
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartKind);
+        Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartType);
     }
 
     [Fact]
@@ -87,14 +87,14 @@ public sealed class WordChartProjectionQualificationTests {
         var chart = document.AddChart(OfficeChartType.BarClustered,            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3D, 4D }) }));
         chart.BarDirection = WordChartBarDirection.Column;
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartKind);
+        Assert.Equal(OfficeChartType.ColumnClustered, snapshot.ChartType);
         var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(C.AxisPositionValues.Bottom, plot.GetFirstChild<C.CategoryAxis>()!.AxisPosition!.Val!.Value);
         Assert.Equal(C.AxisPositionValues.Left, plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val!.Value);
         chart.BarDirection = WordChartBarDirection.Bar;
         chart.BarDirection = null;
         Assert.True(chart.TryGetOfficeSnapshot(out var omitted));
-        Assert.Equal(OfficeChartType.ColumnClustered, omitted.ChartKind);
+        Assert.Equal(OfficeChartType.ColumnClustered, omitted.ChartType);
         plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(C.AxisPositionValues.Bottom, plot.GetFirstChild<C.CategoryAxis>()!.AxisPosition!.Val!.Value);
         Assert.Equal(C.AxisPositionValues.Left, plot.GetFirstChild<C.ValueAxis>()!.AxisPosition!.Val!.Value);
@@ -403,7 +403,11 @@ public sealed class WordChartProjectionQualificationTests {
             new OfficeSeries("Values", new[] { 3d, feature == "negative" ? -4d : 4d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Revenue" });
         if (feature == "secondaryCategory") chart.Data(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, -4d }),
-            new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
+            new OfficeSeries("Secondary", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } }));
         // The drawing part goes in first: adding a part works on the package, not on the chart markup.
         string? userShapesId = null;
         if (feature == "userShapes") {

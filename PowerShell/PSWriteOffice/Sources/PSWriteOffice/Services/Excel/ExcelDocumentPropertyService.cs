@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Excel;
 using PSWriteOffice.Models.Excel;
 
@@ -6,13 +7,13 @@ namespace PSWriteOffice.Services.Excel;
 
 internal static class ExcelDocumentPropertyService
 {
-    private static readonly IReadOnlyDictionary<string, Func<ExcelBuiltinDocumentProperties, object?>> BuiltInReaders =
-        new Dictionary<string, Func<ExcelBuiltinDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
+    private static readonly IReadOnlyDictionary<string, Func<OfficeDocumentProperties, object?>> BuiltInReaders =
+        new Dictionary<string, Func<OfficeDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
         {
             ["Title"] = properties => properties.Title,
             ["Subject"] = properties => properties.Subject,
-            ["Creator"] = properties => properties.Creator,
-            ["Author"] = properties => properties.Creator,
+            ["Creator"] = properties => properties.Author,
+            ["Author"] = properties => properties.Author,
             ["Keywords"] = properties => properties.Keywords,
             ["Description"] = properties => properties.Description,
             ["Category"] = properties => properties.Category,
@@ -24,13 +25,13 @@ internal static class ExcelDocumentPropertyService
             ["LastPrinted"] = properties => properties.LastPrinted
         };
 
-    private static readonly IReadOnlyDictionary<string, Action<ExcelBuiltinDocumentProperties, object?>> BuiltInWriters =
-        new Dictionary<string, Action<ExcelBuiltinDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
+    private static readonly IReadOnlyDictionary<string, Action<OfficeDocumentProperties, object?>> BuiltInWriters =
+        new Dictionary<string, Action<OfficeDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
         {
             ["Title"] = (properties, value) => properties.Title = ConvertToString(value),
             ["Subject"] = (properties, value) => properties.Subject = ConvertToString(value),
-            ["Creator"] = (properties, value) => properties.Creator = ConvertToString(value),
-            ["Author"] = (properties, value) => properties.Creator = ConvertToString(value),
+            ["Creator"] = (properties, value) => properties.Author = ConvertToString(value),
+            ["Author"] = (properties, value) => properties.Author = ConvertToString(value),
             ["Keywords"] = (properties, value) => properties.Keywords = ConvertToString(value),
             ["Description"] = (properties, value) => properties.Description = ConvertToString(value),
             ["Category"] = (properties, value) => properties.Category = ConvertToString(value),
@@ -99,7 +100,7 @@ internal static class ExcelDocumentPropertyService
     {
         if (custom)
         {
-            document.SetCustomDocumentProperty(name, UnwrapValue(value));
+            document.CustomProperties.Set(name, UnwrapValue(value) is { } customValue ? OfficeCustomProperty.FromValue(customValue) : new OfficeCustomProperty(string.Empty));
             return;
         }
 
@@ -129,7 +130,7 @@ internal static class ExcelDocumentPropertyService
         return value == null ? null : LanguagePrimitives.ConvertTo<string>(value);
     }
 
-    private static DateTime? ConvertToDateTime(object? value)
+    private static DateTimeOffset? ConvertToDateTime(object? value)
     {
         value = UnwrapValue(value);
         if (value == null)
@@ -144,7 +145,7 @@ internal static class ExcelDocumentPropertyService
 
         if (value is DateTimeOffset dateTimeOffset)
         {
-            return dateTimeOffset.DateTime;
+            return dateTimeOffset;
         }
 
         return LanguagePrimitives.ConvertTo<DateTime>(value);

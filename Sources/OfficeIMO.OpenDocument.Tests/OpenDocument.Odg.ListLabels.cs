@@ -118,10 +118,10 @@ public sealed class OpenDocumentOdgListLabelTests {
         var document = OdgDocument.Create(); var list = Shape(document).AddList(false); var p = list.AddItem("Body").Paragraphs[0]; p.FontSize = OdfLength.Points(20);
         XElement level = Style(document, list).Elements().Single(); level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "50%"),
             new XAttribute(OdfNamespaces.Fo + "font-family", "Liberation Serif"), new XAttribute(OdfNamespaces.Fo + "color", "#FF0000")));
-        var text = Project(document); Assert.Equal(10, text.Paragraphs[0].Label!.Run.FontSize); Assert.Equal(20, text.Paragraphs[0].Runs[0].FontSize);
+        var text = Project(document); Assert.Equal(10, text.Paragraphs[0].Label!.Run.FontSize.ToPoints()); Assert.Equal(20, text.Paragraphs[0].Runs[0].FontSize.ToPoints());
         Assert.Equal(OfficeColor.Red, text.Paragraphs[0].Label!.Run.Color); Assert.Equal("Liberation Serif", text.Paragraphs[0].Label!.Run.FontFamily);
         level.SetAttributeValue(OdfNamespaces.Text + "bullet-relative-size", "40%");
-        Assert.Equal(8, Project(document).Paragraphs[0].Label!.Run.FontSize);
+        Assert.Equal(8, Project(document).Paragraphs[0].Label!.Run.FontSize.ToPoints());
         string svg = OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ProjectDrawing().Value); Assert.Contains("•", svg); Assert.Contains("#FF0000", svg);
     }
 
@@ -198,7 +198,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         Assert.Equal(8.503937007874015, text.Paragraphs[0].Label!.Position, 8);
         Assert.Equal(25.51181102362205, text.Paragraphs[0].Label!.MinimumWidth!.Value, 8);
         Assert.Equal("OpenSymbol", text.Paragraphs[0].Label!.Run.FontFamily);
-        Assert.Equal(10.8, text.Paragraphs[0].Label!.Run.FontSize, 8); // 45% of the fixture's 24pt graphic default; presentation-style defaults remain outside this adapter.
+        Assert.Equal(10.8, text.Paragraphs[0].Label!.Run.FontSize.ToPoints(), 8); // 45% of the fixture's 24pt graphic default; presentation-style defaults remain outside this adapter.
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":writing-mode", StringComparison.Ordinal));
         Assert.True(XNode.DeepEquals(XElement.Parse(nativeList), XElement.Parse(document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list").Single().ToString())));
     }

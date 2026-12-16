@@ -93,10 +93,9 @@ public static partial class EmailImageExportExtensions {
         EmailDocument source,
         EmailImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(source);
-        // The renderer works on its own copy. Acceptance policy, loss policy and progress apply once, to the
+        // The renderer works on its own copy. Loss policy and progress apply once, to the
         // results with the email body diagnostics attached, so the inner render must not apply them first.
         EmailImageExportOptions renderOptions = options.Clone();
-        renderOptions.Policy = new OfficeImageExportPolicy();
         renderOptions.LossPolicy = OfficeLossPolicy.Report;
         renderOptions.Progress = null;
         EmailMessageHtml message = PrepareMessage(source, new EmailMessageLayout(
@@ -380,7 +379,7 @@ public static partial class EmailImageExportExtensions {
             ? new HtmlRenderTotalResourceByteLimitException(exception.Actual ?? 0L)
             : new HtmlRenderResourceByteLimitException(exception.Actual ?? 0L);
 
-    private static OfficeImageExportDiagnostic MapBodyDiagnostic(EmailDiagnostic diagnostic) {
+    private static OfficeDiagnostic MapBodyDiagnostic(EmailDiagnostic diagnostic) {
         string code;
         switch (diagnostic.Code) {
             case "EMAIL_BODY_RTF_PROJECTED":
@@ -396,10 +395,10 @@ public static partial class EmailImageExportExtensions {
                 code = diagnostic.Code;
                 break;
         }
-        return new OfficeImageExportDiagnostic(
-            diagnostic.Severity == EmailDiagnosticSeverity.Error
-                ? OfficeImageExportDiagnosticSeverity.Error
-                : OfficeImageExportDiagnosticSeverity.Warning,
+        return OfficeImageExportDiagnostics.Create(
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
+                : OfficeDiagnosticSeverity.Warning,
             code,
             diagnostic.Message,
             "Email body",
@@ -410,9 +409,9 @@ public static partial class EmailImageExportExtensions {
 
     private static OfficeImageExportResult AttachDiagnostics(
         OfficeImageExportResult result,
-        IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        IReadOnlyList<OfficeDiagnostic> diagnostics) {
         if (diagnostics.Count == 0) return result;
-        var combined = new List<OfficeImageExportDiagnostic>(
+        var combined = new List<OfficeDiagnostic>(
             diagnostics.Count + result.Diagnostics.Count);
         combined.AddRange(diagnostics);
         combined.AddRange(result.Diagnostics);
@@ -437,7 +436,7 @@ public static partial class EmailImageExportExtensions {
         internal EmailRenderPreparation(
             HtmlConversionDocument document,
             EmailImageExportOptions options,
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+            IReadOnlyList<OfficeDiagnostic> diagnostics) {
             Document = document;
             Options = options;
             Diagnostics = diagnostics;
@@ -445,6 +444,6 @@ public static partial class EmailImageExportExtensions {
 
         internal HtmlConversionDocument Document { get; }
         internal EmailImageExportOptions Options { get; }
-        internal IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        internal IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     }
 }

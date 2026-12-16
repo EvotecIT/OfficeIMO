@@ -49,10 +49,10 @@ internal static class IWorkPreservationPackageWriter {
         if (reopened.Records.Count != source.Records.Count || reopened.Entries.Count != source.Entries.Count)
             throw new InvalidDataException("The saved package changed source entry or record membership.");
         var diagnostics = new List<IWorkDiagnostic> {
-            new(IWorkDiagnosticSeverity.Information, "IWORK_NATIVE_CARRIER_REWRITTEN",
+            new(OfficeDiagnosticSeverity.Information, "IWORK_NATIVE_CARRIER_REWRITTEN",
                 "Captured file-entry payloads are preserved. ZIP compression, timestamps, extra fields, comments, directory entries and filesystem metadata are not preserved.")
         };
-        if (edits.Count > 0) diagnostics.Add(new(IWorkDiagnosticSeverity.Warning, "IWORK_NATIVE_VISUAL_CACHES_UNASSESSED",
+        if (edits.Count > 0) diagnostics.Add(new(OfficeDiagnosticSeverity.Warning, "IWORK_NATIVE_VISUAL_CACHES_UNASSESSED",
             "Native content was changed while previews and other visual caches were retained without refresh. Native rendering/cache regeneration and wider application metadata are unassessed.",
             lossKind: global::OfficeIMO.OfficeConversionLossKind.Unassessed));
         string sourceHash = source.WithCancellation(token).ComputePackageContentHash(), outputHash = reopened.ComputePackageContentHash();

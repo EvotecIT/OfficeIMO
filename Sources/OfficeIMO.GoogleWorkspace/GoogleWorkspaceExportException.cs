@@ -92,7 +92,7 @@ namespace OfficeIMO.GoogleWorkspace {
                 GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                     report,
                     session.Options,
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "DomainWideDelegation",
                     message,
                     failureKind: GoogleWorkspaceFailureKind.DomainWideDelegation,
@@ -114,7 +114,7 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                 report,
                 session.Options,
-                TranslationSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "Authentication",
                 messageWithScopes,
                 failureKind: GoogleWorkspaceFailureKind.TokenAcquisition,
@@ -147,7 +147,7 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                 report,
                 sessionOptions,
-                TranslationSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "ApiFailures",
                 message,
                 failureKind: GoogleWorkspaceFailureKind.ApiRequest,
@@ -180,7 +180,7 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                 report,
                 sessionOptions,
-                TranslationSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "RequestTimeout",
                 message,
                 failureKind: GoogleWorkspaceFailureKind.RequestTimeout,
@@ -213,7 +213,7 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                 report,
                 sessionOptions,
-                TranslationSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "AmbiguousMutation",
                 message,
                 failureKind: GoogleWorkspaceFailureKind.AmbiguousMutation,
@@ -246,7 +246,7 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                 report,
                 sessionOptions,
-                TranslationSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "Cancellation",
                 message,
                 failureKind: GoogleWorkspaceFailureKind.Canceled,

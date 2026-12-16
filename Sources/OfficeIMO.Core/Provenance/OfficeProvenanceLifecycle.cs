@@ -72,20 +72,29 @@ public static class OfficeProvenanceLifecycle {
     /// Finalizes a candidate asset. A changed credentialed source is never silently copied with the
     /// default policy, and a derived credential always records the source as its parent.
     /// </summary>
+    /// <param name="sourcePath">The original asset whose provenance is being carried forward.</param>
+    /// <param name="candidatePath">The converted or edited asset.</param>
+    /// <param name="outputPath">The destination for the finalized asset.</param>
+    /// <param name="options">Optional disposition policy, inspection limits and signing settings.</param>
+    /// <param name="signer">The signer used by <see cref="OfficeProvenanceTransformationPolicy.SignAsDerived"/>.</param>
+    /// <param name="cancellationToken">Cancels reading, signing and committing the output.</param>
     public static OfficeProvenanceTransformationResult FinalizeFile(
         string sourcePath,
         string candidatePath,
         string outputPath,
         OfficeProvenanceTransformationOptions? options = null,
-        IOfficeProvenanceSigner? signer = null) {
+        IOfficeProvenanceSigner? signer = null,
+        CancellationToken cancellationToken = default) {
         string source = RequireFile(sourcePath, nameof(sourcePath));
         string candidate = RequireFile(candidatePath, nameof(candidatePath));
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         string output = Path.GetFullPath(outputPath);
         options ??= new OfficeProvenanceTransformationOptions();
+        options.Signing.ValidateFileConflict();
+        cancellationToken.ThrowIfCancellationRequested();
 
-        byte[] sourceBytes = ReadBounded(source, options.Inspection.MaxAssetBytes);
-        byte[] candidateBytes = ReadBounded(candidate, options.Inspection.MaxAssetBytes);
+        byte[] sourceBytes = ReadBounded(source, options.Inspection.MaxAssetBytes, cancellationToken);
+        byte[] candidateBytes = ReadBounded(candidate, options.Inspection.MaxAssetBytes, cancellationToken);
         bool changed = !BytesEqual(sourceBytes, candidateBytes);
         if (changed && PathsEqual(source, output)) {
             throw new InvalidOperationException("A transformed candidate cannot overwrite its provenance source.");
@@ -93,6 +102,7 @@ public static class OfficeProvenanceLifecycle {
 
         OfficeProvenanceReport sourceReport = OfficeProvenanceInspector.Inspect(sourceBytes, source, options.Inspection);
         OfficeProvenanceReport candidateReport = OfficeProvenanceInspector.Inspect(candidateBytes, candidate, options.Inspection);
+        cancellationToken.ThrowIfCancellationRequested();
         switch (options.Policy) {
             case OfficeProvenanceTransformationPolicy.PreserveIfUnchanged:
                 if (changed && HasContentCredentialCarrier(sourceReport)) {
@@ -131,7 +141,8 @@ public static class OfficeProvenanceLifecycle {
                     sourceReport,
                     candidateReport,
                     options,
-                    signer);
+                    signer,
+                    cancellationToken);
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(options), "Unsupported provenance transformation policy.");
@@ -145,9 +156,9 @@ public static class OfficeProvenanceLifecycle {
         return fullPath;
     }
 
-    private static byte[] ReadBounded(string path, long maximumBytes) {
+    private static byte[] ReadBounded(string path, long maximumBytes, CancellationToken cancellationToken) {
         using var stream = File.OpenRead(path);
-        return OfficeProvenanceBinary.ReadBounded(stream, maximumBytes);
+        return OfficeProvenanceBinary.ReadBounded(stream, maximumBytes, cancellationToken);
     }
 
     private static bool BytesEqual(byte[] left, byte[] right) {
@@ -185,8 +196,9 @@ public static class OfficeProvenanceLifecycle {
         OfficeProvenanceReport sourceReport,
         OfficeProvenanceReport candidateReport,
         OfficeProvenanceTransformationOptions options,
-        IOfficeProvenanceSigner signer) {
-        if (!options.Signing.ReplaceExistingOutput && File.Exists(output)) {
+        IOfficeProvenanceSigner signer,
+        CancellationToken cancellationToken) {
+        if (options.Signing.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(output)) {
             throw new InvalidOperationException("The signing destination already exists and replacement is disabled.");
         }
         string snapshotRoot = Path.Combine(Path.GetTempPath(), "OfficeIMO-Provenance-" + Guid.NewGuid().ToString("N"));
@@ -210,7 +222,8 @@ public static class OfficeProvenanceLifecycle {
 
             OfficeProvenanceSigningResult providerResult = signer.Sign(
                 new OfficeProvenanceSigningRequest(candidateSnapshot, providerOutputPath, options.Claim!, sourceSnapshot),
-                options.Signing);
+                options.Signing,
+                cancellationToken);
             if (!providerResult.Succeeded) {
                 string detail = providerResult.Findings.Count == 0
                     ? providerResult.Status.ToString()
@@ -227,7 +240,7 @@ public static class OfficeProvenanceLifecycle {
                 throw new InvalidOperationException("The provenance signer reported success without creating the requested staging output.");
             }
 
-            byte[] signedBytes = ReadBounded(providerOutputPath, options.Inspection.MaxAssetBytes);
+            byte[] signedBytes = ReadBounded(providerOutputPath, options.Inspection.MaxAssetBytes, cancellationToken);
             OfficeProvenanceReport stagedReport = OfficeProvenanceInspector.Inspect(
                 signedBytes,
                 providerOutputPath,
@@ -236,12 +249,13 @@ public static class OfficeProvenanceLifecycle {
                 throw new InvalidOperationException("The provenance signer output does not contain a structurally valid Content Credential.");
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             commitStagingPath = OfficeFileCommit.CreateStagingPath(output);
             OfficeFileCommit.WriteAllBytes(commitStagingPath, signedBytes);
             OfficeFileCommit.CommitTemporaryFileAtomically(
                 commitStagingPath,
                 output,
-                options.Signing.ReplaceExistingOutput
+                options.Signing.FileConflict == OfficeFileConflictPolicy.Replace
                     ? OfficeFileCommit.ConflictPolicy.Replace
                     : OfficeFileCommit.ConflictPolicy.FailIfExists);
             commitStagingPath = string.Empty;

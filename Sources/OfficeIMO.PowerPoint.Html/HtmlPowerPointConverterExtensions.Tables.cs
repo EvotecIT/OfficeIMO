@@ -104,9 +104,9 @@ public static partial class HtmlPowerPointConverterExtensions {
 
     private static bool RequiresSemanticTableRunProjection(IReadOnlyList<HtmlSemanticRun> runs) =>
         runs.Count > 1 || runs.Any(run => run.Bold || run.Italic
-            || run.UnderlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
-            || run.StrikethroughStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
-            || run.Baseline != OfficeIMO.Drawing.OfficeTextBaseline.Normal
+            || run.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
+            || run.StrikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None
+            || run.Baseline != OfficeIMO.OfficeTextBaseline.Normal
             || !string.IsNullOrWhiteSpace(run.Hyperlink)
             || !string.IsNullOrWhiteSpace(run.Style?.GetValue("color"))
             || !string.IsNullOrWhiteSpace(run.Style?.GetValue("font-family"))

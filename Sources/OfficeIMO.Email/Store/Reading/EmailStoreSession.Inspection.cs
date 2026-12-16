@@ -66,7 +66,7 @@ public sealed partial class EmailStoreSession {
                 validationDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_VALIDATION_ITEM_FAILED",
                     exception.Message,
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     string.Concat("item/", reference.Id)));
             }
         }

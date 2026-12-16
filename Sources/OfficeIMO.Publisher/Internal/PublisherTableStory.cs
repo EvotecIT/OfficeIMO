@@ -24,8 +24,8 @@ internal sealed class PublisherTableStory {
         if (paragraphs.Count == 0) {
             OfficeRichTextParagraph? retained = original.Paragraphs.LastOrDefault();
             paragraphs = new[] { retained == null ? new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>())
-                : new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), retained.Alignment, retained.LineHeight,
-                    retained.Margins, retained.Indent, retained.LineHeightFactor) {
+                : new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), retained.Alignment, retained.LineSpacing,
+                    retained.Margins, retained.Indent) {
                         SuppressAutomaticHyphenation = retained.SuppressAutomaticHyphenation
                     }.WithTabStops(retained.TabStops) };
         }

@@ -6,6 +6,37 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void Test_FindAndReplaceAllHonourRegularExpressionMode() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Order 12 items").AddText(" and 7 ITEMS");
+            document.AddParagraph("3items stay");
+            var options = new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression, WholeWords = true };
+
+            Assert.Equal(2, document.Find(@"\d+ items", options).MatchCount);
+            Assert.Equal(2, document.ReplaceAll(@"(\d+) items", "$1 pieces", options));
+            Assert.Equal(1, document.Find("12 pieces and 7 pieces").MatchCount);
+            Assert.Equal(1, document.Find("3items stay").MatchCount);
+
+            options.MatchCase = true;
+            Assert.Equal(0, document.Find("PIECES", options).MatchCount);
+        }
+
+        [Fact]
+        public void Test_ScopedRegularExpressionReplaceMatchesAcrossRunsAndWholeWords() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Order ").AddText("12");
+            document.AddParagraph("cats and cat");
+            var regex = new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression };
+            var wholeWords = new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression, WholeWords = true };
+
+            Assert.Equal(1, WordDocument.ReplaceAll(document.Paragraphs, @"^Order (\d+)$", "Ticket $1", regex));
+            Assert.Equal(2, WordDocument.ReplaceAll(document.Paragraphs, "cat|cats", "pet", wholeWords));
+
+            Assert.Equal(1, document.Find("Ticket 12").MatchCount);
+            Assert.Equal(1, document.Find("pet and pet").MatchCount);
+        }
+
+        [Fact]
         public void Test_DocumentFindAndReplace() {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentSearchFunctionality.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
@@ -60,13 +91,13 @@ namespace OfficeIMO.Tests {
 
                 _ = document.PageSetup.Header;
 
-                var header = document.PageSetup.GetHeader(WordHeaderFooterType.Default);
+                var header = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
                 var tableInHeader = document.AddTable(3, 3);
                 tableInHeader.Rows[0].Cells[0].Paragraphs[0].AddText("Prod Section");
                 tableInHeader.Rows[0].Cells[1].Paragraphs[0].AddText("Prod Section");
                 tableInHeader.Rows[0].Cells[2].Paragraphs[0].AddText("Prod ").AddText("Sect").AddText("ion");
 
-                var footer = document.PageSetup.GetFooter(WordHeaderFooterType.Default);
+                var footer = document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default);
                 var tableInFooter = document.AddTable(3, 3);
                 tableInFooter.Rows[0].Cells[0].Paragraphs[0].AddText("Prod Section");
                 tableInFooter.Rows[0].Cells[1].Paragraphs[0].AddText("Prod Section");

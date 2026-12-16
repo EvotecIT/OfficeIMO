@@ -42,7 +42,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.Equal(new OfficeTextPadding(20, 3, 5, 11), frame.Text.Padding);
             Assert.Equal("First item\nSecond item", frame.Text.PlainText);
             Assert.False(frame.Text.WrapText);
-            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), r => Assert.Equal(10, r.FontSize));
+            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), r => Assert.Equal(10, r.FontSize.ToPoints()));
             string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
             Assert.Contains("First item", svg); Assert.Contains("Second item", svg);
             Assert.NotEmpty(OfficeDrawingRasterRenderer.ToPng(drawing));

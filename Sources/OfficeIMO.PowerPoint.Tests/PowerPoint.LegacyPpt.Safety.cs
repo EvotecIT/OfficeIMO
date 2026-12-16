@@ -619,12 +619,12 @@ namespace OfficeIMO.Tests {
                 using (var first = new MemoryStream(firstImage,
                            writable: false)) {
                     slide.AddImage(first,
-                        OfficeIMO.Drawing.OfficeImageFormat.Png);
+                        OfficeIMO.OfficeImageFormat.Png);
                 }
                 using (var second = new MemoryStream(secondImage,
                            writable: false)) {
                     slide.AddImage(second,
-                        OfficeIMO.Drawing.OfficeImageFormat.Png,
+                        OfficeIMO.OfficeImageFormat.Png,
                         left: global::OfficeIMO.OfficeLength.Emus(1000000));
                 }
                 bytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -661,12 +661,12 @@ namespace OfficeIMO.Tests {
                 using (var first = new MemoryStream(firstImage,
                            writable: false)) {
                     slide.AddImage(first,
-                        OfficeIMO.Drawing.OfficeImageFormat.Png);
+                        OfficeIMO.OfficeImageFormat.Png);
                 }
                 using (var second = new MemoryStream(secondImage,
                            writable: false)) {
                     slide.AddImage(second,
-                        OfficeIMO.Drawing.OfficeImageFormat.Png,
+                        OfficeIMO.OfficeImageFormat.Png,
                         left: global::OfficeIMO.OfficeLength.Emus(1000000));
                 }
                 bytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });

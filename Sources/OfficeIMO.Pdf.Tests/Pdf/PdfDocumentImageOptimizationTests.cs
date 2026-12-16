@@ -28,7 +28,7 @@ public class PdfDocumentImageOptimizationTests {
         if (allowLoss) {
             Assert.DoesNotContain(marker, System.Text.Encoding.UTF8.GetString(image.Bytes));
             var warning = Assert.Single(report.Warnings, item => item.Code == "image-optimization-metadata-removed");
-            Assert.Equal(PdfConversionWarningSeverity.Warning, warning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
             Assert.Contains("Xmp", warning.Message);
         } else {
             Assert.Equal(jpeg, image.Bytes);

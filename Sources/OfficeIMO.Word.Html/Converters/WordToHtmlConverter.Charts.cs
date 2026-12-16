@@ -12,22 +12,22 @@ namespace OfficeIMO.Word.Html {
         private static IElement? CreateChartImage(IDocument owner, WordChart chart,
             WordHtmlExportOptions options, ref long embeddedImageBytes) {
             if (!chart.TryGetOfficeSnapshot(out var snapshot)) {
-                AddExportDiagnostic(options, "word-chart-omitted",
+                AddExportDiagnostic(options, OfficeDiagnosticCodes.UnsupportedChart,
                     "A Word chart was omitted because its complete cached data and appearance cannot be projected.",
                     OfficeConversionLossKind.Omission);
                 return null;
             }
 
             var image = CreateDrawingImage(owner, () => {
-                var rendering = OfficeChartDrawingRenderer.RenderWithQuality(snapshot, useMinimumCanvas: false);
-                if (rendering.QualityReport.HasIssues) {
-                    AddExportDiagnostic(options, "word-chart-rendering-approximation",
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+                if (OfficeDrawingQualityAnalyzer.Analyze(drawing).HasIssues) {
+                    AddExportDiagnostic(options, OfficeDiagnosticCodes.ChartApproximation,
                         "A Word chart was rendered with shared drawing quality warnings.", OfficeConversionLossKind.Approximation);
                 }
-                return rendering.Drawing;
+                return drawing;
             }, options, ref embeddedImageBytes, "chart", "WordChart");
             if (image == null) {
-                AddExportDiagnostic(options, "word-chart-omitted", "A Word chart could not be rendered as an HTML image.",
+                AddExportDiagnostic(options, OfficeDiagnosticCodes.UnsupportedChart, "A Word chart could not be rendered as an HTML image.",
                     OfficeConversionLossKind.Omission);
                 return null;
             }
@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.Html {
             SetOutputAttribute(image, "alt", alternativeText, "WordChart:alt");
             SetOutputAttribute(image, "width", Math.Round(snapshot.Width.ToPoints() * 96D / 72D).ToString(CultureInfo.InvariantCulture), "WordChart:width");
             SetOutputAttribute(image, "height", Math.Round(snapshot.Height.ToPoints() * 96D / 72D).ToString(CultureInfo.InvariantCulture), "WordChart:height");
-            AddExportDiagnostic(options, "word-chart-rendered-as-image",
+            AddExportDiagnostic(options, OfficeDiagnosticCodes.ChartFlattened,
                 "A Word chart is represented by a static SVG image; its editable data and native layout are not preserved in HTML.",
                 OfficeConversionLossKind.Approximation);
             return image;

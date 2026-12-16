@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    PowerPointImage picture = slide.AddImage(stream, OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(1000000), global::OfficeIMO.OfficeLength.Emus(1000000));
+                    PowerPointImage picture = slide.AddImage(stream, OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(0), global::OfficeIMO.OfficeLength.Emus(1000000), global::OfficeIMO.OfficeLength.Emus(1000000));
                     Assert.Equal("image/png", picture.ContentType);
                     presentation.Save();
                 }

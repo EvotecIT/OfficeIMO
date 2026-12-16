@@ -14,7 +14,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double height,
         OfficeFontInfo font,
         OfficeColor color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double lineHeight,
         int paintOrder,
         string? linkUri = null,
@@ -36,7 +36,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double height,
         OfficeFontInfo font,
         OfficeColor color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double lineHeight,
         int paintOrder,
         string? linkUri,
@@ -62,7 +62,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         double height,
         OfficeFontInfo font,
         OfficeColor color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double lineHeight,
         int paintOrder,
         string? linkUri,
@@ -151,7 +151,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     public OfficeColor Color { get; }
 
     /// <summary>Resolved horizontal text alignment.</summary>
-    public OfficeTextAlignment Alignment { get; }
+    public OfficeAlignment Alignment { get; }
 
     /// <summary>Resolved line height in CSS pixels.</summary>
     public double LineHeight { get; }
@@ -301,13 +301,13 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
             OfficeTextLine line = WrappedLines[index];
             if (line.Text.Length == 0) continue;
             double availableWidth = Width - line.OffsetX;
-            double alignmentOffset = Alignment == OfficeTextAlignment.Center ? (availableWidth - line.Width) / 2D
-                : Alignment == OfficeTextAlignment.Right ? availableWidth - line.Width : 0D;
+            double alignmentOffset = Alignment == OfficeAlignment.Center ? (availableWidth - line.Width) / 2D
+                : Alignment == OfficeAlignment.Right ? availableWidth - line.Width : 0D;
             // Position each already-measured line once. Backend frame tolerance
             // must not apply center/right alignment a second time.
             yield return new HtmlRenderText(line.Text, X + line.OffsetX + alignmentOffset, Y + offsetY,
                 Math.Max(0.01D, line.Width), linePaintHeight,
-                Font, Color, OfficeTextAlignment.Left, LineHeight, PaintOrder, LinkUri, Source, SemanticRole,
+                Font, Color, OfficeAlignment.Left, LineHeight, PaintOrder, LinkUri, Source, SemanticRole,
                 LayoutY + offsetY, SemanticNodeId, line.Width, BidiVisualOrderResolved,
                 SemanticFragmentOrder, LogicalTextOrder, UnderlineStyle, StrikethroughStyle,
                 Baseline, BaselineLevel, BaselineScale, BaselineOffset, null,

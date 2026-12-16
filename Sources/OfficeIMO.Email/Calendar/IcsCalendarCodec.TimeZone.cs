@@ -41,7 +41,7 @@ internal static partial class IcsCalendarCodec {
     private static void ReportTimeZoneProjectionFailure(string message, IList<EmailDiagnostic> diagnostics,
         string location, EmailDocument document) {
         diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIMEZONE_PROJECTION_UNSUPPORTED", message,
-            EmailDiagnosticSeverity.Warning, location));
+            OfficeDiagnosticSeverity.Warning, location));
         document.MimeSemanticProjectionIsIncomplete = true;
     }
 

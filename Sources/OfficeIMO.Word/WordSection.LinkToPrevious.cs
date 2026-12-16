@@ -6,14 +6,14 @@ namespace OfficeIMO.Word;
 
 public partial class WordSection {
     /// <summary>Whether the section shows the previous section's header or footer of a type, having none of its own.</summary>
-    internal bool IsLinkedToPrevious(bool header, WordHeaderFooterType type) =>
+    internal bool IsLinkedToPrevious(bool header, OfficeHeaderFooterKind type) =>
         GetSectionOrdinal() > 0 && !HasRunningStoryReference(header ? "headerReference" : "footerReference", type);
 
     /// <summary>
     /// Links the section's header or footer of a type to the previous section's, removing the section's own story, or
     /// unlinks it, giving the section its own copy of the story it showed until now.
     /// </summary>
-    internal void SetLinkedToPrevious(bool header, WordHeaderFooterType type, bool linked) {
+    internal void SetLinkedToPrevious(bool header, OfficeHeaderFooterKind type, bool linked) {
         if (_document._ownedModel is not { } model) throw new ObjectDisposedException(nameof(WordDocument));
         if (_document.IsOwnedReadOnly) throw new InvalidOperationException("The document was opened read-only.");
         if (GetSectionOrdinal() == 0) {

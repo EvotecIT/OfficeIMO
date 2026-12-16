@@ -21,8 +21,8 @@ public partial class DrawingRasterTests {
         byte[] tagged = OfficeImageMetadata.Apply(encoded, metadata);
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, out var display));
-        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(tagged,
-            new OfficeRasterDecodeOptions { ApplyExifOrientation = false }, out var storedFrames));
+        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(tagged, out var storedFrames,
+            new OfficeRasterDecodeOptions { ApplyExifOrientation = false }));
         OfficeRasterImage stored = storedFrames![0].Image;
         Assert.Equal(3, stored.Width);
         Assert.Equal(2, stored.Height);

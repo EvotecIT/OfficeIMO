@@ -24,7 +24,7 @@ internal sealed class EmailMessageSource {
             new EmailDataOpenOptions(email: new EmailLoadOptions(includeAttachmentContent: content,
                 includeEmbeddedMessages: content), useStreamingEmailReader: content), token);
         if (data.Email?.HasErrors == true) {
-            string errors = string.Join("; ", data.Email.Diagnostics.Where(d => d.Severity == EmailDiagnosticSeverity.Error)
+            string errors = string.Join("; ", data.Email.Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error)
                 .Select(d => d.Code + ": " + d.Message));
             data.Dispose();
             throw new InvalidDataException(errors);

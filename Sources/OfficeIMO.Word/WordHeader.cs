@@ -49,7 +49,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="document">Document to operate on.</param>
         /// <param name="types">Header types to remove.</param>
-        public static void RemoveHeaders(WordDocument document, params WordHeaderFooterType[] types) {
+        public static void RemoveHeaders(WordDocument document, params OfficeHeaderFooterKind[] types) {
             if (!document.TryRemoveOwnedRunningStories(header: true, types)) {
                 if (document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
                 throw new InvalidOperationException("A read-only document's headers cannot be removed.");

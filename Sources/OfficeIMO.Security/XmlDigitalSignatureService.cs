@@ -81,7 +81,7 @@ internal static class XmlDigitalSignatureService {
         try {
             document = LoadXml(request.SignatureXml, request.MaxSignatureBytes);
         } catch (Exception exception) when (exception is XmlException or IOException or InvalidDataException) {
-            findings.Add(Finding(SecurityFindingSeverity.Error, "XmlSignatureMalformed",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Error, "XmlSignatureMalformed",
                 "The XML signature document is invalid: " + exception.Message));
             return Result(SecurityValidationStatus.Invalid, Array.Empty<X509Certificate2>(), findings);
         }
@@ -90,7 +90,7 @@ internal static class XmlDigitalSignatureService {
         if (signatureElement == null ||
             signatureElement.LocalName != "Signature" ||
             signatureElement.NamespaceURI != XmlDigitalSignatureAlgorithms.Namespace) {
-            findings.Add(Finding(SecurityFindingSeverity.Error, "XmlSignatureMalformed",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Error, "XmlSignatureMalformed",
                 "The document does not contain an XML DSig Signature root element."));
             return Result(SecurityValidationStatus.Invalid, Array.Empty<X509Certificate2>(), findings);
         }
@@ -108,7 +108,7 @@ internal static class XmlDigitalSignatureService {
         string canonicalizationMethod = canonicalizationElement?.GetAttribute("Algorithm") ?? string.Empty;
         if (!IsSupportedCanonicalizationMethod(canonicalizationMethod) ||
             !request.AllowedCanonicalizationMethods.Contains(canonicalizationMethod, StringComparer.Ordinal)) {
-            findings.Add(Finding(SecurityFindingSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedSignedInfoCanonicalizationMethod,
+            findings.Add(Finding(OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedSignedInfoCanonicalizationMethod,
                 "SignedInfo canonicalization method '" + canonicalizationMethod + "' is not accepted by provider and caller policy."));
             return Result(SecurityValidationStatus.Indeterminate, Array.Empty<X509Certificate2>(), findings);
         }
@@ -121,7 +121,7 @@ internal static class XmlDigitalSignatureService {
         string signatureMethod = signatureMethodElement?.GetAttribute("Algorithm") ?? string.Empty;
         if (!IsSupportedSignatureMethod(signatureMethod) ||
             !request.AllowedSignatureMethods.Contains(signatureMethod, StringComparer.Ordinal)) {
-            findings.Add(Finding(SecurityFindingSeverity.Warning, "UnsupportedSignatureMethod",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "UnsupportedSignatureMethod",
                 "XML signature method '" + signatureMethod + "' is not accepted by provider and caller policy."));
             return Result(SecurityValidationStatus.Indeterminate, Array.Empty<X509Certificate2>(), findings);
         }
@@ -145,7 +145,7 @@ internal static class XmlDigitalSignatureService {
             string digestMethod = digestMethodElement?.GetAttribute("Algorithm") ?? string.Empty;
             if (!IsSupportedDigestMethod(digestMethod) ||
                 !request.AllowedDigestMethods.Contains(digestMethod, StringComparer.Ordinal)) {
-                findings.Add(Finding(SecurityFindingSeverity.Warning, "UnsupportedDigestMethod",
+                findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "UnsupportedDigestMethod",
                     "XML reference digest method '" + digestMethod + "' is not accepted by provider and caller policy."));
                 return Result(SecurityValidationStatus.Indeterminate, Array.Empty<X509Certificate2>(), findings);
             }
@@ -162,7 +162,7 @@ internal static class XmlDigitalSignatureService {
                 string algorithm = transform.GetAttribute("Algorithm");
                 if (IsSupportedReferenceTransform(algorithm) &&
                     request.AllowedReferenceTransforms.Contains(algorithm, StringComparer.Ordinal)) continue;
-                findings.Add(Finding(SecurityFindingSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedSignedInfoTransform,
+                findings.Add(Finding(OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.UnsupportedSignedInfoTransform,
                     "SignedInfo reference transform '" + algorithm + "' is not accepted by provider and caller policy."));
                 return Result(SecurityValidationStatus.Indeterminate, Array.Empty<X509Certificate2>(), findings);
             }
@@ -172,7 +172,7 @@ internal static class XmlDigitalSignatureService {
         try {
             signedXml.LoadXml(signatureElement);
         } catch (Exception exception) when (exception is CryptographicException or FormatException) {
-            findings.Add(Finding(SecurityFindingSeverity.Error, "XmlSignatureMalformed",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Error, "XmlSignatureMalformed",
                 "The XML DSig structure is invalid: " + exception.Message));
             return Result(SecurityValidationStatus.Invalid, Array.Empty<X509Certificate2>(), findings);
         }
@@ -181,7 +181,7 @@ internal static class XmlDigitalSignatureService {
             if (item is not Reference reference) continue;
             string uri = reference.Uri ?? string.Empty;
             if (uri.Length == 0 || uri[0] == '#') continue;
-            findings.Add(Finding(SecurityFindingSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.ExternalSignedInfoReference,
+            findings.Add(Finding(OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.ExternalSignedInfoReference,
                 "SignedInfo reference '" + uri + "' is not a local fragment and was not dereferenced."));
             return Result(SecurityValidationStatus.Indeterminate, Array.Empty<X509Certificate2>(), findings);
         }
@@ -204,11 +204,11 @@ internal static class XmlDigitalSignatureService {
         }
 
         if (matches.Count == 0) {
-            findings.Add(Finding(SecurityFindingSeverity.Error, "XmlSignatureInvalid",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Error, "XmlSignatureInvalid",
                 "XML DSig signature-value or signed-object validation failed for every supplied certificate."));
             return Result(SecurityValidationStatus.Invalid, matches, findings);
         }
-        findings.Add(Finding(SecurityFindingSeverity.Info, "XmlSignatureValid",
+        findings.Add(Finding(OfficeDiagnosticSeverity.Information, "XmlSignatureValid",
             "XML DSig signature-value and signed-object validation passed."));
         return Result(SecurityValidationStatus.Valid, matches, findings);
     }
@@ -376,7 +376,7 @@ internal static class XmlDigitalSignatureService {
         }
     }
 
-    private static SecurityFinding Finding(SecurityFindingSeverity severity, string code, string message) =>
+    private static SecurityFinding Finding(OfficeDiagnosticSeverity severity, string code, string message) =>
         new(severity, code, message);
 
     private static XmlDigitalSignatureVerificationResult Result(

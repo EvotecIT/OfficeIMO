@@ -10,7 +10,7 @@ using Org.BouncyCastle.Operators.Utilities;
 namespace OfficeIMO.Security;
 
 /// <summary>Creates interoperable CMS SignedData without exporting a private key.</summary>
-public static class CmsSignedDataSigner {
+internal static class CmsSignedDataSigner {
     /// <summary>Creates a detached CMS signature over <paramref name="content"/>.</summary>
     public static byte[] SignDetached(
         byte[] content,

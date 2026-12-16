@@ -149,7 +149,7 @@ public sealed class DrawingPositionedTextTransformTests {
     [InlineData("\r\n")]
     public void OrdinaryTextPreservesHardLinePlacement(string separator) {
         var drawing = new OfficeDrawing(100, 100).AddText("AAAA" + separator + "A", 10, 10, 80, 60,
-            new OfficeFontInfo("Proof Sans", 20), alignment: OfficeTextAlignment.Center, lineHeight: 25);
+            new OfficeFontInfo("Proof Sans", 20), alignment: OfficeAlignment.Center, lineHeight: 25);
         drawing.Fonts.Add("Proof Sans", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf")));
         var actual = OfficeDrawingRasterRenderer.Render(drawing);
         int firstLineInk = 0, secondLineInk = 0;
@@ -163,11 +163,11 @@ public sealed class DrawingPositionedTextTransformTests {
     }
 
     [Theory]
-    [InlineData(0, OfficeTextAlignment.Center, "\n")]
-    [InlineData(0, OfficeTextAlignment.Right, "\r")]
-    [InlineData(90, OfficeTextAlignment.Center, "\r\n")]
-    [InlineData(90, OfficeTextAlignment.Right, "\n")]
-    public void PositionedHardLinesMatchIndependentlyPositionedLines(int rotation, OfficeTextAlignment alignment, string separator) {
+    [InlineData(0, OfficeAlignment.Center, "\n")]
+    [InlineData(0, OfficeAlignment.Right, "\r")]
+    [InlineData(90, OfficeAlignment.Center, "\r\n")]
+    [InlineData(90, OfficeAlignment.Right, "\n")]
+    public void PositionedHardLinesMatchIndependentlyPositionedLines(int rotation, OfficeAlignment alignment, string separator) {
         var fonts = new OfficeFontFaceCollection().Add("Proof Sans", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf")));
         var metrics = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: fonts);
         var font = new OfficeFontInfo("Proof Sans", 20);

@@ -311,7 +311,7 @@ internal static partial class RtfPdfConverter {
             "ImageConverted",
             source,
             message,
-            PdfCore.PdfConversionWarningSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             details: details));
     }
 

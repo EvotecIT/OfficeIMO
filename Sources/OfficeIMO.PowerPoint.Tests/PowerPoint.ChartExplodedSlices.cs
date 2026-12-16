@@ -11,7 +11,9 @@ public sealed class PowerPointChartExplodedSlicesTests {
     [InlineData(OfficeChartType.Doughnut)]
     public void ExplodedPoint_RoundTripsAndSurvivesValueUpdate(OfficeChartType kind) {
         var authored = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 25, 0 })
+            new OfficeSeries("Status", new[] { 7d, 3d }) {
+                PointExplosions = new[] { 25, 0 }
+            }
         });
         using var presentation = PowerPointDocument.Create();
         presentation.AddSlide().AddChart(kind, authored);

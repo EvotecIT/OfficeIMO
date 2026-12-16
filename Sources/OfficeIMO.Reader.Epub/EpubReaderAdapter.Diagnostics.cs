@@ -17,7 +17,7 @@ internal static partial class EpubReaderAdapter {
                 Code = diagnostic.Code,
                 Message = diagnostic.Message,
                 Source = "OfficeIMO.Epub",
-                IsRecoverable = diagnostic.Severity != EpubDiagnosticSeverity.Error,
+                IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
                 Location = new ReaderLocation {
                     Path = string.IsNullOrWhiteSpace(diagnostic.Path)
                         ? sourcePath
@@ -28,11 +28,11 @@ internal static partial class EpubReaderAdapter {
         return diagnostics;
     }
 
-    private static OfficeDocumentDiagnosticSeverity MapEpubDiagnosticSeverity(EpubDiagnosticSeverity severity) {
+    private static OfficeDiagnosticSeverity MapEpubDiagnosticSeverity(OfficeDiagnosticSeverity severity) {
         return severity switch {
-            EpubDiagnosticSeverity.Info => OfficeDocumentDiagnosticSeverity.Information,
-            EpubDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-            _ => OfficeDocumentDiagnosticSeverity.Warning
+            OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            _ => OfficeDiagnosticSeverity.Warning
         };
     }
 

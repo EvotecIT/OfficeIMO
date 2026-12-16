@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadStyle(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsCellStyle? style) {
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-style-short",
                     "The Style record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (isBuiltIn) {
                 if (record.Payload.Length < 4) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-style-builtin-short",
                         "The built-in Style record is missing BuiltInStyle data.",
                         recordOffset: record.Offset,
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (record.Payload.Length == 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-style-name-missing",
                     "The custom Style record is missing its style name.",
                     recordOffset: record.Offset,
@@ -109,7 +109,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             } catch (InvalidDataException ex) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-style-name-invalid",
                     $"The custom Style record name could not be read. {ex.Message}",
                     recordOffset: record.Offset,
@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadXfCrc(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsCellStyleExtension? extension) {
             if (record.Payload.Length < 20) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xfcrc-short",
                     "The XFCRC record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -144,7 +144,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort headerRecordType = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (headerRecordType != (ushort)BiffRecordType.XfCrc) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xfcrc-header-unexpected",
                     $"The XFCRC future record header declares record type 0x{headerRecordType:X4}.",
                     recordOffset: record.Offset,
@@ -154,7 +154,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort reserved = BiffRecordReader.ReadUInt16(record.Payload, 12);
             if (reserved != 0) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xfcrc-reserved-value-unexpected",
                     "The XFCRC record contains a non-zero reserved field.",
                     recordOffset: record.Offset,
@@ -174,7 +174,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadXfExt(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsCellStyleExtension? extension) {
             if (record.Payload.Length < 20) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xfext-short",
                     "The XFExt record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -186,7 +186,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort headerRecordType = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (headerRecordType != (ushort)BiffRecordType.XfExt) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xfext-header-unexpected",
                     $"The XFExt future record header declares record type 0x{headerRecordType:X4}.",
                     recordOffset: record.Offset,
@@ -197,7 +197,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort reserved2 = BiffRecordReader.ReadUInt16(record.Payload, 16);
             if (reserved1 != 0 || reserved2 != 0) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xfext-reserved-value-unexpected",
                     "The XFExt record contains non-zero reserved fields.",
                     recordOffset: record.Offset,
@@ -232,7 +232,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (offset + 4 > record.Payload.Length) {
                     fullyRead = false;
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-xfext-property-short",
                         "The XFExt record ended before all declared property extension headers could be read.",
                         recordOffset: record.Offset,
@@ -245,7 +245,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (totalByteCount < 4) {
                     fullyRead = false;
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-xfext-property-size-invalid",
                         $"An XFExt property extension declares an invalid size of {totalByteCount} bytes.",
                         recordOffset: record.Offset,
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (offset + totalByteCount > record.Payload.Length) {
                     fullyRead = false;
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-xfext-property-truncated",
                         "An XFExt property extension extends beyond the end of the record.",
                         recordOffset: record.Offset,
@@ -297,7 +297,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (xfPropsOffset + 4 > record.Payload.Length) {
                 fullyRead = false;
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-styleext-xfprops-short",
                     "The StyleExt record ended before its XFProps header could be read.",
                     recordOffset: record.Offset,
@@ -309,7 +309,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (propertyCount > 1024) {
                 fullyRead = false;
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-styleext-xfprops-count-invalid",
                     $"The StyleExt XFProps structure declares {propertyCount} properties.",
                     recordOffset: record.Offset,
@@ -393,7 +393,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             out LegacyXlsCellStyleExtension? extension) {
             if (record.Payload.Length < 16) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-styleext-short",
                     "The StyleExt record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -405,7 +405,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort headerRecordType = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (headerRecordType != (ushort)BiffRecordType.StyleExt) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-styleext-header-unexpected",
                     $"The StyleExt future record header declares record type 0x{headerRecordType:X4}.",
                     recordOffset: record.Offset,
@@ -425,7 +425,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     styleName = BiffStringReader.ReadWideString(record.Payload, ref offset);
                 } catch (InvalidDataException ex) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-styleext-name-invalid",
                         $"The StyleExt record name could not be read. {ex.Message}",
                         recordOffset: record.Offset,

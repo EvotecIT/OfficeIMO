@@ -58,7 +58,7 @@ public sealed class PrintInputTests {
         var service = new QueueService();
         await Assert.ThrowsAsync<PdfPermissionDeniedException>(() => service.PrepareAsync(request));
         using var opened = PdfDocument.Load(source, new PdfLoadOptions { Password = "reader" });
-        await Assert.ThrowsAsync<PdfPermissionDeniedException>(() => service.PrepareAsync(PrintRequest.FromDocument(opened, "queue")));
+        await Assert.ThrowsAsync<PdfPermissionDeniedException>(() => service.PrepareAsync(opened.ToPrintRequest("queue")));
 
         // The owner password prints, and so does a caller who takes responsibility for the restriction.
         request.PdfPassword = "owner";
@@ -77,7 +77,7 @@ public sealed class PrintInputTests {
             prepared = await service.PrepareAsync(PrintRequest.FromStream(stream, "queue"));
             Assert.Equal(7, stream.Position);
             using var document = PdfDocument.Load(stream);
-            Assert.Single((await service.PrepareAsync(PrintRequest.FromDocument(document, "queue"))).Job.Plan.Sheets);
+            Assert.Single((await service.PrepareAsync(document.ToPrintRequest("queue"))).Job.Plan.Sheets);
             Assert.NotEmpty(document.ToBytes());
         }
         using var content = new MemoryStream();
@@ -92,12 +92,12 @@ public sealed class PrintInputTests {
         PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))).Save(path);
         try {
             var service = new QueueService();
-            PrinterException none = await Assert.ThrowsAsync<PrinterException>(() => service.PrintAsync(path));
+            PrinterException none = await Assert.ThrowsAsync<PrinterException>(() => service.PrintAsync(PrintRequest.FromFile(path)));
             Assert.Equal(PrinterFailureReason.PrinterNotFound, none.Reason);
 
             service.Default = true;
             service.Paper = PdfPageSizes.Letter;
-            PrintResult result = await service.PrintAsync(path);
+            PrintResult result = await service.PrintAsync(PrintRequest.FromFile(path));
 
             Assert.Equal("other", result.Submission.PrinterName);
             Assert.Equal(Path.GetFileName(path), service.Submitted!.DocumentName);

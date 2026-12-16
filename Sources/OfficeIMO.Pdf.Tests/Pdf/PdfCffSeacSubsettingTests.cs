@@ -88,7 +88,7 @@ public sealed class PdfCffSeacSubsettingTests {
         Assert.Contains("/Subtype /OpenType", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
         Assert.Contains("Á", PdfDocument.Load(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(report.Warnings, warning => warning.Code == "opentype-cff-charstrings-not-subset"
-            && warning.Severity == PdfConversionWarningSeverity.Information);
+            && warning.Severity == OfficeDiagnosticSeverity.Information);
         Assert.False(report.HasLoss);
     }
 

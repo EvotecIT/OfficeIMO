@@ -65,7 +65,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
             PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
-                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 2 });
+                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.OfficeImageExportFormat.Png, MaxOutputs = 2 });
 
         Assert.Equal(2, rendered.Count);
         Assert.True(OfficePngReader.TryDecode(rendered[0].Bytes!,
@@ -148,7 +148,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
             PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
-                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 1 });
+                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.OfficeImageExportFormat.Png, MaxOutputs = 1 });
 
         PdfCore.PdfPageRenderResult page = Assert.Single(rendered);
         Assert.True(page.Succeeded);
@@ -201,7 +201,7 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.Color = OfficeColor.Parse("123456");
         textBox.Rotation = 0D;
 
-        slide.AddImage(new MemoryStream(CreateMinimalRgbPng()), OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(210)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(42)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
+        slide.AddImage(new MemoryStream(CreateMinimalRgbPng()), OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(210)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(42)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -311,7 +311,7 @@ public partial class PowerPointSaveAsPdfTests {
             item.Code == "font-family-substitution" &&
             item.Details.TryGetValue("fontFamily", out string? family) &&
             family == sourceFamily);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
         Assert.Equal(targetFamily, diagnostic.Details["resolvedFontFamily"]);
         Assert.Equal(bool.TrueString, diagnostic.Details["plannedSubstitution"]);
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -1028,7 +1028,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointImage picture = presentation.AddSlide().AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(60)),
@@ -1052,7 +1052,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(160));
         presentation.AddSlide().AddImage(
             new MemoryStream(PdfPngTestImages.CreateRgbPng(2, 1)),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)),
@@ -1075,7 +1075,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(160));
         presentation.AddSlide().AddImage(
             new MemoryStream(PdfPngTestImages.CreateRgbPng(2, 1)),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)),
@@ -1096,7 +1096,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(160));
         presentation.AddSlide().AddImage(
             new MemoryStream(PdfPngTestImages.CreateRgbPng(2, 1)),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)),
@@ -1126,7 +1126,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointImage picture = slide.AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
@@ -1151,7 +1151,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointImage picture = presentation.AddSlide().AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
@@ -1175,7 +1175,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointImage picture = presentation.AddSlide().AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.Drawing.OfficeImageFormat.Png,
+            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(60)),
@@ -1294,7 +1294,7 @@ public partial class PowerPointSaveAsPdfTests {
 
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(pdfDocument.Blocks));
         OfficeRichTextRun textRun = Assert.Single(PowerPointPdfTextFormattingTests.GetDrawingTextRuns(canvas));
-        Assert.Equal(18D, textRun.FontSize);
+        Assert.Equal(18D, textRun.FontSize.ToPoints());
 
         string expectedThemeFont = presentation.GetThemeLatinFonts().MinorLatin!;
         Assert.False(string.IsNullOrWhiteSpace(expectedThemeFont));
@@ -1744,7 +1744,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChart chart = presentation.AddSlide().AddChartPoints(data, 40, 32, 240, 172);
         chart.Title("Revenue Mix");
         var options = new PowerPointPdfExportOptions {
-            ChartLayout = new OfficeChartLayout(preventLabelOverlap: false)
+            ChartRendering = { Layout = new OfficeChartLayout() { PreventLabelOverlap = false } }
         };
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -2079,14 +2079,17 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChart chart = presentation.AddSlide().AddChartPoints(data, 38, 30, 270, 176);
         chart.Title("Styled Slide Chart");
         var options = new PowerPointPdfExportOptions {
-            ChartStyle = new OfficeChartStyle(
-                palette: new[] {
-                    OfficeColor.FromRgb(18, 52, 86),
-                    OfficeColor.FromRgb(120, 40, 160)
+            ChartRendering = {
+                Style = new OfficeChartStyle() {
+                    SeriesPalette = new[] {
+                        OfficeColor.FromRgb(18, 52, 86),
+                        OfficeColor.FromRgb(120, 40, 160)
+                    },
+                    BackgroundColor = OfficeColor.FromRgb(242, 248, 255),
+                    TitleColor = OfficeColor.FromRgb(200, 10, 10)
                 },
-                backgroundColor: OfficeColor.FromRgb(242, 248, 255),
-                titleColor: OfficeColor.FromRgb(200, 10, 10)),
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 2)
+                Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 2 }
+            }
         };
 
         byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -2120,7 +2123,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChart chart = presentation.AddSlide().AddChartPoints(data, 32, 28, 240, 150);
         chart.Title("Dense Slide Chart");
         var options = new PowerPointPdfExportOptions {
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 12, preventLabelOverlap: false)
+            ChartRendering = { Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 12, PreventLabelOverlap = false } }
         };
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);

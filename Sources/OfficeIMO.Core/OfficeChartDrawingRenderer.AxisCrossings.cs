@@ -22,7 +22,7 @@ public static partial class OfficeChartDrawingRenderer {
             horizontal = GetCategoryCrossingRatio(categoryCount, layout.HorizontalAxisCrossingPosition,
                 layout.HorizontalAxisCrossesAt, layout.ReverseCategoryAxis, onTickMarks);
             vertical = GetValueCrossingRatio(valueAxisRange, layout.VerticalAxisCrossingPosition, layout.VerticalAxisCrossesAt);
-        } else if (IsScatterChart(snapshot.ChartKind)) {
+        } else if (IsScatterChart(snapshot.ChartType)) {
             ValueRange xRange = ApplyValueAxisScale(GetScatterPointRanges(
                 GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList(),
                 GetScatterXValues(snapshot.Data.Categories)).XRange, layout, horizontal: true);

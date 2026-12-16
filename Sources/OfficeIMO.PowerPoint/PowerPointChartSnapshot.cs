@@ -62,12 +62,12 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointChartSnapshot(string name, string? title,
             PowerPointChartSnapshotKind chartKind, PowerPointChartData data,
             OfficeLength width, OfficeLength height,
-            OfficeIMO.Drawing.OfficeChartBubbleSizeMode bubbleSizeMode =
-                OfficeIMO.Drawing.OfficeChartBubbleSizeMode.Area,
+            OfficeIMO.OfficeChartBubbleSizeMode bubbleSizeMode =
+                OfficeIMO.OfficeChartBubbleSizeMode.Area,
             double bubbleScalePercent = 100D,
-            OfficeIMO.Drawing.OfficeChartLayout? layout = null,
-            OfficeIMO.Drawing.OfficeChartStyle? style = null,
-            OfficeIMO.Drawing.OfficeChartRadialLayout? radialLayout = null) {
+            OfficeIMO.OfficeChartLayout? layout = null,
+            OfficeIMO.OfficeChartStyle? style = null,
+            OfficeIMO.OfficeChartRadialLayout? radialLayout = null) {
             ArgumentNullException.ThrowIfNull(data);
 
             Name = name ?? string.Empty;
@@ -78,9 +78,9 @@ namespace OfficeIMO.PowerPoint {
             Height = height;
             BubbleSizeMode = bubbleSizeMode;
             BubbleScalePercent = bubbleScalePercent;
-            Layout = layout ?? OfficeIMO.Drawing.OfficeChartLayout.Default;
-            Style = style ?? OfficeIMO.Drawing.OfficeChartStyle.Default;
-            RadialLayout = radialLayout ?? OfficeIMO.Drawing.OfficeChartRadialLayout.Default;
+            Layout = layout ?? OfficeIMO.OfficeChartLayout.Default;
+            Style = style ?? OfficeIMO.OfficeChartStyle.Default;
+            RadialLayout = radialLayout ?? OfficeIMO.OfficeChartRadialLayout.Default;
         }
 
         /// <summary>Chart drawing name.</summary>
@@ -102,19 +102,19 @@ namespace OfficeIMO.PowerPoint {
         public OfficeLength Height { get; }
 
         /// <summary>Whether bubble values represent area or width.</summary>
-        public OfficeIMO.Drawing.OfficeChartBubbleSizeMode BubbleSizeMode { get; }
+        public OfficeIMO.OfficeChartBubbleSizeMode BubbleSizeMode { get; }
 
         /// <summary>Bubble diameter scale as a percentage.</summary>
         public double BubbleScalePercent { get; }
 
         /// <summary>Shared chart layout projected from native chart settings.</summary>
-        public OfficeIMO.Drawing.OfficeChartLayout Layout { get; }
+        public OfficeIMO.OfficeChartLayout Layout { get; }
 
         /// <summary>Shared chart text and color style projected from native chart settings.</summary>
-        public OfficeIMO.Drawing.OfficeChartStyle Style { get; }
+        public OfficeIMO.OfficeChartStyle Style { get; }
 
         /// <summary>Native pie rotation and doughnut hole geometry.</summary>
-        public OfficeIMO.Drawing.OfficeChartRadialLayout RadialLayout { get; }
+        public OfficeIMO.OfficeChartRadialLayout RadialLayout { get; }
 
         /// <summary>What a flat projection of the native chart family leaves out, or null for an exact family.</summary>
         internal string? ProjectionNotice { get; set; }

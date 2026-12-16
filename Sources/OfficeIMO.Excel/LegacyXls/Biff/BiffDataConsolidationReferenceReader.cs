@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             string message) {
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "xls-biff-dconref-invalid",
                 "The DConRef external data source record could not be decoded. " + message,
                 recordOffset: record.Offset,

@@ -37,7 +37,7 @@ public sealed partial class OfflineAddressBookSession {
                     diagnostics.Add(new EmailDiagnostic(
                         "OAB_CHECKSUM_MISMATCH",
                         "The recalculated OAB payload checksum does not match the header value.",
-                        EmailDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         selected.Info.Id));
                 }
             }
@@ -96,7 +96,7 @@ public sealed partial class OfflineAddressBookSession {
                     diagnostics.Add(new EmailDiagnostic(
                         "OAB_VALIDATION_FRAMING_STOPPED",
                         exception.Message,
-                        EmailDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         location));
                     return;
                 }
@@ -116,8 +116,8 @@ public sealed partial class OfflineAddressBookSession {
                             "OAB_VALIDATION_ENTRY_SKIPPED",
                             exception.Message,
                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
-                                ? EmailDiagnosticSeverity.Warning
-                                : EmailDiagnosticSeverity.Error,
+                                ? OfficeDiagnosticSeverity.Warning
+                                : OfficeDiagnosticSeverity.Error,
                             string.Concat(selected.Info.Id, ":", offset.ToString(CultureInfo.InvariantCulture))));
                     }
                 }
@@ -132,7 +132,7 @@ public sealed partial class OfflineAddressBookSession {
                 diagnostics.Add(new EmailDiagnostic(
                     "OAB_VALIDATION_ENTRY_LIMIT",
                     "Validation stopped at the configured per-address-list entry limit.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     selected.Info.Id));
                 return;
             }
@@ -143,7 +143,7 @@ public sealed partial class OfflineAddressBookSession {
                     "OAB_VALIDATION_TRAILING_DATA",
                     string.Concat((selected.Source.Length - relativePosition).ToString(CultureInfo.InvariantCulture),
                         " byte(s) remain after the declared record sequence."),
-                    EmailDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     selected.Info.Id));
             }
         }

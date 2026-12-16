@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Missing", doc.Paragraphs[0].Text);
             var diagnostic = Assert.Single(conversion.Report.NativeDiagnostics);
             Assert.Equal("image-skipped-by-policy", diagnostic.Code);
-            Assert.Equal(HtmlDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Equal("http://localhost:1/missing.png", diagnostic.Source);
             Assert.Contains("data URI", diagnostic.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Null(diagnostic.Detail);

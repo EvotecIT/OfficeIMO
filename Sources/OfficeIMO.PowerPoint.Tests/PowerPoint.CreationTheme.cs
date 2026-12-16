@@ -175,7 +175,7 @@ public sealed class PowerPointCreationThemeTests {
         byte[] before = master.Root.OuterXml();
         byte[] theme = themePart.Root.OuterXml();
         _ = loaded.LayoutTheme;
-        loaded.AddSlide().AddChart(OfficeChartType.Column, Data());
+        loaded.AddSlide().AddChart(OfficeChartType.ColumnClustered, Data());
         Assert.False(loaded.OwnsLayoutTheme);
         Assert.Equal(before, master.Root.OuterXml());
         Assert.Equal(theme, themePart.Root.OuterXml());
@@ -207,11 +207,11 @@ public sealed class PowerPointCreationThemeTests {
         PowerPointDocument document = loaded ?? authored;
         var bounds = new PowerPointChartOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(80),
             Width = OfficeLength.Points(160), Height = OfficeLength.Points(120) };
-        document.Slides[0].AddChart(OfficeChartType.Column, Data(), bounds);
+        document.Slides[0].AddChart(OfficeChartType.ColumnClustered, Data(), bounds);
         document.ThemeColor(PowerPointThemeColor.Accent1, "FF00FF");
         document.ThemeColor(PowerPointThemeColor.Light2, "113355");
         document.ThemeLatinFonts("Cambria", "Calibri");
-        document.Slides[0].AddChart(OfficeChartType.Column, Data(), bounds);
+        document.Slides[0].AddChart(OfficeChartType.ColumnClustered, Data(), bounds);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         using var inspected = PowerPointPackageFixture.Open(saved);
         var charts = inspected.PresentationPart!.SlideParts.Single().ChartParts.ToArray();
@@ -235,14 +235,16 @@ public sealed class PowerPointCreationThemeTests {
     public void SemanticChartPaintIsResolvedAgainstTheDeckThemeBeforeNativeSerialization(string paint) {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = CustomTheme });
         if (paint == "series-muted") document.ThemeColor(PowerPointThemeColor.Dark2, "123456");
-        var series = new OfficeSeries("Revenue", new[] { 12D, 17D }, null,
-            paint == "series" ? OfficeColor.Accent1 : paint == "series-muted" ? OfficeColor.TextMuted : null,
-            paint == "point" ? new OfficeColor?[] { OfficeColor.Accent1, null } : null,
-            showMarkers: true, markerOutlineColor: paint == "marker" ? OfficeColor.Accent1 : null);
-        if (paint == "series-style") series = series.WithSeriesStyle(new OfficeChartPointStyle(fillColor: OfficeColor.Accent1));
-        if (paint == "point-hatch") series = series.WithPointStyles(new OfficeChartPointStyle?[] {
-            new(hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Accent1), null });
-        document.AddSlide().AddChart(paint == "marker" ? OfficeChartType.Line : OfficeChartType.Column,
+        var series = new OfficeSeries("Revenue", new[] { 12D, 17D }) {
+            Color = paint == "series" ? OfficeColor.Accent1 : paint == "series-muted" ? OfficeColor.TextMuted : null,
+            PointColors = paint == "point" ? new OfficeColor?[] { OfficeColor.Accent1, null } : null,
+            ShowMarkers = true,
+            MarkerOutlineColor = paint == "marker" ? OfficeColor.Accent1 : null
+        };
+        if (paint == "series-style") series = series with { SeriesStyle = new OfficeChartPointStyle(fillColor: OfficeColor.Accent1) };
+        if (paint == "point-hatch") series = series with { PointStyles = new OfficeChartPointStyle?[] {
+            new(hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Accent1), null } };
+        document.AddSlide().AddChart(paint == "marker" ? OfficeChartType.Line : OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "Q1", "Q2" }, new[] { series }));
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         var native = PowerPointPackageFixture.ReadChartSpace(Assert.Single(saved.Slides.Single().Charts));
@@ -255,10 +257,10 @@ public sealed class PowerPointCreationThemeTests {
         using var document = PowerPointDocument.Create();
         document.AddSlideMaster("Additional slide master");
         var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-            new OfficeSeries("Revenue", new[] { 12D, 17D }, null, OfficeColor.Accent1) });
+            new OfficeSeries("Revenue", new[] { 12D, 17D }) { Color = OfficeColor.Accent1 } });
         document.ApplyTheme(CustomTheme.WithName("Second master"), 1);
         document.ThemeColor(PowerPointThemeColor.Accent1, "654321", 1);
-        var chart = document.AddSlide(masterIndex: 1).AddChart(OfficeChartType.Column, data);
+        var chart = document.AddSlide(masterIndex: 1).AddChart(OfficeChartType.ColumnClustered, data);
         Assert.True(chart.TryGetOfficeSnapshot(out var initial));
         Assert.Equal("654321", initial.Data.Series[0].Color!.Value.ToRgbHex(), ignoreCase: true);
         document.ThemeColor(PowerPointThemeColor.Accent1, "123456", 1);

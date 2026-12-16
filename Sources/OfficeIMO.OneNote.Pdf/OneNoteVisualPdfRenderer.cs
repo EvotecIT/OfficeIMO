@@ -59,7 +59,7 @@ internal static class OneNoteVisualPdfRenderer {
     }
 
     private sealed class PageSnapshot {
-        internal PageSnapshot(OneNotePageReference reference, OfficeDrawing drawing, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        internal PageSnapshot(OneNotePageReference reference, OfficeDrawing drawing, IReadOnlyList<OfficeDiagnostic> diagnostics) {
             Reference = reference;
             Drawing = drawing;
             Diagnostics = diagnostics;
@@ -67,7 +67,7 @@ internal static class OneNoteVisualPdfRenderer {
 
         internal OneNotePageReference Reference { get; }
         internal OfficeDrawing Drawing { get; }
-        internal IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        internal IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     }
 
     private static List<PageSnapshot> CreateSnapshots(
@@ -78,7 +78,7 @@ internal static class OneNoteVisualPdfRenderer {
         foreach (OneNotePageReference reference in pages) {
             cancellationToken.ThrowIfCancellationRequested();
             string source = PageSource(reference);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             OneNotePageRenderingOptions pageRendering = effective.PageRendering.Clone();
             pageRendering.ImageSubstitution = (byte[] bytes, string? contentType, out byte[] substitute, out string substituteContentType) =>
                 TryEmbedUnsupportedImageAsPng(bytes, contentType, pageRendering, diagnostics, source, cancellationToken, out substitute, out substituteContentType);
@@ -96,7 +96,7 @@ internal static class OneNoteVisualPdfRenderer {
         byte[] bytes,
         string? contentType,
         OneNotePageRenderingOptions rendering,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         string source,
         CancellationToken cancellationToken,
         out byte[] substitute,
@@ -111,8 +111,8 @@ internal static class OneNoteVisualPdfRenderer {
         substitute = OfficeRasterImageEncoder.Encode(raster!, OfficeImageExportFormat.Png, rendering.RasterEncoding);
         substituteContentType = "image/png";
         string format = string.IsNullOrWhiteSpace(contentType) ? "An embedded picture" : "An embedded " + contentType + " picture";
-        diagnostics.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Info,
+        diagnostics.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Information,
             ImageRasterizedCode,
             format + " has no native PDF image form and was embedded as PNG." +
             (string.IsNullOrWhiteSpace(unsupportedReason) ? string.Empty : " " + unsupportedReason),
@@ -122,19 +122,19 @@ internal static class OneNoteVisualPdfRenderer {
 
     private static void AddDiagnostics(
         OneNotePageReference reference,
-        IReadOnlyList<OfficeImageExportDiagnostic> diagnostics,
+        IReadOnlyList<OfficeDiagnostic> diagnostics,
         PdfCore.PdfConversionReport report) {
-        foreach (OfficeImageExportDiagnostic diagnostic in diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in diagnostics) {
             report.Add(new PdfCore.PdfConversionWarning(
                 "OfficeIMO.OneNote.Pdf",
                 diagnostic.Code,
-                diagnostic.Source ?? PageSource(reference),
+                diagnostic.Location ?? PageSource(reference),
                 diagnostic.Message,
-                diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
-                    ? PdfCore.PdfConversionWarningSeverity.Error
-                    : diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
-                        ? PdfCore.PdfConversionWarningSeverity.Warning
-                        : PdfCore.PdfConversionWarningSeverity.Information));
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Information));
         }
     }
 

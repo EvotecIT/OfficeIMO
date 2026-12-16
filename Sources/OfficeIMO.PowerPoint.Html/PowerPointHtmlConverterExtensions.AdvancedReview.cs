@@ -20,7 +20,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     "OfficeIMO.PowerPoint.Html",
                     HtmlConversionDiagnosticCodes.PowerPointMasterReviewApproximated,
                     "Slide master '" + (string.IsNullOrWhiteSpace(master.Name) ? (master.MasterIndex + 1).ToString(CultureInfo.InvariantCulture) : master.Name) + "' and its layouts were exported as inert template metadata; PowerPoint inheritance and theme editing remain native behavior.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "powerpoint:master:" + master.MasterIndex.ToString(CultureInfo.InvariantCulture),
                     lossKind: OfficeConversionLossKind.Approximation));
                 body.Append("<li class=\"officeimo-feature-item\" data-officeimo-feature=\"slide-master\" data-officeimo-master-index=\"")
@@ -48,7 +48,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 "OfficeIMO.PowerPoint.Html",
                 HtmlConversionDiagnosticCodes.PowerPointMasterReviewOmitted,
                 "PowerPoint master inventory could not be read safely and was omitted.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "powerpoint:masters",
                 ex.Message,
                 OfficeConversionLossKind.Omission));
@@ -84,7 +84,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 "OfficeIMO.PowerPoint.Html",
                 HtmlConversionDiagnosticCodes.PowerPointSmartArtReviewApproximated,
                 "SmartArt '" + GetShapeLabel(smartArt) + "' was exported through a static semantic drawing or text fallback; editable diagram layout remains native PowerPoint behavior.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "powerpoint:smartart:" + smartArt.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                 lossKind: OfficeConversionLossKind.Approximation));
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-feature=\"smartart\" data-officeimo-layer-index=\"")
@@ -144,7 +144,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 "OfficeIMO.PowerPoint.Html",
                 HtmlConversionDiagnosticCodes.PowerPointMediaReviewApproximated,
                 item.Kind + " media was exported as an inert poster frame and playback inventory; HTML does not execute the media.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "powerpoint:media:" + item.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                 lossKind: OfficeConversionLossKind.Approximation));
             if (includeAdvancedEffects) AddPictureEffectDiagnostic(item, diagnostics);
@@ -203,7 +203,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             "OfficeIMO.PowerPoint.Html",
             HtmlConversionDiagnosticCodes.PowerPointEffectReviewApproximated,
             "Picture effects for '" + GetShapeLabel(picture) + "' were preserved as inert review metadata rather than editable PowerPoint effects.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "powerpoint:effect:" + picture.DrawingOrder.ToString(CultureInfo.InvariantCulture),
             lossKind: OfficeConversionLossKind.Approximation));
     }

@@ -138,7 +138,7 @@ public sealed class HeicCompositionTests {
         IOfficeRasterImageCodec? previous=OfficeRasterImageCodecs.Platform;
         try {
             OfficeRasterImageCodecs.Platform=new SamplesCodec();
-            var diagnostics=new System.Collections.Generic.List<OfficeImageExportDiagnostic>();
+            var diagnostics=new System.Collections.Generic.List<OfficeDiagnostic>();
             var options=new OfficeDrawingRasterRenderOptions {ImageCache=new OfficeRasterImageCache(1024*1024),DiagnosticSink=diagnostics};
             var drawing=new OfficeDrawing(3,2);
             drawing.AddImage(HeicTestFixture.Create(new[]{HeicTestFixture.Tile(40)}),"image/heic",

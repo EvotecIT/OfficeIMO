@@ -205,25 +205,25 @@ internal static partial class EpubReader {
 
     private sealed class EpubDiagnosticCollector {
         private readonly List<EpubDiagnostic> _items = new List<EpubDiagnostic>();
-        private readonly HashSet<(string Code, EpubDiagnosticSeverity Severity, string Message, string? Path, string? MediaType)> _seen =
-            new HashSet<(string, EpubDiagnosticSeverity, string, string?, string?)>();
+        private readonly HashSet<(string Code, OfficeDiagnosticSeverity Severity, string Message, string? Path, string? MediaType)> _seen =
+            new HashSet<(string, OfficeDiagnosticSeverity, string, string?, string?)>();
 
         public IReadOnlyList<EpubDiagnostic> Items => _items.ToArray();
 
         public IReadOnlyList<string> WarningMessages => _items
-            .Where(static item => item.Severity != EpubDiagnosticSeverity.Info)
+            .Where(static item => item.Severity != OfficeDiagnosticSeverity.Information)
             .Select(static item => item.Message)
             .ToArray();
 
         public void Info(string code, string message, string? path = null) =>
-            Add(code, EpubDiagnosticSeverity.Info, message, path, null);
+            Add(code, OfficeDiagnosticSeverity.Information, message, path, null);
 
         public void Warning(string code, string message, string? path = null, string? mediaType = null) =>
-            Add(code, EpubDiagnosticSeverity.Warning, message, path, mediaType);
+            Add(code, OfficeDiagnosticSeverity.Warning, message, path, mediaType);
 
         private void Add(
             string code,
-            EpubDiagnosticSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string message,
             string? path,
             string? mediaType) {

@@ -20,7 +20,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (_reportedTextIndentFallbacks.Add(element)) {
             _diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.TextIndentValueUnsupported,
                 "A text-indent value could not be rendered; the inherited indentation was used.",
-                HtmlDiagnosticSeverity.Warning, DescribeSource(element), "text-indent=" + value);
+                OfficeDiagnosticSeverity.Warning, DescribeSource(element), "text-indent=" + value);
         }
         return parent?.TextIndent;
     }

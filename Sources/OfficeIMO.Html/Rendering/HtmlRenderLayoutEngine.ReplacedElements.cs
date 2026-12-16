@@ -212,7 +212,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             global::OfficeIMO.OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped,
             "Embedded <" + tag + "> content is not drawn.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             detail,
             OfficeConversionLossKind.Omission);
@@ -228,7 +228,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.ReplacedElementValueUnsupported,
                 "A replaced-element sizing or object-placement value used a deterministic fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 style.UnsupportedReplacedElementLayout);
         }

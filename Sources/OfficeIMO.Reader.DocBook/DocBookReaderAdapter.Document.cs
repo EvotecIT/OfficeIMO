@@ -70,14 +70,14 @@ internal static partial class DocBookReaderAdapter {
     };
 
     private static OfficeDocumentDiagnostic MapDiagnostic(DocBookDiagnostic diagnostic, string sourceName) => new OfficeDocumentDiagnostic {
-        Severity = diagnostic.Severity == DocBookDiagnosticSeverity.Error ? OfficeDocumentDiagnosticSeverity.Error
-            : diagnostic.Severity == DocBookDiagnosticSeverity.Warning ? OfficeDocumentDiagnosticSeverity.Warning
-            : OfficeDocumentDiagnosticSeverity.Information,
+        Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
+            : OfficeDiagnosticSeverity.Information,
         Category = MapDiagnosticCategory(diagnostic.Code),
         Code = diagnostic.Code,
         Message = diagnostic.Message,
         Source = OfficeDocumentReaderBuilderDocBookExtensions.HandlerId,
-        IsRecoverable = diagnostic.Severity != DocBookDiagnosticSeverity.Error,
+        IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
         Location = new ReaderLocation { Path = sourceName, HeadingPath = diagnostic.Path }
     };
 

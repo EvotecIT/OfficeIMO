@@ -4,11 +4,11 @@ using System.Numerics;
 
 namespace OfficeIMO;
 
-public sealed partial class OfficeSeries {
+public sealed partial record OfficeSeries {
     /// <summary>Creates chart values from a numeric selector. A direct property selector supplies its own series name.</summary>
     /// <remarks>Computed selectors require an explicit name. Expression interpretation supports NativeAOT without compiling dynamic code.</remarks>
-    public static OfficeSeries From<T, TValue>(IEnumerable<T> data, Expression<Func<T, TValue>> value, string? name = null) {
-        ArgumentNullException.ThrowIfNull(data);
+    public static OfficeSeries From<T, TValue>(IEnumerable<T> items, Expression<Func<T, TValue>> value, string? name = null) {
+        ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(value);
         if (!IsNumeric(typeof(TValue))) throw new ArgumentException("A chart series selector must return a numeric type.", nameof(value));
         if (name == null) {
@@ -21,7 +21,7 @@ public sealed partial class OfficeSeries {
             name = member.Member.Name;
         }
         var select = value.Compile(preferInterpretation: true);
-        return new OfficeSeries(name, data.Select(row => NumericValue(select(row))));
+        return new OfficeSeries(name, items.Select(row => NumericValue(select(row))));
     }
 
     internal static bool IsNumeric(Type type) {

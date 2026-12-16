@@ -14,9 +14,9 @@ namespace OfficeIMO.Excel {
         public string? FilePath { get; internal set; }
 
         /// <summary>
-        /// Built-in (core) document properties (Title, Creator, etc.).
+        /// Gets the core document properties: title, author, dates and the other built-in values.
         /// </summary>
-        public ExcelBuiltinDocumentProperties Properties { get; internal set; } = null!;
+        public OfficeDocumentProperties Properties { get; private set; } = null!;
 
         /// <summary>
         /// Extended (application) properties (Company, Manager, etc.).
@@ -24,9 +24,17 @@ namespace OfficeIMO.Excel {
         public ExcelApplicationProperties ApplicationProperties { get; internal set; } = null!;
 
         /// <summary>
-        /// Custom workbook properties keyed by property name.
+        /// Gets the custom document properties, by case-insensitive name. They are written when the workbook saves.
         /// </summary>
-        public ExcelCustomDocumentPropertyCollection CustomProperties { get; } = new ExcelCustomDocumentPropertyCollection();
+        public OfficeCustomPropertyCollection CustomProperties => _customPropertyCollection ??= new OfficeCustomPropertyCollection(CustomPropertyStore);
+
+        private OfficeCustomPropertyCollection? _customPropertyCollection;
+        private ExcelCustomPropertyStore? _customPropertyStore;
+
+        internal ExcelCustomPropertyStore CustomPropertyStore => _customPropertyStore ??= new ExcelCustomPropertyStore(this);
+
+        /// <summary>Binds the core properties to the workbook's package; called when the package opens or reopens.</summary>
+        internal void InitializeDocumentProperties() => Properties = new OfficeDocumentProperties(new ExcelCorePropertyStore(this));
 
         /// <summary>
         /// FileOpenAccess of the document

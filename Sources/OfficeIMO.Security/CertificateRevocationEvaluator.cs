@@ -45,13 +45,13 @@ internal static class CertificateRevocationEvaluator {
         try {
             parsed = ParsedCms.Parse(request.EncodedCms, request.IsTimestampToken, ToBouncyCastle(request.ExtraCertificates));
         } catch (Exception exception) when (IsValidationException(exception)) {
-            findings.Add(Finding(SecurityFindingSeverity.Error, "RevocationContainerUnreadable",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Error, "RevocationContainerUnreadable",
                 "Revocation could not be checked because the CMS container could not be read: " + exception.Message));
             return new OfficeRevocationOutcome(SecurityValidationStatus.Indeterminate, SecurityValidationStatus.NotPerformed,
                 false, false, false, false, findings);
         }
         if (parsed.SigningCertificateMismatch) {
-            findings.Add(Finding(SecurityFindingSeverity.Error, "SigningCertificateMismatch",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Error, "SigningCertificateMismatch",
                 "The ESS signing-certificate attribute identifies a different certificate than the CMS signer's (RFC 5035)."));
         }
 
@@ -83,7 +83,7 @@ internal static class CertificateRevocationEvaluator {
                 : request.SignerValidationTime?.UtcDateTime ?? subject.Time ?? now;
             StatusAccumulator target = subject.IsTimestampAuthority ? timestampStatus : signerStatus;
             if (subject.Certificate is null) {
-                findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationSubjectCertificateMissing",
+                findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationSubjectCertificateMissing",
                     subject.Role + " certificate is not available, so its revocation status cannot be checked."));
                 target.Add(SecurityValidationStatus.Indeterminate);
                 continue;
@@ -93,7 +93,7 @@ internal static class CertificateRevocationEvaluator {
 
         SecurityValidationStatus status = StatusAccumulator.Combine(signerStatus, timestampStatus);
         if (status == SecurityValidationStatus.NotPerformed) {
-            findings.Add(Finding(SecurityFindingSeverity.Info, "RevocationNotApplicable",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Information, "RevocationNotApplicable",
                 "Every certificate path ends at a self-signed certificate directly, so there is no issued certificate to check."));
         }
         return new OfficeRevocationOutcome(
@@ -143,7 +143,7 @@ internal static class CertificateRevocationEvaluator {
                 findings.AddRange(evidence.Findings);
             }
             if (unresolved is not null) {
-                findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationIssuerMissing",
+                findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationIssuerMissing",
                     subject.Role + " path stops at '" + unresolved.SubjectDN + "' because its issuer certificate is not available."));
             }
         }
@@ -158,7 +158,7 @@ internal static class CertificateRevocationEvaluator {
             status.Add(CheckCertificate(context, subject.Role, link.Certificate, link.Issuer, validationTime));
         }
         if (unresolved is not null) {
-            context.Findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationIssuerMissing",
+            context.Findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationIssuerMissing",
                 subject.Role + " certificate '" + unresolved.SubjectDN + "' cannot be checked because its issuer certificate is not available."));
             status.Add(SecurityValidationStatus.Indeterminate);
         }
@@ -186,14 +186,14 @@ internal static class CertificateRevocationEvaluator {
 
         switch (decision.Status) {
             case SecurityValidationStatus.Invalid:
-                context.Findings.Add(Finding(SecurityFindingSeverity.Error, "RevocationCertificateRevoked",
+                context.Findings.Add(Finding(OfficeDiagnosticSeverity.Error, "RevocationCertificateRevoked",
                     label + " was revoked at " + Format(decision.RevocationTime) + ", before the validation time " +
                     Format(validationTime) + " (" + decision.SourceText + ")."));
                 if (decision.Source == OfficeRevocationTokenSource.Document) context.SettledByDocument++;
                 break;
             case SecurityValidationStatus.Valid:
                 if (decision.RevocationTime.HasValue) {
-                    context.Findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationAfterValidationTime",
+                    context.Findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationAfterValidationTime",
                         label + " was revoked at " + Format(decision.RevocationTime) +
                         ", after the validation time " + Format(validationTime) + "."));
                 }
@@ -206,7 +206,7 @@ internal static class CertificateRevocationEvaluator {
                 string reason = decision.Reasons.Count == 0
                     ? "no OCSP response or CRL for it is available"
                     : string.Join("; ", decision.Reasons.Distinct(StringComparer.Ordinal));
-                context.Findings.Add(Finding(SecurityFindingSeverity.Warning,
+                context.Findings.Add(Finding(OfficeDiagnosticSeverity.Warning,
                     decision.Reasons.Count == 0 ? "RevocationDataMissing" : "RevocationDataUnusable",
                     "Revocation status of " + label + " at " + Format(validationTime) + " is unknown: " + reason + "."));
                 break;
@@ -222,7 +222,7 @@ internal static class CertificateRevocationEvaluator {
         var result = new List<RevocationToken>();
         ICertificateRevocationFetcher? fetcher = context.Request.Fetcher;
         if (fetcher is null) {
-            context.Findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationFetcherMissing",
+            context.Findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationFetcherMissing",
                 "Online revocation checking was requested for " + label + ", but no fetcher was supplied."));
             return result;
         }
@@ -248,10 +248,10 @@ internal static class CertificateRevocationEvaluator {
             throw;
         } catch (OperationCanceledException exception) {
             // A fetcher's own timeout surfaces as cancellation; it is a source failure, not a cancelled validation.
-            context.Findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationFetchFailed",
+            context.Findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationFetchFailed",
                 "Online revocation data for " + label + " could not be fetched: " + exception.Message));
         } catch (Exception exception) when (IsValidationException(exception)) {
-            context.Findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationFetchFailed",
+            context.Findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationFetchFailed",
                 "Online revocation data for " + label + " could not be fetched: " + exception.Message));
         }
         return result;
@@ -646,7 +646,7 @@ internal static class CertificateRevocationEvaluator {
         List<SecurityFinding> findings) {
         if (tokens.Count >= MaxTokens) {
             if (tokens.Count == MaxTokens) {
-                findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationTokenLimitExceeded",
+                findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationTokenLimitExceeded",
                     "Only the first " + MaxTokens + " OCSP responses and CRLs were considered."));
                 tokens.Add(new RevocationToken(source, proofOfExistence));
             }
@@ -657,13 +657,13 @@ internal static class CertificateRevocationEvaluator {
             if (isOcsp) {
                 var response = new OcspResp(encoded);
                 if (response.Status != OcspRespStatus.Successful) {
-                    findings.Add(Finding(SecurityFindingSeverity.Info, "RevocationOcspUnsuccessful",
+                    findings.Add(Finding(OfficeDiagnosticSeverity.Information, "RevocationOcspUnsuccessful",
                         "An OCSP response (" + Describe(token) + ") reports status " + response.Status + " and carries no certificate status."));
                     return;
                 }
                 token.Ocsp = response.GetResponseObject() as BasicOcspResp;
                 if (token.Ocsp is null) {
-                    findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationTokenMalformed",
+                    findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationTokenMalformed",
                         "An OCSP response (" + Describe(token) + ") is not a basic OCSP response."));
                     return;
                 }
@@ -673,7 +673,7 @@ internal static class CertificateRevocationEvaluator {
             }
             tokens.Add(token);
         } catch (Exception exception) when (IsValidationException(exception)) {
-            findings.Add(Finding(SecurityFindingSeverity.Warning, "RevocationTokenMalformed",
+            findings.Add(Finding(OfficeDiagnosticSeverity.Warning, "RevocationTokenMalformed",
                 "A " + (isOcsp ? "OCSP response" : "CRL") + " (" + Describe(token) + ") could not be decoded: " + exception.Message));
         }
     }
@@ -707,7 +707,7 @@ internal static class CertificateRevocationEvaluator {
 #endif
     }
 
-    private static SecurityFinding Finding(SecurityFindingSeverity severity, string code, string message) =>
+    private static SecurityFinding Finding(OfficeDiagnosticSeverity severity, string code, string message) =>
         new SecurityFinding(severity, code, message);
 
     private static bool IsValidationException(Exception exception) =>

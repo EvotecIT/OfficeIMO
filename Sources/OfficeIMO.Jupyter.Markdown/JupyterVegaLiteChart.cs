@@ -49,13 +49,22 @@ internal static class JupyterVegaLiteChart {
         } else if (categoryAxis.Sort) {
             data.Sort((left, right) => StringComparer.Ordinal.Compare(left.Category, right.Category));
         }
-        var series = new OfficeSeries(valueAxis.Title ?? valueAxis.Field, data.Select(point => point.Value), null, color);
-        var style = new OfficeChartStyle(showBorder: false);
-        var layout = new OfficeChartLayout(showLegend: false, categoryAxisTitle: categoryAxis.Title,
-            valueAxisTitle: valueAxis.Title, reverseCategoryAxis: horizontal);
-        return new OfficeChartSnapshot("Vega-Lite", title, horizontal ? OfficeChartType.Bar : OfficeChartType.Column,
-            new OfficeChartData(data.Select(point => point.Category), new[] { series }),
-            OfficeLength.Pixels(width), OfficeLength.Pixels(height), style, layout);
+        var series = new OfficeSeries(valueAxis.Title ?? valueAxis.Field, data.Select(point => point.Value)) { Color = color };
+        var style = new OfficeChartStyle() { ShowBorder = false };
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            CategoryAxisTitle = categoryAxis.Title,
+            ValueAxisTitle = valueAxis.Title,
+            ReverseCategoryAxis = horizontal
+        };
+        return new OfficeChartSnapshot(horizontal ? OfficeChartType.BarClustered : OfficeChartType.ColumnClustered, new OfficeChartData(data.Select(point => point.Category), new[] { series })) {
+            Name = "Vega-Lite",
+            Title = title,
+            Width = OfficeLength.Pixels(width),
+            Height = OfficeLength.Pixels(height),
+            Style = style,
+            Layout = layout
+        };
     }
 
     private static OfficeChartSnapshot? ReadPoints(JsonElement rows, Axis x, Axis y, bool connect,
@@ -67,14 +76,28 @@ internal static class JupyterVegaLiteChart {
             points.Add((xValue, yValue));
         }
         if (connect) points = points.OrderBy(point => point.X).ToList();
-        var series = new OfficeSeries(y.Title ?? y.Field, points.Select(point => point.Y), points.Select(point => point.X),
-            color, pointColors: null, showMarkers: !connect, connectLine: connect);
-        var style = new OfficeChartStyle(showBorder: false);
-        var layout = new OfficeChartLayout(showLegend: false, categoryAxisTitle: x.Title, valueAxisTitle: y.Title,
-            showMarkers: !connect, connectScatterPoints: connect);
-        return new OfficeChartSnapshot("Vega-Lite", title, OfficeChartType.Scatter,
-            new OfficeChartData(points.Select(point => point.X.ToString("R", CultureInfo.InvariantCulture)), new[] { series }),
-            OfficeLength.Pixels(width), OfficeLength.Pixels(height), style, layout);
+        var series = new OfficeSeries(y.Title ?? y.Field, points.Select(point => point.Y)) {
+            XValues = points.Select(point => point.X).ToArray(),
+            Color = color,
+            ShowMarkers = !connect,
+            ConnectLine = connect
+        };
+        var style = new OfficeChartStyle() { ShowBorder = false };
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowMarkers = !connect,
+            CategoryAxisTitle = x.Title,
+            ValueAxisTitle = y.Title,
+            ConnectScatterPoints = connect
+        };
+        return new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(points.Select(point => point.X.ToString("R", CultureInfo.InvariantCulture)), new[] { series })) {
+            Name = "Vega-Lite",
+            Title = title,
+            Width = OfficeLength.Pixels(width),
+            Height = OfficeLength.Pixels(height),
+            Style = style,
+            Layout = layout
+        };
     }
 
     private static bool TryReadMark(JsonElement mark, out string kind, out OfficeColor? color) {

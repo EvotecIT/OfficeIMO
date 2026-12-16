@@ -62,7 +62,7 @@ public sealed class PngEncoderQualityTests {
         for (int x = 0; x < image.Width; x++) for (int y = 0; y < image.Height; y++)
             image.SetPixel(x, y, OfficeColor.FromRgb((byte)x, (byte)x, (byte)x));
         var metadata = new OfficeImageMetadata { IccProfile = profile };
-        byte[] png = OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata).EncodedBytes;
+        byte[] png = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Metadata = metadata });
         Assert.Contains((int)png[25], new[] { 2, 3, 6 });
         Assert.Contains("iCCP", ChunkTypes(png));
         Assert.DoesNotContain("sRGB", ChunkTypes(png));
@@ -81,13 +81,13 @@ public sealed class PngEncoderQualityTests {
             "TestAssets", "TiffUnsigned16", "gray-icc-alpha-le.tif")));
         Assert.NotNull(metadata.IccProfile);
         var image = new OfficeRasterImage(64, 8, OfficeColor.FromRgba(17, 17, 17, 101));
-        var options = new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Compression = compression } };
-        byte[] png = OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, options).EncodedBytes;
+        var options = new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Compression = compression }, Metadata = metadata };
+        byte[] png = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options);
         Assert.Equal(4, png[25]);
         Assert.True(OfficePngReader.TryDecode(png, out var decoded));
         Assert.Equal(image.GetPixels(), decoded!.GetPixels());
         image.SetPixel(0, 0, OfficeColor.Red);
-        Assert.Throws<ArgumentException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, options));
+        Assert.Throws<ArgumentException>(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options));
     }
 
     private static string[] ChunkTypes(byte[] png) {

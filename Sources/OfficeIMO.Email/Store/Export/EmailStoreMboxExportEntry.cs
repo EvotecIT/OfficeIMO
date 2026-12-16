@@ -20,5 +20,5 @@ public sealed class EmailStoreMboxExportEntry {
 
     /// <summary>Whether an mbox entry was appended without an error diagnostic.</summary>
     public bool Succeeded => BytesWritten > 0 &&
-        !Diagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error);
+        !Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);
 }

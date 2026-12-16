@@ -2,7 +2,7 @@ namespace OfficeIMO;
 
 /// <summary>One stable, machine-readable accessibility finding in a Word, PowerPoint or Excel document.</summary>
 public sealed class OfficeAccessibilityFinding {
-    internal OfficeAccessibilityFinding(OfficeAccessibilitySeverity severity, string code, string message, string location,
+    internal OfficeAccessibilityFinding(OfficeDiagnosticSeverity severity, string code, string message, string location,
         int? locationIndex = null, uint? objectId = null, string? objectName = null, bool isHeuristic = false,
         double? measuredValue = null, double? requiredValue = null) {
         Severity = severity;
@@ -18,7 +18,7 @@ public sealed class OfficeAccessibilityFinding {
     }
 
     /// <summary>Finding severity.</summary>
-    public OfficeAccessibilitySeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Stable diagnostic code suitable for CI policies. Word, PowerPoint and Excel use the same code for the same rule.</summary>
     public string Code { get; }
     /// <summary>Human-readable explanation.</summary>

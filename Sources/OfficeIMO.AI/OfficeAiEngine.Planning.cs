@@ -39,7 +39,7 @@ public sealed partial class OfficeAiEngine {
         OfficeAiExecutionRequest? CreateRequest(IReadOnlyList<PlanningItem> items) {
             OfficeAiEvidence[] observations = items.Where(item => item.Text is not null).Select(item => item.Text!).ToArray();
             OfficeAiImage[] attachments = items.Where(item => item.Image is not null).Select(item => item.Image!).ToArray();
-            if (attachments.Sum(image => (long)image.ByteLength) > Math.Min(profile.MaxImageBytes, request.Limits.MaxImageBytes)
+            if (attachments.Sum(image => image.Length) > Math.Min(profile.MaxImageBytes, request.Limits.MaxImageBytes)
                 || attachments.Sum(image => (long)image.Width * image.Height) > request.Limits.MaxImagePixels) return null;
             string input = JsonSerializer.Serialize(new OfficeAiPlanningPayload("officeimo.ai.request.v1", document.SourceHash,
                 document.SnapshotHash, document.PageProvenance, request.Operation.ToString(), request.Instruction, request.ConversationContext,

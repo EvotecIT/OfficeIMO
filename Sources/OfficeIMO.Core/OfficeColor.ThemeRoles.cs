@@ -27,7 +27,13 @@ public enum OfficeColorRole {
     /// <summary>Warning status, written as a literal.</summary>
     Warning,
     /// <summary>Danger status, written as a literal.</summary>
-    Danger
+    Danger,
+    /// <summary>Second background, native lt2.</summary>
+    Background2,
+    /// <summary>Hyperlink, native hlink.</summary>
+    Hyperlink,
+    /// <summary>Followed hyperlink, native folHlink.</summary>
+    FollowedHyperlink
 }
 
 public readonly partial struct OfficeColor {
@@ -40,14 +46,15 @@ public readonly partial struct OfficeColor {
     }
     /// <summary>Gets whether resolution against a theme is required.</summary>
     public bool IsThemeRole => Role != OfficeColorRole.None;
-    /// <summary>Gets the native DrawingML slot (accent1-6, dk1, dk2 or lt1), or null for a literal/status role.</summary>
+    /// <summary>Gets the native DrawingML slot (accent1-6, dk1, dk2, lt1, lt2, hlink or folHlink), or null for a literal/status role.</summary>
     /// <remarks>Writers map these slot identities to their format's theme representation; dark themes may store light text in dk1.</remarks>
     public string? ThemeSlot => Role switch {
         OfficeColorRole.Accent1 => "accent1", OfficeColorRole.Accent2 => "accent2",
         OfficeColorRole.Accent3 => "accent3", OfficeColorRole.Accent4 => "accent4",
         OfficeColorRole.Accent5 => "accent5", OfficeColorRole.Accent6 => "accent6",
         OfficeColorRole.Text => "dk1", OfficeColorRole.TextMuted => "dk2",
-        OfficeColorRole.Background => "lt1", _ => null
+        OfficeColorRole.Background => "lt1", OfficeColorRole.Background2 => "lt2",
+        OfficeColorRole.Hyperlink => "hlink", OfficeColorRole.FollowedHyperlink => "folHlink", _ => null
     };
     /// <summary>Gets a reference to the first accent.</summary>
     public static OfficeColor Accent1 => new OfficeColor(OfficeColorRole.Accent1);
@@ -67,6 +74,12 @@ public readonly partial struct OfficeColor {
     public static OfficeColor TextMuted => new OfficeColor(OfficeColorRole.TextMuted);
     /// <summary>Gets a reference to the background.</summary>
     public static OfficeColor Background => new OfficeColor(OfficeColorRole.Background);
+    /// <summary>Gets a reference to the second background.</summary>
+    public static OfficeColor Background2 => new OfficeColor(OfficeColorRole.Background2);
+    /// <summary>Gets a reference to the hyperlink color.</summary>
+    public static OfficeColor Hyperlink => new OfficeColor(OfficeColorRole.Hyperlink);
+    /// <summary>Gets a reference to the followed-hyperlink color.</summary>
+    public static OfficeColor FollowedHyperlink => new OfficeColor(OfficeColorRole.FollowedHyperlink);
     /// <summary>Gets a positive-status color resolved at write time.</summary>
     public static OfficeColor Success => new OfficeColor(OfficeColorRole.Success);
     /// <summary>Gets a warning-status color resolved at write time.</summary>
@@ -84,7 +97,9 @@ public readonly partial struct OfficeColor {
             OfficeColorRole.Accent5 => palette.Accent5, OfficeColorRole.Accent6 => palette.Accent6,
             OfficeColorRole.Text => palette.Text, OfficeColorRole.TextMuted => palette.TextMuted,
             OfficeColorRole.Background => palette.Background, OfficeColorRole.Success => palette.Success,
-            OfficeColorRole.Warning => palette.Warning, OfficeColorRole.Danger => palette.Danger, _ => this
+            OfficeColorRole.Warning => palette.Warning, OfficeColorRole.Danger => palette.Danger,
+            OfficeColorRole.Background2 => palette.Background2, OfficeColorRole.Hyperlink => palette.Hyperlink,
+            OfficeColorRole.FollowedHyperlink => palette.FollowedHyperlink, _ => this
         };
     }
     private byte LiteralComponent(byte value) => IsThemeRole

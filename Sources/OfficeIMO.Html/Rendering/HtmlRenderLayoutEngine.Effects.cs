@@ -25,7 +25,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.OpacityValueUnsupported,
                 "A CSS opacity value used the opaque fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 "opacity=" + style.UnsupportedOpacity,
                 OfficeConversionLossKind.Omission);
@@ -43,7 +43,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
                 out legacyClip, style.CharacterAdvance)) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ClipValueUnsupported,
-                "An applicable CSS clip value used no clipping.", HtmlDiagnosticSeverity.Warning,
+                "An applicable CSS clip value used no clipping.", OfficeDiagnosticSeverity.Warning,
                 source, "clip=" + style.Clip, OfficeConversionLossKind.Omission);
         }
         HtmlCssResolvedClipPath? clipPath = null;
@@ -65,7 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.ClipPathValueUnsupported,
                 "A CSS clip-path value used no clipping.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 clipDetail,
                 OfficeConversionLossKind.Omission);
@@ -81,7 +81,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     retainedScale
                         ? "An unsupported CSS transform was omitted while the individual scale was retained."
                         : "A CSS transform or transform-origin value used the identity fallback.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     source,
                     detail,
                     OfficeConversionLossKind.Omission);
@@ -180,7 +180,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.OpacityValueUnsupported,
                 "A CSS opacity value used the opaque fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 "opacity=" + style.UnsupportedOpacity);
         }
@@ -204,7 +204,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.ClipPathValueUnsupported,
                 "A CSS clip-path value used no clipping.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 clipDetail,
                 OfficeConversionLossKind.Omission);
@@ -221,7 +221,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 retainedScale
                     ? "An unsupported CSS transform was omitted while the individual scale was retained."
                     : "A CSS transform or transform-origin value used the identity fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 transformDetail);
             hasTransform = retainedScale;

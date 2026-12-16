@@ -64,11 +64,10 @@ public partial class WordDocument {
             OfficeImageOptimizationResult candidate = OfficeImageOptimizer.Optimize(original,
                 new OfficeImageOptimizationRequest(targetWidth, targetHeight) {
                     Mode = policy.Mode, OutputFormat = info.Format is OfficeImageFormat.Bmp or OfficeImageFormat.Gif ? OfficeImageFormat.Png : info.Format,
-                    CancellationToken = token,
                     JpegQuality = policy.JpegQuality, KeepOriginalWhenNotSmaller = policy.KeepOriginalWhenNotSmaller,
                     ResamplingMode = policy.ResamplingMode, MetadataPolicy = policy.MetadataPolicy,
                     MetadataSelection = policy.MetadataSelection
-                }, media.Part.PartName);
+                }, media.Part.PartName, token);
             token.ThrowIfCancellationRequested();
             bool removesMetadata = candidate.Metadata.HasLoss || candidate.Metadata.Stripped != OfficeImageMetadataKinds.None;
             bool replace = candidate.Changed && (!removesMetadata || policy.AllowMetadataLoss);
@@ -85,7 +84,7 @@ public partial class WordDocument {
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out _))
                     throw new InvalidDataException("The optimized image candidate failed content validation.");
                 if (apply) staged.Add(new WordImagePartReplacement(media.Part, original, bytes,
-                    candidate.Final.Format == info.Format ? media.Part.ContentType ?? candidate.Final.MimeType : candidate.Final.MimeType));
+                    candidate.Final.Format == info.Format ? media.Part.ContentType ?? candidate.Final.ContentType : candidate.Final.ContentType));
             }
         }
         token.ThrowIfCancellationRequested();

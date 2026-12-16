@@ -89,9 +89,9 @@ public static partial class MhtmlPdfConverterExtensions {
             diagnostic.Message,
             MapSeverity(diagnostic.Severity))));
 
-    private static PdfCore.PdfConversionWarningSeverity MapSeverity(EmailDiagnosticSeverity severity) => severity switch {
-        EmailDiagnosticSeverity.Information => PdfCore.PdfConversionWarningSeverity.Information,
-        EmailDiagnosticSeverity.Error => PdfCore.PdfConversionWarningSeverity.Error,
-        _ => PdfCore.PdfConversionWarningSeverity.Warning
+    private static OfficeDiagnosticSeverity MapSeverity(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+        _ => OfficeDiagnosticSeverity.Warning
     };
 }

@@ -21,7 +21,7 @@ namespace OfficeIMO.PowerPoint {
         private void CollectOwnedHiddenProperties(OfficeHiddenDataCollector collector) {
             const string core = "/docProps/core.xml";
             const string application = "/docProps/app.xml";
-            Add(core, "Author", Properties.Creator, () => Properties.Creator = null);
+            Add(core, "Author", Properties.Author, () => Properties.Author = null);
             Add(core, "Last modified by", Properties.LastModifiedBy, () => Properties.LastModifiedBy = null);
             Add(core, "Last printed", Properties.LastPrinted?.ToString("u", CultureInfo.InvariantCulture),
                 () => Properties.LastPrinted = null);

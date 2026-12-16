@@ -58,8 +58,8 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
                 Assert.Equal(Math.Cos(angle), frame.Transform.M11, 6); Assert.Equal(Math.Sin(angle), frame.Transform.M12, 6);
                 Assert.Equal("1. A\t123,45\n2. A\tNext", frame.Text.PlainText);
                 Assert.All(frame.Text.Paragraphs, p => {
-                    Assert.Equal(10, p.Label!.Run.FontSize); Assert.Equal(OfficeColor.Black, p.Label.Run.Color);
-                    Assert.All(p.Runs.Where(r => r.Text.Length > 0), r => Assert.Equal(10, r.FontSize));
+                    Assert.Equal(10, p.Label!.Run.FontSize.ToPoints()); Assert.Equal(OfficeColor.Black, p.Label.Run.Color);
+                    Assert.All(p.Runs.Where(r => r.Text.Length > 0), r => Assert.Equal(10, r.FontSize.ToPoints()));
                 });
                 AssertNumberedTabFields(drawing, angle, stop, bodyStart, metrics);
             }

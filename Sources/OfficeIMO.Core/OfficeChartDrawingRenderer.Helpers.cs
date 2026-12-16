@@ -52,7 +52,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static bool IsDoughnutChart(OfficeChartType kind) => kind == OfficeChartType.Doughnut;
 
     private static OfficeChartType GetEffectiveSeriesKind(OfficeChartSnapshot snapshot, OfficeSeries series) =>
-        series.RenderKind ?? snapshot.ChartKind;
+        series.ChartType ?? snapshot.ChartType;
 
     private static bool HasMixedCartesianSeriesKinds(OfficeChartSnapshot snapshot) {
         OfficeChartType? first = null;
@@ -539,13 +539,13 @@ public static partial class OfficeChartDrawingRenderer {
         horizontal ? layout.HorizontalAxisMinorUnit : layout.VerticalAxisMinorUnit;
 
     internal static bool HasUnsupportedAxisUnitBudget(OfficeChartSnapshot snapshot) {
-        if (IsRadarChart(snapshot.ChartKind))
+        if (IsRadarChart(snapshot.ChartType))
             return snapshot.Layout.HorizontalAxisMajorUnit.HasValue || snapshot.Layout.HorizontalAxisMinorUnit.HasValue ||
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;
-        if (IsPieChart(snapshot.ChartKind) || IsDoughnutChart(snapshot.ChartKind))
+        if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType))
             return false;
         OfficeChartLayout layout = snapshot.Layout;
-        bool barChart = IsBarChart(snapshot.ChartKind);
+        bool barChart = IsBarChart(snapshot.ChartType);
         bool hasSecondary = snapshot.Data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary);
         ValueRange primary = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondary);
         if (ExceedsAxisUnitBudget(primary, GetValueAxisMajorUnit(layout, barChart), 32) ||
@@ -554,9 +554,12 @@ public static partial class OfficeChartDrawingRenderer {
                     ? layout.HorizontalAxisMinorTickMark != OfficeChartAxisTickMark.None
                     : layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None)) return true;
         if (hasSecondary && layout.SecondaryValueAxis is OfficeChartValueAxisLayout secondary) {
-            var secondaryLayout = new OfficeChartLayout(
-                horizontalAxisMinimum: secondary.Minimum, horizontalAxisMaximum: secondary.Maximum,
-                verticalAxisMinimum: secondary.Minimum, verticalAxisMaximum: secondary.Maximum);
+            var secondaryLayout = new OfficeChartLayout() {
+                HorizontalAxisMinimum = secondary.Minimum,
+                HorizontalAxisMaximum = secondary.Maximum,
+                VerticalAxisMinimum = secondary.Minimum,
+                VerticalAxisMaximum = secondary.Maximum
+            };
             ValueRange secondaryRange = ApplyValueAxisScale(
                 GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary),
                 secondaryLayout, horizontal: barChart);
@@ -566,7 +569,7 @@ public static partial class OfficeChartDrawingRenderer {
                         OfficeChartAxisTickMark.None || (secondary.MinorTickMark ?? layout.HorizontalAxisMinorTickMark) !=
                         OfficeChartAxisTickMark.None)) return true;
         }
-        if (!IsScatterChart(snapshot.ChartKind)) return false;
+        if (!IsScatterChart(snapshot.ChartType)) return false;
         IReadOnlyList<double> sharedX = GetScatterXValues(snapshot.Data.Categories);
         List<OfficeSeries> series = GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList();
         ValueRange horizontal = ApplyValueAxisScale(GetScatterPointRanges(series, sharedX).XRange,

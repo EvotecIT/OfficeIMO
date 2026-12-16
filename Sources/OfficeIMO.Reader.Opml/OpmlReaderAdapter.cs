@@ -35,7 +35,7 @@ internal static partial class OpmlReaderAdapter {
         OfficeDocumentModel model = document.ToOfficeDocumentModel(conversionOptions, cancellationToken);
         OpmlDiagnostic[] diagnostics = validation.Diagnostics.Concat(report!.NativeDiagnostics).ToArray();
         IReadOnlyList<string>? warnings = includeChunkWarnings && options.IncludeDiagnostics
-            ? diagnostics.Where(d => d.Severity != OpmlDiagnosticSeverity.Info)
+            ? diagnostics.Where(d => d.Severity != OfficeDiagnosticSeverity.Information)
                 .Select(d => d.Code + ": " + d.Message).ToArray()
             : null;
         return new OpmlProjection(model, diagnostics,

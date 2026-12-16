@@ -13,20 +13,20 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_TranslationReport_ToDiagnosticEntries_ProjectsNotices() {
             var report = new TranslationReport();
-            report.Add(TranslationSeverity.Warning, "DrivePlacement", "FolderId is missing.", path: "Location.FolderId");
-            report.Add(TranslationSeverity.Info, "ApiRetries", "Retried request.");
+            report.Add(OfficeDiagnosticSeverity.Warning, "DrivePlacement", "FolderId is missing.", path: "Location.FolderId");
+            report.Add(OfficeDiagnosticSeverity.Information, "ApiRetries", "Retried request.");
 
             var entries = report.ToDiagnosticEntries();
 
             Assert.Equal(2, entries.Count);
 
-            Assert.Equal(TranslationSeverity.Warning, entries[0].Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, entries[0].Severity);
             Assert.Equal("DrivePlacement", entries[0].Feature);
             Assert.Equal("FolderId is missing.", entries[0].Message);
             Assert.Equal("Location.FolderId", entries[0].Path);
             Assert.Null(entries[0].FailureKind);
 
-            Assert.Equal(TranslationSeverity.Info, entries[1].Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, entries[1].Severity);
             Assert.Equal("ApiRetries", entries[1].Feature);
             Assert.Equal("Retried request.", entries[1].Message);
             Assert.Equal(string.Empty, entries[1].Path);
@@ -35,8 +35,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_GoogleWorkspaceExportException_ToDiagnosticEntries_IncludesFailureSummary() {
             var report = new TranslationReport();
-            report.Add(TranslationSeverity.Error, "Authentication", "Token acquisition failed.");
-            report.Add(TranslationSeverity.Warning, "DrivePlacement", "Folder was not changed.");
+            report.Add(OfficeDiagnosticSeverity.Error, "Authentication", "Token acquisition failed.");
+            report.Add(OfficeDiagnosticSeverity.Warning, "DrivePlacement", "Folder was not changed.");
 
             var exception = new GoogleWorkspaceExportException(
                 "Google Docs export could not acquire a token.",
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(3, entries.Count);
 
-            Assert.Equal(TranslationSeverity.Error, entries[0].Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, entries[0].Severity);
             Assert.Equal("ExportFailure", entries[0].Feature);
             Assert.Equal("Google Docs export could not acquire a token.", entries[0].Message);
             Assert.Equal(GoogleWorkspaceFailureKind.TokenAcquisition, entries[0].FailureKind);
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(entries, entry =>
                 entry.Code == GoogleWorkspaceDiagnosticCodes.ApiRetry
                 && entry.Feature == "ApiRetries"
-                && entry.Severity == TranslationSeverity.Info);
+                && entry.Severity == OfficeDiagnosticSeverity.Information);
             Assert.DoesNotContain(entries, entry =>
                 entry.Message.Contains("tenant-user", StringComparison.Ordinal)
                 || (entry.TargetId?.Contains("tenant-user", StringComparison.Ordinal) ?? false)
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
         public void Test_GoogleWorkspacePreflight_BlocksUnacceptedErrorsBeforeMutation() {
             var report = new TranslationReport();
             report.Add(
-                TranslationSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "Charts",
                 "Chart rasterization is unavailable.",
                 path: "Slides[0].Charts[0]",
@@ -305,15 +305,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_TranslationReport_ExposesExactTypedLossAndStrictAcceptance() {
             var report = new TranslationReport();
-            report.Add(TranslationSeverity.Warning, "Notes", "Notes were omitted.",
+            report.Add(OfficeDiagnosticSeverity.Warning, "Notes", "Notes were omitted.",
                 path: "Slides[0].Notes", code: "WORKSPACE.TEST.SKIP", action: TranslationAction.Skip);
-            report.Add(TranslationSeverity.Warning, "Charts", "Chart was flattened.",
+            report.Add(OfficeDiagnosticSeverity.Warning, "Charts", "Chart was flattened.",
                 code: "WORKSPACE.TEST.FLATTEN", action: TranslationAction.Flatten);
-            report.Add(TranslationSeverity.Warning, "Drawing", "Drawing was rasterized.",
+            report.Add(OfficeDiagnosticSeverity.Warning, "Drawing", "Drawing was rasterized.",
                 code: "WORKSPACE.TEST.RASTERIZE", action: TranslationAction.Rasterize);
-            report.Add(TranslationSeverity.Error, "Export", "Export failed.",
+            report.Add(OfficeDiagnosticSeverity.Error, "Export", "Export failed.",
                 code: "WORKSPACE.TEST.FAIL", action: TranslationAction.Fail);
-            report.Add(TranslationSeverity.Info, "Text", "Text was preserved.",
+            report.Add(OfficeDiagnosticSeverity.Information, "Text", "Text was preserved.",
                 code: "WORKSPACE.TEST.PRESERVE", action: TranslationAction.Preserve);
 
             OfficeConversionReport common = report;
@@ -495,7 +495,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(exception.Report.Notices, notice =>
                     notice.Feature == "AmbiguousMutation"
                     && notice.Code == GoogleWorkspaceDiagnosticCodes.AmbiguousMutation
-                    && notice.Severity == TranslationSeverity.Error);
+                    && notice.Severity == OfficeDiagnosticSeverity.Error);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -533,7 +533,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(GoogleWorkspaceFailureKind.Canceled, exception.FailureKind);
                 Assert.Contains(exception.Report.Notices, notice =>
                     notice.Feature == "Cancellation"
-                    && notice.Severity == TranslationSeverity.Warning);
+                    && notice.Severity == OfficeDiagnosticSeverity.Warning);
                 Assert.Contains(entries, entry =>
                     entry.Feature == "Cancellation"
                     && entry.FailureKind == GoogleWorkspaceFailureKind.Canceled);

@@ -10,7 +10,7 @@ public class RtfConversionReportTests {
     [InlineData("  ")]
     public void BlankLegacyCodeProjectsAStableTypedIdentifier(string code) {
         var report = new RtfConversionReport();
-        report.Add(RtfConversionSeverity.Warning, code, "Content omitted.", RtfConversionAction.Omitted, "body/0");
+        report.Add(OfficeDiagnosticSeverity.Warning, code, "Content omitted.", RtfConversionAction.Omitted, "body/0");
 
         Assert.Equal(code, Assert.Single(report.NativeDiagnostics).Code);
         OfficeDiagnostic typed = Assert.Single(
@@ -25,8 +25,8 @@ public class RtfConversionReportTests {
     [Fact]
     public void Preserved_And_Substituted_Actions_Do_Not_Fail_Strict_Mode() {
         var report = new RtfConversionReport();
-        report.Add(RtfConversionSeverity.Information, "Preserved", "Preserved.", RtfConversionAction.Preserved);
-        report.Add(RtfConversionSeverity.Warning, "Substituted", "Substituted.", RtfConversionAction.Substituted);
+        report.Add(OfficeDiagnosticSeverity.Information, "Preserved", "Preserved.", RtfConversionAction.Preserved);
+        report.Add(OfficeDiagnosticSeverity.Warning, "Substituted", "Substituted.", RtfConversionAction.Substituted);
 
         report.ThrowIfLoss();
 
@@ -43,7 +43,7 @@ public class RtfConversionReportTests {
         RtfConversionAction action,
         OfficeConversionLossKind expectedLossKind) {
         var report = new RtfConversionReport();
-        report.Add(RtfConversionSeverity.Warning, "Loss", "Loss occurred.", action, "Body/0", "feature", 2, "detail");
+        report.Add(OfficeDiagnosticSeverity.Warning, "Loss", "Loss occurred.", action, "Body/0", "feature", 2, "detail");
 
         RtfConversionLossException exception = Assert.Throws<RtfConversionLossException>(() => report.ThrowIfLoss());
 
@@ -71,7 +71,7 @@ public class RtfConversionReportTests {
     [Fact]
     public void Generic_Result_Distinguishes_Errors_From_Fidelity_Loss() {
         var report = new RtfConversionReport();
-        report.Add(RtfConversionSeverity.Warning, "Flattened", "Flattened.", RtfConversionAction.Flattened);
+        report.Add(OfficeDiagnosticSeverity.Warning, "Flattened", "Flattened.", RtfConversionAction.Flattened);
         var result = new RtfConversionResult<string>("value", report);
 
         Assert.True(result.Succeeded);
@@ -81,15 +81,15 @@ public class RtfConversionReportTests {
     }
 
     [Theory]
-    [InlineData("RTF012", RtfDiagnosticSeverity.Warning, RtfConversionAction.Flattened, OfficeConversionLossKind.Approximation)]
-    [InlineData("RTF103", RtfDiagnosticSeverity.Warning, RtfConversionAction.Flattened, OfficeConversionLossKind.Approximation)]
-    [InlineData("RTF999", RtfDiagnosticSeverity.Warning, RtfConversionAction.Flattened, OfficeConversionLossKind.Approximation)]
-    [InlineData("RTF101", RtfDiagnosticSeverity.Warning, RtfConversionAction.Omitted, OfficeConversionLossKind.Omission)]
-    [InlineData("RTF105", RtfDiagnosticSeverity.Warning, RtfConversionAction.Blocked, OfficeConversionLossKind.Failure)]
-    [InlineData("RTF013", RtfDiagnosticSeverity.Error, RtfConversionAction.Blocked, OfficeConversionLossKind.Failure)]
+    [InlineData("RTF012", OfficeDiagnosticSeverity.Warning, RtfConversionAction.Flattened, OfficeConversionLossKind.Approximation)]
+    [InlineData("RTF103", OfficeDiagnosticSeverity.Warning, RtfConversionAction.Flattened, OfficeConversionLossKind.Approximation)]
+    [InlineData("RTF999", OfficeDiagnosticSeverity.Warning, RtfConversionAction.Flattened, OfficeConversionLossKind.Approximation)]
+    [InlineData("RTF101", OfficeDiagnosticSeverity.Warning, RtfConversionAction.Omitted, OfficeConversionLossKind.Omission)]
+    [InlineData("RTF105", OfficeDiagnosticSeverity.Warning, RtfConversionAction.Blocked, OfficeConversionLossKind.Failure)]
+    [InlineData("RTF013", OfficeDiagnosticSeverity.Error, RtfConversionAction.Blocked, OfficeConversionLossKind.Failure)]
     public void Read_Diagnostics_Preserve_Recovery_And_Omission_Categories(
         string code,
-        RtfDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         RtfConversionAction expectedAction,
         OfficeConversionLossKind expectedLossKind) {
         var report = new RtfConversionReport();

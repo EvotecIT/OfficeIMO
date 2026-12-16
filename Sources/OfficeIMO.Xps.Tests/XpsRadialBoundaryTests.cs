@@ -47,7 +47,7 @@ public sealed class XpsRadialBoundaryTests {
             Assert.All(field.Elements(), stop => Assert.Null(stop.Attribute("stop-opacity")));
         });
         Assert.Contains("<pattern", svg.Svg);
-        Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg.Svg), out var imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg.Svg), null, out var imported, out int unsupported));
         Assert.Equal(0, unsupported);
         var importedRaster = OfficeDrawingRasterRenderer.Render(imported!, background: OfficeColor.White);
         foreach (var xy in points) {

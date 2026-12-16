@@ -102,7 +102,7 @@ internal static partial class PdfReaderAdapter {
                             _ => "pdf-page-unsupported-content-filter"
                         },
                         Category = OfficeDocumentDiagnosticCategory.Content,
-                        Severity = outcome.Page is null ? OfficeDocumentDiagnosticSeverity.Error : OfficeDocumentDiagnosticSeverity.Warning,
+                        Severity = outcome.Page is null ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                         Message = GetInspectionFailureMessage(outcome),
                         IsRecoverable = true,
                         Location = location,
@@ -123,7 +123,7 @@ internal static partial class PdfReaderAdapter {
                     attributes: new Dictionary<string, string>(StringComparer.Ordinal) { ["disposition"] = repair.Disposition.ToString() });
                 diagnostics.Add(new OfficeDocumentDiagnostic {
                     Code = "pdf-repair-" + repair.Code,
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Message = repair.Message,
                     Attributes = new Dictionary<string, string>(StringComparer.Ordinal) { ["disposition"] = repair.Disposition.ToString() }
                 });
@@ -161,7 +161,7 @@ internal static partial class PdfReaderAdapter {
                 if (decoding.UsedFallback) {
                     diagnostics.Add(new OfficeDocumentDiagnostic {
                         Code = "pdf-text-decoding-fallback",
-                        Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                        Severity = OfficeDiagnosticSeverity.Warning,
                         Message = "Native PDF text includes characters emitted through a fallback mapping. Inspect the located decoding evidence.",
                         Location = new ReaderLocation { Path = source.Path, Page = page.PageNumber, SourceBlockIndex = runIndex, SourceBlockKind = "text-run" },
                         Attributes = attributes

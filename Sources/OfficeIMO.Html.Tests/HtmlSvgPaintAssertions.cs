@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests;
 /// <summary>Checks the paint retained by a PDF-backed SVG independently of its markup representation.</summary>
 internal static class HtmlSvgPaintAssertions {
     internal static OfficeDrawing Read(byte[] bytes) {
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.NotNull(drawing);
         return drawing;

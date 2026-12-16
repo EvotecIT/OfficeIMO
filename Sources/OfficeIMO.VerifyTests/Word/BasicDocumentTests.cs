@@ -13,7 +13,7 @@ public class BasicDocumentTests {
     public async Task BasicEmptyWord() {
         using var document = WordDocument.Create();
         document.Properties.Title = "This is my title";
-        document.Properties.Creator = "Przemysław Kłys";
+        document.Properties.Author = "Przemysław Kłys";
         document.Properties.Keywords = "word, docx, test";
 
         await Verifier.Verify(document);

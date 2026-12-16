@@ -52,7 +52,8 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
     /// <summary>Chart type to create.</summary>
     [Parameter(ParameterSetName = ParameterSetSample)]
     [Parameter(ParameterSetName = ParameterSetInputObject)]
-    public OfficeChartType Type { get; set; } = OfficeChartType.Column;
+    [OfficeChartTypeTransformation]
+    public OfficeChartType Type { get; set; } = OfficeChartType.ColumnClustered;
 
     /// <summary>Source objects used to build chart data.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetInputObject)]
@@ -131,7 +132,7 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
                 if (Slide != null || Column.HasValue || Span.HasValue || PowerPointManualPlacement.HasExplicitBounds(MyInvocation.BoundParameters.Keys)) scope.TrackFixedFigure(chart);
                 else {
                     if (!chart.TryGetOfficeSnapshot(out var snapshot)) throw new InvalidOperationException("The created chart has no supported data snapshot.");
-                    scope.AddFigure(new PowerPointLayoutChart(snapshot.ChartKind, snapshot.Data) { NativeChart = chart }, chart);
+                    scope.AddFigure(new PowerPointLayoutChart(snapshot.ChartType, snapshot.Data) { NativeChart = chart }, chart);
                 }
             }
 
@@ -146,7 +147,7 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
 
     private OfficeChartData BuildSampleData() => Type == OfficeChartType.Scatter
         ? new OfficeChartData(new[] { "1", "2", "3" },
-            new[] { new OfficeSeries("Series 1", new[] { 12d, 18d, 14d }, new[] { 1d, 2d, 3d }) })
+            new[] { new OfficeSeries("Series 1", new[] { 12d, 18d, 14d }) { XValues = new[] { 1d, 2d, 3d } } })
         : new OfficeChartData(new[] { "Q1", "Q2", "Q3" },
             new[] { new OfficeSeries("Series 1", new[] { 12d, 18d, 14d }) });
 

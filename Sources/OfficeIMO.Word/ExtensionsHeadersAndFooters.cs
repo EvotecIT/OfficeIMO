@@ -1,13 +1,13 @@
 namespace OfficeIMO.Word {
     // Creates header and footer stories and revision identifiers.
     internal static partial class WordHeadersAndFooters {
-        internal static void AddReferences(WordSection section, WordHeaderFooterType type) {
+        internal static void AddReferences(WordSection section, OfficeHeaderFooterKind type) {
             AddReference(section, header: true, type);
             AddReference(section, header: false, type);
         }
 
         /// <summary>Adds a header or footer of <paramref name="type"/> to the section unless it already has one.</summary>
-        internal static void AddReference(WordSection section, bool header, WordHeaderFooterType type) {
+        internal static void AddReference(WordSection section, bool header, OfficeHeaderFooterKind type) {
             if (!section.TryAddOwnedStory(header, WordSection.RunningStoryTypeToken(type))) {
                 throw new ObjectDisposedException(nameof(WordDocument));
             }

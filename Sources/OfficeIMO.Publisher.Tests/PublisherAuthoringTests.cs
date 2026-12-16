@@ -19,8 +19,8 @@ public sealed class PublisherAuthoringTests {
         PublisherShape rule = document.AddShape(master.Id, OfficeShape.Rectangle(720, 2), OfficeLength.Points(36), OfficeLength.Points(54));
         document.SetPageMaster(originalPage.Id, master.Id);
         var supplied = new List<OfficeRichTextParagraph> {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Independent styled story", 15, OfficeColor.Black, bold: true, fontFamily: "Arial") }),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Continued body content. ", 45)), 11,
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Independent styled story", OfficeLength.Points(15), OfficeColor.Black, bold: true, fontFamily: "Arial") }),
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Continued body content. ", 45)), OfficeLength.Points(11),
                 OfficeColor.Black, italic: true, fontFamily: "Arial") })
         };
         PublisherTextFrame first = document.AddTextFrame(originalPage.Id, OfficeLength.Points(36), OfficeLength.Points(84), OfficeLength.Points(240), OfficeLength.Points(100), supplied);
@@ -88,9 +88,9 @@ public sealed class PublisherAuthoringTests {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
         uint pageId = document.Pages[0].Id;
         var tabs = new OfficeTextTabStops(new[] { new OfficeTextTabStop(40) });
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("1.", 11, OfficeColor.Black, fontFamily: "Arial"), 0);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("1.", OfficeLength.Points(11), OfficeColor.Black, fontFamily: "Arial"), 0);
         PublisherTextFrame frame = document.AddTextFrame(pageId, OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(100), new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("First\r\nSecond\rThird\tvalue", 11, OfficeColor.Black, italic: true, fontFamily: "Arial") }, label).WithTabStops(tabs)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("First\r\nSecond\rThird\tvalue", OfficeLength.Points(11), OfficeColor.Black, italic: true, fontFamily: "Arial") }, label).WithTabStops(tabs)
         });
         Assert.Equal(1, frame.ColumnCount); Assert.Equal(0, frame.ColumnSpacing); Assert.Empty(frame.WrapObjectIds);
         Assert.Null(frame.PreviousFrameId); Assert.Null(frame.NextFrameId); Assert.Equal(0U, frame.Order);
@@ -189,7 +189,7 @@ public sealed class PublisherAuthoringTests {
         // These frames deliberately retain overflow without painting characters,
         // so the assertion reaches semantic admission rather than scene limits.
         PublisherTextFrame first = document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(.01), OfficeLength.Points(.01), Paragraphs("12345678"));
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("LABEL", 11, OfficeColor.Black), 0);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("LABEL", OfficeLength.Points(11), OfficeColor.Black), 0);
         var input = new[] { new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), label) };
         var pages = document.Pages;
         Assert.Throws<ArgumentException>(() => document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(.01), OfficeLength.Points(.01), input));
@@ -213,7 +213,7 @@ public sealed class PublisherAuthoringTests {
     }
 
     internal static OfficeRichTextParagraph[] Paragraphs(string text, bool bold = false) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 11, OfficeColor.Black, bold: bold, fontFamily: "Arial") })
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(11), OfficeColor.Black, bold: bold, fontFamily: "Arial") })
     };
     internal static string PaintedText(PublisherPage page) => string.Join("\n", PublisherNativeTests.Elements(page.CreateDrawing())
         .OfType<OfficeDrawingRichText>().Select(PublisherNativeTests.Text));

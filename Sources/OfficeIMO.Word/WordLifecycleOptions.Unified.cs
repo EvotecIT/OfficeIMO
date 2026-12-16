@@ -13,11 +13,6 @@ public sealed partial class WordCreateOptions {
 
 [PowerForge.Fluent.Fluent]
 public sealed partial class WordLoadOptions {
-    /// <summary>
-    /// Receives what the load could not carry over from the source. It runs once for each load, also when nothing was lost, and
-    /// before a refused load throws. If it throws, the load fails with that exception and nothing is saved.
-    /// </summary>
-    public Action<OfficeConversionReport>? OnReport { get; set; }
 
     /// <summary>
     /// What happens when the editable model cannot carry all of the source. <see cref="OfficeLossPolicy.Report"/>, the default,

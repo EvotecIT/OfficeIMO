@@ -9,7 +9,7 @@ internal static class ExcelMergedCellBorderResolver {
     internal static ExcelCellBorderInfo? Resolve(
         int firstRow, int firstColumn, int lastRow, int lastColumn,
         ExcelCellBorderInfo? original, Func<int, int, ExcelCellBorderInfo?> borderAt,
-        string source, Action<OfficeImageExportDiagnostic> report) =>
+        string source, Action<OfficeDiagnostic> report) =>
         Resolve(firstRow, firstColumn, lastRow, lastColumn, original, borderAt, source, report,
             Enumerable.Range(firstRow, lastRow - firstRow + 1), Enumerable.Range(firstColumn, lastColumn - firstColumn + 1));
 
@@ -17,7 +17,7 @@ internal static class ExcelMergedCellBorderResolver {
     internal static ExcelCellBorderInfo? Resolve(
         int firstRow, int firstColumn, int lastRow, int lastColumn,
         ExcelCellBorderInfo? original, Func<int, int, ExcelCellBorderInfo?> borderAt,
-        string source, Action<OfficeImageExportDiagnostic> report, IEnumerable<int> rows, IEnumerable<int> columns) {
+        string source, Action<OfficeDiagnostic> report, IEnumerable<int> rows, IEnumerable<int> columns) {
         ExcelBorderSideInfo? top = Edge("top", firstRow, true, columns, original?.Top, static border => border?.Top);
         ExcelBorderSideInfo? right = Edge("right", lastColumn, false, rows, original?.Right, static border => border?.Right);
         ExcelBorderSideInfo? bottom = Edge("bottom", lastRow, true, columns, original?.Bottom, static border => border?.Bottom);
@@ -36,7 +36,7 @@ internal static class ExcelMergedCellBorderResolver {
                 ExcelBorderSideInfo? current = select(border) ?? fallback;
                 if (!hasFirst) { first = current; hasFirst = true; }
                 else if (!SameEdge(first, current)) {
-                    report(ExcelImageExportDiagnosticClassifier.Create(OfficeImageExportDiagnosticSeverity.Warning,
+                    report(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.MergedCellBorderOmitted,
                         "Merged-cell " + name + " border segments differ; the origin edge is retained and differing segments are omitted.",
                         source + ":" + name));

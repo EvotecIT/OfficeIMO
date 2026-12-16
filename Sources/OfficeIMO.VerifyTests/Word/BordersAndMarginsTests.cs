@@ -15,7 +15,7 @@ public class BordersAndMarginsTests {
         document.AddParagraph("Section 0");
 
         document.Sections[0].Borders.LeftStyle = WordBorderStyle.PalmsColor;
-        document.Sections[0].Borders.LeftColor = Color.Aqua;
+        document.Sections[0].Borders.LeftColor = Color.Cyan;
         document.Sections[0].Borders.LeftSpace = OfficeLength.Points(24);
         document.Sections[0].Borders.LeftSize = OfficeLength.Points(3);
 

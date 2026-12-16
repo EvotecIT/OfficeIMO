@@ -16,7 +16,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             document.Properties.Title = "Rich policy";
-            document.Properties.Creator = "OfficeIMO";
+            document.Properties.Author = "OfficeIMO";
             document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
             document.AddParagraph("Read ").AddHyperlink("the policy", new Uri("https://example.test/policy"));
             WordParagraph noteReference = document.AddParagraph("Supporting references");
@@ -198,7 +198,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (ExcelDocument document = ExcelDocument.Create(stream)) {
             document.Properties.Title = "Rich workbook";
-            document.Properties.Creator = "OfficeIMO";
+            document.Properties.Author = "OfficeIMO";
             ExcelSheet sheet = document.AddSheet("Inventory");
             sheet.Cell(1, 1).Value("Name");
             sheet.Cell(1, 2).Value("Qty");
@@ -285,7 +285,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             presentation.Properties.Title = "Rich deck";
-            presentation.Properties.Creator = "OfficeIMO";
+            presentation.Properties.Author = "OfficeIMO";
             PowerPointSlide slide = presentation.AddSlide();
             slide.Notes.Text = "Speaker guidance";
             PowerPointTextBox title = slide.AddTextBox("Overview");
@@ -375,10 +375,10 @@ public sealed class ReaderOfficeRichMappingTests {
             hiddenChart.Hidden = true;
 
             PowerPointImage visiblePicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             visiblePicture.AltText = "Visible direct picture";
             PowerPointImage hiddenPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             hiddenPicture.AltText = "Hidden direct picture";
             hiddenPicture.Hidden = true;
 
@@ -388,7 +388,7 @@ public sealed class ReaderOfficeRichMappingTests {
 
             PowerPointTextBox hiddenGroupText = slide.AddTextBox("Hidden group guidance");
             PowerPointImage hiddenGroupPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             hiddenGroupPicture.AltText = "Hidden group picture";
             PowerPointGroupShape hiddenGroup = slide.GroupShapes(
                 new PowerPointShape[] { hiddenGroupText, hiddenGroupPicture }, "Hidden group");
@@ -396,10 +396,10 @@ public sealed class ReaderOfficeRichMappingTests {
 
             PowerPointTextBox visibleGroupText = slide.AddTextBox("Visible group guidance");
             PowerPointImage visibleGroupPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             visibleGroupPicture.AltText = "Visible group picture";
             PowerPointImage hiddenGroupChildPicture = slide.AddImage(
-                new MemoryStream(png, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                new MemoryStream(png, writable: false), OfficeIMO.OfficeImageFormat.Png);
             hiddenGroupChildPicture.AltText = "Hidden group child picture";
             hiddenGroupChildPicture.Hidden = true;
             slide.GroupShapes(

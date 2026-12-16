@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(source.ToArray(), writable: false);
             using var output = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Load(input)) {
-                Assert.Equal(creator, presentation.Properties.Creator);
+                Assert.Equal(creator, presentation.Properties.Author);
                 presentation.Properties.Title = "Updated title";
                 presentation.Save(output);
             }
@@ -49,24 +49,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AssignedDatesKeepTheirKindWhileTheDocumentRemainsOpen() {
+        public void AssignedDatesKeepTheirInstant() {
             using var presentation = PowerPointDocument.Create();
-            DateTime created = new(2024, 3, 14, 10, 11, 12, DateTimeKind.Utc);
-            DateTime lastPrinted = new(2024, 4, 15, 10, 11, 12, DateTimeKind.Unspecified);
+            DateTimeOffset created = new(2024, 3, 14, 10, 11, 12, TimeSpan.Zero);
+            DateTimeOffset lastPrinted = new(2024, 4, 15, 10, 11, 12, TimeSpan.FromHours(2));
             presentation.Properties.Created = created;
             presentation.Properties.LastPrinted = lastPrinted;
 
             Assert.Equal(created, presentation.Properties.Created);
-            Assert.Equal(DateTimeKind.Utc, presentation.Properties.Created!.Value.Kind);
-            Assert.Equal(DateTimeKind.Unspecified, presentation.Properties.LastPrinted!.Value.Kind);
+            Assert.Equal(lastPrinted, presentation.Properties.LastPrinted);
             byte[] bytes = presentation.ToBytes();
-            Assert.Equal(DateTimeKind.Utc, presentation.Properties.Modified!.Value.Kind);
-            Assert.Equal(DateTimeKind.Utc, presentation.Properties.Created!.Value.Kind);
-            Assert.Equal(DateTimeKind.Unspecified, presentation.Properties.LastPrinted!.Value.Kind);
+            Assert.NotNull(presentation.Properties.Modified);
+            Assert.Equal(created, presentation.Properties.Created);
+            Assert.Equal(lastPrinted, presentation.Properties.LastPrinted);
 
             using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
-            Assert.Equal(created, saved.PackageProperties.Created?.ToUniversalTime());
-            Assert.Equal(lastPrinted.ToUniversalTime(), saved.PackageProperties.LastPrinted?.ToUniversalTime());
+            Assert.Equal(created.UtcDateTime, saved.PackageProperties.Created?.ToUniversalTime());
+            Assert.Equal(lastPrinted.UtcDateTime, saved.PackageProperties.LastPrinted?.ToUniversalTime());
         }
 
         [Fact]
@@ -76,7 +75,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     presentation.Properties.Title = "Roundtrip deck";
-                    presentation.Properties.Creator = "OfficeIMO Tests";
+                    presentation.Properties.Author = "OfficeIMO Tests";
                     presentation.Properties.Keywords = "officeimo,powerpoint";
                     presentation.Properties.Subject = "Properties";
                     presentation.Properties.Category = "Testing";
@@ -91,7 +90,7 @@ namespace OfficeIMO.Tests {
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     Assert.Equal("Roundtrip deck", presentation.Properties.Title);
-                    Assert.Equal("OfficeIMO Tests", presentation.Properties.Creator);
+                    Assert.Equal("OfficeIMO Tests", presentation.Properties.Author);
                     Assert.Equal("officeimo,powerpoint", presentation.Properties.Keywords);
                     Assert.Equal("Properties", presentation.Properties.Subject);
                     Assert.Equal("Testing", presentation.Properties.Category);

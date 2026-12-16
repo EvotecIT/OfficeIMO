@@ -12,7 +12,9 @@ public sealed class WordChartExplodedSlicesTests {
     [InlineData(OfficeChartType.Doughnut)]
     public void ExplodedPoint_RoundTripsAndSurvivesValueUpdate(OfficeChartType kind) {
         var authored = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 25, 0 })
+            new OfficeSeries("Status", new[] { 7d, 3d }) {
+                PointExplosions = new[] { 25, 0 }
+            }
         });
         using var document = WordDocument.Create();
         document.AddChart(kind,authored);
@@ -30,7 +32,9 @@ public sealed class WordChartExplodedSlicesTests {
             .Single().Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 0)
             .GetFirstChild<C.Explosion>()!.Val!.Value);
         chart.Data(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Status", new[] { 8d, 2d }).WithPointExplosions(new[] { 0, 30 })
+            new OfficeSeries("Status", new[] { 8d, 2d }) {
+                PointExplosions = new[] { 0, 30 }
+            }
         }));
         C.PieChartSeries updated = WordChartXml.Read(chart).Descendants<C.PieChartSeries>().Single();
         Assert.Null(updated.Elements<C.DataPoint>()
@@ -45,8 +49,9 @@ public sealed class WordChartExplodedSlicesTests {
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(
             new[] { "A", "B" }, new[] {
-                new OfficeSeries("Status", new[] { 7d, 3d })
-                    .WithPointExplosions(new[] { 25, 0 })
+                new OfficeSeries("Status", new[] { 7d, 3d }) {
+                    PointExplosions = new[] { 25, 0 }
+                }
             }));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 10U }, true));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
@@ -59,7 +64,9 @@ public sealed class WordChartExplodedSlicesTests {
     public void ShrinkingValues_IgnoresPreservedExplosionForRemovedPoint(OfficeChartType kind) {
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(kind,new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 0, 25 })
+            new OfficeSeries("Status", new[] { 7d, 3d }) {
+                PointExplosions = new[] { 0, 25 }
+            }
         }));
         chart.Data(kind, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Status", new[] { 8d })

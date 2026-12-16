@@ -172,7 +172,7 @@ public class InvoiceEditingRegressionTests {
         invoice.DirectDebitMandateReference = "header-mandate";
         invoice.CreditorIdentifier = "DE98ZZZ09999999999";
         InvoiceXmlOptions options = InvoiceTestContracts.For(syntax, profile);
-        Assert.DoesNotContain(InvoiceSerializer.InspectTarget(invoice, options), d => d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.DoesNotContain(InvoiceSerializer.InspectTarget(invoice, options), d => d.Severity == OfficeDiagnosticSeverity.Error);
         Invoice read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options)).Invoice;
         Assert.Equal("header-mandate", read.Payments[0].MandateReference);
         Assert.Equal("DE98ZZZ09999999999", read.Payments[0].CreditorIdentifier);

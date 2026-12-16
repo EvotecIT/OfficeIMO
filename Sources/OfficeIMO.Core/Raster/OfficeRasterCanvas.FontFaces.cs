@@ -10,7 +10,7 @@ internal sealed partial class OfficeRasterCanvas {
 
     /// <summary>Draws text using the font's numeric face attributes and text decorations.</summary>
     public void DrawText(string? text, double x, double y, double width, double height, OfficeColor color,
-        OfficeFontInfo font, OfficeTextAlignment alignment = OfficeTextAlignment.Left) {
+        OfficeFontInfo font, OfficeAlignment alignment = OfficeAlignment.Left) {
         using (PushTextFace(font.Face)) DrawText(text, x, y, width, height, color, font.Size, alignment, font.Style, font.FamilyName);
     }
 

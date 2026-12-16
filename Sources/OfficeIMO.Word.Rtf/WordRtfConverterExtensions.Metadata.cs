@@ -6,14 +6,14 @@ public static partial class WordRtfConverterExtensions {
     private static void CopyDocumentInfo(WordDocument source, RtfDocument destination) {
         destination.Properties.Title = source.Properties.Title;
         destination.Properties.Subject = source.Properties.Subject;
-        destination.Properties.Author = source.Properties.Creator;
+        destination.Properties.Author = source.Properties.Author;
         destination.Properties.Category = source.Properties.Category;
         destination.Properties.Keywords = source.Properties.Keywords;
         destination.Properties.Comments = source.Properties.Description;
         destination.Properties.Operator = source.Properties.LastModifiedBy;
-        destination.Properties.Created = source.Properties.Created;
-        destination.Properties.Revised = source.Properties.Modified;
-        destination.Properties.Printed = source.Properties.LastPrinted;
+        destination.Properties.Created = source.Properties.Created?.LocalDateTime;
+        destination.Properties.Revised = source.Properties.Modified?.LocalDateTime;
+        destination.Properties.Printed = source.Properties.LastPrinted?.LocalDateTime;
         destination.Properties.Company = EmptyToNull(source.ApplicationProperties.Company);
         destination.Properties.Manager = EmptyToNull(source.ApplicationProperties.Manager);
         destination.Properties.HyperlinkBase = EmptyToNull(source.ApplicationProperties.HyperlinkBase);
@@ -23,7 +23,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void CopyCustomMetadata(WordDocument source, RtfDocument destination) {
-        foreach (KeyValuePair<string, WordCustomProperty> pair in source.CustomProperties.OrderBy(item => item.Key, StringComparer.Ordinal)) {
+        foreach (KeyValuePair<string, OfficeCustomProperty> pair in source.CustomProperties.OrderBy(item => item.Key, StringComparer.Ordinal)) {
             destination.AddUserProperty(ToRtfUserProperty(pair.Key, pair.Value));
         }
 
@@ -35,7 +35,7 @@ public static partial class WordRtfConverterExtensions {
     private static void ApplyDocumentInfo(RtfDocument source, WordDocument destination) {
         destination.Properties.Title = source.Properties.Title;
         destination.Properties.Subject = source.Properties.Subject;
-        destination.Properties.Creator = source.Properties.Author;
+        destination.Properties.Author = source.Properties.Author;
         destination.Properties.Category = source.Properties.Category;
         destination.Properties.Keywords = source.Properties.Keywords;
         destination.Properties.Description = source.Properties.Comments;
@@ -76,7 +76,7 @@ public static partial class WordRtfConverterExtensions {
             string? value = property.StaticValue ?? property.LinkedValue;
             if (value == null) continue;
 
-            destination.CustomProperties[property.Name] = ToWordCustomProperty(property.TypeCode, value);
+            destination.CustomProperties.Set(property.Name, ToWordCustomProperty(property.TypeCode, value));
         }
 
         foreach (RtfDocumentVariable variable in source.DocumentVariables) {
@@ -84,61 +84,61 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    private static RtfUserProperty ToRtfUserProperty(string name, WordCustomProperty property) {
+    private static RtfUserProperty ToRtfUserProperty(string name, OfficeCustomProperty property) {
         ArgumentNullException.ThrowIfNull(property);
 
         switch (property.PropertyType) {
-            case WordCustomPropertyType.DateTime:
+            case OfficeCustomPropertyType.DateTime:
                 if (property.Value is DateTime dateTime) {
                     return RtfUserProperty.DateTime(name, dateTime);
                 }
 
                 return new RtfUserProperty(name, RtfUserProperty.DateTimeType, Convert.ToString(property.Value, CultureInfo.InvariantCulture));
-            case WordCustomPropertyType.NumberInteger:
+            case OfficeCustomPropertyType.NumberInteger:
                 return new RtfUserProperty(name, RtfUserProperty.IntegerType, Convert.ToString(property.Value, CultureInfo.InvariantCulture));
-            case WordCustomPropertyType.NumberDouble:
+            case OfficeCustomPropertyType.NumberDouble:
                 return new RtfUserProperty(name, RtfUserProperty.NumberType, Convert.ToString(property.Value, CultureInfo.InvariantCulture));
-            case WordCustomPropertyType.YesNo:
+            case OfficeCustomPropertyType.YesNo:
                 if (property.Value is bool boolean) {
                     return RtfUserProperty.Boolean(name, boolean);
                 }
 
                 return new RtfUserProperty(name, RtfUserProperty.BooleanType, Convert.ToString(property.Value, CultureInfo.InvariantCulture));
-            case WordCustomPropertyType.Text:
+            case OfficeCustomPropertyType.Text:
             default:
                 return new RtfUserProperty(name, RtfUserProperty.TextType, Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty);
         }
     }
 
-    private static WordCustomProperty ToWordCustomProperty(int? typeCode, string value) {
+    private static OfficeCustomProperty ToWordCustomProperty(int? typeCode, string value) {
         switch (typeCode) {
             case RtfUserProperty.IntegerType:
                 if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int integer)) {
-                    return new WordCustomProperty(integer);
+                    return new OfficeCustomProperty(integer);
                 }
 
                 break;
             case RtfUserProperty.NumberType:
                 if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) {
-                    return new WordCustomProperty(number);
+                    return new OfficeCustomProperty(number);
                 }
 
                 break;
             case RtfUserProperty.BooleanType:
                 if (TryParseRtfBoolean(value, out bool boolean)) {
-                    return new WordCustomProperty(boolean);
+                    return new OfficeCustomProperty(boolean);
                 }
 
                 break;
             case RtfUserProperty.DateTimeType:
                 if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime dateTime)) {
-                    return new WordCustomProperty(dateTime);
+                    return new OfficeCustomProperty(dateTime);
                 }
 
                 break;
         }
 
-        return new WordCustomProperty(value);
+        return new OfficeCustomProperty(value);
     }
 
     private static bool TryParseRtfBoolean(string value, out bool result) {

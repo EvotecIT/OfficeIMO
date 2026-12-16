@@ -55,7 +55,7 @@ internal static class AsciiDocToMarkdownConverter {
             markdown.Add(new FootnoteDefinitionBlock(definition.Key, new IMarkdownBlock[] { new ParagraphBlock(content) }));
         }
         foreach (AsciiDocReferenceDiagnostic diagnostic in options.References.Diagnostics)
-            diagnostics.Add(new AsciiDocMarkdownConversionDiagnostic(diagnostic.Code, AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified, "reference", diagnostic.Message, diagnostic.Span));
+            diagnostics.Add(new AsciiDocMarkdownConversionDiagnostic(diagnostic.Code, OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified, "reference", diagnostic.Message, diagnostic.Span));
     }
 
     internal static void AddBlock(
@@ -127,7 +127,7 @@ internal static class AsciiDocToMarkdownConverter {
 
         if (!options.IncludeDocumentAttributesAsFrontMatter) {
             for (int index = 0; index < attributes.Length; index++) {
-                Report(diagnostics, "ADOCMD001", AsciiDocMarkdownDiagnosticSeverity.Info, AsciiDocMarkdownConversionOutcome.Omitted,
+                Report(diagnostics, "ADOCMD001", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.Omitted,
                     "document-attribute", "Document attribute omitted by conversion options.", attributes[index]);
             }
             return;
@@ -140,7 +140,7 @@ internal static class AsciiDocToMarkdownConverter {
             current = current.Apply(attribute, expandReferences: true);
             if (attribute.IsUnset) {
                 values.Remove(attribute.Name);
-                Report(diagnostics, "ADOCMD002", AsciiDocMarkdownDiagnosticSeverity.Info, AsciiDocMarkdownConversionOutcome.Omitted,
+                Report(diagnostics, "ADOCMD002", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.Omitted,
                     "unset-document-attribute", "Unset document attribute has no YAML front-matter equivalent.", attribute);
                 continue;
             }
@@ -216,7 +216,7 @@ internal static class AsciiDocToMarkdownConverter {
             InlineSequence definition = AsciiDocInlineToMarkdownConverter.Convert(item.DescriptionInlines, attributes, options, diagnostics, source);
             list.AddEntry(new DefinitionListEntry(term, new IMarkdownBlock[] { new ParagraphBlock(definition) }));
             if (item.Depth > 1) {
-                Report(diagnostics, "ADOCMD051", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
+                Report(diagnostics, "ADOCMD051", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
                     "nested-description-list", "Nested description-list depth is flattened because Markdown definition lists do not share the same nesting markers.", source);
             }
         }
@@ -284,10 +284,10 @@ internal static class AsciiDocToMarkdownConverter {
             case AsciiDocDelimitedBlockKind.Comment:
                 if (options.PreserveCommentsAsSource) {
                     target.Code("asciidoc", source.OriginalText);
-                    Report(diagnostics, "ADOCMD011", AsciiDocMarkdownDiagnosticSeverity.Info, AsciiDocMarkdownConversionOutcome.SourceFallback,
+                    Report(diagnostics, "ADOCMD011", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.SourceFallback,
                         "comment-block", "Comment block preserved as visible AsciiDoc source.", source);
                 } else {
-                    Report(diagnostics, "ADOCMD012", AsciiDocMarkdownDiagnosticSeverity.Info, AsciiDocMarkdownConversionOutcome.Omitted,
+                    Report(diagnostics, "ADOCMD012", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.Omitted,
                         "comment-block", "Comment block omitted from Markdown output.", source);
                 }
                 break;
@@ -298,7 +298,7 @@ internal static class AsciiDocToMarkdownConverter {
                 int firstBlockIndex = target.Blocks.Count;
                 foreach (IMarkdownBlock child in children.Blocks) target.Add(child);
                 if (target.Blocks.Count > firstBlockIndex && target.Blocks[firstBlockIndex] is MarkdownObject first) ApplyMetadata(first, source);
-                Report(diagnostics, "ADOCMD010", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
+                Report(diagnostics, "ADOCMD010", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
                     source.Kind.ToString(), "Delimited container flattened while preserving its child blocks.", source);
                 break;
             default:
@@ -330,7 +330,7 @@ internal static class AsciiDocToMarkdownConverter {
         IMarkdownBlock list = consecutive ? (IMarkdownBlock)ordered : unordered;
         if (consecutive) ApplyMetadata(ordered, source); else ApplyMetadata(unordered, source);
         target.Add(list);
-        Report(diagnostics, "ADOCMD052", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified, "callout-list",
+        Report(diagnostics, "ADOCMD052", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified, "callout-list",
             consecutive ? "Callout explanations are shown as an ordered list; verbatim markers remain visible." : "Callout numbers are retained as visible labels because Markdown lists cannot represent irregular numbering.", source);
     }
 
@@ -391,10 +391,10 @@ internal static class AsciiDocToMarkdownConverter {
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
         if (options.PreserveCommentsAsSource) {
             target.Code("asciidoc", source.OriginalText);
-            Report(diagnostics, "ADOCMD030", AsciiDocMarkdownDiagnosticSeverity.Info, AsciiDocMarkdownConversionOutcome.SourceFallback,
+            Report(diagnostics, "ADOCMD030", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.SourceFallback,
                 "line-comment", "Line comment preserved as visible AsciiDoc source.", source);
         } else {
-            Report(diagnostics, "ADOCMD031", AsciiDocMarkdownDiagnosticSeverity.Info, AsciiDocMarkdownConversionOutcome.Omitted,
+            Report(diagnostics, "ADOCMD031", OfficeDiagnosticSeverity.Information, AsciiDocMarkdownConversionOutcome.Omitted,
                 "line-comment", "Line comment omitted from Markdown output.", source);
         }
     }
@@ -408,10 +408,10 @@ internal static class AsciiDocToMarkdownConverter {
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
         if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) {
             target.Code("asciidoc", source.OriginalText);
-            Report(diagnostics, code, AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
+            Report(diagnostics, code, OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
                 feature, "No equivalent Markdown semantic node is available; original AsciiDoc source was retained in a fenced block.", source);
         } else {
-            Report(diagnostics, code, AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
+            Report(diagnostics, code, OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
                 feature, "No equivalent Markdown semantic node is available; source was omitted by conversion options.", source);
         }
     }
@@ -419,7 +419,7 @@ internal static class AsciiDocToMarkdownConverter {
     private static void Report(
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics,
         string code,
-        AsciiDocMarkdownDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         AsciiDocMarkdownConversionOutcome outcome,
         string feature,
         string message,

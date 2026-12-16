@@ -47,9 +47,9 @@ public sealed partial class BrowserConversionService {
             .Select(static finding => new PdfConversionWarning(
                 finding.Format ?? "OfficeIMO.Jupyter", finding.Code, finding.Location ?? string.Empty, finding.Message,
                 finding.Severity switch {
-                    OfficeDiagnosticSeverity.Error => PdfConversionWarningSeverity.Error,
-                    OfficeDiagnosticSeverity.Warning => PdfConversionWarningSeverity.Warning,
-                    _ => PdfConversionWarningSeverity.Information
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 }, finding.LossKind))).Report;
         var limits = new ManifestLimits("browser", MaxPackageBytes, OutputBytes: BrowserPdfPolicy.MaxOutputBytes);
         byte[] configuration = JsonSerializer.SerializeToUtf8Bytes(settings, BrowserReportJsonContext.Default.BrowserNotebookSettings);

@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(pareto.TryGetData(out OfficeChartData paretoData));
                 Assert.Equal(new[] { "Major", "Medium", "Minor" }, paretoData.Categories);
                 Assert.Equal(new[] { 0.6d, 0.9d, 1d }, paretoData.Series[1].Values);
-                Assert.Equal(OfficeChartType.Line, paretoData.Series[1].RenderKind);
+                Assert.Equal(OfficeChartType.Line, paretoData.Series[1].ChartType);
                 Assert.Equal(OfficeChartAxisGroup.Secondary, paretoData.Series[1].AxisGroup);
 
                 ExcelChart funnel = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "Leads", "Qualified", "Won" }, new[] { new OfficeSeries("Value", new[] { 100.25d, 60.5d, 20.125d }) }),
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
             var stages = new OfficeChartData(new[] { "Won", "Leads" },
-                new[] { new OfficeSeries("Deals", new[] { 2d, 10d }, null, OfficeColor.Parse("112233")) });
+                new[] { new OfficeSeries("Deals", new[] { 2d, 10d }) { Color = OfficeColor.Parse("112233") } });
 
             ExcelChart funnel = sheet.AddChart(OfficeChartType.Funnel, stages, new ExcelChartOptions { Funnel = { SortDescending = false } });
             ExcelChart waterfall = sheet.AddChart(OfficeChartType.Waterfall, stages, new ExcelChartOptions { Waterfall = { TotalLabel = "Closing" } });
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (ExcelDocument document = ExcelDocument.Create(new MemoryStream())) {
                 document.AddSheet("Dashboard").AddChart(type, new OfficeChartData(new[] { "Won", "Leads" },
-                    new[] { new OfficeSeries("Deals", new[] { 2d, 10d }, null, null, null, showMarkers: true, showInLegend: false) }));
+                    new[] { new OfficeSeries("Deals", new[] { 2d, 10d }) { ShowMarkers = true, ShowInLegend = false } }));
                 document.Save(stream);
             }
             stream.Position = 0;
@@ -227,12 +227,17 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
             Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Funnel,
-                new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }).WithRenderKind(OfficeChartType.Line) })));
+                new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }) {
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Primary
+                } })));
             Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Funnel,
-                new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }, null, null, null, showMarkers: true, renderKind: OfficeChartType.Line) })));
+                new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } })));
             foreach (OfficeChartType type in new[] { OfficeChartType.Funnel, OfficeChartType.Pareto, OfficeChartType.Histogram, OfficeChartType.Waterfall }) {
                 Assert.Throws<NotSupportedException>(() => sheet.AddChart(type,
-                    new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }).WithPointExplosions(new[] { 10 }) })));
+                    new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }) {
+                        PointExplosions = new[] { 10 }
+                    } })));
             }
             Assert.Empty(sheet.Charts);
         }
@@ -245,7 +250,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
                 var data = new OfficeChartData(
                     new[] { "A", "B" },
-                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }, null, OfficeColor.Parse("4F46E5")) });
+                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }) { Color = OfficeColor.Parse("4F46E5") } });
                 sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(500), Height = OfficeLength.Pixels(300), Title = "Loaded outline" })
                     .SetSeriesNoFill(0, noLine: false);
                 document.Save();
@@ -312,7 +317,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
                 var data = new OfficeChartData(
                     new[] { "A", "B" },
-                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }, null, OfficeColor.Parse("4F46E5")) });
+                    new[] { new OfficeSeries("Value", new[] { 1d, 2d }) { Color = OfficeColor.Parse("4F46E5") } });
                 sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(500), Height = OfficeLength.Pixels(300), Title = "Effect ordering" })
                     .SetSeriesNoFill(0, noLine: false);
                 document.Save();
@@ -368,8 +373,8 @@ namespace OfficeIMO.Tests {
                 var data = new OfficeChartData(
                     new[] { "A", "B" },
                     new[] {
-                        new OfficeSeries("First", new[] { 1d, 2d }, null, OfficeColor.Parse("4F46E5")),
-                        new OfficeSeries("Second", new[] { 2d, 3d }, null, OfficeColor.Parse("16A34A"))
+                        new OfficeSeries("First", new[] { 1d, 2d }) { Color = OfficeColor.Parse("4F46E5") },
+                        new OfficeSeries("Second", new[] { 2d, 3d }) { Color = OfficeColor.Parse("16A34A") }
                     });
                 ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(500), Height = OfficeLength.Pixels(300), Title = "Line normalization" });
                 chart.SetSeriesNoFill(0).SetSeriesLineColor(0, OfficeColor.Parse("DC2626"), OfficeLength.Points(1.5d));

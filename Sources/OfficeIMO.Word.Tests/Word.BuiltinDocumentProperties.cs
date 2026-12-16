@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                document.Properties.Creator = "Przemysław Kłys";
+                document.Properties.Author = "Przemysław Kłys";
                 document.Properties.Title = "Test document";
 
                 document.Properties.Description = "Test document used during testing";
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
                 document.Properties.Version = "0.1.0";
                 document.Properties.Revision = "0.5.0";
 
-                Assert.True(document.Properties.Creator == "Przemysław Kłys", "Wrong creator");
+                Assert.True(document.Properties.Author == "Przemysław Kłys", "Wrong creator");
                 Assert.True(document.Properties.Title == "Test document", "Wrong Title");
                 Assert.True(document.Properties.Description == "Test document used during testing", "Wrong Description");
                 Assert.True(document.Properties.Category == "Some Category", "Wrong Category");
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx"))) {
 
-                Assert.True(document.Properties.Creator == "Przemysław Kłys", "Wrong creator");
+                Assert.True(document.Properties.Author == "Przemysław Kłys", "Wrong creator");
                 Assert.True(document.Properties.Title == "Test document", "Wrong Title");
                 Assert.True(document.Properties.Description == "Test document used during testing", "Wrong Description");
                 Assert.True(document.Properties.Category == "Some Category", "Wrong Category");
@@ -75,12 +75,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Properties.Version == "0.1.0", "Wrong Version");
                 Assert.True(document.Properties.Revision == "0.5.0", "Wrong Revision");
                 document.Properties.Modified = new DateTime(2001, 06, 01);
-                document.Properties.Creator = "Evotec Services";
+                document.Properties.Author = "Evotec Services";
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx"))) {
 
-                Assert.True(document.Properties.Creator == "Evotec Services", "Wrong creator");
+                Assert.True(document.Properties.Author == "Evotec Services", "Wrong creator");
                 Assert.True(document.Properties.Title == "Test document", "Wrong Title");
                 Assert.True(document.Properties.Description == "Test document used during testing", "Wrong Description");
                 Assert.True(document.Properties.Category == "Some Category", "Wrong Category");

@@ -121,15 +121,14 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     public void CorePropertiesKeepPendingEditsAndUneditedDatesAcrossASectionInsertion() {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using var document = WordDocument.Load(fixture);
-        WordBuiltinDocumentProperties retained = document.Properties;
-        DateTime? creation = retained.Created;
+        OfficeDocumentProperties retained = document.Properties;
+        DateTimeOffset? creation = retained.Created;
         WordParagraph paragraph = document.Paragraphs.First(item => item.Text == "This is more");
         paragraph.Text = "Pending properties edit";
         retained.Title = "Quarterly notes";
         document.AddSection();
         var modified = new DateTime(2026, 2, 17, 15, 20, 0, DateTimeKind.Utc);
         retained.Modified = modified;
-        Assert.Equal(DateTimeKind.Utc, retained.Modified?.Kind);
         Assert.Equal(modified, retained.Modified);
         retained.Keywords = null;
         retained.Description = " \t ";
@@ -139,7 +138,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Equal("Quarterly notes", reopened.Properties.Title);
         Assert.Equal(creation, reopened.Properties.Created);
-        Assert.Equal(retained.Modified?.ToUniversalTime(), reopened.Properties.Modified?.ToUniversalTime());
+        Assert.Equal(retained.Modified, reopened.Properties.Modified);
         Assert.Equal(string.Empty, reopened.Properties.Description);
         Assert.Null(reopened.Properties.Keywords);
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Pending properties edit");

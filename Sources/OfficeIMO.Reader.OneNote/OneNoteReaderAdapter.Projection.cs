@@ -19,7 +19,7 @@ internal static partial class OneNoteReaderAdapter {
             OneNotePage page = section.Pages[pageIndex];
             ReaderTable[] tables = BuildTables(page, source, pageIndex, options.MaxTableRows).ToArray();
             string[] warnings = section.Diagnostics.Concat(page.Diagnostics)
-                .Where(static diagnostic => diagnostic.Severity != OneNoteDiagnosticSeverity.Information)
+                .Where(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 .Select(static diagnostic => OneNoteTextProjection.Normalize(diagnostic.Code + ": " + diagnostic.Message))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();

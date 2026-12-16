@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
             var snapshot = new WordDocumentInfo {
                 FilePath = string.IsNullOrWhiteSpace(FilePath) ? null : FilePath,
                 Title = Properties?.Title,
-                Author = Properties?.Creator,
+                Author = Properties?.Author,
                 Subject = Properties?.Subject,
                 Keywords = Properties?.Keywords,
             };
@@ -684,10 +684,10 @@ namespace OfficeIMO.Word {
                 return null;
             }
 
-            OfficeIMO.Drawing.OfficeImageFormat format = OfficeIMO.Drawing.OfficeImageReader.FromExtension(fileName);
-            return format == OfficeIMO.Drawing.OfficeImageFormat.Unknown
+            OfficeIMO.OfficeImageFormat format = OfficeIMO.OfficeImageReader.FromExtension(fileName);
+            return format == OfficeIMO.OfficeImageFormat.Unknown
                 ? null
-                : OfficeIMO.Drawing.OfficeImageInfo.GetMimeType(format);
+                : OfficeIMO.OfficeImageInfo.GetContentType(format);
         }
 
         private static bool? ResolveOrderedList(WordParagraph paragraph) {

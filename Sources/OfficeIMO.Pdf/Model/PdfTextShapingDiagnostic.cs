@@ -64,7 +64,7 @@ public sealed class PdfTextShapingDiagnostic {
             Code,
             Source,
             Message,
-            PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             layoutDiagnostic,
             new ReadOnlyDictionary<string, string>(details));
     }

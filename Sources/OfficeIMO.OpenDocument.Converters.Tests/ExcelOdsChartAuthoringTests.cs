@@ -176,8 +176,14 @@ public sealed class ExcelOdsChartAuthoringTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
         sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
-            new OfficeSeries("Sales", new[] { 10d, 20d }).WithRenderKind(OfficeChartType.ColumnClustered),
-            new OfficeSeries("Trend", new[] { 12d, 22d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Sales", new[] { 10d, 20d }) {
+                ChartType = OfficeChartType.ColumnClustered,
+                AxisGroup = OfficeChartAxisGroup.Primary
+            },
+            new OfficeSeries("Trend", new[] { 12d, 22d }) {
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();

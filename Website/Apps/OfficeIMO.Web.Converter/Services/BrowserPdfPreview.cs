@@ -43,7 +43,7 @@ internal sealed class BrowserPdfPreview {
         maximumDimension = Math.Clamp(maximumDimension, 64, 1280);
         cancellationToken.ThrowIfCancellationRequested();
         var options = new PdfImageExportOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = maximumDimension >= 1280 ? 1.125D : 0.75D,
             PageSelector = OfficePageSelector.Parse(pageNumber.ToString(CultureInfo.InvariantCulture)),
             MaxOutputWidth = maximumDimension,

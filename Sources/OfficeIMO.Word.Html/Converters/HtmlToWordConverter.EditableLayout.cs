@@ -48,7 +48,7 @@ internal partial class HtmlToWordConverter {
                 options.ConversionReport.Add("OfficeIMO.Word.Html",
                     HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "Word bounded an editable layout region's page anchor or size to its native range.",
-                    HtmlDiagnosticSeverity.Warning, region.Source,
+                    OfficeDiagnosticSeverity.Warning, region.Source,
                     "x=" + region.X.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                         + "; y=" + region.Y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                         + "; width=" + region.Width.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
@@ -82,7 +82,7 @@ internal partial class HtmlToWordConverter {
                 options.ConversionReport.Add("OfficeIMO.Word.Html",
                     HtmlEditableLayoutDiagnosticCodes.BackgroundLayersFlattened,
                     "Word retained the solid editable text-box background; extra CSS background image layers were omitted.",
-                    HtmlDiagnosticSeverity.Warning, region.Source,
+                    OfficeDiagnosticSeverity.Warning, region.Source,
                     "backgroundLayers=" + region.BackgroundLayerCount,
                     OfficeConversionLossKind.Approximation);
             }
@@ -90,7 +90,7 @@ internal partial class HtmlToWordConverter {
                 options.ConversionReport.Add("OfficeIMO.Word.Html",
                     HtmlEditableLayoutDiagnosticCodes.EffectUnsupported,
                     "Word retained editable region geometry and content without unsupported CSS box-shadow layers.",
-                    HtmlDiagnosticSeverity.Warning, region.Source,
+                    OfficeDiagnosticSeverity.Warning, region.Source,
                     "shadowLayers=" + region.BoxShadowLayerCount,
                     OfficeConversionLossKind.Approximation);
             }
@@ -196,7 +196,7 @@ internal partial class HtmlToWordConverter {
         options.ConversionReport.Add("OfficeIMO.Word.Html",
             HtmlEditableLayoutDiagnosticCodes.RegionImageOmitted,
             "A picture inside an editable Word layout region was omitted.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             string.IsNullOrWhiteSpace(source) ? region.Source : source,
             detail,
             OfficeConversionLossKind.Omission);

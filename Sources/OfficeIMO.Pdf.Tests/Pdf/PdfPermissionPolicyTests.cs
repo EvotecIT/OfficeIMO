@@ -41,7 +41,7 @@ public class PdfPermissionPolicyTests {
         byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", permissions, "Vector print");
         PdfDocument document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
         // Vector output prints at any resolution, so low-quality printing cannot allow it.
-        var options = new PdfImageExportOptions { Target = PdfImageTarget.Print, Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg };
+        var options = new PdfImageExportOptions { Target = PdfImageTarget.Print, Format = OfficeIMO.OfficeImageExportFormat.Svg };
         if (allowed) {
             Assert.NotEmpty(document.Render.Page(1, options).Bytes!);
         } else {

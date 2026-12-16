@@ -13,7 +13,7 @@ public class RtfLosslessRoundTripTests {
         RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf);
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.DoesNotContain(tree.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
+        Assert.DoesNotContain(tree.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(rtf, tree.ToRtf());
         Assert.Equal(rtf, result.ToRtfLossless());
     }

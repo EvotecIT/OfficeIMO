@@ -22,17 +22,14 @@ public class DocumentCreateOptions {
     public DocumentPersistenceMode PersistenceMode { get; set; } = DocumentPersistenceMode.Explicit;
 }
 
-/// <summary>Common lifecycle policy for a loaded document.</summary>
+/// <summary>Common lifecycle and reporting policy for a loaded document.</summary>
 public class DocumentLoadOptions : DocumentCreateOptions {
     /// <summary>Controls whether the loaded document may be modified.</summary>
     public DocumentAccessMode AccessMode { get; set; } = DocumentAccessMode.ReadWrite;
 
     /// <summary>
-    /// Provides optional package resource limits and active-content policies. When omitted, loading retains
-    /// the historical compatibility behavior.
+    /// Receives what the load could not carry over from the source. It runs once for each load, also when nothing was lost, and
+    /// before a refused load throws. If it throws, the load fails with that exception and nothing is saved.
     /// </summary>
-    public OfficePackageSecurityOptions? PackageSecurity { get; set; }
-
-    /// <summary>Captures same-source structural package observations in Word, Excel and PowerPoint loaders without executing content. Other format owners may expose their native inspection separately.</summary>
-    public bool CaptureSourcePackageSecurity { get; set; }
+    public Action<OfficeConversionReport>? OnReport { get; set; }
 }

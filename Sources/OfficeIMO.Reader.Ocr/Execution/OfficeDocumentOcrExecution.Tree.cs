@@ -54,7 +54,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                         report.SkippedDocumentCount++;
                         var diagnostic = new OfficeDocumentDiagnostic {
                             Code = "ocr-nested-document-limit", Category = OfficeDocumentDiagnosticCategory.Limit,
-                            Severity = OfficeDocumentDiagnosticSeverity.Warning, Source = execution.Id, IsRecoverable = true,
+                            Severity = OfficeDiagnosticSeverity.Warning, Source = execution.Id, IsRecoverable = true,
                             Message = "Nested OCR was skipped at the configured document or depth limit; source coverage remains incomplete.",
                             Location = new ReaderLocation { Path = childPath }
                         };

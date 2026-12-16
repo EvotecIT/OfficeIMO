@@ -200,7 +200,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (rawValue != 0 && rawValue != 1) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-value-unexpected",
                     $"Workbook metadata record 0x{record.Type:X4} contains unexpected Boolean value {rawValue}.",
                     recordOffset: record.Offset,
@@ -218,7 +218,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (rawValue != 0) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-reserved-value-unexpected",
                     $"Reserved workbook metadata record 0x{record.Type:X4} contains unexpected value {rawValue}.",
                     recordOffset: record.Offset,
@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadUInt16(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out ushort value) {
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-short",
                     $"Workbook metadata record 0x{record.Type:X4} is shorter than expected.",
                     recordOffset: record.Offset,
@@ -249,7 +249,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             sheetTabIds = null;
             if ((record.Payload.Length % 2) != 0) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-tabid-length-invalid",
                     "The TabId record contains a partial sheet tab identifier.",
                     recordOffset: record.Offset,
@@ -273,7 +273,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (value != 0x000e && value != 0x0010 && value != 0x0011) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-builtin-fngroupcount-unexpected",
                     $"The BuiltInFnGroupCount workbook metadata record contains unexpected value {value}.",
                     recordOffset: record.Offset,
@@ -286,7 +286,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadCountry(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsCountryInfo? country) {
             if (record.Payload.Length < 4) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-short",
                     "The Country workbook metadata record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -304,7 +304,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadWindow(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out LegacyXlsWorkbookWindow? window) {
             if (record.Payload.Length < 18) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-workbook-metadata-short",
                     "The Window1 workbook metadata record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -341,7 +341,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             } catch (InvalidDataException ex) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-writeaccess-invalid",
                     $"The WriteAccess workbook metadata record could not be read. {ex.Message}",
                     recordOffset: record.Offset,
@@ -372,7 +372,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             userName = null;
             if (record.Payload.Length < 6) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-filesharing-short",
                     "The FileSharing workbook metadata record was too short to parse.",
                     recordOffset: record.Offset,
@@ -394,7 +394,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             } catch (InvalidDataException ex) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-filesharing-username-invalid",
                     $"The FileSharing write-reservation user name could not be read. {ex.Message}",
                     recordOffset: record.Offset,

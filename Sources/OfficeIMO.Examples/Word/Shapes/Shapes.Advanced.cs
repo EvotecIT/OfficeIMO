@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 // VML rectangle
                 var p1 = document.AddParagraph("VML Rectangle (Aqua fill, Navy stroke)");
-                var rect = p1.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(40), Color.Aqua, Color.Navy, OfficeIMO.OfficeLength.Points(2));
+                var rect = p1.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(40), Color.Cyan, Color.Navy, OfficeIMO.OfficeLength.Points(2));
                 rect.Left = OfficeIMO.OfficeLength.Points(20); rect.Top = OfficeIMO.OfficeLength.Points(20);
 
                 // VML ellipse rotated

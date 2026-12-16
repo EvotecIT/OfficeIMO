@@ -98,6 +98,7 @@ namespace OfficeIMO.PowerPoint {
         /// </remarks>
         public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
             int count = 0;
 
             foreach (PowerPointTextBox textBox in TextBoxes) {

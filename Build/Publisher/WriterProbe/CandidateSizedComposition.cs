@@ -72,7 +72,7 @@ internal static class CandidateSizedComposition {
 
     private static OfficeRichTextParagraph[] Paragraphs(string text, double size, double lineHeight, bool bold = false) => new[] {
         new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun(text, size, OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033)
-        }, lineHeight: lineHeight)
+            new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033)
+        }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight)))
     };
 }

@@ -151,7 +151,7 @@ public sealed class EmailDocumentWriter {
             }
             diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.PreservedSourceModelChanged,
                 "The preserved source was not reused because the email model changed after reading or could not be verified as unchanged.",
-                EmailDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
         }
 
         EmailConversionReport conversion = EmailConversionAnalyzer.Analyze(document, format, _options, _preservesAppleMailMetadata);
@@ -260,7 +260,7 @@ public sealed class EmailDocumentWriter {
         internal EmailSaveReport CreateCompletedResult(long bytesWritten) {
             bool hasCompletedDataLoss = HasPotentialDataLoss || Diagnostics.Any(item =>
                 item.DataLossRisk != EmailDataLossRisk.None ||
-                item.Severity == EmailDiagnosticSeverity.Error);
+                item.Severity == OfficeDiagnosticSeverity.Error);
             EmailArtifactSourceSelection sourceSelection = EmailArtifactSourceSelection.Regenerated;
             if (PreservedSource != null) sourceSelection = EmailArtifactSourceSelection.PreservedSource;
             else if (SubjectEdit != null) sourceSelection = EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;

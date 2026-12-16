@@ -218,7 +218,7 @@ public sealed class MarkdownNativeDefinitionListDefinition {
             diagnostics.Add(new MarkdownNativeDiagnostic(
                 "native-generated-definition-child",
                 "Definition-list child syntax was regenerated from semantic content; any source span is a fallback anchor, not exact parsed source.",
-                MarkdownNativeDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 childNode.SourceSpan ?? definitionNode.SourceSpan,
                 nativeChild));
         }

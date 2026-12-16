@@ -33,24 +33,24 @@ public partial class DrawingTests {
                 using var ready = new CountdownEvent(writerCount);
                 using var start = new ManualResetEventSlim(false);
 
-                Task<OfficeImageExportResult>[] saves = images.Select((image, index) =>
+                Task<OfficeImageExportReport>[] saves = images.Select((image, index) =>
                     Task.Factory.StartNew(async () => {
                         ready.Signal();
                         start.Wait();
                         bool asynchronous = saveMode == "async" || (saveMode == "mixed" && index % 2 != 0);
                         return asynchronous
-                            ? await image.SaveAsync(path, OfficeFileConflictPolicy.Rename).ConfigureAwait(false)
-                            : image.Save(path, OfficeFileConflictPolicy.Rename);
+                            ? await image.SaveAsync(path, new OfficeImageExportOptions { FileConflict = OfficeFileConflictPolicy.Rename }).ConfigureAwait(false)
+                            : image.Save(path, new OfficeImageExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
                     }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap())
                     .ToArray();
 
                 // The barrier uses dedicated workers, not the pool needed by async file I/O.
                 bool allWritersReady = ready.Wait(TimeSpan.FromSeconds(15));
                 start.Set();
-                OfficeImageExportResult[] saved = await Task.WhenAll(saves);
+                OfficeImageExportReport[] saved = await Task.WhenAll(saves);
                 Assert.True(allWritersReady, "All concurrent image writers must reach the start barrier.");
 
-                string[] savedPaths = saved.Select(item => item.SavedPath!).ToArray();
+                string[] savedPaths = saved.Select(item => item.OutputPath!).ToArray();
                 Assert.Equal(writerCount, savedPaths.Distinct(StringComparer.OrdinalIgnoreCase).Count());
                 Assert.Contains(Path.GetFullPath(path), savedPaths);
                 for (int index = 0; index < writerCount; index++) {

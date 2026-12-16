@@ -559,15 +559,15 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 // A chart that continues across pages is rendered and reported once.
-                if (!plan.ChartRenderings.TryGetValue(chart, out OfficeChartRenderingResult? rendering)) {
-                    rendering = OfficeChartDrawingRenderer.RenderWithQuality(CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: true));
-                    AddChartQualityWarning(options, plan.SheetName, snapshot, rendering.QualityReport);
+                if (!plan.ChartRenderings.TryGetValue(chart, out OfficeDrawing? rendering)) {
+                    rendering = RenderChart(options, plan.SheetName, snapshot,
+                        CreateOfficeChartSnapshotCore(snapshot, options, preserveWorksheetLegend: true));
                     plan.ChartRenderings[chart] = rendering;
                 }
 
                 string chartName = string.IsNullOrWhiteSpace(snapshot.Title) ? snapshot.Name : snapshot.Title!;
                 canvas.Drawing(
-                    rendering.Drawing,
+                    rendering,
                     global::OfficeIMO.OfficeLength.Points(sceneX + chartX * scale),
                     global::OfficeIMO.OfficeLength.Points(sceneY + (y + snapshot.OffsetY.ToPoints()) * scale),
                     global::OfficeIMO.OfficeLength.Points(snapshot.Width.ToPoints() * scale),

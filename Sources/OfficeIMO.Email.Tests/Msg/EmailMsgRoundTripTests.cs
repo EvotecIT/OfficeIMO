@@ -81,7 +81,7 @@ public sealed class EmailMsgRoundTripTests {
         Assert.Equal("meta", Encoding.UTF8.GetString(result.Document.Attachments[2].StructuredStorageStreams["Nested/Metadata"]));
         Assert.Equal(new object[] { "one", "dwa" }, result.Document.MapiProperties.Single(property => property.PropertyId == 0x66AA).Value);
         Assert.Equal("named value", result.Document.MapiProperties.Single(property => property.Name?.LocalId == 0x85FF).Value);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public sealed class EmailMsgRoundTripTests {
         Assert.Equal(opaque, roundTrip.StructuredStorageStreams["CONTENTS"]);
         Assert.Contains(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_OPAQUE_STRUCTURED_CONTENT_WRAPPED" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.DoesNotContain(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
     }
@@ -285,10 +285,10 @@ public sealed class EmailMsgRoundTripTests {
         Assert.Equal(opaque, roundTrip.StructuredStorageStreams["CONTENTS"]);
         Assert.Contains(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_OPAQUE_EMBEDDED_CONTENT_WRAPPED" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.Contains(readResult.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_EMBEDDED_STORAGE_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.DoesNotContain(writeResult.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
     }
@@ -302,7 +302,7 @@ public sealed class EmailMsgRoundTripTests {
             attachment, 0, 1, diagnostics, "attachment[0]");
 
         Assert.Equal(".txt", properties.Properties.Single(property => property.PropertyId == 0x3703).Value);
-        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public sealed class EmailMsgRoundTripTests {
             Assert.Contains("body from MsgKit", result.Document.Body.Text);
             Assert.Equal("receiver@example.com", Assert.Single(result.Document.Recipients).Address.Address);
             Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(result.Document.Attachments).Content);
-            Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, true);
         }

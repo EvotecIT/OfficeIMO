@@ -20,7 +20,7 @@ public sealed class DrawingSvgSymbolTests {
             + "<use href='#tile' x='2' y='2' width='6' height='8' fill='red'/>"
             + "<use href='#tile' x='20' y='2' width='24' height='12' fill='blue' preserveAspectRatio='none'/>"
             + "<use href='#tile' x='48' y='2' fill='lime'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg)));
         var raster = OfficeDrawingRasterRenderer.Render(drawing!);
@@ -45,7 +45,7 @@ public sealed class DrawingSvgSymbolTests {
         string svg = nestedViewport
             ? "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><svg x='5' y='3' width='20' height='10' viewBox='10 5 20 10'>" + content + "</svg></svg>"
             : "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='10 5 40 20'>" + content + "</svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg)));
         var raster = OfficeDrawingRasterRenderer.Render(drawing!);
@@ -61,7 +61,7 @@ public sealed class DrawingSvgSymbolTests {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'><defs>"
             + $"<symbol id='tile' {symbolAttributes}><rect width='12' height='10' fill='red'/></symbol></defs>"
             + $"<use href='#tile' {useAttributes}/><rect x='15' width='5' height='10' fill='lime'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg)));
         var raster = OfficeDrawingRasterRenderer.Render(drawing!);

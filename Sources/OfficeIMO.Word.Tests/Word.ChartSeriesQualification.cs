@@ -49,8 +49,8 @@ public class WordChartSeriesQualificationTests {
     public void OfficeSnapshot_RejectsDistinctCategoryAxesInOneGroup() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
+                new OfficeSeries("Columns", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
+                new OfficeSeries("Line", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } }));
         WordChartXml.Edit(document, chart, space => {
             C.PlotArea plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             C.CategoryAxis second = (C.CategoryAxis)plot.GetFirstChild<C.CategoryAxis>()!.CloneNode(true);
@@ -66,8 +66,10 @@ public class WordChartSeriesQualificationTests {
     [InlineData(true)]
     public void UpdatingAreaSeriesCanRestoreAnInheritedOutline(bool zeroWidth) {
         OfficeChartData Data(bool connectLine) => new(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Area", new[] { 1d, 2d }, null, null, null,
-                showMarkers: false, connectLine: connectLine)
+            new OfficeSeries("Area", new[] { 1d, 2d }) {
+                ShowMarkers = false,
+                ConnectLine = connectLine
+            }
         });
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Area,Data(false));
@@ -90,7 +92,7 @@ public class WordChartSeriesQualificationTests {
     public void Snapshot_MapsHiddenAreaOutlinesToFillOnlyGeometry(OfficeChartType kind) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d }, null, OfficeColor.Parse("#123456")) }));
+            new OfficeSeries("Values", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#123456") } }));
         // New series carry no outline of their own; add the hidden one under test.
         WordChartXml.Edit(document, chart, space => {
             var properties = space.Descendants<C.AreaChartSeries>().Single()
@@ -111,7 +113,9 @@ public class WordChartSeriesQualificationTests {
     public void Snapshot_RejectsPerPointPictureMarkers(OfficeChartType kind) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) }));
+            new OfficeSeries("Values", new[] { 1d, 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            } }));
         WordChartXml.Edit(document, chart, space => {
             var series = space.Descendants<OpenXmlCompositeElement>().Single(item => item.LocalName == "ser");
             series.InsertBefore(new C.DataPoint(new C.Index { Val = 0 },
@@ -123,7 +127,7 @@ public class WordChartSeriesQualificationTests {
     public void Snapshot_PreservesFilledSeriesOutlineAndPointOverrides() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A", "B" },
-            new[] { new OfficeSeries("Values", new[] { 1d, 2d }, null, OfficeColor.Parse("#123456")) }));
+            new[] { new OfficeSeries("Values", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#123456") } }));
         WordChartXml.Edit(document, chart, space => {
             var series = space.Descendants<C.BarChartSeries>().Single();
             var properties = series.GetFirstChild<C.ChartShapeProperties>()!;
@@ -147,8 +151,8 @@ public class WordChartSeriesQualificationTests {
     public void Snapshot_PreservesNativePlottingOrder(OfficeChartType kind) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "1" }, new[] {
-            new OfficeSeries("First", new[] { 10d }, kind == OfficeChartType.Scatter ? new[] { 1d } : null),
-            new OfficeSeries("Second", new[] { 20d }, kind == OfficeChartType.Scatter ? new[] { 2d } : null) }));
+            new OfficeSeries("First", new[] { 10d }) { XValues = kind == OfficeChartType.Scatter ? new[] { 1d } : null },
+            new OfficeSeries("Second", new[] { 20d }) { XValues = kind == OfficeChartType.Scatter ? new[] { 2d } : null } }));
         WordChartXml.Edit(document, chart, space => {
             var orders = space.Descendants<C.Order>().ToArray();
             orders[0].Val = 1; orders[1].Val = 0;

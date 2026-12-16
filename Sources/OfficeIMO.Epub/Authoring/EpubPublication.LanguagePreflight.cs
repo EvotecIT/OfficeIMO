@@ -15,9 +15,9 @@ public sealed partial class EpubPublication {
             if (!invalid && !conflict) continue;
             string source = (string?)element.Attribute("id") ?? (string?)element.Attribute(XNamespace.Xml + "id") ?? element.Name.LocalName;
             if (source.Length > 128) source = source.Substring(0, 128) + "…";
-            if (invalid) Add(findings, "EPUB_PREFLIGHT_CONTENT_LANGUAGE_INVALID", EpubDiagnosticSeverity.Error,
+            if (invalid) Add(findings, "EPUB_PREFLIGHT_CONTENT_LANGUAGE_INVALID", OfficeDiagnosticSeverity.Error,
                 "Element '" + source + "' needs a well-formed BCP 47 language tag or an empty language declaration for unknown language.", path);
-            if (conflict) Add(findings, "EPUB_PREFLIGHT_CONTENT_LANGUAGE_CONFLICT", EpubDiagnosticSeverity.Error,
+            if (conflict) Add(findings, "EPUB_PREFLIGHT_CONTENT_LANGUAGE_CONFLICT", OfficeDiagnosticSeverity.Error,
                 "Element '" + source + "' has conflicting lang and xml:lang declarations; use the same language or empty value in both.", path);
         }
     }

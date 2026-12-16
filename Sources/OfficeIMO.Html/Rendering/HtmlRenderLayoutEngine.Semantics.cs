@@ -446,7 +446,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.PdfSemanticTagUnsupported,
             "A PDF semantic tag override was invalid and automatic HTML semantics were used.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             "-officeimo-pdf-tag-type=" + style.UnsupportedSemanticTag,
             OfficeConversionLossKind.Approximation);
@@ -458,7 +458,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.BookmarkValueUnsupported,
                 "A CSS bookmark value used automatic heading navigation.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 HtmlRenderStyleResolver.DescribeSource(element),
                 style.UnsupportedBookmark,
                 OfficeConversionLossKind.Approximation);

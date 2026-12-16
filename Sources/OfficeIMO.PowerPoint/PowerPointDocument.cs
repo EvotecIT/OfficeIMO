@@ -6,7 +6,8 @@ namespace OfficeIMO.PowerPoint {
     /// </summary>
     public sealed partial class PowerPointDocument : IDisposable, IAsyncDisposable {
         private DocumentAccessMode _accessMode;
-        private PowerPointBuiltinDocumentProperties? _properties;
+        private OfficeDocumentProperties? _properties;
+        private PowerPointCorePropertyStore? _corePropertyStore;
         private PowerPointApplicationProperties? _applicationProperties;
         private long _slideRelationshipSearchStart = 1;
         private string _filePath;
@@ -100,9 +101,11 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Built-in package properties for the presentation.
+        ///     Gets the core document properties: title, author, dates and the other built-in values.
         /// </summary>
-        public PowerPointBuiltinDocumentProperties Properties => _properties ??= new PowerPointBuiltinDocumentProperties(this);
+        public OfficeDocumentProperties Properties => _properties ??= new OfficeDocumentProperties(CorePropertyStore);
+
+        internal PowerPointCorePropertyStore CorePropertyStore => _corePropertyStore ??= new PowerPointCorePropertyStore(this);
 
         /// <summary>
         ///     Extended application properties for the presentation.
@@ -130,6 +133,7 @@ namespace OfficeIMO.PowerPoint {
         public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
             ThrowIfDisposed();
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
 
             if (TryReplaceAllInPackage(text, replacement, options, out int count)) return count;
             foreach (PowerPointSlide slide in Slides) {

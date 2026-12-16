@@ -83,7 +83,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
                 }
 
             } else {
-                diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-STANDARDS-NOT-RUN", "Only model and mapping checks ran. Standards schema and business rules were not requested.", "Standards", InvoiceDiagnosticSeverity.Information));
+                diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-STANDARDS-NOT-RUN", "Only model and mapping checks ran. Standards schema and business rules were not requested.", "Standards", OfficeDiagnosticSeverity.Information));
             }
             token.ThrowIfCancellationRequested();
             if (request.Operation == OfficeInvoiceWorkflowOperation.Inspect) return Result(true);
@@ -127,13 +127,13 @@ public static partial class OfficeInvoiceBufferWorkflow {
 
     private sealed class OperationDiagnostics {
         private readonly List<InvoiceDiagnostic> _items = new();
-        private readonly HashSet<(string Code, string Location, string Message, InvoiceDiagnosticSeverity Severity)> _keys = new();
+        private readonly HashSet<(string Code, string Location, string Message, OfficeDiagnosticSeverity Severity)> _keys = new();
         private int _omitted;
-        private InvoiceDiagnosticSeverity _omittedSeverity;
+        private OfficeDiagnosticSeverity _omittedSeverity;
         internal bool HasErrors { get; private set; }
         internal void AddRange(IEnumerable<InvoiceDiagnostic> diagnostics) { foreach (InvoiceDiagnostic diagnostic in diagnostics) Add(diagnostic); }
         internal void Add(InvoiceDiagnostic diagnostic) {
-            if (diagnostic.Severity == InvoiceDiagnosticSeverity.Error) HasErrors = true;
+            if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) HasErrors = true;
             var key = (diagnostic.Code, diagnostic.Location, diagnostic.Message, diagnostic.Severity);
             if (_keys.Contains(key)) return;
             if (_items.Count < 999) { _keys.Add(key); _items.Add(diagnostic); }

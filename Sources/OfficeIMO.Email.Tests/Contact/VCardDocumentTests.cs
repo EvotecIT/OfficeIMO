@@ -63,7 +63,7 @@ public sealed class VCardDocumentTests {
         IReadOnlyList<ContentLineValidationIssue> issues = document.Validate();
 
         Assert.Contains(issues, issue => issue.Code == "VCARD4_PREF_INVALID" &&
-            issue.Severity == ContentLineValidationSeverity.Error);
+            issue.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains(issues, issue => issue.Code == "VCARD_PROPERTY_REQUIRED" && issue.PropertyName == "N");
         Assert.DoesNotContain(issues, issue => issue.PropertyName == "X-FUTURE-PROPERTY");
     }
@@ -314,7 +314,7 @@ public sealed class VCardDocumentTests {
         Assert.Equal("Line one\nLine two; retained", reparsedGroup.GetVCardText("NOTE"));
         Assert.Equal(2, reparsedGroup.GetProperties("MEMBER").Count());
         Assert.DoesNotContain(reparsed.Validate(),
-            issue => issue.Severity == ContentLineValidationSeverity.Error);
+            issue => issue.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -23,10 +23,10 @@ public sealed class HtmlRenderCapabilityGalleryOptions {
     public bool PreviewAllPages { get; set; }
 
     /// <summary>Image formats to include. Defaults to PNG and SVG.</summary>
-    public IList<OfficeIMO.Drawing.OfficeImageExportFormat> PreviewFormats { get; } =
-        new List<OfficeIMO.Drawing.OfficeImageExportFormat> {
-            OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            OfficeIMO.Drawing.OfficeImageExportFormat.Svg
+    public IList<OfficeIMO.OfficeImageExportFormat> PreviewFormats { get; } =
+        new List<OfficeIMO.OfficeImageExportFormat> {
+            OfficeIMO.OfficeImageExportFormat.Png,
+            OfficeIMO.OfficeImageExportFormat.Svg
         };
 
     /// <summary>Executed checks for the saved PDF bytes. Free-text Expectations remain declarations.</summary>

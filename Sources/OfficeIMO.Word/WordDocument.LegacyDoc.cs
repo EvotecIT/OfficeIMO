@@ -54,7 +54,7 @@ namespace OfficeIMO.Word {
 
             LegacyDocDocument document = LegacyDocDocument.Load(bytes, importOptions ?? new LegacyDocImportOptions(), cancellationToken);
             DocImportDiagnostic[] errors = document.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));
@@ -82,7 +82,7 @@ namespace OfficeIMO.Word {
             bool readOnly = false, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             DocImportDiagnostic[] errors = legacyDocument.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));
@@ -126,37 +126,37 @@ namespace OfficeIMO.Word {
 
         private static void ApplyLegacyDocCustomProperties(WordDocument document, LegacyDocDocumentProperties properties) {
             foreach (KeyValuePair<string, LegacyDocDocumentPropertyValue> property in properties.CustomProperties) {
-                if (TryCreateWordCustomProperty(property.Value, out WordCustomProperty? wordProperty)) {
-                    document.CustomProperties[property.Key] = wordProperty!;
+                if (TryCreateWordCustomProperty(property.Value, out OfficeCustomProperty? wordProperty)) {
+                    document.CustomPropertyValues[property.Key] = wordProperty!;
                 }
             }
         }
 
-        private static bool TryCreateWordCustomProperty(LegacyDocDocumentPropertyValue property, out WordCustomProperty? wordProperty) {
+        private static bool TryCreateWordCustomProperty(LegacyDocDocumentPropertyValue property, out OfficeCustomProperty? wordProperty) {
             switch (property.Kind) {
                 case LegacyDocDocumentPropertyValueKind.Text:
-                    wordProperty = new WordCustomProperty(System.Convert.ToString(property.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+                    wordProperty = new OfficeCustomProperty(System.Convert.ToString(property.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
                     return true;
                 case LegacyDocDocumentPropertyValueKind.Boolean:
-                    wordProperty = new WordCustomProperty(System.Convert.ToBoolean(property.Value, System.Globalization.CultureInfo.InvariantCulture));
+                    wordProperty = new OfficeCustomProperty(System.Convert.ToBoolean(property.Value, System.Globalization.CultureInfo.InvariantCulture));
                     return true;
                 case LegacyDocDocumentPropertyValueKind.DateTime:
-                    wordProperty = new WordCustomProperty(System.Convert.ToDateTime(property.Value, System.Globalization.CultureInfo.InvariantCulture));
+                    wordProperty = new OfficeCustomProperty(System.Convert.ToDateTime(property.Value, System.Globalization.CultureInfo.InvariantCulture));
                     return true;
                 case LegacyDocDocumentPropertyValueKind.Integer:
                     if (property.Value is long integer64) {
-                        wordProperty = new WordCustomProperty(integer64);
+                        wordProperty = new OfficeCustomProperty(integer64);
                     } else {
-                        wordProperty = new WordCustomProperty(System.Convert.ToInt32(property.Value, System.Globalization.CultureInfo.InvariantCulture));
+                        wordProperty = new OfficeCustomProperty(System.Convert.ToInt32(property.Value, System.Globalization.CultureInfo.InvariantCulture));
                     }
 
                     return true;
                 case LegacyDocDocumentPropertyValueKind.Number:
-                    wordProperty = new WordCustomProperty(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(property.Value, System.Globalization.CultureInfo.InvariantCulture));
+                    wordProperty = new OfficeCustomProperty(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(property.Value, System.Globalization.CultureInfo.InvariantCulture));
                     return true;
                 case LegacyDocDocumentPropertyValueKind.Binary:
                     if (property.Value is byte[] bytes) {
-                        wordProperty = new WordCustomProperty(bytes);
+                        wordProperty = new OfficeCustomProperty(bytes);
                         return true;
                     }
 

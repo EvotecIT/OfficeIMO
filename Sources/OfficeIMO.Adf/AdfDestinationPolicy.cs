@@ -74,7 +74,7 @@ public sealed class AdfDestinationPolicy {
     }
 
     private AdfValidationIssue Error(string code, string path, string category, string type) =>
-        new AdfValidationIssue(code, path, "Destination '" + Name + "' does not permit " + category + " type '" + type + "'.", AdfValidationSeverity.Error);
+        new AdfValidationIssue(code, path, "Destination '" + Name + "' does not permit " + category + " type '" + type + "'.", OfficeDiagnosticSeverity.Error);
 
     private sealed class Frame {
         internal Frame(IReadOnlyList<AdfNode> children, string path) { Children = children; Path = path; }

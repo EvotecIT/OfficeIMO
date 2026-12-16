@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 style.IsFillGradientStopTableTruncated || hasUnresolvedGradientStop);
 
             if (options.ReportUnsupportedContent && NeedsBackgroundDiagnostic(result)) {
-                AddDiagnostic("ppt-background-partial", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-background-partial", OfficeDiagnosticSeverity.Warning,
                     GetBackgroundDiagnostic(result), container.Offset);
             }
             return result;

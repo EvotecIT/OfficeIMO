@@ -12,7 +12,7 @@ public sealed class PublisherMultiParagraphWritingTests {
         Assert.StartsWith("Nulti-paragraph heading. ", story.Text);
         Assert.Equal(3, story.Paragraphs.Count);
         OfficeRichTextRun empty = Assert.Single(story.Paragraphs[1].Runs);
-        Assert.Equal((string.Empty, 14D, true), (empty.Text, empty.FontSize, empty.Bold));
+        Assert.Equal((string.Empty, 14D, true), (empty.Text, empty.FontSize.ToPoints(), empty.Bold));
         Assert.Equal(source, document.ToBytes());
         Compare(PublisherDocument.Load(Fixture("GeneratedMultiParagraph/native-control-edited.pub")), document);
 
@@ -25,8 +25,8 @@ public sealed class PublisherMultiParagraphWritingTests {
             run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
             run.StrikethroughStyle, run.Baseline, run.ParagraphIndent).WithLanguageId(run.LanguageId)
             .WithAutomaticPairKerningThreshold(run.AutomaticPairKerningThreshold);
-        OfficeRichTextParagraph replacement = new OfficeRichTextParagraph(runs, first.Alignment, first.LineHeight, first.Margins,
-            first.Indent, first.LineHeightFactor).WithTabStops(first.TabStops);
+        OfficeRichTextParagraph replacement = new OfficeRichTextParagraph(runs, first.Alignment, first.LineSpacing, first.Margins,
+            first.Indent).WithTabStops(first.TabStops);
         paragraphs[0] = first.SuppressAutomaticHyphenation is bool suppressed
             ? replacement.WithAutomaticHyphenationSuppressed(suppressed) : replacement;
         document.ReplaceStoryParagraphs(story.Id, paragraphs);
@@ -46,8 +46,8 @@ public sealed class PublisherMultiParagraphWritingTests {
         Assert.Equal(before.Paragraphs.Count, after.Paragraphs.Count);
         for (int index = 0; index < before.Paragraphs.Count; index++) {
             OfficeRichTextParagraph a = before.Paragraphs[index], b = after.Paragraphs[index];
-            Assert.Equal((a.Alignment, a.LineHeight, a.LineHeightFactor, a.Margins, a.Indent, a.SuppressAutomaticHyphenation),
-                (b.Alignment, b.LineHeight, b.LineHeightFactor, b.Margins, b.Indent, b.SuppressAutomaticHyphenation));
+            Assert.Equal((a.Alignment, a.LineSpacing, a.Margins, a.Indent, a.SuppressAutomaticHyphenation),
+                (b.Alignment, b.LineSpacing, b.Margins, b.Indent, b.SuppressAutomaticHyphenation));
             Assert.Null(a.Label); Assert.Null(b.Label);
             OfficeTextTabStops nativeTabs = Assert.IsType<OfficeTextTabStops>(a.TabStops);
             OfficeTextTabStops generatedTabs = Assert.IsType<OfficeTextTabStops>(b.TabStops);

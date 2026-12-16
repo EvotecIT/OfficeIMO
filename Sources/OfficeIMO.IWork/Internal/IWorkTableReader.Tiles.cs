@@ -107,7 +107,7 @@ internal static partial class IWorkTableReader {
         if (!unassessed) return;
         supportsEditableReconstruction = false;
         if (!references.ReportedUnassessedRowStorageTiles.Add(tile.Identifier)) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_TABLE_ROW_STORAGE_UNASSESSED",
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_TABLE_ROW_STORAGE_UNASSESSED",
             "Selected modern row storage has an invalid or inconsistent cell count, or bytes before the first selected cell or no selected cell for a non-empty buffer. Recoverable cells remain available; unmaterialized contents cannot be identified.",
             tile.EntryPath, tile.Identifier, global::OfficeIMO.OfficeConversionLossKind.Unassessed));
     }
@@ -125,7 +125,7 @@ internal static partial class IWorkTableReader {
     private static void MarkTileUnsupported(IWorkArchiveRecord tile, string code, string message,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, code, message,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, code, message,
             tile.EntryPath, tile.Identifier));
     }
 }

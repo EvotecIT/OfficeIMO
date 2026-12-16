@@ -72,7 +72,7 @@ public sealed class EmailStorePstSplitPlan {
     /// <summary>Whether execution can start without accepting an incomplete query or current path conflict.</summary>
     public bool IsExecutable => !ScanLimitReached && Parts.Count > 0 &&
         SelectedItems == MatchedItems &&
-        !Diagnostics.Any(diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        !Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     internal void ValidateOwner(EmailStoreSession session) {
         if (!ReferenceEquals(_owner, session)) throw new ArgumentException(

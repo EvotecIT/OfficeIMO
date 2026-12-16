@@ -22,7 +22,7 @@ public sealed class EmailDocumentUsageTests {
             Assert.Equal("Simple API", converted.Subject);
             Assert.True(write.BytesWritten > 0);
             Assert.DoesNotContain(write.NativeDiagnostics,
-                diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         } finally {
             Directory.Delete(directory, true);
         }

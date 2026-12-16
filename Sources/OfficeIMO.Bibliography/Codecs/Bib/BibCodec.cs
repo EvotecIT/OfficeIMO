@@ -20,12 +20,12 @@ internal static class BibCodec {
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, format, cancellationToken);
         foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => IsBibFamily(entry.Format) && IsBibFamily(format))) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (TryWriteNativeEntry(builder, entry, options.NewLine, cancellationToken)) report.Add("BIBCONV010", BibliographyDiagnosticSeverity.Information, $"Preserved native BibTeX @{entry.Kind} entry.", BibliographyConversionAction.PreservedExtension, field: entry.Name ?? entry.Kind);
-            else report.Add("BIBCONV118", BibliographyDiagnosticSeverity.Warning, $"Native BibTeX document entry '{entry.Kind}' is not safe to write.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
+            if (TryWriteNativeEntry(builder, entry, options.NewLine, cancellationToken)) report.Add("BIBCONV010", OfficeDiagnosticSeverity.Information, $"Preserved native BibTeX @{entry.Kind} entry.", BibliographyConversionAction.PreservedExtension, field: entry.Name ?? entry.Kind);
+            else report.Add("BIBCONV118", OfficeDiagnosticSeverity.Warning, $"Native BibTeX document entry '{entry.Kind}' is not safe to write.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
         foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => !IsBibFamily(entry.Format))) {
             cancellationToken.ThrowIfCancellationRequested();
-            report.Add("BIBCONV110", BibliographyDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in {format}.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
+            report.Add("BIBCONV110", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in {format}.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
 
         for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
@@ -68,7 +68,7 @@ internal static class BibCodec {
                 cancellationToken.ThrowIfCancellationRequested();
                 string fieldName = identifier.Scheme;
                 if (CodecMappings.IsBibIdentifierScheme(identifier.Scheme) && IsSafeFieldName(fieldName) && !ReservedTypedFieldNames.Contains(fieldName)) Add(fields, fieldName, identifier.Value);
-                else report.Add("BIBCONV129", BibliographyDiagnosticSeverity.Warning, $"Identifier scheme '{identifier.Scheme}' cannot be represented as a safe, non-conflicting BibTeX field.", BibliographyConversionAction.Omitted, item, "identifiers." + identifier.Scheme);
+                else report.Add("BIBCONV129", OfficeDiagnosticSeverity.Warning, $"Identifier scheme '{identifier.Scheme}' cannot be represented as a safe, non-conflicting BibTeX field.", BibliographyConversionAction.Omitted, item, "identifiers." + identifier.Scheme);
             }
             if (item.Keywords.Count > 0) Add(fields, "keywords", JoinValues(item.Keywords, ", ", cancellationToken, FormatBibListItem));
             if (item.Notes.Count > 0) Add(fields, "note", JoinValues(item.Notes, "; ", cancellationToken));
@@ -82,11 +82,11 @@ internal static class BibCodec {
                 if (IsBibFamily(field.Format) && IsSafeFieldName(field.Name) && IsFieldAllowedInTarget(field.Name, format) && canRemainNative) {
                     fields.Add(new KeyValuePair<string, string>(field.Name, field.Value));
                     emitted.Add(field.Name);
-                    report.Add("BIBCONV011", BibliographyDiagnosticSeverity.Information, $"Preserved native field '{field.Name}'.", BibliographyConversionAction.PreservedExtension, item, field.Name);
+                    report.Add("BIBCONV011", OfficeDiagnosticSeverity.Information, $"Preserved native field '{field.Name}'.", BibliographyConversionAction.PreservedExtension, item, field.Name);
                 } else if (!IsBibFamily(field.Format)) {
-                    report.Add("BIBCONV111", BibliographyDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in {format}.", BibliographyConversionAction.Omitted, item, field.Name);
+                    report.Add("BIBCONV111", OfficeDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in {format}.", BibliographyConversionAction.Omitted, item, field.Name);
                 } else {
-                    report.Add("BIBCONV119", BibliographyDiagnosticSeverity.Warning, $"Native {format} field '{field.Name}' conflicts with a typed field or has an unsafe name.", BibliographyConversionAction.Omitted, item, field.Name);
+                    report.Add("BIBCONV119", OfficeDiagnosticSeverity.Warning, $"Native {format} field '{field.Name}' conflicts with a typed field or has an unsafe name.", BibliographyConversionAction.Omitted, item, field.Name);
                 }
             }
 
@@ -97,9 +97,9 @@ internal static class BibCodec {
                 bool normalizesTerminalBackslash = HasOddTrailingBackslash(field.Value, cancellationToken);
                 string escaped = Escape(field.Value, cancellationToken);
                 if (normalizesTerminalBackslash)
-                    report.Add("BIBCONV133", BibliographyDiagnosticSeverity.Warning, $"Bib field '{field.Key}' ends in an odd backslash run that must be normalized before the closing delimiter.", BibliographyConversionAction.Approximated, item, field.Key);
+                    report.Add("BIBCONV133", OfficeDiagnosticSeverity.Warning, $"Bib field '{field.Key}' ends in an odd backslash run that must be normalized before the closing delimiter.", BibliographyConversionAction.Approximated, item, field.Key);
                 if (!IsSafeDelimitedValue(escaped, cancellationToken)) {
-                    report.Add("BIBCONV134", BibliographyDiagnosticSeverity.Warning, $"Bib field '{field.Key}' cannot be enclosed safely after escaping and was omitted.", BibliographyConversionAction.Omitted, item, field.Key);
+                    report.Add("BIBCONV134", OfficeDiagnosticSeverity.Warning, $"Bib field '{field.Key}' cannot be enclosed safely after escaping and was omitted.", BibliographyConversionAction.Omitted, item, field.Key);
                     continue;
                 }
                 writableFields.Add(new KeyValuePair<string, string>(field.Key, escaped));
@@ -404,7 +404,7 @@ internal static class BibCodec {
                 string type = ReadIdentifier();
                 _limits.CheckValueLength(_items, type, entryStart);
                 SkipWhitespace();
-                if (_position >= _source.Length || (_source[_position] != '{' && _source[_position] != '(')) { AddDiagnostic("BIBBIB002", "Expected '{' or '(' after the BibTeX entry type.", entryStart, severity: BibliographyDiagnosticSeverity.Error); RecoverToNextEntry(); continue; }
+                if (_position >= _source.Length || (_source[_position] != '{' && _source[_position] != '(')) { AddDiagnostic("BIBBIB002", "Expected '{' or '(' after the BibTeX entry type.", entryStart, severity: OfficeDiagnosticSeverity.Error); RecoverToNextEntry(); continue; }
                 char open = _source[_position++];
                 char close = open == '{' ? '}' : ')';
                 if (string.Equals(type, "comment", StringComparison.OrdinalIgnoreCase)) { string value = ReadBalancedRaw(close); _limits.AddValue(_items, value, entryStart); _nativeEntries.Add(new BibliographyNativeEntry(_format, "comment", value)); continue; }
@@ -420,7 +420,7 @@ internal static class BibCodec {
             string name = ReadIdentifier();
             _limits.CheckValueLength(_items, name, entryStart);
             SkipWhitespace();
-            if (!Consume('=')) AddDiagnostic("BIBBIB003", "Expected '=' in a BibTeX string directive.", _position, severity: BibliographyDiagnosticSeverity.Error);
+            if (!Consume('=')) AddDiagnostic("BIBBIB003", "Expected '=' in a BibTeX string directive.", _position, severity: OfficeDiagnosticSeverity.Error);
             string value = ReadValue(close);
             _limits.AddValue(_items, value, entryStart);
             _strings[name] = value;
@@ -438,20 +438,20 @@ internal static class BibCodec {
             _limits.AddValue(_items, key, keyStart);
             var item = new BibliographyItem { Key = key, NativeType = nativeType, Type = CodecMappings.ParseType(nativeType) };
             _items.Add(item);
-            if (string.IsNullOrWhiteSpace(key)) AddDiagnostic("BIBBIB010", "BibTeX entry has no citation key.", keyStart, severity: BibliographyDiagnosticSeverity.Warning);
+            if (string.IsNullOrWhiteSpace(key)) AddDiagnostic("BIBBIB010", "BibTeX entry has no citation key.", keyStart, severity: OfficeDiagnosticSeverity.Warning);
             if (_position < _source.Length && _source[_position] == close) { _position++; return; }
             Consume(',');
             while (_position < _source.Length) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 SkipWhitespaceAndCommas();
-                if (_position >= _source.Length) { AddDiagnostic("BIBBIB004", "BibTeX entry ended before its closing delimiter.", entryStart, item.Key, severity: BibliographyDiagnosticSeverity.Error); return; }
+                if (_position >= _source.Length) { AddDiagnostic("BIBBIB004", "BibTeX entry ended before its closing delimiter.", entryStart, item.Key, severity: OfficeDiagnosticSeverity.Error); return; }
                 if (_source[_position] == close) { _position++; return; }
                 int fieldStart = _position;
                 string name = ReadIdentifier();
                 _limits.CheckValueLength(_items, name, fieldStart);
-                if (name.Length == 0) { AddDiagnostic("BIBBIB005", "Expected a BibTeX field name.", fieldStart, item.Key, severity: BibliographyDiagnosticSeverity.Error); RecoverField(close); continue; }
+                if (name.Length == 0) { AddDiagnostic("BIBBIB005", "Expected a BibTeX field name.", fieldStart, item.Key, severity: OfficeDiagnosticSeverity.Error); RecoverField(close); continue; }
                 SkipWhitespace();
-                if (!Consume('=')) { AddDiagnostic("BIBBIB006", "Expected '=' after a BibTeX field name.", _position, item.Key, name, BibliographyDiagnosticSeverity.Error); RecoverField(close); continue; }
+                if (!Consume('=')) { AddDiagnostic("BIBBIB006", "Expected '=' after a BibTeX field name.", _position, item.Key, name, OfficeDiagnosticSeverity.Error); RecoverField(close); continue; }
                 string value = ReadValue(close);
                 _limits.AddValue(_items, value, fieldStart);
                 Bind(item, name, value);
@@ -499,7 +499,7 @@ internal static class BibCodec {
                 if (current == close) { depth--; if (depth == 0) return builder.ToString(); AppendValue(builder, current, _position - 1); continue; }
                 AppendValue(builder, current, _position - 1);
             }
-            AddDiagnostic("BIBBIB007", "Delimited BibTeX value was not closed.", start, severity: BibliographyDiagnosticSeverity.Error);
+            AddDiagnostic("BIBBIB007", "Delimited BibTeX value was not closed.", start, severity: OfficeDiagnosticSeverity.Error);
             return builder.ToString();
         }
 
@@ -515,7 +515,7 @@ internal static class BibCodec {
                 else if (current == (close == '}' ? '{' : '(')) { depth++; _limits.CheckDepth(_items, depth, _position - 1); }
                 AppendValue(builder, current, _position - 1);
             }
-            AddDiagnostic("BIBBIB008", "BibTeX directive was not closed.", start, severity: BibliographyDiagnosticSeverity.Error);
+            AddDiagnostic("BIBBIB008", "BibTeX directive was not closed.", start, severity: OfficeDiagnosticSeverity.Error);
             return builder.ToString();
         }
 
@@ -573,7 +573,7 @@ internal static class BibCodec {
             }
             if (!hasSurplusSegments) return;
             PreserveAdditionalField(item, fieldName, value);
-            AddDiagnostic("BIBBIB011", "A BibTeX contributor contains surplus top-level comma segments; the complete field was retained as native source data.", _position, item.Key, fieldName, BibliographyDiagnosticSeverity.Error);
+            AddDiagnostic("BIBBIB011", "A BibTeX contributor contains surplus top-level comma segments; the complete field was retained as native source data.", _position, item.Key, fieldName, OfficeDiagnosticSeverity.Error);
         }
 
         private void PreserveAdditionalField(BibliographyItem item, string fieldName, string value) => item.NativeFields.Add(new BibliographyNativeField(_format, fieldName, value));
@@ -704,7 +704,7 @@ internal static class BibCodec {
         }
 
         private bool Consume(char value) { SkipWhitespace(); if (_position < _source.Length && _source[_position] == value) { _position++; return true; } return false; }
-        private void ConsumeClose(char close) { SkipWhitespaceAndCommas(); if (!Consume(close)) AddDiagnostic("BIBBIB009", $"Expected closing '{close}'.", _position, severity: BibliographyDiagnosticSeverity.Error); }
+        private void ConsumeClose(char close) { SkipWhitespaceAndCommas(); if (!Consume(close)) AddDiagnostic("BIBBIB009", $"Expected closing '{close}'.", _position, severity: OfficeDiagnosticSeverity.Error); }
         private void SkipWhitespace() { while (_position < _source.Length && char.IsWhiteSpace(_source[_position])) { CheckScanCancellation(); _position++; } }
         private void SkipWhitespaceAndCommas() { while (_position < _source.Length && (char.IsWhiteSpace(_source[_position]) || _source[_position] == ',')) { CheckScanCancellation(); _position++; } }
         private void SkipTrivia() { while (_position < _source.Length) { CheckScanCancellation(); if (char.IsWhiteSpace(_source[_position]) || _source[_position] == '\uFEFF') { _position++; continue; } if (_source[_position] == '%') { int start = ++_position; var builder = new StringBuilder(); while (_position < _source.Length && _source[_position] != '\n' && _source[_position] != '\r') { CheckScanCancellation(); AppendValue(builder, _source[_position++], start); } string value = builder.ToString(); _limits.AddValue(_items, value, start); _nativeEntries.Add(new BibliographyNativeEntry(_format, "line-comment", value)); continue; } break; } }
@@ -728,11 +728,11 @@ internal static class BibCodec {
             }
         }
         private void CheckScanCancellation() { if ((_position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested(); }
-        private void AddDiagnostic(string code, string message, int offset, string? key = null, string? field = null, BibliographyDiagnosticSeverity severity = BibliographyDiagnosticSeverity.Warning) {
+        private void AddDiagnostic(string code, string message, int offset, string? key = null, string? field = null, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning) {
             GetLocation(offset, out int line, out int column);
             if (_diagnostics.Count >= _maximumDiagnosticCount) {
                 if (!_diagnosticLimitReported) {
-                    _diagnostics.Add(new BibliographyDiagnostic("BIBLIM002", BibliographyDiagnosticSeverity.Error, "Maximum bibliography diagnostic count was exceeded.", offset, line, column));
+                    _diagnostics.Add(new BibliographyDiagnostic("BIBLIM002", OfficeDiagnosticSeverity.Error, "Maximum bibliography diagnostic count was exceeded.", offset, line, column));
                     _diagnosticLimitReported = true;
                 }
                 _position = _source.Length;

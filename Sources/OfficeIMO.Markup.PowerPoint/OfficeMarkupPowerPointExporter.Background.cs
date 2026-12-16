@@ -34,7 +34,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
         return spec.ImageRequested && string.IsNullOrWhiteSpace(spec.ImagePath)
             ? new[] { new OfficeMarkupDiagnostic(
-                OfficeMarkupDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "Background image is omitted because its source could not be resolved under the configured image path policy.",
                 source,
                 OfficeConversionLossKind.Omission) }

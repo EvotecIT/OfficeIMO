@@ -1,26 +1,6 @@
 namespace OfficeIMO.Html;
 
 /// <summary>
-/// Severity for an HTML/RTF conversion diagnostic.
-/// </summary>
-public enum HtmlRtfConversionDiagnosticSeverity {
-    /// <summary>
-    /// Informational diagnostic that does not indicate content loss.
-    /// </summary>
-    Info,
-
-    /// <summary>
-    /// Warning diagnostic for skipped or degraded content.
-    /// </summary>
-    Warning,
-
-    /// <summary>
-    /// Error diagnostic for content that could not be converted as requested.
-    /// </summary>
-    Error
-}
-
-/// <summary>
 /// Describes skipped, degraded, or otherwise notable content observed during HTML/RTF conversion.
 /// </summary>
 public sealed class HtmlRtfConversionDiagnostic {
@@ -36,7 +16,7 @@ public sealed class HtmlRtfConversionDiagnostic {
     public HtmlRtfConversionDiagnostic(
         string code,
         string message,
-        HtmlRtfConversionDiagnosticSeverity severity = HtmlRtfConversionDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         string? source = null,
         string? detail = null,
         RtfConversionAction? action = null) {
@@ -45,7 +25,7 @@ public sealed class HtmlRtfConversionDiagnostic {
         Severity = severity;
         Source = source;
         Detail = detail;
-        Action = action ?? (severity == HtmlRtfConversionDiagnosticSeverity.Info
+        Action = action ?? (severity == OfficeDiagnosticSeverity.Information
             ? RtfConversionAction.Preserved
             : RtfConversionAction.Omitted);
     }
@@ -63,7 +43,7 @@ public sealed class HtmlRtfConversionDiagnostic {
     /// <summary>
     /// Diagnostic severity.
     /// </summary>
-    public HtmlRtfConversionDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>
     /// Optional HTML/resource source associated with the diagnostic.

@@ -128,8 +128,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
@@ -161,8 +164,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Volume", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.ValueAxisTitle("Volume");
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
@@ -186,8 +192,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Count", new[] { 100D }),
-                new OfficeSeries("Ratio", new[] { 10D }, null, null, null, true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Ratio", new[] { 10D }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             }));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
@@ -232,8 +241,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
@@ -259,8 +271,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var data = new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 10d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 10d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
@@ -290,8 +305,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Count", new[] { 100d, 150d }),
-            new OfficeSeries("Ratio", new[] { 1d, 2d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+            new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } });
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var space = markup;
@@ -313,8 +331,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Count", new[] { 100d, 150d }),
-            new OfficeSeries("Ratio", new[] { 1d, 10d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+            new OfficeSeries("Ratio", new[] { 1d, 10d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } });
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
         C.ValueAxis Secondary(C.ChartSpace space) => space.Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
@@ -341,8 +362,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Count", new[] { 100d, 150d }),
-            new OfficeSeries("Ratio", new[] { 1d, 10d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
+            new OfficeSeries("Ratio", new[] { 1d, 10d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D).WithReversedScale(true));
 
         C.Scaling scaling = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.ValueAxis>()
@@ -381,7 +405,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var chart = slide.AddChart(OfficeChartType.Scatter,
             new OfficeChartData(new[] { "1", "3" }, new[] {
-                new OfficeSeries("Values", new[] { 2d, 4d }, new[] { 1d, 3d }) }));
+                new OfficeSeries("Values", new[] { 2d, 4d }) { XValues = new[] { 1d, 3d } } }));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var plot = markup.GetFirstChild<C.Chart>()!.PlotArea!;
         C.AxisId[] references = plot.GetFirstChild<C.ScatterChart>()!.Elements<C.AxisId>().ToArray();
@@ -411,8 +435,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Count", new[] { 100d, 150d }),
-            new OfficeSeries("Ratio", new[] { 1d, 2d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+            new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } });
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var secondary = markup.Descendants<C.ValueAxis>()
@@ -438,7 +465,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var chart = slide.AddChart(OfficeChartType.Scatter,
             new OfficeChartData(new[] { "1", "3" }, new[] {
-                new OfficeSeries("Values", new[] { 2d, 4d }, new[] { 1d, 3d }) }));
+                new OfficeSeries("Values", new[] { 2d, 4d }) { XValues = new[] { 1d, 3d } } }));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         C.ValueAxis axis = markup
             .Descendants<C.ValueAxis>().Single(item => item.AxisPosition?.Val?.Value ==
@@ -460,8 +487,11 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
         var slide = presentation.AddSlide();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Volume", new[] { 100d, 150d }),
-            new OfficeSeries("Ratio", new[] { 1d, 2d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1,

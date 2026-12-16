@@ -95,7 +95,7 @@ public static class EmailPortableContentExport {
                     if (root.GetFirstProperty("METHOD") == null && semantic.Attachment.ContentTypeParameters.TryGetValue("method", out string? method) && !string.IsNullOrWhiteSpace(method)) {
                         root.AddProperty("METHOD", method!.Trim().ToUpperInvariant());
                         diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_MIME_METHOD_RETAINED",
-                            "The effective calendar method was carried from MIME metadata into the standalone calendar.", EmailDiagnosticSeverity.Information, "calendar/METHOD"));
+                            "The effective calendar method was carried from MIME metadata into the standalone calendar.", OfficeDiagnosticSeverity.Information, "calendar/METHOD"));
                     }
                     calendar.Calendars.Add(root);
                 }
@@ -183,7 +183,7 @@ public static class EmailPortableContentExport {
             }
             if (changed) diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_CHARSET_NORMALIZED",
                 "The unencoded property charset was updated to match the UTF-8 standalone output.",
-                EmailDiagnosticSeverity.Information, "contact/" + property.Name));
+                OfficeDiagnosticSeverity.Information, "contact/" + property.Name));
         }
     }
 
@@ -191,7 +191,7 @@ public static class EmailPortableContentExport {
         List<EmailDiagnostic> diagnostics, string target) {
         diagnostics.AddRange(EmailConversionAnalyzer.AnalyzePortableContent(document,
             new EmailSaveOptions { LossPolicy = policy.LossPolicy, MaxOutputBytes = policy.MaxOutputBytes }));
-        EmailDiagnostic? stopped = diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        EmailDiagnostic? stopped = diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (stopped != null) throw new OfficeConversionException("Portable content export blocked: " + stopped.Code + ".",
             new OfficeConversionReport("Email", target, diagnostics: EmailConversionReport.Project(diagnostics)));
     }

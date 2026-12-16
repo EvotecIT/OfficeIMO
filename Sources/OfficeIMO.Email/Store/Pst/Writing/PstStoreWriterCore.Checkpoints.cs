@@ -317,7 +317,7 @@ internal sealed partial class PstStoreWriterCore {
         }
         for (int index = 0; index < diagnosticCount; index++) {
             state.Diagnostics.Add(new EmailStoreDiagnostic(reader.ReadString(), reader.ReadString(),
-                (EmailStoreDiagnosticSeverity)reader.ReadInt32(), ReadNullableString(reader)));
+                (OfficeDiagnosticSeverity)reader.ReadInt32(), ReadNullableString(reader)));
         }
         if (version >= 3) {
             int applicationStateLength = reader.ReadInt32();

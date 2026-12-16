@@ -27,7 +27,7 @@ internal static partial class JupyterPlotlyChart {
 
         if (!string.IsNullOrWhiteSpace(layout.Title))
             drawing.AddText(layout.Title!, 12, 10, layout.Width - 24, 24, new OfficeFontInfo(null, 16, OfficeFontStyle.Bold),
-                layout.TextColor, OfficeTextAlignment.Center, shrinkToFit: true);
+                layout.TextColor, OfficeAlignment.Center, shrinkToFit: true);
 
         if (style.Land.HasValue || style.Coast.HasValue) {
             foreach (MapPolygon polygon in GeographicWorld.Value.Land) {

@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void MarkdownVisualTheme_Default_Uses_WordLike_Document_Profile() {
             MarkdownVisualTheme theme = MarkdownVisualTheme.Default();
 
-            Assert.Equal(OfficeVisualThemeKind.WordLike, theme.Kind);
+            Assert.Equal(OfficeHtmlStyle.WordLike, theme.Kind);
             Assert.Equal(MarkdownHtmlStyle.Word, theme.HtmlStyle);
             Assert.Equal("1F2937", theme.Palette.Text.ToRgbHex());
             Assert.Equal("111827", theme.Palette.Heading.ToRgbHex());
@@ -68,12 +68,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void MarkdownVisualTheme_Presets_List_Stable_Theme_Choices() {
             Assert.Collection(
                 MarkdownVisualTheme.Presets,
-                preset => Assert.Equal(OfficeVisualThemeKind.Plain, preset.Kind),
-                preset => Assert.Equal(OfficeVisualThemeKind.WordLike, preset.Kind),
-                preset => Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, preset.Kind),
-                preset => Assert.Equal(OfficeVisualThemeKind.GitHubLike, preset.Kind),
-                preset => Assert.Equal(OfficeVisualThemeKind.Compact, preset.Kind),
-                preset => Assert.Equal(OfficeVisualThemeKind.Report, preset.Kind));
+                preset => Assert.Equal(OfficeHtmlStyle.Plain, preset.Kind),
+                preset => Assert.Equal(OfficeHtmlStyle.WordLike, preset.Kind),
+                preset => Assert.Equal(OfficeHtmlStyle.TechnicalDocument, preset.Kind),
+                preset => Assert.Equal(OfficeHtmlStyle.GitHubLike, preset.Kind),
+                preset => Assert.Equal(OfficeHtmlStyle.Compact, preset.Kind),
+                preset => Assert.Equal(OfficeHtmlStyle.Report, preset.Kind));
 
             Assert.Contains(MarkdownColorSchemeKind.Emerald, MarkdownVisualTheme.ColorSchemes);
             Assert.Contains(MarkdownColorSchemeKind.Slate, MarkdownVisualTheme.ColorSchemes);
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.True(MarkdownVisualTheme.TryCreate("business report", MarkdownColorSchemeKind.Emerald, out MarkdownVisualTheme? theme));
 
             Assert.NotNull(theme);
-            Assert.Equal(OfficeVisualThemeKind.Report, theme!.Kind);
+            Assert.Equal(OfficeHtmlStyle.Report, theme!.Kind);
             Assert.Equal("059669", theme.Palette.Accent.ToRgbHex());
             Assert.Equal("064E3B", theme.Palette.Heading.ToRgbHex());
             Assert.Equal(MarkdownHtmlStyle.Word, theme.HtmlStyle);

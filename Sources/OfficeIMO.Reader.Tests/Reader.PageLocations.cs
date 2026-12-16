@@ -499,7 +499,7 @@ public sealed class ReaderPageLocationTests {
         Assert.Empty(document.Pages[2].Forms);
         Assert.Contains(document.Diagnostics, diagnostic =>
             diagnostic.Code == "ReaderRtfExplicitPageLocations" &&
-            diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Information);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Contains("page: 3/20; provenance: ExplicitBreak", document.ToPageMarkedMarkdown(), StringComparison.Ordinal);
 
         OfficeDocumentReadResult defaultDocument = RtfReaderAdapter.ReadDocument(rtf, "default.rtf");

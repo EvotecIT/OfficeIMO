@@ -67,7 +67,7 @@ public partial class Word {
         WordList tableList = targetSection.AddTable(1, 1).Rows[0].Cells[0].AddList(WordListStyle.Bulleted);
         tableList.AddItem("table-list-item");
         _ = targetSection.PageSetup.Header;
-        WordHeaderFooter header = Assert.IsAssignableFrom<WordHeaderFooter>(targetSection.PageSetup.GetHeader(WordHeaderFooterType.Default));
+        WordHeaderFooter header = Assert.IsAssignableFrom<WordHeaderFooter>(targetSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
         WordList headerList = header.AddList(WordListStyle.Numbered);
         headerList.AddItem("header-list-item");
         int[] removedNumberingIds = { tableList._numberId, headerList._numberId };
@@ -149,8 +149,8 @@ public partial class Word {
         });
 
         Exception? exception = Record.Exception(() => {
-            WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
-            WordFooter.RemoveFooters(document, WordHeaderFooterType.Default);
+            WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
+            WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Default);
         });
 
         Assert.Null(exception);

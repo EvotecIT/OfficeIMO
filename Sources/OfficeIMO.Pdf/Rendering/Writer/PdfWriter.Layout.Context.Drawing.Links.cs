@@ -11,7 +11,7 @@ internal static partial class PdfWriter {
                 X2 = originX + link.X + link.Width,
                 Y1 = originTopY - link.Y - link.Height,
                 Y2 = originTopY - link.Y,
-                Contents = link.AlternativeText
+                Contents = link.AltText
             };
             if (link.Uri[0] == '#') annotation.DestinationName = Uri.UnescapeDataString(link.Uri).Substring(1);
             else annotation.Uri = link.Uri;

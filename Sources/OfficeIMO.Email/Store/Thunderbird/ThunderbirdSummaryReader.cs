@@ -58,14 +58,14 @@ public static class ThunderbirdSummaryReader {
             if (!uint.TryParse(row.Id, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint key)) {
                 AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_MESSAGE_KEY_INVALID",
                     "A message row identifier is not a 32-bit message key; the row was skipped.",
-                    EmailStoreDiagnosticSeverity.Warning, "row/" + row.Id));
+                    OfficeDiagnosticSeverity.Warning, "row/" + row.Id));
                 continue;
             }
             messages.Add(new ThunderbirdSummaryMessage(key, row.Cells, decodeDiagnostics));
             // Flush per message so header warnings never grow past the diagnostic bound on a large summary.
             foreach (EmailDiagnostic diagnostic in decodeDiagnostics) {
                 AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
-                    EmailStoreDiagnosticSeverity.Warning, diagnostic.Location));
+                    OfficeDiagnosticSeverity.Warning, diagnostic.Location));
             }
             decodeDiagnostics.Clear();
         }
@@ -76,7 +76,7 @@ public static class ThunderbirdSummaryReader {
         if (messageTable == null && messages.Count == 0 && folderInfo == null) {
             AddDiagnostic(diagnostics, options, new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_NO_MESSAGE_TABLE",
                 "The Mork data has no Thunderbird message or folder-info table.",
-                EmailStoreDiagnosticSeverity.Information, null));
+                OfficeDiagnosticSeverity.Information, null));
         }
         return new ThunderbirdSummary(folderInfo, messages, tables, diagnostics);
     }

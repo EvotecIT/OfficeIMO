@@ -4,6 +4,10 @@ namespace OfficeIMO.Drawing;
 /// Dependency-free glow intent for reusable drawing shapes.
 /// Renderers may approximate the glow with layered translucent strokes.
 /// </summary>
+/// <remarks>
+/// This is a renderer primitive. Its numbers are unit-free values in the drawing's local path space, which the owning
+/// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
+/// </remarks>
 public sealed class OfficeGlow {
     /// <summary>Glow color.</summary>
     public OfficeColor Color { get; }

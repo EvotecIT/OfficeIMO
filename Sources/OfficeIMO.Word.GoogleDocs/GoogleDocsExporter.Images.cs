@@ -12,7 +12,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             foreach (var image in EnumerateInlineImages(batch)) {
                 if (!TryResolveImageUploadPayload(image, out var uploadName, out var mimeType, out var bytes, out var diagnosticMessage)) {
                     batch.Report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "InlineImages",
                         diagnosticMessage);
                     continue;
@@ -50,7 +50,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             if (deletedCount > 0) {
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "InlineImages",
                     $"Deleted {deletedCount} temporary public Drive staging file(s) after Google Docs fetched the inline images.",
                     code: "DOCS.IMAGE.TEMPORARY_LEASE_CLEANED",

@@ -106,12 +106,12 @@ internal static partial class OfficeTextBlockRenderer {
         return builder;
     }
 
-    internal static bool ShouldJustifyRichTextLine(OfficeRichTextLine line, int lineIndex, int lineCount, double availableWidth, OfficeTextAlignment alignment) {
+    internal static bool ShouldJustifyRichTextLine(OfficeRichTextLine line, int lineIndex, int lineCount, double availableWidth, OfficeAlignment alignment) {
         // An explicit tab is a fixed advance, including a zero-width overlap. Do
         // not discard its paint or move its following field through justification.
         foreach (OfficeRichTextSegment segment in line.Segments) if (segment.Text.Length == 0) return false;
-        return alignment == OfficeTextAlignment.Justify &&
-            lineIndex < lineCount - 1 &&
+        return OfficeAlignmentResolver.Justifies(alignment) &&
+            (lineIndex < lineCount - 1 || OfficeAlignmentResolver.JustifiesLastLine(alignment)) &&
             availableWidth > line.Width + 0.01D &&
             CountRichTextJustifiableWords(line) > 1;
     }
@@ -204,7 +204,7 @@ internal static partial class OfficeTextBlockRenderer {
                 token.Segment.Color,
                 token.Segment.Bold,
                 token.Segment.Italic,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 rotationDegrees,
                 rotationCenterX,
                 rotationCenterY,

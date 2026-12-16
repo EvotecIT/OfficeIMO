@@ -35,7 +35,7 @@ Paragraph alignment.
 Type: OfficeAlignment
 Parameter Sets: Default
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

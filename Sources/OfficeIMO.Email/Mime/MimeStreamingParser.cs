@@ -229,12 +229,12 @@ internal sealed class MimeStreamingParser {
             parts.Add(new Segment(partStart, Math.Max(partStart, previousContentEnd)));
             _diagnostics.Add(new EmailDiagnostic(MimeParser.BoundaryNotClosedDiagnosticCode,
                 string.Concat("Multipart boundary '", boundary, "' has no closing delimiter."),
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
         }
         if (!found) {
             _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BOUNDARY_NOT_FOUND",
                 string.Concat("Multipart boundary '", boundary, "' was not found."),
-                EmailDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
         }
         return parts;
     }
@@ -277,12 +277,12 @@ internal sealed class MimeStreamingParser {
                 if (!analysis.IsValid) {
                     _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
                         "The invalid Base64 payload was preserved without decoding.",
-                        EmailDiagnosticSeverity.Error, part.Location));
+                        OfficeDiagnosticSeverity.Error, part.Location));
                     return CopyRaw(part.Start, part.End, output);
                 }
                 if (analysis.RecoveredPadding) {
                     _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_PADDING_RECOVERED",
-                        "Missing Base64 padding was recovered.", EmailDiagnosticSeverity.Warning, part.Location));
+                        "Missing Base64 padding was recovered.", OfficeDiagnosticSeverity.Warning, part.Location));
                 }
                 return DecodeBase64(part.Start, part.End, output);
             case "quoted-printable":
@@ -295,7 +295,7 @@ internal sealed class MimeStreamingParser {
             default:
                 _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", encoding, "' was preserved without decoding."),
-                    EmailDiagnosticSeverity.Warning, part.Location));
+                    OfficeDiagnosticSeverity.Warning, part.Location));
                 return CopyRaw(part.Start, part.End, output);
         }
     }
@@ -399,7 +399,7 @@ internal sealed class MimeStreamingParser {
         }
         if (invalid) {
             _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_QUOTED_PRINTABLE_INVALID",
-                "An invalid quoted-printable escape was preserved.", EmailDiagnosticSeverity.Warning, location));
+                "An invalid quoted-printable escape was preserved.", OfficeDiagnosticSeverity.Warning, location));
         }
         return written;
     }
@@ -500,7 +500,7 @@ internal sealed class MimeStreamingParser {
             if (match < 0) {
                 _diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_STREAMING_ATTACHMENT_MAP_FAILED",
                     "A streamed MIME attachment could not be mapped back to the projected document.",
-                    EmailDiagnosticSeverity.Error, part.Location));
+                    OfficeDiagnosticSeverity.Error, part.Location));
                 continue;
             }
             EmailAttachment attachment = document.Attachments[match];

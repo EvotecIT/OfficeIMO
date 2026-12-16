@@ -41,7 +41,7 @@ public sealed class PdfOpenDocumentBridgeTests {
         Assert.True(result.HasLoss);
         Assert.Contains(result.Report.PdfReport.Warnings, warning =>
             warning.Code == "pdf-form-widget-placeholder" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning);
+            warning.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
     }
 

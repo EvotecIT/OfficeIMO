@@ -106,7 +106,7 @@ public sealed class DrawingVectorTextInkTests {
     [InlineData(true)]
     public void LaidOutTextUsesMeasuredGlyphInk(bool rich) {
         var drawing = new OfficeDrawing(100, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A'));
-        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun("A A A", 30, OfficeColor.Black, fontFamily: "Ink") }, 10, 10, 35, 80);
+        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun("A A A", OfficeLength.Points(30), OfficeColor.Black, fontFamily: "Ink") }, 10, 10, 35, 80);
         else drawing.AddText("A A A", 10, 10, 35, 80, font: new OfficeFontInfo("Ink", 30), wrapText: true);
         var results = Inspect(drawing, OfficeTransform.Identity);
         Assert.NotEmpty(results);
@@ -122,8 +122,8 @@ public sealed class DrawingVectorTextInkTests {
     public void LaidOutInkTracksRenderedPlacement(bool rich, double rotation, bool clipped) {
         var child = new OfficeDrawing(100, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A'));
         if (rich) child.AddRichText(new[] {
-            new OfficeRichTextRun("A A", 30, OfficeColor.Black, bold: true, fontFamily: "Ink"),
-            new OfficeRichTextRun(" A", 18, OfficeColor.Black, italic: true, fontFamily: "Ink")
+            new OfficeRichTextRun("A A", OfficeLength.Points(30), OfficeColor.Black, bold: true, fontFamily: "Ink"),
+            new OfficeRichTextRun(" A", OfficeLength.Points(18), OfficeColor.Black, italic: true, fontFamily: "Ink")
         }, 10, 10, 40, 80, rotationDegrees: rotation, verticalAlignment: OfficeTextVerticalAlignment.Center);
         else child.AddText("A A A", 10, 10, 40, 80, font: new OfficeFontInfo("Ink", 30, OfficeFontStyle.Italic),
             wrapText: true, rotationDegrees: rotation, verticalAlignment: OfficeTextVerticalAlignment.Center);
@@ -154,7 +154,7 @@ public sealed class DrawingVectorTextInkTests {
     [InlineData(OfficeTextDecorationStyle.Wavy)]
     public void LaidOutDecorationEnvelopeContainsRenderedPixels(OfficeTextDecorationStyle decoration) {
         var drawing = new OfficeDrawing(100, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A'));
-        drawing.AddRichText(new[] { new OfficeRichTextRun("A A", 30, OfficeColor.Black,
+        drawing.AddRichText(new[] { new OfficeRichTextRun("A A", OfficeLength.Points(30), OfficeColor.Black,
             fontFamily: "Ink", underlineStyle: decoration) }, 20, 10, 40, 80, rotationDegrees: 23);
         var ink = new List<(double Left, double Top, double Right, double Bottom)>();
         new OfficeRasterCanvas(new OfficeRasterImage(1, 1)).InspectDrawingTextInk(drawing, OfficeTransform.Identity,
@@ -179,17 +179,17 @@ public sealed class DrawingVectorTextInkTests {
     public void LaidOutInputIsBoundedBeforeLayout(bool rich) {
         var drawing = new OfficeDrawing(100, 100);
         string text = new string('A', 65537);
-        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun(text, 12, OfficeColor.Black) }, 0, 0, 100, 100);
+        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black) }, 0, 0, 100, 100);
         else drawing.AddText(text, 0, 0, 100, 100, wrapText: true);
         Assert.Throws<NotSupportedException>(() => Inspect(drawing, OfficeTransform.Identity));
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Left, OfficeFontStyle.Regular, 90D)]
-    [InlineData(OfficeTextAlignment.Center, OfficeFontStyle.Bold, 90D)]
-    [InlineData(OfficeTextAlignment.Right, OfficeFontStyle.Italic, 45D)]
-    [InlineData(OfficeTextAlignment.Right, OfficeFontStyle.Italic | OfficeFontStyle.Underline, 45D)]
-    public void HorizontalTextInkMatchesActualPaint(OfficeTextAlignment alignment, OfficeFontStyle style, double width) {
+    [InlineData(OfficeAlignment.Left, OfficeFontStyle.Regular, 90D)]
+    [InlineData(OfficeAlignment.Center, OfficeFontStyle.Bold, 90D)]
+    [InlineData(OfficeAlignment.Right, OfficeFontStyle.Italic, 45D)]
+    [InlineData(OfficeAlignment.Right, OfficeFontStyle.Italic | OfficeFontStyle.Underline, 45D)]
+    public void HorizontalTextInkMatchesActualPaint(OfficeAlignment alignment, OfficeFontStyle style, double width) {
         var drawing = new OfficeDrawing(120, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A', '.'));
         drawing.AddText("AAAA", 10, 15, width, 60, new OfficeFontInfo("Ink", 25, style), alignment: alignment);
         var ink = new List<(double Left, double Top, double Right, double Bottom)>();

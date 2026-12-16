@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     StringComparer.OrdinalIgnoreCase);
                 var remoteHashes = BuildHashes(imported.Document, sourceSheetNames);
                 var items = Compare(sourceHashes, remoteHashes, checkpoint);
-                foreach (TranslationNotice notice in imported.Report.Notices.Where(notice => notice.Severity >= TranslationSeverity.Warning)) {
+                foreach (TranslationNotice notice in imported.Report.Notices.Where(notice => notice.Severity >= OfficeDiagnosticSeverity.Warning)) {
                     items.Add(new GoogleSheetsDiffItem(GoogleWorkspaceDiffKind.LossyAction, notice.TargetId ?? notice.Feature, notice.Message));
                 }
                 if (checkpoint?.DriveVersion != null && imported.Source.DriveVersion != null

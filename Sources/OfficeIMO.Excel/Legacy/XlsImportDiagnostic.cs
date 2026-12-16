@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.Legacy {
         /// <param name="formulaTokenOffset">Optional zero-based parsed-expression token offset associated with formula-token diagnostics.</param>
         /// <param name="formulaTokenName">Optional BIFF formula token name associated with formula-token diagnostics.</param>
         public XlsImportDiagnostic(
-            XlsDiagnosticSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string code,
             string message,
             string? sheetName = null,
@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel.Legacy {
         /// <summary>
         /// Gets the diagnostic severity.
         /// </summary>
-        public XlsDiagnosticSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>
         /// Gets the stable diagnostic code.

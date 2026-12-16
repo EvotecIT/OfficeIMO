@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Delivery (continued)", summaries[1].Title);
             Assert.Equal("Portfolio (continued)", summaries[3].Title);
             Assert.DoesNotContain(expanded.ValidateSlides(), diagnostic =>
-                diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]

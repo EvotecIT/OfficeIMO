@@ -27,7 +27,7 @@ public sealed class ExcelChartPhysicalLengthTests {
         var series = Assert.Single(snapshot.Data.Series);
         Assert.Equal("00000000", series.MarkerOutlineColor?.ToArgbHex());
         Assert.All(series.PointColors!, color => Assert.Equal("00000000", color?.ToArgbHex()));
-        var svg = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(retained.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes));
+        var svg = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(retained.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes));
         var markers = svg.Descendants().Where(element => element.Name.LocalName is "ellipse" or "circle");
         Assert.All(markers, marker => {
             Assert.True(marker.Attribute("fill")?.Value == "none" || marker.Attribute("fill-opacity")?.Value == "0");

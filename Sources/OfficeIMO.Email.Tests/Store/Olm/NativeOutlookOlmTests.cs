@@ -116,8 +116,8 @@ public sealed class NativeOutlookOlmTests {
         using var output = new MemoryStream();
         EmailSaveReport result = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy }).Write(document, output);
         EmailDiagnostic loss = Assert.Single(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
-        Assert.Equal(policy == OfficeLossPolicy.Fail ? EmailDiagnosticSeverity.Error :
-            policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information, loss.Severity);
+        Assert.Equal(policy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error :
+            policy == OfficeLossPolicy.Report ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, loss.Severity);
         Assert.Equal(policy == OfficeLossPolicy.Fail, result.HasErrors);
         if (policy == OfficeLossPolicy.Fail) Assert.Equal(0, output.Length);
         else Assert.True(output.Length > 0);

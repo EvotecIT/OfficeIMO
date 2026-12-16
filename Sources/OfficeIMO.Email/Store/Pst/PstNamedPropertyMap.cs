@@ -58,7 +58,7 @@ internal sealed class PstNamedPropertyMap {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_NAMEID_MALFORMED",
                 "The PST named-property mapping streams have invalid lengths.",
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 location));
         }
 
@@ -74,7 +74,7 @@ internal sealed class PstNamedPropertyMap {
                     string.Concat("Named-property index ",
                         propertyIndex.ToString(CultureInfo.InvariantCulture),
                         " exceeds the 0x7FFF mapping range and was ignored."),
-                    EmailStoreDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
                 continue;
             }
@@ -88,7 +88,7 @@ internal sealed class PstNamedPropertyMap {
                     string.Concat("Named property 0x",
                         (0x8000 + propertyIndex).ToString("X4", CultureInfo.InvariantCulture),
                         " references an unavailable property-set GUID."),
-                    EmailStoreDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
                 continue;
             }
@@ -100,7 +100,7 @@ internal sealed class PstNamedPropertyMap {
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_PST_NAMEID_STRING_INVALID",
                         "A string-named property references an invalid string-stream offset.",
-                        EmailStoreDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         location));
                     continue;
                 }

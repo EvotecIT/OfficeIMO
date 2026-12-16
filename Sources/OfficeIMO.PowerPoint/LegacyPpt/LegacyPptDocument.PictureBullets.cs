@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 .Where(IsPpt9BinaryTag).ToArray();
             if (ppt9Tags.Length > 1) {
                 AddDiagnostic("ppt-picture-bullet-tag-duplicate",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "The document has multiple PPT9 tags; picture bullets remain preserve-only.",
                     ppt9Tags[1].Offset);
                 return;
@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (blobs.Length != 1 || blobs[0].Version != 0
                 || blobs[0].Instance != 0) {
                 AddDiagnostic("ppt-picture-bullet-data",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "The document PPT9 tag has no unique valid data blob; picture bullets remain preserve-only.",
                     ppt9Tags[0].Offset);
                 return;
@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 is InvalidDataException or OverflowException
                     or ArgumentOutOfRangeException) {
                 AddDiagnostic("ppt-picture-bullet-data-truncated",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "The document PPT9 data is malformed; picture bullets remain preserve-only.",
                     blobs[0].Offset);
                 return;
@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 record.Type == RecordBlipCollection9).ToArray();
             if (collections.Length > 1) {
                 AddDiagnostic("ppt-picture-bullet-collection-duplicate",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "The document has multiple PPT9 picture-bullet collections; they remain preserve-only.",
                     collections[1].Offset);
                 return;
@@ -62,7 +62,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord collection = collections[0];
             if (collection.Version != 0x0F || collection.Instance != 0) {
                 AddDiagnostic("ppt-picture-bullet-collection",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "The PPT9 picture-bullet collection has an invalid header and remains preserve-only.",
                     collection.Offset);
                 return;
@@ -73,7 +73,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     || pictureBullet == null) continue;
                 if (_pictureBulletsByIndex.ContainsKey(pictureBullet.Index)) {
                     AddDiagnostic("ppt-picture-bullet-index-duplicate",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"Picture-bullet index {pictureBullet.Index} is duplicated and remains preserve-only.",
                         entity.Offset);
                     _pictureBulletsByIndex.Remove(pictureBullet.Index);
@@ -98,7 +98,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || entity.PayloadLength < 10) {
                 if (options.ReportUnsupportedContent) {
                     AddDiagnostic("ppt-picture-bullet-entity",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A PPT9 picture-bullet entity has an invalid header or payload and remains preserve-only.",
                         entity.Offset);
                 }
@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     out OfficeArtBlipStoreEntryReader
                         .OfficeArtBlipRecordData blip, perImageLimit)) {
                 AddDiagnostic("ppt-picture-bullet-blip",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Picture-bullet index {entity.Instance} has an unsupported or malformed OfficeArt BLIP.",
                     entity.Offset);
                 return false;
@@ -138,12 +138,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (pictureBullet.IsPayloadTruncated) {
                     AddDiagnostic(
                         "ppt-picture-bullet-blip-truncated",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"Picture-bullet index {entity.Instance} has a truncated image payload and remains preserve-only.",
                         entity.Offset);
                 } else {
                     AddDiagnostic("ppt-picture-bullet-image",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"Picture-bullet index {entity.Instance} has no bounded importable image payload and remains preserve-only.",
                         entity.Offset);
                 }

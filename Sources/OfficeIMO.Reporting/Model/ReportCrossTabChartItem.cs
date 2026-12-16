@@ -25,9 +25,15 @@ internal sealed class ReportCrossTabChartItem(ReportRectangle rectangle, ReportC
     }
 
     protected override OfficeChartStyle ChartStyle =>
-        new(fontFamily: FontFamily, titleFontFamily: FontFamily, showBorder: false);
+        new OfficeChartStyle() { FontFamily = FontFamily, TitleFontFamily = FontFamily, ShowBorder = false };
 
     protected override OfficeChartLayout ChartLayout(bool hasData) =>
-        new OfficeChartLayout(categoryAxisTitle: CategoryTitle, valueAxisTitle: ValueTitle,
-            axisTextFontFamily: FontFamily, legendFontFamily: FontFamily, showLegend: hasData).WithVaryColorsByPoint(true);
+        new OfficeChartLayout() {
+            LegendFontFamily = FontFamily,
+            AxisTextFontFamily = FontFamily,
+            ShowLegend = hasData,
+            CategoryAxisTitle = CategoryTitle,
+            ValueAxisTitle = ValueTitle,
+            VaryColorsByPoint = true
+        };
 }

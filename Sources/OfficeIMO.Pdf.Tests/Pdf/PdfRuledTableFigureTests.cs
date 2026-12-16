@@ -30,12 +30,16 @@ public sealed class PdfRuledTableFigureTests {
     [Fact]
     public void OutlinedStackedBarSegmentsRemainAChartInsteadOfBecomingATableGrid() {
         OfficeSeries[] series = Enumerable.Range(1, 3)
-            .Select(index => new OfficeSeries("Series " + index, new[] { (double)index })
-                .WithSeriesStyle(new OfficeChartPointStyle(outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(1D), showOutline: true)))
+            .Select(index => new OfficeSeries("Series " + index, new[] { (double)index }) {
+                SeriesStyle = new OfficeChartPointStyle(outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(1D), showOutline: true)
+            })
             .ToArray();
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Stacked results", "Results", OfficeChartType.BarStacked100,
-            new OfficeChartData(new[] { "Quarter" }, series), OfficeLength.Points(400D), OfficeLength.Points(220D)));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarStacked100, new OfficeChartData(new[] { "Quarter" }, series)) {
+            Name = "Stacked results",
+            Title = "Results",
+            Width = OfficeLength.Points(400D),
+            Height = OfficeLength.Points(220D)
+        });
         using var source = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
             Size = new PdfPageSize(OfficeLength.Points(500D), OfficeLength.Points(320D)),
             Margins = { Left = OfficeLength.Points(36D), Right = OfficeLength.Points(36D), Top = OfficeLength.Points(36D), Bottom = OfficeLength.Points(36D) }

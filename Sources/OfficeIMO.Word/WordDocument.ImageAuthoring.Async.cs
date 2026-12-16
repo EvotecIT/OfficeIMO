@@ -6,7 +6,7 @@ public partial class WordDocument {
     /// <summary>Downloads a bounded remote image and embeds it in a new paragraph.</summary>
     /// <remarks>The remote loader enforces its network, redirect, time and response-size policy.</remarks>
     public async Task<WordImage> AddImageAsync(Uri uri, OfficeLength? width = null, OfficeLength? height = null,
-        WordImageOptions? options = null, OfficeRemoteImageLoadOptions? remoteImageOptions = null,
+        WordImageOptions? options = null, OfficeRemoteLoadOptions? remoteImageOptions = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(uri);
         var resolved = options?.Clone() ?? new WordImageOptions();

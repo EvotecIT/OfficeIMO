@@ -82,9 +82,9 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(OfficeTextAlignment.Center, OfficeTextVerticalAlignment.Center)]
-        [InlineData(OfficeTextAlignment.Right, OfficeTextVerticalAlignment.Bottom)]
-        public void AlignmentUsesTheMeasuredFractionalBlock(OfficeTextAlignment horizontal, OfficeTextVerticalAlignment vertical) {
+        [InlineData(OfficeAlignment.Center, OfficeTextVerticalAlignment.Center)]
+        [InlineData(OfficeAlignment.Right, OfficeTextVerticalAlignment.Bottom)]
+        public void AlignmentUsesTheMeasuredFractionalBlock(OfficeAlignment horizontal, OfficeTextVerticalAlignment vertical) {
             OfficeRasterTextOptions options = CreateOptions();
             options.HorizontalAlignment = horizontal;
             options.VerticalAlignment = vertical;

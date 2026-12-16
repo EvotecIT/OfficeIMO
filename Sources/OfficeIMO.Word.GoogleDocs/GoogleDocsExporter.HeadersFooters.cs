@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     int sectionBreakListIndex = segment.SectionIndex - 1 + (selectedTabHasInitialSectionAnchor ? 1 : 0);
                     if (sectionBreakListIndex < 0 || sectionBreakIndexes.Count <= sectionBreakListIndex) {
                         batch.Report.Add(
-                            TranslationSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "HeadersAndFooters",
                             $"Could not resolve the Google Docs section break location for section {segment.SectionIndex + 1}, so its {segment.Variant} {segment.Kind} was skipped.");
                         continue;
@@ -47,7 +47,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                 if (string.IsNullOrWhiteSpace(segmentId)) {
                     batch.Report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "HeadersAndFooters",
                         $"Google Docs did not return a segment id for section {segment.SectionIndex + 1} {segment.Variant} {segment.Kind}, so its content was skipped.");
                     continue;

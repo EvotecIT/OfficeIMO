@@ -60,7 +60,7 @@ internal static class PowerPointSlideTextInspector {
             int priorLevel = text.BaselineLevel == 0 ? 0 : text.BaselineLevel - Math.Sign(text.BaselineLevel);
             OfficeTextScriptGeometry prior = OfficeTextScriptGeometry.Resolve(Math.Max(.001D, text.Font.Size), priorLevel,
                 superscriptOffsetFactor: .35D, subscriptOffsetFactor: .18D);
-            var run = new OfficeRichTextRun(text.Text, prior.RenderedFontSize, text.Color ?? OfficeColor.Black,
+            var run = new OfficeRichTextRun(text.Text, OfficeLength.Points(prior.RenderedFontSize), text.Color ?? OfficeColor.Black,
                 text.Font.IsBold, text.Font.IsItalic, text.Font.IsUnderline, text.Font.FamilyName, text.Font.IsStrikethrough,
                 underlineStyle: text.UnderlineStyle, strikethroughStyle: text.StrikethroughStyle, baseline: text.Baseline);
             var rich = new OfficeDrawingRichText(new[] { run }, text.X, text.Y, text.Width, text.Height,

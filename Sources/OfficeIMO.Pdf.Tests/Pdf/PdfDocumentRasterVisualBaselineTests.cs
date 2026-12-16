@@ -65,13 +65,13 @@ public partial class PdfDocumentRasterVisualBaselineTests {
     }
 
     [Theory]
-    [InlineData(OfficeVisualThemeKind.Plain, "markdown-theme-gallery-plain")]
-    [InlineData(OfficeVisualThemeKind.WordLike, "markdown-theme-gallery-word-like")]
-    [InlineData(OfficeVisualThemeKind.TechnicalDocument, "markdown-theme-gallery-technical-document")]
-    [InlineData(OfficeVisualThemeKind.GitHubLike, "markdown-theme-gallery-github-like")]
-    [InlineData(OfficeVisualThemeKind.Compact, "markdown-theme-gallery-compact")]
-    [InlineData(OfficeVisualThemeKind.Report, "markdown-theme-gallery-report")]
-    public void MarkdownThemeGallery_MatchesPopplerRasterBaseline(OfficeVisualThemeKind themeKind, string scenarioName) {
+    [InlineData(OfficeHtmlStyle.Plain, "markdown-theme-gallery-plain")]
+    [InlineData(OfficeHtmlStyle.WordLike, "markdown-theme-gallery-word-like")]
+    [InlineData(OfficeHtmlStyle.TechnicalDocument, "markdown-theme-gallery-technical-document")]
+    [InlineData(OfficeHtmlStyle.GitHubLike, "markdown-theme-gallery-github-like")]
+    [InlineData(OfficeHtmlStyle.Compact, "markdown-theme-gallery-compact")]
+    [InlineData(OfficeHtmlStyle.Report, "markdown-theme-gallery-report")]
+    public void MarkdownThemeGallery_MatchesPopplerRasterBaseline(OfficeHtmlStyle themeKind, string scenarioName) {
         AssertScenarioRasterBaseline(scenarioName, () => CreateMarkdownThemeGallery(themeKind));
     }
 

@@ -6,7 +6,7 @@ public class InvoiceTargetProfileTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.TypeCode = InvoiceDocumentTypes.SelfBilledInvoice;
         var contract = InvoiceTestContracts.For(InvoiceSyntax.Ubl, InvoiceProfile.PeppolBis);
-        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, contract), diagnostic => diagnostic.Location == "TypeCode" && diagnostic.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, contract), diagnostic => diagnostic.Location == "TypeCode" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, contract));
     }
     [Fact]
@@ -49,7 +49,7 @@ public class InvoiceTargetProfileTests {
             SetDebitField(invoice.Payments[0], field, null);
             bool required = profile != InvoiceProfile.En16931 && (field == 0 || profile == InvoiceProfile.XRechnung || german);
             var diagnostics = InvoiceSerializer.InspectTarget(invoice, options);
-            Assert.Equal(required, diagnostics.Any(d => d.Severity == InvoiceDiagnosticSeverity.Error));
+            Assert.Equal(required, diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error));
             if (required) Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
             else Assert.True(InvoiceParser.Read(InvoiceSerializer.Write(invoice, options)).HasCompleteMapping);
             SetDebitField(invoice.Payments[0], field, field == 0 ? "mandate-1" : field == 1 ? "DE98ZZZ09999999999" : "DE89370400440532013000");

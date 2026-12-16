@@ -44,8 +44,8 @@ public sealed class OfficeDocumentAccessibilityTests {
                 Assert.Equal(finding.Code, result.GetProperty("ruleId").GetString());
                 Assert.Equal(finding.Code, rules[result.GetProperty("ruleIndex").GetInt32()].GetProperty("id").GetString());
                 Assert.Equal(finding.Severity switch {
-                    OfficeAccessibilitySeverity.Error => "error",
-                    OfficeAccessibilitySeverity.Warning => "warning",
+                    OfficeDiagnosticSeverity.Error => "error",
+                    OfficeDiagnosticSeverity.Warning => "warning",
                     _ => "note"
                 }, result.GetProperty("level").GetString());
                 Assert.Equal(finding.Location, result.GetProperty("properties").GetProperty("location").GetString());

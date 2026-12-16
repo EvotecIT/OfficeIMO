@@ -19,8 +19,8 @@ public partial class Html {
         Assert.Equal("Regional results", document.Tables[0].Title);
         Assert.Equal("A nested table and list corpus", document.Tables[0].Description);
         Assert.Equal(2, WordPartXml.Document(document).Descendants<Ruby>().Count());
-        Assert.NotNull(document.Sections[0].PageSetup.GetHeader(OfficeIMO.Word.WordHeaderFooterType.Default));
-        Assert.NotNull(document.Sections[0].PageSetup.GetFooter(OfficeIMO.Word.WordHeaderFooterType.Default));
+        Assert.NotNull(document.Sections[0].PageSetup.GetHeader(OfficeIMO.OfficeHeaderFooterKind.Default));
+        Assert.NotNull(document.Sections[0].PageSetup.GetFooter(OfficeIMO.OfficeHeaderFooterKind.Default));
         Assert.Contains(document.Sections[0].PageSetup.Header.Paragraphs, paragraph => paragraph.Text == "Evidence header");
         Assert.Contains(document.Sections[0].PageSetup.Footer.Paragraphs, paragraph => paragraph.Text == "Evidence footer");
         Assert.DoesNotContain(conversion.Report.Diagnostics, diagnostic => diagnostic.Code == "html-ruby-pairing-approximation");

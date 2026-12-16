@@ -8,7 +8,7 @@ public sealed class DrawingRichTextHyphenationTests {
     private static string[] Lines(OfficeRichTextBlockLayout layout) => layout.Lines.Select(line =>
         string.Concat(line.Segments.Select(segment => segment.Text))).ToArray();
     private static OfficeRichTextParagraph Paragraph(string text, uint language = 1033, double zone = 0) {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 10, OfficeColor.Black).WithLanguageId(language) });
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.Black).WithLanguageId(language) });
         paragraph.Hyphenation = OfficeRichTextHyphenation.Create(paragraph.Runs, zone, default);
         return paragraph;
     }
@@ -56,8 +56,8 @@ public sealed class DrawingRichTextHyphenationTests {
     [InlineData(1031U, "re|presen|tation", "re")]
     public void Styled_words_keep_suffix_style_and_do_not_invent_a_dictionary_across_languages(uint secondLanguage, string expected, string lastPrefix) {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("re", 10, OfficeColor.Red).WithLanguageId(1033),
-            new OfficeRichTextRun("presentation", 10, OfficeColor.Blue, bold: true).WithLanguageId(secondLanguage)
+            new OfficeRichTextRun("re", OfficeLength.Points(10), OfficeColor.Red).WithLanguageId(1033),
+            new OfficeRichTextRun("presentation", OfficeLength.Points(10), OfficeColor.Blue, bold: true).WithLanguageId(secondLanguage)
         });
         paragraph.Hyphenation = OfficeRichTextHyphenation.Create(paragraph.Runs, 0, default);
         var layout = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 30, 200, Measure);

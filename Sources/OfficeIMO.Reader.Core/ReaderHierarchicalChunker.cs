@@ -455,7 +455,7 @@ internal static partial class ReaderHierarchicalChunker {
         internal void AddLimitDiagnostic(string code, int limit, string target) {
             if (!_diagnosticCodes.Add(code)) return;
             Diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Limit,
                 Code = code,
                 Message = $"Hierarchical chunking reached the configured {target} limit ({limit.ToString(CultureInfo.InvariantCulture)}).",
@@ -471,7 +471,7 @@ internal static partial class ReaderHierarchicalChunker {
         internal void AddDiagnostic(string code, string message) {
             if (!_diagnosticCodes.Add(code)) return;
             Diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.General,
                 Code = code,
                 Message = message,

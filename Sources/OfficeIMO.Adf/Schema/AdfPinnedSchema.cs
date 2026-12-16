@@ -14,12 +14,12 @@ internal static class AdfPinnedSchema {
         int maximumJsonDepth = options.MaxDepth * 3 + 8;
         string json;
         try { json = AdfJsonSerializer.Serialize(document, false, options); }
-        catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { return new AdfValidationResult(new[] { new AdfValidationIssue("ADF_OUTPUT_LIMIT_EXCEEDED", "$", exception.Message, AdfValidationSeverity.Error) }); }
+        catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException) { return new AdfValidationResult(new[] { new AdfValidationIssue("ADF_OUTPUT_LIMIT_EXCEEDED", "$", exception.Message, OfficeDiagnosticSeverity.Error) }); }
         using JsonDocument value = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = maximumJsonDepth });
         cancellationToken.ThrowIfCancellationRequested();
         var issues = new List<AdfValidationIssue>();
         try { new Walker(maximumEvaluations, maximumJsonDepth, cancellationToken).Check(Schema.Value.RootElement, value.RootElement, "$", issues, 0); }
-        catch (EvaluationLimitException exception) { issues.Add(new AdfValidationIssue("ADF_SCHEMA_LIMIT", exception.Path, "Full-schema validation exceeds MaxSchemaEvaluations.", AdfValidationSeverity.Error)); }
+        catch (EvaluationLimitException exception) { issues.Add(new AdfValidationIssue("ADF_SCHEMA_LIMIT", exception.Path, "Full-schema validation exceeds MaxSchemaEvaluations.", OfficeDiagnosticSeverity.Error)); }
         return new AdfValidationResult(issues);
     }
 
@@ -144,7 +144,7 @@ internal static class AdfPinnedSchema {
         first.ValueKind == JsonValueKind.Number && first.TryGetDecimal(out decimal a) && second.TryGetDecimal(out decimal b) ? a == b : first.GetRawText() == second.GetRawText());
     private static int CodePointLength(string value) { int length = 0; for (int index = 0; index < value.Length; index++, length++) if (char.IsHighSurrogate(value[index]) && index + 1 < value.Length && char.IsLowSurrogate(value[index + 1])) index++; return length; }
     private static void Error(List<AdfValidationIssue> issues, string path, string message) {
-        if (issues.Count < 1000) issues.Add(new AdfValidationIssue("ADF_SCHEMA", path, message, AdfValidationSeverity.Error));
+        if (issues.Count < 1000) issues.Add(new AdfValidationIssue("ADF_SCHEMA", path, message, OfficeDiagnosticSeverity.Error));
     }
     private sealed class EvaluationLimitException : Exception {
         internal EvaluationLimitException(string path) { Path = path; }

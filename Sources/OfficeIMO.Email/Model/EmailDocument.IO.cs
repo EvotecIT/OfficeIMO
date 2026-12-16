@@ -217,7 +217,7 @@ public sealed partial class EmailDocument {
     private static InvalidDataException CreateDiagnosticException(string message,
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            if (diagnostic.Severity == EmailDiagnosticSeverity.Error) {
+            if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) {
                 return new InvalidDataException(string.Concat(message, ": ", diagnostic.Code, ": ", diagnostic.Message));
             }
         }

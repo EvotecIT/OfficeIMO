@@ -66,7 +66,7 @@ public sealed partial class EpubPublication {
     private EpubPreflightCheck CheckAccessibilityDiscovery(IReadOnlyDictionary<string, string> prefixes,
         CancellationToken cancellationToken) {
         if (PackageVersion != "3.0") return new EpubPreflightCheck("accessibility-discovery", EpubPreflightStatus.NotChecked,
-            new[] { new EpubDiagnostic { Code = "EPUB_PREFLIGHT_ACCESSIBILITY_VERSION", Severity = EpubDiagnosticSeverity.Info,
+            new[] { new EpubDiagnostic { Code = "EPUB_PREFLIGHT_ACCESSIBILITY_VERSION", Severity = OfficeDiagnosticSeverity.Information,
                 Message = "This discovery check inspects EPUB 3 property metadata. Review EPUB 2 accessibility metadata independently.", Path = PackagePath } });
         var findings = new List<EpubDiagnostic>();
         var presentProperties = new HashSet<string>(StringComparer.Ordinal);
@@ -84,7 +84,7 @@ public sealed partial class EpubPublication {
             string property = AccessibilityProperties[index];
             bool present = presentProperties.Contains(property);
             if (!present) Add(findings, "EPUB_PREFLIGHT_ACCESSIBILITY_METADATA_MISSING",
-                property == "accessModeSufficient" || property == "accessibilitySummary" ? EpubDiagnosticSeverity.Warning : EpubDiagnosticSeverity.Error,
+                property == "accessModeSufficient" || property == "accessibilitySummary" ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error,
                 "Supply reviewed schema:" + property + " discovery metadata. Do not infer accessibility or absence of hazards from a successful save.", PackagePath);
         }
         return Result("accessibility-discovery", findings);

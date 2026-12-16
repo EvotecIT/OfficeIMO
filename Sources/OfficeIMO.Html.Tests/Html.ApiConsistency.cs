@@ -77,8 +77,8 @@ public sealed class HtmlApiConsistencyTests {
         Assert.Equal(HtmlRenderMode.Continuous, clone.Mode);
         Assert.Equal(HtmlRenderMode.Continuous, copied.Mode);
         Assert.Single(HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options).Pages);
-        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Png)));
-        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)));
+        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Png)));
+        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeIMO.OfficeImageExportFormat.Svg)));
         Assert.True(OfficeIMO.Pdf.PdfInspector.Inspect((OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes()).PageCount > 1);
     }
 

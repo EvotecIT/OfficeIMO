@@ -104,7 +104,7 @@ Columns:
 | Password to open | Yes | Yes | Yes | Yes | `PowerPointSaveOptions.Password` and `PowerPointLoadOptions.Password`. A presentation loaded with a password stays encrypted with it when `Password` is left unset on save; set it to `null` to remove encryption or to another value to change it. |
 | Password to modify | Yes | Yes | Yes | Yes | `ModifyPassword` (SHA-512, or `null` to remove), `HasModifyPassword` and `VerifyModifyPassword`. This isn't encryption; PowerPoint still opens the presentation read-only. |
 | Macros | Yes | Yes | Yes | Yes | `.pptm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveVbaProject`, `SignVbaProject`. Macros are never executed. |
-| Document properties | Yes | Yes | Yes | Yes | Core and extended properties, and `CustomProperties` for text, number, date and Boolean custom properties. |
+| Document properties | Yes | Yes | Yes | Yes | Core and extended properties, and `CustomProperties` for text, number, date, Boolean and binary custom properties. |
 
 ## Output
 

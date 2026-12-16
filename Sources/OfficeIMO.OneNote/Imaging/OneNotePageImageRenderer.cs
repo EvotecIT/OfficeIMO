@@ -30,32 +30,32 @@ internal static class OneNotePageImageRenderer {
         OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, effective);
         cancellationToken.ThrowIfCancellationRequested();
         if (format == OfficeImageExportFormat.Svg) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            var diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             var fallbackCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source ?? "OneNote page");
             double scale = effective.GetEffectiveScale(snapshot.Drawing.Width, snapshot.Drawing.Height);
             byte[] bytes = encodingBudget == null
                 ? OfficeDrawingSvgExporter.ToSvgBytes(
                     snapshot.Drawing,
-                    scale,
-                    OfficeSvgSizeUnit.Pixel,
+                    effective.GetSvgRootScale(scale),
+                    effective.SvgSizeUnit,
                     fallbackCodec,
-                    resourceIdPrefix: null,
+                    resourceIdPrefix: effective.SvgResourceIdPrefix,
                     maximumUtf8Bytes: effective.MaxOutputBytes,
                     cancellationToken)
                 : encodingBudget.EncodeWithinRemainingBudget(
                     remaining => OfficeDrawingSvgExporter.ToSvgBytes(
                         snapshot.Drawing,
-                        scale,
-                        OfficeSvgSizeUnit.Pixel,
+                        effective.GetSvgRootScale(scale),
+                        effective.SvgSizeUnit,
                         fallbackCodec,
-                        resourceIdPrefix: null,
+                        resourceIdPrefix: effective.SvgResourceIdPrefix,
                         maximumUtf8Bytes: remaining,
                         cancellationToken),
                     cancellationToken);
             return effective.EnsureAccepted(new OfficeImageExportResult(
                 format,
-                Scaled(snapshot.Drawing.Width, scale),
-                Scaled(snapshot.Drawing.Height, scale),
+                effective.GetSvgReportedDimension(snapshot.Drawing.Width * scale),
+                effective.GetSvgReportedDimension(snapshot.Drawing.Height * scale),
                 bytes,
                 name ?? page.Title,
                 source ?? "OneNote page",
@@ -63,7 +63,7 @@ internal static class OneNotePageImageRenderer {
         }
         if (format == OfficeImageExportFormat.Png || format == OfficeImageExportFormat.Jpeg ||
             format == OfficeImageExportFormat.Tiff || format == OfficeImageExportFormat.Webp) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            var diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
                 snapshot.Drawing.Width,
                 snapshot.Drawing.Height,
@@ -118,5 +118,4 @@ internal static class OneNotePageImageRenderer {
         return OfficeRasterExportPlanner.Resolve(width, height, format, effective).Limit;
     }
 
-    private static int Scaled(double value, double scale) => Math.Max(1, checked((int)OfficeRasterScaleLimiter.CeilingPixels(value * scale)));
 }

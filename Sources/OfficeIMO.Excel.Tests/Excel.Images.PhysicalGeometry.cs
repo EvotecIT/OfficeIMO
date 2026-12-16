@@ -143,7 +143,7 @@ public partial class Excel {
         try {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Remote");
-            var policy = new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true };
+            var policy = new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true };
             string url = $"http://127.0.0.1:{port}/logo.png";
             ExcelImage image = reportImage
                 ? await sheet.Report().AddImageAsync(1, 1, new System.Uri(url), new OfficeIMO.Excel.ExcelImageOptions {

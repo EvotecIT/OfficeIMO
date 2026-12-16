@@ -88,7 +88,7 @@ public partial class Word {
 
         byte[] nativeBytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         LegacyDocDocument native = LegacyDocDocument.Load(new MemoryStream(nativeBytes));
-        Assert.DoesNotContain(native.Diagnostics, diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error);
+        Assert.DoesNotContain(native.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         LegacyDocCharacterFormat nativeFormat = Assert.IsType<LegacyDocCharacterFormat>(native.ParagraphFormats.First().ParagraphMarkFormat);
         Assert.Equal(LegacyDocHighlightColorKind.Yellow, nativeFormat.Highlight);
 

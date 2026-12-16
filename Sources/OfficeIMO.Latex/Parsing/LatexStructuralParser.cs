@@ -45,7 +45,7 @@ internal sealed partial class LatexStructuralParser {
                 _index++;
                 return TokenNode(token);
             case LatexTokenKind.CloseBrace:
-                _diagnostics.Add(new LatexDiagnostic("LATEX002", LatexDiagnosticSeverity.Error,
+                _diagnostics.Add(new LatexDiagnostic("LATEX002", OfficeDiagnosticSeverity.Error,
                     "Unexpected closing group delimiter was source-preserved.", token.Span));
                 _index++;
                 return TokenNode(token);
@@ -62,7 +62,7 @@ internal sealed partial class LatexStructuralParser {
             case LatexTokenKind.Verbatim:
                 _index++;
                 if (!token.IsTerminated) {
-                    _diagnostics.Add(new LatexDiagnostic("LATEX006", LatexDiagnosticSeverity.Error,
+                    _diagnostics.Add(new LatexDiagnostic("LATEX006", OfficeDiagnosticSeverity.Error,
                         "Verbatim content is not terminated; source was preserved through end of input.", token.Span));
                 }
                 return Node(LatexSyntaxKind.Verbatim, token.StartOffset, token.EndOffset, token.Value);
@@ -95,7 +95,7 @@ internal sealed partial class LatexStructuralParser {
         }
         int end = terminated ? children[children.Count - 1].EndOffset : _source.Text.Length;
         if (!terminated) {
-            _diagnostics.Add(new LatexDiagnostic("LATEX001", LatexDiagnosticSeverity.Error,
+            _diagnostics.Add(new LatexDiagnostic("LATEX001", OfficeDiagnosticSeverity.Error,
                 "Group is not terminated; source was preserved through end of input.", opening.Span));
         }
         return Node(groupKind, opening.StartOffset, end, null, children);
@@ -119,7 +119,7 @@ internal sealed partial class LatexStructuralParser {
                     if (signature.Arguments[index] == LatexArgumentGroupKind.Required) {
                         if (command.Value != "begin" && command.Value != "end" &&
                             TryParseSingleTokenArgument(depth, children, ref end)) continue;
-                        _diagnostics.Add(new LatexDiagnostic("LATEX007", LatexDiagnosticSeverity.Warning,
+                        _diagnostics.Add(new LatexDiagnostic("LATEX007", OfficeDiagnosticSeverity.Warning,
                             "Command '" + command.Value + "' has a missing or unsupported required argument; the incomplete command remains source-preserved.", command.Span));
                         break;
                     }
@@ -190,7 +190,7 @@ internal sealed partial class LatexStructuralParser {
                     endCommand = candidate;
                     break;
                 }
-                _diagnostics.Add(new LatexDiagnostic("LATEX005", LatexDiagnosticSeverity.Error,
+                _diagnostics.Add(new LatexDiagnostic("LATEX005", OfficeDiagnosticSeverity.Error,
                     "Environment '" + name + "' encountered mismatched end '" + endName + "'.", candidate.Span));
                 continue;
             }
@@ -198,7 +198,7 @@ internal sealed partial class LatexStructuralParser {
         }
         int end = endCommand?.EndOffset ?? _source.Text.Length;
         if (endCommand == null) {
-            _diagnostics.Add(new LatexDiagnostic("LATEX004", LatexDiagnosticSeverity.Error,
+            _diagnostics.Add(new LatexDiagnostic("LATEX004", OfficeDiagnosticSeverity.Error,
                 "Environment '" + name + "' is not terminated.", begin.Span));
         }
         return Node(LatexSyntaxKind.Environment, start, end, name, children);
@@ -224,7 +224,7 @@ internal sealed partial class LatexStructuralParser {
         }
         int end = terminated ? children[children.Count - 1].EndOffset : _source.Text.Length;
         if (!terminated) {
-            _diagnostics.Add(new LatexDiagnostic("LATEX003", LatexDiagnosticSeverity.Error,
+            _diagnostics.Add(new LatexDiagnostic("LATEX003", OfficeDiagnosticSeverity.Error,
                 "Math region is not terminated.", opening.Span));
         }
         return Node(LatexSyntaxKind.Math, opening.StartOffset, end, delimiter, children);
@@ -251,7 +251,7 @@ internal sealed partial class LatexStructuralParser {
         }
         int end = terminated ? children[children.Count - 1].EndOffset : _source.Text.Length;
         if (!terminated) {
-            _diagnostics.Add(new LatexDiagnostic("LATEX003", LatexDiagnosticSeverity.Error,
+            _diagnostics.Add(new LatexDiagnostic("LATEX003", OfficeDiagnosticSeverity.Error,
                 "Math region is not terminated.", opening.Span));
         }
         return Node(LatexSyntaxKind.Math, opening.StartOffset, end, delimiter, children);

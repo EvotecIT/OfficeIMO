@@ -120,7 +120,7 @@ public sealed class PstMimeSourceFidelityTests {
 
         EmailStoreDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING");
-        Assert.Equal(EmailStoreDiagnosticSeverity.Information, bookkeeping.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, bookkeeping.Severity);
         foreach (string value in new[] { "conversation-id=48213", "date-last-viewed=1640995200", "remote-id=4711",
             "original-mailbox=imap://host.example.test/INBOX", "flags bits 31 and up=0x4", "flags attachment count=63",
             "flags not junk=true" }) {

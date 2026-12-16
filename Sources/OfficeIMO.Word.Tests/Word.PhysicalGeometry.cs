@@ -16,7 +16,7 @@ public partial class Word {
         var size = document.Sections[0].PageSetup.Size;
         size.PageSize = WordPageSize.A4;
         size.Orientation = OfficePageOrientation.Landscape;
-        size.SetSize(OfficeIMO.Drawing.OfficePageSizes.Letter, orientation);
+        size.SetSize(OfficeIMO.OfficePageSizes.Letter, orientation);
         using var stream = new MemoryStream(document.ToBytes());
         using (var package = WordprocessingDocument.Open(stream, false)) {
             var savedSize = package.MainDocumentPart!.Document.Body!.Descendants<PageSize>().Single();

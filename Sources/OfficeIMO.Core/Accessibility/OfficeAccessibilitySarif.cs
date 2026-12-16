@@ -106,7 +106,7 @@ internal static class OfficeAccessibilitySarif {
         return builder.ToString();
     }
 
-    private static JsonObject Rule(string code, OfficeAccessibilitySeverity firstSeverity, OfficeAccessibilityPolicyProfile profile) {
+    private static JsonObject Rule(string code, OfficeDiagnosticSeverity firstSeverity, OfficeAccessibilityPolicyProfile profile) {
         string description = RuleDescriptions.TryGetValue(code, out string? known) ? known : "Accessibility rule " + code + ".";
         return new JsonObject {
             ["id"] = code,
@@ -135,9 +135,9 @@ internal static class OfficeAccessibilitySarif {
     internal static string EscapeMessage(string message) =>
         message.IndexOf('{') < 0 && message.IndexOf('}') < 0 ? message : message.Replace("{", "{{").Replace("}", "}}");
 
-    private static string Level(OfficeAccessibilitySeverity severity) => severity switch {
-        OfficeAccessibilitySeverity.Error => "error",
-        OfficeAccessibilitySeverity.Warning => "warning",
+    private static string Level(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Error => "error",
+        OfficeDiagnosticSeverity.Warning => "warning",
         _ => "note"
     };
 

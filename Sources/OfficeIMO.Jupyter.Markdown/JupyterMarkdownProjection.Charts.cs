@@ -52,8 +52,8 @@ internal sealed partial class JupyterMarkdownProjection {
     /// <summary>Captures matching point placements in the notebook canvas when rendering chart panels.</summary>
     internal static OfficeDrawing RenderChartSnapshot(OfficeChartSnapshot snapshot, List<JupyterChartMark>? marks,
         bool useMinimumCanvas = true, double offsetX = 0, double offsetY = 0) {
-        if (marks == null) return OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas);
-        return OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas, diagnostics: null, pointRendered: point => {
+        if (marks == null) return OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = useMinimumCanvas });
+        return OfficeChartDrawingRenderer.Render(snapshot, options: new OfficeChartRenderOptions { ExpandToMinimumCanvas = useMinimumCanvas }, diagnostics: null, pointRendered: point => {
             string value = point.Value.ToString("G", CultureInfo.InvariantCulture);
             string label = point.NumericX is double x
                 ? point.Series + " • x: " + x.ToString("G", CultureInfo.InvariantCulture) + " • y: " + value

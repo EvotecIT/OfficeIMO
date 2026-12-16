@@ -19,5 +19,5 @@ public sealed class EmailMailboxEntryReadResult {
     public long BytesRead { get; }
 
     /// <summary>True when this message produced at least one error diagnostic.</summary>
-    public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+    public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 }

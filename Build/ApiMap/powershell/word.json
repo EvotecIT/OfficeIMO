@@ -3266,7 +3266,7 @@
             },
             {
               "name": "Type",
-              "type": "WordHeaderFooterType",
+              "type": "OfficeHeaderFooterKind",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3313,7 +3313,7 @@
             },
             {
               "name": "Type",
-              "type": "WordHeaderFooterType",
+              "type": "OfficeHeaderFooterKind",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8623,7 +8623,7 @@
             },
             {
               "name": "Style",
-              "type": "OfficeVisualThemeKind",
+              "type": "OfficeHtmlStyle",
               "mandatory": false,
               "pipeline": "none"
             },

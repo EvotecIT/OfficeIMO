@@ -17,7 +17,7 @@ public partial class DrawingRasterTests {
         var canvas = new OfficeRasterCanvas(image, fonts: fonts);
 
         canvas.DrawPositionedText(text, 2D, 2D, 90D, 54D, OfficeColor.Black, 36D,
-            OfficeTextAlignment.Left, OfficeFontStyle.Regular, "Primary", 40D,
+            OfficeAlignment.Left, OfficeFontStyle.Regular, "Primary", 40D,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None,
             fontPalette: "light", textDirection: OfficeTextDirection.RightToLeft);
 

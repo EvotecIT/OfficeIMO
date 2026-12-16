@@ -39,8 +39,8 @@ public partial class WordDocument {
         var diagnostics = new List<OfficeDiagnostic>(_xmlSourceDiagnostics);
         foreach (DocImportDiagnostic diagnostic in _legacyDocImportDiagnostics) {
             OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
-                DocDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                DocDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             };
             diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, severity, diagnostic.Message,

@@ -119,6 +119,6 @@ public sealed partial class MhtmlDocument {
     private static void AddImageDiagnostic(List<HtmlDiagnostic> diagnostics, string code,
         string message, string source, string? detail = null) {
         diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Mhtml", code, message,
-            HtmlDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Omission));
+            OfficeDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Omission));
     }
 }

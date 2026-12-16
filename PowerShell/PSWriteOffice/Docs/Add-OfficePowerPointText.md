@@ -34,7 +34,7 @@ Gets or sets alignment when starting a paragraph directly in the slide or column
 Type: OfficeAlignment
 Parameter Sets: Text
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

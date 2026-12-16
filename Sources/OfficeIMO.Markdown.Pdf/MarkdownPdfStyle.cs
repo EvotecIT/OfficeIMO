@@ -286,19 +286,19 @@ public sealed partial class MarkdownPdfStyle {
     }
 
     /// <summary>Creates a built-in visual profile.</summary>
-    internal static MarkdownPdfStyle Create(OfficeVisualThemeKind kind) {
+    internal static MarkdownPdfStyle Create(OfficeHtmlStyle kind) {
         switch (kind) {
-            case OfficeVisualThemeKind.Plain:
+            case OfficeHtmlStyle.Plain:
                 return Plain();
-            case OfficeVisualThemeKind.WordLike:
+            case OfficeHtmlStyle.WordLike:
                 return WordLike();
-            case OfficeVisualThemeKind.TechnicalDocument:
+            case OfficeHtmlStyle.TechnicalDocument:
                 return TechnicalDocument();
-            case OfficeVisualThemeKind.GitHubLike:
+            case OfficeHtmlStyle.GitHubLike:
                 return GitHubLike();
-            case OfficeVisualThemeKind.Compact:
+            case OfficeHtmlStyle.Compact:
                 return Compact();
-            case OfficeVisualThemeKind.Report:
+            case OfficeHtmlStyle.Report:
                 return Report();
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported Markdown PDF theme kind.");

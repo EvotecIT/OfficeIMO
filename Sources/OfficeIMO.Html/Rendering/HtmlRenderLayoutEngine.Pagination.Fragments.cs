@@ -129,15 +129,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Reports the fallback losses of a fragment after its page plan has been accepted.</summary>
     private void ReportPagedFragmentLoss(HtmlRenderFlowBlock block, PagedBlockFragment fragment) {
         if (fragment.SuppressedHeader) {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed, "A repeated table header was suppressed because it left no safe body-row break on an empty page.", HtmlDiagnosticSeverity.Warning, block.Source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed, "A repeated table header was suppressed because it left no safe body-row break on an empty page.", OfficeDiagnosticSeverity.Warning, block.Source);
         }
 
         if (fragment.SuppressedFooter) {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed, "A repeated table footer was suppressed because it left no safe body-row break on an empty page.", HtmlDiagnosticSeverity.Warning, block.Source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed, "A repeated table footer was suppressed because it left no safe body-row break on an empty page.", OfficeDiagnosticSeverity.Warning, block.Source);
         }
 
         if (fragment.Forced) {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ForcedFragment, "A layout block had no safe break opportunity within one page and was force-fragmented.", HtmlDiagnosticSeverity.Warning, block.Source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ForcedFragment, "A layout block had no safe break opportunity within one page and was force-fragmented.", OfficeDiagnosticSeverity.Warning, block.Source);
         }
     }
 

@@ -39,40 +39,40 @@ namespace OfficeIMO.Tests {
             using var docAsync = WordDocument.Create();
             string fragment = "<p>Header</p>";
             docSync.Sections.Last().PageSetup.Header.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse(fragment));
-            var syncHeader = RequireSectionHeader(docSync, 0, WordHeaderFooterType.Default);
+            var syncHeader = RequireSectionHeader(docSync, 0, OfficeHeaderFooterKind.Default);
             await docAsync.Sections.Last().PageSetup.Header.AddHtmlAsync(OfficeIMO.Html.HtmlConversionDocument.Parse(fragment));
-            var asyncHeader = RequireSectionHeader(docAsync, 0, WordHeaderFooterType.Default);
+            var asyncHeader = RequireSectionHeader(docAsync, 0, OfficeHeaderFooterKind.Default);
             Assert.Equal(syncHeader.Paragraphs[0].Text, asyncHeader.Paragraphs[0].Text);
 
             string footerFrag = "<p>Footer</p>";
             docSync.Sections.Last().PageSetup.Footer.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse(footerFrag));
-            var syncFooter = RequireSectionFooter(docSync, 0, WordHeaderFooterType.Default);
+            var syncFooter = RequireSectionFooter(docSync, 0, OfficeHeaderFooterKind.Default);
             await docAsync.Sections.Last().PageSetup.Footer.AddHtmlAsync(OfficeIMO.Html.HtmlConversionDocument.Parse(footerFrag));
-            var asyncFooter = RequireSectionFooter(docAsync, 0, WordHeaderFooterType.Default);
+            var asyncFooter = RequireSectionFooter(docAsync, 0, OfficeHeaderFooterKind.Default);
             Assert.Equal(syncFooter.Paragraphs[0].Text, asyncFooter.Paragraphs[0].Text);
         }
 
         [Fact]
         public async Task Footer_AddHtmlAsync_InsertsIntoFirstFooter() {
-            await AssertFooterCreatedAsync(WordHeaderFooterType.First, "First footer fragment", doc => doc.PageSetup.DifferentFirstPage = true);
+            await AssertFooterCreatedAsync(OfficeHeaderFooterKind.First, "First footer fragment", doc => doc.PageSetup.DifferentFirstPage = true);
         }
 
         [Fact]
         public async Task Footer_AddHtmlAsync_InsertsIntoEvenFooter() {
-            await AssertFooterCreatedAsync(WordHeaderFooterType.Even, "Even footer fragment", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
+            await AssertFooterCreatedAsync(OfficeHeaderFooterKind.Even, "Even footer fragment", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
         }
 
         [Fact]
         public async Task Header_AddHtmlAsync_InsertsIntoFirstHeader() {
-            await AssertHeaderCreatedAsync(WordHeaderFooterType.First, "First header fragment", doc => doc.PageSetup.DifferentFirstPage = true);
+            await AssertHeaderCreatedAsync(OfficeHeaderFooterKind.First, "First header fragment", doc => doc.PageSetup.DifferentFirstPage = true);
         }
 
         [Fact]
         public async Task Header_AddHtmlAsync_InsertsIntoEvenHeader() {
-            await AssertHeaderCreatedAsync(WordHeaderFooterType.Even, "Even header fragment", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
+            await AssertHeaderCreatedAsync(OfficeHeaderFooterKind.Even, "Even header fragment", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
         }
 
-        private static async Task AssertFooterCreatedAsync(WordHeaderFooterType footerType, string expectedText, Action<WordDocument> configure) {
+        private static async Task AssertFooterCreatedAsync(OfficeHeaderFooterKind footerType, string expectedText, Action<WordDocument> configure) {
             using var doc = WordDocument.Create();
             configure(doc);
 
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(expectedText, innerText);
         }
 
-        private static async Task AssertHeaderCreatedAsync(WordHeaderFooterType headerType, string expectedText, Action<WordDocument> configure) {
+        private static async Task AssertHeaderCreatedAsync(OfficeHeaderFooterKind headerType, string expectedText, Action<WordDocument> configure) {
             using var doc = WordDocument.Create();
             configure(doc);
 
@@ -104,49 +104,49 @@ namespace OfficeIMO.Tests {
             Assert.Contains(expectedText, innerText);
         }
 
-        private static WordHeader RequireSectionHeader(WordDocument doc, int index, WordHeaderFooterType type) {
+        private static WordHeader RequireSectionHeader(WordDocument doc, int index, OfficeHeaderFooterKind type) {
             Assert.NotNull(doc);
             Assert.InRange(index, 0, doc.Sections.Count - 1);
 
             var section = doc.Sections[index];
-            if (type == WordHeaderFooterType.Default && section.PageSetup.GetHeader(WordHeaderFooterType.Default) == null) {
+            if (type == OfficeHeaderFooterKind.Default && section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) == null) {
                 _ = section.PageSetup.Header;
             }
 
-            if (type == WordHeaderFooterType.Default) {
-                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.Default));
+            if (type == OfficeHeaderFooterKind.Default) {
+                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
             }
 
-            if (type == WordHeaderFooterType.Even) {
-                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.Even));
+            if (type == OfficeHeaderFooterKind.Even) {
+                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
             }
 
-            if (type == WordHeaderFooterType.First) {
-                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.First));
+            if (type == OfficeHeaderFooterKind.First) {
+                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.First));
             }
 
             throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported header type.");
         }
 
-        private static WordFooter RequireSectionFooter(WordDocument doc, int index, WordHeaderFooterType type) {
+        private static WordFooter RequireSectionFooter(WordDocument doc, int index, OfficeHeaderFooterKind type) {
             Assert.NotNull(doc);
             Assert.InRange(index, 0, doc.Sections.Count - 1);
 
             var section = doc.Sections[index];
-            if (type == WordHeaderFooterType.Default && section.PageSetup.GetFooter(WordHeaderFooterType.Default) == null) {
+            if (type == OfficeHeaderFooterKind.Default && section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) == null) {
                 _ = section.PageSetup.Header;
             }
 
-            if (type == WordHeaderFooterType.Default) {
-                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.Default));
+            if (type == OfficeHeaderFooterKind.Default) {
+                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             }
 
-            if (type == WordHeaderFooterType.Even) {
-                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.Even));
+            if (type == OfficeHeaderFooterKind.Even) {
+                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
             }
 
-            if (type == WordHeaderFooterType.First) {
-                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.First));
+            if (type == OfficeHeaderFooterKind.First) {
+                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.First));
             }
 
             throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported footer type.");
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
 
 
 
-        private static string GetFooterInnerText(WordDocument doc, WordHeaderFooterType footerType) {
+        private static string GetFooterInnerText(WordDocument doc, OfficeHeaderFooterKind footerType) {
             using var ms = new MemoryStream();
             doc.Save(ms);
             ms.Position = 0;
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
             HeaderFooterValues openXmlFooterType = ToOpenXmlHeaderFooterType(footerType);
 
             FooterReference? footerReference = sectionProperties.Elements<FooterReference>().FirstOrDefault(reference =>
-                footerType == WordHeaderFooterType.Default
+                footerType == OfficeHeaderFooterKind.Default
                     ? reference.Type == null || reference.Type.Value == openXmlFooterType
                     : reference.Type?.Value == openXmlFooterType);
 
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
             return footerPart.Footer?.InnerText ?? string.Empty;
         }
 
-        private static string GetHeaderInnerText(WordDocument doc, WordHeaderFooterType headerType) {
+        private static string GetHeaderInnerText(WordDocument doc, OfficeHeaderFooterKind headerType) {
             using var ms = new MemoryStream();
             doc.Save(ms);
             ms.Position = 0;
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
             HeaderFooterValues openXmlHeaderType = ToOpenXmlHeaderFooterType(headerType);
 
             HeaderReference? headerReference = sectionProperties.Elements<HeaderReference>().FirstOrDefault(reference =>
-                headerType == WordHeaderFooterType.Default
+                headerType == OfficeHeaderFooterKind.Default
                     ? reference.Type == null || reference.Type.Value == openXmlHeaderType
                     : reference.Type?.Value == openXmlHeaderType);
 
@@ -202,10 +202,10 @@ namespace OfficeIMO.Tests {
             return headerPart.Header?.InnerText ?? string.Empty;
         }
 
-        private static HeaderFooterValues ToOpenXmlHeaderFooterType(WordHeaderFooterType type) => type switch {
-            WordHeaderFooterType.Default => HeaderFooterValues.Default,
-            WordHeaderFooterType.First => HeaderFooterValues.First,
-            WordHeaderFooterType.Even => HeaderFooterValues.Even,
+        private static HeaderFooterValues ToOpenXmlHeaderFooterType(OfficeHeaderFooterKind type) => type switch {
+            OfficeHeaderFooterKind.Default => HeaderFooterValues.Default,
+            OfficeHeaderFooterKind.First => HeaderFooterValues.First,
+            OfficeHeaderFooterKind.Even => HeaderFooterValues.Even,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported header/footer type.")
         };
 

@@ -25,7 +25,7 @@ public sealed partial class PdfCreateOptions {
             (impact == PdfFontFamilySubstitutionImpact.Compatible
                 ? "This is an intended compatible substitute. " : string.Empty) +
             "Exact font-version metrics, including vertical metrics, wrapping, and pagination, have not been verified.",
-            impact == PdfFontFamilySubstitutionImpact.Compatible ? PdfConversionWarningSeverity.Information : PdfConversionWarningSeverity.Warning,
+            impact == PdfFontFamilySubstitutionImpact.Compatible ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Approximation,
             details: new Dictionary<string, string> {
                 ["fontFamily"] = source,

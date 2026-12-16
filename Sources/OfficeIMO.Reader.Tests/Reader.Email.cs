@@ -184,7 +184,7 @@ public sealed class ReaderEmailTests {
         OfficeDocumentReadResult invalid = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(Encoding.ASCII.GetBytes("not an email"), "broken.eml");
         Assert.Equal(ReaderInputKind.Email, invalid.Kind);
         Assert.Contains(invalid.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_FORMAT_UNKNOWN" &&
-            diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         byte[] bytes = BuildEmlWithAttachment();
         Assert.Throws<IOException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(bytes, "bounded.eml", new ReaderOptions {

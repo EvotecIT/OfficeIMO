@@ -52,7 +52,7 @@ public static class InvoiceConverter {
         diagnostics.AddRange(source.UnmappedData);
         diagnostics.AddRange(InvoiceSerializer.InspectTarget(source.Invoice, target));
         if (source.Declaration.Profile != target.Profile)
-            diagnostics.Add(new InvoiceDiagnostic("INV-PROFILE-CHANGE", "The output guideline differs from the source. Validate against the explicitly selected target release.", "Guideline", InvoiceDiagnosticSeverity.Information));
+            diagnostics.Add(new InvoiceDiagnostic("INV-PROFILE-CHANGE", "The output guideline differs from the source. Validate against the explicitly selected target release.", "Guideline", OfficeDiagnosticSeverity.Information));
         byte[]? output = null;
         if (!diagnostics.HasErrors) {
             try { output = InvoiceSerializer.Write(source.Invoice, target); }

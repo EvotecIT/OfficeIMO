@@ -41,7 +41,7 @@ public sealed partial class AsciiDocDocument {
     public IReadOnlyList<AsciiDocDiagnostic> Diagnostics => _diagnostics;
 
     /// <summary>True when the parser reported an error diagnostic and recovered.</summary>
-    public bool HasErrors => _diagnostics.Any(static diagnostic => diagnostic.Severity == AsciiDocDiagnosticSeverity.Error);
+    public bool HasErrors => _diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>True when any editable block or list item has changed.</summary>
     public bool IsModified => _structureWasModified || Blocks.Any(static block => block.IsModified);
@@ -77,8 +77,8 @@ public sealed partial class AsciiDocDocument {
         new OfficeConversionReport(source, "AsciiDoc", itemsWritten: document.Blocks.Count, elapsed: elapsed,
             diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
                 diagnostic.Severity switch {
-                    AsciiDocDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    AsciiDocDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 }, diagnostic.Message, format: "AsciiDoc")));
 

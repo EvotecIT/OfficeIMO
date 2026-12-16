@@ -32,8 +32,8 @@ public sealed class PublisherParagraphRetentionWritingTests {
         Assert.Equal(order.Length, actual.Paragraphs.Count);
         for (int i = 0; i < order.Length; i++) {
             OfficeRichTextParagraph expected = requested[i], p = actual.Paragraphs[i];
-            Assert.Equal((expected.Alignment, expected.Margins, expected.Indent, expected.LineHeight, expected.LineHeightFactor),
-                (p.Alignment, p.Margins, p.Indent, p.LineHeight, p.LineHeightFactor));
+            Assert.Equal((expected.Alignment, expected.Margins, expected.Indent, expected.LineSpacing),
+                (p.Alignment, p.Margins, p.Indent, p.LineSpacing));
             Assert.Equal(expected.Runs.Select(r => (r.Text, r.FontFamily, r.FontSize, r.Color, r.Bold, r.Italic)),
                 p.Runs.Select(r => (r.Text, r.FontFamily, r.FontSize, r.Color, r.Bold, r.Italic)));
             Assert.Equal(Definition(document, source, original.Id, order[i], "FDPP"), Definition(saved, bytes, original.Id, i, "FDPP"));

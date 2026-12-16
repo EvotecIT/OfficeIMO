@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(1, report.UnsupportedFeatureCount);
             Assert.Equal(1, report.PreservedFeatureRecordCount);
@@ -502,7 +502,7 @@ namespace OfficeIMO.Tests {
             LegacyXlsWorkbook workbook = result.Workbook;
             LegacyXlsImportReport report = result.ImportReport;
 
-            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsTableStyleCollection collection = Assert.Single(workbook.TableStyleCollections);
             Assert.Equal(145U, collection.TotalStyleCount);
             Assert.Equal("TableStyleMedium2", collection.DefaultTableStyleName);
@@ -578,7 +578,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(result.Workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(result.Workbook.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Empty(result.Workbook.TableStyleCollections);
             LegacyXlsTableStyle style = Assert.Single(result.Workbook.TableStyles);
             Assert.Equal("OfficeIMO Custom Only", style.Name);
@@ -722,7 +722,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(32, workbook.PivotTableRecords.Count);
             Assert.Equal(32, report.PivotTableRecordCount);
             Assert.Equal(1, report.PivotTableRecordsByKind[LegacyXlsPivotTableRecordKind.View]);
@@ -1375,7 +1375,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(0, report.UnsupportedFeatureCount);
             Assert.False(report.HasUnsupportedFeatures);
             Assert.Equal(3, workbook.PivotTableRecords.Count);
@@ -1456,7 +1456,7 @@ namespace OfficeIMO.Tests {
             LegacyXlsWorkbook workbook = result.Workbook;
             LegacyXlsImportReport report = result.ImportReport;
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(7, workbook.CalculationSettings.Records.Count);
             Assert.Equal(LegacyXlsCalculationMode.Automatic, workbook.CalculationSettings.Mode);
             Assert.Equal((short)42, workbook.CalculationSettings.IterationCount);
@@ -1501,7 +1501,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(workbook.Worksheets);
             Assert.Equal("Data", sheet.Name);
             Assert.Empty(workbook.UnsupportedSheets);
@@ -2783,7 +2783,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(7, report.CellCount);
             Assert.Equal(5, report.DefinedNameCount);
@@ -2804,7 +2804,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(3, report.DataValidationCount);
             Assert.Equal(0, report.ConditionalFormattingCount);
@@ -2870,7 +2870,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(1, report.ConditionalFormattingCount);
             Assert.Equal(0, report.AutoFilterCriteriaCount);
@@ -2915,7 +2915,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(1, report.WorksheetCount);
             Assert.Equal(2, report.AutoFilterCriteriaCount);
             Assert.Equal(0, report.UnsupportedFeatureCount);
@@ -2953,7 +2953,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(1, report.AutoFilterCriteriaCount);
             Assert.Equal(1, report.AutoFilterCriteriaByValueKind["Text"]);
             Assert.Equal(1, report.AutoFilterCriteriaByTextPattern["Contains"]);

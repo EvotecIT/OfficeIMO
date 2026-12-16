@@ -643,7 +643,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.NotEqual(OfficeColor.Red, svgRaster.GetPixel(25, 18));
         Assert.NotEqual(OfficeColor.Red, svgRaster.GetPixel(5, 23));
         Assert.Contains("FloatPdfMarker", pdfText, StringComparison.Ordinal);
-        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

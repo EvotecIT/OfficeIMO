@@ -102,7 +102,7 @@ public sealed class EmailMailboxReader {
         List<Envelope> envelopes = FindEnvelopes(data, _options.MaxMessageCount, cancellationToken);
         if (envelopes.Count == 0 || envelopes[0].LineStart != 0) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_ENVELOPE_MISSING",
-                "The mailbox does not begin with an mbox From separator.", EmailDiagnosticSeverity.Error));
+                "The mailbox does not begin with an mbox From separator.", OfficeDiagnosticSeverity.Error));
             return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), data.LongLength);
         }
         var reader = new EmailDocumentReader(_options.MessageOptions);
@@ -251,7 +251,7 @@ public sealed class EmailMailboxReader {
             .ToList();
         diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_MESSAGE_HEADERS_MISSING",
             "An mbox entry without recognizable message headers was retained as a plain MIME body.",
-            EmailDiagnosticSeverity.Warning));
+            OfficeDiagnosticSeverity.Warning));
         byte[] mimeBody = new byte[messageBytes.Length + 2];
         mimeBody[0] = (byte)'\r';
         mimeBody[1] = (byte)'\n';

@@ -91,7 +91,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             var documentTables = EnumerateTables(documentState).ToList();
             if (tableRequests.Count != documentTables.Count) {
                 batch.Report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Tables",
                     $"Expected {tableRequests.Count} Google Docs tables after insertion, but the live document returned {documentTables.Count}. Table cell replay may be incomplete.");
             }
@@ -110,7 +110,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         var liveCell = liveRow.Cells[cellIndex];
                         if (!TryGetFirstWritableParagraphIndex(liveCell, out var insertionIndex)) {
                             batch.Report.Add(
-                                TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Tables",
                                 $"Table cell [{rowIndex},{cellIndex}] could not be resolved to a writable Google Docs paragraph index.");
                             continue;
@@ -157,7 +157,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             var documentTables = EnumerateSegmentTables(documentState, segment.Kind, segmentId).ToList();
             if (tableRequests.Count != documentTables.Count) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "HeadersAndFooters",
                     $"Expected {tableRequests.Count} Google Docs table(s) inside {segment.Kind} segment '{segmentId}', but the live document returned {documentTables.Count}. Table cell replay may be incomplete.");
             }
@@ -176,7 +176,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         var liveCell = liveRow.Cells[cellIndex];
                         if (!TryGetFirstWritableParagraphIndex(liveCell, out var insertionIndex)) {
                             report.Add(
-                                TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "HeadersAndFooters",
                                 $"{segment.Kind} table cell [{rowIndex},{cellIndex}] could not be resolved to a writable Google Docs paragraph index.");
                             continue;
@@ -218,7 +218,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             var liveTables = EnumerateLiveTables(documentState.Body?.Content).ToList();
             if (tableRequests.Count != liveTables.Count) {
                 batch.Report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "TableMerges",
                     $"Expected {tableRequests.Count} Google Docs tables while preparing merge requests, but the live document returned {liveTables.Count}. Merge replay may be incomplete.");
             }
@@ -245,7 +245,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             var liveTables = EnumerateLiveTables(documentState.Body?.Content).ToList();
             if (tableRequests.Count != liveTables.Count) {
                 batch.Report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Tables",
                     $"Expected {tableRequests.Count} Google Docs tables while preparing table style requests, but the live document returned {liveTables.Count}. Table presentation replay may be incomplete.");
             }
@@ -278,7 +278,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             var liveTables = EnumerateLiveTables(ResolveSegmentContent(documentState, segment.Kind, segmentId)).ToList();
             if (tableRequests.Count != liveTables.Count) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "TableMerges",
                     $"Expected {tableRequests.Count} Google Docs tables while preparing merge requests for {segment.Kind} segment '{segmentId}', but the live document returned {liveTables.Count}. Merge replay may be incomplete.");
             }
@@ -309,7 +309,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             var liveTables = EnumerateLiveTables(ResolveSegmentContent(documentState, segment.Kind, segmentId)).ToList();
             if (tableRequests.Count != liveTables.Count) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "HeadersAndFooters",
                     $"Expected {tableRequests.Count} Google Docs tables while preparing table style requests for {segment.Kind} segment '{segmentId}', but the live document returned {liveTables.Count}. Table presentation replay may be incomplete.");
             }

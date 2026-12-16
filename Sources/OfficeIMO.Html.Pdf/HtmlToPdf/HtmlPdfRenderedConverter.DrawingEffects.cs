@@ -15,7 +15,7 @@ internal static partial class HtmlPdfRenderedConverter {
         bool suppressLink) {
         if (!TryGetRasterizedDrawingEffectReason(source, out string effectReason)) return false;
 
-        var imageDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var imageDiagnostics = new List<OfficeDiagnostic>();
         byte[] png = OfficeDrawingRasterRenderer.ToPng(source, new OfficeDrawingRasterRenderOptions {
             Scale = rasterScale,
             ImageCodec = imageResources.ImageCodec,
@@ -32,8 +32,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     ? HtmlPdfDiagnosticCodes.ImageStaticFrameSelected
                     : diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted
                         ? HtmlPdfDiagnosticCodes.ImagePayloadOmitted : diagnostic.Code,
-                diagnostic.Source ?? "html-drawing-image", diagnostic.Message,
-                PdfCore.PdfConversionWarningSeverity.Warning, diagnostic.LossKind));
+                diagnostic.Location ?? "html-drawing-image", diagnostic.Message,
+                OfficeDiagnosticSeverity.Warning, diagnostic.LossKind));
         }
         PdfCore.PdfCanvasImageResource? effectImage = imageResources.GetOrCreate(png, "image/png");
         if (effectImage != null) {
@@ -62,7 +62,7 @@ internal static partial class HtmlPdfRenderedConverter {
             "HtmlPdfDrawingEffectRasterized",
             visual.Source ?? "html-drawing",
             "A managed drawing with " + effectReason + " was rasterized to preserve its compositing semantics in PDF output.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             details: new Dictionary<string, string> {
                 ["Effect"] = effectReason,
                 ["Representation"] = "managed-png"

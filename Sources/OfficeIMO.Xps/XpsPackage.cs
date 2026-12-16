@@ -34,7 +34,7 @@ internal static class XpsPackage {
             name.Contains("//") || name.EndsWith("/", StringComparison.Ordinal)) throw new InvalidDataException("Invalid XPS part name.");
         string value = name.TrimStart('/');
         if (name.StartsWith("//", StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(value)) {
-            throw new OfficePackageSecurityException(new OfficePackageSecurityFinding(OfficePackageSecuritySeverity.Error,
+            throw new OfficePackageSecurityException(new OfficePackageSecurityFinding(OfficeDiagnosticSeverity.Error,
                 OfficePackageSecurityRule.UnsafePartName, "Unsafe XPS part name.", name));
         }
         // Percent-encoded separators or dot segments must not alias another package part.

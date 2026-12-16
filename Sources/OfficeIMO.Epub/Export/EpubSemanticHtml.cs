@@ -30,8 +30,8 @@ internal sealed partial class EpubSemanticHtml {
         if (book.Chapters.Count == 0) throw new InvalidDataException("The EPUB has no readable chapters.");
         foreach (EpubDiagnostic diagnostic in book.Diagnostics) {
             var severity = diagnostic.Severity switch {
-                EpubDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                EpubDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             };
             _diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, severity, diagnostic.Message, diagnostic.Path, "OfficeIMO.Epub",

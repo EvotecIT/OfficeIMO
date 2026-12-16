@@ -10,15 +10,15 @@ public sealed class DrawingPublisherFrameFitTests {
             ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false)));
 
     private static OfficeRichTextParagraph Paragraph(string text, double after = 0) => new OfficeRichTextParagraph(
-        new[] { new OfficeRichTextRun(text, 10, OfficeColor.Black, fontFamily: "Frame fixture") },
-        lineHeight: 18, margins: new OfficeTextPadding(0, 0, 0, after)) { UsesPublisherFontMetrics = true };
+        new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Frame fixture") },
+        lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)), margins: new OfficeTextPadding(0, 0, 0, after)) { UsesPublisherFontMetrics = true };
 
     [Theory]
     [InlineData(6D, 4.8D)]
     [InlineData(10D, 7.92D)]
     [InlineData(18D, 15.96D)]
     public void ExactSpacingUsesSelectedDeviceStrutAndFullAllocatedHeight(double spacing, double expectedBaseline) {
-        var paragraph = new OfficeRichTextParagraph(Paragraph("A\nB\nA").Runs, lineHeight: spacing) { UsesPublisherFontMetrics = true };
+        var paragraph = new OfficeRichTextParagraph(Paragraph("A\nB\nA").Runs, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(spacing))) { UsesPublisherFontMetrics = true };
         var canvas = Canvas();
         var layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { paragraph }, 100, 100, canvas.CreateDrawingTextMetrics());
         Assert.Equal(3, layout.Lines.Count); Assert.Equal(spacing * 3, layout.Height, 8);

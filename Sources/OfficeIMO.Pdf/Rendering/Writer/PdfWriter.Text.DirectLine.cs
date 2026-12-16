@@ -36,7 +36,7 @@ internal static partial class PdfWriter {
                     segment.Baseline != PdfTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
                     HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing)) return false;
                 if (segment.LeadingSpace && (segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None ||
-                    segment.LeadingUnderlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None)) return false;
+                    segment.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None)) return false;
             }
         }
         return ResolveRichParagraphBidiLevel(lines, 0, lines.Count) == null;

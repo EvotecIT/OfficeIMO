@@ -14,7 +14,7 @@ public sealed class VisioSvgPreviewGraphicsQualityTests {
         string svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60'><g transform='scale(2)' {attributes}><path d='M5 25 L20 5 L35 25' fill='none' stroke='black' stroke-width='2'/></g></svg>";
         byte[] data = Encoding.UTF8.GetBytes(svg);
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(data, out OfficeRasterImage? image));
-        Assert.True(OfficeSvgDrawingReader.TryRead(data, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(data, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         byte[] expected = OfficeDrawingRasterRenderer.Render(drawing!).GetPixels(), actual = image!.GetPixels();
         Assert.Equal(expected.Length, actual.Length);
@@ -41,7 +41,7 @@ public sealed class VisioSvgPreviewGraphicsQualityTests {
         string svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60'><path d='M10 30 L40 10 L70 30' fill='none' stroke='black' stroke-width='.25' stroke-linecap='{cap}' stroke-linejoin='bevel'/></svg>";
         byte[] data = Encoding.UTF8.GetBytes(svg);
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(data, out OfficeRasterImage? image));
-        Assert.True(OfficeSvgDrawingReader.TryRead(data, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(data, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(OfficeDrawingRasterRenderer.Render(drawing!).GetPixels(), image!.GetPixels());
     }

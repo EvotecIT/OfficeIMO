@@ -32,9 +32,9 @@ public sealed class HtmlRenderDocument : OfficeConversionReport {
         for (int index = 0; index < _diagnosticReport.Count; index++) {
             HtmlDiagnostic diagnostic = _diagnosticReport[index];
             if (diagnostic.LossKind != OfficeConversionLossKind.None) continue;
-            OfficeConversionLossKind lossKind = diagnostic.Severity == HtmlDiagnosticSeverity.Error
+            OfficeConversionLossKind lossKind = diagnostic.Severity == OfficeDiagnosticSeverity.Error
                 ? OfficeConversionLossKind.Failure
-                : diagnostic.Severity == HtmlDiagnosticSeverity.Warning
+                : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                     ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None;
             if (lossKind != OfficeConversionLossKind.None) {
                 _diagnosticReport.Replace(index, diagnostic.WithLossKind(lossKind));

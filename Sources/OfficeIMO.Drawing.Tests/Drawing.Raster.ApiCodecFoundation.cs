@@ -132,23 +132,19 @@ namespace OfficeIMO.Tests {
             var image = new OfficeRasterImage(3, 2, OfficeColor.Blue);
             var metadata = new OfficeImageMetadata { Resolution = new OfficeImageResolution(300D, 150D), IptcProfile = new byte[] { 0x1C, 2, 120, 0, 1, 65 } };
             metadata.SetExifValue(OfficeExifTag.Artist, "Author");
-            var options = new OfficeRasterEncodingOptions { Resolution = new OfficeImageResolution(144D, 120D) };
-            OfficeRasterEncodingResult result = OfficeRasterImageEncoder.EncodeWithMetadata(image, format, metadata, options);
-            OfficeImageMetadata actual = OfficeImageMetadata.Read(result.EncodedBytes);
+            var options = new OfficeRasterEncodingOptions { Resolution = new OfficeImageResolution(144D, 120D), Metadata = metadata };
+            byte[] result = OfficeRasterImageEncoder.Encode(image, format, options);
+            OfficeImageMetadata actual = OfficeImageMetadata.Read(result);
             Assert.InRange(actual.PhysicalDpiX!.Value, 143.98D, 144.02D);
             Assert.InRange(actual.PhysicalDpiY!.Value, 119.98D, 120.02D);
             Assert.Equal(300D, metadata.Resolution.Horizontal);
             Assert.Equal(144D, options.Resolution!.Horizontal);
             bool keepsIptc = format == OfficeImageExportFormat.Jpeg || format == OfficeImageExportFormat.Tiff;
             Assert.Equal(keepsIptc ? metadata.IptcProfile : null, actual.IptcProfile);
-            Assert.Equal(!keepsIptc, result.HasMetadataLoss);
-            if (keepsIptc) Assert.Same(result.EncodedBytes, result.RequireMetadataPreservation());
-            else Assert.Throws<InvalidOperationException>(() => result.RequireMetadataPreservation());
-            Assert.Equal(OfficeImageReader.Identify(result.EncodedBytes).Format, format.GetContainerFormat());
-            Assert.Same(result.EncodedBytes, result.EncodedBytes);
-            result.Metadata.Resolution = new OfficeImageResolution(72D, 72D);
-            Assert.Equal(300D, metadata.Resolution.Horizontal);
-            Assert.InRange(OfficeImageMetadata.Read(result.EncodedBytes).PhysicalDpiX!.Value, 143.98D, 144.02D);
+            options.RequireMetadataPreservation = true;
+            if (keepsIptc) Assert.Equal(result, OfficeRasterImageEncoder.Encode(image, format, options));
+            else Assert.Throws<InvalidOperationException>(() => OfficeRasterImageEncoder.Encode(image, format, options));
+            Assert.Equal(OfficeImageReader.Identify(result).Format, format.GetContainerFormat());
         }
 
         [Theory]
@@ -164,13 +160,13 @@ namespace OfficeIMO.Tests {
             metadata.SetExifValue(OfficeExifTag.Artist, "Density suppression");
             var options = new OfficeRasterEncodingOptions { WriteResolutionMetadata = false };
             byte[] ordinary = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(3, 2, OfficeColor.Red), format);
-            OfficeRasterEncodingResult applied = metadata.ApplyForEncoding(ordinary, options);
-            OfficeImageMetadata actual = OfficeImageMetadata.Read(applied.EncodedBytes);
+            byte[] applied = metadata.ApplyForEncoding(ordinary, options, OfficeRasterGuards.MaxEncodedBytes, default, 0L, out _);
+            OfficeImageMetadata actual = OfficeImageMetadata.Read(applied);
             Assert.Null(actual.GetExifValue(OfficeExifTag.XResolution));
             Assert.Null(actual.GetExifValue(OfficeExifTag.YResolution));
-            if (format == OfficeImageExportFormat.Png) Assert.DoesNotContain("pHYs", Encoding.ASCII.GetString(applied.EncodedBytes));
-            if (format == OfficeImageExportFormat.Jpeg) Assert.DoesNotContain("JFIF", Encoding.ASCII.GetString(applied.EncodedBytes));
-            if (format == OfficeImageExportFormat.Bmp) { Assert.Equal(0, BitConverter.ToInt32(applied.EncodedBytes, 38)); Assert.Equal(0, BitConverter.ToInt32(applied.EncodedBytes, 42)); }
+            if (format == OfficeImageExportFormat.Png) Assert.DoesNotContain("pHYs", Encoding.ASCII.GetString(applied));
+            if (format == OfficeImageExportFormat.Jpeg) Assert.DoesNotContain("JFIF", Encoding.ASCII.GetString(applied));
+            if (format == OfficeImageExportFormat.Bmp) { Assert.Equal(0, BitConverter.ToInt32(applied, 38)); Assert.Equal(0, BitConverter.ToInt32(applied, 42)); }
             Assert.NotNull(metadata.GetExifValue(OfficeExifTag.XResolution));
         }
 
@@ -188,8 +184,9 @@ namespace OfficeIMO.Tests {
             var options = new OfficeRasterEncodingOptions();
             options.Png.WritePhysicalResolution = false; options.Jpeg.WriteJfifHeader = false;
             options.Tiff.WriteResolution = false; options.Webp.WritePhysicalResolution = false;
-            OfficeRasterEncodingResult result = OfficeRasterImageEncoder.EncodeWithMetadata(new OfficeRasterImage(3, 2, OfficeColor.Blue), format, metadata, options);
-            OfficeImageMetadata actual = OfficeImageMetadata.Read(result.EncodedBytes);
+            options.Metadata = metadata;
+            byte[] result = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(3, 2, OfficeColor.Blue), format, options);
+            OfficeImageMetadata actual = OfficeImageMetadata.Read(result);
             if (format == OfficeImageExportFormat.Png || format == OfficeImageExportFormat.Jpeg) {
                 Assert.Equal(300D, Assert.IsType<OfficeRational>(actual.GetExifValue(OfficeExifTag.XResolution)!.Value).ToDouble());
                 Assert.Equal(150D, Assert.IsType<OfficeRational>(actual.GetExifValue(OfficeExifTag.YResolution)!.Value).ToDouble());
@@ -197,8 +194,8 @@ namespace OfficeIMO.Tests {
                 Assert.Null(actual.GetExifValue(OfficeExifTag.XResolution));
                 Assert.Null(actual.GetExifValue(OfficeExifTag.YResolution));
             }
-            if (format == OfficeImageExportFormat.Png) Assert.DoesNotContain("pHYs", Encoding.ASCII.GetString(result.EncodedBytes));
-            if (format == OfficeImageExportFormat.Jpeg) Assert.DoesNotContain("JFIF", Encoding.ASCII.GetString(result.EncodedBytes));
+            if (format == OfficeImageExportFormat.Png) Assert.DoesNotContain("pHYs", Encoding.ASCII.GetString(result));
+            if (format == OfficeImageExportFormat.Jpeg) Assert.DoesNotContain("JFIF", Encoding.ASCII.GetString(result));
             Assert.Equal("Carrier policy", actual.GetExifValue(OfficeExifTag.Artist)!.Value);
         }
 
@@ -210,18 +207,21 @@ namespace OfficeIMO.Tests {
             });
             var metadata = new OfficeImageMetadata { Resolution = new OfficeImageResolution(60D, 50D, OfficeImageResolutionUnit.PixelsPerCentimeter) };
             metadata.SetExifValue(OfficeExifTag.Artist, "Primary image");
-            OfficeRasterEncodingResult encoded = OfficeRasterImageEncoder.EncodeWithMetadata(frames, OfficeImageExportFormat.Tiff, metadata);
-            OfficeRasterFrames decoded = OfficeRasterImageDecoder.DecodeFrames(encoded.EncodedBytes, null, out OfficeRasterDecodeInfo info);
+            OfficeRasterImage[] images = { frames[0].Image, frames[1].Image };
+            var options = new OfficeRasterEncodingOptions { Metadata = metadata };
+            byte[] encoded = OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff, options);
+            OfficeRasterFrames decoded = OfficeRasterImageDecoder.DecodeFrames(encoded);
+            OfficeRasterDecodeInfo info = decoded.DecodeInfo!;
             Assert.True(info.DecodedAllFrames); Assert.False(info.FramesOrPagesDiscarded);
             Assert.Equal(OfficeImageFormat.Tiff, info.Format); Assert.Equal(2, info.Container!.Count);
             Assert.Equal(frames[0].Image.GetPixels(), decoded[0].Image.GetPixels());
             Assert.Equal(frames[1].Image.GetPixels(), decoded[1].Image.GetPixels());
-            Assert.Equal(60D, OfficeImageMetadata.Read(encoded.EncodedBytes).Resolution.Horizontal);
-            Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(encoded.EncodedBytes, null, out _, out OfficeRasterDecodeInfo rejected, maxFrames: 1));
-            Assert.Equal(OfficeRasterDecodeFailure.FrameCountLimit, rejected.Failure);
-            Assert.Equal(OfficeImageFormat.Tiff, rejected.Format);
-            Assert.Throws<InvalidDataException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded.EncodedBytes, maxFrames: 1));
-            Assert.Throws<NotSupportedException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(frames, OfficeImageExportFormat.Png, metadata));
+            Assert.Equal(60D, OfficeImageMetadata.Read(encoded).Resolution.Horizontal);
+            var oneFrame = new OfficeRasterDecodeOptions { MaxFrames = 1 };
+            Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(encoded, out OfficeRasterFrames? rejected, oneFrame));
+            Assert.Null(rejected);
+            Assert.Throws<InvalidDataException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded, oneFrame));
+            Assert.Throws<NotSupportedException>(() => OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Png, options));
         }
 
         [Theory]
@@ -234,8 +234,9 @@ namespace OfficeIMO.Tests {
             bytes = OfficeImageMetadata.Apply(bytes, metadata);
             var source = new OfficeRasterDecodeOptions { ApplyExifOrientation = false };
             OfficeRasterDecodeOptions clone = source.Clone(); clone.ApplyExifOrientation = true;
-            OfficeRasterFrames stored = OfficeRasterImageDecoder.DecodeFrames(bytes, source, out OfficeRasterDecodeInfo original);
-            OfficeRasterFrames normalized = OfficeRasterImageDecoder.DecodeFrames(bytes, clone, out OfficeRasterDecodeInfo transformed);
+            OfficeRasterFrames stored = OfficeRasterImageDecoder.DecodeFrames(bytes, source);
+            OfficeRasterFrames normalized = OfficeRasterImageDecoder.DecodeFrames(bytes, clone);
+            OfficeRasterDecodeInfo original = stored.DecodeInfo!, transformed = normalized.DecodeInfo!;
             Assert.False(original.OrientationNormalized); Assert.True(transformed.OrientationNormalized);
             Assert.Equal((OfficeImageOrientation)6, transformed.SourceOrientation);
             Assert.Equal((OfficeImageOrientation)6, transformed.Container!.Frames[0].Orientation);
@@ -243,7 +244,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal((2, 3), (normalized[0].Image.Width, normalized[0].Image.Height));
             Assert.False(source.ApplyExifOrientation);
             using var stream = new MemoryStream(bytes);
-            OfficeRasterImageDecoder.DecodeFrames(stream, source, out OfficeRasterDecodeInfo streamed);
+            OfficeRasterDecodeInfo streamed = OfficeRasterImageDecoder.DecodeFrames(stream, source).DecodeInfo!;
             Assert.Equal(0L, stream.Position); Assert.True(stream.CanRead); Assert.Equal(original.Format, streamed.Format);
         }
 
@@ -256,7 +257,9 @@ namespace OfficeIMO.Tests {
             Assert.False(OfficeRasterImageFormats.GetCapabilities(OfficeImageFormat.Gif).CanEncode);
             foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Icon, OfficeImageExportFormat.Pbm, OfficeImageExportFormat.Tga }) {
                 byte[] bytes = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(3, 2, OfficeColor.Blue), format);
-                Assert.Equal(format.GetContainerFormat(), OfficeRasterImageDecoder.DecodeFrames(bytes, null, out OfficeRasterDecodeInfo info).Count == 1 ? info.Format : OfficeImageFormat.Unknown);
+                OfficeRasterFrames decoded = OfficeRasterImageDecoder.DecodeFrames(bytes);
+                OfficeRasterDecodeInfo info = decoded.DecodeInfo!;
+                Assert.Equal(format.GetContainerFormat(), decoded.Count == 1 ? info.Format : OfficeImageFormat.Unknown);
                 Assert.True(OfficeRasterImageFormats.GetCapabilities(info.Format).CanDecode);
             }
         }
@@ -265,9 +268,11 @@ namespace OfficeIMO.Tests {
         public void MetadataEncodingReturnsNoPartialResultForLimitsOrCancellation() {
             var image = new OfficeRasterImage(3, 2, OfficeColor.Blue);
             var metadata = new OfficeImageMetadata { XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta>" + new string('a', 4096) + "</x:xmpmeta>") };
-            Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, maxEncodedBytes: 512));
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png,
+                new OfficeRasterEncodingOptions { Metadata = metadata, MaxEncodedBytes = 512 }));
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-            Assert.Throws<OperationCanceledException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, cancellationToken: cancellation.Token));
+            Assert.Throws<OperationCanceledException>(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png,
+                new OfficeRasterEncodingOptions { Metadata = metadata }, cancellation.Token));
         }
         [Theory]
         [InlineData(OfficeImageExportFormat.Jpeg)]

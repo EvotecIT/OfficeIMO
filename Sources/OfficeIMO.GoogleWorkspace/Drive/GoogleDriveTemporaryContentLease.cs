@@ -98,7 +98,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                     report,
                     cancellationToken).ConfigureAwait(false);
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "TemporaryContent",
                     "Created a temporary public Drive object with no automatic expiry; verify deletion after the target Google service fetches it.",
                     code: "DRIVE.TEMPORARY_CONTENT.PUBLIC_LEASE_CREATED",
@@ -149,7 +149,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 entry.Status = GoogleDriveCleanupStatus.Deleted;
                 entry.Error = null;
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "TemporaryContent",
                     "Deleted the temporary public Drive object.",
                     code: "DRIVE.TEMPORARY_CONTENT.CLEANED",
@@ -160,7 +160,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 entry.Status = GoogleDriveCleanupStatus.Failed;
                 entry.Error = exception.Message;
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "TemporaryContent",
                     $"Temporary public Drive object '{fileId}' could not be deleted: {exception.Message}",
                     code: "DRIVE.TEMPORARY_CONTENT.CLEANUP_FAILED",

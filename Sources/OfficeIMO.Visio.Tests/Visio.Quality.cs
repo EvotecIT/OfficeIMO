@@ -37,14 +37,14 @@ namespace OfficeIMO.Tests {
         public void VisualQualityReportWritesDeterministicProofText() {
             VisioDiagramQualityIssue[] issues = {
                 new(
-                    VisioDiagramQualityIssueSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "ShapeOverlap",
                     "Shapes overlap",
                     pageName: "Main",
                     shapeId: "a",
                     otherShapeId: "b"),
                 new(
-                    VisioDiagramQualityIssueSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     "ConnectorMissingLabel",
                     "Connector has no label",
                     pageName: "Main",
@@ -322,8 +322,8 @@ namespace OfficeIMO.Tests {
                     RequireConnectorLabels = true
                 }));
 
-            Assert.Equal(VisioDiagramQualityIssueSeverity.Warning, exception.MinimumSeverity);
-            Assert.DoesNotContain(exception.Issues, issue => issue.Severity == VisioDiagramQualityIssueSeverity.Information);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, exception.MinimumSeverity);
+            Assert.DoesNotContain(exception.Issues, issue => issue.Severity == OfficeDiagnosticSeverity.Information);
             Assert.Contains("quality gate failed", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(page, page.EnsureVisualQuality(options));
 
             VisioDiagramQualityException exception = Assert.Throws<VisioDiagramQualityException>(() =>
-                page.EnsureVisualQuality(options, VisioDiagramQualityIssueSeverity.Information));
+                page.EnsureVisualQuality(options, OfficeDiagnosticSeverity.Information));
 
             Assert.Single(exception.Issues);
             Assert.Equal("ConnectorMissingLabel", exception.Issues[0].Kind);

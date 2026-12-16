@@ -172,7 +172,7 @@ public sealed class DrawingCssColorTests {
             + "</svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            System.Text.Encoding.UTF8.GetBytes(svg),
+            System.Text.Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 

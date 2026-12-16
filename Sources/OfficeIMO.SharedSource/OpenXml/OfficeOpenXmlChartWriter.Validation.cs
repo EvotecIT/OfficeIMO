@@ -9,7 +9,7 @@ namespace OfficeIMO.OpenXml.Internal {
             ArgumentNullException.ThrowIfNull(data);
             if (!Enum.IsDefined(typeof(OfficeChartType), defaultKind))
                 throw new ArgumentOutOfRangeException(nameof(defaultKind), "Chart kind is not supported.");
-            if (data.Series.Any(series => series.RenderKind.HasValue && !Enum.IsDefined(typeof(OfficeChartType), series.RenderKind.Value) ||
+            if (data.Series.Any(series => series.ChartType.HasValue && !Enum.IsDefined(typeof(OfficeChartType), series.ChartType.Value) ||
                 !Enum.IsDefined(typeof(OfficeChartAxisGroup), series.AxisGroup)))
                 throw new ArgumentException("Series chart kinds and axis groups must be supported values.", nameof(data));
             ValidateSharedWorkbookDimensionsAndValues(data, defaultKind, allowEmptyValues);
@@ -44,8 +44,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
             }
 
-            if (data.Series.Any(series => Is3DKind(series.RenderKind ?? defaultKind)) &&
-                (data.Series.Select(series => series.RenderKind ?? defaultKind).Distinct().Count() > 1 ||
+            if (data.Series.Any(series => Is3DKind(series.ChartType ?? defaultKind)) &&
+                (data.Series.Select(series => series.ChartType ?? defaultKind).Distinct().Count() > 1 ||
                  data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)))
                 throw new NotSupportedException("3-D charts cannot be combined with other chart families or secondary axes.");
             List<SharedSeriesDescriptor> descriptors = DescribeSharedSeries(data, defaultKind);

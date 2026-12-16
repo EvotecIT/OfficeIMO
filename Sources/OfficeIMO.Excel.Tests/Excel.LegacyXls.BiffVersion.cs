@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(workbook.Worksheets);
                 Assert.Contains(workbook.Diagnostics, diagnostic =>
                     diagnostic.Code == "xls-biff-codepage-invalid"
-                    && diagnostic.Severity == XlsDiagnosticSeverity.Error);
+                    && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             } finally {
                 File.Delete(path);
             }
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(XlsUnsupportedFeatureKind.UnsupportedBiffVersion, feature.Kind);
             Assert.Equal(expectedDetail, feature.DetailCode);
             Assert.Contains(workbook.Diagnostics, diagnostic =>
-                diagnostic.Severity == XlsDiagnosticSeverity.Error
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-version-unsupported"
                 && diagnostic.DetailCode == expectedDetail);
             Assert.Equal(1, report.PreservedFeatureRecordCount);
@@ -271,7 +271,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(workbook.Worksheets);
             Assert.Contains(workbook.Diagnostics, diagnostic =>
-                diagnostic.Severity == XlsDiagnosticSeverity.Error
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
                 && diagnostic.Code == "xls-biff-bof-missing");
             Assert.Equal(1, report.FileFormatStates["WorkbookFormat:MalformedBof"]);
             Assert.Equal(1, report.FileFormatStates["MalformedBof:Present"]);

@@ -33,7 +33,7 @@ internal static class NamedRangePricing {
         document.Calculate();
 
         sheet.Range("A1:C11").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
 
         void AddInput(int row, string label, string name, double value, string format) {

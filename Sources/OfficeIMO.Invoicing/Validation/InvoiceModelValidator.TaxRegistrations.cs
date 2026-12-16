@@ -19,10 +19,10 @@ public static partial class InvoiceModelValidator {
             var scheme = RegistrationScheme(registration, party.Address?.CountryCode);
             if (scheme == null) {
                 diagnostics.Add("INV-IDENTIFIER-UNKNOWN", "No registered tax scheme covers this identifier. Check it with the issuer.",
-                    location, InvoiceDiagnosticSeverity.Warning);
+                    location, OfficeDiagnosticSeverity.Warning);
             } else if (!scheme.IsValid(registration.Identifier)) {
                 diagnostics.Add("INV-IDENTIFIER-INVALID", "The registration does not pass the local " + scheme.Id + " checks.",
-                    location, InvoiceDiagnosticSeverity.Warning);
+                    location, OfficeDiagnosticSeverity.Warning);
             }
         }
     }
@@ -70,6 +70,6 @@ public static partial class InvoiceModelValidator {
     internal static void CheckProvider(InvoicePayment payment, string path, InvoiceDiagnosticBuffer diagnostics) {
         if (payment.Account?.ProviderIdentifier is string provider && !FinancialSchemes.Bic.IsValid(provider))
             diagnostics.Add("INV-BIC", "The provider identifier is not a valid BIC. Check whether a local identifier is intended.",
-                path + ".Account.ProviderIdentifier", InvoiceDiagnosticSeverity.Warning);
+                path + ".Account.ProviderIdentifier", OfficeDiagnosticSeverity.Warning);
     }
 }

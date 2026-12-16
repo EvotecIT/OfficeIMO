@@ -1032,7 +1032,7 @@ public sealed class MarkdownNativeDiagnosticInfo {
     public string Message { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public MarkdownNativeDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Source span snapshot when available.</summary>
     public MarkdownNativeSourceSpanInfo? SourceSpan { get; }

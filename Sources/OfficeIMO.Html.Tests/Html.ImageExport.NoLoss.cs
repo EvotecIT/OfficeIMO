@@ -41,7 +41,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged };
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, options);
         Assert.True(rendered.HasLoss);
-        Assert.All(rendered.NativeDiagnostics.Where(d => d.Severity != HtmlDiagnosticSeverity.Info), diagnostic =>
+        Assert.All(rendered.NativeDiagnostics.Where(d => d.Severity != OfficeDiagnosticSeverity.Information), diagnostic =>
             Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind));
         options.LossPolicy = OfficeLossPolicy.Fail;
         Assert.ThrowsAny<OfficeConversionException>(() => document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
@@ -63,10 +63,10 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlImageExport_NoOmissionsRejectsUnloadedSourceResources(string html, string code) {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlRenderOptions();
-        options.Policy.RequireNoOmissions = true;
-        OfficeImageExportPolicyException error = Assert.Throws<OfficeImageExportPolicyException>(() =>
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        OfficeConversionException error = Assert.ThrowsAny<OfficeConversionException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
-        Assert.Contains(error.Diagnostics, diagnostic => diagnostic.Code == code
+        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == code
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 }

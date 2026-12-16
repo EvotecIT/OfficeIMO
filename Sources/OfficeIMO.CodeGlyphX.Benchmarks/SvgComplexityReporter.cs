@@ -6,13 +6,13 @@ internal static class SvgComplexityReporter {
         writer.WriteLine("| --- | ---: | ---: | ---: | ---: | ---: |");
         foreach (string name in SvgScenarioFactory.Names) {
             SvgScenario scenario = SvgScenarioFactory.Create(name);
-            if (!OfficeSvgDrawingReader.TryRead(scenario.Svg, out OfficeDrawing? drawing, out int unsupported) || drawing is null) {
+            if (!OfficeSvgDrawingReader.TryRead(scenario.Svg, out OfficeDrawing? drawing) || drawing is null) {
                 throw new InvalidOperationException($"Could not import complexity scenario '{name}'.");
             }
             OfficeDrawingElement[] elements = EnumerateElements(drawing).ToArray();
             int shapes = elements.OfType<OfficeDrawingShape>().Count();
             int textRuns = elements.OfType<OfficeDrawingText>().Count();
-            writer.WriteLine($"| {scenario.Name} | {scenario.Svg.Length} | {elements.Length} | {shapes} | {textRuns} | {unsupported} |");
+            writer.WriteLine($"| {scenario.Name} | {scenario.Svg.Length} | {elements.Length} | {shapes} | {textRuns} | {drawing.UnsupportedSvgFeatureCount} |");
         }
     }
 

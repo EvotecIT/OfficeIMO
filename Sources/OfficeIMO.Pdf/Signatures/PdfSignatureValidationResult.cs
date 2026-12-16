@@ -85,5 +85,5 @@ public sealed class PdfSignatureValidationResult {
 
     /// <summary>True when this signature has no structural validation errors.</summary>
     public bool IsStructurallyValid => Findings.All(static finding =>
-        finding.IsCryptographic || finding.Severity != PdfDiagnosticSeverity.Error);
+        finding.IsCryptographic || finding.Severity != OfficeDiagnosticSeverity.Error);
 }

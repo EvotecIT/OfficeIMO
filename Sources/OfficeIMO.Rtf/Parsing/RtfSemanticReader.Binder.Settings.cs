@@ -19,7 +19,7 @@ internal static partial class RtfSemanticReader {
                         return;
                     case "fet":
                         if (control.Parameter.HasValue && control.Parameter.Value >= 0 && control.Parameter.Value <= 2) settings.NoteMode = (RtfNoteMode)control.Parameter.Value;
-                        else _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF108",
+                        else _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF108",
                             "The document note-mode declaration is unsupported; the parsed legacy default is retained.", control.Position));
                         break;
                     case "ansi":

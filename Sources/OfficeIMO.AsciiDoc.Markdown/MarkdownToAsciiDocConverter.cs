@@ -247,14 +247,14 @@ internal static class MarkdownToAsciiDocConverter {
         MarkdownObject? markdownObject = source as MarkdownObject;
         if (options.UnsupportedContent == OfficeUnsupportedContentMode.Omit) {
             diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
-                "MDADOC099", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
+                "MDADOC099", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
                 source.GetType().Name, "Unsupported Markdown block omitted by conversion options.", markdownObject?.SourceSpan));
             return string.Empty;
         }
         string markdown = Normalize(source.RenderMarkdown(), options.LineBreak);
         string delimiter = ChooseDelimiter(markdown, '-');
         diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
-            "MDADOC098", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
+            "MDADOC098", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
             source.GetType().Name, "Unsupported Markdown block retained in a Markdown source listing.", markdownObject?.SourceSpan));
         return "[source,markdown]" + options.LineBreak + delimiter + options.LineBreak + markdown +
             EnsureEnding(markdown, options.LineBreak) + delimiter;
@@ -266,7 +266,7 @@ internal static class MarkdownToAsciiDocConverter {
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics) {
         if (source.Yaml == null) {
             diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
-                "MDADOC002", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
+                "MDADOC002", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Omitted,
                 "front-matter-invalid-yaml", "Front matter that is not valid YAML has no document attribute equivalent.", source.BodySourceSpan));
             return string.Empty;
         }
@@ -289,7 +289,7 @@ internal static class MarkdownToAsciiDocConverter {
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics) {
         if (((value as OfficeIMO.Yaml.YamlAlias)?.Target ?? value) is OfficeIMO.Yaml.YamlMapping mapping && mapping.Count > 0) {
             diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
-                "MDADOC001", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
+                "MDADOC001", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
                 "front-matter-nested", "Nested front-matter mapping flattened to hyphen-joined document attribute names.", entry.SourceSpan));
             for (int index = 0; index < mapping.Count; index++) {
                 OfficeIMO.Yaml.YamlMappingEntry child = mapping[index];
@@ -302,7 +302,7 @@ internal static class MarkdownToAsciiDocConverter {
         if (text.IndexOf('\r') >= 0 || text.IndexOf('\n') >= 0) {
             text = text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
             diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
-                "MDADOC001", AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
+                "MDADOC001", OfficeDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.Simplified,
                 "front-matter-multiline", "Multiline front-matter value flattened to one document attribute line.", entry.SourceSpan));
         }
         if (output.Length > 0) output.Append(options.LineBreak);
@@ -363,7 +363,7 @@ internal static class MarkdownToAsciiDocConverter {
         string message) {
         diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
             code,
-            AsciiDocMarkdownDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             AsciiDocMarkdownConversionOutcome.Simplified,
             feature,
             message,

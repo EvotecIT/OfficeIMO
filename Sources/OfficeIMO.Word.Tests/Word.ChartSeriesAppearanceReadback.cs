@@ -15,7 +15,9 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     public void Snapshot_RejectsPictureMarkersInsteadOfDrawingCircles(OfficeChartType kind) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) }));
+            new OfficeSeries("Values", new[] { 1d, 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            } }));
         WordChartXml.Edit(document, chart, space => {
             var marker = space.Descendants<C.Marker>().Single();
             marker.Symbol!.Val = C.MarkerStyleValues.Picture;
@@ -66,8 +68,12 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     public void Snapshot_SeparatesMarkerFillFromInheritedLineColour(OfficeChartType kind, int appearance) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null,
-                OfficeColor.Parse("#224466"), null, true, connectLine: appearance != 2) }));
+            new OfficeSeries("Values", new[] { 1d, 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null,
+                Color = OfficeColor.Parse("#224466"),
+                ShowMarkers = true,
+                ConnectLine = appearance != 2
+            } }));
         WordChartXml.Edit(document, chart, space => {
             var native = space.Descendants<C.Marker>().Single();
             var properties = native.Parent!.GetFirstChild<C.ChartShapeProperties>()!;
@@ -108,7 +114,7 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     [InlineData(true)]
     public void Snapshot_InheritsNativeGroupMarkerAndConnectionVisibility(bool scatter) {
         using var document = WordDocument.Create();
-        var chart = document.AddChart(scatter ? OfficeChartType.Scatter : OfficeChartType.Line,            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }, scatter ? new[] { 1d, 2d } : null) }));
+        var chart = document.AddChart(scatter ? OfficeChartType.Scatter : OfficeChartType.Line,            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) { XValues = scatter ? new[] { 1d, 2d } : null } }));
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             if (scatter) {
@@ -136,8 +142,12 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     [InlineData(2)]
     public void Snapshot_RejectsUnqualifiedAppearanceAndAllowsAnExplicitStyleReplacement(int appearance) {
         using var document = WordDocument.Create();
-        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }, null,
-            OfficeColor.Parse("#224466"), null, true, markerSize: global::OfficeIMO.OfficeLength.Points(9), strokeWidth: global::OfficeIMO.OfficeLength.Points(2)) });
+        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) {
+            Color = OfficeColor.Parse("#224466"),
+            ShowMarkers = true,
+            MarkerSize = global::OfficeIMO.OfficeLength.Points(9),
+            StrokeWidth = global::OfficeIMO.OfficeLength.Points(2)
+        } });
         var chart = document.AddChart(OfficeChartType.Line,data);
         WordChartXml.Edit(document, chart, space => {
             var native = space.Descendants<C.LineChartSeries>().Single();
@@ -158,7 +168,7 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     [InlineData(true)]
     public void Snapshot_RejectsAggregateSparseCacheBudgetBeforeProjection(bool scatter) {
         using var document = WordDocument.Create();
-        var chart = document.AddChart(scatter ? OfficeChartType.Scatter : OfficeChartType.Line,            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }, scatter ? new[] { 1d, 2d } : null) }));
+        var chart = document.AddChart(scatter ? OfficeChartType.Scatter : OfficeChartType.Line,            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) { XValues = scatter ? new[] { 1d, 2d } : null } }));
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             var layer = (DocumentFormat.OpenXml.OpenXmlCompositeElement)plot.ChildElements.First(element => element.LocalName.EndsWith("Chart"));
@@ -189,9 +199,18 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     [InlineData(OfficeChartType.Scatter)]
     public void Snapshot_RetainsNativeLineAndMarkerAppearanceAcrossSaveReopen(OfficeChartType kind) {
         using var document = WordDocument.Create();
-        var expected = new OfficeSeries("Styled", new[] { 1d, 2d }, new[] { 1d, 2d }, OfficeColor.Parse("#224466"), null, true,
-            connectLine: false, markerSize: global::OfficeIMO.OfficeLength.Points(9), markerShape: OfficeChartMarkerShape.Diamond,
-            markerOutlineColor: OfficeColor.Parse("#FF0000"), markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2), strokeWidth: global::OfficeIMO.OfficeLength.Points(3), strokeDashStyle: OfficeStrokeDashStyle.Dash);
+        var expected = new OfficeSeries("Styled", new[] { 1d, 2d }) {
+            XValues = new[] { 1d, 2d },
+            Color = OfficeColor.Parse("#224466"),
+            ShowMarkers = true,
+            ConnectLine = false,
+            MarkerSize = global::OfficeIMO.OfficeLength.Points(9),
+            MarkerShape = OfficeChartMarkerShape.Diamond,
+            MarkerOutlineColor = OfficeColor.Parse("#FF0000"),
+            MarkerOutlineWidth = global::OfficeIMO.OfficeLength.Points(2),
+            StrokeWidth = global::OfficeIMO.OfficeLength.Points(3),
+            StrokeDashStyle = OfficeStrokeDashStyle.Dash
+        };
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "1", "2" }, new[] { expected }));
         using var bytes = new MemoryStream(); document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
@@ -212,7 +231,10 @@ public sealed class WordChartSeriesAppearanceReadbackTests {
     public void Snapshot_RejectsAnUnqualifiedNativeDashInsteadOfFlatteningItsAppearance() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" },
-            new[] { new OfficeSeries("Status", new[] { 1d, 2d }, null, null, null, true, strokeWidth: global::OfficeIMO.OfficeLength.Points(2)) }));
+            new[] { new OfficeSeries("Status", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                StrokeWidth = global::OfficeIMO.OfficeLength.Points(2)
+            } }));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.LineChartSeries>().Single().ChartShapeProperties!
             .GetFirstChild<A.Outline>()!.AddChild(new A.PresetDash { Val = A.PresetLineDashValues.LargeDash }, true));
         Assert.False(chart.TryGetSnapshot(out _));

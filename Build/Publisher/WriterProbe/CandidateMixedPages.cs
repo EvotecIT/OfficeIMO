@@ -37,7 +37,7 @@ internal static class CandidateMixedPages {
         }
         void Text(int pageIndex, string text) {
             var paragraph = new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun(text, 18, OfficeColor.Black, fontFamily: "Arial")
+                new OfficeRichTextRun(text, OfficeLength.Points(18), OfficeColor.Black, fontFamily: "Arial")
             });
             document.AddTextFrame(document.Pages[pageIndex].Id, OfficeLength.Points(72), OfficeLength.Points(144), OfficeLength.Points(288), OfficeLength.Points(108),
                 new[] { paragraph });

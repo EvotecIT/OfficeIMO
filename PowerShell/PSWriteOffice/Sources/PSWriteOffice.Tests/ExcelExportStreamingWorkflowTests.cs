@@ -33,7 +33,7 @@ public sealed class ExcelExportStreamingWorkflowTests {
             Assert.Equal("second", sheet.Cell("B6").GetValue<string>());
             Assert.True(string.IsNullOrEmpty(sheet.Cell("D5").GetValue<string>()));
             Assert.Equal(19, sheet.Cell("D6").GetValue<int>());
-            Assert.Equal("Finance", saved.Properties.Creator);
+            Assert.Equal("Finance", saved.Properties.Author);
             Assert.Single(sheet.GetTables());
         });
     }

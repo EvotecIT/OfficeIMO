@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Image formats understood by the shared OfficeIMO drawing layer.
@@ -41,5 +43,10 @@ public enum OfficeImageFormat {
     /// <summary>Truevision TGA raster image.</summary>
     Tga,
     /// <summary>HEVC-coded HEIF still image; pixels require a licensed operating-system codec.</summary>
-    Heic
+    Heic,
+    /// <summary>
+    /// Device-independent bitmap: the BMP payload without its file header, as RTF stores pictures. It has no registered
+    /// content type, so <see cref="OfficeImageInfo.GetContentType(OfficeImageFormat)"/> returns application/octet-stream.
+    /// </summary>
+    Dib
 }

@@ -36,7 +36,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         }
         foreach (string family in new[] { "paragraph", "text" }) AddTextDefault(source, family, new XAttribute(OdfNamespaces.Fo + "font-size", "20pt"));
         var target = OdgDocument.Create(); var imported = target.ImportPage(source, 0);
-        Assert.All(DrawingRuns(page), run => Assert.Equal(expected, run.FontSize)); Assert.Equal(Svg(page), Svg(imported));
+        Assert.All(DrawingRuns(page), run => Assert.Equal(expected, run.FontSize.ToPoints())); Assert.Equal(Svg(page), Svg(imported));
         foreach (var read in RoundTrips(target)) Assert.Equal(Svg(page), Svg(read.Pages[0]));
     }
 
@@ -50,8 +50,8 @@ public sealed partial class OpenDocumentOdgImportTests {
         var target = OdgDocument.Create(); var imported = target.ImportPage(source, 0); Assert.Equal(Svg(page), Svg(imported));
         XElement importedParagraph = imported.Shapes[0].Element.Descendants(OdfNamespaces.Text + "p").Single();
         target.Styles.FindInPart(OdfStyleFamily.Paragraph, (string)importedParagraph.Attribute(OdfNamespaces.Text + "style-name")!, "content.xml")!.FontSize = OdfLength.Points(24);
-        Assert.All(DrawingRuns(imported), run => Assert.Equal(36, run.FontSize));
-        foreach (var read in RoundTrips(target)) Assert.All(DrawingRuns(read.Pages[0]), run => Assert.Equal(36, run.FontSize));
+        Assert.All(DrawingRuns(imported), run => Assert.Equal(36, run.FontSize.ToPoints()));
+        foreach (var read in RoundTrips(target)) Assert.All(DrawingRuns(read.Pages[0]), run => Assert.Equal(36, run.FontSize.ToPoints()));
     }
 
     [Theory]

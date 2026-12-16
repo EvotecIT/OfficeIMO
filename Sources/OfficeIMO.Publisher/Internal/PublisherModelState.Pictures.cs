@@ -77,6 +77,6 @@ internal sealed partial class PublisherModelState {
         if (!OfficeRasterImageDecoder.TryDecode(owned, options, out OfficeRasterImage? raster, out OfficeRasterDecodeInfo decoded) || raster == null)
             throw new ArgumentException("Picture content is invalid or exceeds the configured decoding bounds.", nameof(bytes));
         token.ThrowIfCancellationRequested();
-        return (owned, info.MimeType, decoded);
+        return (owned, info.ContentType, decoded);
     }
 }

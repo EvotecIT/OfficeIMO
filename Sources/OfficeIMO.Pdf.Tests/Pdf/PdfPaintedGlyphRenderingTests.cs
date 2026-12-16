@@ -300,7 +300,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         PdfReadPage page = PdfReadDocument.Open(File.ReadAllBytes(path)).Pages[0];
         OfficeFontFace embedded = Assert.Single(page.ToDrawing().Fonts.Faces);
         byte[] replacement = ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B');
-        var fonts = new OfficeFontFaceCollection().Add(embedded.FamilyName, replacement, embedded.Style);
+        var fonts = new OfficeFontFaceCollection().Add(embedded.FamilyName, replacement, OfficeFontFaceDescriptor.FromStyle(embedded.Style));
 
         OfficeDrawing configured = page.ToDrawing(fonts);
 
@@ -430,7 +430,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         string referencePath = Path.Combine(root, "Pdf", "Fixtures", "ShapedText", "poppler-" + reference + ".png");
 
         byte[] rendered = PdfDocument.Load(pdfPath).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = 1.5D,
             MaxOutputs = 1
         })[0].Bytes!;

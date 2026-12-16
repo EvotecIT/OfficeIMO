@@ -178,14 +178,11 @@ namespace OfficeIMO.Word {
 
 
         /// <summary>
-        /// Provides access to built-in document properties.
+        /// Gets the core document properties: title, author, dates and the other built-in values.
         /// </summary>
-        public WordBuiltinDocumentProperties Properties {
-            get => _properties ??= new WordBuiltinDocumentProperties(this);
-            internal set => _properties = value;
-        }
+        public OfficeDocumentProperties Properties => _properties ??= new OfficeDocumentProperties(new WordCorePropertyStore(this));
 
-        private WordBuiltinDocumentProperties? _properties;
+        private OfficeDocumentProperties? _properties;
 
         private WordCoverPageProperties? _coverPageProperties;
 
@@ -195,12 +192,16 @@ namespace OfficeIMO.Word {
         public WordCoverPageProperties CoverPageProperties => _coverPageProperties ??= new WordCoverPageProperties(this);
 
         /// <summary>
-        /// Collection of custom document properties.
+        /// Gets the custom document properties. They are written when the document saves.
         /// </summary>
-        public IDictionary<string, WordCustomProperty> CustomProperties =>
+        public OfficeCustomPropertyCollection CustomProperties => _customPropertyCollection ??= new OfficeCustomPropertyCollection(new WordCustomPropertyStore(this));
+
+        private OfficeCustomPropertyCollection? _customPropertyCollection;
+
+        internal Dictionary<string, OfficeCustomProperty> CustomPropertyValues =>
             _customProperties ??= WordCustomProperties.Read(GetCustomPropertiesRoot());
 
-        private Dictionary<string, WordCustomProperty>? _customProperties;
+        private Dictionary<string, OfficeCustomProperty>? _customProperties;
 
         internal bool HasLoadedCustomProperties => _customProperties != null;
 

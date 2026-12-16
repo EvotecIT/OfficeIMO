@@ -76,8 +76,8 @@ public class RtfFrameLossDiagnosticTests {
         using WordDocument word = bridge.Value;
         if (story is "header" or "footer") {
             WordHeaderFooter runningStory = story == "header"
-                ? Assert.IsType<WordHeader>(word.PageSetup.GetHeader(WordHeaderFooterType.Default))
-                : Assert.IsType<WordFooter>(word.PageSetup.GetFooter(WordHeaderFooterType.Default));
+                ? Assert.IsType<WordHeader>(word.PageSetup.GetHeader(OfficeHeaderFooterKind.Default))
+                : Assert.IsType<WordFooter>(word.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             Assert.Contains("FRAMEDMARKER", string.Concat(runningStory.Paragraphs.Select(item => item.Text)), StringComparison.Ordinal);
             var section = Assert.Single(word.Sections);
             Assert.False(section.PageSetup.DifferentFirstPage);

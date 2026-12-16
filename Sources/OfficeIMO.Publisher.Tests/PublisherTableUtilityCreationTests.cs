@@ -112,7 +112,7 @@ public sealed class PublisherTableUtilityCreationTests {
                 (0,1,1,1, OfficeColor.FromRgb(0,128,0), 1D), (1,0,1,1, OfficeColor.FromRgb(128,0,128), 1D),
                 (1,2,2,2, OfficeColor.FromRgb(255,0,255), 4D), (2,1,2,2, OfficeColor.FromRgb(0,255,255), 2D)
             };
-            foreach (var edge in borders) document.SetTableBorderStyle(id, edge.Item1, edge.Item2, edge.Item3, edge.Item4, new OfficeBorderSide(edge.Item5, edge.Item6));
+            foreach (var edge in borders) document.SetTableBorderStyle(id, edge.Item1, edge.Item2, edge.Item3, edge.Item4, new OfficeBorderSide(edge.Item5, OfficeLength.Points(edge.Item6)));
         }
         if (variant is "TableFillsOnly" or "TableDecoration" or "TableDecorationText" or "TableBorderTopology") {
             document.SetTableCellFillColor(id, 0, 0, OfficeColor.FromRgb(255, 224, 160));
@@ -124,7 +124,7 @@ public sealed class PublisherTableUtilityCreationTests {
         OfficeRichTextParagraph template = table.Cells[0].Paragraphs[0]; OfficeRichTextRun run = template.Runs[0];
         document.ReplaceTableCellParagraphs(id, 0, 0, new[] { "Updated", "Item" }.Select(text => new OfficeRichTextParagraph(
             new[] { new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily) },
-            template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray());
+            template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops)).ToArray());
     }
 
     private static void Compare(PublisherTable expected, PublisherTable actual) {

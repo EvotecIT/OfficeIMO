@@ -66,7 +66,7 @@ public sealed partial class EmailStoreSession {
                 if (!dateCounted) unknownDates++;
                 AddDiagnostic(new EmailStoreDiagnostic("EMAIL_ARCHIVE_ANALYSIS_ITEM_FAILED",
                     "The selected item could not be fully analyzed (" + exception.GetType().Name + ").",
-                    EmailStoreDiagnosticSeverity.Warning, reference.Id));
+                    OfficeDiagnosticSeverity.Warning, reference.Id));
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -74,7 +74,7 @@ public sealed partial class EmailStoreSession {
             throw new IOException("The archive source changed during analysis.");
         bool sourceWarnings = false;
         foreach (EmailStoreDiagnostic diagnostic in Diagnostics) {
-            sourceWarnings |= diagnostic.Severity != EmailStoreDiagnosticSeverity.Information;
+            sourceWarnings |= diagnostic.Severity != OfficeDiagnosticSeverity.Information;
             AddDiagnostic(new EmailStoreDiagnostic(diagnostic.Code, "The source reported " + diagnostic.Code + ".", diagnostic.Severity, diagnostic.Location));
         }
         int groupCount = 0; long estimate = 0; var groups = new List<EmailArchiveDuplicateCandidateGroup>();

@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Describes one native chart for <see cref="OfficeChartImageExporter"/>.</summary>
 internal sealed class OfficeChartImageSource {
-    private readonly Func<double, double, OfficeChartFidelity, List<OfficeImageExportDiagnostic>, OfficeChartSnapshot> _createSnapshot;
+    private readonly Func<double, double, OfficeChartFidelity, List<OfficeDiagnostic>, OfficeChartSnapshot> _createSnapshot;
 
     /// <param name="producer">Format family used in conversion reports, such as "Word".</param>
     /// <param name="name">Chart name reported on the result.</param>
@@ -13,7 +13,7 @@ internal sealed class OfficeChartImageSource {
     /// <param name="frameHeight">Chart height in its document.</param>
     /// <param name="createSnapshot">Projects the chart at a logical extent and chart fidelity, adding any approximation diagnostics; throws <see cref="NotSupportedException"/> with the reason when it cannot.</param>
     internal OfficeChartImageSource(string producer, string? name, string source, OfficeLength frameWidth, OfficeLength frameHeight,
-        Func<double, double, OfficeChartFidelity, List<OfficeImageExportDiagnostic>, OfficeChartSnapshot> createSnapshot) {
+        Func<double, double, OfficeChartFidelity, List<OfficeDiagnostic>, OfficeChartSnapshot> createSnapshot) {
         Producer = producer;
         Name = name;
         Source = source;
@@ -29,7 +29,7 @@ internal sealed class OfficeChartImageSource {
     internal OfficeLength FrameHeight { get; }
 
     internal OfficeChartSnapshot CreateSnapshot(double width, double height, OfficeChartFidelity fidelity,
-        List<OfficeImageExportDiagnostic> diagnostics) =>
+        List<OfficeDiagnostic> diagnostics) =>
         _createSnapshot(width, height, fidelity, diagnostics);
 }
 
@@ -62,10 +62,15 @@ internal static class OfficeChartImageExporter {
 
     /// <summary>Renders an existing chart snapshot; used by owners that keep their own image-export options.</summary>
     internal static OfficeImageExportResult Export(OfficeChartSnapshot snapshot, OfficeImageExportFormat format,
-        OfficeImageExportOptions options, List<OfficeImageExportDiagnostic> diagnostics, string? name, string source,
+        OfficeImageExportOptions options, List<OfficeDiagnostic> diagnostics, string? name, string source,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false, diagnostics);
+        // The image is the chart's own size; style and layout overrides still apply.
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions {
+            ExpandToMinimumCanvas = false,
+            Style = options.ChartRendering.Style,
+            Layout = options.ChartRendering.Layout
+        }, diagnostics);
         drawing.Fonts.AddRange(options.Fonts);
         drawing.AppendFontDiagnostics(diagnostics, source);
 
@@ -78,8 +83,8 @@ internal static class OfficeChartImageExporter {
             svgDrawing.AddShape(background, 0D, 0D);
             svgDrawing.AddDrawing(drawing, 0D, 0D);
             double scale = options.GetEffectiveScale(svgDrawing.Width, svgDrawing.Height);
-            byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, scale, OfficeSvgSizeUnit.Pixel,
-                imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes: options.MaxOutputBytes,
+            byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, options.GetSvgRootScale(scale), options.SvgSizeUnit,
+                imageCodec: null, resourceIdPrefix: options.SvgResourceIdPrefix, maximumUtf8Bytes: options.MaxOutputBytes,
                 cancellationToken);
             if (!OfficeImageReader.TryIdentifyByContent(svgBytes, ".svg", out OfficeImageInfo svgInfo)) {
                 throw new InvalidDataException("The rendered chart SVG dimensions could not be identified.");
@@ -133,7 +138,7 @@ internal static class OfficeChartImageExporter {
             if (!(width > 0D) || !(height > 0D)) {
                 throw new NotSupportedException(UnsupportedChartMessage + "the chart frame has no size.");
             }
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             OfficeChartSnapshot snapshot = source.CreateSnapshot(width, height, options.ChartRendering.Fidelity, diagnostics);
             return Export(snapshot, format, options, diagnostics, source.Name, source.Source, token);
         });

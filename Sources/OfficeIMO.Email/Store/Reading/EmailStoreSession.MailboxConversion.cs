@@ -35,7 +35,7 @@ public sealed partial class EmailStoreSession {
             Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_DESTINATION_EXISTS",
                 "The destination already exists and is not an empty directory; mailbox conversion never merges into or replaces existing content.",
-                EmailStoreDiagnosticSeverity.Error, destination));
+                OfficeDiagnosticSeverity.Error, destination));
             return new EmailStoreMailboxConversionReport(Format, format, destination, false, false,
                 effective.LossPolicy, folders, Diagnostics.Concat(diagnostics).ToArray());
         }
@@ -63,11 +63,11 @@ public sealed partial class EmailStoreSession {
             if (effective.LossPolicy == OfficeLossPolicy.Fail && hasLoss) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_LOSS_BLOCKED",
                     "The staged mailbox reported a loss and was discarded because LossPolicy is Fail.",
-                    EmailStoreDiagnosticSeverity.Error, destination));
+                    OfficeDiagnosticSeverity.Error, destination));
             } else if (written == 0 && failed > 0) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
                     "Every selected message failed, so no mailbox was committed.",
-                    EmailStoreDiagnosticSeverity.Error, destination));
+                    OfficeDiagnosticSeverity.Error, destination));
             } else {
                 if (Directory.Exists(destination)) Directory.Delete(destination);
                 OfficeFileCommit.MoveDirectory(staging, destination);
@@ -77,14 +77,14 @@ public sealed partial class EmailStoreSession {
             }
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_CONVERSION_COMMIT_FAILED",
-                exception.Message, EmailStoreDiagnosticSeverity.Error, destination));
+                exception.Message, OfficeDiagnosticSeverity.Error, destination));
         } finally {
             if (!committed && Directory.Exists(staging)) {
                 try {
                     Directory.Delete(staging, recursive: true);
                 } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
-                        exception.Message, EmailStoreDiagnosticSeverity.Warning, staging));
+                        exception.Message, OfficeDiagnosticSeverity.Warning, staging));
                 }
             }
         }
