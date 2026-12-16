@@ -34,6 +34,19 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfPageBorder.pdf {
 
 Decorates generated pages with an OfficeIMO.Pdf page border.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Certificates\Ada-Lovelace.pdf {
+    Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape
+    Set-OfficePdfPageBorder -StrokeColor Accent1 -StrokeWidth 2pt -Inset 1.2cm -StrokeDashStyle Dash
+    PdfSpacer 4cm
+    PdfHeading 'Certificate of completion' -Alignment Center
+    PdfParagraph 'Ada Lovelace completed Secure Operations Training on 24 October 2026.' -Alignment Center
+}
+```
+
+Uses a dashed accent-colored border around a centered certificate.
+
 ## PARAMETERS
 
 ### -Clear

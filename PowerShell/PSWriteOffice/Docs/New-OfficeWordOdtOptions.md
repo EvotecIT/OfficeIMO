@@ -26,6 +26,15 @@ Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $op
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeWordOdtOptions -FailOnLoss
+Get-ChildItem -Path .\Reports\2025 -Filter *.docx |
+    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\Archive\2025 -Options $options
+```
+
+Converts a folder of reports to .odt and fails a file on any loss, so the records archive only holds faithful copies.
+
 ## PARAMETERS
 
 ### -FailOnLoss

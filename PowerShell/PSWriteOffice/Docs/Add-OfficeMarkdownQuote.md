@@ -35,6 +35,19 @@ PS> New-OfficeMarkdown -Path .\ExecutiveSummary.md {
 
 Appends a quote block to the current Markdown document.
 
+### EXAMPLE 2
+```powershell
+PS> $comments = Import-OfficeCsv -Path .\Data\Survey.csv | Where-Object { [int]$_.Score -ge 9 } | Select-Object -First 3
+New-OfficeMarkdown -Path .\Reports\Customer-Voice.md {
+    MarkdownHeading 'What customers said'
+    foreach ($comment in $comments) {
+        MarkdownQuote "$($comment.Comment) ($($comment.Company))"
+    }
+}
+```
+
+Adds the top three comments from a customer survey as quotes.
+
 ## PARAMETERS
 
 ### -Document

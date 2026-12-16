@@ -26,6 +26,13 @@ Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf'
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf' -Kind File
+```
+
+Filter members by path pattern and kind.
+
 ## PARAMETERS
 
 ### -AdditionalVolume

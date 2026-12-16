@@ -26,6 +26,14 @@ Resolve-OfficeWordRevision -Path .\Review.docx -Action Accept -Filter $filter
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $filter = New-OfficeWordRevisionFilter -RevisionType Insertion -LocationKind Body -NotInTable -DateFrom (Get-Date -Year 2026 -Month 10 -Day 19) -DateTo (Get-Date -Year 2026 -Month 10 -Day 25)
+Resolve-OfficeWordRevision -Path .\Drafts\Handbook.docx -OutputPath .\Drafts\Handbook-Week43.docx -Action Accept -Filter $filter
+```
+
+Matches insertions in the body, outside tables, made in one week, and accepts only those.
+
 ## PARAMETERS
 
 ### -Author

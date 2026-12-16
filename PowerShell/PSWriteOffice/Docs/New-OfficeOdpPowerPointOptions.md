@@ -26,6 +26,14 @@ Convert-OfficeDocument -Path ./Review.odp -OutputPath ./Review.pptx -Options $op
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeOdpPowerPointOptions -FailOnLoss
+Get-ChildItem -Path .\Archive\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\Decks -Options $options
+```
+
+Converts a folder of ODP decks to PowerPoint and stops on any deck whose conversion would drop content.
+
 ## PARAMETERS
 
 ### -FailOnLoss

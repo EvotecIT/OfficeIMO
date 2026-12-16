@@ -32,6 +32,13 @@ $section | Close-OfficeOneNote
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Close-OfficeOneNote -Section $section
+```
+
+Closes the object returned by Open-OfficeOneNote.
+
 ## PARAMETERS
 
 ### -Notebook

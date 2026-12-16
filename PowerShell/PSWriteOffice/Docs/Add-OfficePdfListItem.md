@@ -35,6 +35,28 @@ New-OfficePdf -Path .\Checklist.pdf {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $tickets = @(
+    [pscustomobject]@{ Id = 'INC-1042'; Title = 'VPN drops every 30 minutes'; Priority = 'High' }
+    [pscustomobject]@{ Id = 'INC-1051'; Title = 'Shared mailbox not syncing'; Priority = 'Medium' }
+)
+New-OfficePdf -Path .\Reports\Open-Tickets.pdf {
+    PdfHeading 'Open tickets'
+    PdfList {
+        foreach ($ticket in $tickets) {
+            PdfListItem {
+                PdfText "$($ticket.Id) " -Bold
+                PdfText "$($ticket.Title) - "
+                PdfText $ticket.Priority -Color Warning
+            }
+        }
+    }
+}
+```
+
+Builds one item per open ticket from PdfText runs, with the ticket number in bold and the priority in a theme color.
+
 ## PARAMETERS
 
 ### -Content

@@ -31,6 +31,22 @@ $list.Paragraphs[1].Text = 'Capacity planning'
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $risks = Import-OfficeExcel -Path .\Projects\Northwind-Risks.xlsx | Where-Object Status -eq 'Open'
+New-OfficePowerPoint -Path .\Projects\Northwind-Steering.pptx {
+    PowerPointSlide -Title 'Northwind steering committee' -Subtitle 'Week 43'
+    PowerPointSlide -Title 'Open risks' {
+        PowerPointList ($risks | ForEach-Object Title)
+    }
+    PowerPointSlide -Title 'Cut-over sequence' {
+        PowerPointList 'Freeze changes', 'Final sync', 'Switch DNS', 'Smoke test' -Numbered
+    }
+}
+```
+
+Turns the titles of open risks into bullets; a long list shrinks to the theme minimum and then continues on a new slide.
+
 ## PARAMETERS
 
 ### -BulletChar

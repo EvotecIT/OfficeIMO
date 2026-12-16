@@ -26,6 +26,23 @@ PS> $officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy Ras
 
 Creates one fidelity report and placement payload that can be reused in Word, Excel, PowerPoint, and PDF.
 
+### EXAMPLE 2
+```powershell
+PS> $logo = Get-Item -Path .\Brand\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'
+New-OfficeWord -Path .\Reports\Brand-Update.docx {
+    WordImage -InputObject $logo
+    WordHeading 'Brand update'
+    WordParagraph 'The refreshed logo is used in every template from 1 November.'
+}
+New-OfficePowerPoint -Path .\Decks\Brand-Update.pptx {
+    PowerPointSlide -Title 'Our new logo' {
+        PowerPointImage -InputObject $logo
+    }
+}
+```
+
+Converts the logo once and places the same visual in a Word brief and on a slide.
+
 ## PARAMETERS
 
 ### -AltText

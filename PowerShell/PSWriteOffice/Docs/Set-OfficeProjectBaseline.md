@@ -26,6 +26,17 @@ $project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $project = Open-OfficeProject -Path .\Plans\Website.mpp
+Invoke-OfficeProjectSchedule -Document $project -CalculateAssignments -Apply | Out-Null
+Set-OfficeProjectBaseline -Document $project -Number 1 -Force
+Save-OfficeProject -Document $project
+Close-OfficeProject -Document $project
+```
+
+Recalculates the plan, stores baseline 1 and saves the file.
+
 ## PARAMETERS
 
 ### -Document

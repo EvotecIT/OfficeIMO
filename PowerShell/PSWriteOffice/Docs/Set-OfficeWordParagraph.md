@@ -26,6 +26,17 @@ PS> $p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-O
 
 Applies a heading style and keeps it with the next paragraph.
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
+Get-OfficeWordParagraph -Document $doc -Pattern '^Note:' |
+    Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Finds paragraphs that start with Note: and indents and spaces them consistently.
+
 ## PARAMETERS
 
 ### -Alignment

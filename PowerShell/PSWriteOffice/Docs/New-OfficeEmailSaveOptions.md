@@ -26,6 +26,15 @@ $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVar
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader
+$mail = Open-OfficeEmail -Path .\Legal\Hold-0042.msg
+Save-OfficeEmail -Document $mail -Path .\Legal\Hold-0042.eml -SaveOptions $options
+```
+
+Keeps the Bcc header in the archive copy and accepts properties that MIME cannot store.
+
 ## PARAMETERS
 
 ### -AllowLoss

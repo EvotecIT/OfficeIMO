@@ -45,6 +45,19 @@ PS> New-OfficeVisio -Path .\Layout.vsdx {
 
 Resolves keyed shapes and applies a reusable OfficeIMO Visio layout operation.
 
+### EXAMPLE 2
+```powershell
+PS> $servers = Import-OfficeCsv -Path .\Data\Servers.csv
+New-OfficeVisio -Path .\Diagrams\Server-Grid.vsdx {
+    foreach ($server in $servers) {
+        VisioShape -Key $server.Name -Text $server.Name
+    }
+    Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in
+}
+```
+
+Places one shape per server, then lays them out in a three-column grid.
+
 ## PARAMETERS
 
 ### -Columns

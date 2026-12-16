@@ -11,22 +11,22 @@ Replaces text in a Word document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> -Document <WordDocument> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> -Document <WordDocument> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Update-OfficeWordText [-Path] <string[]> [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Path] <string[]> [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> -LiteralPath <string[]> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> -LiteralPath <string[]> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -38,7 +38,7 @@ screen tips are updated when requested.
 
 ### EXAMPLE 1
 ```powershell
-PS> $count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch -PassThru
+PS> $count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch
 ```
 
 Updates matching text in the loaded document and returns the number of replacements.
@@ -145,22 +145,6 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
-Accept wildcard characters: False
-```
-
-### -PassThru
-Emit the object created or changed by the command.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Context, Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

@@ -29,6 +29,16 @@ $cell.Paragraphs |
 
 Gets a one-based table cell from an OfficeIMO table object and inspects its paragraphs.
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx -ReadOnly
+$table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
+Get-OfficeWordTableCell -Table $table -Row 1 | Select-Object -Property Text
+Close-OfficeWord -Document $doc
+```
+
+Returns the cells of row 1 so a script can check the column names before importing.
+
 ## PARAMETERS
 
 ### -Column

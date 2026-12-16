@@ -25,6 +25,18 @@ PS> New-OfficeOpenDocument -Kind Text -Path .\Report.odt -Content { Add-OfficeOp
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeOpenDocument -Path .\Reports\Services.odt {
+    OpenDocumentHeading 'Stopped services'
+    foreach ($service in Get-Service | Where-Object Status -eq 'Stopped') {
+        OpenDocumentParagraph "$($service.DisplayName) ($($service.Name))"
+    }
+}
+```
+
+Adds one paragraph per stopped service under a heading.
+
 ## PARAMETERS
 
 ### -Alignment

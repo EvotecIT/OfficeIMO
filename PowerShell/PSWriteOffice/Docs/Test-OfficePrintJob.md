@@ -30,6 +30,13 @@ PS> Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Test-OfficePrintJob -Path ./Draft.pdf -PrinterName Reception -Grayscale -Copies 2
+```
+
+Checks whether the selected printer can produce two grayscale copies.
+
 ## PARAMETERS
 
 ### -Alignment

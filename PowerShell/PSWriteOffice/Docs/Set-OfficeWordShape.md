@@ -30,6 +30,16 @@ $doc | Save-OfficeWord -Path .\Report-Shapes.docx
 
 Updates OfficeIMO shape objects through the pipeline and persists the document with the standard save command.
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
+Get-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Recolors every shape in the service health report after the incident closes.
+
 ## PARAMETERS
 
 ### -AltText

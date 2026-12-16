@@ -35,6 +35,22 @@ PS> New-OfficeMarkdown -Path .\ReleaseNotes.md {
 
 Appends callout blocks while composing a Markdown report.
 
+### EXAMPLE 2
+```powershell
+PS> $expiring = Get-ChildItem -Path Cert:\LocalMachine\My | Where-Object NotAfter -lt (Get-Date).AddDays(30)
+New-OfficeMarkdown -Path .\Reports\Certificates.md -Force {
+    MarkdownHeading 'Certificate review'
+    if ($expiring) {
+        MarkdownCallout -Kind WARNING -Title 'Renew soon' -Text "$(@($expiring).Count) certificates expire within 30 days."
+        MarkdownTable -InputObject ($expiring | Select-Object Subject, NotAfter, Thumbprint)
+    } else {
+        MarkdownCallout -Kind TIP -Title 'All clear' -Text 'No certificate expires in the next 30 days.'
+    }
+}
+```
+
+Adds a warning and a table when certificates expire within 30 days, otherwise a tip.
+
 ## PARAMETERS
 
 ### -Document

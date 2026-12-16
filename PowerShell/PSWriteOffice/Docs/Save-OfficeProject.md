@@ -25,6 +25,16 @@ $project | Save-OfficeProject -Path ./delivery.mpp
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $project = Open-OfficeProject -Path .\Plans\Office-Move.mpp
+Save-OfficeProject -Document $project -Path .\Plans\Office-Move.xml -Format Xml -ReportVariable saveReport -AllowLoss
+$saveReport
+Close-OfficeProject -Document $project
+```
+
+Saves a copy that other planning tools can import and keeps the loss assessment for review.
+
 ## PARAMETERS
 
 ### -AllowLoss

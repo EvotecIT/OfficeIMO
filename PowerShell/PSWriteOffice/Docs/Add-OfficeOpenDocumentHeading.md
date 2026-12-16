@@ -25,6 +25,20 @@ PS> Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $departments = Import-OfficeCsv -Path .\Data\Departments.csv
+New-OfficeOpenDocument -Path .\Reports\Headcount.odt {
+    OpenDocumentHeading 'Headcount by department'
+    foreach ($department in $departments) {
+        OpenDocumentHeading $department.Name -Level 2
+        OpenDocumentParagraph "$($department.Headcount) people, $($department.OpenRoles) open roles."
+    }
+}
+```
+
+Adds a level-2 heading and a summary paragraph per department.
+
 ## PARAMETERS
 
 ### -Alignment

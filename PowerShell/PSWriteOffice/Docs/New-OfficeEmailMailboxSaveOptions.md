@@ -27,6 +27,15 @@ $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $message = New-OfficeEmailSaveOptions -PreserveRawSource
+$options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd
+Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\copy.mbox -SaveOptions $options
+```
+
+Uses the preserved raw source of each message where possible.
+
 ## PARAMETERS
 
 ### -MessageOptions

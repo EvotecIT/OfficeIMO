@@ -21,9 +21,28 @@ Adds a narrative card or logo tile to the current designed slide.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePowerPointCard -Title 'Value'
+PS> PowerPointSlide -Title 'Current signals' {
+    PowerPointCard 'Availability' -Text 'All regions healthy'
+    PowerPointCard 'Capacity' -Text 'Storage at 71%'
+    PowerPointCard 'Risk' -Text 'One vendor dependency on watch'
+}
 ```
 
+Adds cards to a slide, which gives it the Cards layout.
+
+### EXAMPLE 2
+```powershell
+PS> New-OfficePowerPoint -Path .\Sales\Managed-Services.pptx -Theme Modern {
+    PowerPointSlide -Title 'Managed services' -Subtitle 'What we run for you'
+    PowerPointSlide -Title 'Capabilities' {
+        PowerPointCard 'Identity' -Text 'Directory and access management' -Items 'Single sign-on', 'MFA', 'Access reviews'
+        PowerPointCard 'Endpoints' -Text 'Devices that stay compliant' -Items 'Windows and macOS', 'Patching', 'Encryption'
+        PowerPointCard 'Monitoring' -Text 'Around-the-clock operations' -Items '24x7 desk', 'Alerting', 'Monthly reports'
+    }
+}
+```
+
+Builds a capabilities slide whose cards carry a short description and a few points each.
 
 ## PARAMETERS
 

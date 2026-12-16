@@ -60,6 +60,18 @@ Update-OfficePdf -Path .\Forms\Access-Request-Ada.pdf -OutputPath .\Forms\Access
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $ocr = New-OfficeOcrOptions -Language English, Polish
+$null = New-Item -Path .\Scans\Searchable -ItemType Directory -Force
+Get-ChildItem -Path .\Scans -Filter '*.pdf' | ForEach-Object {
+    $output = Join-Path -Path .\Scans\Searchable -ChildPath $_.Name
+    Update-OfficePdf -Path $_.FullName -OutputPath $output -Searchable -OcrOptions $ocr -PassThru
+}
+```
+
+Adds an OCR text layer in English and Polish to each scanned PDF so the files can be searched and indexed.
+
 ## PARAMETERS
 
 ### -AppearanceFont

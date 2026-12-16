@@ -37,6 +37,15 @@ $report.Actions | Format-Table Category, SheetName, Message
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Inbox -Filter *.xlsx |
+                Where-Object { -not (Test-OfficeDocument -LiteralPath $_.FullName -Quiet) } |
+                Repair-OfficeDocument -PassThru
+```
+
+Validates every workbook in the inbox, repairs the failing ones in place and returns their repair reports.
+
 ## PARAMETERS
 
 ### -Document

@@ -35,6 +35,20 @@ Get-OfficePdfAttachment -Path ./invoice.pdf
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
+try {
+    Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length
+    Export-OfficePdfAttachment -Document $pdf -Name 'q3-sales.json' -OutputDirectory .\Extracted -NoClobber
+} finally {
+    Close-OfficePdf -Document $pdf
+}
+Get-Content -Path .\Extracted\q3-sales.json -Raw | ConvertFrom-Json
+```
+
+Lists the files embedded in the report, saves the named data file to a folder and loads it back as objects.
+
 ## PARAMETERS
 
 ### -Document

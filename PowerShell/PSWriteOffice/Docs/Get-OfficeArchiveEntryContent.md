@@ -32,6 +32,14 @@ Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'docs/readme.md'
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $bytes = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
+[System.IO.File]::WriteAllBytes((Join-Path -Path $PWD -ChildPath 'logo.png'), $bytes)
+```
+
+Reads a verified member as bytes and writes them to a new file.
+
 ## PARAMETERS
 
 ### -AdditionalVolume

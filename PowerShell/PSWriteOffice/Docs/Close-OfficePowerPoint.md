@@ -27,6 +27,18 @@ Close-OfficePowerPoint -Document $deck
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $deck = Open-OfficePowerPoint -Path .\Reports\Q3-Review.pptx
+try {
+    Get-OfficePowerPointSlide -Document $deck -Summary | Where-Object { -not $_.HasNotes } | Select-Object SlideIndex, Title
+} finally {
+    Close-OfficePowerPoint -Document $deck
+}
+```
+
+Reads slide summaries and closes the presentation in a finally block, so the file is released even if the script fails.
+
 ## PARAMETERS
 
 ### -Document

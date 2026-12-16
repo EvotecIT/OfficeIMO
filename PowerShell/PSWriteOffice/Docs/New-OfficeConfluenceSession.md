@@ -31,6 +31,14 @@ PS> $session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.n
 
 Use the Atlassian email as the user name and the API token as the password.
 
+### EXAMPLE 2
+```powershell
+PS> $token = Read-Host -Prompt 'OAuth access token' -AsSecureString
+$session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -AccessToken $token -CloudId $env:CONFLUENCE_CLOUD_ID -ApplicationName 'Status publisher'
+```
+
+The Bearer set uses an OAuth 2.0 token and the site's cloud ID.
+
 ## PARAMETERS
 
 ### -AccessToken

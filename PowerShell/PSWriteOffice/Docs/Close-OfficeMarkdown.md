@@ -25,6 +25,15 @@ $document | Close-OfficeMarkdown
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeMarkdown -Path .\Docs\Runbook.md
+Get-OfficeMarkdownHeading -Document $doc -MaxLevel 2 | Select-Object Level, Text
+Close-OfficeMarkdown -Document $doc
+```
+
+Opens a runbook, lists its top-level sections and closes it without writing changes.
+
 ## PARAMETERS
 
 ### -Document

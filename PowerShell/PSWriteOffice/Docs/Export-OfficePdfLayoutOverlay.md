@@ -40,6 +40,13 @@ Export-OfficePdfLayoutOverlay -LiteralPath './Report[1].pdf' -OutputPath ./Repor
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Export-OfficePdfLayoutOverlay -Path .\Statements\Statement-2026-09.pdf -OutputPath .\Debug\Statement-Page2.png -Page 2 -Format Png -Scale 2 -PassThru
+```
+
+Renders reading-order diagnostics for a statement page at double scale as PNG to see why columns are read out of order.
+
 ## PARAMETERS
 
 ### -Format

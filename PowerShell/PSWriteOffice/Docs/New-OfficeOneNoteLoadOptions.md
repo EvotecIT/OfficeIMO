@@ -25,6 +25,14 @@ $options = New-OfficeOneNoteLoadOptions
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200
+Open-OfficeOneNote -Path \\files\Team\Notebook\Meetings.one -LoadOptions $options
+```
+
+Cap embedded asset sizes when reading sections from a shared drive.
+
 ## PARAMETERS
 
 ### -MaxAssetBytes

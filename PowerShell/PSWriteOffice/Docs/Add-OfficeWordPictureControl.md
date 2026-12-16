@@ -26,6 +26,22 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordPictureControl -Path .\logo.png -Wid
 
 Embeds an image inside a picture content control.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Forms\Badge-Request.docx {
+    WordHeading 'Building badge request'
+    WordParagraph {
+        WordPictureControl -Path .\Assets\Photo-Placeholder.png -Width 3cm -Height 4cm -Alias 'Badge photo' -Tag BadgePhoto
+    }
+    WordParagraph {
+        WordText 'Name: '
+        WordContentControl -Text 'Full name' -Tag EmployeeName
+    }
+}
+```
+
+Adds a sized, tagged photo control next to the employee details.
+
 ## PARAMETERS
 
 ### -Alias

@@ -25,6 +25,14 @@ $options = New-OfficeIWorkLoadOptions
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxInputBytes 52428800 -MaxProjectedImageBytes 20971520
+Get-ChildItem -Path .\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }
+```
+
+Lower the package limits and drop source records for files from email.
+
 ## PARAMETERS
 
 ### -MaxEntryBytes

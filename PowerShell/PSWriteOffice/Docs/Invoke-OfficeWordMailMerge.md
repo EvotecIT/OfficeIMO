@@ -26,6 +26,17 @@ PS> Invoke-OfficeWordMailMerge -InputObject @{ FirstName = 'John'; OrderId = 123
 
 Updates MERGEFIELD values in the active Word document.
 
+### EXAMPLE 2
+```powershell
+PS> foreach ($starter in Import-Csv -Path .\Data\New-Starters.csv) {
+                New-OfficeWord -Path ".\Letters\Welcome-$($starter.EmployeeId).docx" -Template .\Templates\Welcome.docx {
+                    Invoke-OfficeWordMailMerge -InputObject $starter
+                }
+            }
+```
+
+Clones the template for each CSV row, fills its merge fields and saves a letter named after the employee ID.
+
 ## PARAMETERS
 
 ### -Document

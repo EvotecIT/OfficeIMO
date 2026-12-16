@@ -25,6 +25,17 @@ $book | Set-OfficeEpubDocumentProperty -Title "Operations handbook"
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Library -Filter *.epub | ForEach-Object {
+                $book = Open-OfficeEpub -LiteralPath $_.FullName
+                Set-OfficeEpubDocumentProperty -Document $book -Language en-GB -Author 'Evotec Documentation'
+                Save-OfficeEpub -Document $book
+            }
+```
+
+Sets the language and author on every book in a folder and saves each one.
+
 ## PARAMETERS
 
 ### -Author

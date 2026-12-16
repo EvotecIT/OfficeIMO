@@ -25,6 +25,14 @@ $mailbox | Close-OfficeEmailMailbox
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox
+try { $mailbox.Messages.Count } finally { Close-OfficeEmailMailbox -Document $mailbox }
+```
+
+Releases the open file in the finally block.
+
 ## PARAMETERS
 
 ### -Document

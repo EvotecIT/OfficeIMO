@@ -31,6 +31,16 @@ PS> Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Path .\repo
 
 Uses Confluence's multipart attachment endpoint without automatically retrying the write.
 
+### EXAMPLE 2
+```powershell
+PS> Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 50 Name, Id, WorkingSet64 |
+    Export-OfficeExcel -Path .\Out\Top-Memory.xlsx
+Get-ChildItem -Path .\Out -Filter *.xlsx |
+    Send-OfficeConfluenceAttachment -Session $session -PageId 12345 -Comment "Weekly upload $(Get-Date -Format 'yyyy-MM-dd')"
+```
+
+Generates a workbook and uploads every report in the folder with a comment.
+
 ## PARAMETERS
 
 ### -Comment

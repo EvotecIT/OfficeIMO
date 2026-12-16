@@ -28,6 +28,19 @@ PS> New-OfficeVisio -Path .\Notes.vsdx {
 
 Adds a plain text annotation to the active page.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeVisio -Path .\Diagrams\Backup.vsdx {
+    VisioTextBox 'Backup topology' -Left 1.25in -Top 0.5in -Width 6in -Height 0.6in
+    VisioShape -Key app -Text 'App servers' -Left 1in -Top 2.5in
+    VisioShape -Key vault -Text 'Backup vault' -Left 5.25in -Top 2.5in
+    VisioConnector -From app -To vault -Label 'Nightly'
+    VisioTextBox 'Retention: 35 days daily, 12 months monthly' -Left 1.25in -Top 4.5in -Width 6in
+}
+```
+
+Adds a page title and a footnote around the diagram shapes.
+
 ## PARAMETERS
 
 ### -Alignment

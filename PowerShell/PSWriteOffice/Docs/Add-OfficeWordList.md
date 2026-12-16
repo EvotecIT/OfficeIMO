@@ -31,6 +31,25 @@ PS> Add-OfficeWordList -Style 'Numbered' { Add-OfficeWordListItem -Text 'Plan'; 
 
 Creates a numbered list with two steps.
 
+### EXAMPLE 2
+```powershell
+PS> $steps = Import-Csv -Path .\Data\Failover-Steps.csv
+
+New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {
+    WordHeading 'SQL failover runbook'
+    WordList -Numbered {
+        foreach ($step in $steps) {
+            WordListItem {
+                WordText "$($step.Action) on "
+                WordText $step.Server -Bold
+            }
+        }
+    }
+}
+```
+
+Turns a runbook step list into a numbered list with the system name in bold.
+
 ## PARAMETERS
 
 ### -Content

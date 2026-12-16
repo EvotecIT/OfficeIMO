@@ -11,7 +11,7 @@ Saves a native mbox mailbox with output diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmailMailbox [-Path] <string> -Document <EmailMailbox> [-SaveOptions <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmailMailbox [[-Path] <string>] -Document <EmailMailbox> [-SaveOptions <EmailMailboxSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,6 +26,15 @@ $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -R
 $report.NativeDiagnostics
 ```
 
+
+### EXAMPLE 2
+```powershell
+PS> $mailbox = Open-OfficeEmailMailbox -Path .\Archive\support.mbox
+$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\support-mboxrd.mbox -SaveOptions $options -PassThru
+```
+
+Saves a copy that quotes From lines unambiguously for long-term storage.
 
 ## PARAMETERS
 
@@ -94,7 +103,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Destination mbox path.
+Destination file. Defaults to the document's associated path.
 
 ```yaml
 Type: String
@@ -102,7 +111,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False

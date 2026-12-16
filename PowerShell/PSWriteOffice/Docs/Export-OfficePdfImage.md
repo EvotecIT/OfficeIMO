@@ -141,7 +141,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputDirectory
-Folder that receives the image files. It is created when missing.
+Folder that receives the image files. It is created when missing. Input names are reserved, including existing PDF files when reading a pipeline.
 
 ```yaml
 Type: String

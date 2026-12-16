@@ -26,6 +26,15 @@ Convert-OfficeDocument -Path ./Guide.docx -To Html -OutputPath ./Guide.html -Opt
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files
+Get-ChildItem -Path .\Guides -Filter *.docx |
+    Convert-OfficeDocument -To Html -OutputDirectory .\Site\Guides -Options $options
+```
+
+Converts each guide to HTML with style classes for the site stylesheet and image files instead of embedded data.
+
 ## PARAMETERS
 
 ### -DefaultStyles

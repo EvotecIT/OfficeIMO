@@ -26,6 +26,16 @@ PS> $topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .
 
 Creates native Visio shapes, containers, connectors, Shape Data, and hyperlinks from the portable CFX semantics.
 
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Artifacts -Filter *.cfx.json | ForEach-Object {
+                $target = Join-Path .\Diagrams ($_.Name -replace '\.cfx\.json$', '.vsdx')
+                Get-Content -LiteralPath $_.FullName -Raw | Export-OfficeVisioVisual -Path $target -NoShapeData -NoClobber -PassThru
+            }
+```
+
+Writes one editable diagram per artifact without shape data, keeping files that already exist.
+
 ## PARAMETERS
 
 ### -Dpi

@@ -25,6 +25,22 @@ PowerPointFooter -Alignment Right { PowerPointSlideNumber -IncludeTotal }
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePowerPoint -Path .\Reports\Board-Pack.pptx -Theme Boardroom {
+    PowerPointFooter {
+        PowerPointText 'Board pack, November 2026 | Slide '
+        PowerPointSlideNumber
+    }
+    PowerPointSlide -Title 'Board pack' -Subtitle 'November 2026'
+    PowerPointSlide -Title 'Agenda' {
+        PowerPointList 'Financial results', 'Risk register', 'Approvals'
+    }
+}
+```
+
+Combines footer text and the slide-number field for every slide of the deck.
+
 ## PARAMETERS
 
 ### -IncludeTotal

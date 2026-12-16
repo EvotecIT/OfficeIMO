@@ -30,6 +30,27 @@ PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPoin
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
+New-OfficePowerPoint -Path .\Projects\Northwind-Plan.pptx {
+    PowerPointSlide -Title 'Northwind plan' -Subtitle 'Workstreams and owners'
+    PowerPointSlide -Title 'Workstreams' {
+        PowerPointList {
+            foreach ($workstream in $workstreams) {
+                PowerPointListItem $workstream.Name
+                PowerPointListItem -Level 2 {
+                    PowerPointText 'Owner: '
+                    PowerPointText $workstream.Owner -Bold
+                }
+            }
+        }
+    }
+}
+```
+
+Builds a two-level list of workstreams from data, with each owner in bold.
+
 ## PARAMETERS
 
 ### -BackgroundColor

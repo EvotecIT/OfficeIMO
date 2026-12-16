@@ -35,6 +35,19 @@ New-OfficePdf ./Report.pdf { Set-OfficePdfHeader { PdfText 'Internal' -Italic };
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Reports\Quarterly-Ops.pdf {
+    Set-OfficePdfHeader -Alignment Right {
+        PdfImage .\Branding\Logo.png -Height 0.8cm
+        PdfText ' Quarterly operations report' -Bold
+    }
+    PdfHeading 'Quarterly operations report'
+}
+```
+
+Combines a logo and a bold report name, aligned right, using child commands.
+
 ## PARAMETERS
 
 ### -Alignment

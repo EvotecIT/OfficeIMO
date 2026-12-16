@@ -25,6 +25,14 @@ $message | Close-OfficeEmail
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $message = Open-OfficeEmail -Path ./Update.eml
+try { $message.Subject } finally { Close-OfficeEmail -Document $message }
+```
+
+Releases the open file in the finally block.
+
 ## PARAMETERS
 
 ### -Document

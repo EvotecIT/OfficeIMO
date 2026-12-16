@@ -26,6 +26,21 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordText 'Line 1'; Add-OfficeWordBreak; 
 
 Writes both lines in the same paragraph separated by a soft break.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Letters\Site-Visit.docx {
+    WordParagraph {
+        WordText 'Contoso Data Centre'
+        WordBreak
+        WordText '1 Harbour Street'
+        WordBreak
+        WordText 'Gdansk 80-001'
+    }
+}
+```
+
+Keeps the address in one paragraph by separating its lines with line breaks.
+
 ## PARAMETERS
 
 ### -BreakType

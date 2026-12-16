@@ -36,6 +36,21 @@ PS> New-OfficeMarkdown -Path .\Report.md {
 
 Appends a horizontal rule between sections of the current Markdown document.
 
+### EXAMPLE 2
+```powershell
+PS> $servers = Import-OfficeCsv -Path .\Data\Servers.csv
+New-OfficeMarkdown -Path .\Reports\Servers.md {
+    MarkdownHeading 'Server inventory'
+    foreach ($server in $servers) {
+        MarkdownHeading $server.Name -Level 2
+        MarkdownTable -InputObject $server -View Transpose
+        MarkdownHorizontalRule
+    }
+}
+```
+
+Puts a rule between the sections for each server.
+
 ## PARAMETERS
 
 ### -Document

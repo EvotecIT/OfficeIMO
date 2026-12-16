@@ -25,6 +25,19 @@ $taskTable | Import-OfficeProjectTable -Name Delivery -ReportVariable importRepo
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $tasks = Import-OfficeCsv -Path .\Data\Tracker-Tasks.csv |
+    ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'Id'; Name = 'Title' }
+$resources = Import-OfficeCsv -Path .\Data\Tracker-People.csv |
+    ConvertTo-OfficeProjectTable -Kind Resources -ColumnMap @{ Uid = 'Id'; Name = 'FullName' }
+$project = Import-OfficeProjectTable -Table $tasks, $resources -Name 'Tracker import' -StartDate '2026-11-02' -ReportVariable importReport
+$importReport
+Save-OfficeProject -Document $project -Path .\Plans\Tracker-Import.mpp
+```
+
+Builds a project from mapped tasks and resources and saves it as .mpp.
+
 ## PARAMETERS
 
 ### -AllowUnmappedColumns

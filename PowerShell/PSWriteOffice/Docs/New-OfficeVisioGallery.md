@@ -27,6 +27,14 @@ PS> New-OfficeVisioGallery -OutputDirectory .\VisioGallery |
 
 Creates polished, editable Visio samples for flowcharts, architecture, network, timeline, swimlane, org chart, and graph diagrams.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeVisioGallery -OutputDirectory .\VisioSamples
+            Get-ChildItem -Path .\VisioSamples -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\VisioSamples\png -Format Png
+```
+
+Writes the samples, then renders each diagram to PNG for a quick review.
+
 ## PARAMETERS
 
 ### -NoPackageValidation

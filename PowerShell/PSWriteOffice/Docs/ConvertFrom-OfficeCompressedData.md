@@ -11,12 +11,12 @@ Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertFrom-OfficeCompressedData [-InputObject] <byte[]> [-Method <ArchiveCompression>] [-AsString] [-Encoding <Encoding>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
+ConvertFrom-OfficeCompressedData [-InputObject] <byte[]> [-Method <ArchiveCompression>] [-AsString] [-Encoding <Encoding>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertFrom-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-NoClobber] [-Method <ArchiveCompression>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
+ConvertFrom-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-NoClobber] [-Method <ArchiveCompression>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

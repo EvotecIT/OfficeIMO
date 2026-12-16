@@ -33,6 +33,15 @@ $source.ReadNumbers().Sheets | Select-Object Name
 
 Returns OfficeIMO's bounded, loss-aware source model.
 
+### EXAMPLE 2
+```powershell
+PS> $source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
+$source.ReadNumbers().Sheets | Select-Object Name
+Convert-OfficeDocument -Path .\Finance\Quarterly.numbers -To Excel -OutputPath .\Finance\Quarterly.xlsx
+```
+
+Shows the sheet names of a Numbers file, then converts it to .xlsx.
+
 ## PARAMETERS
 
 ### -Kind

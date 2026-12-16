@@ -28,6 +28,18 @@ $doc | Remove-OfficeWordTableOfContents -PassThru |
 
 Removes the TOC from an OfficeIMO document object and saves the changed document to a new file.
 
+### EXAMPLE 2
+```powershell
+PS> Copy-Item -Path .\Guides\IT-Handbook.docx -Destination .\Wiki\IT-Handbook.docx
+            $doc = Open-OfficeWord -Path .\Wiki\IT-Handbook.docx
+            $doc | Remove-OfficeWordTableOfContents
+            Save-OfficeWord -Document $doc
+            Close-OfficeWord -Document $doc
+            Convert-OfficeDocument -Path .\Wiki\IT-Handbook.docx -To Markdown -OutputPath .\Wiki\it-handbook.md
+```
+
+Removes the table of contents from a copy of the handbook and converts it to Markdown, where the wiki builds its own navigation.
+
 ## PARAMETERS
 
 ### -Document

@@ -34,6 +34,20 @@ PS> New-OfficeMarkdown -Path .\ReleaseChecklist.md {
 
 Appends an unordered task list and marks the first two items as completed.
 
+### EXAMPLE 2
+```powershell
+PS> $steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
+$done = for ($i = 0; $i -lt $steps.Count; $i++) {
+    if ($steps[$i].Status -eq 'Done') { $i + 1 }
+}
+New-OfficeMarkdown -Path .\Reports\Migration-Checklist.md -Force {
+    MarkdownHeading 'Mailbox migration checklist'
+    MarkdownTaskList -Items $steps.Step -Completed $done
+}
+```
+
+Checks off every step whose status is Done in the tracking file.
+
 ## PARAMETERS
 
 ### -AllCompleted

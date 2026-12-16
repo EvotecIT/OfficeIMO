@@ -26,6 +26,14 @@ Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Opti
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $pdf = New-OfficeRtfPdfOptions -AllowDocumentFontEmbedding -DefaultImageWidth 12cm
+Convert-OfficeDocument -Path .\Correspondence\*.rtf -To Pdf -OutputDirectory .\Archive\Pdf -Options $pdf
+```
+
+Embeds the fonts the documents use and gives images without a size a default width.
+
 ## PARAMETERS
 
 ### -AllowDocumentFontEmbedding

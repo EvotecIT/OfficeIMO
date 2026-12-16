@@ -21,9 +21,25 @@ Sets physical dimensions, orientation and margins in the enclosing PDF compositi
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficePdfPageSetup -Height 'Value'
+PS> New-OfficePdf -Path .\A4.pdf {
+    Set-OfficePdfPageSetup -PageSize A4 -Margin 2.5cm
+    PdfParagraph 'A4 page with 2.5 cm margins.'
+}
 ```
 
+Sets the page size and an even margin for every page.
+
+### EXAMPLE 2
+```powershell
+PS> $servers = Import-Csv -Path .\Data\Servers.csv
+New-OfficePdf -Path .\Reports\Server-Inventory.pdf {
+    Set-OfficePdfPageSetup -PageSize Letter -Orientation Landscape -Margin 0.5in -MarginLeft 1in
+    PdfHeading 'Server inventory'
+    PdfTable -InputObject $servers
+}
+```
+
+Switches to US Letter landscape with a narrow binding margin so a wide inventory table fits.
 
 ## PARAMETERS
 

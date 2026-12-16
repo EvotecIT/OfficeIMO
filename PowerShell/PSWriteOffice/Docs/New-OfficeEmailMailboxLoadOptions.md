@@ -27,6 +27,15 @@ Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariab
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB
+$options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxInputBytes 2GB -Variant Auto
+Open-OfficeEmailMailbox -Path .\Archive\2025.mbox -LoadOptions $options -ReportVariable report
+```
+
+Combines per-message limits with a mailbox size cap.
+
 ## PARAMETERS
 
 ### -MaxInputBytes

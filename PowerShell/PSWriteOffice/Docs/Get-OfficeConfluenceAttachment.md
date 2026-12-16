@@ -26,6 +26,14 @@ PS> Get-OfficeConfluenceAttachment -Session $session -PageId 12345
 
 Follows attachment cursors and streams attachment metadata.
 
+### EXAMPLE 2
+```powershell
+PS> $attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'
+Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId $attachment.Id -OutputPath .\Downloads\Capacity.xlsx
+```
+
+Finds the workbook attached to the page and saves it locally, replacing an older download.
+
 ## PARAMETERS
 
 ### -AsBatch

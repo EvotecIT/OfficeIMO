@@ -31,6 +31,19 @@ New-OfficePdf -Path .\Numbered.pdf {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
+    Set-OfficePdfFooter -Alignment Right {
+        PdfText 'Confidential - Northwind Traders - ' -Color TextMuted
+        PdfPageNumber -IncludeTotal -Separator ' / ' -Bold
+    }
+    PdfHeading 'Pricing 2027'
+}
+```
+
+Combines a confidentiality label with a bold page number and a slash separator, aligned right.
+
 ## PARAMETERS
 
 ### -BackgroundColor

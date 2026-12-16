@@ -26,6 +26,15 @@ Convert-OfficeDocument -Path ./Runbook.docx -To Markdown -OutputPath ./Runbook.m
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\docs\images
+Get-ChildItem -Path .\Runbooks -Filter *.docx |
+    Convert-OfficeDocument -To Markdown -OutputDirectory .\docs -Options $options
+```
+
+Converts each runbook to Markdown and writes its images as files next to the pages.
+
 ## PARAMETERS
 
 ### -Font

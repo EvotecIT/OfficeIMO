@@ -25,6 +25,16 @@ $book | Get-OfficeEpubChapter | Select-Object Order, Title, Text
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $book = Open-OfficeEpub -Path .\Library\Policies.epub
+Get-OfficeEpubChapter -Document $book |
+    Where-Object Text -match 'retention' |
+    Select-Object Order, Title
+```
+
+Finds the chapters that mention retention.
+
 ## PARAMETERS
 
 ### -Document

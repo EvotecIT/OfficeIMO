@@ -26,6 +26,19 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordDropDownList -Items 'Low','Medium','
 
 Creates a dropdown list control with the supplied items.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Forms\Change-Request.docx {
+    WordHeading 'Change request'
+    WordParagraph {
+        WordText 'Risk: '
+        WordDropDownList -Items 'Low', 'Medium', 'High', 'Emergency' -Alias 'Risk' -Tag Risk
+    }
+}
+```
+
+Adds a tagged risk drop-down to a change request form.
+
 ## PARAMETERS
 
 ### -Alias

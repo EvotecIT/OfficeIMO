@@ -31,6 +31,14 @@ Convert-OfficeDocument -Path .\Runbook.md -To Word -OutputPath .\Runbook.docx -O
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeMarkdownWordOptions -Template .\Templates\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\docs\images -ImageFit PageContentWidth
+Convert-OfficeDocument -Path .\docs\sql-failover.md -To Word -OutputPath .\Runbooks\SQL-Failover.docx -Options $options
+```
+
+Places the converted runbook at the Body bookmark of the company template and only reads images from the docs folder.
+
 ## PARAMETERS
 
 ### -AllowedImageDirectory

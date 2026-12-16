@@ -27,6 +27,17 @@ $diagram | Save-OfficeVisio -Path .\ServiceMap-copy.vsdx -PassThru
 
 Saves an existing OfficeIMO.Visio document to another .vsdx file.
 
+### EXAMPLE 2
+```powershell
+PS> $diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
+Add-OfficeVisioPage -Document $diagram -Name 'Change 4711' {
+    VisioTextBox 'Planned for 14 November' -Left 1in -Top 0.5in
+}
+Save-OfficeVisio -Document $diagram -Path .\Diagrams\Network-Change-4711.vsdx -Show
+```
+
+Saves the edited diagram under a new name and opens it in Visio.
+
 ## PARAMETERS
 
 ### -AllowLoss

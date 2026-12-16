@@ -26,6 +26,14 @@ Convert-OfficeDocument -Path .\Data.xlsx -OutputPath .\Data.ods -Options $option
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $ods = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200
+Convert-OfficeDocument -Path .\Archive\*.xlsx -To Ods -OutputDirectory .\Archive\Ods -Options $ods
+```
+
+Converts the archive folder to OpenDocument with row and column limits that protect the run from oversized files.
+
 ## PARAMETERS
 
 ### -FailOnLoss

@@ -36,6 +36,26 @@ Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
+$title = @{
+    Document       = $deck
+    TemplateLayout = 'Title and Content'
+    Type           = 'Title'
+    X              = '2cm'
+    Y              = '1cm'
+    Width          = '29.9cm'
+    Height         = '2.5cm'
+    TextMargin     = '6pt', '8pt'
+}
+Set-OfficePowerPointLayoutPlaceholder @title
+Save-OfficePowerPoint -Document $deck
+Close-OfficePowerPoint -Document $deck
+```
+
+Moves and resizes the title placeholder of a named layout and sets its text margins, so every slide using that layout follows.
+
 ## PARAMETERS
 
 ### -BackgroundColor

@@ -34,6 +34,22 @@ PS> New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
 
 Registers a built-in catalog and places a stencil shape on the active page.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeVisio -Path .\Diagrams\Ticket-Triage.vsdx -UseMastersByDefault {
+    Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
+    VisioStencilShape 'flow.start-end' -Key new -Text 'Ticket raised' -Left 0.5in -Top 2in
+    VisioStencilShape 'flow.decision' -Key p1 -Text 'Priority 1?' -Left 3.25in -Top 2in
+    VisioStencilShape 'flow.process' -Key page -Text 'Page on-call' -Left 6in -Top 2in
+    VisioStencilShape 'flow.process' -Key queue -Text 'Add to queue' -Left 3.25in -Top 4.25in
+    VisioConnector -From new -To p1
+    VisioConnector -From p1 -To page -Label 'Yes'
+    VisioConnector -From p1 -To queue -Label 'No'
+}
+```
+
+Registers the flowchart catalog as the default, then places stencil shapes by ID.
+
 ## PARAMETERS
 
 ### -Alignment

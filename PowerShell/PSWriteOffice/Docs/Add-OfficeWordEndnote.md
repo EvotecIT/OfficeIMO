@@ -26,6 +26,23 @@ PS> Add-OfficeWordParagraph -Text 'Appendix reference' { Add-OfficeWordEndnote -
 
 Creates an endnote reference on the current paragraph.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Policies\Remote-Access.docx {
+    WordHeading 'Remote access policy'
+    WordParagraph {
+        WordText 'All remote sessions require multi-factor authentication.'
+        WordEndnote 'ISO/IEC 27001:2022, control 8.5.'
+    }
+    WordParagraph {
+        WordText 'Session logs are kept for 400 days.'
+        WordEndnote 'Records retention schedule RR-12.'
+    }
+}
+```
+
+Keeps the policy text clean by moving each standard reference to the endnotes.
+
 ## PARAMETERS
 
 ### -Paragraph

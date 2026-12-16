@@ -32,6 +32,14 @@ Find-OfficeVisioStencil -Catalog $flow -Query process -First 5
 
 Returns matching stencil definitions that can be used by VisioStencil.
 
+### EXAMPLE 2
+```powershell
+PS> $all = Import-OfficeVisioStencilCatalog -BuiltIn All
+Find-OfficeVisioStencil -Catalog $all -Query database -First 5
+```
+
+Searches all built-in catalogs for database shapes and shows the best five matches.
+
 ## PARAMETERS
 
 ### -BuiltIn

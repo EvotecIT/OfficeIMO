@@ -33,6 +33,18 @@ PS> New-OfficeEmail -Path .\Notice.eml {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $draft = New-OfficeEmail -Path ./Draft.eml
+try {
+    $draft.Subject = 'Agenda'
+    $draft.Body.Text = 'Review the May forecast.'
+    $draft | Save-OfficeEmail
+} finally { $draft | Close-OfficeEmail }
+```
+
+Saves the message to the path associated with it at creation.
+
 ## PARAMETERS
 
 ### -AllowLoss

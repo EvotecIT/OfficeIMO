@@ -36,6 +36,27 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfPageBreak.pdf {
 
 Forces the appendix section to begin on the next page.
 
+### EXAMPLE 2
+```powershell
+PS> $sales = @(
+    [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
+    [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
+    [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }
+    [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }
+)
+New-OfficePdf -Path .\Reports\Regional-Sales.pdf {
+    for ($i = 0; $i -lt $sales.Count; $i++) {
+        PdfHeading "$($sales[$i].Region) region"
+        PdfTable -InputObject $sales[$i]
+        if ($i -lt $sales.Count - 1) {
+            PdfPageBreak
+        }
+    }
+}
+```
+
+Writes one page per region from data, breaking between regions but not after the last one.
+
 ## PARAMETERS
 
 ### -Document

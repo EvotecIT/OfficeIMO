@@ -11,12 +11,12 @@ Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <Encoding>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <Encoding>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-NoClobber] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-NoClobber] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

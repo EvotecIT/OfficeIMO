@@ -26,6 +26,14 @@ Convert-OfficeDocument -Path ./Report.html -To Markdown -OutputPath ./Report.md 
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeHtmlMarkdownOptions -BaseUri 'https://wiki.example.com/' -ImageExportMode Files -ImageDirectory .\Wiki\images -UnknownInlineHandling Bypass
+Get-ChildItem .\Export -Filter *.html | Convert-OfficeDocument -To Markdown -OutputDirectory .\Wiki -Options $options
+```
+
+Resolves relative links against the old wiki address, saves embedded images as files and drops inline HTML that Markdown cannot express.
+
 ## PARAMETERS
 
 ### -BaseOptions

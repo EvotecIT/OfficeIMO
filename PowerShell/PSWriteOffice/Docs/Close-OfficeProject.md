@@ -25,6 +25,15 @@ $project | Close-OfficeProject
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $project = Open-OfficeProject -Path .\Plans\Office-Move.mpp -ReadOnly
+Get-OfficeProjectTask -Document $project | Select-Object Uid, Name, Start, Finish
+Close-OfficeProject -Document $project
+```
+
+Lists the tasks of a plan and releases it.
+
 ## PARAMETERS
 
 ### -Document

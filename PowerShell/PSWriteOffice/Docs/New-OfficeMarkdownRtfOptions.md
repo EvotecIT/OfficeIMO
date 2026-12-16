@@ -25,6 +25,14 @@ $options = New-OfficeMarkdownRtfOptions
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $rtf = New-OfficeMarkdownRtfOptions -PreserveRawHtmlAsText
+Get-ChildItem .\ReleaseNotes -Filter *.md | Convert-OfficeDocument -To Rtf -OutputDirectory .\ReleaseNotes\Rtf -Options $rtf -NoClobber
+```
+
+Converts each Markdown release note to RTF for a help desk that only accepts rich text, without replacing files already there.
+
 ## PARAMETERS
 
 ### -PreserveRawHtmlAsText

@@ -35,6 +35,14 @@ Get-OfficePdfImage -Path ./report.pdf -Page 1-2
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-OfficePdfImage -Path .\Marketing\Catalog-2026.pdf -Page '3-18' | Measure-Object
+            Export-OfficePdfImage -Path .\Marketing\Catalog-2026.pdf -Page '3-18' -OutputDirectory .\Marketing\Photos -BaseName 'catalog-2026'
+```
+
+Counts the images on the catalog pages, then saves them to a folder with a common file name prefix.
+
 ## PARAMETERS
 
 ### -Document

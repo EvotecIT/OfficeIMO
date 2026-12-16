@@ -39,6 +39,20 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfPanel.pdf {
 
 Adds a highlighted panel paragraph to the generated PDF.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Reports\Mail-Migration-Decision.pdf {
+    PdfHeading 'Mail migration'
+    PdfPanel {
+        PdfText 'Decision: ' -Bold
+        PdfText 'migrate the remaining 1,200 mailboxes in two waves. Owner: Messaging team.'
+    }
+    PdfParagraph 'Wave 1 starts on 3 November; wave 2 follows after a one-week review.'
+}
+```
+
+Uses styled runs inside a panel to call out the decision and its owner at the top of a report.
+
 ## PARAMETERS
 
 ### -Alignment

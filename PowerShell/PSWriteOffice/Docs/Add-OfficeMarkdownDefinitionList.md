@@ -31,6 +31,21 @@ PS> MarkdownDefinitionList -Definition @{ SLA = 'Service level agreement'; SLO =
 
 Appends a definition list built from the provided pairs.
 
+### EXAMPLE 2
+```powershell
+PS> $terms = [ordered]@{
+    SLA = 'Service level agreement: the availability we commit to customers.'
+    SLO = 'Service level objective: the internal target that protects the SLA.'
+    MTTR = 'Mean time to restore: the average time from incident start to recovery.'
+}
+New-OfficeMarkdown -Path .\Docs\Glossary.md {
+    MarkdownHeading 'Glossary'
+    MarkdownDefinitionList -Definition $terms
+}
+```
+
+An ordered dictionary keeps the terms in the order they are written.
+
 ## PARAMETERS
 
 ### -Definition

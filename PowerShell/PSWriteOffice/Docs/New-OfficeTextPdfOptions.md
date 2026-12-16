@@ -26,6 +26,14 @@ Convert-OfficeDocument -To Pdf -Path .\Report.txt -OutputPath .\Report.pdf -Opti
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $text = New-OfficeTextPdfOptions -Encoding utf-8 -TabSize 4 -MaxPages 200
+Get-ChildItem -Path .\Logs -Filter *.log | Convert-OfficeDocument -To Pdf -OutputDirectory .\Archive\Logs -Options $text
+```
+
+Reads the logs as UTF-8 and caps each PDF at 200 pages.
+
 ## PARAMETERS
 
 ### -Encoding

@@ -31,6 +31,13 @@ ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./re
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -OutputPath ./records.dict -Force
+```
+
+Saves a 64 KB dictionary that zstd -D and the compression cmdlets read.
+
 ## PARAMETERS
 
 ### -Force

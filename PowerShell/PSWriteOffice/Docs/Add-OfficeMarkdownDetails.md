@@ -31,6 +31,22 @@ PS> MarkdownDetails -Summary 'Implementation notes' { MarkdownParagraph -Text 'H
 
 Appends a details/summary block with nested Markdown content.
 
+### EXAMPLE 2
+```powershell
+PS> $jobs = Get-Content -Path .\Data\nightly-jobs.json -Raw | ConvertFrom-Json
+New-OfficeMarkdown -Path .\Reports\Nightly-Jobs.md -Force {
+    MarkdownHeading 'Nightly jobs'
+    MarkdownTable -InputObject ($jobs | Select-Object Name, Status, Duration)
+    foreach ($job in $jobs | Where-Object Status -eq 'Failed') {
+        MarkdownDetails "$($job.Name) error output" -Open {
+            MarkdownCode -Language text -Text $job.Output
+        }
+    }
+}
+```
+
+Lists all nightly jobs, then adds an expanded details block with the error output of each failed job.
+
 ## PARAMETERS
 
 ### -Content

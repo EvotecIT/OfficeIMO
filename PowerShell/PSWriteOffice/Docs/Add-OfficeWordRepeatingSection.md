@@ -26,6 +26,19 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordRepeatingSection -SectionTitle 'Item
 
 Creates a repeating section control.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Forms\Hardware-Order.docx {
+    WordHeading 'Hardware order'
+    WordParagraph 'Add one entry per device.'
+    WordParagraph {
+        WordRepeatingSection -SectionTitle 'Device' -Alias 'Devices' -Tag Devices
+    }
+}
+```
+
+Adds a tagged repeating section to an order request so each requested device gets its own entry.
+
 ## PARAMETERS
 
 ### -Alias

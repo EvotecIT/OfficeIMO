@@ -41,6 +41,14 @@ Get-OfficeWordParagraph -Path .\Report.docx -Run | Select-Object Text, Bold, Ita
 
 Each run is the part of a paragraph that shares one formatting; use $paragraph.GetRuns() for a single paragraph.
 
+### EXAMPLE 2
+```powershell
+PS> Get-OfficeWordParagraph -Path .\Proposals\Managed-Backup.docx -Pattern '\b(TBD|TODO|XXX)\b' |
+                Select-Object -Property Text
+```
+
+Searches a proposal for placeholder markers and shows the paragraphs that still need work.
+
 ## PARAMETERS
 
 ### -CaseSensitive

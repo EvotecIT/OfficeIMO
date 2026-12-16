@@ -36,6 +36,20 @@ PS> New-OfficeMarkdown -Path .\Report.md {
 
 Appends headings that can be included in a generated table of contents.
 
+### EXAMPLE 2
+```powershell
+PS> $sales = Import-OfficeCsv -Path .\Data\Sales.csv
+New-OfficeMarkdown -Path .\Reports\Sales-by-Region.md {
+    MarkdownHeading 'Sales by region'
+    foreach ($region in $sales | Group-Object Region) {
+        MarkdownHeading $region.Name -Level 2
+        MarkdownTable -InputObject $region.Group
+    }
+}
+```
+
+Adds a level-2 heading and a table for every region in the sales export.
+
 ## PARAMETERS
 
 ### -Document

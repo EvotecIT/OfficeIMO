@@ -30,6 +30,18 @@ $doc | Save-OfficeWord -Path .\Report-Images.docx
 
 Gets OfficeIMO image objects from an open document, applies thin image metadata and layout updates, and saves the document.
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
+Get-OfficeWordImage -Document $doc |
+    Where-Object { -not $_.AltText } |
+    Set-OfficeWordImage -Width 14cm -AltText 'Screenshot of the setup step'
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Gives every image without a description a placeholder text and a consistent width for accessibility review.
+
 ## PARAMETERS
 
 ### -AltText

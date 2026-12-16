@@ -25,6 +25,18 @@ $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+try {
+    $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput
+} finally {
+    $notebook | Close-OfficeJupyter
+}
+```
+
+Read results in notebook order while the document is open.
+
 ## PARAMETERS
 
 ### -Document

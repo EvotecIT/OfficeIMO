@@ -26,6 +26,16 @@ Get-OfficeProjectView -Document $project -Options $options
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $project = Open-OfficeProject -Path .\Plans\Upgrade.mpp -ReadOnly
+$options = New-OfficeProjectViewOptions -Resource ($project.Resources | Where-Object Name -eq 'Database team' | ForEach-Object Uid) -Column Name, Start, Finish, WorkHours -PageWidth 420mm -PageHeight 297mm -NoLegend
+Get-OfficeProjectView -Document $project -Options $options | Export-OfficeProjectReport -Path .\Reports\Database-Team.pdf
+Close-OfficeProject -Document $project
+```
+
+Selects the tasks assigned to the database team, lays them out on an A3 landscape page and exports the Gantt chart.
+
 ## PARAMETERS
 
 ### -Baseline

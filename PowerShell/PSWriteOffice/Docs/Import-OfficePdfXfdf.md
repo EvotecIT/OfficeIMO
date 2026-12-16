@@ -70,6 +70,14 @@ Import-OfficePdfXfdf -LiteralPath './Form[1].pdf' -XfdfPath ./Values.xfdf -Outpu
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $xfdf = Export-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2025-Contoso.pdf
+$xfdf | Import-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2026.pdf -OutputPath .\Forms\Vendor-Assessment-2026-Contoso.pdf
+```
+
+Exports the values from last year's form and imports them into this year's version of the same form.
+
 ## PARAMETERS
 
 ### -Document

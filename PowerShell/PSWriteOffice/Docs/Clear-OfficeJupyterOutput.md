@@ -26,6 +26,20 @@ $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+try {
+    $cell = $notebook | Get-OfficeJupyterCell -Index 1
+    $cell | Clear-OfficeJupyterOutput -ExecutionCount
+    $notebook | Save-OfficeJupyter ./clean.ipynb
+} finally {
+    $notebook | Close-OfficeJupyter
+}
+```
+
+Clean a code cell and save a separate notebook.
+
 ## PARAMETERS
 
 ### -Cell

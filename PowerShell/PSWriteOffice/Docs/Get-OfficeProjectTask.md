@@ -25,6 +25,18 @@ $project | Get-OfficeProjectTask | Select-Object Uid, Name, Start, Finish
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+Get-OfficeProjectTask -Document $project |
+    Where-Object { $_.PercentComplete -lt 100 } |
+    Select-Object Uid, Name, Start, Finish, PercentComplete |
+    Export-OfficeExcel -Path .\Reports\Open-Tasks.xlsx -Sheet 'Open tasks'
+Close-OfficeProject -Document $project
+```
+
+Exports tasks that are not complete to a workbook for the weekly status meeting.
+
 ## PARAMETERS
 
 ### -Document

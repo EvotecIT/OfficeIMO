@@ -45,6 +45,21 @@ Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Acce
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Import-Csv -Path .\HR\New-Hires.csv | ForEach-Object {
+                $values = @{
+                    FullName   = $_.Name
+                    Department = $_.Department
+                    StartDate  = $_.StartDate
+                    Laptop     = $true
+                }
+                Set-OfficePdfFormField -Path .\HR\Onboarding-Form.pdf -OutputPath ".\HR\Onboarding\$($_.EmployeeId).pdf" -Value $values -Flatten
+            }
+```
+
+Fills one copy of an onboarding form for each new hire from a CSV and flattens it so the values can no longer be edited.
+
 ## PARAMETERS
 
 ### -AppearanceFont

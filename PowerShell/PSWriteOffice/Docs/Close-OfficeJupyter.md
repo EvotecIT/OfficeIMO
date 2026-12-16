@@ -25,6 +25,18 @@ $notebook | Close-OfficeJupyter
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+try {
+    $notebook | Get-OfficeJupyterCell -Kind Code
+} finally {
+    $notebook | Close-OfficeJupyter
+}
+```
+
+Close the notebook even if cell inspection fails.
+
 ## PARAMETERS
 
 ### -Document

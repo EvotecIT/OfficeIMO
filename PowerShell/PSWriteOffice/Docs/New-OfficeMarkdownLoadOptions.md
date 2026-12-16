@@ -26,6 +26,16 @@ Open-OfficeMarkdown -Path ./Uploads/*.md -LoadOptions $options
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeMarkdownLoadOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https
+Get-ChildItem .\Uploads -Filter *.md | ForEach-Object {
+    Get-OfficeMarkdownHeading -LiteralPath $_.FullName -LoadOptions $options
+}
+```
+
+Limits input size and allows only https and mailto links before parsing files that users uploaded.
+
 ## PARAMETERS
 
 ### -AllowDataUrls

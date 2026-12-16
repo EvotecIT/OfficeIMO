@@ -25,6 +25,19 @@ $notebook | Remove-OfficeJupyterCell -Index 1 -WhatIf
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+try {
+    $notebook | Remove-OfficeJupyterCell -Index 1 -Confirm:$false
+    $notebook | Save-OfficeJupyter ./reviewed.ipynb
+} finally {
+    $notebook | Close-OfficeJupyter
+}
+```
+
+Remove an introductory cell and save the remaining cells in a new file.
+
 ## PARAMETERS
 
 ### -Document

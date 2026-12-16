@@ -31,6 +31,15 @@ $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $section = Open-OfficeOneNote -Path .\Notebooks\Operations.one
+$section.Pages | Where-Object LastModifiedUtc -gt (Get-Date).ToUniversalTime().AddDays(-7) | Select-Object Title, LastModifiedUtc
+Convert-OfficeDocument -Path .\Notebooks\Operations.one -To Markdown -OutputPath .\Notebooks\Operations.md
+```
+
+Lists the pages edited in the last week, then exports the section to Markdown.
+
 ## PARAMETERS
 
 ### -LiteralPath

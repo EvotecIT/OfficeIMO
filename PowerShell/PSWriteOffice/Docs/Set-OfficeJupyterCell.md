@@ -26,6 +26,20 @@ $notebook | Get-OfficeJupyterCell -Index 2 | Set-OfficeJupyterCell -Source 'Get-
 
 The second cell must be a code cell.
 
+### EXAMPLE 2
+```powershell
+PS> $notebook = New-OfficeJupyter ./lab.ipynb
+try {
+    $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru
+    $cell | Set-OfficeJupyterCell -ExecutionCount 1
+    $notebook | Save-OfficeJupyter
+} finally {
+    $notebook | Close-OfficeJupyter
+}
+```
+
+Set the count on a new PowerShell cell before saving.
+
 ## PARAMETERS
 
 ### -Cell

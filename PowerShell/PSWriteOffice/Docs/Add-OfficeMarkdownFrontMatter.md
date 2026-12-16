@@ -31,6 +31,23 @@ PS> MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops',
 
 Sets the document header using the supplied key/value pairs.
 
+### EXAMPLE 2
+```powershell
+PS> $meta = [ordered]@{
+    title = 'October patching summary'
+    date = '2026-10-26'
+    tags = @('patching', 'windows')
+    draft = $false
+}
+New-OfficeMarkdown -Path .\Site\content\posts\2026-10-26-patching.md {
+    MarkdownFrontMatter -InputObject $meta
+    MarkdownHeading 'October patching summary'
+    MarkdownParagraph '214 servers were patched; 3 need a manual reboot.'
+}
+```
+
+Writes ordered front matter with tags and a draft flag that the site generator reads.
+
 ## PARAMETERS
 
 ### -Document

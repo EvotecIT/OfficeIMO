@@ -30,6 +30,23 @@ PdfParagraph { PdfText 'Review ' -Italic; PdfText 'complete' -Bold -Color Succes
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Reports\Release-Notes-4.2.pdf {
+    PdfHeading 'Release 4.2'
+    PdfParagraph {
+        PdfText 'Support ends on '
+        PdfText '30 June 2026' -Strikethrough
+        PdfText ' 31 December 2026' -Bold
+        PdfText '. See the '
+        PdfText 'lifecycle policy' -Link 'https://example.com/lifecycle'
+        PdfText ' for details.'
+    }
+}
+```
+
+Writes a sentence from several runs inside a paragraph, with an external link and struck-through superseded text.
+
 ## PARAMETERS
 
 ### -Alignment

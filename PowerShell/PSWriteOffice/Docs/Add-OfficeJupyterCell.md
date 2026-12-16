@@ -25,6 +25,19 @@ $cell = $notebook | Add-OfficeJupyterCell -Kind Code -Language PowerShell -Sourc
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $notebook = New-OfficeJupyter ./lab.ipynb
+try {
+    $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell
+    $notebook | Save-OfficeJupyter
+} finally {
+    $notebook | Close-OfficeJupyter
+}
+```
+
+Record source in a new notebook and save it.
+
 ## PARAMETERS
 
 ### -Document

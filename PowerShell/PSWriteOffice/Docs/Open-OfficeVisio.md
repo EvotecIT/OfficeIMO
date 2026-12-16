@@ -32,6 +32,21 @@ PS> $diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
 
 Loads an existing .vsdx file and creates a deterministic inspection snapshot.
 
+### EXAMPLE 2
+```powershell
+PS> Open-OfficeVisio -Path .\Diagrams\Network.vsdx {
+    VisioPage 'DR site' {
+        VisioShape -Key fw -Text 'Firewall' -Left 0.5in -Top 2in
+        VisioShape -Key core -Text 'Core switch' -Left 3.5in -Top 2in
+        VisioShape -Key hosts -Text 'VM hosts' -Left 6.5in -Top 2in
+        VisioConnector -From fw -To core
+        VisioConnector -From core -To hosts
+    }
+}
+```
+
+Adds a new page to an existing diagram and saves it when the block ends.
+
 ## PARAMETERS
 
 ### -Content

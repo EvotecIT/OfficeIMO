@@ -36,6 +36,18 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
 
 Adds a visual divider between generated PDF sections.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Reports\Change-Approval.pdf {
+    PdfHeading 'Change approval'
+    PdfParagraph 'The change board approved CHG0042 for the 8 November window.'
+    PdfHorizontalRule -StrokeWidth 1.5pt -StrokeColor Accent1 -SpacingBefore 24pt -SpacingAfter 6pt
+    PdfParagraph 'Approved by: Change advisory board'
+}
+```
+
+Adds a thicker rule with extra space above it to set off the approval area at the end of a report.
+
 ## PARAMETERS
 
 ### -Document

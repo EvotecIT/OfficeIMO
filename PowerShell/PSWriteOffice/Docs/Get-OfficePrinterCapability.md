@@ -26,6 +26,16 @@ PS> Get-OfficePrinterCapability -Name 'Office printer'
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> 'Finance-HP', 'Reception' | ForEach-Object {
+                $printer = Get-OfficePrinterCapability -Name $_
+                [pscustomobject]@{ Printer = $_; Duplex = $printer.SupportsDuplex }
+            }
+```
+
+Checks each printer before routing a two-sided job.
+
 ## PARAMETERS
 
 ### -AllowUnencryptedCredentials

@@ -36,6 +36,28 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfBookmarks.pdf {
 
 Creates an internal link target inside the generated PDF.
 
+### EXAMPLE 2
+```powershell
+PS> $sections = 'Scope', 'Findings', 'Recommendations'
+New-OfficePdf -Path .\Audit\Security-Audit.pdf {
+    PdfHeading 'Security audit 2026'
+    PdfList {
+        foreach ($section in $sections) {
+            PdfListItem {
+                PdfText $section -LinkBookmark $section.ToLower()
+            }
+        }
+    }
+    foreach ($section in $sections) {
+        PdfPageBreak
+        PdfBookmark $section.ToLower()
+        PdfHeading $section
+    }
+}
+```
+
+Builds a small contents list whose entries jump to bookmarks placed before each section.
+
 ## PARAMETERS
 
 ### -Document

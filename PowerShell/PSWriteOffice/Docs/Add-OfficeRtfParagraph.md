@@ -32,6 +32,16 @@ Save-OfficeRtf -Document $rtf -Path .\Notes\Maintenance.rtf
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $letter = Open-OfficeRtf -Path .\Letters\Renewal.rtf
+$letter | Add-OfficeRtfParagraph -Text 'Kind regards,'
+$letter | Add-OfficeRtfParagraph -Text 'Service Desk' -Bold
+Save-OfficeRtf -Document $letter
+```
+
+Open the letter, add closing lines and save it back.
+
 ## PARAMETERS
 
 ### -Alignment

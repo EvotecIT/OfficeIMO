@@ -11,7 +11,7 @@ Saves an OfficeIMO AsciiDoc document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeAsciiDoc [-Path] <string> -Document <AsciiDocDocument> [-SaveOptions <AsciiDocSaveOptions>] [-Mode <AsciiDocWriterMode>] [-LineEnding <OfficeLineEnding>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeAsciiDoc [[-Path] <string>] -Document <AsciiDocDocument> [-SaveOptions <AsciiDocSaveOptions>] [-Mode <AsciiDocWriterMode>] [-LineEnding <OfficeLineEnding>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,6 +25,16 @@ PS> $document = Open-OfficeAsciiDoc -Path .\Guide.adoc
 $document | Save-OfficeAsciiDoc -Path .\Guide-normalized.adoc -Mode Canonical
 ```
 
+
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\docs -Filter *.adoc | ForEach-Object {
+                $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName
+                Save-OfficeAsciiDoc -Document $doc -Path $_.FullName -Mode Canonical -LineEnding LF
+            }
+```
+
+Rewrites every file in canonical form with LF line endings.
 
 ## PARAMETERS
 
@@ -125,7 +135,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Destination path.
+Destination file. Defaults to the document's associated path.
 
 ```yaml
 Type: String
@@ -133,7 +143,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False

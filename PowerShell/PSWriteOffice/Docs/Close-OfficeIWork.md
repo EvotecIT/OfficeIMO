@@ -27,6 +27,13 @@ $source | Close-OfficeIWork
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Close-OfficeIWork -Document $source
+```
+
+Closes the object returned by Open-OfficeIWork.
+
 ## PARAMETERS
 
 ### -Document

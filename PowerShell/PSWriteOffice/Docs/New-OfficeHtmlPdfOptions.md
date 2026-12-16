@@ -25,6 +25,14 @@ Convert-OfficeDocument -Path .\Report.html -To Pdf -OutputPath .\Report.pdf -Opt
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $pdf = New-OfficeHtmlPdfOptions -Font 'Segoe UI' -Margin 18mm -IncludeLocalResources -NoInteractiveFormControls
+Convert-OfficeDocument -Path .\Reports\Weekly-Status.html -To Pdf -OutputPath .\Reports\Weekly-Status.pdf -Options $pdf
+```
+
+Includes local images and stylesheets, uses the house font and leaves form fields out.
+
 ## PARAMETERS
 
 ### -BaseOptions

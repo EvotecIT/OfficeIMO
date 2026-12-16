@@ -27,6 +27,15 @@ $options = New-OfficePdfRewriteOptions -NoMetadata -NoXmpMetadata
 
 The rewrite comparison runs with the Structure check; its PdfRewritePreservationReport is in NativeReports.
 
+### EXAMPLE 2
+```powershell
+PS> Optimize-OfficePdf -Path .\Reports\Annual.pdf -OutputPath .\Out\Annual.pdf
+            $options = New-OfficePdfRewriteOptions -NoDocumentVersionState -FormWidgetActions
+            (Test-OfficeDocument -Path .\Reports\Annual.pdf -Check Structure -Options $options, @{ DifferencePath = '.\Out\Annual.pdf' }).ThrowIfFailed()
+```
+
+Fail the job when anything but the document version changed.
+
 ## PARAMETERS
 
 ### -FormWidgetActions

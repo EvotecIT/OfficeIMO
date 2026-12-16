@@ -25,6 +25,13 @@ $database | Save-OfficeAccess -Path ./contacts.accdb
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Save-OfficeAccess -Document $database -Path .\Export\Contacts.mdb -AllowLoss -PassThru
+```
+
+Writes the same model as an Access 2003 database for an older line-of-business tool.
+
 ## PARAMETERS
 
 ### -AllowLoss

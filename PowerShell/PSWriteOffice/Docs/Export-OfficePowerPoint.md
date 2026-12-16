@@ -25,6 +25,24 @@ $sales | Export-OfficePowerPoint -Path ./Sales.pptx -Title 'Regional sales' -Pro
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $export = @{
+    Path       = '.\Reports\Q3-Sales.pptx'
+    Title      = 'Q3 sales by region'
+    Subtitle   = 'Revenue and margin, July to September'
+    Property   = 'Region', 'Revenue', 'Margin', 'Deals'
+    Category   = 'Region'
+    Value      = 'Revenue'
+    ChartType  = 'Column'
+    ChartTitle = 'Revenue (USD k)'
+    Theme      = 'Boardroom'
+}
+Import-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Sheet 'By region' | Export-OfficePowerPoint @export -Show
+```
+
+Reads a worksheet and exports a themed deck with a cover, a revenue chart slide and table slides that repeat the header when they split.
+
 ## PARAMETERS
 
 ### -Accent

@@ -35,6 +35,23 @@ New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic };
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
+    Set-OfficePdfFooter -Alignment Right {
+        PdfText 'Employee handbook - '
+        PdfPageNumber
+    }
+    Set-OfficePdfFooter -Alignment Left -Type Even {
+        PdfPageNumber
+        PdfText ' - Employee handbook'
+    }
+    PdfHeading 'Welcome'
+}
+```
+
+Puts the page number on the outside edge: right on odd pages, left on even pages.
+
 ## PARAMETERS
 
 ### -Alignment

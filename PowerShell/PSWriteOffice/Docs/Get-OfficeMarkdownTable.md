@@ -41,6 +41,15 @@ PS> Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
 
 Returns table rows as PowerShell objects using the Markdown header row as property names.
 
+### EXAMPLE 2
+```powershell
+PS> Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+                Where-Object Environment -eq 'Production' |
+                Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers
+```
+
+Reads the server table maintained in Markdown and exports the production rows to Excel.
+
 ## PARAMETERS
 
 ### -AsObject

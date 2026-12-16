@@ -35,6 +35,24 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfHeadings.pdf {
 
 Adds report headings before body content.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Runbooks\SQL-Failover.pdf -CreateOutlineFromHeadings {
+    PdfHeading 'SQL failover runbook'
+    PdfParagraph {
+        PdfText 'If the secondary does not come online in 10 minutes, follow '
+        PdfText 'Escalation' -LinkBookmark 'escalation'
+        PdfText '.'
+    }
+    PdfHeading 'Preparation' -Level 2
+    PdfParagraph 'Confirm the availability group is synchronized.'
+    PdfHeading 'Escalation' -Level 2 -Bookmark 'escalation'
+    PdfParagraph 'Page the on-call DBA through the incident bridge.'
+}
+```
+
+Uses heading levels for the outline and a bookmark so text earlier in the document can link to the escalation section.
+
 ## PARAMETERS
 
 ### -Alignment

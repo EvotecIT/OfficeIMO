@@ -26,6 +26,27 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordContentControl -Text 'Client' -Alias
 
 Creates a content control with the specified text.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Forms\Access-Request.docx {
+    WordHeading 'Access request'
+    WordParagraph {
+        WordText 'Employee: '
+        WordContentControl -Text 'Full name' -Alias 'Employee' -Tag EmployeeName
+    }
+    WordParagraph {
+        WordText 'System: '
+        WordContentControl -Text 'System or share' -Alias 'System' -Tag System
+    }
+    WordParagraph {
+        WordText 'Business reason: '
+        WordContentControl -Text 'Why access is needed' -Alias 'Reason' -Tag Reason
+    }
+}
+```
+
+Labels each field and tags the controls so answers can be read back with Get-OfficeWordContentControl.
+
 ## PARAMETERS
 
 ### -Alias

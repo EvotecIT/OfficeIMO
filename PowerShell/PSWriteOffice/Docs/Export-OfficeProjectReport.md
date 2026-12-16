@@ -27,6 +27,17 @@ $view | Export-OfficeProjectReport -Path ./delivery.docx
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+$view = Get-OfficeProjectView -Document $project -Kind Gantt
+foreach ($file in 'Gantt.pdf', 'Gantt.xlsx', 'Gantt.pptx') {
+    Export-OfficeProjectReport -View $view -Path (Join-Path .\Reports $file) -NoClobber -PassThru
+}
+```
+
+Writes the same Gantt view as PDF, Excel and PowerPoint without replacing existing reports.
+
 ## PARAMETERS
 
 ### -FailOnLoss

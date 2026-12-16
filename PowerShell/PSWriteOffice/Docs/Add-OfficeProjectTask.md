@@ -25,6 +25,25 @@ $project | Add-OfficeProjectTask -Name Design -DurationDays 3 -PassThru
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $phases = [ordered]@{
+    Discovery = @{ 'Stakeholder interviews' = 4; 'Requirements sign-off' = 1 }
+    Delivery = @{ 'Build' = 15; 'User acceptance testing' = 5 }
+}
+New-OfficeProject -Path .\Plans\Website.mpp -Name 'Website redesign' -StartDate '2026-11-09' {
+    foreach ($phase in $phases.Keys) {
+        $summary = Add-OfficeProjectTask $phase -Summary -PassThru
+        foreach ($task in $phases[$phase].GetEnumerator()) {
+            Add-OfficeProjectTask $task.Key -DurationDays $task.Value -Parent $summary
+        }
+    }
+    Add-OfficeProjectTask 'Go live' -DurationDays 0
+}
+```
+
+Adds a summary task per phase with child tasks and a milestone at the end.
+
 ## PARAMETERS
 
 ### -Document

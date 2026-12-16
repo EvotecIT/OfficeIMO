@@ -26,6 +26,14 @@ Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $option
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeOdsExcelOptions -MaxRows 200000 -MaxColumns 200
+Convert-OfficeDocument -Path .\Archive\Ledger.ods -OutputPath .\Finance\Ledger.xlsx -Options $options
+```
+
+Limits the rows and columns read from each ODS file.
+
 ## PARAMETERS
 
 ### -FailOnLoss

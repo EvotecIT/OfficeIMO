@@ -32,6 +32,22 @@ $gallery | Select-Object PackagePath, IndexPath, BrowserRenderableCount, Thumbna
 
 Extracts preview artwork from package-backed masters and writes preview files plus an HTML index.
 
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Stencils -Filter *.vssx | ForEach-Object {
+                $gallery = @{
+                    LiteralPath = $_.FullName
+                    OutputDirectory = Join-Path .\StencilPreview $_.BaseName
+                    Title = "$($_.BaseName) stencils"
+                    ThumbnailWidth = 240
+                    ThumbnailHeight = 180
+                }
+                Export-OfficeVisioStencilPreviewGallery @gallery -PassThru
+            }
+```
+
+Builds one titled gallery per package with larger thumbnails for the design team.
+
 ## PARAMETERS
 
 ### -DefaultHeight

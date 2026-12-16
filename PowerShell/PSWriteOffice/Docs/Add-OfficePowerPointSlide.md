@@ -28,6 +28,32 @@ New-OfficePowerPoint -Path .\Review.pptx {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $incidents = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Incidents'
+New-OfficePowerPoint -Path .\Reports\Service-Review-October.pptx -Theme Modern {
+    PowerPointSlide -Title 'Service review' -Subtitle 'October 2026' -Eyebrow 'IT operations'
+    PowerPointSlide -Title 'Health'
+    PowerPointSlide -Title 'Service health' {
+        PowerPointKpi '99.95%' 'Availability' -Change '+0.02 pt'
+        PowerPointKpi '182 ms' 'Median latency' -Change '-14 ms'
+        PowerPointKpi '7' 'Priority incidents' -Change '+2' -Color Warning
+    }
+    PowerPointSlide -Title 'Incidents by service' {
+        PowerPointChart -InputObject $incidents -Category Service -Value Count -Type Bar
+        PowerPointTable -InputObject $incidents -Property Service, Count, MeanTimeToRestore
+    }
+    PowerPointSlide -Title 'Change process' {
+        PowerPointStep 'Request' 'Raised in the service desk'
+        PowerPointStep 'Review' 'CAB approves risk and window'
+        PowerPointStep 'Deploy' 'Automated with rollback'
+        PowerPointStep 'Verify' 'Health checks close the change'
+    }
+}
+```
+
+Builds a service review where the first slide becomes the cover, a title-only slide becomes a section divider, metrics give a KPI slide, steps give a process slide and two blocks sit side by side.
+
 ## PARAMETERS
 
 ### -BackgroundColor

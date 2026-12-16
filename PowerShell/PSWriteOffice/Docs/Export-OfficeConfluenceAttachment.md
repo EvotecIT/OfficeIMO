@@ -11,7 +11,7 @@ Downloads a Confluence page attachment to a file.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Export-OfficeConfluenceAttachment -Session <ConfluenceSession> -PageId <string> -AttachmentId <string> -OutputPath <string> [-NoClobber] [-PassThru] [<CommonParameters>]
+Export-OfficeConfluenceAttachment -Session <ConfluenceSession> -PageId <string> -AttachmentId <string> -OutputPath <string> [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -25,6 +25,13 @@ PS> Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -Attachmen
 ```
 
 Streams the attachment to the file, replacing an earlier download only once the new one is complete.
+
+### EXAMPLE 2
+```powershell
+PS> Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath ./Plan.pdf -NoClobber -PassThru
+```
+
+Returns the downloaded file and refuses to overwrite an existing plan.
 
 ## PARAMETERS
 

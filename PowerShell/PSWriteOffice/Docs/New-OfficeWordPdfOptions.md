@@ -26,6 +26,15 @@ Convert-OfficeDocument -Path .\Report.docx -To Pdf -OutputPath .\Report.pdf -Opt
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeWordPdfOptions -PageSize A4 -Author 'Contoso IT' -Subject 'Q3 2026 reporting' -IncludePageNumbers
+Get-ChildItem -Path .\Reports\Q3 -Filter *.docx |
+    Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf\Q3 -Options $options
+```
+
+Converts every report with A4 defaults and PDF metadata, one report object per file.
+
 ## PARAMETERS
 
 ### -AllowDocumentFontEmbedding

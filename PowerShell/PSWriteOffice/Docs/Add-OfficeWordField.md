@@ -41,6 +41,26 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }
 
 Inserts a PAGE field into the paragraph.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Templates\Welcome.docx {
+    WordParagraph {
+        WordText 'Dear '
+        WordField -MergeField FirstName
+        WordText ','
+    }
+    WordParagraph {
+        WordText 'Your first day is '
+        WordField -MergeField StartDate
+        WordText ' in the '
+        WordField -MergeField Department
+        WordText ' team.'
+    }
+}
+```
+
+Writes a welcome letter whose MERGEFIELD fields Invoke-OfficeWordMailMerge fills later.
+
 ## PARAMETERS
 
 ### -Advanced

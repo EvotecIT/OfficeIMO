@@ -30,6 +30,13 @@ Get-OfficeEmailMigrationPlan -LiteralPath './Archive[2026].pst' -OutputDirectory
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -AllowLoss -CheckpointInterval 32 -Resume
+```
+
+Checks the plan with the same options used to create the checkpoint.
+
 ## PARAMETERS
 
 ### -AllowLoss

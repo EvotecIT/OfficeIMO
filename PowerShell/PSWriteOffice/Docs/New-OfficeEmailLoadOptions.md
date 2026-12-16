@@ -26,6 +26,17 @@ Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -ReportVariable repor
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50
+Get-ChildItem -Path .\Quarantine -Filter *.eml | ForEach-Object {
+    $message = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -ReportVariable report
+    [pscustomobject]@{ Subject = $message.Subject; Diagnostics = $report.NativeDiagnostics }
+}
+```
+
+Caps message size, attachment size and MIME depth before reading quarantined mail.
+
 ## PARAMETERS
 
 ### -MaxAttachmentBytes

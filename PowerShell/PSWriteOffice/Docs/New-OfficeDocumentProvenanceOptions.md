@@ -26,6 +26,16 @@ Get-OfficeDocumentProvenance -Path ./Press/*.png -Options $policy
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $provenance = New-OfficeDocumentProvenanceOptions -TrustAnchorsPath .\Trust\anchors.pem -AllowedListPath .\Trust\allowed.pem -VerificationTimeoutSeconds 60
+Get-ChildItem -Path .\Press\Incoming -Include *.jpg, *.png, *.pdf -Recurse |
+    Get-OfficeDocumentProvenance -C2paToolPath /usr/local/bin/c2patool -Options $provenance |
+    Where-Object { -not $_.HasVerifiedContentCredential }
+```
+
+Checks content credentials against the newsroom trust anchors and lists the files without a verified credential.
+
 ## PARAMETERS
 
 ### -AllowedListPath

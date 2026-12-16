@@ -11,7 +11,7 @@ Replaces text in the selected slide or document, including tables by default.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Update-OfficePowerPointText [-Pattern] <string> [-Replacement] <string> [-Document <PowerPointDocument>] [-Slide <PowerPointSlideSelector>] [-SimpleMatch] [-CaseSensitive] [-NoTables] [-IncludeNotes] [-PassThru] [<CommonParameters>]
+Update-OfficePowerPointText [-Pattern] <string> [-Replacement] <string> [-Document <PowerPointDocument>] [-Slide <PowerPointSlideSelector>] [-SimpleMatch] [-CaseSensitive] [-NoTables] [-IncludeNotes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,7 +29,7 @@ Open-OfficePowerPoint -Path .\Account-Review.pptx {
 
 ### EXAMPLE 2
 ```powershell
-$count = Update-OfficePowerPointText -Document $deck -Slide 2 -Pattern 'FY(\d\d)' -Replacement 'Fiscal $1' -NoTables -PassThru
+$count = Update-OfficePowerPointText -Document $deck -Slide 2 -Pattern 'FY(\d\d)' -Replacement 'Fiscal $1' -NoTables
 ```
 
 
@@ -85,22 +85,6 @@ Accept wildcard characters: False
 
 ### -NoTables
 Leave table cell text unchanged.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PassThru
-Emit the object created or changed by the command.
 
 ```yaml
 Type: SwitchParameter

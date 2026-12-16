@@ -38,6 +38,23 @@ New-OfficePdf -Path .\Sales.pdf {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $sales = @(
+    [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
+    [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
+    [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }
+    [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }
+)
+New-OfficePdf -Path .\Reports\Q3-Sales.pdf -Theme Boardroom {
+    PdfHeading 'Revenue by region'
+    PdfTable -InputObject $sales
+    PdfChart -InputObject $sales -Category Region -Value Q1, Q2, Q3 -Type Line -Title 'Quarterly trend (USD m)' -Height 7cm -AltText 'Revenue rises in every region except East in Q2.'
+}
+```
+
+Follows the table with a multi-series line chart of the same data, sized and described for screen readers.
+
 ## PARAMETERS
 
 ### -Alignment

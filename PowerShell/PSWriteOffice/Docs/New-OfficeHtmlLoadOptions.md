@@ -26,6 +26,14 @@ Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $html = New-OfficeHtmlLoadOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted
+Get-ChildItem -Path .\SavedPages -Filter *.html | Convert-OfficeDocument -To Word -OutputDirectory .\Policies -Options $html
+```
+
+Uses the document profile and resolves relative links against the original site.
+
 ## PARAMETERS
 
 ### -BaseUri

@@ -28,6 +28,17 @@ PS> New-OfficeWord -Path .\Report.docx {
 
 Creates a native OfficeIMO Word text box and applies sizing/positioning through OfficeIMO's text-box API.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Reports\Annual-IT-Review.docx {
+    WordHeading 'Annual IT review'
+    WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Top 1cm
+    WordParagraph 'This year the team completed the data centre move, retired 140 legacy servers and moved email to the cloud.'
+}
+```
+
+Positions a right-aligned call-out that the body text wraps around.
+
 ## PARAMETERS
 
 ### -AutoFit

@@ -25,6 +25,20 @@ $rows | Add-OfficeAccessRow -Table $table
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeAccess -Path .\Data\Services.accdb -Title 'Service inventory' {
+    AccessTable Services {
+        AccessColumn Name -MaxLength 128
+        AccessColumn DisplayName -MaxLength 255
+        AccessColumn Status -MaxLength 20
+        Get-Service | Select-Object Name, DisplayName, @{ Name = 'Status'; Expression = { "$($_.Status)" } } | AccessRow
+    }
+}
+```
+
+Defines fields and appends one row per Windows service.
+
 ## PARAMETERS
 
 ### -InputObject

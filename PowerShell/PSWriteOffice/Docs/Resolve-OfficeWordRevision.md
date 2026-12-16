@@ -37,6 +37,15 @@ Resolve-OfficeWordRevision -Path .\Draft.docx -OutputPath .\Accepted.docx -Actio
 
 Applies only matching revisions, saves the result, and returns the matched revision report.
 
+### EXAMPLE 2
+```powershell
+PS> $filter = New-OfficeWordRevisionFilter -RevisionType RunFormatting
+$report = Resolve-OfficeWordRevision -Path .\Drafts\Remote-Access-Policy.docx -OutputPath .\Drafts\Remote-Access-Policy-Formatting.docx -Action Accept -Filter $filter
+$report
+```
+
+Accepts run formatting revisions and leaves text changes for the author to review.
+
 ## PARAMETERS
 
 ### -Action

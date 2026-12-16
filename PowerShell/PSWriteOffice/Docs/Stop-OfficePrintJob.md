@@ -25,6 +25,13 @@ PS> Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' | Stop-
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Stop-OfficePrintJob -PrinterName Reception -JobId 42 -WhatIf
+```
+
+Shows the job selected for cancellation without stopping it.
+
 ## PARAMETERS
 
 ### -AllowUnencryptedCredentials

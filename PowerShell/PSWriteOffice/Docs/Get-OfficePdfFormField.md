@@ -38,6 +38,23 @@ Set-OfficePdfFormField -Path .\Examples\Documents\Request.pdf -OutputPath .\Exam
 
 Reads form field names so the fill hashtable can use the right keys.
 
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
+                $fields = @{}
+                Get-OfficePdfFormField -LiteralPath $_.FullName | ForEach-Object { $fields[$_.Name] = $_.Value }
+                [pscustomobject]@{
+                    File        = $_.Name
+                    Requester   = $fields['Requester']
+                    System      = $fields['System']
+                    AccessLevel = $fields['AccessLevel']
+                    Approved    = $fields['Approved']
+                }
+            } | Export-OfficeExcel -Path .\Forms\Access-Requests.xlsx
+```
+
+Reads the same fields from every returned form and exports one row per form to Excel.
+
 ## PARAMETERS
 
 ### -Document

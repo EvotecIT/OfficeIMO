@@ -26,6 +26,14 @@ Export-OfficeWordGoogleDocument -Document $document -Session $session -Options $
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip
+Export-OfficeWordGoogleDocument -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss
+```
+
+Replace the content of a document that colleagues already have open, but only if nobody changed it since the last export.
+
 ## PARAMETERS
 
 ### -Comments

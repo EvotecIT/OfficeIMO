@@ -26,6 +26,17 @@ PS> WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#
 
 Applies bold red styling to the supplied paragraph or scoped run.
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeWord -Path .\Proposals\Managed-Backup.docx
+Get-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |
+    Set-OfficeWordText -BackgroundColor Yellow -Bold
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
+```
+
+Finds TBD and TODO markers and highlights them in yellow so reviewers see what is unfinished; a colour from the Word highlight palette becomes a highlight.
+
 ## PARAMETERS
 
 ### -BackgroundColor

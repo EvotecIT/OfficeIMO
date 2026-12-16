@@ -25,6 +25,15 @@ Close-OfficeVisio -Document $document
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
+Get-OfficeDocumentInfo -Document $diagram -Detailed
+Close-OfficeVisio -Document $diagram
+```
+
+Reads diagram information and releases it without writing.
+
 ## PARAMETERS
 
 ### -Document

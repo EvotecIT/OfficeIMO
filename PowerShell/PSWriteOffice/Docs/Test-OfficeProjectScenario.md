@@ -26,6 +26,16 @@ $impact.Changes | Format-Table TaskUid, FinishChange, CostChange
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> foreach ($days in 1, 3, 5) {
+                $impact = Test-OfficeProjectScenario -Document $project -DatesOnly { param($copy) $copy.Dependencies[0].Lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays($days) }
+                [pscustomobject]@{ LagDays = $days; Finish = ($impact.After.Tasks | Measure-Object Finish -Maximum).Maximum }
+            }
+```
+
+Reports the project finish for a lag of one, three and five days.
+
 ## PARAMETERS
 
 ### -DatesOnly

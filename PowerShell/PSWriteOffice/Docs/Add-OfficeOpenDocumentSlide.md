@@ -27,6 +27,21 @@ PS> Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $agenda = Import-OfficeCsv -Path .\Data\Agenda.csv
+New-OfficeOpenDocument -Path .\Decks\Town-Hall.odp {
+    foreach ($item in $agenda) {
+        OpenDocumentSlide $item.Topic {
+            OpenDocumentTextBox $item.Topic -Top 1cm -Height 3cm
+            OpenDocumentTextBox "Presented by $($item.Owner)" -Top 5cm -Height 2cm
+        }
+    }
+}
+```
+
+Adds one slide per agenda item with a title and the owner.
+
 ## PARAMETERS
 
 ### -Content

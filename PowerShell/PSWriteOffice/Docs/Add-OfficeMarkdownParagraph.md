@@ -45,6 +45,21 @@ PS> New-OfficeMarkdown -Path .\Report.md {
 
 Appends paragraph text to the current Markdown document.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
+    MarkdownHeading 'Backup status'
+    MarkdownParagraph {
+        MarkdownText 'Overall: ' -Bold
+        MarkdownText 'healthy. Details are on the '
+        MarkdownText 'backup dashboard' -Link 'https://status.example.com/backups'
+        MarkdownText '.'
+    }
+}
+```
+
+Builds the paragraph from MarkdownText runs so part of it is bold and part is a link.
+
 ## PARAMETERS
 
 ### -Content

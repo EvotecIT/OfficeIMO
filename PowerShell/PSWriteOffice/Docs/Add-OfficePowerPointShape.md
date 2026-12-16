@@ -27,6 +27,22 @@ PowerPointSlide -Title 'Service health' {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+New-OfficePowerPoint -Path .\Reports\Status-Board.pptx {
+    PowerPointSlide -Title 'Service status board' {
+        $lights = foreach ($service in $services) {
+            $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }
+            PowerPointShape -Type Ellipse -Name "Status-$($service.Name)" -FillColor $color -Left 2cm -Top 8cm -Width 2cm -Height 2cm -PassThru
+        }
+        $lights | Set-OfficePowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm
+    }
+}
+```
+
+Adds one named circle per service in its status color and spaces them evenly across the slide.
+
 ## PARAMETERS
 
 ### -AltText

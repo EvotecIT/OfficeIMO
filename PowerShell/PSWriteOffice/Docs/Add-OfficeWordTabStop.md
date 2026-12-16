@@ -26,6 +26,27 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordTabStop -Position 3in -Alignment Dec
 
 Adds a decimal tab stop at three inches.
 
+### EXAMPLE 2
+```powershell
+PS> $agenda = @(
+    [pscustomobject]@{ Session = 'Welcome and goals'; Time = '09:00' }
+    [pscustomobject]@{ Session = 'Platform roadmap'; Time = '09:30' }
+    [pscustomobject]@{ Session = 'Security review'; Time = '11:00' }
+)
+
+New-OfficeWord -Path .\Events\Planning-Day.docx {
+    WordHeading 'Planning day agenda'
+    foreach ($item in $agenda) {
+        WordParagraph {
+            WordTabStop -Position 15cm -Alignment Right -Leader Dot
+            WordText "$($item.Session)`t$($item.Time)"
+        }
+    }
+}
+```
+
+Uses a dot leader and one tab stop per paragraph to align session times.
+
 ## PARAMETERS
 
 ### -Alignment

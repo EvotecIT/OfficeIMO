@@ -26,6 +26,14 @@ Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -ResourceTimeoutSeconds 10
+Export-OfficeDocumentImage -Path .\Exports\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\Reports\status.png -Options $render
+```
+
+Renders the page continuously at high resolution on white and refuses diagnosed loss.
+
 ## PARAMETERS
 
 ### -AllowLoss

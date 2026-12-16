@@ -11,7 +11,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEmail [-Path] <string> -Document <EmailDocument> [-Format <EmailFileFormat>] [-SaveOptions <EmailSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEmail [[-Path] <string>] -Document <EmailDocument> [-Format <EmailFileFormat>] [-SaveOptions <EmailSaveOptions>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,6 +26,16 @@ $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVar
 $report.NativeDiagnostics
 ```
 
+
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Export -Filter *.msg | ForEach-Object {
+                $mail = Open-OfficeEmail -LiteralPath $_.FullName
+                Save-OfficeEmail -Document $mail -Path (Join-Path .\Eml "$($_.BaseName).eml") -Format Eml -PassThru
+            }
+```
+
+Converts every .msg in a folder for a mail system that only imports MIME files.
 
 ## PARAMETERS
 
@@ -110,7 +120,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Destination path.
+Destination file. Defaults to the document's associated path.
 
 ```yaml
 Type: String
@@ -118,7 +128,7 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: False

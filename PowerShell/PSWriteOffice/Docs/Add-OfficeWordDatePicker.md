@@ -26,6 +26,19 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordDatePicker -Date (Get-Date) -Alias '
 
 Creates a date picker control with an initial value.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Forms\Onboarding.docx {
+    WordHeading 'New starter'
+    WordParagraph {
+        WordText 'Start date: '
+        WordDatePicker -Date (Get-Date).AddDays(14) -Alias 'Start date' -Tag StartDate
+    }
+}
+```
+
+Labels a tagged date picker on an onboarding form so the chosen date can be read back.
+
 ## PARAMETERS
 
 ### -Alias

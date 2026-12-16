@@ -60,6 +60,22 @@ Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annua
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
+Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
+    $output = Join-Path -Path .\Archive\Optimized -ChildPath $_.Name
+    $null = Optimize-OfficePdf -LiteralPath $_.FullName -OutputPath $output -NoClobber
+    [pscustomobject]@{
+        File     = $_.Name
+        BeforeKB = [math]::Round($_.Length / 1KB)
+        AfterKB  = [math]::Round((Get-Item -LiteralPath $output).Length / 1KB)
+    }
+}
+```
+
+Optimizes every PDF in a folder into a separate output folder and lists the savings per file.
+
 ## PARAMETERS
 
 ### -AllowLarger

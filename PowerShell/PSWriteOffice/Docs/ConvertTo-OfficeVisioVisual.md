@@ -27,6 +27,18 @@ $visio.Document | Save-OfficeVisio -Path .\Topology.vsdx
 
 Consumes the portable CFX semantic payload and returns the document, page, and fidelity report.
 
+### EXAMPLE 2
+```powershell
+PS> $visual = Get-Content -Path .\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize
+$visual.Report
+Add-OfficeVisioPage -Document $visual.Document -Name 'Notes' {
+    VisioTextBox 'Generated from the monitoring export on 26 October 2026' -Left 1in -Top 0.5in -Width 6in
+}
+Save-OfficeVisio -Document $visual.Document -Path .\Diagrams\Topology.vsdx
+```
+
+Converts the artifact, adds a note page and saves the result as .vsdx.
+
 ## PARAMETERS
 
 ### -Dpi

@@ -26,6 +26,19 @@ PS> Add-OfficeWordParagraph { Add-OfficeWordComboBox -Items 'Red','Blue' -Defaul
 
 Creates a combo box control with the selected default value.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficeWord -Path .\Forms\Equipment-Request.docx {
+    WordHeading 'Equipment request'
+    WordParagraph {
+        WordText 'Office: '
+        WordComboBox -Items 'Gdansk', 'Warsaw', 'London', 'Remote' -DefaultValue 'Remote' -Alias 'Office' -Tag Office
+    }
+}
+```
+
+Lists the known offices with a default and tags the control for later reading.
+
 ## PARAMETERS
 
 ### -Alias

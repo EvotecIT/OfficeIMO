@@ -34,6 +34,24 @@ PowerPointSlide -Title 'Service review' {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $trend = Import-OfficeExcel -Path .\Reports\FY2026-Monthly.xlsx -Sheet 'Summary'
+New-OfficePowerPoint -Path .\Reports\Revenue-Trend.pptx {
+    PowerPointSlide -Title 'Revenue trend' {
+        PowerPointChart -InputObject $trend -Category Month -Value Revenue -Type Line
+        PowerPointTextBox -Name 'Callout' -Left 18cm -Top 5cm -Width 8cm -Height 2.5cm {
+            PowerPointParagraph {
+                PowerPointText 'Record month: ' -Bold
+                PowerPointText 'March, after the spring campaign'
+            }
+        }
+    }
+}
+```
+
+Places a styled callout over the chart and names it, so a later script can find and update it.
+
 ## PARAMETERS
 
 ### -Column

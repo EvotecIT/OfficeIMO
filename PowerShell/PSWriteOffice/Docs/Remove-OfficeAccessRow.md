@@ -25,6 +25,13 @@ $table | Remove-OfficeAccessRow -Key 12
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $table | Remove-OfficeAccessRow -Key 42 -PassThru
+```
+
+Removes a row identified by its integer primary key.
+
 ## PARAMETERS
 
 ### -Key

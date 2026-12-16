@@ -36,6 +36,19 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfSpacer.pdf {
 
 Adds whitespace without adding visible content.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Reports\Annual-IT-Report.pdf -Theme Boardroom {
+    PdfSpacer 8cm
+    PdfHeading 'Annual IT report 2026' -Alignment Center
+    PdfParagraph 'Infrastructure and Operations' -Alignment Center
+    PdfPageBreak
+    PdfHeading 'Highlights'
+}
+```
+
+Uses a large spacer to place the title of a cover page in the upper third before the content starts on page 2.
+
 ## PARAMETERS
 
 ### -Document

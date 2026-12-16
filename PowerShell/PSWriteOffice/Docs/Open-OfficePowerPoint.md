@@ -42,6 +42,17 @@ Close-OfficePowerPoint -Document $deck
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-ChildItem -Path .\Decks -Filter *.pptx | ForEach-Object {
+                Open-OfficePowerPoint -LiteralPath $_.FullName {
+                    Update-OfficePowerPointText -Pattern 'FY2025' -Replacement 'FY2026' -SimpleMatch -IncludeNotes
+                }
+            }
+```
+
+Opens each presentation by its literal path and replaces the old fiscal year in slides and speaker notes.
+
 ## PARAMETERS
 
 ### -AllowLoss

@@ -27,6 +27,13 @@ $document | Close-OfficeAsciiDoc
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Close-OfficeAsciiDoc -Document $document
+```
+
+Closes the object returned by Open-OfficeAsciiDoc.
+
 ## PARAMETERS
 
 ### -Document

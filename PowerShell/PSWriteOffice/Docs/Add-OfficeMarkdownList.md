@@ -46,6 +46,23 @@ PS> New-OfficeMarkdown -Path .\Plan.md {
 
 Appends bullet and ordered lists to the current Markdown document.
 
+### EXAMPLE 2
+```powershell
+PS> $failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
+New-OfficeMarkdown -Path .\Reports\Service-Check.md {
+    MarkdownHeading 'Automatic services that are not running'
+    MarkdownList -Items $failed.DisplayName
+    MarkdownHeading 'Next steps' -Level 2
+    MarkdownList -Numbered {
+        MarkdownListItem 'Check the System event log for each service'
+        MarkdownListItem 'Restart the service and confirm it stays running'
+        MarkdownListItem 'Open a ticket if it stops again'
+    }
+}
+```
+
+Adds a bulleted list from Get-Service and a numbered list built from list items.
+
 ## PARAMETERS
 
 ### -Content

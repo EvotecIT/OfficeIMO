@@ -30,6 +30,17 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
 
 Adds a text watermark while generating the PDF.
 
+### EXAMPLE 2
+```powershell
+PS> New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
+    PdfWatermark 'REVIEW COPY' -Size 64pt -Opacity 0.1 -Rotation -35 -Color TextMuted
+    PdfHeading 'Remote work policy'
+    PdfParagraph 'Version 3, for review by the works council.'
+}
+```
+
+Adds a large, faint, rotated watermark to a policy that is still under review.
+
 ## PARAMETERS
 
 ### -Color

@@ -26,6 +26,14 @@ Compare-OfficeDocument -ReferencePath .\Before.docx -DifferencePath .\After.docx
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoRunFormatting -NoEffectiveFormatting -NoVolatileMetadata
+Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx -Options $options -OutputPath .\Contracts\MSA-v3-v4-Changes.docx
+```
+
+Compares two contract versions, ignoring formatting and volatile metadata, and saves the difference report.
+
 ## PARAMETERS
 
 ### -ExcludeScope

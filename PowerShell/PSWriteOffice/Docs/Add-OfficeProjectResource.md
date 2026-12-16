@@ -25,6 +25,18 @@ $project | Add-OfficeProjectResource -Name Engineer -StandardRate 125 -PassThru
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $team = Import-OfficeCsv -Path .\Data\Team.csv
+New-OfficeProject -Path .\Plans\Migration.mpp -Name 'Mail migration' {
+    foreach ($member in $team) {
+        Add-OfficeProjectResource $member.Name -StandardRate ([decimal]$member.HourlyRate)
+    }
+}
+```
+
+Adds one resource per team member with an hourly standard rate from a CSV.
+
 ## PARAMETERS
 
 ### -Document

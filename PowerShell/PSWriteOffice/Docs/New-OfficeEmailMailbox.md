@@ -35,6 +35,15 @@ PS> New-OfficeEmailMailbox -Path .\Archive.mbox {
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $mailbox = New-OfficeEmailMailbox
+try { $mailbox | Save-OfficeEmailMailbox -Path ./Archive.mbox }
+finally { $mailbox | Close-OfficeEmailMailbox }
+```
+
+Chooses the file name when saving the mailbox.
+
 ## PARAMETERS
 
 ### -AllowLoss

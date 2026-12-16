@@ -26,6 +26,14 @@ $document | Save-OfficeLatex -Path .\Article-normalized.tex -Mode Canonical
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeLatex -Path .\paper.tex
+Save-OfficeLatex -Document $doc -Path .\review\paper.tex -Mode Canonical -LineEnding LF -PassThru
+```
+
+Saves a normalized copy next to the source with LF line endings.
+
 ## PARAMETERS
 
 ### -AllowLoss

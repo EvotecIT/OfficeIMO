@@ -25,6 +25,16 @@ Get-Service | Select-Object Name, Status, StartType | Export-OfficeWord -Path ./
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> Get-Volume |
+                Where-Object DriveLetter |
+                Select-Object -Property DriveLetter, FileSystemLabel, Size, SizeRemaining |
+                Export-OfficeWord -Path .\Reports\Disks.docx -Title 'Disk capacity' -ColumnFormat @{ Size = 'N0'; SizeRemaining = 'N0' }
+```
+
+Writes disk capacity with a title and formatted columns, replacing an existing file unless -NoClobber.
+
 ## PARAMETERS
 
 ### -ColumnFormat

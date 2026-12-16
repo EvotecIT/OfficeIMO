@@ -25,6 +25,15 @@ Close-OfficeOpenDocument -Document $document
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $doc = Open-OfficeOpenDocument -Path .\Reports\Budget.ods
+Get-OfficeDocumentInfo -Document $doc
+Close-OfficeOpenDocument -Document $doc
+```
+
+Reads document information and releases the file without writing.
+
 ## PARAMETERS
 
 ### -Document
