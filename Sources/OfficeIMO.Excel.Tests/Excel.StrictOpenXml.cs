@@ -145,7 +145,7 @@ public partial class Excel {
         Assert.Equal("Sales", Assert.Single(data.GetTables()).DisplayName);
         Assert.Single(data.Charts);
         Assert.Equal("Grand total", Assert.Single(data.GetComments()).Text);
-        Assert.True(reloaded.GetNamedRanges().Any(range => range.Name == "Revenue"));
+        Assert.Contains(reloaded.GetNamedRanges(), range => range.Name == "Revenue");
     }
 
     [Fact]
