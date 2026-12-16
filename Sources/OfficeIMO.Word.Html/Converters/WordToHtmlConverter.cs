@@ -1879,6 +1879,8 @@ namespace OfficeIMO.Word.Html {
                         var width = GetWidthCss(cell.Width);
                         if (!string.IsNullOrEmpty(width)) {
                             cellStyles.Add($"width:{width}");
+                            // Word's cell width takes in the cell's margins, as a border box takes in its padding.
+                            cellStyles.Add("box-sizing:border-box");
                         }
                         var cellAlignment = GetCellAlignment(cell);
                         var align = GetTextAlignCss(cellAlignment);

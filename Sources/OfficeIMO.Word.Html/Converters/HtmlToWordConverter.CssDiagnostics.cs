@@ -229,6 +229,12 @@ namespace OfficeIMO.Word.Html {
                 case "writing-mode":
                     // A table cell's text direction.
                     return IsTableCellElement(elementName);
+                case "box-sizing":
+                    // A Word cell's width takes in its margins, as a border box's takes in its padding, and import
+                    // reads a cell's width that way.
+                    return IsTableCellElement(elementName) &&
+                           declarations.TryGetValue(propertyName, out string? sizing) &&
+                           sizing.Trim().Equals("border-box", StringComparison.OrdinalIgnoreCase);
                 case "text-align":
                     return elementName == "body" || IsBlockSpacingElement(elementName) || IsTableCellElement(elementName);
             }
