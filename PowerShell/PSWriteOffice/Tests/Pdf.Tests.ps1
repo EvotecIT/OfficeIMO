@@ -884,7 +884,7 @@ Describe 'PDF cmdlets' {
         } | Out-Null
 
         $info = (Get-OfficeDocumentInfo -Detailed -Path $path).Details
-        $info.HasOutlines | Should -BeTrue
+        $info.HasBookmarks | Should -BeTrue
         $info.HasReadablePageLabels | Should -BeTrue
         $info.HasReadableOpenAction | Should -BeTrue
         $info.HasReadableViewerPreferences | Should -BeTrue

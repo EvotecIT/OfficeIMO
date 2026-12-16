@@ -1097,7 +1097,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1213,7 +1213,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4068,7 +4068,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -5295,7 +5295,7 @@
             },
             {
               "name": "Baseline",
-              "type": "PdfTextBaseline",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             }

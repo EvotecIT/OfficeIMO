@@ -3126,7 +3126,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.Excel.ExcelUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3150,7 +3150,7 @@
             },
             {
               "name": "VerticalAlignment",
-              "type": "ExcelVerticalTextAlignment",
+              "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3325,7 +3325,7 @@
             },
             {
               "name": "Height",
-              "type": "ExcelColumnWidth",
+              "type": "OfficeLength",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6696,7 +6696,7 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6816,7 +6816,7 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -6972,7 +6972,7 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -7127,7 +7127,7 @@
             },
             {
               "name": "Placement",
-              "type": "ExcelImagePlacement",
+              "type": "ExcelDrawingPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15364,7 +15364,7 @@
             },
             {
               "name": "PageSize",
-              "type": "OfficeIMO.Pdf.PdfPageSize",
+              "type": "OfficeIMO.OfficePageSize",
               "mandatory": false,
               "pipeline": "none"
             },

@@ -64,8 +64,8 @@ Describe 'Secondary format native binding and authoring' {
         try {
             $slide = Add-OfficeOpenDocumentSlide -Document $document -Name Review -PassThru
             $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -X 72 -Y 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wavy -Strikethrough -Color Navy -Alignment Center -PassThru
-            $box.Bounds.X.ToCentimeters() | Should -Be 2.54
-            $box.Bounds.Y.ToCentimeters() | Should -Be 2.54
+            $box.Bounds.Left.ToCentimeters() | Should -Be 2.54
+            $box.Bounds.Top.ToCentimeters() | Should -Be 2.54
             $box.Bounds.Width.ToCentimeters() | Should -Be 5.08
             $box.Bounds.Height.ToCentimeters() | Should -Be 1.27
             $paragraph = $box.Paragraphs[0]
@@ -116,7 +116,7 @@ Describe 'Secondary format native binding and authoring' {
             $run.Italic | Should -BeTrue
             $run.Strikethrough | Should -BeTrue
             $run.UnderlineStyle.ToString() | Should -Be Double
-            $run.ForegroundColorIndex | Should -BeGreaterThan 0
+            $run.ForegroundColor | Should -Not -BeNullOrEmpty
             $run.Hyperlink.AbsoluteUri | Should -Be 'https://example.invalid/review'
             $path = Join-Path $TestDrive 'styled.rtf'
             Save-OfficeRtf -Document $document -Path $path

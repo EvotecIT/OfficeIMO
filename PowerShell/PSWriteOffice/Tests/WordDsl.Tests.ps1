@@ -1740,12 +1740,12 @@ Describe 'Word DSL surface' {
                     Set-OfficeWordImage -Width 48 -Height 24 -Title 'Status Logo' -Description 'Logo alt text' -HorizontalFlip -Rotation 5 -PassThru |
                     Should -Not -BeNullOrEmpty
                 $image | Set-OfficeWordImage -Opacity 0.35
-                $image.FixedOpacity | Should -Be 35
+                $image.Opacity | Should -Be 0.35
                 { $image | Set-OfficeWordImage -Opacity 35 } | Should -Throw -ErrorId 'ParameterArgumentValidationError,*'
             }
 
             WordParagraph {
-                $shape = WordShape -Type RoundedRectangle -Width 144 -Height 36 -FillColor '#DDEEFF' -StrokeColor '#1F4E79' -StrokeWidth 1 -Title 'Callout' -Description 'Callout shape' -PassThru
+                $shape = WordShape -Type RoundRectangle -Width 144 -Height 36 -FillColor '#DDEEFF' -StrokeColor '#1F4E79' -StrokeWidth 1 -Title 'Callout' -Description 'Callout shape' -PassThru
                 $shape |
                     Set-OfficeWordShape -X 32px -Y 12pt -Width 2in -Height 0.5in -FillColor LightBlue -StrokeColor '#1F4E79' -StrokeWidth 1pt -Stroked:$false -Rotation 2 -ZIndex 3 -PassThru |
                     Should -Not -BeNullOrEmpty
@@ -1766,7 +1766,7 @@ Describe 'Word DSL surface' {
         $shapes = @(Get-OfficeWordShape -Path $path)
 
         $images.Count | Should -Be 1
-        $images[0].Title | Should -Be 'Status Logo'
+        $images[0].AltTextTitle | Should -Be 'Status Logo'
         $images[0].AltText | Should -Be 'Logo alt text'
         $images[0].HorizontalFlip | Should -BeTrue
 
@@ -1952,9 +1952,9 @@ Describe 'Word DSL surface' {
             $styledParagraph = $document.Paragraphs | Where-Object Text -EQ 'Executive Summary' | Select-Object -First 1
             $styledParagraph.Style.ToString() | Should -Be 'Heading2'
             $styledParagraph.Alignment.ToString() | Should -Be 'Center'
-            $styledParagraph.LineSpacingBefore.ToPoints() | Should -Be 6
-            $styledParagraph.LineSpacingAfter.ToPoints() | Should -Be 12
-            $styledParagraph.IndentationBefore.ToPoints() | Should -Be 18
+            $styledParagraph.SpacingBefore.ToPoints() | Should -Be 6
+            $styledParagraph.SpacingAfter.ToPoints() | Should -Be 12
+            $styledParagraph.IndentStart.ToPoints() | Should -Be 18
             $styledParagraph.KeepWithNext | Should -BeTrue
 
             $styledText = $document.Paragraphs |
@@ -1965,7 +1965,7 @@ Describe 'Word DSL surface' {
             $styledText.Text | Should -Be 'Styled text'
             $styledText.Bold | Should -BeTrue
             $styledText.Italic | Should -BeTrue
-            $styledText.Underline.ToString() | Should -Be 'Single'
+            $styledText.UnderlineStyle.ToString() | Should -Be 'Single'
             $styledText.Color | Should -Be ([OfficeIMO.OfficeColor]::Parse('c00000'))
             $styledText.FontSize.ToPoints() | Should -Be 14
             $styledText.FontFamily | Should -Be 'Aptos'

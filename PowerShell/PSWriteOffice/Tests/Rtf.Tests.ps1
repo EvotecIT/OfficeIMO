@@ -78,7 +78,7 @@ Describe 'RTF cmdlets' {
 
         Convert-OfficeDocument -To Rtf -Path $pdfPath -OutputPath $roundtripRtf |
             Should -BeOfType OfficeIMO.OfficeConversionReport
-        (Open-OfficeRtf -Path $roundtripRtf).ToRtf([OfficeIMO.Rtf.RtfSaveOptions]@{ PreserveSource = $true }) | Should -Match 'RTF PDF bridge'
+        (Open-OfficeRtf -Path $roundtripRtf).ToRtf(@{ PreserveSource = $true }) | Should -Match 'RTF PDF bridge'
     }
 
     It 'creates and reads RTF files through OfficeIMO.Rtf' {
@@ -93,7 +93,7 @@ Describe 'RTF cmdlets' {
         $rtf.GetType().FullName | Should -Be 'OfficeIMO.Rtf.RtfDocument'
         $rtf.Paragraphs.Count | Should -Be 2
         $rtf.Paragraphs[0].ToPlainText() | Should -Be 'Summary'
-        $rtf.ToRtf([OfficeIMO.Rtf.RtfSaveOptions]@{ PreserveSource = $true }) | Should -Match 'Ready for review'
+        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Ready for review'
     }
 
     It 'updates RTF text losslessly and can append paragraphs and metadata' {
@@ -107,8 +107,8 @@ Describe 'RTF cmdlets' {
         $rtf = Open-OfficeRtf -Path $outputPath
         ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Final summary'
         ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Reviewed'
-        $rtf.ToRtf([OfficeIMO.Rtf.RtfSaveOptions]@{ PreserveSource = $true }) | Should -Match 'Final report'
-        $rtf.ToRtf([OfficeIMO.Rtf.RtfSaveOptions]@{ PreserveSource = $true }) | Should -Match 'Contoso'
-        $rtf.ToRtf([OfficeIMO.Rtf.RtfSaveOptions]@{ PreserveSource = $true }) | Should -Match 'Stage'
+        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Final report'
+        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Contoso'
+        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Stage'
     }
 }

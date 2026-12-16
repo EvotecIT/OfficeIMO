@@ -198,8 +198,8 @@ Describe 'PowerPointTableEditing workflows' {
                 @{ Text = 'Total'; ColumnSpan = 2; FillColor = 'AliceBlue' }
             ) -PassThru
             $spannedRow.GetCell(0).Text | Should -Be 'Total'
-            $spannedRow.GetCell(0).Merge.Item1 | Should -Be 1
-            $spannedRow.GetCell(0).Merge.Item2 | Should -Be 2
+            $spannedRow.GetCell(0).RowSpan | Should -Be 1
+            $spannedRow.GetCell(0).ColumnSpan | Should -Be 2
 
             $threeColumnTable = Add-OfficePowerPointTable -Slide $slide -InputObject @(
                 , @('Metric', 'Scope', 'Value')
@@ -208,7 +208,7 @@ Describe 'PowerPointTableEditing workflows' {
                 @{ Text = 'Total'; ColumnSpan = 2; FillColor = 'AliceBlue' },
                 '42'
             ) -PassThru
-            $valueAfterSpan.GetCell(0).Merge.Item2 | Should -Be 2
+            $valueAfterSpan.GetCell(0).ColumnSpan | Should -Be 2
             $valueAfterSpan.GetCell(2).Text | Should -Be '42'
 
             {

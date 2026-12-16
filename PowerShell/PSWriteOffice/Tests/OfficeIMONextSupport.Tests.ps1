@@ -116,7 +116,7 @@ Describe 'Expanded OfficeIMO support' {
         }
 
         { Open-OfficeOpenDocument -Path $path -MaxPackageBytes 1 -ErrorAction Stop } |
-            Should -Throw '*package*'
+            Should -Throw '*MaxInputBytes*'
     }
 
     It 'saves native drawings directly and rejects mismatched drawing extensions before output' {
@@ -303,8 +303,8 @@ Describe 'Expanded OfficeIMO support' {
                 $reopened.Body.Text | Should -Be 'OfficeIMO email body'
                 $reopened.Properties['Emlx:Flag:Flagged'] | Should -BeTrue
                 $emlxResult = Open-OfficeEmail -Path $path -AsResult
-                $emlxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreReadResult'
-                $emlxResult.Store.ItemCount | Should -Be 1
+                $emlxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailLoadReport'
+                $emlxResult.Format.ToString() | Should -Be 'Emlx'
             }
         }
 

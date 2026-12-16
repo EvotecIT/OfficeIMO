@@ -91,8 +91,8 @@ New-OfficeWord -Path $docx {
         }
         $table = WordTable -InputObject $providerSummary -Style GridTable4Accent1 -Layout AutoFitToWindow -PassThru
         $table | Get-OfficeWordTableCell | ForEach-Object {
-            $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.14); $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
-            $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
+            $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.14); $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+            $_.PaddingLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.PaddingRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
         }
     } else { WordParagraph -Text 'No matching events were returned. The workbook records that empty result.' }
     WordParagraph {

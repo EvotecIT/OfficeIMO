@@ -103,7 +103,7 @@ Describe 'PowerPoint content workflows through the module' {
         $document = Open-OfficePowerPoint -LiteralPath $file.FullName
         try {
             $document.Slides.Count | Should -Be 2
-            $document.Slides[0].GetBackground().Color | Should -Be 'F4F7FB'
+            $document.Slides[0].GetBackground().Color.ToRgbHex() | Should -Be 'F4F7FB'
             $document.Slides[1].GetBackground().Kind | Should -Be 'Image'
             $document.Slides[1].Transition | Should -Be 'Fade'
             $text = ($document.Slides[0].TextBoxes | ForEach-Object Text) -join "`n"

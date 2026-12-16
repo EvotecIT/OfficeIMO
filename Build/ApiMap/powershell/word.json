@@ -684,7 +684,7 @@
             },
             {
               "name": "Style",
-              "type": "WordParagraphStyles",
+              "type": "WordParagraphStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -727,7 +727,7 @@
             },
             {
               "name": "Style",
-              "type": "WordParagraphStyles",
+              "type": "WordParagraphStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -770,7 +770,7 @@
             },
             {
               "name": "Style",
-              "type": "WordParagraphStyles",
+              "type": "WordParagraphStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -813,7 +813,7 @@
             },
             {
               "name": "Style",
-              "type": "WordParagraphStyles",
+              "type": "WordParagraphStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -890,7 +890,7 @@
             },
             {
               "name": "Underline",
-              "type": "WordUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -995,7 +995,7 @@
             },
             {
               "name": "Underline",
-              "type": "WordUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1100,7 +1100,7 @@
             },
             {
               "name": "Underline",
-              "type": "WordUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2358,7 +2358,7 @@
             },
             {
               "name": "Underline",
-              "type": "WordUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2804,7 +2804,7 @@
             },
             {
               "name": "Wrap",
-              "type": "WordImageTextWrapping",
+              "type": "WordTextWrapping",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2894,7 +2894,7 @@
             },
             {
               "name": "Wrap",
-              "type": "WordImageTextWrapping",
+              "type": "WordTextWrapping",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -2957,7 +2957,7 @@
           "parameters": [
             {
               "name": "Type",
-              "type": "WordShapeType",
+              "type": "OfficePresetShapeType",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3035,7 +3035,7 @@
         {
           "title": "Add an inline shape",
           "description": "Adds a rounded rectangle in the theme accent color to the current paragraph.",
-          "code": "New-OfficeWord -Path .\\Shapes.docx {\n    WordParagraph {\n        WordShape -Type RoundedRectangle -Width 4cm -Height 1cm -FillColor Accent1\n    }\n}"
+          "code": "New-OfficeWord -Path .\\Shapes.docx {\n    WordParagraph {\n        WordShape -Type RoundRectangle -Width 4cm -Height 1cm -FillColor Accent1\n    }\n}"
         },
         {
           "title": "Draw status markers next to services",
@@ -3064,7 +3064,7 @@
             },
             {
               "name": "Wrap",
-              "type": "WordImageTextWrapping",
+              "type": "WordTextWrapping",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4438,7 +4438,7 @@
             },
             {
               "name": "Style",
-              "type": "WordParagraphStyles",
+              "type": "WordParagraphStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4492,7 +4492,7 @@
             },
             {
               "name": "LineSpacingRule",
-              "type": "WordLineSpacingRule",
+              "type": "OfficeLineSpacingRule",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4593,7 +4593,7 @@
             },
             {
               "name": "Style",
-              "type": "WordCharacterStyles",
+              "type": "WordCharacterStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4623,7 +4623,7 @@
             },
             {
               "name": "Underline",
-              "type": "WordUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4659,7 +4659,7 @@
             },
             {
               "name": "CapsStyle",
-              "type": "WordCapsStyle",
+              "type": "OfficeCapitalization",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4742,7 +4742,7 @@
             },
             {
               "name": "Wrap",
-              "type": "WordImageTextWrapping",
+              "type": "WordTextWrapping",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5253,7 +5253,7 @@
           "parameters": [
             {
               "name": "TableOfContents",
-              "type": "WordTableOfContent",
+              "type": "WordTableOfContents",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -7431,7 +7431,7 @@
           "parameters": [
             {
               "name": "TableOfContents",
-              "type": "WordTableOfContent",
+              "type": "WordTableOfContents",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -8036,7 +8036,7 @@
             },
             {
               "name": "PageSize",
-              "type": "PdfPageSize",
+              "type": "OfficePageSize",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8126,7 +8126,7 @@
             },
             {
               "name": "FallbackPageSize",
-              "type": "PdfPageSize",
+              "type": "OfficePageSize",
               "mandatory": false,
               "pipeline": "none",
               "notes": "Used only when the source has no page dimensions; PageSize remains an unconditional export override."

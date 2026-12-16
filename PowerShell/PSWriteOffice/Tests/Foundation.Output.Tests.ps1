@@ -5,7 +5,7 @@ BeforeAll {
 Describe 'Foundation output views' {
     It 'summarizes PDF read policy without exposing its open password' {
         $secret = 'synthetic-pdf-view-secret'
-        $policy = New-OfficePdfLoadOptions -Profile Fast -Page '2-4' -Password (ConvertTo-SecureString $secret -AsPlainText -Force) -LoadOptions @{ Limits = @{ MaxInputBytes = 4096 } }
+        $policy = New-OfficePdfLoadOptions -Profile Fast -Page '2-4' -Password (ConvertTo-SecureString $secret -AsPlainText -Force) -LoadOptions @{ MaxInputBytes = 4096 }
         $output = $policy | Out-String
         $output | Should -Match 'Fast'
         $output | Should -Match '4096'

@@ -849,7 +849,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.PowerPoint.PowerPointUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -984,7 +984,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.PowerPoint.PowerPointUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1399,7 +1399,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.PowerPoint.PowerPointUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5178,7 +5178,7 @@
             },
             {
               "name": "Underline",
-              "type": "PowerPointUnderlineStyle",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },

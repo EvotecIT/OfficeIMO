@@ -508,7 +508,7 @@
             },
             {
               "name": "Style",
-              "type": "MarkdownHtmlStyle",
+              "type": "OfficeHtmlStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3845,7 +3845,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.Rtf.RtfUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -3924,7 +3924,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.Rtf.RtfUnderlineStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4924,7 +4924,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.OpenDocument.OdfTextDecorationStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5020,7 +5020,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.OpenDocument.OdfTextDecorationStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5134,7 +5134,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OdpPresentation",
+              "type": "OdpDocument",
               "mandatory": false,
               "pipeline": "value"
             },
@@ -5256,7 +5256,7 @@
             },
             {
               "name": "Underline",
-              "type": "OfficeIMO.OpenDocument.OdfTextDecorationStyle",
+              "type": "OfficeIMO.OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },

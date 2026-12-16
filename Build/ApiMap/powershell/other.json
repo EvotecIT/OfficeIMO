@@ -5155,12 +5155,6 @@
               "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
             },
             {
-              "name": "StoreOptions",
-              "type": "EmailStoreReaderOptions",
-              "mandatory": false,
-              "notes": "Apple Mail .emlx only."
-            },
-            {
               "name": "AsResult",
               "type": "switch",
               "mandatory": false
@@ -5185,12 +5179,6 @@
               "type": "OfficeIMO.Email.EmailLoadOptions",
               "mandatory": false,
               "notes": "Options from New-OfficeEmailLoadOptions (EmailLoadOptions), routed by type; hashtables accepted."
-            },
-            {
-              "name": "StoreOptions",
-              "type": "EmailStoreReaderOptions",
-              "mandatory": false,
-              "notes": "Apple Mail .emlx only."
             },
             {
               "name": "AsResult",
@@ -5947,9 +5935,9 @@
           "code": "$storeOptions = New-OfficeEmailStoreReaderOptions -Password (Read-Host -Prompt 'Store password' -AsSecureString)"
         },
         {
-          "title": "Read an Apple Mail message with store limits",
-          "description": "Limits the store reader before opening an .emlx message from a mail store.",
-          "code": "$storeOptions = New-OfficeEmailStoreReaderOptions -MaxItemCount 5000 -MaxAttachmentBytes 10MB -NoAttachmentContent\nOpen-OfficeEmail -Path .\\Mail\\12345.emlx -StoreOptions $storeOptions"
+          "title": "Limit a store read",
+          "description": "Caps the items and attachment bytes read from a mail store and skips attachment content.",
+          "code": "$storeOptions = New-OfficeEmailStoreReaderOptions -MaxItemCount 5000 -MaxAttachmentBytes 10MB -NoAttachmentContent"
         }
       ]
     },

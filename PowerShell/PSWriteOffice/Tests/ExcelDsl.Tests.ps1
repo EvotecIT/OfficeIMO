@@ -2183,7 +2183,7 @@ Describe 'Excel DSL surface' {
         $summary = Get-OfficeDocumentInfo -Path $path -Detailed
         $row1 = @($summary.Details.Worksheets[0].Rows | Where-Object Index -eq 1)[0]
         $row1.CustomHeight | Should -BeTrue
-        $row1.Height.PhysicalLength.ToPoints() | Should -Be 28
+        $row1.Height.ToPoints() | Should -Be 28
         $summary.Details.Worksheets[0].UsedRangeA1 | Should -Be 'A1:B2'
     }
 
@@ -2276,7 +2276,7 @@ Describe 'Excel DSL surface' {
         $tabColor.GetAttribute('rgb') | Should -Be 'FF336699'
 
         $summary = Get-OfficeDocumentInfo -Path $path -Detailed
-        $summary.Details.Worksheets[0].TabColorArgb | Should -Be 'FF336699'
+        $summary.Details.Worksheets[0].TabColor.ToArgbHex() | Should -Be 'FF336699'
 
         $doc = Open-OfficeExcel -Path $path
         try {
@@ -2287,7 +2287,7 @@ Describe 'Excel DSL surface' {
         }
 
         $summaryAfterClear = Get-OfficeDocumentInfo -Path $path -Detailed
-        $summaryAfterClear.Details.Worksheets[0].TabColorArgb | Should -BeNullOrEmpty
+        $summaryAfterClear.Details.Worksheets[0].TabColor | Should -BeNullOrEmpty
     }
 
     It 'sets worksheet view options through thin sheet commands' {
@@ -2384,7 +2384,7 @@ Describe 'Excel DSL surface' {
             $activeResult | Should -BeOfType ([OfficeIMO.Excel.ExcelSheet])
             [object]::ReferenceEquals($activeResult, $opened.Sheets[2]) | Should -BeTrue
             $activeResult.Name | Should -Be 'Archive'
-            $opened.ActiveWorksheetIndex | Should -Be 2
+            $opened.ActiveSheetIndex | Should -Be 2
             Save-OfficeExcel -Document $opened
         } finally {
             Close-OfficeExcel -Document $opened

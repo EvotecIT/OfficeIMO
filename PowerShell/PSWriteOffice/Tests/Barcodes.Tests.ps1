@@ -40,7 +40,7 @@ Describe 'QR codes and barcodes' {
             $image.Count | Should -Be 1
             $image[0].RowIndex | Should -Be 4
             $image[0].ColumnIndex | Should -Be 3
-            $image[0].Description | Should -Be 'EAN: 590123412345'
+            $image[0].AltText | Should -Be 'EAN: 590123412345'
         } finally {
             $workbook.Dispose()
         }
