@@ -23,7 +23,8 @@
     "OfficeIMO.Mobi",
     "OfficeIMO.Fb2",
     "OfficeIMO.Chm",
-    "OfficeIMO.Project"
+    "OfficeIMO.Project",
+    "OfficeIMO.Data.Parquet"
   ],
   "entries": [
     {
@@ -890,11 +891,11 @@
       "new": [
         "ParquetWriteOptions.DictionaryEncoding",
         "ParquetWriteOptions.DeltaEncoding",
-        "ParquetDocument.Write",
+        "ParquetFile.Write",
         "OfficeOutputOptions.FileConflict",
         "OfficeOutputOptions.MaxOutputBytes"
       ],
-      "replacement": "`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetDocument.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.",
+      "replacement": "`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetFile.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.",
       "renames": [
         {
           "old": "UseDictionary",
@@ -3363,6 +3364,44 @@
         {
           "old": "section.Pages.Remove(page)",
           "new": "section.RemovePage(page)"
+        }
+      ]
+    },
+    {
+      "id": "parquet-file",
+      "title": "`ParquetDocument` is `ParquetFile`; writes return a report",
+      "action": "rename",
+      "old": [
+        "ParquetDocument",
+        "ParquetDocument.Write",
+        "ParquetReadOptions.LeaveOpen"
+      ],
+      "new": [
+        "ParquetFile",
+        "ParquetFile.Open",
+        "ParquetFile.OpenColumns",
+        "ParquetFile.Write",
+        "ParquetColumnWriter.Complete",
+        "ParquetReadOptions.MaxInputBytes"
+      ],
+      "replacement": "A Parquet file is read through a reader rather than loaded as a document, so the entry class is `ParquetFile`. `Write` returns an `OfficeConversionReport` with the row count instead of `void`, and does not call `OnReport`. Whether disposing a reader closes its stream is the `leaveOpen` argument of `Open` and `OpenColumns` rather than an option. Stream parameters are named `stream`. `ParquetReadOptions.MaxInputBytes` (64 GiB by default) refuses longer files, and `ParquetColumnWriter.Complete` writes the footer and returns the report.",
+      "renames": [
+        {
+          "old": "ParquetDocument.Open(stream, new ParquetReadOptions { LeaveOpen = true })",
+          "new": "ParquetFile.Open(stream, options, leaveOpen: true)"
+        },
+        {
+          "old": "ParquetDocument.OpenColumns(source, options)",
+          "new": "ParquetFile.OpenColumns(stream, options, leaveOpen)"
+        },
+        {
+          "old": "ParquetDocument.Write(destination, ...)",
+          "new": "ParquetFile.Write(stream, ...)",
+          "note": "Returns `OfficeConversionReport`; `ItemsWritten` is the row count."
+        },
+        {
+          "old": "ParquetDocument.CreateColumns(destination, schema, options)",
+          "new": "ParquetFile.CreateColumns(stream, schema, options)"
         }
       ]
     }

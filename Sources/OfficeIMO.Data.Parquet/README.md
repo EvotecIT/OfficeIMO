@@ -13,7 +13,7 @@ dotnet add package OfficeIMO.Data.Parquet
 ```csharp
 using OfficeIMO.Data.Parquet;
 
-using var reader = ParquetDocument.Open("sales.parquet", new ParquetReadOptions
+using var reader = ParquetFile.Open("sales.parquet", new ParquetReadOptions
 {
     Columns = new[] { "customer", "amount" },
     RowGroups = new[] { 0 }
@@ -27,12 +27,12 @@ while (reader.Read())
 
 Use Core's `RowsAs<T>(mapper => ...)` for typed row mapping. The reader
 also exposes schema, file metadata and row counts. A seekable input stream is
-required and is owned by the reader unless `LeaveOpen` is set.
+required and is owned by the reader unless it is opened with `leaveOpen: true`.
 
 ## Read whole columns
 
 ```csharp
-using var columns = ParquetDocument.OpenColumns("sales.parquet", new ParquetReadOptions
+using var columns = ParquetFile.OpenColumns("sales.parquet", new ParquetReadOptions
 {
     Columns = new[] { "customer", "amount" }
 });
@@ -53,13 +53,13 @@ for (int group = 0; group < columns.RowGroupCount; group++)
 entry per row, plus a validity array for optional columns. `T` is the type
 `GetFieldType` reports. Numbers, Booleans and text are copied from the decoded
 pages without boxing. Repeated and nested columns are read with
-`ParquetDocument.Open`.
+`ParquetFile.Open`.
 
 ## Write a file
 
 ```csharp
 using var destination = File.Create("sales.parquet");
-ParquetDocument.Write(destination, sourceReader, options: new ParquetWriteOptions
+ParquetFile.Write(destination, sourceReader, options: new ParquetWriteOptions
 {
     Compression = ParquetCompression.Snappy
 });
@@ -85,7 +85,7 @@ var schema = new[]
     ParquetField.Primitive("amount", ParquetType.Double)
 };
 
-using var columns = ParquetDocument.CreateColumns("sales.parquet", schema);
+using var columns = ParquetFile.CreateColumns("sales.parquet", schema);
 columns.WriteColumn(new[] { "Contoso", "Fabrikam", null });
 columns.WriteColumn(new[] { 120.5, 0, 75.25 }, validity: new[] { true, false, true });
 ```
@@ -93,8 +93,10 @@ columns.WriteColumn(new[] { 120.5, 0, 75.25 }, validity: new[] { true, false, tr
 Each call writes the next column of the current row group, in schema order,
 and the group is written when its last column arrives. Columns take the types
 `ReadColumn<T>` returns, so a `ParquetColumn<T>` can be written back as is.
-Values are encoded from the arrays without boxing. Disposing the writer writes
-the footer; a row group left unfinished leaves the file without one. Nested
+Values are encoded from the arrays without boxing. `Complete()` writes the
+footer and returns the report with the row count; disposing an uncompleted
+writer writes it too, but a row group left unfinished leaves the file without
+one. `ParquetFile.Write` returns the same report. Nested
 columns are written with the row overloads.
 
 Use `ExcelDocument.OpenReader` or `CsvDocument.OpenReader` to supply rows.

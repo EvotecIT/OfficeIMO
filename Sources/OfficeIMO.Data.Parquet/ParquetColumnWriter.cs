@@ -3,26 +3,31 @@ namespace OfficeIMO.Data.Parquet;
 /// <summary>
 /// Writes a Parquet file one whole column at a time. Each row group is the columns written in schema order, all of
 /// the same length; the group is written as soon as its last column arrives. Values are encoded from the typed
-/// arrays without boxing. Disposing the writer writes the footer.
+/// arrays without boxing. <see cref="Complete"/> writes the footer and returns the report; disposing an uncompleted writer
+/// writes the footer too, unless a row group is unfinished or a column failed.
 /// </summary>
 /// <remarks>
 /// A column's element type is the one <see cref="ParquetColumnReader.ReadColumn{T}(int, int, CancellationToken)"/>
 /// returns for it, or the stored integer count for dates, times and timestamps. Nested columns are written with
-/// <see cref="ParquetDocument.Write{T}(Stream, IEnumerable{T}, IReadOnlyList{ParquetField}, Func{T, IReadOnlyList{object?}}, ParquetWriteOptions?, CancellationToken)"/>.
+/// <see cref="ParquetFile.Write{T}(Stream, IEnumerable{T}, IReadOnlyList{ParquetField}, Func{T, IReadOnlyList{object?}}, ParquetWriteOptions?, CancellationToken)"/>.
 /// </remarks>
 public sealed class ParquetColumnWriter : IDisposable {
     private readonly ParquetWriter _file;
     private readonly Stream? _ownedStream;
+    private readonly string? _path;
     private readonly Action<bool>? _closed;
+    private readonly OfficeIMO.Core.Internal.OfficeSaveReport _saved = new("Parquet");
+    private OfficeConversionReport? _report;
     private int _next;
     private int _groupRows;
     private bool _failed;
     private bool _disposed;
 
     /// <summary><paramref name="closed"/> runs after the owned stream closes and is told whether the file is complete.</summary>
-    internal ParquetColumnWriter(ParquetWriter file, Stream? ownedStream, Action<bool>? closed = null) {
+    internal ParquetColumnWriter(ParquetWriter file, Stream? ownedStream, string? path, Action<bool>? closed = null) {
         _file = file;
         _ownedStream = ownedStream;
+        _path = path;
         _closed = closed;
         Schema = file.Roots.Select(root => root.Field).ToArray();
     }
@@ -89,15 +94,33 @@ public sealed class ParquetColumnWriter : IDisposable {
         }
     }
 
+    /// <summary>Writes the footer and publishes a file this writer opened. Calling it again returns the same report.</summary>
+    /// <param name="cancellationToken">Cancels before the footer is written.</param>
+    /// <returns>The number of rows written and, for a file, its path.</returns>
+    /// <exception cref="InvalidOperationException">A row group is unfinished or a column failed; the file is not published.</exception>
+    public OfficeConversionReport Complete(CancellationToken cancellationToken = default) {
+        if (_report != null) return _report;
+        if (_disposed) throw new ObjectDisposedException(nameof(ParquetColumnWriter));
+        if (_failed) throw new InvalidOperationException("A previous column failed to write; the Parquet file is incomplete.");
+        if (_next != 0) throw new InvalidOperationException($"The row group is unfinished: column {_next} of {_file.Roots.Length} is next.");
+        cancellationToken.ThrowIfCancellationRequested();
+        Close(writeFooter: true);
+        _report = _path == null ? _saved.ToStream("Parquet", _file.Rows) : _saved.ToPath(_path, _file.Rows);
+        return _report;
+    }
+
     /// <summary>
-    /// Writes the footer, unless a row group is unfinished or a column failed, and publishes a complete file this writer opened.
+    /// Completes an uncompleted writer, unless a row group is unfinished or a column failed, and publishes a complete file this
+    /// writer opened.
     /// </summary>
-    public void Dispose() {
+    public void Dispose() => Close(!_failed && _next == 0);
+
+    private void Close(bool writeFooter) {
         if (_disposed) return;
         _disposed = true;
         bool complete = false;
         try {
-            if (!_failed && _next == 0) {
+            if (writeFooter) {
                 _file.WriteFooter();
                 complete = true;
             }

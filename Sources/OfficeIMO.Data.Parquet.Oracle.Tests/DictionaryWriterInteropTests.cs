@@ -20,7 +20,7 @@ public sealed class DictionaryWriterInteropTests {
 
         byte[] Write(bool dictionary) {
             using var stream = new MemoryStream();
-            ParquetDocument.Write(stream, Enumerable.Range(0, rows), schema, i => new[] { values[i] },
+            ParquetFile.Write(stream, Enumerable.Range(0, rows), schema, i => new[] { values[i] },
                 new ParquetWriteOptions { DictionaryEncoding = dictionary, Compression = ParquetCompression.Uncompressed });
             return stream.ToArray();
         }
@@ -49,14 +49,14 @@ public sealed class DictionaryWriterInteropTests {
         var schema = new[] { ParquetField.Primitive("value", ParquetType.String) };
         byte[] Write(bool dictionary) {
             using var stream = new MemoryStream();
-            ParquetDocument.Write(stream, Enumerable.Range(0, rows), schema, i => new object?[] { values[i] },
+            ParquetFile.Write(stream, Enumerable.Range(0, rows), schema, i => new object?[] { values[i] },
                 new ParquetWriteOptions { DictionaryEncoding = dictionary, MaxPageBytes = 16 * 1024, Compression = ParquetCompression.Uncompressed });
             return stream.ToArray();
         }
         byte[] encoded = Write(dictionary: true);
         Assert.True(encoded.Length < Write(dictionary: false).Length);
 
-        using (var ours = ParquetDocument.Open(new MemoryStream(encoded, false))) {
+        using (var ours = ParquetFile.Open(new MemoryStream(encoded, false))) {
             int row = 0;
             while (ours.Read()) Assert.Equal(values[row++], ours.IsDBNull(0) ? null : ours.GetString(0));
             Assert.Equal(rows, row);

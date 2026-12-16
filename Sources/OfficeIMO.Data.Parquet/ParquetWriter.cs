@@ -55,9 +55,11 @@ internal sealed class ParquetWriter {
         return writer;
     }
 
-    internal static void Write(Stream destination, ParquetField[] fields, IEnumerable<IReadOnlyList<object?>> rows,
+    /// <summary>Writes the rows and the footer, and returns the number of rows written.</summary>
+    internal static long Write(Stream destination, ParquetField[] fields, IEnumerable<IReadOnlyList<object?>> rows,
         ParquetWriteOptions? options, CancellationToken token) {
-        var rowWriter = new RowWriter(Start(destination, fields, options, token));
+        ParquetWriter file = Start(destination, fields, options, token);
+        var rowWriter = new RowWriter(file);
         using (var input = rows.GetEnumerator()) {
             while (true) {
                 token.ThrowIfCancellationRequested();
@@ -66,13 +68,20 @@ internal sealed class ParquetWriter {
             }
         }
         rowWriter.Finish();
+        return file.Rows;
     }
 
-    internal static void Write(Stream destination, ParquetField[] fields, DbDataReader source, ParquetWriteOptions? options, CancellationToken token) {
-        var rowWriter = new RowWriter(Start(destination, fields, options, token));
+    /// <inheritdoc cref="Write(Stream, ParquetField[], IEnumerable{IReadOnlyList{object?}}, ParquetWriteOptions?, CancellationToken)"/>
+    internal static long Write(Stream destination, ParquetField[] fields, DbDataReader source, ParquetWriteOptions? options, CancellationToken token) {
+        ParquetWriter file = Start(destination, fields, options, token);
+        var rowWriter = new RowWriter(file);
         rowWriter.AppendAll(source);
         rowWriter.Finish();
+        return file.Rows;
     }
+
+    /// <summary>Rows in the row groups written so far.</summary>
+    internal long Rows => _rows;
 
     internal bool GroupOpen => _chunks != null;
 

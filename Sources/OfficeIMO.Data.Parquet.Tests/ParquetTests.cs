@@ -28,8 +28,8 @@ public sealed class ParquetTests {
         var rows = new[] { new object?[] { 1UL, first, "repeat" }, new object?[] { 2UL, null, null },
             new object?[] { ulong.MaxValue, third, "" } };
         using var buffer = new MemoryStream();
-        ParquetDocument.Write(buffer, rows, schema, row => row, new ParquetWriteOptions { RowsPerGroup = 2, Compression = codec });
-        using var reader = ParquetDocument.Open(buffer, new ParquetReadOptions { Columns = new[] { "record", "id" }, RowGroups = new[] { 1, 0 } });
+        ParquetFile.Write(buffer, rows, schema, row => row, new ParquetWriteOptions { RowsPerGroup = 2, Compression = codec });
+        using var reader = ParquetFile.Open(buffer, new ParquetReadOptions { Columns = new[] { "record", "id" }, RowGroups = new[] { 1, 0 } });
         Assert.Equal(3, reader.FileRowCount);
         Assert.Equal(new long[] { 2, 1 }, reader.RowGroupRowCounts);
         Assert.True(reader.Read());
@@ -56,8 +56,8 @@ public sealed class ParquetTests {
         table.Rows.Add(42, "Słownik");
         using var data = table.CreateDataReader();
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, data);
-        using var reader = ParquetDocument.Open(file);
+        ParquetFile.Write(file, data);
+        using var reader = ParquetFile.Open(file);
         var mapped = Assert.Single(reader.RowsAs<Model>(mapper => mapper
             .FromColumn<int>("Id", (m, id) => { m.Id = id; return m; })
             .FromColumn<string>("Name", (m, name) => { m.Name = name; return m; })));
@@ -68,13 +68,13 @@ public sealed class ParquetTests {
     [Fact]
     public void PageAndExpansionLimitsFailBeforeReadingRows() {
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, new[] { new string('x', 8192) }, new[] { ParquetField.Primitive("text", ParquetType.String) },
+        ParquetFile.Write(file, new[] { new string('x', 8192) }, new[] { ParquetField.Primitive("text", ParquetType.String) },
             value => new object?[] { value });
-        using (var limit = ParquetDocument.Open(file, new ParquetReadOptions { MaxPageBytes = 1024, LeaveOpen = true }))
+        using (var limit = ParquetFile.Open(file, new ParquetReadOptions { MaxPageBytes = 1024 }, leaveOpen: true))
             Assert.Throws<InvalidDataException>(() => limit.Read());
-        using (var limit = ParquetDocument.Open(file, new ParquetReadOptions { MaxDecompressedBytes = 1024, LeaveOpen = true }))
+        using (var limit = ParquetFile.Open(file, new ParquetReadOptions { MaxDecompressedBytes = 1024 }, leaveOpen: true))
             Assert.Throws<InvalidDataException>(() => limit.Read());
-        using var reader = ParquetDocument.Open(file);
+        using var reader = ParquetFile.Open(file);
         Assert.Throws<OperationCanceledException>(() => reader.Read(new CancellationToken(true)));
         Assert.True(reader.Read());
         Assert.Equal(8192, reader.GetString(0).Length);
