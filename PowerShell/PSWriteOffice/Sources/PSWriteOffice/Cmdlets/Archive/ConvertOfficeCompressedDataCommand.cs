@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -OutputPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</code></example>
 /// <example><summary>Compress a log to seekable Zstandard in 1 MB frames, so readers can decompress any range on its own.</summary>
 /// <code>ConvertTo-OfficeCompressedData -LiteralPath ./app.log -OutputPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable</code></example>
-[Cmdlet(VerbsData.ConvertTo, "OfficeCompressedData", DefaultParameterSetName = "Data")]
+[Cmdlet(VerbsData.ConvertTo, "OfficeCompressedData", DefaultParameterSetName = "Data", SupportsShouldProcess = true)]
 [OutputType(typeof(byte[]), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
 public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
@@ -89,6 +89,7 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
                 string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
                 options.FileName = Path.GetFileName(source);
                 string destination = ResolveOutputPath(OutputPath);
+                if (!ShouldProcess(destination, "Compress " + source)) return;
                 OfficeFile.Write(destination, output => {
                     using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                     ArchiveCodec.Compress(input, output, Method, options, _stop.Token);
@@ -119,7 +120,7 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
 /// ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -OutputPath ./data.json</code></example>
 /// <example><summary>Decompress a record compressed against a saved dictionary.</summary>
 /// <code>ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.json -ZstandardDictionary ./records.dict</code></example>
-[Cmdlet(VerbsData.ConvertFrom, "OfficeCompressedData", DefaultParameterSetName = "Data")]
+[Cmdlet(VerbsData.ConvertFrom, "OfficeCompressedData", DefaultParameterSetName = "Data", SupportsShouldProcess = true)]
 [OutputType(typeof(byte[]), typeof(string), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
 public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
@@ -175,6 +176,7 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
                 if (ParameterSetName == "File") {
                     string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
                     string destination = ResolveOutputPath(OutputPath);
+                    if (!ShouldProcess(destination, "Decompress " + source)) return;
                     OfficeFile.Write(destination, output => {
                         using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                         ArchiveCodec.Decompress(input, output, options, _stop.Token);

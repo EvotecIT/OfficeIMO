@@ -47,7 +47,7 @@ public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWrite
             return;
         }
         MarkdownSaveOptions options = MarkdownOptionUtilities.BuildWriteOptions(this) ?? new MarkdownSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         destination = ResolveOutputPath(destination!);
         SaveDocument(destination, "Save Markdown document", () => Document.Save(destination, options));
     }

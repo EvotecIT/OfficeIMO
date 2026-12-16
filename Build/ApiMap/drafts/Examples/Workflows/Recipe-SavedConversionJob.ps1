@@ -43,7 +43,7 @@ if (-not $plan.CanRun -or $plan.Selected -ne 2) { throw 'The plan did not select
 if ((Test-Path -LiteralPath $pdf) -or (Test-Path -LiteralPath $state)) { throw 'Planning created output or checkpoint state.' }
 
 $firstReport = Join-Path $root 'first-run.json'
-$null = Convert-OfficeDocument -JobPath $job -ReportPath $firstReport -SummaryVariable first
+$null = Convert-OfficeDocument -JobPath $job -ReportPath $firstReport -ReportVariable first
 if ($first.Completed -ne 2 -or $first.Failed -ne 0) { throw 'The first run did not complete both sample documents.' }
 $null = Get-OfficeDocumentInfo -Path (Join-Path $pdf '*.pdf')   # Throws if a PDF cannot be read back.
 $recorded = Import-OfficeConversionReport -Path $firstReport
@@ -51,7 +51,7 @@ if ($recorded.Summary.Completed -ne 2 -or $recorded.Items.Count -ne 2) { throw '
 $firstHash = (Get-FileHash -LiteralPath $firstReport).Hash
 
 # Running the job again reuses the verified outputs recorded in the checkpoint.
-$null = Convert-OfficeDocument -JobPath $job -ReportPath (Join-Path $root 'resumed-run.json') -SummaryVariable resumed
+$null = Convert-OfficeDocument -JobPath $job -ReportPath (Join-Path $root 'resumed-run.json') -ReportVariable resumed
 if ($resumed.Completed -ne 2 -or $resumed.Reused -ne 2 -or $resumed.Failed -ne 0) { throw 'The second run did not reuse both verified outputs.' }
 if ((Get-FileHash -LiteralPath $firstReport).Hash -ne $firstHash) { throw 'The second attempt changed the earlier run report.' }
 

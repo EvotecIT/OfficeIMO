@@ -43,9 +43,7 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
         destination = ResolveOutputPath(destination!);
         ProjectSaveOptions options = SaveOptions?.Clone() ?? new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
         if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(Format))) options.Format = Format;
-        if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)))
-            options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        options.FileConflict = FileConflict;
+        ApplySavePolicies(options, SaveOptions);
         SaveDocument(destination, "Save project", () => {
             try {
                 return Document.Save(destination, options);

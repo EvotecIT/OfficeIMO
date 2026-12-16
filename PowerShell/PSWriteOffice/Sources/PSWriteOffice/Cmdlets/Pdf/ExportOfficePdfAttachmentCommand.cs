@@ -41,7 +41,7 @@ public sealed class ExportOfficePdfAttachmentCommand : PSCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>Folder that receives the files. It is created when missing.</summary>
+    /// <summary>Folder that receives the files. It is created when missing. Input names are reserved, including existing PDF files when reading a pipeline.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
     /// <summary>Attachment name or file name to select. All attachments by default.</summary>
@@ -62,6 +62,6 @@ public sealed class ExportOfficePdfAttachmentCommand : PSCmdlet {
                 string name = string.IsNullOrWhiteSpace(attachment.UnicodeFileName) ? attachment.FileName : attachment.UnicodeFileName!;
                 if (_output.Write(name, attachment.Bytes, "Export PDF attachment") is FileInfo file) WriteObject(file);
             }
-        });
+        }, _output);
     }
 }

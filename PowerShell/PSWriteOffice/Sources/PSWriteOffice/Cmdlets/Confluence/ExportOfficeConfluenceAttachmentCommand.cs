@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <code>Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\Downloads\Runbook.pdf</code>
 /// <para>Streams the attachment to the file, replacing an earlier download only once the new one is complete.</para>
 /// </example>
-[Cmdlet(VerbsData.Export, "OfficeConfluenceAttachment")]
+[Cmdlet(VerbsData.Export, "OfficeConfluenceAttachment", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
 public sealed class ExportOfficeConfluenceAttachmentCommand : AsyncPSCmdlet
 {
@@ -46,6 +46,7 @@ public sealed class ExportOfficeConfluenceAttachmentCommand : AsyncPSCmdlet
     protected override async Task ProcessRecordAsync()
     {
         string path = OfficeFileCommandUtilities.ResolvePath(this, OutputPath);
+        if (!ShouldProcess(path, "Download Confluence attachment")) return;
         using var client = Session.CreateClient();
         string written = await OfficeFile.WriteAsync(path,
             (stream, cancellationToken) => client.DownloadAttachmentAsync(PageId, AttachmentId, stream, cancellationToken),

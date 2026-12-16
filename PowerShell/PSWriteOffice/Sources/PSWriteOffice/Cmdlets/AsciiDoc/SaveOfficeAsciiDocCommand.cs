@@ -19,9 +19,9 @@ public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public AsciiDocDocument Document { get; set; } = null!;
 
-    /// <summary>Destination path.</summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    public string Path { get; set; } = string.Empty;
+    /// <summary>Destination file. Defaults to the document's associated path.</summary>
+    [Parameter(Position = 0), ValidateNotNullOrEmpty]
+    public string? Path { get; set; }
 
     /// <summary>Save options, or a hashtable of their properties. Parameters given explicitly override them.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(AsciiDocSaveOptions)), ValidateNotNull]
@@ -41,7 +41,8 @@ public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        SaveDocument(ResolveOutputPath(Path), "Save AsciiDoc document", () => Document.Save(ResolveOutputPath(Path), BuildOptions()));
+        string output = SavePath(Path, Document.FilePath);
+        SaveDocument(output, "Save AsciiDoc document", () => Document.Save(output, BuildOptions()));
     }
 
     /// <inheritdoc />
@@ -49,7 +50,7 @@ public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet
 
     private AsciiDocSaveOptions BuildOptions() {
         var options = SaveOptions?.Clone() ?? new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Preserve, NewLine = null };
-        if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);
         return options;

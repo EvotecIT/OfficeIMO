@@ -43,7 +43,7 @@ public sealed class NewOfficeEmailMailboxCommand : OfficeLifecycleCmdlet<EmailMa
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        RunDocument(Path, true, Force, _ => new EmailMailbox(),
+        RunDocument(Path, true, Force, path => path == null ? new EmailMailbox() : EmailMailbox.Create(path),
             (document, path, allowLoss) => document.Save(path, new EmailMailboxSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
     }
 

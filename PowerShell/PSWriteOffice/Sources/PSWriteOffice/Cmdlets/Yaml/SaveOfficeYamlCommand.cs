@@ -38,7 +38,7 @@ public sealed class SaveOfficeYamlCommand : OfficeSaveCmdlet {
         }
         destination = ResolveOutputPath(destination!);
         YamlSaveOptions options = SaveOptions?.Clone() ?? new YamlSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         SaveDocument(destination, "Save YAML document", () => Document.Save(destination, options));
     }
 

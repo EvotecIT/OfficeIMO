@@ -46,9 +46,8 @@ public sealed class SaveOfficeJupyterCommand : OfficeSaveCmdlet {
         SaveDocument(destination, "Save Jupyter notebook", () => {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
             JupyterSaveOptions options = SaveOptions?.Clone() ?? new JupyterSaveOptions();
-            if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-            if (PreserveMalformedSource.IsPresent) options.PreserveMalformedSource = true;
-            options.FileConflict = FileConflict;
+            ApplySavePolicies(options, SaveOptions);
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(PreserveMalformedSource))) options.PreserveMalformedSource = PreserveMalformedSource.IsPresent;
             return Document.Save(destination, options);
         });
     }

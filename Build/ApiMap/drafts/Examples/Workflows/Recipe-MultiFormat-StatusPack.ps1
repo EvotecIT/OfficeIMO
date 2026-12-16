@@ -53,7 +53,7 @@ New-OfficePowerPoint -Path .\Service-Status.pptx -Theme $theme -Force {
 }
 
 New-OfficePdf -Path .\Service-Status.pdf -Theme $theme -Force {
-    Set-OfficePdfMetadata -Title 'Weekly service status' -Author 'Operations'
+    Set-OfficePdfDocumentProperty -Title 'Weekly service status' -Author 'Operations'
     Set-OfficePdfPageSetup -PageSize A4 -Margin 15mm
     Set-OfficePdfHeader 'Weekly service status'
     Set-OfficePdfFooter { PdfText 'Page '; PdfPageNumber -IncludeTotal }

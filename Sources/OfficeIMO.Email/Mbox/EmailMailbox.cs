@@ -39,6 +39,12 @@ public sealed class EmailMailbox : IDisposable {
     /// <summary>Gets the file this mailbox was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; internal set; }
 
+    /// <summary>Creates an empty mailbox associated with a file. The file is written on save.</summary>
+    public static EmailMailbox Create(string path) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return new EmailMailbox { FilePath = Path.GetFullPath(path) };
+    }
+
     /// <summary>Appends a message to the mailbox.</summary>
     /// <param name="entry">The message with its envelope sender and date.</param>
     /// <returns>The added entry.</returns>

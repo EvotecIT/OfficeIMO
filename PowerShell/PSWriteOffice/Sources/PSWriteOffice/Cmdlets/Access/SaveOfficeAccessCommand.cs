@@ -37,9 +37,7 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
         if (Assess && (PassThru || ReportVariable != null))
             throw new PSArgumentException("Assess returns the assessment without saving, so it can't be combined with PassThru or ReportVariable.");
         AccessSaveOptions options = SaveOptions?.Clone() ?? new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
-        if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)))
-            options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        options.FileConflict = FileConflict;
+        ApplySavePolicies(options, SaveOptions);
         string? destination = Path ?? Document.FilePath;
         if (string.IsNullOrWhiteSpace(destination)) {
             if (Assess) WriteObject(Document.AssessSave(options));

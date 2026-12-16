@@ -5121,7 +5121,7 @@
             {
               "name": "Path",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0
             },
             {
@@ -5158,7 +5158,7 @@
           ]
         }
       ],
-      "notes": "-Path stays mandatory: an opened message does not keep a writable source path.",
+      "notes": "Omit -Path to use the file the document was created for or opened from.",
       "examples": [
         {
           "title": "Save a message as .eml",
@@ -5195,7 +5195,7 @@
             {
               "name": "Path",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0
             },
             {
@@ -5238,7 +5238,8 @@
           "description": "Saves a copy that quotes From lines unambiguously for long-term storage.",
           "code": "$mailbox = Open-OfficeEmailMailbox -Path .\\Archive\\support.mbox\n$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\support-mboxrd.mbox -SaveOptions $options -PassThru"
         }
-      ]
+      ],
+      "notes": "Omit -Path to use the file the document was created for or opened from."
     },
     {
       "name": "Get-OfficeEmailMigrationPlan",
@@ -6774,7 +6775,8 @@
           "description": "Streams the attachment to the file, replacing an earlier download only once the new one is complete.",
           "code": "Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\\Downloads\\Runbook.pdf"
         }
-      ]
+      ],
+      "shouldProcess": true
     }
   ],
   "map": [

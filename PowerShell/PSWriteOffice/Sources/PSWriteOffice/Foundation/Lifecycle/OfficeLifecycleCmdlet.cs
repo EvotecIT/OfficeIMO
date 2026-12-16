@@ -28,7 +28,7 @@ public abstract class OfficeLifecycleCmdlet<TDocument> : OfficeCmdlet, IDisposab
         Func<TDocument, string, bool, OfficeConversionReport?> save, string? sourcePath = null, OfficeOutputOptions? saveOptions = null) {
         OfficeFileConflictPolicy conflict = saveOptions is { FileConflict: OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Rename }
             ? saveOptions.FileConflict : isNew && !force ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
-        bool allowLoss = AllowLoss || saveOptions?.LossPolicy == OfficeLossPolicy.Report;
+        bool allowLoss = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(AllowLoss)) ?? (saveOptions?.LossPolicy == OfficeLossPolicy.Report);
         string? resolved = null;
         try {
             if (path != null) resolved = ResolveOutputPath(path);

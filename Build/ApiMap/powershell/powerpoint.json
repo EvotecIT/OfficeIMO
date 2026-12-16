@@ -4806,12 +4806,6 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
@@ -4850,7 +4844,7 @@
         {
           "title": "Fill template tokens from data",
           "description": "Opens a template, replaces each token in slides and notes with its value and reports how many replacements were made.",
-          "code": "$values = @{\n    '{{Customer}}' = 'Northwind Traders'\n    '{{Quarter}}'  = 'Q3 2026'\n    '{{Manager}}'  = 'Alex Johnson'\n}\nOpen-OfficePowerPoint -Path .\\Templates\\Account-Review.pptx {\n    foreach ($token in $values.Keys) {\n        $count = Update-OfficePowerPointText -Pattern $token -Replacement $values[$token] -SimpleMatch -IncludeNotes -PassThru\n        Write-Verbose \"$token replaced $count times\"\n    }\n}"
+          "code": "$values = @{\n    '{{Customer}}' = 'Northwind Traders'\n    '{{Quarter}}'  = 'Q3 2026'\n    '{{Manager}}'  = 'Alex Johnson'\n}\nOpen-OfficePowerPoint -Path .\\Templates\\Account-Review.pptx {\n    foreach ($token in $values.Keys) {\n        $count = Update-OfficePowerPointText -Pattern $token -Replacement $values[$token] -SimpleMatch -IncludeNotes\n        Write-Verbose \"$token replaced $count times\"\n    }\n}"
         }
       ]
     },

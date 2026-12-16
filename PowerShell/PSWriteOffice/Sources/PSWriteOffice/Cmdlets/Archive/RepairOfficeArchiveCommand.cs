@@ -54,6 +54,8 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
         try {
             string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
             string destination = ResolveOutputPath(OutputPath);
+            if (OfficePath.AreEquivalent(source, destination))
+                throw new ArgumentException("Choose a separate output file so the original archive remains available for recovery.", nameof(OutputPath));
             if (!ShouldProcess(destination, "Write the members recovered from " + source)) return;
             ArchiveRecoveryResult? report = null;
             OfficeFile.Write(destination, output => {

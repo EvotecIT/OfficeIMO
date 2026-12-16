@@ -1581,7 +1581,7 @@ Describe 'Word DSL surface' {
             }
         } | Out-Null
 
-        $replacements = Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip -PassThru
+        $replacements = Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip
         $replacements | Should -BeGreaterThan 0
 
         $document = Open-OfficeWord -Path $path -ReadOnly
@@ -1617,7 +1617,7 @@ Describe 'Word DSL surface' {
             $editable.Dispose()
         }
 
-        $replacements = Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri -PassThru
+        $replacements = Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri
         $replacements | Should -Be 2
 
         $document = Open-OfficeWord -Path $path -ReadOnly
@@ -1636,7 +1636,7 @@ Describe 'Word DSL surface' {
         try {
             $document.AddParagraph('FY24 live document') | Out-Null
 
-            Update-OfficeWordText -Document $document -Pattern 'FY24' -Replacement 'FY25' -WhatIf -PassThru | Should -BeNullOrEmpty
+            Update-OfficeWordText -Document $document -Pattern 'FY24' -Replacement 'FY25' -WhatIf | Should -BeNullOrEmpty
 
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY24' -SimpleMatch).Count | Should -Be 1
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY25' -SimpleMatch).Count | Should -Be 0
@@ -1652,7 +1652,7 @@ Describe 'Word DSL surface' {
         try {
             $document.AddParagraph('FY24 tracked document') | Out-Null
 
-            Update-OfficeWordText -Document $document -Pattern 'FY24' -Replacement 'FY25' -WhatIf -PassThru | Should -BeNullOrEmpty
+            Update-OfficeWordText -Document $document -Pattern 'FY24' -Replacement 'FY25' -WhatIf | Should -BeNullOrEmpty
 
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY24' -SimpleMatch).Count | Should -Be 1
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY25' -SimpleMatch).Count | Should -Be 0
@@ -1672,7 +1672,7 @@ Describe 'Word DSL surface' {
             $docOne.AddParagraph('First tracked document') | Out-Null
             $docTwo.AddParagraph('Second tracked FY24 document') | Out-Null
 
-            Update-OfficeWordText -Document $docTwo -Pattern 'FY24' -Replacement 'FY25' -PassThru | Should -Be 1
+            Update-OfficeWordText -Document $docTwo -Pattern 'FY24' -Replacement 'FY25' | Should -Be 1
 
             Save-OfficeWord -Document $docOne
             Save-OfficeWord -Document $docTwo

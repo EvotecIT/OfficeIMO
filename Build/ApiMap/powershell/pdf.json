@@ -577,7 +577,7 @@
         }
       ],
       "shouldProcess": true,
-      "notes": "Replaces Get-OfficePdf. Without a block -Path takes one or more files and returns one live PdfDocument per file (G3). With a content block -Path is a single file: inside the block every command that takes -Document (Add-OfficePdfStamp, Set-OfficePdfPage, Remove-OfficePdfPage, Set-OfficePdfMetadata, Set-OfficePdfFormField, Get-OfficePdfFormField, ...) binds to the open document when -Document is left out, and the result is saved to -OutputPath (or back to -Path) when the block ends; -PassThru returns the file. Opening never restyles the document.",
+      "notes": "Replaces Get-OfficePdf. Without a block -Path takes one or more files and returns one live PdfDocument per file (G3). With a content block -Path is a single file: inside the block every command that takes -Document (Add-OfficePdfStamp, Set-OfficePdfPage, Remove-OfficePdfPage, Set-OfficePdfDocumentProperty, Set-OfficePdfFormField, Get-OfficePdfFormField, ...) binds to the open document when -Document is left out, and the result is saved to -OutputPath (or back to -Path) when the block ends; -PassThru returns the file. Opening never restyles the document.",
       "examples": [
         {
           "title": "Open a PDF for editing",

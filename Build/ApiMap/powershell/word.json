@@ -7360,12 +7360,6 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
@@ -7417,12 +7411,6 @@
             },
             {
               "name": "IncludeHyperlinkTooltip",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7487,12 +7475,6 @@
             },
             {
               "name": "IncludeHyperlinkTooltip",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7564,12 +7546,6 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
@@ -7593,7 +7569,7 @@
         }
       ],
       "shouldProcess": true,
-      "notes": "The Replace-OfficeWordText alias is removed (unapproved verb). The Auto set is named Context. Path sets save the file in place; ShouldProcess applies to them only.",
+      "notes": "The Replace-OfficeWordText alias is removed (unapproved verb). The Auto set is named Context. Path sets save the file in place. Use -WhatIf to preview the operation.",
       "examples": [
         {
           "title": "Replace text in a file",
@@ -7603,12 +7579,12 @@
         {
           "title": "Move a support address across all policies",
           "description": "Updates link text and link targets in every policy and returns the number of replacements per file; -WhatIf previews it first.",
-          "code": "$replace = @{\n    OldValue             = 'helpdesk@contoso.com'\n    NewValue             = 'servicedesk@contoso.com'\n    IncludeHyperlinkText = $true\n    IncludeHyperlinkUri  = $true\n    PassThru             = $true\n}\nGet-ChildItem -Path .\\Policies -Filter *.docx | Update-OfficeWordText @replace -WhatIf\nGet-ChildItem -Path .\\Policies -Filter *.docx | Update-OfficeWordText @replace"
+          "code": "$replace = @{\n    SimpleMatch = $true\n    Pattern     = 'helpdesk@contoso.com'\n    Replacement = 'servicedesk@contoso.com'\n    IncludeHyperlinkUri  = $true\n}\nGet-ChildItem -Path .\\Policies -Filter *.docx | Update-OfficeWordText @replace -WhatIf\nGet-ChildItem -Path .\\Policies -Filter *.docx | Update-OfficeWordText @replace"
         },
         {
           "title": "Replace text inside a document block",
           "description": "Replaces text in the document being edited and counts the changes.",
-          "code": "Open-OfficeWord -Path .\\Contracts\\MSA-v4.docx {\n    $count = Update-OfficeWordText -Pattern 'Contoso Ltd' -Replacement 'Contoso Group plc' -SimpleMatch -PassThru\n    Write-Verbose \"Replaced $count occurrences.\"\n}"
+          "code": "Open-OfficeWord -Path .\\Contracts\\MSA-v4.docx {\n    $count = Update-OfficeWordText -Pattern 'Contoso Ltd' -Replacement 'Contoso Group plc' -SimpleMatch\n    Write-Verbose \"Replaced $count occurrences.\"\n}"
         }
       ]
     },

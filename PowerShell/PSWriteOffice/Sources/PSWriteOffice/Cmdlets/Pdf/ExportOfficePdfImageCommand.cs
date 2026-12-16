@@ -41,7 +41,7 @@ public sealed class ExportOfficePdfImageCommand : PSCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>Folder that receives the image files. It is created when missing.</summary>
+    /// <summary>Folder that receives the image files. It is created when missing. Input names are reserved, including existing PDF files when reading a pipeline.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
     /// <summary>Pages to read, such as 1, 2-4 or 1,3. All pages by default.</summary>
@@ -67,6 +67,6 @@ public sealed class ExportOfficePdfImageCommand : PSCmdlet {
                 string name = BaseName + "-" + (++index).ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + "." + image.FileExtension!.TrimStart('.');
                 if (_output.Write(name, image.Bytes, "Export PDF image") is FileInfo file) WriteObject(file);
             }
-        });
+        }, _output);
     }
 }

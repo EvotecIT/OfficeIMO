@@ -399,7 +399,7 @@ Describe 'PowerPointShapeEditing workflows' {
         ($sections | Where-Object Name -eq 'Intro').SlideIndices | Should -Contain 0
         ($sections | Where-Object Name -eq 'Deep Dive').SlideIndices | Should -Contain 1
 
-        $replacements = Update-OfficePowerPointText -Document $target -Pattern 'FY24' -Replacement 'FY25' -IncludeNotes -PassThru
+        $replacements = Update-OfficePowerPointText -Document $target -Pattern 'FY24' -Replacement 'FY25' -IncludeNotes
         $replacements | Should -BeGreaterThan 0
 
         $importedSlide = Import-OfficePowerPointSlide -Document $target -LiteralPath $sourcePath -SourceSlide 1 -Position 2 -PassThru
@@ -433,7 +433,7 @@ Describe 'PowerPointShapeEditing workflows' {
             ($sectionInfo | Where-Object Name -eq 'Intro').SlideIndices | Should -Contain 1
             ($sectionInfo | Where-Object Name -eq 'Deep Dive').SlideIndices | Should -Contain 2
 
-            $updatedReplacements = Update-OfficePowerPointText -Document $reloaded -Pattern 'FY24' -Replacement 'FY26' -PassThru
+            $updatedReplacements = Update-OfficePowerPointText -Document $reloaded -Pattern 'FY24' -Replacement 'FY26'
             $updatedReplacements | Should -BeGreaterThan 0
         } finally {
             if ($reloaded) {

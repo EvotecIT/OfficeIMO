@@ -13,10 +13,10 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///     Update-OfficePowerPointText '{{Customer}}' 'Northwind Traders' -SimpleMatch -IncludeNotes
 /// }</code></example>
 /// <example><summary>Update a slide while preserving its table data.</summary>
-/// <code>$count = Update-OfficePowerPointText -Document $deck -Slide 2 -Pattern 'FY(\d\d)' -Replacement 'Fiscal $1' -NoTables -PassThru</code></example>
+/// <code>$count = Update-OfficePowerPointText -Document $deck -Slide 2 -Pattern 'FY(\d\d)' -Replacement 'Fiscal $1' -NoTables</code></example>
 [Cmdlet(VerbsData.Update, "OfficePowerPointText", DefaultParameterSetName = "Document")]
 [OutputType(typeof(int))]
-public sealed class UpdateOfficePowerPointTextCommand : OfficeMutationCmdlet {
+public sealed class UpdateOfficePowerPointTextCommand : PSCmdlet {
     /// <summary>Document to update or to resolve a one-based slide position against; omission uses the current block.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Document")]
     public PowerPointDocument? Document { get; set; }
@@ -64,7 +64,7 @@ public sealed class UpdateOfficePowerPointTextCommand : OfficeMutationCmdlet {
                 ? slide.ReplaceAll(Pattern, Replacement ?? string.Empty, options)
                 : (document ?? throw new ArgumentException("Supply Document or Slide, or invoke this command inside a PowerPoint content block."))
                     .ReplaceAll(Pattern, Replacement ?? string.Empty, options);
-            WritePassThru(replacements);
+            WriteObject(replacements);
         } catch (Exception error) {
             if (error is PipelineStoppedException or ActionPreferenceStopException) throw;
             if (PowerPointContentScope.Current != null)

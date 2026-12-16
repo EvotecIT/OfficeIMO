@@ -19,9 +19,9 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public EmailDocument Document { get; set; } = null!;
 
-    /// <summary>Destination path.</summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    public string Path { get; set; } = string.Empty;
+    /// <summary>Destination file. Defaults to the document's associated path.</summary>
+    [Parameter(Position = 0), ValidateNotNullOrEmpty]
+    public string? Path { get; set; }
 
     /// <summary>Optional explicit output format. By default it is inferred from the filename.</summary>
     [Parameter]
@@ -37,14 +37,13 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        string output = ResolveOutputPath(Path);
+        string output = SavePath(Path, Document.FilePath);
         SaveDocument(output, "Save email artifact", () => Save(output));
     }
 
     private EmailSaveReport Save(string output) {
         EmailSaveOptions options = SaveOptions?.Clone() ?? new EmailSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        if (NoClobber.IsPresent) options.FileConflict = FileConflict;
+        ApplySavePolicies(options, SaveOptions);
         if (Format.HasValue) options.Format = Format;
         return Document.Save(output, options);
     }

@@ -58,7 +58,7 @@ public sealed class SaveOfficeEpubCommand : OfficeSaveCmdlet {
         if (MaxOutputBytes.HasValue) options.MaxOutputBytes = MaxOutputBytes.Value;
         if (ReaderProfile.HasValue) options.ReaderProfile = ReaderProfile.Value;
         if (GrayscaleImages.IsPresent) options.GrayscaleImages = true;
-        if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         EpubSaveOptions.ValidateReaderOutputPath(destination, options.ReaderProfile);
         SaveDocument(destination, "Save EPUB publication", () => Document.Save(destination, options));
     }

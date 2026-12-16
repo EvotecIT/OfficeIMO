@@ -8,6 +8,12 @@ public sealed partial class EmailDocument : IDisposable {
     /// <summary>Gets the file this message was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; internal set; }
 
+    /// <summary>Creates an empty message associated with a file. The file is written on save.</summary>
+    public static EmailDocument Create(string path) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return new EmailDocument { FilePath = Path.GetFullPath(path) };
+    }
+
     /// <summary>
     /// Deletes the temporary files that hold attachment content when the message was loaded with
     /// <see cref="EmailReadContentStorage.TemporaryFiles"/>; their attachment content can no longer be opened afterwards.

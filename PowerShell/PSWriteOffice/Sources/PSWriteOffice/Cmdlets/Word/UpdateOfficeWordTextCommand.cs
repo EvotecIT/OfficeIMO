@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example>
 ///   <summary>Replace text in an open document.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch -PassThru</code>
+///   <code>$count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch</code>
 ///   <para>Updates matching text in the loaded document and returns the number of replacements.</para>
 /// </example>
 /// <example>
@@ -24,7 +24,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 [Cmdlet(VerbsData.Update, "OfficeWordText", DefaultParameterSetName = ParameterSetAuto, SupportsShouldProcess = true)]
 [OutputType(typeof(int))]
-public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
+public sealed class UpdateOfficeWordTextCommand : PSCmdlet {
     private const string ParameterSetAuto = "Context";
     private const string ParameterSetDocument = "Document";
     private const string ParameterSetPath = "Path";
@@ -132,7 +132,7 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
                 dispose = false;
             }
 
-            WritePassThru(replacements);
+            WriteObject(replacements);
         } finally {
             if (dispose && document != null) {
                 WordDocumentService.CloseDocument(document);

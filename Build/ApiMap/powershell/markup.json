@@ -6393,7 +6393,7 @@
             {
               "name": "Path",
               "type": "string",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0,
               "pipeline": "none"
             },
@@ -6440,7 +6440,7 @@
           ]
         }
       ],
-      "notes": "-Path is optional for a document opened from a file. -Mode and -LineEnding are the whole writer options, so the command has no -Options.",
+      "notes": "Omit -Path to use the file the document was created for or opened from.",
       "examples": [
         {
           "title": "Save an AsciiDoc document",

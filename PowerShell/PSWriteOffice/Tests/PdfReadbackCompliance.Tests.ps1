@@ -44,6 +44,29 @@ Describe 'PDF readback and compliance cmdlets' {
         $files[0].Name | Should -Match '^asset_review_-0001\.'
     }
 
+    It 'reserves every source before writing attachments to the same folder' {
+        $first = Join-Path $TestDrive 'first.pdf'
+        $next = Join-Path $TestDrive 'next.pdf'
+        $payload = Join-Path $TestDrive 'example.txt'
+        Set-Content -LiteralPath $payload -Value 'example' -NoNewline
+        New-OfficePdf -Path $first {
+            PdfHeading 'First'
+            PdfAttachment -Path $payload -Name 'first.pdf'
+            PdfAttachment -Path $payload -Name 'next.pdf'
+        } | Out-Null
+        New-OfficePdf -Path $next {
+            PdfHeading 'Second'
+        } | Out-Null
+
+        $before = (Get-FileHash -LiteralPath $first, $next).Hash
+        $saved = @(Export-OfficePdfAttachment -LiteralPath $first, $next -OutputDirectory $TestDrive -ErrorAction Stop)
+        $saved.Count | Should -Be 2
+        (Get-FileHash -LiteralPath $first, $next).Hash | Should -Be $before
+        foreach ($file in $saved) {
+            Get-Content -LiteralPath $file.FullName -Raw | Should -Be 'example'
+        }
+    }
+
     It 'embeds and extracts PDF attachments' {
         $pdfPath = Join-Path $TestDrive 'attachments.pdf'
         $attachmentPath = Join-Path $TestDrive 'payload.txt'

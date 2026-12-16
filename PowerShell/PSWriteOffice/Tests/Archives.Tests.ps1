@@ -180,6 +180,9 @@ Describe 'Archive recovery' {
         $damaged = Join-Path $TestDrive 'damaged.zip'
         [IO.File]::WriteAllBytes($damaged, $bytes[0..($directory - 1)])
 
+        $original = (Get-FileHash -LiteralPath $damaged).Hash
+        { Repair-OfficeArchive -LiteralPath $damaged -OutputPath $damaged -ErrorAction Stop } | Should -Throw '*separate output*'
+        (Get-FileHash -LiteralPath $damaged).Hash | Should -Be $original
         $recovered = Join-Path $TestDrive 'recovered.zip'
         $report = Repair-OfficeArchive -LiteralPath $damaged -OutputPath $recovered -ErrorAction Stop
         $report.Members.Path | Should -Be 'kept.txt'
@@ -228,8 +231,12 @@ Describe 'Compressed data' {
     It 'compresses and decompresses files' {
         $plain = Join-Path $TestDrive 'data.json'
         Set-Content -LiteralPath $plain -Value '{"a":1}' -NoNewline
+        ConvertTo-OfficeCompressedData -LiteralPath $plain -OutputPath "$plain.gz" -WhatIf
+        Test-Path -LiteralPath "$plain.gz" | Should -BeFalse
         $packed = ConvertTo-OfficeCompressedData -LiteralPath $plain -OutputPath "$plain.gz" -ErrorAction Stop
         $restored = Join-Path $TestDrive 'restored.json'
+        ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -WhatIf
+        Test-Path -LiteralPath $restored | Should -BeFalse
         ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -ErrorAction Stop | Out-Null
         Get-Content -LiteralPath $restored -Raw | Should -Be '{"a":1}'
         { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -NoClobber -ErrorAction Stop } | Should -Throw

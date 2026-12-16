@@ -49,7 +49,7 @@ public sealed class SaveOfficeLatexCommand : OfficeSaveCmdlet
 
     private LatexSaveOptions BuildOptions() {
         var options = SaveOptions?.Clone() ?? new LatexSaveOptions { Mode = LatexWriterMode.Preserve, NewLine = null };
-        if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);
         return options;

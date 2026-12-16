@@ -22,8 +22,8 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript("""
             $deck = Open-OfficePowerPoint -Path $target
             try {
-                $global:slideCount = $deck | Update-OfficePowerPointText 'Old' 'New' -Slide 2 -NoTables -PassThru
-                $global:deckCount = $deck | Update-OfficePowerPointText 'Old' 'Archived' -PassThru
+                $global:slideCount = $deck | Update-OfficePowerPointText 'Old' 'New' -Slide 2 -NoTables
+                $global:deckCount = $deck | Update-OfficePowerPointText 'Old' 'Archived'
                 Save-OfficePowerPoint -Document $deck
             } finally { Close-OfficePowerPoint -Document $deck }
             """);
@@ -50,11 +50,11 @@ public sealed partial class PowerPointContentWorkflowTests {
                 PowerPointSlide -Title 'First' { PowerPointParagraph 'Old first' }
                 PowerPointSlide -Title 'Second' {
                     PowerPointParagraph 'Old second'
-                    $global:slideCount = Update-OfficePowerPointText 'Old' 'New' -PassThru
+                    $global:slideCount = Update-OfficePowerPointText 'Old' 'New'
                 }
             }
             Open-OfficePowerPoint -Path $target {
-                $global:deckCount = Update-OfficePowerPointText 'Old' 'Final' -PassThru
+                $global:deckCount = Update-OfficePowerPointText 'Old' 'Final'
             }
             """);
         shell.Invoke();

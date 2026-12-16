@@ -41,7 +41,7 @@ public sealed class NewOfficeAsciiDocCommand : OfficeNewLifecycleCmdlet<AsciiDoc
 internal static class AsciiDocCommandOptions {
     internal static AsciiDocSaveOptions Save(AsciiDocSaveOptions? supplied, bool allowLoss) {
         AsciiDocSaveOptions options = supplied?.Clone() ?? new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Preserve, NewLine = null };
-        if (supplied == null || allowLoss) options.LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        options.LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         return options;
     }
 }

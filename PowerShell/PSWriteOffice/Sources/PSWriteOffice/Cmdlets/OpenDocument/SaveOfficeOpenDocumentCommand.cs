@@ -37,7 +37,7 @@ public sealed class SaveOfficeOpenDocumentCommand : OfficeSaveCmdlet {
         destination = ResolveOutputPath(destination!);
         OpenDocumentCommandUtilities.ValidateOpenDocumentExtension(destination, Document.Kind, nameof(Path));
         OdfSaveOptions options = SaveOptions?.Clone() ?? new OdfSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        ApplySavePolicies(options, SaveOptions);
         SaveDocument(destination, "Save OpenDocument package", () => Document.Save(destination, options));
     }
 

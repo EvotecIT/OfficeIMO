@@ -9918,7 +9918,8 @@
           "description": "Compresses a small record against a dictionary from New-OfficeZstandardDictionary or its saved file.",
           "code": "ConvertTo-OfficeCompressedData -LiteralPath ./record.json -OutputPath ./record.json.zst -Method Zstandard -ZstandardDictionary ./records.dict"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
       "name": "ConvertFrom-OfficeCompressedData",
@@ -10015,7 +10016,8 @@
           "description": "Reads Zstandard data that was compressed against a dictionary.",
           "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.json -ZstandardDictionary ./records.dict"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
       "name": "New-OfficeZstandardDictionary",

@@ -52,8 +52,7 @@ public sealed class SaveOfficeVisioCommand : OfficeSaveCmdlet {
 
     private VisioSaveOptions BuildSaveOptions() {
         VisioSaveOptions options = SaveOptions?.Clone() ?? new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        options.FileConflict = FileConflict;
+        ApplySavePolicies(options, SaveOptions);
         return options;
     }
 

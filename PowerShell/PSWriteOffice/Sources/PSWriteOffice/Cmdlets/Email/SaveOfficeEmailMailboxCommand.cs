@@ -19,9 +19,9 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public EmailMailbox Document { get; set; } = null!;
 
-    /// <summary>Destination mbox path.</summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    public string Path { get; set; } = string.Empty;
+    /// <summary>Destination file. Defaults to the document's associated path.</summary>
+    [Parameter(Position = 0), ValidateNotNullOrEmpty]
+    public string? Path { get; set; }
 
     /// <summary>Optional mailbox variant, envelope, and output limits.</summary>
     [Parameter]
@@ -33,10 +33,9 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        string output = ResolveOutputPath(Path);
+        string output = SavePath(Path, Document.FilePath);
         EmailMailboxSaveOptions options = SaveOptions?.Clone() ?? new EmailMailboxSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        if (NoClobber.IsPresent) options.FileConflict = FileConflict;
+        ApplySavePolicies(options, SaveOptions);
         SaveDocument(output, "Save mbox mailbox", () => Document.Save(output, options));
     }
 
