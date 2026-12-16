@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Get-OfficePdfImage
 ## SYNOPSIS
-Lists image resources, or extracts them with -OutputDirectory.
+Lists the image resources of a PDF. Use Export-OfficePdfImage to write them to files.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficePdfImage [-Path] <string[]> [-Page <OfficePageRange>] [-OutputDirectory <string>] [-BaseName <string>] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficePdfImage [-Path] <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Page <OfficePageRange>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficePdfImage -LiteralPath <string[]> [-Page <OfficePageRange>] [-OutputDirectory <string>] [-BaseName <string>] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficePdfImage -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Page <OfficePageRange>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Get-OfficePdfImage -Document <PdfDocument> [-Page <OfficePageRange>] [-OutputDirectory <string>] [-BaseName <string>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficePdfImage -Document <PdfDocument> [-Page <OfficePageRange>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,42 +31,14 @@ Lists image resources, or extracts them with -OutputDirectory.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfImage -Path @('C:\Path')
-```
-
-
-### EXAMPLE 2
-```powershell
-Get-OfficePdfImage -Document 'Value'
-```
-
-
-### EXAMPLE 3
-```powershell
-Get-OfficePdfImage -LiteralPath @('C:\Path')
+Get-OfficePdfImage -Path ./report.pdf -Page 1-2
 ```
 
 
 ## PARAMETERS
 
-### -BaseName
-BaseName for PDF inspection or extraction.
-
-```yaml
-Type: String
-Parameter Sets: Path, LiteralPath, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Document
-Document for PDF inspection or extraction.
+Live PDF document.
 
 ```yaml
 Type: PdfDocument
@@ -82,7 +54,7 @@ Accept wildcard characters: False
 ```
 
 ### -IgnorePermissionRestrictions
-IgnorePermissionRestrictions for PDF inspection or extraction.
+Read a file whose permissions restrict content extraction.
 
 ```yaml
 Type: SwitchParameter
@@ -98,7 +70,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for PDF inspection or extraction.
+Literal PDF file, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -114,7 +86,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for PDF inspection or extraction.
+Load options or a hashtable of their properties.
 
 ```yaml
 Type: PdfLoadOptions
@@ -129,40 +101,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoClobber
-NoClobber for PDF inspection or extraction.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutputDirectory
-OutputDirectory for PDF inspection or extraction.
-
-```yaml
-Type: String
-Parameter Sets: Path, LiteralPath, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Page
-Page for PDF inspection or extraction.
+Pages to read, such as 1, 2-4 or 1,3. All pages by default.
 
 ```yaml
 Type: OfficePageRange
@@ -178,7 +118,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for PDF inspection or extraction.
+Password that opens an encrypted file.
 
 ```yaml
 Type: SecureString
@@ -194,7 +134,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for PDF inspection or extraction.
+PDF file with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -220,7 +160,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Pdf.PdfExtractedImage`
-- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

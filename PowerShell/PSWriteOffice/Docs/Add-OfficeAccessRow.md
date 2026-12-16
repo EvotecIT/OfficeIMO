@@ -11,7 +11,7 @@ Appends PowerShell objects or dictionaries using the declared field types.
 ## SYNTAX
 ### Table (Default)
 ```powershell
-Add-OfficeAccessRow [-InputObject] <psobject[]> [-Table <AccessTable>] [-Key <Int32>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficeAccessRow [-InputObject] <psobject[]> [-Table <AccessTable>] [-Key <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

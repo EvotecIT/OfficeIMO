@@ -9,9 +9,14 @@ schema: 2.0.0
 Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.
 
 ## SYNTAX
-### Default (Default)
+### Freeze (Default)
 ```powershell
-Set-OfficeExcelSheetView [-Sheet <OfficeSheetSelector>] [-FreezeRows <Int32>] [-FreezeColumns <Int32>] [-SplitLeft <OfficeLength>] [-SplitTop <OfficeLength>] [-SplitTopLeftCell <string>] [-NoGridlines] [-RightToLeft] [-Zoom <UInt32>] [-ZoomNormal <UInt32>] [-View <ExcelWorksheetViewKind>] [-PassThru] [-Document <ExcelDocument>] [<CommonParameters>]
+Set-OfficeExcelSheetView [-Sheet <OfficeSheetSelector>] [-FreezeRows <Int32>] [-FreezeColumns <Int32>] [-NoGridlines] [-RightToLeft] [-Zoom <UInt32>] [-ZoomNormal <UInt32>] [-View <ExcelWorksheetViewKind>] [-PassThru] [-Document <ExcelDocument>] [<CommonParameters>]
+```
+
+### Split
+```powershell
+Set-OfficeExcelSheetView [-Sheet <OfficeSheetSelector>] [-SplitLeft <OfficeLength>] [-SplitTop <OfficeLength>] [-SplitTopLeftCell <string>] [-NoGridlines] [-RightToLeft] [-Zoom <UInt32>] [-ZoomNormal <UInt32>] [-View <ExcelWorksheetViewKind>] [-PassThru] [-Document <ExcelDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -67,7 +72,7 @@ Gets or sets an explicit live document; omission uses the enclosing content bloc
 
 ```yaml
 Type: ExcelDocument
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 
@@ -83,7 +88,7 @@ Gets or sets the number of frozen left columns; omission preserves the current c
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
+Parameter Sets: Freeze
 Aliases: None
 Possible values:
 
@@ -99,7 +104,7 @@ Gets or sets the number of frozen top rows; omission preserves the current row c
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
+Parameter Sets: Freeze
 Aliases: None
 Possible values:
 
@@ -115,7 +120,7 @@ Gets or sets whether gridlines are hidden; explicitly false shows them.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 
@@ -131,7 +136,7 @@ Gets or sets whether to emit the edited native worksheet.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 
@@ -147,7 +152,7 @@ Gets or sets right-to-left layout; explicitly false restores left-to-right.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 
@@ -163,7 +168,7 @@ Gets or sets a worksheet name, one-based position or native worksheet.
 
 ```yaml
 Type: OfficeSheetSelector
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 
@@ -179,7 +184,7 @@ Gets or sets the width of the left pane of a split window, row headings included
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default
+Parameter Sets: Split
 Aliases: None
 Possible values:
 
@@ -195,7 +200,7 @@ Gets or sets the height of the top pane of a split window, column headings inclu
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Default
+Parameter Sets: Split
 Aliases: None
 Possible values:
 
@@ -211,7 +216,7 @@ Gets or sets the A1 address of the first visible cell in the bottom-right pane o
 
 ```yaml
 Type: String
-Parameter Sets: Default
+Parameter Sets: Split
 Aliases: None
 Possible values:
 
@@ -227,7 +232,7 @@ Gets or sets the worksheet view mode.
 
 ```yaml
 Type: ExcelWorksheetViewKind
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values: Normal, PageBreakPreview, PageLayout
 
@@ -243,7 +248,7 @@ Gets or sets the current zoom percentage from 10 to 400.
 
 ```yaml
 Type: UInt32
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 
@@ -259,7 +264,7 @@ Gets or sets the normal-view zoom percentage from 10 to 400.
 
 ```yaml
 Type: UInt32
-Parameter Sets: Default
+Parameter Sets: Freeze, Split
 Aliases: None
 Possible values:
 

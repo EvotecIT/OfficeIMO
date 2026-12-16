@@ -11,7 +11,7 @@ Stores the current schedule as a baseline, so later progress can be compared wit
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Set-OfficeProjectBaseline [[-Number] <int>] [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-Force] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeProjectBaseline [[-Number] <int>] [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-Force] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

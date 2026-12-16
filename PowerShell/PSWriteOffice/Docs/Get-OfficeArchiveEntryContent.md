@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficeArchiveEntryContent
 ## SYNOPSIS
-Reads one archive member's content as text, as bytes, or into a file.
+Reads one archive member's content as text or as bytes.
 
 ## SYNTAX
 ### Text (Default)
@@ -19,21 +19,16 @@ Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] [-Addi
 Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] -AsByteStream [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
-### File
-```powershell
-Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] -Destination <string> [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Force] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
-```
-
 ## DESCRIPTION
-The member is decoded and verified before anything is returned or written. Text uses UTF-8 unless -Encoding names
-another encoding. -Destination writes the member to a new file; add -Force to replace an existing one.
+The member is decoded and verified before anything is returned. Text uses UTF-8 unless -Encoding names
+another encoding. To write members to files, use Expand-OfficeArchive -Entry.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'docs/readme.md'
-            Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -Destination ./logo.png
+            $logo = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
 ```
 
 
@@ -44,7 +39,7 @@ Additional volume paths in archive order.
 
 ```yaml
 Type: String[]
-Parameter Sets: Text, Bytes, File
+Parameter Sets: Text, Bytes
 Aliases: None
 Possible values:
 
@@ -61,22 +56,6 @@ Returns the content as one byte array.
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Bytes
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Destination
-Writes the content to this file instead of returning it.
-
-```yaml
-Type: String
-Parameter Sets: File
 Aliases: None
 Possible values:
 
@@ -108,7 +87,7 @@ The member's path with forward slashes, matched exactly. A name shared by severa
 
 ```yaml
 Type: String
-Parameter Sets: Text, Bytes, File
+Parameter Sets: Text, Bytes
 Aliases: Path
 Possible values:
 
@@ -119,28 +98,12 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -Force
-Replaces an existing destination file.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: File
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -LiteralPath
 Literal path to the archive or its first volume.
 
 ```yaml
 Type: String
-Parameter Sets: Text, Bytes, File
+Parameter Sets: Text, Bytes
 Aliases: FullName, PSPath
 Possible values:
 
@@ -156,7 +119,7 @@ Finite inspection limits and an optional password.
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: Text, Bytes, File
+Parameter Sets: Text, Bytes
 Aliases: None
 Possible values:
 
@@ -172,7 +135,7 @@ The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it.
 
 ```yaml
 Type: Int32
-Parameter Sets: Text, Bytes, File
+Parameter Sets: Text, Bytes
 Aliases: None
 Possible values:
 
@@ -194,7 +157,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 - `System.String`
 - `System.Byte[]`
-- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

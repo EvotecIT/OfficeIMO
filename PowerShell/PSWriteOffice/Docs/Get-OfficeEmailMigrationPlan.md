@@ -11,12 +11,12 @@ Plans an offline PST migration to a Thunderbird mailbox bundle without writing f
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficeEmailMigrationPlan [-Path] <string> [-OutputDirectory] <string> [-LossPolicy <OfficeLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [<CommonParameters>]
+Get-OfficeEmailMigrationPlan [-Path] <string> [-OutputDirectory] <string> [-AllowLoss] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeEmailMigrationPlan [-OutputDirectory] <string> -LiteralPath <string> [-LossPolicy <OfficeLossPolicy>] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [<CommonParameters>]
+Get-OfficeEmailMigrationPlan [-OutputDirectory] <string> -LiteralPath <string> [-AllowLoss] [-MaxItems <int>] [-Resume] [-CheckpointInterval <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,6 +31,22 @@ Get-OfficeEmailMigrationPlan -LiteralPath './Archive[2026].pst' -OutputDirectory
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Publish the messages with their losses. Without it, known loss blocks the migration. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -CheckpointInterval
 Number of inspected items between checkpoints.
@@ -64,27 +80,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -LossPolicy
-Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.
-
-```yaml
-Type: OfficeLossPolicy
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values: Report, Fail
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -MaxItems
 Maximum number of source items to inspect during migration. The default is 1,000,000.
 The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-If additional items remain, migration reports loss. Fail prevents publication.
-Report can publish a verified bundle of messages written within the limit.
+If additional items remain, migration reports loss, which blocks publication.
+With -AllowLoss a verified bundle of the messages written within the limit is published.
 
 ```yaml
 Type: Int32

@@ -11,7 +11,7 @@ Adds a basic OfficeIMO Word shape to the current paragraph.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeWordShape [-Type <OfficePresetShapeType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-X <OfficeLength>] [-Y <OfficeLength>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-Title <string>] [-Description <string>] [-PassThru] [-Paragraph <WordParagraph>] [<CommonParameters>]
+Add-OfficeWordShape [-Type <OfficePresetShapeType>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-Rotation <Double>] [-Title <string>] [-AltText <string>] [-PassThru] [-Paragraph <WordParagraph>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,7 +23,7 @@ Adds a basic OfficeIMO Word shape to the current paragraph.
 ```powershell
 PS> New-OfficeWord -Path .\StatusReport.docx {
     Add-OfficeWordParagraph -Text 'Release readiness'
-    Add-OfficeWordShape -Type Rectangle -Width 220 -Height 56 -FillColor '#e6fffb' -StrokeColor '#08979c' -StrokeWidth 1.5 -Title 'Status callout' -Description 'Release readiness callout'
+    Add-OfficeWordShape -Type Rectangle -Width 220 -Height 56 -FillColor '#e6fffb' -StrokeColor '#08979c' -StrokeWidth 1.5 -Title 'Status callout' -AltText 'Release readiness callout'
 }
 ```
 
@@ -33,7 +33,7 @@ Creates an OfficeIMO Word shape in the current paragraph and sets basic visual a
 ```powershell
 PS> New-OfficeWord -Path .\Appendix.docx {
     Add-OfficeWordParagraph -Text 'Appendix A'
-    Add-OfficeWordShape -Type Rectangle -Width 480 -Height 36 -X 36 -Y 72 -FillColor '#f0f5ff' -StrokeColor '#adc6ff'
+    Add-OfficeWordShape -Type Rectangle -Width 480 -Height 36 -Left 36 -Top 72 -FillColor '#f0f5ff' -StrokeColor '#adc6ff'
 }
 ```
 
@@ -41,7 +41,7 @@ Positions a shape with explicit offsets when the OfficeIMO anchored-shape API is
 
 ## PARAMETERS
 
-### -Description
+### -AltText
 Optional alternate text metadata.
 
 ```yaml
@@ -89,6 +89,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Left
+Anchored left position in points. When omitted, the shape is inline.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Paragraph
 Native paragraph; omission uses the active Word block.
 
@@ -110,6 +126,22 @@ Emit the created shape.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Rotation
+Clockwise rotation in degrees.
+
+```yaml
+Type: Double
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -169,6 +201,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Anchored top position in points. When omitted, the shape is inline.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Type
 Shape type to add.
 
@@ -187,38 +235,6 @@ Accept wildcard characters: False
 
 ### -Width
 Width in points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Anchored left position in points. When omitted, the shape is inline.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Anchored top position in points. When omitted, the shape is inline.
 
 ```yaml
 Type: OfficeLength

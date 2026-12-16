@@ -11,7 +11,7 @@ Creates native Word-to-HTML options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
+New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeHtmlStyle>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -209,6 +209,22 @@ Address of your own stylesheet, used with -DefaultStyles Link.
 
 ```yaml
 Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Theme
+Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.
+
+```yaml
+Type: OfficeThemeInput
 Parameter Sets: Default
 Aliases: None
 Possible values:

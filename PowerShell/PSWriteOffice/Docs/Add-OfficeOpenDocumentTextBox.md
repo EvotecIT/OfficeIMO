@@ -11,7 +11,7 @@ Adds a positioned text box to an OpenDocument presentation slide.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeOpenDocumentTextBox [-Text] <string> [-Slide <OdpSlide>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficeOpenDocumentTextBox [-Text] <string> [-Slide <OdpSlide>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Adds a positioned text box to an OpenDocument presentation slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentTextBox -Text 'Approved' -X 18cm -Y 12cm -Width 6cm -Height 2cm
+PS> Add-OfficeOpenDocumentTextBox -Text 'Approved' -Left 18cm -Top 12cm -Width 6cm -Height 2cm
 ```
 
 
@@ -112,6 +112,22 @@ Apply italic text; explicit false clears it.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Distance from the left edge of the slide as a physical length; a number means points.
+
+```yaml
+Type: OfficeLength
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -219,6 +235,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Distance from the top edge of the slide as a physical length; a number means points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Underline
 Native ODF underline line style.
 
@@ -237,38 +269,6 @@ Accept wildcard characters: False
 
 ### -Width
 Width as a physical length; a number means points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Horizontal position as a physical length; a number means points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Vertical position as a physical length; a number means points.
 
 ```yaml
 Type: OfficeLength

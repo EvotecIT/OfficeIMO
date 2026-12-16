@@ -11,7 +11,7 @@ Adds a decorative generated PDF page background shape or band.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfBackgroundShape [-Shape] <OfficePdfBackgroundShapeType> [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-CornerRadius <OfficeLength>] [-InsetX <OfficeLength>] [-InsetY <OfficeLength>] [-OffsetY <OfficeLength>] [-OffsetX <OfficeLength>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-FillOpacity <Double>] [-StrokeOpacity <Double>] [<CommonParameters>]
+Add-OfficePdfBackgroundShape [-Shape] <OfficePdfBackgroundShapeType> [-Left <OfficeLength>] [-Bottom <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-CornerRadius <OfficeLength>] [-InsetX <OfficeLength>] [-InsetY <OfficeLength>] [-OffsetY <OfficeLength>] [-OffsetX <OfficeLength>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-FillOpacity <Double>] [-StrokeOpacity <Double>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -24,7 +24,7 @@ They are rendered behind generated content and should usually use restrained opa
 ```powershell
 PS> New-OfficePdf -Path .\Report.pdf {
   PdfBackgroundShape -Shape TopBand -Height 86 -FillColor '#DBEAFE' -FillOpacity 0.75
-  PdfBackgroundShape -Shape Ellipse -X 420 -Y 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
+  PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
   PdfHeading 'Styled report'
 }
 ```
@@ -32,6 +32,22 @@ PS> New-OfficePdf -Path .\Report.pdf {
 Creates a polished generated page background without hand-drawing PDF primitives.
 
 ## PARAMETERS
+
+### -Bottom
+Distance from the bottom edge of the page to an explicit shape; PDF page coordinates start at the bottom.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Context
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -CornerRadius
 Rounded rectangle or band corner radius in PDF points.
@@ -115,6 +131,22 @@ Accept wildcard characters: False
 
 ### -InsetY
 Vertical inset for left/right bands in PDF points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Context
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Distance from the left edge of the page to an explicit shape.
 
 ```yaml
 Type: OfficeLength
@@ -241,38 +273,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -X
-Shape left coordinate in PDF points for explicit shapes.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Context
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Shape bottom coordinate in PDF points for explicit shapes.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Context
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -282,7 +282,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

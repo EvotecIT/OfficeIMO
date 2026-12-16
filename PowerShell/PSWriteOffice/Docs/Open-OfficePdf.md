@@ -6,39 +6,30 @@ schema: 2.0.0
 ---
 # Open-OfficePdf
 ## SYNOPSIS
-Opens native PDF documents or atomically saves a completed editing block.
+Opens PDF documents, or edits each one in a content block and saves it back when the block ends.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficePdf [-Path] <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
-### Content
-```powershell
-Open-OfficePdf [-Path] <string[]> [-Content] <scriptblock> [-PassThru] [-Show] [-OutputPath <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
-### LiteralPathContent
-```powershell
-Open-OfficePdf [-Content] <scriptblock> -LiteralPath <string[]> [-PassThru] [-Show] [-OutputPath <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficePdf [-Path] <string[]> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficePdf -LiteralPath <string[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficePdf [[-Content] <scriptblock>] -LiteralPath <string[]> [-PassThru] [-AllowLoss] [-Show] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Without Content returns live documents without writing files. A block takes one input and saves its final edits to OutputPath or back to the source. Opening preserves the existing theme and security contract.
+Without a block the live documents are returned and nothing is written. With a block each input is saved in place, atomically; to keep
+the original, copy it first or open it without a block and use Save-OfficePdf -Path. Opening preserves the existing theme and security settings.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Get-Item -LiteralPath './Review[final].pdf' | Open-OfficePdf -OutputPath ./Reviewed.pdf -PassThru -Content {
+Get-Item -LiteralPath './Review[final].pdf' | Open-OfficePdf -PassThru {
                 Remove-OfficePdfPage -Page last
-                Set-OfficePdfMetadata -Title 'Reviewed report'
+                Set-OfficePdfDocumentProperty -Title 'Reviewed report'
             }
 ```
 
@@ -51,19 +42,44 @@ finally { $documents | Close-OfficePdf }
 ```
 
 
+### EXAMPLE 3
+```powershell
+$document = Open-OfficePdf -Path ./upload.pdf -Untrusted
+Set-OfficePdfDocumentProperty -Document $document -Title 'Checked upload'
+Save-OfficePdf -Document $document -Path ./checked.pdf
+Close-OfficePdf -Document $document
+```
+
+
 ## PARAMETERS
 
-### -Content
-An optional authoring block; omission returns the live document.
+### -AllowLoss
+Accept content the editing block's save reports as lost.
 
 ```yaml
-Type: ScriptBlock
-Parameter Sets: Content, LiteralPathContent
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
-Required: True
-Position: 0
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Content
+An optional editing block; omission returns the live documents.
+
+```yaml
+Type: ScriptBlock
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -74,7 +90,7 @@ After authentication, explicitly ignore owner-imposed usage restrictions.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, Content, LiteralPathContent, LiteralPath
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -86,11 +102,11 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal PDF paths; accepts FileInfo.FullName and provider PSPath.
+Literal PDF files; accepts FileInfo.FullName and provider PSPath from the pipeline.
 
 ```yaml
 Type: String[]
-Parameter Sets: LiteralPathContent, LiteralPath
+Parameter Sets: LiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
@@ -102,27 +118,11 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native PDF parsing, resource-limit and authentication settings.
+Load options or a hashtable of their properties: parsing, resource limits and authentication.
 
 ```yaml
 Type: PdfLoadOptions
-Parameter Sets: Path, Content, LiteralPathContent, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutputPath
-Optional destination for a content block; omission saves back to the input.
-
-```yaml
-Type: String
-Parameter Sets: Content, LiteralPathContent
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -134,11 +134,11 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the FileInfo after a completed authoring block.
+Return the saved file after a completed editing block.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Content, LiteralPathContent
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -154,7 +154,7 @@ Source password as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString
-Parameter Sets: Path, Content, LiteralPathContent, LiteralPath
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -166,27 +166,43 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-One or more PDF input paths, with FileSystem wildcard expansion.
+One or more PDF files, with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
-Parameter Sets: Path, Content
+Parameter Sets: Path
 Aliases: None
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
 ```
 
 ### -Show
-Open the saved document after a completed authoring block.
+Open the saved file after a completed editing block.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Content, LiteralPathContent
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Use the engine's untrusted limits, for files from outside. Use -LoadOptions instead to set the limits yourself.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 

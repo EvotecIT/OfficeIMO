@@ -19,6 +19,12 @@ Appends PowerShell objects or dictionaries using the declared field types.
 ### [Add-OfficeAccessTable](Add-OfficeAccessTable.md)
 Adds a table to a newly created native database model.
 
+### [Add-OfficeAsciiDocHeading](Add-OfficeAsciiDocHeading.md)
+Appends a section heading to an AsciiDoc document.
+
+### [Add-OfficeAsciiDocParagraph](Add-OfficeAsciiDocParagraph.md)
+Appends a paragraph to an AsciiDoc document. Text that would start another block, such as a heading marker, stays paragraph text.
+
 ### [Add-OfficeEpubChapter](Add-OfficeEpubChapter.md)
 Adds chapter content, reading order and a navigation entry.
 
@@ -109,6 +115,12 @@ Adds a styled rich-text run to the enclosing cell or comment.
 ### [Add-OfficeExcelValidation](Add-OfficeExcelValidation.md)
 Adds a data validation rule to a range or a header column.
 
+### [Add-OfficeJupyterCell](Add-OfficeJupyterCell.md)
+Appends a Markdown, code, or raw cell to a live notebook.
+
+### [Add-OfficeJupyterOutput](Add-OfficeJupyterOutput.md)
+Attaches saved output or supplied console text to a code cell.
+
 ### [Add-OfficeMarkdownCallout](Add-OfficeMarkdownCallout.md)
 Adds a Markdown callout block.
 
@@ -156,12 +168,6 @@ Adds a Markdown task list.
 
 ### [Add-OfficeMarkdownText](Add-OfficeMarkdownText.md)
 Adds styled Markdown text to a paragraph or list item content block.
-
-### [Add-OfficeNotebookCell](Add-OfficeNotebookCell.md)
-Appends a Markdown, code, or raw cell to a live notebook.
-
-### [Add-OfficeNotebookOutput](Add-OfficeNotebookOutput.md)
-Attaches saved output or supplied console text to a code cell.
 
 ### [Add-OfficeOpenDocumentHeading](Add-OfficeOpenDocumentHeading.md)
 Adds a heading to an OpenDocument text document.
@@ -331,17 +337,11 @@ Adds a connector between two Visio shapes.
 ### [Add-OfficeVisioContainer](Add-OfficeVisioContainer.md)
 Creates an OfficeIMO-authored Visio-native container around existing shapes.
 
-### [Add-OfficeVisioDiamond](Add-OfficeVisioDiamond.md)
-Adds a diamond shape to the current Visio page.
-
-### [Add-OfficeVisioEllipse](Add-OfficeVisioEllipse.md)
-Adds an ellipse shape to the current Visio page.
-
 ### [Add-OfficeVisioPage](Add-OfficeVisioPage.md)
 Adds a page to a Visio document and optionally executes nested DSL content.
 
-### [Add-OfficeVisioRectangle](Add-OfficeVisioRectangle.md)
-Adds a rectangle shape to the current Visio page.
+### [Add-OfficeVisioShape](Add-OfficeVisioShape.md)
+Adds a basic shape to the current Visio page.
 
 ### [Add-OfficeVisioStencilShape](Add-OfficeVisioStencilShape.md)
 Adds a stencil shape to the current Visio page.
@@ -430,9 +430,6 @@ Adds a basic OfficeIMO Word shape to the current paragraph.
 ### [Add-OfficeWordTable](Add-OfficeWordTable.md)
 Creates a table from PowerShell objects.
 
-### [Add-OfficeWordTableCell](Add-OfficeWordTableCell.md)
-Enters a specific table cell and executes nested DSL content inside it.
-
 ### [Add-OfficeWordTableCondition](Add-OfficeWordTableCondition.md)
 Attaches conditional formatting logic to the current table.
 
@@ -460,11 +457,20 @@ Clears any AutoFilter on the current worksheet.
 ### [Clear-OfficeExcelRange](Clear-OfficeExcelRange.md)
 Clears values, formulas, styles and range metadata from a range, a header column or whole sheets.
 
-### [Clear-OfficeNotebookOutput](Clear-OfficeNotebookOutput.md)
+### [Clear-OfficeJupyterOutput](Clear-OfficeJupyterOutput.md)
 Clears a code cell's saved outputs and optionally its execution count.
 
 ### [Close-OfficeAccess](Close-OfficeAccess.md)
 Closes a native database without implicitly saving it.
+
+### [Close-OfficeAsciiDoc](Close-OfficeAsciiDoc.md)
+Closes a live AsciiDoc document without saving it.
+
+### [Close-OfficeEmail](Close-OfficeEmail.md)
+Closes an email message without saving it, deleting any temporary attachment files it holds.
+
+### [Close-OfficeEmailMailbox](Close-OfficeEmailMailbox.md)
+Closes an mbox mailbox without saving it.
 
 ### [Close-OfficeEpub](Close-OfficeEpub.md)
 Completes an EPUB publication's lifecycle without saving.
@@ -472,11 +478,20 @@ Completes an EPUB publication's lifecycle without saving.
 ### [Close-OfficeExcel](Close-OfficeExcel.md)
 Closes a live Excel workbook without saving pending changes.
 
+### [Close-OfficeIWork](Close-OfficeIWork.md)
+Closes an iWork document that Open-OfficeIWork returned.
+
+### [Close-OfficeJupyter](Close-OfficeJupyter.md)
+Closes a notebook and releases its source-backed values without writing a file.
+
+### [Close-OfficeLatex](Close-OfficeLatex.md)
+Closes a live LaTeX document without saving it.
+
 ### [Close-OfficeMarkdown](Close-OfficeMarkdown.md)
 Completes a live Markdown document's lifetime without saving.
 
-### [Close-OfficeNotebook](Close-OfficeNotebook.md)
-Closes a notebook and releases its source-backed values without writing a file.
+### [Close-OfficeOneNote](Close-OfficeOneNote.md)
+Closes a OneNote section or notebook that Open-OfficeOneNote returned, releasing what it holds.
 
 ### [Close-OfficeOpenDocument](Close-OfficeOpenDocument.md)
 Releases a live OpenDocument document without saving.
@@ -500,7 +515,7 @@ Completes a live TOML document's lifetime without saving.
 Releases a live Visio document without saving.
 
 ### [Close-OfficeWord](Close-OfficeWord.md)
-Closes one or more tracked Word documents, optionally saving them.
+Closes one or more tracked Word documents without saving them.
 
 ### [Close-OfficeYaml](Close-OfficeYaml.md)
 Completes a live YAML document's lifetime without saving.
@@ -577,6 +592,9 @@ Runs a script block against each editable row of a range and writes the changes 
 ### [Expand-OfficeArchive](Expand-OfficeArchive.md)
 Extracts verified archive members to a directory.
 
+### [Export-OfficeConfluenceAttachment](Export-OfficeConfluenceAttachment.md)
+Downloads a Confluence page attachment to a file.
+
 ### [Export-OfficeCsv](Export-OfficeCsv.md)
 Exports objects or a CSV document to a CSV file.
 
@@ -592,8 +610,14 @@ Exports PowerShell objects to an Excel workbook using an operator-friendly surfa
 ### [Export-OfficeExcelGoogleSpreadsheet](Export-OfficeExcelGoogleSpreadsheet.md)
 Plans, compiles or exports Excel workbooks to Google Sheets.
 
-### [Export-OfficeNotebook](Export-OfficeNotebook.md)
-Exports a live notebook or a selected saved structured output, returning the conversion report.
+### [Export-OfficeJupyter](Export-OfficeJupyter.md)
+Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx, and returns the conversion report.
+
+### [Export-OfficePdfAttachment](Export-OfficePdfAttachment.md)
+Writes the files embedded in a PDF to a folder and returns the files.
+
+### [Export-OfficePdfImage](Export-OfficePdfImage.md)
+Writes the image resources of a PDF to files in a folder and returns the files.
 
 ### [Export-OfficePdfLayoutOverlay](Export-OfficePdfLayoutOverlay.md)
 Exports native PDF word, line, region and reading-order diagnostics as PNG or SVG.
@@ -650,10 +674,10 @@ Summarizes an archive or runs the available integrity checks on its members.
 Lists the members of an archive.
 
 ### [Get-OfficeArchiveEntryContent](Get-OfficeArchiveEntryContent.md)
-Reads one archive member's content as text, as bytes, or into a file.
+Reads one archive member's content as text or as bytes.
 
 ### [Get-OfficeConfluenceAttachment](Get-OfficeConfluenceAttachment.md)
-Lists or downloads Confluence page attachments.
+Lists Confluence page attachments.
 
 ### [Get-OfficeConfluencePage](Get-OfficeConfluencePage.md)
 Reads one page or streams a filtered Confluence Cloud page listing.
@@ -721,6 +745,12 @@ Lists template markers and, with -Value, which are bound.
 ### [Get-OfficeExcelValidation](Get-OfficeExcelValidation.md)
 Gets native data validation snapshots, with worksheet and source-path metadata.
 
+### [Get-OfficeJupyterCell](Get-OfficeJupyterCell.md)
+Streams notebook cells in document order, optionally by position or cell kind.
+
+### [Get-OfficeJupyterOutput](Get-OfficeJupyterOutput.md)
+Returns saved notebook outputs in cell order without running any code.
+
 ### [Get-OfficeMarkdownFrontMatter](Get-OfficeMarkdownFrontMatter.md)
 Gets top-level YAML or TOML front matter entries from a Markdown document as Key, Value, Node and SourceSpan objects.
 
@@ -733,17 +763,11 @@ Gets the OfficeIMO.Markdown object tree from Markdown content.
 ### [Get-OfficeMarkdownTable](Get-OfficeMarkdownTable.md)
 Gets Markdown tables from a Markdown document.
 
-### [Get-OfficeNotebookCell](Get-OfficeNotebookCell.md)
-Streams notebook cells in document order, optionally by position or cell kind.
-
-### [Get-OfficeNotebookOutput](Get-OfficeNotebookOutput.md)
-Returns saved notebook outputs in cell order without running any code.
-
 ### [Get-OfficePdfAnnotation](Get-OfficePdfAnnotation.md)
 Gets page annotations and action evidence from a PDF.
 
 ### [Get-OfficePdfAttachment](Get-OfficePdfAttachment.md)
-Lists embedded files, or extracts them with -OutputDirectory.
+Lists the files embedded in a PDF. Use Export-OfficePdfAttachment to write them to files.
 
 ### [Get-OfficePdfDiagnostic](Get-OfficePdfDiagnostic.md)
 Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics.
@@ -755,7 +779,7 @@ Lists fonts with embedding and ToUnicode diagnostics.
 Gets simple AcroForm fields from a PDF.
 
 ### [Get-OfficePdfImage](Get-OfficePdfImage.md)
-Lists image resources, or extracts them with -OutputDirectory.
+Lists the image resources of a PDF. Use Export-OfficePdfImage to write them to files.
 
 ### [Get-OfficePdfInteractionMap](Get-OfficePdfInteractionMap.md)
 Builds text-selection and interactive hit regions for one page.
@@ -910,7 +934,7 @@ Sorts the used range on the current worksheet.
 ### [Invoke-OfficeExcelTemplate](Invoke-OfficeExcelTemplate.md)
 Fills {{Marker}} placeholders, repeats template rows or sheets, and keeps or removes optional rows.
 
-### [Invoke-OfficeNotebook](Invoke-OfficeNotebook.md)
+### [Invoke-OfficeJupyter](Invoke-OfficeJupyter.md)
 Runs selected PowerShell notebook cells in one persistent session and records their outputs.
 
 ### [Invoke-OfficeProjectLeveling](Invoke-OfficeProjectLeveling.md)
@@ -931,17 +955,20 @@ Appends worksheet rows or merges a source range into a target worksheet.
 ### [Move-OfficeExcelSheet](Move-OfficeExcelSheet.md)
 Moves a worksheet to a one-based workbook position.
 
-### [Move-OfficeNotebookCell](Move-OfficeNotebookCell.md)
+### [Move-OfficeJupyterCell](Move-OfficeJupyterCell.md)
 Moves a cell within a live notebook while keeping its identity and saved content.
 
 ### [Move-OfficePdfPage](Move-OfficePdfPage.md)
-Move PDF pages through the native PDF engine.
+Moves PDF pages to a new position, in a live document, an editing block or file copies.
 
 ### [Move-OfficePowerPointSection](Move-OfficePowerPointSection.md)
 Moves the first section matching the supplied name, with its slides, to a new position.
 
 ### [New-OfficeAccess](New-OfficeAccess.md)
 Creates a native Access database without a provider, seed file or execution.
+
+### [New-OfficeAsciiDoc](New-OfficeAsciiDoc.md)
+Creates a live AsciiDoc document, or saves the document a content block builds.
 
 ### [New-OfficeAsciiDocLoadOptions](New-OfficeAsciiDocLoadOptions.md)
 Creates native AsciiDocLoadOptions settings for document operations.
@@ -961,8 +988,14 @@ Creates an immutable document reader with common policies, format options and op
 ### [New-OfficeDocumentReaderOptions](New-OfficeDocumentReaderOptions.md)
 Creates common read, detection, package and folder policies for document readers.
 
+### [New-OfficeEmail](New-OfficeEmail.md)
+Creates an email message, or builds one in a content block and saves it.
+
 ### [New-OfficeEmailLoadOptions](New-OfficeEmailLoadOptions.md)
 Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.
+
+### [New-OfficeEmailMailbox](New-OfficeEmailMailbox.md)
+Creates an mbox mailbox, or builds one in a content block and saves it.
 
 ### [New-OfficeEmailMailboxLoadOptions](New-OfficeEmailMailboxLoadOptions.md)
 Creates bounded mbox reader settings through ordinary PowerShell parameters.
@@ -972,9 +1005,6 @@ Creates deterministic mbox writer settings through ordinary PowerShell parameter
 
 ### [New-OfficeEmailSaveOptions](New-OfficeEmailSaveOptions.md)
 Creates deterministic email writer settings through ordinary PowerShell parameters.
-
-### [New-OfficeEmailStoreReaderOptions](New-OfficeEmailStoreReaderOptions.md)
-Creates bounded email-store reader settings without requiring .NET constructor syntax.
 
 ### [New-OfficeEpub](New-OfficeEpub.md)
 Creates a live EPUB publication or saves a completed chapter/resource block.
@@ -991,7 +1021,7 @@ Creates native Excel-to-Google-Sheets planning and export settings without conta
 ### [New-OfficeExcelHtmlOptions](New-OfficeExcelHtmlOptions.md)
 Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html.
 
-### [New-OfficeExcelImageOptions](New-OfficeExcelImageOptions.md)
+### [New-OfficeExcelImageExportOptions](New-OfficeExcelImageExportOptions.md)
 Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage.
 
 ### [New-OfficeExcelMergeOptions](New-OfficeExcelMergeOptions.md)
@@ -1021,8 +1051,8 @@ Creates a native Google Workspace session from a service-account key.
 ### [New-OfficeHiddenDataOptions](New-OfficeHiddenDataOptions.md)
 Chooses which hidden data Remove-OfficeHiddenData and Optimize-OfficePdf -Sanitize remove.
 
-### [New-OfficeHtmlConversionOptions](New-OfficeHtmlConversionOptions.md)
-Creates discoverable parsing, trust, and document settings for HTML conversion.
+### [New-OfficeHtmlLoadOptions](New-OfficeHtmlLoadOptions.md)
+Creates HTML load options: the parsing profile, input trust, base URI and what the loaded document keeps.
 
 ### [New-OfficeHtmlMarkdownOptions](New-OfficeHtmlMarkdownOptions.md)
 Creates native HTML-to-Markdown import and writer settings without converting or writing files.
@@ -1033,14 +1063,14 @@ Creates HTML-to-PDF options for Convert-OfficeDocument -To Pdf.
 ### [New-OfficeHtmlRenderOptions](New-OfficeHtmlRenderOptions.md)
 Creates discoverable layout, resource-limit, and rendering settings for HTML image export.
 
-### [New-OfficeHtmlRtfOptions](New-OfficeHtmlRtfOptions.md)
-Creates native HTML/CSS import settings for the HTML-to-Word-to-RTF route.
-
 ### [New-OfficeHtmlWordOptions](New-OfficeHtmlWordOptions.md)
 Creates native HTML-to-Word options for Convert-OfficeDocument.
 
 ### [New-OfficeIWorkLoadOptions](New-OfficeIWorkLoadOptions.md)
 Creates native IWorkLoadOptions settings for document operations.
+
+### [New-OfficeJupyter](New-OfficeJupyter.md)
+Creates a live Jupyter notebook, or saves the notebook a content block builds. Cells are never run.
 
 ### [New-OfficeLatexLoadOptions](New-OfficeLatexLoadOptions.md)
 Creates native LatexLoadOptions settings for document operations.
@@ -1065,9 +1095,6 @@ Creates native MarkdownRtfExportOptions settings for document operations.
 
 ### [New-OfficeMarkdownWordOptions](New-OfficeMarkdownWordOptions.md)
 Creates native Markdown-to-Word settings, including an engine-owned template path.
-
-### [New-OfficeNotebook](New-OfficeNotebook.md)
-Creates a live Jupyter notebook that can be populated and saved without running cells.
 
 ### [New-OfficeOcrOptions](New-OfficeOcrOptions.md)
 Creates OCR settings without starting a provider or downloading language data.
@@ -1108,7 +1135,7 @@ Creates native XFDF field/value limits and appearance behavior for Import-Office
 ### [New-OfficePdfHtmlOptions](New-OfficePdfHtmlOptions.md)
 Creates native semantic or positioned PDF-to-HTML export settings.
 
-### [New-OfficePdfImageOptions](New-OfficePdfImageOptions.md)
+### [New-OfficePdfImageExportOptions](New-OfficePdfImageExportOptions.md)
 Creates discoverable page rendering settings for Export-OfficeDocumentImage.
 
 ### [New-OfficePdfInteractionOptions](New-OfficePdfInteractionOptions.md)
@@ -1150,7 +1177,7 @@ Creates a themed presentation, returning a live document or saving a completed c
 ### [New-OfficePowerPointHtmlOptions](New-OfficePowerPointHtmlOptions.md)
 Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument.
 
-### [New-OfficePowerPointImageOptions](New-OfficePowerPointImageOptions.md)
+### [New-OfficePowerPointImageExportOptions](New-OfficePowerPointImageExportOptions.md)
 Creates discoverable slide rendering settings for Export-OfficeDocumentImage.
 
 ### [New-OfficePowerPointInspectionOptions](New-OfficePowerPointInspectionOptions.md)
@@ -1192,7 +1219,7 @@ Creates a Visio document with an initial page, returning it live or saving a com
 ### [New-OfficeVisioGallery](New-OfficeVisioGallery.md)
 Generates the OfficeIMO Visio reference gallery as editable .vsdx diagrams.
 
-### [New-OfficeVisioImageOptions](New-OfficeVisioImageOptions.md)
+### [New-OfficeVisioImageExportOptions](New-OfficeVisioImageExportOptions.md)
 Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.
 
 ### [New-OfficeWord](New-OfficeWord.md)
@@ -1207,7 +1234,7 @@ Creates native Word-to-Google-Docs planning and export settings without contacti
 ### [New-OfficeWordHtmlOptions](New-OfficeWordHtmlOptions.md)
 Creates native Word-to-HTML options for Convert-OfficeDocument.
 
-### [New-OfficeWordImageOptions](New-OfficeWordImageOptions.md)
+### [New-OfficeWordImageExportOptions](New-OfficeWordImageExportOptions.md)
 Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Word documents.
 
 ### [New-OfficeWordMarkdownOptions](New-OfficeWordMarkdownOptions.md)
@@ -1235,13 +1262,13 @@ Trains a Zstandard dictionary from sample files, for compressing many small, sim
 Opens an Access database without running its queries, macros, VBA or linked connections.
 
 ### [Open-OfficeAsciiDoc](Open-OfficeAsciiDoc.md)
-Parses an AsciiDoc file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
+Parses AsciiDoc files or source text into OfficeIMO's document model, with parser diagnostics on Diagnostics; a content block on a file saves it when the block ends.
 
 ### [Open-OfficeEmail](Open-OfficeEmail.md)
-Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics.
+Reads an EML, EMLX, MSG, OFT or TNEF message, or edits it in a content block that saves it back.
 
 ### [Open-OfficeEmailMailbox](Open-OfficeEmailMailbox.md)
-Reads a native mbox mailbox with bounded per-message diagnostics.
+Reads an mbox mailbox, or edits it in a content block that saves it back.
 
 ### [Open-OfficeEpub](Open-OfficeEpub.md)
 Opens an EPUB publication, optionally saving an editing block atomically.
@@ -1252,14 +1279,14 @@ Opens a workbook for explicit editing, or atomically saves a completed content b
 ### [Open-OfficeIWork](Open-OfficeIWork.md)
 Reads a supported Apple Pages, Numbers, or Keynote package without launching iWork.
 
+### [Open-OfficeJupyter](Open-OfficeJupyter.md)
+Opens a Jupyter notebook or imports a saved notebook source into the editable model; a content block on a .ipynb file saves it when the block ends.
+
 ### [Open-OfficeLatex](Open-OfficeLatex.md)
 Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
 
 ### [Open-OfficeMarkdown](Open-OfficeMarkdown.md)
 Opens native Markdown from a file or parses text; a file content block saves atomically.
-
-### [Open-OfficeNotebook](Open-OfficeNotebook.md)
-Opens a Jupyter notebook or imports a saved notebook source into the editable model.
 
 ### [Open-OfficeOneNote](Open-OfficeOneNote.md)
 Reads an offline OneNote section, notebook hierarchy, or packaged notebook.
@@ -1268,7 +1295,7 @@ Reads an offline OneNote section, notebook hierarchy, or packaged notebook.
 Loads a native ODT, ODS, ODP, or ODG document.
 
 ### [Open-OfficePdf](Open-OfficePdf.md)
-Opens native PDF documents or atomically saves a completed editing block.
+Opens PDF documents, or edits each one in a content block and saves it back when the block ends.
 
 ### [Open-OfficePowerPoint](Open-OfficePowerPoint.md)
 Opens a presentation for explicit editing, or atomically saves a completed content block.
@@ -1277,7 +1304,7 @@ Opens a presentation for explicit editing, or atomically saves a completed conte
 Loads a project without calculating or executing its content.
 
 ### [Open-OfficeRtf](Open-OfficeRtf.md)
-Reads an RTF file or RTF text into a document that keeps its original source, embedded payloads and diagnostics.
+Reads RTF files or RTF text into documents that keep their original source, embedded payloads and diagnostics; a content block on a file saves it when the block ends.
 
 ### [Open-OfficeToml](Open-OfficeToml.md)
 Opens a TOML file, stream or text as a lossless live document; a file content block saves atomically.
@@ -1327,10 +1354,13 @@ Removes a defined name.
 ### [Remove-OfficeExcelPageBreak](Remove-OfficeExcelPageBreak.md)
 Removes manual print page breaks from selected open worksheets.
 
+### [Remove-OfficeExcelSheet](Remove-OfficeExcelSheet.md)
+Removes a worksheet from a workbook.
+
 ### [Remove-OfficeHiddenData](Remove-OfficeHiddenData.md)
 Writes a copy of a file without its metadata and hidden data, and reports what happened to each item.
 
-### [Remove-OfficeNotebookCell](Remove-OfficeNotebookCell.md)
+### [Remove-OfficeJupyterCell](Remove-OfficeJupyterCell.md)
 Removes a cell from a live notebook.
 
 ### [Remove-OfficePdfAnnotation](Remove-OfficePdfAnnotation.md)
@@ -1393,14 +1423,14 @@ Saves a native EPUB publication, rejecting loss unless explicitly allowed.
 ### [Save-OfficeExcel](Save-OfficeExcel.md)
 Saves a live Excel workbook without closing it.
 
+### [Save-OfficeJupyter](Save-OfficeJupyter.md)
+Atomically saves a live notebook as .ipynb and leaves it open for further editing.
+
 ### [Save-OfficeLatex](Save-OfficeLatex.md)
 Saves an OfficeIMO LaTeX document.
 
 ### [Save-OfficeMarkdown](Save-OfficeMarkdown.md)
 Saves a live Markdown document using its native save policy and keeps it available.
-
-### [Save-OfficeNotebook](Save-OfficeNotebook.md)
-Atomically saves a live notebook as .ipynb and leaves it open for further editing.
 
 ### [Save-OfficeOpenDocument](Save-OfficeOpenDocument.md)
 Saves a native OpenDocument model with entry-level preservation diagnostics.
@@ -1447,7 +1477,7 @@ Adds or replaces one member of a ZIP, TAR or 7z archive.
 ### [Set-OfficeConfluenceManagedSection](Set-OfficeConfluenceManagedSection.md)
 Safely replaces one marker-delimited section in a Confluence storage body.
 
-### [Set-OfficeEpubMetadata](Set-OfficeEpubMetadata.md)
+### [Set-OfficeEpubDocumentProperty](Set-OfficeEpubDocumentProperty.md)
 Updates the primary title, language or creator through the package model.
 
 ### [Set-OfficeExcelAutoFilter](Set-OfficeExcelAutoFilter.md)
@@ -1525,7 +1555,7 @@ Applies an OfficeTheme or theme XML to a workbook.
 ### [Set-OfficeExcelValidation](Set-OfficeExcelValidation.md)
 Changes existing validation rules: their criteria, prompt and error messages.
 
-### [Set-OfficeNotebookCell](Set-OfficeNotebookCell.md)
+### [Set-OfficeJupyterCell](Set-OfficeJupyterCell.md)
 Updates cell text or a saved code-cell execution count without running code.
 
 ### [Set-OfficeOpenDocumentCell](Set-OfficeOpenDocumentCell.md)
@@ -1540,6 +1570,9 @@ Sets or clears color, image and shape backgrounds in the enclosing PDF compositi
 ### [Set-OfficePdfCompliance](Set-OfficePdfCompliance.md)
 Sets generated PDF compliance profile and readiness groundwork.
 
+### [Set-OfficePdfDocumentProperty](Set-OfficePdfDocumentProperty.md)
+Sets the title, author, subject and keywords of a generated PDF, an open editing block, or file copies.
+
 ### [Set-OfficePdfFooter](Set-OfficePdfFooter.md)
 Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf.
 
@@ -1548,9 +1581,6 @@ Fills existing AcroForm fields from a hashtable, optionally flattening the resul
 
 ### [Set-OfficePdfHeader](Set-OfficePdfHeader.md)
 Composes running PDF Header text, child runs or the native builder inside New-OfficePdf.
-
-### [Set-OfficePdfMetadata](Set-OfficePdfMetadata.md)
-Updates metadata on a generated PDF, an open editing block, or file copies.
 
 ### [Set-OfficePdfPage](Set-OfficePdfPage.md)
 Rotates pages, sets boundary boxes or resizes pages through the native PDF engine.
@@ -1583,7 +1613,7 @@ Changes a selected slide's title, template layout, background or transition.
 Sets a presentation's slide size using a preset or physical lengths.
 
 ### [Set-OfficePowerPointTableCell](Set-OfficePowerPointTableCell.md)
-Sets text in an existing PowerPoint table cell.
+Sets the text, content or spans of a cell in an existing PowerPoint table.
 
 ### [Set-OfficePowerPointTheme](Set-OfficePowerPointTheme.md)
 Restyles a deck or changes the selected masters' colors, fonts and theme name.
@@ -1619,7 +1649,7 @@ Updates paragraph style, spacing, indentation, and pagination hints.
 Updates OfficeIMO Word shape metadata, sizing, and colors.
 
 ### [Set-OfficeWordTableCell](Set-OfficeWordTableCell.md)
-Updates native Word cell text, physical geometry and layout flags.
+Updates a Word table cell's text, content, geometry, spans and layout flags.
 
 ### [Set-OfficeWordTableOfContents](Set-OfficeWordTableOfContents.md)
 Sets properties on a table of contents in a Word document.
@@ -1655,10 +1685,10 @@ Checks print settings against the printer and estimates physical sheets without 
 Shows how an edit would move the schedule without changing the project.
 
 ### [Test-OfficeToml](Test-OfficeToml.md)
-Tests whether TOML files or text load, without changing them.
+Tests whether TOML files or text load, without changing them, and returns a validation report for each input.
 
 ### [Test-OfficeYaml](Test-OfficeYaml.md)
-Tests whether YAML files or text load, without changing them.
+Tests whether YAML files or text load, without changing them, and returns a validation report for each input.
 
 ### [Unprotect-OfficeDocument](Unprotect-OfficeDocument.md)
 Removes native package encryption or selected editing restrictions.
@@ -1679,7 +1709,7 @@ Flattens forms or annotations, or adds a searchable OCR text layer, writing a ne
 Replaces text in the selected slide or document, including tables by default.
 
 ### [Update-OfficeRtfText](Update-OfficeRtfText.md)
-Applies lossless text and metadata edits to an RTF document.
+Replaces visible text in RTF documents and returns how many matches were replaced.
 
 ### [Update-OfficeToml](Update-OfficeToml.md)
 Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live TOML document.

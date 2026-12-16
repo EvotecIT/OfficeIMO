@@ -11,7 +11,7 @@ Adds a designed slide, choosing its layout from typed content unless Layout is s
 ## SYNTAX
 ### Content (Default)
 ```powershell
-Add-OfficePowerPointSlide [[-Content] <scriptblock>] [-Title <string>] [-Subtitle <string>] [-Eyebrow <string>] [-MapLabel <string>] [-Layout <PowerPointLayout>] [-TemplateLayout <PowerPointLayoutSelector>] [-Master <int>] [-Seed <string>] [-NoFooter] [-NoSlideNumber] [-Background <OfficeColor>] [-BackgroundImage <string>] [-Transition <PowerPointSlideTransition>] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
+Add-OfficePowerPointSlide [[-Content] <scriptblock>] [-Title <string>] [-Subtitle <string>] [-Eyebrow <string>] [-MapLabel <string>] [-Layout <PowerPointLayout>] [-TemplateLayout <PowerPointLayoutSelector>] [-Master <int>] [-Seed <string>] [-NoFooter] [-NoSlideNumber] [-BackgroundColor <OfficeColor>] [-BackgroundImage <string>] [-Transition <PowerPointSlideTransition>] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -30,7 +30,7 @@ New-OfficePowerPoint -Path .\Review.pptx {
 
 ## PARAMETERS
 
-### -Background
+### -BackgroundColor
 Gets or sets the background color for this slide and its continuations, including theme roles.
 
 ```yaml

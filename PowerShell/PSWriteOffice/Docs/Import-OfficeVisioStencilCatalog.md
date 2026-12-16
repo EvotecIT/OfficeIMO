@@ -240,7 +240,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Inside a diagram block: key under which the catalog is registered for VisioStencil -Catalog.
+Inside a diagram block: key under which the catalog is registered for VisioStencilShape -Catalog.
 
 ```yaml
 Type: String

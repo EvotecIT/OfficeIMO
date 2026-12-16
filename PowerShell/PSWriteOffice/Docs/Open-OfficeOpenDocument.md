@@ -11,12 +11,12 @@ Loads a native ODT, ODS, ODP, or ODG document.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeOpenDocument [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-Password <securestring>] [-MaxPackageBytes <Int64>] [-MaxEntries <Int32>] [-MaxEntryUncompressedBytes <Int64>] [-MaxTotalUncompressedBytes <Int64>] [-MaxTotalKdfIterations <Int64>] [-MaxCompressionRatio <Double>] [-MaxDepth <Int32>] [-MaxXmlCharacters <Int64>] [-MaxXmlDepth <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeOpenDocument [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-Show] [-Password <securestring>] [-LoadOptions <OdfLoadOptions>] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeOpenDocument [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-Password <securestring>] [-MaxPackageBytes <Int64>] [-MaxEntries <Int32>] [-MaxEntryUncompressedBytes <Int64>] [-MaxTotalUncompressedBytes <Int64>] [-MaxTotalKdfIterations <Int64>] [-MaxCompressionRatio <Double>] [-MaxDepth <Int32>] [-MaxXmlCharacters <Int64>] [-MaxXmlDepth <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeOpenDocument [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-Show] [-Password <securestring>] [-LoadOptions <OdfLoadOptions>] [-AllowLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -37,6 +37,22 @@ Open-OfficeOpenDocument -LiteralPath 'C:\Path'
 
 
 ## PARAMETERS
+
+### -AllowLoss
+Accept content the editing block's save reports as lost.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Content
 An optional authoring block; omission returns the live document.
@@ -70,139 +86,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaxCompressionRatio
-Maximum declared expansion ratio for a compressed entry.
+### -LoadOptions
+Load options, or a hashtable of their properties: package, entry, XML and key-derivation limits. -Password overrides the options' password.
 
 ```yaml
-Type: Double
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxDepth
-Maximum archive path depth.
-
-```yaml
-Type: Int32
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxEntries
-Maximum number of ZIP entries.
-
-```yaml
-Type: Int32
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxEntryUncompressedBytes
-Maximum uncompressed size of one package entry.
-
-```yaml
-Type: Int64
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxPackageBytes
-Maximum source package size in bytes.
-
-```yaml
-Type: Int64
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxTotalKdfIterations
-Maximum aggregate PBKDF2 iterations across encrypted entries.
-
-```yaml
-Type: Int64
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxTotalUncompressedBytes
-Maximum aggregate uncompressed package size.
-
-```yaml
-Type: Int64
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxXmlCharacters
-Maximum characters allowed in one parsed XML part.
-
-```yaml
-Type: Int64
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxXmlDepth
-Maximum element nesting depth in one parsed XML part.
-
-```yaml
-Type: Int32
+Type: OdfLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

@@ -11,12 +11,12 @@ Adds a native text box with deliberate placement and plain or rich content.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointTextBox [-Text] <string> [-Name <string>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointTextBox [-Text] <string> [-Name <string>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficePowerPointTextBox [-Content] <scriptblock> [-Name <string>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointTextBox [-Content] <scriptblock> [-Name <string>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,7 +27,7 @@ Adds a native text box with deliberate placement and plain or rich content.
 ### EXAMPLE 1
 ```powershell
 PowerPointSlide -Title 'Service review' {
-    PowerPointTextBox -X 2cm -Y 4cm -Width 12cm -Height 3cm {
+    PowerPointTextBox -Left 2cm -Top 4cm -Width 12cm -Height 3cm {
         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
     }
 }
@@ -37,7 +37,7 @@ PowerPointSlide -Title 'Service review' {
 ## PARAMETERS
 
 ### -Column
-Gets or sets the one-based theme grid column; explicit X overrides its position.
+Gets or sets the one-based theme grid column; explicit Left overrides its position.
 
 ```yaml
 Type: Int32
@@ -70,6 +70,22 @@ Accept wildcard characters: False
 
 ### -Height
 Gets or sets the height; omission uses the native default for fixed placement.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Gets or sets the left coordinate; numbers mean points.
 
 ```yaml
 Type: OfficeLength
@@ -164,40 +180,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Gets or sets the top coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Width
 Gets or sets the width; omission uses the native default for fixed placement.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Gets or sets the left coordinate; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Gets or sets the top coordinate; numbers mean points.
 
 ```yaml
 Type: OfficeLength

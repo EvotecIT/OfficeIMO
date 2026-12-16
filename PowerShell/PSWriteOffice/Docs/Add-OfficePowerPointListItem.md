@@ -11,7 +11,7 @@ Adds a native paragraph to the enclosing list, optionally using styled runs.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointListItem [-Text] <string> [-Level <int>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointListItem [-Text] <string> [-Level <int>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Content
@@ -31,6 +31,22 @@ PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPoin
 
 
 ## PARAMETERS
+
+### -BackgroundColor
+Gets or sets the text background (highlight) color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Text
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Bold
 Gets or sets whether plain item text is bold.
@@ -85,22 +101,6 @@ Gets or sets the font family.
 
 ```yaml
 Type: String
-Parameter Sets: Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Highlight
-Gets or sets the highlight color.
-
-```yaml
-Type: OfficeColor
 Parameter Sets: Text
 Aliases: None
 Possible values:

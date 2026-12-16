@@ -61,7 +61,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the paragraph after adding the bookmark.
+Emit the created bookmark.
 
 ```yaml
 Type: SwitchParameter
@@ -85,7 +85,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordBookmark`
 
 ## RELATED LINKS
 

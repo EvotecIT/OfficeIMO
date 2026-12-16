@@ -11,7 +11,7 @@ Saves a project through the qualified native codec with loss protection.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeProject [[-Path] <string>] -Document <ProjectDocument> [-Format <ProjectFileFormat>] [-AllowLoss] [-Force] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeProject [[-Path] <string>] -Document <ProjectDocument> [-Format <ProjectFileFormat>] [-AllowLoss] [-SaveOptions <ProjectSaveOptions>] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ $project | Save-OfficeProject -Path ./delivery.mpp
 ## PARAMETERS
 
 ### -AllowLoss
-Permit reported conversion loss. Unsupported codecs still fail.
+Permit reported conversion loss. Unsupported codecs still fail. Overrides SaveOptions.
 
 ```yaml
 Type: SwitchParameter
@@ -59,22 +59,6 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Force
-Replace an existing destination.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Format
 Explicit generation or exchange format.
 
@@ -83,6 +67,22 @@ Type: ProjectFileFormat
 Parameter Sets: Document
 Aliases: None
 Possible values: Automatic, Xml, Mpp14, Mpt14, Mpp12, Mpt12, Mpp9, Mpt9, Mpp8, Mpt8, Mpx4
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -130,6 +130,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Native save options or a hashtable of their properties. Format, when given, overrides its Format.
+
+```yaml
+Type: ProjectSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

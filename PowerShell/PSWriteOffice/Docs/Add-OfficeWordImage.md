@@ -11,12 +11,12 @@ Embeds an image file, SVG or reusable visual in a Word paragraph.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Add-OfficeWordImage [-Path] <string> [-Paragraph <WordParagraph>] [-Wrap <WordTextWrapping>] [-Description <string>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
+Add-OfficeWordImage [-Path] <string> [-Paragraph <WordParagraph>] [-Wrap <WordTextWrapping>] [-AltText <string>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
 ```
 
 ### Visual
 ```powershell
-Add-OfficeWordImage -InputObject <Object> [-Paragraph <WordParagraph>] [-Wrap <WordTextWrapping>] [-Description <string>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
+Add-OfficeWordImage -InputObject <Object> [-Paragraph <WordParagraph>] [-Wrap <WordTextWrapping>] [-AltText <string>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,7 +26,7 @@ Numbers mean points; unit suffixes such as 4cm are accepted. A prepared visual i
 
 ### EXAMPLE 1
 ```powershell
-WordParagraph { WordImage -Path ./logo.png -Width 4cm -Description 'Contoso' }
+WordParagraph { WordImage -Path ./logo.png -Width 4cm -AltText 'Contoso' }
 ```
 
 
@@ -38,7 +38,7 @@ $visual | WordImage -Paragraph $paragraph -Width 12cm -Title 'Availability' -Pas
 
 ## PARAMETERS
 
-### -Description
+### -AltText
 Accessible image description; omitted visual descriptions are retained.
 
 ```yaml

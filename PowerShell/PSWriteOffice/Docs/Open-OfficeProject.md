@@ -11,12 +11,12 @@ Loads a project without calculating or executing its content.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeProject [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-ReadOnly] [-MaxInputBytes <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeProject [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-ReadOnly] [-LoadOptions <ProjectLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeProject [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-ReadOnly] [-MaxInputBytes <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeProject [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-ReadOnly] [-LoadOptions <ProjectLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -80,11 +80,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaxInputBytes
-Maximum source size in bytes.
+### -LoadOptions
+Native load options or a hashtable of their properties, such as MaxInputBytes and MaxTasks.
 
 ```yaml
-Type: Int64
+Type: ProjectLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
@@ -130,6 +130,22 @@ Accept wildcard characters: False
 
 ### -ReadOnly
 Open without allowing edits.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Loads with the engine's limits for files from outside. These open read-only. Use -LoadOptions instead to set the limits yourself.
 
 ```yaml
 Type: SwitchParameter

@@ -11,17 +11,47 @@ Validates native document structure, schema, security, accessibility or complian
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficeDocument [-Path] <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-Quiet] [-IncludeWarnings] [-Sarif] [<CommonParameters>]
+Test-OfficeDocument [-Path] <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [<CommonParameters>]
+```
+
+### PathQuiet
+```powershell
+Test-OfficeDocument [-Path] <string[]> -Quiet [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-IncludeWarnings] [<CommonParameters>]
+```
+
+### PathSarif
+```powershell
+Test-OfficeDocument [-Path] <string[]> -Sarif [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficeDocument -LiteralPath <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-Quiet] [-IncludeWarnings] [-Sarif] [<CommonParameters>]
+Test-OfficeDocument -LiteralPath <string[]> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [<CommonParameters>]
+```
+
+### LiteralPathQuiet
+```powershell
+Test-OfficeDocument -LiteralPath <string[]> -Quiet [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-IncludeWarnings] [<CommonParameters>]
+```
+
+### LiteralPathSarif
+```powershell
+Test-OfficeDocument -LiteralPath <string[]> -Sarif [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-Password <securestring>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Test-OfficeDocument [-Document] <Object> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-Quiet] [-IncludeWarnings] [-Sarif] [<CommonParameters>]
+Test-OfficeDocument [-Document] <Object> [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [<CommonParameters>]
+```
+
+### DocumentQuiet
+```powershell
+Test-OfficeDocument [-Document] <Object> -Quiet [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [-IncludeWarnings] [<CommonParameters>]
+```
+
+### DocumentSarif
+```powershell
+Test-OfficeDocument [-Document] <Object> -Sarif [-Check <OfficeDocumentCheck[]>] [-Untrusted] [-Options <Object[]>] [-AccessibilityProfile <OfficeAccessibilityPolicyProfile>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -83,7 +113,7 @@ Accessibility profile for formats whose accessibility options are not supplied. 
 
 ```yaml
 Type: OfficeAccessibilityPolicyProfile
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: Path, PathQuiet, PathSarif, LiteralPath, LiteralPathQuiet, LiteralPathSarif, Document, DocumentQuiet, DocumentSarif
 Aliases: None
 Possible values: Default, Strict
 
@@ -99,7 +129,7 @@ Checks to perform. Defaults to Structure.
 
 ```yaml
 Type: OfficeDocumentCheck[]
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: Path, PathQuiet, PathSarif, LiteralPath, LiteralPathQuiet, LiteralPathSarif, Document, DocumentQuiet, DocumentSarif
 Aliases: None
 Possible values: Structure, Schema, Security, Accessibility, Compliance
 
@@ -115,7 +145,7 @@ Caller-owned live native model, including unsaved edits.
 
 ```yaml
 Type: Object
-Parameter Sets: Document
+Parameter Sets: Document, DocumentQuiet, DocumentSarif
 Aliases: None
 Possible values:
 
@@ -131,7 +161,7 @@ With Quiet, warnings also make the result false.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: PathQuiet, LiteralPathQuiet, DocumentQuiet
 Aliases: None
 Possible values:
 
@@ -147,7 +177,7 @@ Literal filesystem paths; binds FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
-Parameter Sets: LiteralPath
+Parameter Sets: LiteralPath, LiteralPathQuiet, LiteralPathSarif
 Aliases: PSPath, FullName
 Possible values:
 
@@ -163,7 +193,7 @@ Native check-specific options or flat hashtables, routed to the selected format 
 
 ```yaml
 Type: Object[]
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: Path, PathQuiet, PathSarif, LiteralPath, LiteralPathQuiet, LiteralPathSarif, Document, DocumentQuiet, DocumentSarif
 Aliases: None
 Possible values:
 
@@ -179,7 +209,7 @@ Password for a path input. Accepts SecureString or PSCredential; plain strings a
 
 ```yaml
 Type: SecureString
-Parameter Sets: Path, LiteralPath
+Parameter Sets: Path, PathQuiet, PathSarif, LiteralPath, LiteralPathQuiet, LiteralPathSarif
 Aliases: None
 Possible values:
 
@@ -195,7 +225,7 @@ Filesystem paths with wildcard expansion.
 
 ```yaml
 Type: String[]
-Parameter Sets: Path
+Parameter Sets: Path, PathQuiet, PathSarif
 Aliases: None
 Possible values:
 
@@ -211,11 +241,11 @@ Returns IsValid as a Boolean instead of the report.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: PathQuiet, LiteralPathQuiet, DocumentQuiet
 Aliases: None
 Possible values:
 
-Required: False
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -227,11 +257,11 @@ Returns the Word, Excel and PowerPoint accessibility findings as a SARIF 2.1.0 l
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: PathSarif, LiteralPathSarif, DocumentSarif
 Aliases: None
 Possible values:
 
-Required: False
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -243,7 +273,7 @@ Also applies the existing untrusted package-security policy.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Document
+Parameter Sets: Path, PathQuiet, PathSarif, LiteralPath, LiteralPathQuiet, LiteralPathSarif, Document, DocumentQuiet, DocumentSarif
 Aliases: None
 Possible values:
 

@@ -11,22 +11,22 @@ Adds a raster image or reusable native visual to PDF content.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Add-OfficePdfImage [-Path] <string> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage [-Path] <string> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### DocumentPath
 ```powershell
-Add-OfficePdfImage [-Path] <string> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage [-Path] <string> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### InputObject
 ```powershell
-Add-OfficePdfImage -InputObject <Object> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage -InputObject <Object> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ### DocumentInputObject
 ```powershell
-Add-OfficePdfImage -InputObject <Object> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfImage -InputObject <Object> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-AltText <string>] [-Link <string>] [-LinkContents <string>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -70,8 +70,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AlternativeText
-AlternativeText for this content.
+### -AltText
+Alternative text for screen readers and tagged PDF output.
 
 ```yaml
 Type: String

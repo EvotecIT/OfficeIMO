@@ -11,7 +11,7 @@ Changes a selected slide's title, template layout, background or transition.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficePowerPointSlide [-Slide] <PowerPointSlideSelector> [-Document <PowerPointDocument>] [-Title <string>] [-TemplateLayout <PowerPointLayoutSelector>] [-Master <int>] [-Background <OfficeColor>] [-Transition <PowerPointSlideTransition>] [-PassThru] [<CommonParameters>]
+Set-OfficePowerPointSlide [-Slide] <PowerPointSlideSelector> [-Document <PowerPointDocument>] [-Title <string>] [-TemplateLayout <PowerPointLayoutSelector>] [-Master <int>] [-BackgroundColor <OfficeColor>] [-Transition <PowerPointSlideTransition>] [-PassThru] [<CommonParameters>]
 ```
 
 ### BackgroundImage
@@ -49,7 +49,7 @@ Set-OfficePowerPointSlide 2 -Document $deck -TemplateLayout 'Title and Content'
 
 ## PARAMETERS
 
-### -Background
+### -BackgroundColor
 Gets or sets the background color, including theme roles and transparent literals.
 
 ```yaml

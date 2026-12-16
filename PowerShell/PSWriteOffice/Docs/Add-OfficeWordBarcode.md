@@ -11,7 +11,7 @@ Adds a QR code or barcode to a Word paragraph.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Add-OfficeWordBarcode [-Text] <string> [-Paragraph <WordParagraph>] [-PassThru] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AlternativeText <string>] [<CommonParameters>]
+Add-OfficeWordBarcode [-Text] <string> [-Paragraph <WordParagraph>] [-PassThru] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AltText <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,7 +36,7 @@ WordParagraph { WordText 'Order: '; WordBarcode 'ORD-2026-0042' -Type Code128 -W
 
 ## PARAMETERS
 
-### -AlternativeText
+### -AltText
 Accessible description; defaults to the symbology and the encoded text.
 
 ```yaml

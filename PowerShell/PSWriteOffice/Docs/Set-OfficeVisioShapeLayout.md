@@ -37,8 +37,8 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 ### EXAMPLE 1
 ```powershell
 PS> New-OfficeVisio -Path .\Layout.vsdx {
-    VisioRectangle -Key one -Text 'One'
-    VisioRectangle -Key two -Text 'Two'
+    VisioShape -Key one -Text 'One'
+    VisioShape -Key two -Text 'Two'
     Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
 }
 ```

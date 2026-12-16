@@ -9,14 +9,14 @@ schema: 2.0.0
 Captures a Gantt chart, timeline, network, usage view or table of a project for Export-OfficeProjectReport.
 
 ## SYNTAX
-### Document (Default)
+### Calculated (Default)
 ```powershell
-Get-OfficeProjectView [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-StoredDates] [-Kind <ProjectViewKind>] [<CommonParameters>]
+Get-OfficeProjectView [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-Kind <ProjectViewKind>] [-Options <ProjectViewOptions>] [<CommonParameters>]
 ```
 
-### Options
+### StoredDates
 ```powershell
-Get-OfficeProjectView -Options <ProjectViewOptions> [-Document <ProjectDocument>] [-Schedule <ProjectScheduleResult>] [-StoredDates] [<CommonParameters>]
+Get-OfficeProjectView -StoredDates [-Document <ProjectDocument>] [-Kind <ProjectViewKind>] [-Options <ProjectViewOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -43,7 +43,7 @@ Project document.
 
 ```yaml
 Type: ProjectDocument
-Parameter Sets: Document, Options
+Parameter Sets: Calculated, StoredDates
 Aliases: None
 Possible values:
 
@@ -55,11 +55,11 @@ Accept wildcard characters: False
 ```
 
 ### -Kind
-Layout of the view.
+Layout of the view. Use -Options instead for selection, timescale and page settings.
 
 ```yaml
 Type: ProjectViewKind
-Parameter Sets: Document
+Parameter Sets: Calculated, StoredDates
 Aliases: None
 Possible values: Gantt, TaskUsage, ResourceUsage, ResourceHistogram, Network, Timeline, Table
 
@@ -75,11 +75,11 @@ Selection, timescale and page settings from New-OfficeProjectViewOptions.
 
 ```yaml
 Type: ProjectViewOptions
-Parameter Sets: Options
+Parameter Sets: Calculated, StoredDates
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -91,7 +91,7 @@ Schedule to show, from Invoke-OfficeProjectSchedule. Omit it to calculate one fo
 
 ```yaml
 Type: ProjectScheduleResult
-Parameter Sets: Document, Options
+Parameter Sets: Calculated
 Aliases: None
 Possible values:
 
@@ -107,11 +107,11 @@ Show the dates stored in the project instead of calculating them. Usage views an
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document, Options
+Parameter Sets: StoredDates
 Aliases: None
 Possible values:
 
-Required: False
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False

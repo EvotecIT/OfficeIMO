@@ -11,16 +11,26 @@ Opens a Word document for explicit editing, or saves and closes a completed cont
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeWord [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-ReadOnly] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeWord [-Path] <string> [-ReadOnly] [-Password <securestring>] [-LoadOptions <WordLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### PathContent
+```powershell
+Open-OfficeWord [-Path] <string> [-Content] <scriptblock> [-PassThru] [-AllowLoss] [-Show] [-SaveOptions <WordSaveOptions>] [-Password <securestring>] [-LoadOptions <WordLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPathContent
+```powershell
+Open-OfficeWord [-Content] <scriptblock> -LiteralPath <string> [-PassThru] [-AllowLoss] [-Show] [-SaveOptions <WordSaveOptions>] [-Password <securestring>] [-LoadOptions <WordLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeWord [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-Show] [-ReadOnly] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeWord -LiteralPath <string> [-ReadOnly] [-Password <securestring>] [-LoadOptions <WordLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Opening preserves the document's theme and encryption. Without a block the document remains live. A failed block leaves the source unchanged; read-only input cannot run an authoring block.
+Opening preserves the document's theme and encryption. Without a block the document remains live. A failed block leaves the source unchanged; read-only input cannot run an authoring block. LoadOptions and SaveOptions accept native options or a hashtable.
 
 ## EXAMPLES
 
@@ -39,14 +49,21 @@ Open-OfficeWord -Path ./Report.docx -PassThru {
 ```
 
 
+### EXAMPLE 3
+```powershell
+$document = Open-OfficeWord -LiteralPath ./uploads/report.docx -Untrusted -ReadOnly
+$document | Close-OfficeWord
+```
+
+
 ## PARAMETERS
 
 ### -AllowLoss
-Explicitly accept native-save loss for an authoring block.
+Explicitly accept native-save loss for an authoring block; overrides SaveOptions.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath
+Parameter Sets: PathContent, LiteralPathContent
 Aliases: None
 Possible values:
 
@@ -58,15 +75,15 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-An optional authoring block; omission returns the live document.
+An authoring block; the document is saved only after the block completes.
 
 ```yaml
 Type: ScriptBlock
-Parameter Sets: Path, LiteralPath
+Parameter Sets: PathContent, LiteralPathContent
 Aliases: None
 Possible values:
 
-Required: False
+Required: True
 Position: 1
 Default value: None
 Accept pipeline input: False
@@ -78,7 +95,7 @@ Word document path without wildcard expansion; accepts FileInfo.FullName and pro
 
 ```yaml
 Type: String
-Parameter Sets: LiteralPath
+Parameter Sets: LiteralPathContent, LiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
@@ -89,12 +106,28 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
+### -LoadOptions
+Native load options or a hashtable, for example @{ MaxInputBytes = 50MB }.
+
+```yaml
+Type: WordLoadOptions
+Parameter Sets: Path, PathContent, LiteralPathContent, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Emit the FileInfo after a completed authoring block.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath
+Parameter Sets: PathContent, LiteralPathContent
 Aliases: None
 Possible values:
 
@@ -110,7 +143,7 @@ Source password as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString
-Parameter Sets: Path, LiteralPath
+Parameter Sets: Path, PathContent, LiteralPathContent, LiteralPath
 Aliases: None
 Possible values:
 
@@ -126,7 +159,7 @@ Word document path with FileSystem wildcard expansion.
 
 ```yaml
 Type: String
-Parameter Sets: Path
+Parameter Sets: Path, PathContent
 Aliases: None
 Possible values:
 
@@ -138,11 +171,27 @@ Accept wildcard characters: True
 ```
 
 ### -ReadOnly
-Return a read-only live document. Cannot be combined with Content.
+Return a read-only live document.
 
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Native save options or a hashtable, applied when a completed authoring block is saved.
+
+```yaml
+Type: WordSaveOptions
+Parameter Sets: PathContent, LiteralPathContent
 Aliases: None
 Possible values:
 
@@ -158,7 +207,23 @@ Open the saved document after a completed authoring block.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath
+Parameter Sets: PathContent, LiteralPathContent
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Apply the engine's untrusted package limits, for documents from outside.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, PathContent, LiteralPathContent, LiteralPath
 Aliases: None
 Possible values:
 

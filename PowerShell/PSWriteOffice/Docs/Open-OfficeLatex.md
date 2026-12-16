@@ -66,7 +66,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Optional parser settings.
+Load options, or a hashtable of their properties: parser settings, limits and encoding.
 
 ```yaml
 Type: LatexLoadOptions

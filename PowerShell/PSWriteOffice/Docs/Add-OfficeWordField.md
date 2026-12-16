@@ -172,7 +172,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the paragraph after adding the field.
+Emit the created field.
 
 ```yaml
 Type: SwitchParameter
@@ -212,7 +212,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Word.WordField`
 
 ## RELATED LINKS
 

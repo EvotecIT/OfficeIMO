@@ -11,7 +11,7 @@ Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Vis
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-ConvertTo-OfficeVisioVisual [-InputObject] <Object> [-PageName <string>] [-UseNaturalPageSize] [-PixelsPerInch <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [<CommonParameters>]
+ConvertTo-OfficeVisioVisual [-InputObject] <Object> [-PageName <string>] [-UseNaturalPageSize] [-Dpi <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,6 +28,22 @@ $visio.Document | Save-OfficeVisio -Path .\Topology.vsdx
 Consumes the portable CFX semantic payload and returns the document, page, and fidelity report.
 
 ## PARAMETERS
+
+### -Dpi
+Pixels per inch used with -UseNaturalPageSize.
+
+```yaml
+Type: Double
+Parameter Sets: InputObject
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -InputObject
 Typed CFX artifact, semantic envelope/JSON, ImagePlayground portable artifact, or prior conversion result.
@@ -114,22 +130,6 @@ Name of the generated Visio page.
 
 ```yaml
 Type: String
-Parameter Sets: InputObject
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PixelsPerInch
-Pixel density used with -UseNaturalPageSize.
-
-```yaml
-Type: Double
 Parameter Sets: InputObject
 Aliases: None
 Possible values:

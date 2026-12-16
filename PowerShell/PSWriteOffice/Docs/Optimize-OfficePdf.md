@@ -84,7 +84,7 @@ Hidden-data categories that -Sanitize removes, from New-OfficeHiddenDataOptions 
 ```yaml
 Type: OfficeHiddenDataOptions
 Parameter Sets: PathSanitize, PathSanitizeDirectory, LiteralPathSanitize, LiteralPathSanitizeDirectory
-Aliases: SanitizationOptions
+Aliases: None
 Possible values:
 
 Required: False

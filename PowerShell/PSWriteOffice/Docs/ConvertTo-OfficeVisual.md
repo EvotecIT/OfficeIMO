@@ -11,7 +11,7 @@ Converts a ChartForgeX visual artifact into a reusable OfficeIMO representation.
 ## SYNTAX
 ### Visual (Default)
 ```powershell
-ConvertTo-OfficeVisual [-InputObject] <Object> [-AlternativeText <string>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
+ConvertTo-OfficeVisual [-InputObject] <Object> [-AltText <string>] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ Creates one fidelity report and placement payload that can be reused in Word, Ex
 
 ## PARAMETERS
 
-### -AlternativeText
+### -AltText
 Accessible description for the visual or placed image.
 
 ```yaml

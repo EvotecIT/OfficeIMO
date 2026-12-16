@@ -11,12 +11,12 @@ Adds a table to a PowerPoint slide.
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-Add-OfficePowerPointTable [-InputObject] <Object[]> [-Slide <PowerPointSlideSelector>] [-Property <string[]>] [-NoHeader] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-NoSplit] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Style <string>] [-Culture <cultureinfo>] [-Column <Int32>] [-Span <Int32>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointTable [-InputObject] <Object[]> [-Slide <PowerPointSlideSelector>] [-Property <string[]>] [-NoHeader] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-NoSplit] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Style <string>] [-Culture <cultureinfo>] [-Column <Int32>] [-Span <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Size
 ```powershell
-Add-OfficePowerPointTable -Rows <int> -Columns <int> [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Style <string>] [-Column <Int32>] [-Span <Int32>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointTable -Rows <int> -Columns <int> [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Style <string>] [-Column <Int32>] [-Span <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,7 +27,7 @@ Builds a table from data rows or creates a blank grid with a fixed size.
 ### EXAMPLE 1
 ```powershell
 PS> $rows = @([pscustomobject]@{ Item='Alpha'; Qty=2 }, [pscustomobject]@{ Item='Beta'; Qty=4 })
-Add-OfficePowerPointTable -Slide $slide -InputObject $rows -X 60 -Y 140 -Width 420 -Height 200
+Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 60 -Top 140 -Width 420 -Height 200
 ```
 
 Creates a table with headers and two data rows.
@@ -51,7 +51,7 @@ Accept wildcard characters: False
 ```
 
 ### -Column
-One-based start column in the native twelve-column grid; explicit X overrides it.
+One-based start column in the native twelve-column grid; explicit Left overrides it.
 
 ```yaml
 Type: Int32
@@ -159,6 +159,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -Left
+Left offset from the slide origin; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: InputObject, Size
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -338,6 +354,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Top offset from the slide origin; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: InputObject, Size
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -View
 Projection to apply before writing the table.
 
@@ -356,38 +388,6 @@ Accept wildcard characters: False
 
 ### -Width
 Table width; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: InputObject, Size
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Left offset from the slide origin; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: InputObject, Size
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Top offset from the slide origin; numbers mean points.
 
 ```yaml
 Type: OfficeLength

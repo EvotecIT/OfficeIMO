@@ -14,9 +14,9 @@ Embeds a file, HTTP image or reusable visual at a worksheet cell or range.
 Add-OfficeExcelImage [-Path] <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelDrawingPlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
 ```
 
-### Url
+### Uri
 ```powershell
-Add-OfficeExcelImage -Url <uri> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelDrawingPlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
+Add-OfficeExcelImage -Uri <uri> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelDrawingPlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
 ```
 
 ### Visual
@@ -43,7 +43,7 @@ $visual | ExcelImage -Document $book -Sheet Summary -Address B2:G12 -Name Health
 
 ### EXAMPLE 3
 ```powershell
-ExcelImage -Url https://status.example.com/badge.png -Address H1 -Width 4cm
+ExcelImage -Uri https://status.example.com/badge.png -Address H1 -Width 4cm
 ```
 
 
@@ -73,7 +73,7 @@ Stretches an inspection photo across D2:J20 so it moves and resizes with the cel
 ```powershell
 Open-OfficeExcel -Path .\Reports\Status.xlsx {
     ExcelSheet 'Summary' {
-        ExcelImage -Url https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'
+        ExcelImage -Uri https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'
     }
 }
 ```
@@ -87,7 +87,7 @@ A1 cell or range; defaults to A1. Use B2:B2 for a two-cell anchor over one cell.
 
 ```yaml
 Type: String
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -103,7 +103,7 @@ Accessible image description; omitted visual descriptions are retained.
 
 ```yaml
 Type: String
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -119,7 +119,7 @@ Clear accessible title and description and mark the image decorative.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -135,7 +135,7 @@ Workbook to modify outside the Excel DSL.
 
 ```yaml
 Type: ExcelDocument
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -151,7 +151,7 @@ Horizontal end-marker offset for a range anchor; numbers mean points.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -167,7 +167,7 @@ Vertical end-marker offset for a range anchor; numbers mean points.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -183,7 +183,7 @@ Optional output height; numbers mean points and unit suffixes are accepted.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -279,7 +279,7 @@ Drawing name in Excel's selection pane.
 
 ```yaml
 Type: String
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -295,7 +295,7 @@ Allow interactive aspect-ratio changes in Excel; the default locks the ratio.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -311,7 +311,7 @@ Horizontal start-marker offset; numbers mean points.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -327,7 +327,7 @@ Vertical start-marker offset; numbers mean points.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -343,7 +343,7 @@ Return the native editable ExcelImage.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -375,7 +375,7 @@ Movement and resizing behavior of a two-cell anchor.
 
 ```yaml
 Type: ExcelDrawingPlacement
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values: MoveAndSize, MoveOnly, FreeFloating
 
@@ -407,7 +407,7 @@ Clockwise rotation in degrees.
 
 ```yaml
 Type: Double
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -423,7 +423,7 @@ Positive percentage of the source size; exclusive with dimensions and range anch
 
 ```yaml
 Type: Double
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -439,7 +439,7 @@ Sheet name, one-based position or native worksheet belonging to Document.
 
 ```yaml
 Type: OfficeSheetSelector
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -471,7 +471,7 @@ Optional title for an SVG file input.
 
 ```yaml
 Type: String
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 
@@ -482,12 +482,12 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Url
+### -Uri
 HTTP or HTTPS image URI; local files use Path.
 
 ```yaml
 Type: Uri
-Parameter Sets: Url
+Parameter Sets: Uri
 Aliases: None
 Possible values:
 
@@ -503,7 +503,7 @@ Optional output width; numbers mean points and unit suffixes are accepted.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Path, Url, Visual
+Parameter Sets: Path, Uri, Visual
 Aliases: None
 Possible values:
 

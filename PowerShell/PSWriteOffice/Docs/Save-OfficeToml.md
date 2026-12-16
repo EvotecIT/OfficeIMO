@@ -11,7 +11,7 @@ Saves a live TOML document and keeps it available.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeToml [[-Path] <string>] -Document <TomlDocument> [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeToml [[-Path] <string>] -Document <TomlDocument> [-SaveOptions <TomlSaveOptions>] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -47,6 +47,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -89,6 +105,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options, or a hashtable of their properties.
+
+```yaml
+Type: TomlSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

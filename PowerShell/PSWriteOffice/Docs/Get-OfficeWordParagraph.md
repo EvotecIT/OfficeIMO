@@ -11,22 +11,22 @@ Gets paragraphs from a document or section, optionally only those matching a pat
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeWordParagraph [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [-Document <WordDocument>] [<CommonParameters>]
+Get-OfficeWordParagraph [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-Run] [-Document <WordDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeWordParagraph [-Path] <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [<CommonParameters>]
+Get-OfficeWordParagraph [-Path] <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-Run] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeWordParagraph -LiteralPath <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [<CommonParameters>]
+Get-OfficeWordParagraph -LiteralPath <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-Run] [<CommonParameters>]
 ```
 
 ### Section
 ```powershell
-Get-OfficeWordParagraph -Section <WordSection> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [<CommonParameters>]
+Get-OfficeWordParagraph -Section <WordSection> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-Run] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -42,22 +42,6 @@ Get-OfficeWordParagraph -Path .\Report.docx -Run | Select-Object Text, Bold, Ita
 Each run is the part of a paragraph that shares one formatting; use $paragraph.GetRuns() for a single paragraph.
 
 ## PARAMETERS
-
-### -AsResult
-Emit native grouped match details; requires Pattern.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document, Path, LiteralPath, Section
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -CaseSensitive
 Use case-sensitive matching.
@@ -199,7 +183,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Word.WordParagraph`
-- `OfficeIMO.Word.WordSearchResult`
 
 ## RELATED LINKS
 

@@ -11,22 +11,22 @@ Replaces text in a Word document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Update-OfficeWordText -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Update-OfficeWordText -Document <WordDocument> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> -Document <WordDocument> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Update-OfficeWordText [-Path] <string[]> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Path] <string[]> [-Pattern] <string> [-Replacement] <string> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Update-OfficeWordText -LiteralPath <string[]> -OldValue <string> -NewValue <string> [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeWordText [-Pattern] <string> [-Replacement] <string> -LiteralPath <string[]> [-SimpleMatch] [-CaseSensitive] [-IncludeHyperlinkUri] [-IncludeHyperlinkAnchor] [-IncludeHyperlinkTooltip] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -38,14 +38,14 @@ screen tips are updated when requested.
 
 ### EXAMPLE 1
 ```powershell
-PS> $count = $doc | Update-OfficeWordText -OldValue 'FY24' -NewValue 'FY25' -PassThru
+PS> $count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch -PassThru
 ```
 
 Updates matching text in the loaded document and returns the number of replacements.
 
 ### EXAMPLE 2
 ```powershell
-PS> Update-OfficeWordText -Path .\Report.docx -OldValue 'old.example.com' -NewValue 'new.example.com' -IncludeHyperlinkUri
+PS> Update-OfficeWordText -Path .\Report.docx -Pattern 'old\.example\.com' -Replacement 'new.example.com' -IncludeHyperlinkUri
 ```
 
 Loads the document, updates matching hyperlink URLs, saves the file, and closes it.
@@ -53,7 +53,7 @@ Loads the document, updates matching hyperlink URLs, saves the file, and closes 
 ## PARAMETERS
 
 ### -CaseSensitive
-Use case-sensitive matching.
+Use case-sensitive matching. Omission ignores case.
 
 ```yaml
 Type: SwitchParameter
@@ -148,38 +148,6 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -NewValue
-Replacement text.
-
-```yaml
-Type: String
-Parameter Sets: Context, Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OldValue
-Text to find.
-
-```yaml
-Type: String
-Parameter Sets: Context, Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -PassThru
 Emit the object created or changed by the command.
 
@@ -212,12 +180,60 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -Pattern
+Regular expression to find, or literal text with -SimpleMatch.
+
+```yaml
+Type: String
+Parameter Sets: Context, Document, Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Replacement
+Replacement text; a regular-expression replacement may refer to captured groups such as $1.
+
+```yaml
+Type: String
+Parameter Sets: Context, Document, Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: True
+Position: 2
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Show
 Open the file after saving when using -Path.
 
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SimpleMatch
+Match Pattern as literal text instead of a regular expression.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document, Path, LiteralPath
 Aliases: None
 Possible values:
 

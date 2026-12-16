@@ -6,49 +6,39 @@ schema: 2.0.0
 ---
 # Close-OfficeWord
 ## SYNOPSIS
-Closes one or more tracked Word documents, optionally saving them.
+Closes one or more tracked Word documents without saving them.
 
 ## SYNTAX
-### Current (Default)
+### Document (Default)
 ```powershell
-Close-OfficeWord [-Save] [-Path <string>] [-Show] [-AllowLoss] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
-### Document
-```powershell
-Close-OfficeWord [-Document] <WordDocument> [-Save] [-Path <string>] [-Show] [-AllowLoss] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeWord [[-Document] <WordDocument>] [<CommonParameters>]
 ```
 
 ### All
 ```powershell
-Close-OfficeWord -All [-Save] [-Show] [-AllowLoss] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeWord -All [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Provides a cmdlet wrapper for WordDocument.Dispose/Save so scripts need not call .NET methods directly. Documents must use explicit persistence to prevent writes during disposal.
+Releases the native document and writes no output. Save changes explicitly with Save-OfficeWord before closing.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx; Close-OfficeWord -Document $doc
+PS> $doc = Open-OfficeWord -Path .\Report.docx
+Save-OfficeWord -Document $doc -Path .\Report-final.docx
+Close-OfficeWord -Document $doc
 ```
 
-Disposes the loaded document instance without saving changes.
+Saves updates to Report-final.docx, then releases the document.
 
 ### EXAMPLE 2
 ```powershell
 PS> Close-OfficeWord
 ```
 
-Closes the current tracked document when a document handle is not passed explicitly.
-
-### EXAMPLE 3
-```powershell
-PS> Close-OfficeWord -Document $doc -Save -Path .\Report-final.docx -Show
-```
-
-Saves updates to Report-final.docx, opens it, and disposes the document.
+Closes the current tracked document when a document is not passed explicitly.
 
 ## PARAMETERS
 
@@ -68,24 +58,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AllowLoss
-Explicitly accept reported native-save reductions.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Current, Document, All
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Document
-Word document to close.
+Word document to close; omission closes the current tracked document.
 
 ```yaml
 Type: WordDocument
@@ -93,74 +67,10 @@ Parameter Sets: Document
 Aliases: None
 Possible values:
 
-Required: True
+Required: False
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
-### -Password
-Password used to save the document as an encrypted package.
-
-```yaml
-Type: SecureString
-Parameter Sets: Current, Document, All
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Path
-Optional target path when saving.
-
-```yaml
-Type: String
-Parameter Sets: Current, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Save
-Persist changes before closing.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Current, Document, All
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Show
-Open the file after saving. Requires -Save or -Path.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Current, Document, All
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -173,7 +83,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

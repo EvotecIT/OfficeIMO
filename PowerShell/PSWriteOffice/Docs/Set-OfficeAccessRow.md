@@ -11,7 +11,7 @@ Update one row by primary key in an open database. Save the document explicitly.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Set-OfficeAccessRow [-InputObject] <psobject> -Key <int> [-Table <AccessTable>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeAccessRow [-InputObject] <psobject> -Key <int> [-Table <AccessTable>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

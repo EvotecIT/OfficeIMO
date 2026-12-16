@@ -16,7 +16,7 @@ Add-OfficeExcelSlicer -Name <string> [-Document <ExcelDocument>] [-SourceName <s
 
 ### Table
 ```powershell
-Add-OfficeExcelSlicer -SourceName <string> -Table <string> -Worksheet <string> [-Document <ExcelDocument>] [-Name <string>] [-Row <int>] [-Column <int>] [-Caption <string>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelSlicer -SourceName <string> -Table <string> -Sheet <OfficeSheetSelector> [-Document <ExcelDocument>] [-Name <string>] [-Row <int>] [-Column <int>] [-Caption <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -45,7 +45,7 @@ Adds timeline metadata for the OrderDate field so readers can filter the pivot t
 ### EXAMPLE 3
 ```powershell
 Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
-    ExcelSlicer -Table Sales -SourceName Region -Worksheet Dashboard -Row 2 -Column 8
+    ExcelSlicer -Table Sales -SourceName Region -Sheet Dashboard -Row 2 -Column 8
 }
 ```
 
@@ -165,6 +165,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Sheet
+Worksheet that shows the table slicer: a name, one-based position or native worksheet object.
+
+```yaml
+Type: OfficeSheetSelector
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -SourceName
 Source field, table column, or pivot field name.
 
@@ -213,22 +229,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Worksheet
-Worksheet that shows the table slicer.
-
-```yaml
-Type: String
-Parameter Sets: Table
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Xml
 Caller-supplied slicer cache XML. When provided, OfficeIMO preserves it within its pivot-interaction metadata envelope.
 
@@ -254,7 +254,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelPivotInteractionInfo`
+- `OfficeIMO.Excel.ExcelPackagePartInfo`
 
 ## RELATED LINKS
 

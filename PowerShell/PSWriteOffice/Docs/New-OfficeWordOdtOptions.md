@@ -11,7 +11,7 @@ Creates Word to ODT conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordOdtOptions [-LossPolicy <OfficeLossPolicy>] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
+New-OfficeWordOdtOptions [-FailOnLoss] [-NoImages] [-NoHeadersAndFooters] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,14 +28,14 @@ Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $op
 
 ## PARAMETERS
 
-### -LossPolicy
-Whether conversion loss is reported or rejected.
+### -FailOnLoss
+Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.
 
 ```yaml
-Type: OfficeLossPolicy
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
-Possible values: Report, Fail
+Possible values:
 
 Required: False
 Position: named

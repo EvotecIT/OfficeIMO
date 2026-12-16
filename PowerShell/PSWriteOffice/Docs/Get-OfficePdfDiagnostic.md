@@ -235,7 +235,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Pdf.PdfDocumentPreflight`
+- `OfficeIMO.Pdf.PdfDiagnosticReport`
+- `OfficeIMO.Pdf.PdfAppendOnlyMutationReport`
+- `OfficeIMO.Pdf.PdfOptimizationReport`
+- `OfficeIMO.Pdf.PdfTextEncodingDiagnostic`
+- `OfficeIMO.Pdf.PdfTextShapingDiagnostic`
 
 ## RELATED LINKS
 

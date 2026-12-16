@@ -11,7 +11,7 @@ Adds a connector between two Visio shapes.
 ## SYNTAX
 ### Page (Default)
 ```powershell
-Add-OfficeVisioConnector -From <Object> -To <Object> [-Page <VisioPage>] [-Kind <string>] [-FromSide <VisioSide>] [-ToSide <VisioSide>] [-Label <string>] [-LineColor <OfficeColor>] [-LineWeight <OfficeLength>] [-LinePattern <Int32>] [-BeginArrow <OfficeLineMarkerKind>] [-EndArrow <OfficeLineMarkerKind>] [-PassThru] [<CommonParameters>]
+Add-OfficeVisioConnector -From <Object> -To <Object> [-Page <VisioPage>] [-Kind <OfficeConnectorKind>] [-FromSide <VisioSide>] [-ToSide <VisioSide>] [-Label <string>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-StrokeDashStyle <OfficeStrokeDashStyle>] [-StartArrow <OfficeLineMarkerKind>] [-EndArrow <OfficeLineMarkerKind>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,9 +22,9 @@ Adds a connector between two Visio shapes.
 ### EXAMPLE 1
 ```powershell
 PS> New-OfficeVisio -Path .\Flow.vsdx {
-    VisioRectangle -Key source -Text 'Source' -X 1 -Y 4
-    VisioRectangle -Key target -Text 'Target' -X 4 -Y 4
-    VisioConnector -From source -To target -Kind RightAngle -EndArrow Triangle -Label 'sync'
+    VisioShape -Key source -Text 'Source' -Left 1in -Top 1in
+    VisioShape -Key target -Text 'Target' -Left 4in -Top 1in
+    VisioConnector -From source -To target -Kind Elbow -EndArrow Triangle -Label 'sync'
 }
 ```
 
@@ -32,24 +32,8 @@ Adds a routed connector between shapes registered in the current DSL scope.
 
 ## PARAMETERS
 
-### -BeginArrow
-Begin arrow style.
-
-```yaml
-Type: OfficeLineMarkerKind
-Parameter Sets: Page
-Aliases: None
-Possible values: None, Triangle, Stealth, Diamond, Oval, Arrow
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -EndArrow
-End arrow style.
+Arrowhead at the end of the connector.
 
 ```yaml
 Type: OfficeLineMarkerKind
@@ -97,13 +81,13 @@ Accept wildcard characters: False
 ```
 
 ### -Kind
-Connector kind.
+Line geometry: Straight, Elbow or Curved. Omit to let Visio route the connector dynamically.
 
 ```yaml
-Type: String
+Type: OfficeConnectorKind
 Parameter Sets: Page
 Aliases: None
-Possible values: Dynamic, Straight, RightAngle, Curved
+Possible values: Straight, Elbow, Curved
 
 Required: False
 Position: named
@@ -117,54 +101,6 @@ Connector label.
 
 ```yaml
 Type: String
-Parameter Sets: Page
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LineColor
-Line color name or hex value.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Page
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LinePattern
-Native Visio line-pattern index: 0 hides the line, 1 is solid, and 2 through 23 select built-in patterns.
-
-```yaml
-Type: Int32
-Parameter Sets: Page
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LineWeight
-Line weight.
-
-```yaml
-Type: OfficeLength
 Parameter Sets: Page
 Aliases: None
 Possible values:
@@ -197,6 +133,70 @@ Emit the object created or changed by the command.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Page
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StartArrow
+Arrowhead at the start of the connector.
+
+```yaml
+Type: OfficeLineMarkerKind
+Parameter Sets: Page
+Aliases: None
+Possible values: None, Triangle, Stealth, Diamond, Oval, Arrow
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeColor
+Line color or semantic role resolved through the default Office theme.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Page
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeDashStyle
+Line dash style.
+
+```yaml
+Type: OfficeStrokeDashStyle
+Parameter Sets: Page
+Aliases: None
+Possible values: Solid, Dash, Dot, DashDot, DashDotDot, LongDash, LongDashDot, LongDashDotDot, SystemDash, SystemDot, SystemDashDot, SystemDashDotDot
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeWidth
+Line width. A number means points.
+
+```yaml
+Type: OfficeLength
 Parameter Sets: Page
 Aliases: None
 Possible values:

@@ -11,7 +11,7 @@ Converts objects into a Markdown table.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-ConvertTo-OfficeMarkdown [-InputObject <Object>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-AsDocument] [<CommonParameters>]
+ConvertTo-OfficeMarkdown [-InputObject <Object>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-NoAutoAlign] [-Property <string[]>] [-AsDocument] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,7 +36,7 @@ Builds a table and appends more content using the MarkdownDocument API.
 
 ### EXAMPLE 3
 ```powershell
-PS> $markdown = $data | ConvertTo-OfficeMarkdown -NoAutoAlign
+PS> $markdown = $data | ConvertTo-OfficeMarkdown -NoAutoAlign -Property Name, Status
 ```
 
 Forces left-aligned columns instead of auto-aligned output.
@@ -160,6 +160,22 @@ Disable automatic alignment heuristics for tables.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Property
+Properties to include as columns, in this order. Defaults to every property of the first row.
+
+```yaml
+Type: String[]
 Parameter Sets: Default
 Aliases: None
 Possible values:

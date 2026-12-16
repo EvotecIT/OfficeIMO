@@ -11,12 +11,12 @@ Adds a Markdown image.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficeMarkdownImage [-Path] <string> [-Alt <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PassThru] [<CommonParameters>]
+Add-OfficeMarkdownImage [-Path] <string> [-AltText <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficeMarkdownImage [-Path] <string> -Document <MarkdownDocument> [-Alt <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PassThru] [<CommonParameters>]
+Add-OfficeMarkdownImage [-Path] <string> -Document <MarkdownDocument> [-AltText <string>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ Adds a Markdown image.
 ```powershell
 PS> New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 2 -Text 'Architecture'
-    Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -Alt 'Architecture diagram' -Title 'Current architecture' -Width 640px
+    Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -AltText 'Architecture diagram' -Title 'Current architecture' -Width 640px
 }
 ```
 
@@ -36,8 +36,8 @@ Appends an image block with accessibility text and optional presentation metadat
 
 ## PARAMETERS
 
-### -Alt
-Alt text for the image.
+### -AltText
+Alternative text for the image.
 
 ```yaml
 Type: String
@@ -85,7 +85,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the Markdown document after appending the image.
+Return the block this command added.
 
 ```yaml
 Type: SwitchParameter
@@ -157,7 +157,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.IMarkdownBlock`
 
 ## RELATED LINKS
 

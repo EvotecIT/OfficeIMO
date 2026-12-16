@@ -11,12 +11,12 @@ Adds a native list through the shared layout and continuation rules.
 ## SYNTAX
 ### Items (Default)
 ```powershell
-Add-OfficePowerPointList [-Items] <string[]> [-Numbered] [-Numbering <PowerPointNumberingScheme>] [-BulletChar <string>] [-Level <int>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointList [-Items] <string[]> [-Numbered] [-Numbering <PowerPointNumberingScheme>] [-BulletChar <string>] [-Level <int>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficePowerPointList [-Content] <scriptblock> [-Numbered] [-Numbering <PowerPointNumberingScheme>] [-BulletChar <string>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointList [-Content] <scriptblock> [-Numbered] [-Numbering <PowerPointNumberingScheme>] [-BulletChar <string>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -50,7 +50,7 @@ Accept wildcard characters: False
 ```
 
 ### -Column
-Gets or sets the one-based theme grid column; explicit X overrides its position.
+Gets or sets the one-based theme grid column; explicit Left overrides its position.
 
 ```yaml
 Type: Int32
@@ -108,6 +108,22 @@ Possible values:
 
 Required: True
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Left
+Gets or sets the left coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Items, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -209,40 +225,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Gets or sets the top coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Items, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Width
 Gets or sets the width; omission uses the native default for fixed placement.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Items, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Gets or sets the left coordinate; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Items, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Gets or sets the top coordinate; numbers mean points.
 
 ```yaml
 Type: OfficeLength

@@ -11,7 +11,7 @@ Extracts verified archive members to a directory.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Overwrite <ArchiveExtractionConflict>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Expand-OfficeArchive [-LiteralPath] <string> -OutputDirectory <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,19 +23,19 @@ The result's Files collection lists the files that were published.
 
 ### EXAMPLE 1
 ```powershell
-Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'
+Expand-OfficeArchive -LiteralPath ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer
+Expand-OfficeArchive -LiteralPath ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'
+Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'
 ```
 
 
@@ -51,22 +51,6 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Destination
-Path to the destination directory. Unless -Overwrite says otherwise, it must not exist or be empty.
-
-```yaml
-Type: String
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -110,7 +94,9 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Finite extraction limits, an optional password, and opt-in passive prefix limits.
+Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
+requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
+SkippedFiles lists the files kept.
 
 ```yaml
 Type: ArchiveExtractionOptions
@@ -125,17 +111,16 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Overwrite
-What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
-Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.
+### -OutputDirectory
+The folder to extract into. Unless the options' FileConflict says otherwise, it must not exist or be empty.
 
 ```yaml
-Type: ArchiveExtractionConflict
+Type: String
 Parameter Sets: __AllParameterSets
 Aliases: None
-Possible values: Fail, Skip, Overwrite, OverwriteIfNewer
+Possible values:
 
-Required: False
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False

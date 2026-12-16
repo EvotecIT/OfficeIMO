@@ -31,7 +31,7 @@ Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar
 ### EXAMPLE 2
 ```powershell
 Compress-OfficeArchive -Path ./reports -OutputPath ./reports.cab -CabCompression Lzx
-            Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored
+            Expand-OfficeArchive -LiteralPath ./reports.cab -OutputDirectory ./restored
 ```
 
 

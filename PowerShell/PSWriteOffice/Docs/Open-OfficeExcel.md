@@ -11,12 +11,12 @@ Opens a workbook for explicit editing, or atomically saves a completed content b
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeExcel [-Path] <string> [[-Content] <scriptblock>] [-ReadOnly] [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-MaxDegreeOfParallelism <Int32>] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeExcel [-Path] <string> [[-Content] <scriptblock>] [-ReadOnly] [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-LoadOptions <ExcelLoadOptions>] [-Untrusted] [-MaxDegreeOfParallelism <Int32>] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeExcel [[-Content] <scriptblock>] -LiteralPath <string> [-ReadOnly] [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-MaxDegreeOfParallelism <Int32>] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeExcel [[-Content] <scriptblock>] -LiteralPath <string> [-ReadOnly] [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-LoadOptions <ExcelLoadOptions>] [-Untrusted] [-MaxDegreeOfParallelism <Int32>] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Uri
@@ -167,6 +167,22 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
+### -LoadOptions
+Native load options or a hashtable for a local workbook, for example package limits. Access mode, persistence and password come from the other parameters.
+
+```yaml
+Type: ExcelLoadOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -MaxDegreeOfParallelism
 Maximum parallel workers; omission preserves the native execution policy.
 
@@ -265,6 +281,22 @@ Accept wildcard characters: False
 
 ### -Show
 Open the saved file in its registered application after a local block completes.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Loads a local workbook with the engine's limits for files from outside. Use -LoadOptions instead to set the limits yourself.
 
 ```yaml
 Type: SwitchParameter

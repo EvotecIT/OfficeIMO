@@ -10,22 +10,18 @@ Open, edit, run, and export notebooks and their saved results.
 
 ## Long Description
 
-Open-OfficeJupyter returns a live notebook. Use Get-OfficeJupyterCell and
-Get-OfficeJupyterOutput to inspect its ordered cells and saved outputs.
-Cell and output positions start at 1. Move-OfficeJupyterCell takes the
-destination's final position. Close-OfficeJupyter releases the live document.
-New-OfficeJupyter and Open-OfficeJupyter also take a content block: the cell
-commands inside it use that notebook, and the .ipynb file is saved when the
-block ends.
+Open-OfficeNotebook returns a live notebook. Use Get-OfficeNotebookCell and
+Get-OfficeNotebookOutput to inspect its ordered cells and saved outputs.
+Cell and output indexes start at zero. Move-OfficeNotebookCell takes the
+destination's final index. Close-OfficeNotebook releases the live document.
 
-Use Save-OfficeJupyter to write .ipynb. For an imported source, give the
-destination explicitly. Use Export-OfficeJupyter with a live notebook to
-write its PowerShell source, or with a saved structured output to write CSV
-or Excel, with a conversion report. Use -FailOnLoss to reject a script export
-with fidelity losses. Use Convert-OfficeDocument to render a notebook as PDF,
-HTML, Markdown or Word. File publishing commands support -WhatIf and -NoClobber.
+Use Save-OfficeNotebook to write .ipynb. For an imported source, give the
+destination explicitly. Use Export-OfficeNotebook with a live notebook to
+write PDF, HTML, Markdown, Word, or PowerShell source with a conversion
+report. Use -FailOnLoss to reject an export with fidelity losses. File
+publishing commands support -WhatIf and -NoClobber.
 
-Open-OfficeJupyter recognizes .ipynb, .qmd, .rmd, .nb.html, .deepnote, and
+Open-OfficeNotebook recognizes .ipynb, .qmd, .rmd, .nb.html, .deepnote, and
 .zpln. Use -Format for Polyglot .dib, Jupytext percent scripts, ordinary
 Markdown, PowerShell scripts and Zeppelin JSON. Supply -CompanionPath for
 Jupytext if saved results should be retained from a verified .ipynb.
@@ -55,7 +51,7 @@ Markdown cells. The export report identifies content that a script cannot
 carry, including saved results and cells in other languages. Notebook
 import and export operate on stored data without executing cells.
 
-Use Invoke-OfficeJupyter to run trusted PowerShell cells. Each notebook
+Use Invoke-OfficeNotebook to run trusted PowerShell cells. Each notebook
 runs in one PowerShell session, so later cells can use variables and
 functions defined by earlier cells. By default, the session uses a new
 runspace in the calling PowerShell process. Use -Isolation Process or
@@ -76,43 +72,43 @@ attempts to stop processes the worker started.
 
 
 ```powershell
-$report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber
+$report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber
 try {
 $report.Cells
 }
 finally {
-$report.Notebook | Close-OfficeJupyter
+$report.Notebook | Close-OfficeNotebook
 }
 ```
 
 ```powershell
-$source = Open-OfficeJupyter -Path ./lab.py -Format JupytextPercent -CompanionPath ./lab.ipynb -FailOnLoss
+$source = Open-OfficeNotebook -Path ./lab.py -Format JupytextPercent -CompanionPath ./lab.ipynb -FailOnLoss
 try {
-$source | Save-OfficeJupyter -Path ./reviewed.ipynb
+$source | Save-OfficeNotebook -Path ./reviewed.ipynb
 }
 finally {
-$source | Close-OfficeJupyter
+$source | Close-OfficeNotebook
 }
 ```
 
 ```powershell
-$notebook = New-OfficeJupyter
+$notebook = New-OfficeNotebook
 try {
-$notebook | Add-OfficeJupyterCell -Kind Markdown -Source '# Lab'
-$notebook | Add-OfficeJupyterCell -Kind Code -Language PowerShell -Source 'Get-Date'
-$notebook | Export-OfficeJupyter -Path ./lab.ps1 -FailOnLoss
+$notebook | Add-OfficeNotebookCell -Kind Markdown -Source '# Lab'
+$notebook | Add-OfficeNotebookCell -Kind Code -Language PowerShell -Source 'Get-Date'
+$notebook | Export-OfficeNotebook -Path ./lab.ps1 -FailOnLoss
 }
 finally {
-$notebook | Close-OfficeJupyter
+$notebook | Close-OfficeNotebook
 }
 ```
 
 ```powershell
-$notebook = Open-OfficeJupyter -Path ./lab.ipynb
+$notebook = Open-OfficeNotebook -Path ./lab.ipynb
 try {
 $tableMime = 'application/vnd.dataresource+json'
-$notebook | Get-OfficeJupyterCell -Index 2 |
-Get-OfficeJupyterOutput |
+$notebook | Get-OfficeNotebookCell -Index 2 |
+Get-OfficeNotebookOutput |
 Where-Object {
 if (-not $_.Data.ContainsKey($tableMime)) { return $false }
 $resource = $_.Data[$tableMime]
@@ -129,10 +125,10 @@ if ($row.ValueKind -ne 'Object') { return $false }
 $true
 } |
 Select-Object -First 1 |
-Export-OfficeJupyter -Path ./results.xlsx
+Export-OfficeNotebook -Path ./results.xlsx
 }
 finally {
-$notebook | Close-OfficeJupyter
+$notebook | Close-OfficeNotebook
 }
 ```
 
@@ -142,10 +138,10 @@ validates the schema and cell values. Use a .csv or .xlsx destination.
 
 ## See Also
 
-Open-OfficeJupyter
-Invoke-OfficeJupyter
-Get-OfficeJupyterCell
-Get-OfficeJupyterOutput
-Save-OfficeJupyter
-Export-OfficeJupyter
+Open-OfficeNotebook
+Invoke-OfficeNotebook
+Get-OfficeNotebookCell
+Get-OfficeNotebookOutput
+Save-OfficeNotebook
+Export-OfficeNotebook
 Convert-OfficeDocument

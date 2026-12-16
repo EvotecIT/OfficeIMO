@@ -739,7 +739,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Management.Automation.PSObject`
+- `System.Collections.Generic.Dictionary[System.String,System.Object]`
+- `System.Data.DataTable`
+- `System.Data.IDataReader`
+- `OfficeIMO.Csv.CsvDocument`
 
 ## RELATED LINKS
 

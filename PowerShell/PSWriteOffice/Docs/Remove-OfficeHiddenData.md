@@ -188,7 +188,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `PSWriteOffice.Models.OfficeHiddenDataFileReport`: Hidden data found in one file, what removal did with each item, and where the cleaned copy was written.
+- `OfficeIMO.OfficeHiddenDataReport`
 
 ## RELATED LINKS
 

@@ -11,12 +11,12 @@ Opens an Access database without running its queries, macros, VBA or linked conn
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeAccess [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-ReadOnly] [-TableName <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeAccess [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-ReadOnly] [-Table <string[]>] [-LoadOptions <AccessLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeAccess [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-ReadOnly] [-TableName <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeAccess [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-ReadOnly] [-Table <string[]>] [-LoadOptions <AccessLoadOptions>] [-Untrusted] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,7 +34,7 @@ Open-OfficeAccess -Path ./contacts.accdb {
 
 ### EXAMPLE 2
 ```powershell
-Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -TableName Contacts | Get-OfficeAccessRow -TableName Contacts
+Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -Table Contacts | Get-OfficeAccessRow -Table Contacts
 ```
 
 
@@ -88,27 +88,11 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaxInputBytes
-Maximum source size in bytes.
+### -LoadOptions
+Native load options or a hashtable of their properties, such as MaxInputBytes, MaxRows and MaxPages.
 
 ```yaml
-Type: Int64
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxRows
-Maximum rows traversed by each native reader.
-
-```yaml
-Type: Int64
+Type: AccessLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
@@ -168,11 +152,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -TableName
+### -Table
 Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.
 
 ```yaml
 Type: String[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Untrusted
+Loads with the engine's limits for databases from outside. These open read-only. Use -LoadOptions instead to set the limits yourself.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

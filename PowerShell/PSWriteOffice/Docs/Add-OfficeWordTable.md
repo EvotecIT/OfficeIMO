@@ -11,12 +11,12 @@ Creates a table from PowerShell objects.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficeWordTable [-InputObject] <Object[]> [[-Content] <scriptblock>] [-Property <string[]>] [-ColumnFormat <hashtable>] [-Style <WordTableStyle>] [-Layout <OfficeWordTableLayout>] [-NoHeader] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordTable [-InputObject] <Object[]> [[-Content] <scriptblock>] [-Property <string[]>] [-ColumnFormat <hashtable>] [-Style <WordTableStyle>] [-NoStyle] [-Layout <OfficeWordTableLayout>] [-NoHeader] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficeWordTable [-InputObject] <Object[]> [[-Content] <scriptblock>] -Document <WordDocument> [-Property <string[]>] [-ColumnFormat <hashtable>] [-Style <WordTableStyle>] [-Layout <OfficeWordTableLayout>] [-NoHeader] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordTable [-InputObject] <Object[]> [[-Content] <scriptblock>] -Document <WordDocument> [-Property <string[]>] [-ColumnFormat <hashtable>] [-Style <WordTableStyle>] [-NoStyle] [-Layout <OfficeWordTableLayout>] [-NoHeader] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -206,7 +206,23 @@ Skip writing header row.
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Context, Document
-Aliases: SkipHeader
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoStyle
+Write the table without a table style.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Context, Document
+Aliases: None
 Possible values:
 
 Required: False
@@ -249,7 +265,7 @@ Accept wildcard characters: False
 ```
 
 ### -Style
-Built-in table style.
+Built-in table style; TableGrid by default.
 
 ```yaml
 Type: WordTableStyle

@@ -6,17 +6,12 @@ schema: 2.0.0
 ---
 # Get-OfficeConfluenceAttachment
 ## SYNOPSIS
-Lists or downloads Confluence page attachments.
+Lists Confluence page attachments.
 
 ## SYNTAX
-### List (Default)
+### __AllParameterSets
 ```powershell
-Get-OfficeConfluenceAttachment -Session <ConfluenceSession> -PageId <string> [-Cursor <string>] [-Limit <int>] [-AsBatch] [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
-### Download
-```powershell
-Get-OfficeConfluenceAttachment -Session <ConfluenceSession> -PageId <string> -AttachmentId <string> [-OutputPath <string>] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+Get-OfficeConfluenceAttachment -Session <ConfluenceSession> -PageId <string> [-Cursor <string>] [-Limit <int>] [-AsBatch] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -38,27 +33,11 @@ Return attachment batches rather than individual metadata objects.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: List
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
 Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -AttachmentId
-Attachment identifier to download.
-
-```yaml
-Type: String
-Parameter Sets: Download
-Aliases: None
-Possible values:
-
-Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -70,23 +49,7 @@ Optional cursor at which to resume attachment listing.
 
 ```yaml
 Type: String
-Parameter Sets: List
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Force
-Overwrite an existing destination file.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Download
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -102,23 +65,7 @@ Maximum attachments requested per listing batch.
 
 ```yaml
 Type: Int32
-Parameter Sets: List
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -OutputPath
-Optional destination path. Without this parameter, the download is returned as one byte array.
-
-```yaml
-Type: String
-Parameter Sets: Download
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -134,7 +81,7 @@ Page identifier.
 
 ```yaml
 Type: String
-Parameter Sets: List, Download
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -150,7 +97,7 @@ Configured Confluence session.
 
 ```yaml
 Type: ConfluenceSession
-Parameter Sets: List, Download
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -172,8 +119,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 - `OfficeIMO.Confluence.ConfluenceAttachment`
 - `OfficeIMO.Confluence.ConfluenceAttachmentBatch`
-- `System.Byte[]`
-- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

@@ -11,12 +11,12 @@ Reads an offline OneNote section, notebook hierarchy, or packaged notebook.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeOneNote [-Path] <string> [-LoadOptions <Object[]>] [<CommonParameters>]
+Open-OfficeOneNote [-Path] <string> [-LoadOptions <OneNoteLoadOptions>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeOneNote -LiteralPath <string> [-LoadOptions <Object[]>] [<CommonParameters>]
+Open-OfficeOneNote -LiteralPath <string> [-LoadOptions <OneNoteLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -50,10 +50,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Bounded section and revision-store read options.
+Load options, or a hashtable of their properties: input, object and asset limits and validation.
 
 ```yaml
-Type: Object[]
+Type: OneNoteLoadOptions
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

@@ -11,7 +11,7 @@ Saves an OfficeIMO LaTeX document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeLatex [-Path] <string> -Document <LatexDocument> [-Mode <LatexWriterMode>] [-LineEnding <OfficeLineEnding>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeLatex [-Path] <string> -Document <LatexDocument> [-SaveOptions <LatexSaveOptions>] [-Mode <LatexWriterMode>] [-LineEnding <OfficeLineEnding>] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -92,6 +92,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
@@ -131,6 +147,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options, or a hashtable of their properties. Parameters given explicitly override them.
+
+```yaml
+Type: LatexSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

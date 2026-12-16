@@ -16,12 +16,12 @@ Add-OfficeWordText [-Text] <string[]> [-Paragraph <WordParagraph>] [-Bold] [-Ita
 
 ### Link
 ```powershell
-Add-OfficeWordText [-Text] <string[]> -Link <uri> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordText [-Text] <string[]> -Link <string> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
 ```
 
-### Anchor
+### LinkBookmark
 ```powershell
-Add-OfficeWordText [-Text] <string[]> -Anchor <string> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordText [-Text] <string[]> -LinkBookmark <string> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -37,34 +37,18 @@ WordParagraph { WordText 'Important: ' -Bold -Font Aptos -Size 11pt; WordText 'r
 
 ### EXAMPLE 2
 ```powershell
-WordParagraph { WordText 'Example' -Link 'https://example.org' -Tooltip 'External reference'; WordText 'Summary' -Anchor Summary }
+WordParagraph { WordText 'Example' -Link 'https://example.org' -Tooltip 'External reference'; WordText 'Summary' -LinkBookmark Summary }
 ```
 
 
 ## PARAMETERS
-
-### -Anchor
-Bookmark target in this document.
-
-```yaml
-Type: String
-Parameter Sets: Anchor
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -BackgroundColor
 Run highlight or shading color; explicit null clears both.
 
 ```yaml
 Type: OfficeColor
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -80,7 +64,7 @@ Normal, superscript or subscript baseline.
 
 ```yaml
 Type: OfficeTextBaseline
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values: Normal, Superscript, Subscript
 
@@ -96,7 +80,7 @@ Apply bold formatting.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -112,7 +96,7 @@ Text color, including a semantic theme role.
 
 ```yaml
 Type: OfficeColor
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -128,7 +112,7 @@ Font family.
 
 ```yaml
 Type: String
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -144,7 +128,7 @@ Apply italic formatting.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -156,11 +140,27 @@ Accept wildcard characters: False
 ```
 
 ### -Link
-Absolute hyperlink URL.
+Absolute hyperlink address, such as https://example.org or mailto:user@example.org.
 
 ```yaml
-Type: Uri
+Type: String
 Parameter Sets: Link
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LinkBookmark
+Bookmark in this document that the text links to.
+
+```yaml
+Type: String
+Parameter Sets: LinkBookmark
 Aliases: None
 Possible values:
 
@@ -176,7 +176,7 @@ Disable hyperlink navigation history.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Link, Anchor
+Parameter Sets: Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -192,7 +192,7 @@ Do not apply the built-in Hyperlink character style.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Link, Anchor
+Parameter Sets: Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -208,7 +208,7 @@ Paragraph to receive text outside a content block.
 
 ```yaml
 Type: WordParagraph
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -220,11 +220,11 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit each newly created run, or each hyperlink for Link and Anchor.
+Emit each newly created run, or each hyperlink for Link and LinkBookmark.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -240,7 +240,7 @@ Font size; a bare number means points.
 
 ```yaml
 Type: OfficeLength
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -256,7 +256,7 @@ Apply strikethrough.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -272,7 +272,7 @@ Text segments to append.
 
 ```yaml
 Type: String[]
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -288,7 +288,7 @@ Hyperlink tooltip.
 
 ```yaml
 Type: String
-Parameter Sets: Link, Anchor
+Parameter Sets: Link, LinkBookmark
 Aliases: None
 Possible values:
 
@@ -304,7 +304,7 @@ Underline style.
 
 ```yaml
 Type: OfficeTextDecorationStyle
-Parameter Sets: Text, Link, Anchor
+Parameter Sets: Text, Link, LinkBookmark
 Aliases: None
 Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 

@@ -11,12 +11,12 @@ Adds plain or rich native text to the active PDF canvas.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePdfCanvasText [-Text] <string> -X <OfficeLength> -Y <OfficeLength> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-LineHeight <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [<CommonParameters>]
+Add-OfficePdfCanvasText [-Text] <string> -Left <OfficeLength> -Top <OfficeLength> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-LineHeight <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficePdfCanvasText [-Content] <scriptblock> -X <OfficeLength> -Y <OfficeLength> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-LineHeight <OfficeLength>] [-Color <OfficeColor>] [-Size <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfCanvasText [-Content] <scriptblock> -Left <OfficeLength> -Top <OfficeLength> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-LineHeight <OfficeLength>] [-Color <OfficeColor>] [-Size <OfficeLength>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -182,6 +182,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Left
+Distance from the left edge of the page to the text box.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -LineHeight
 LineHeight for this content.
 
@@ -246,6 +262,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Distance from the top edge of the page to the text box.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Underline
 Underline for this content.
 
@@ -278,38 +310,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -X
-X for this content.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Y for this content.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -319,7 +319,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

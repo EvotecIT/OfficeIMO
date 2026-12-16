@@ -11,7 +11,7 @@ Writes tabular data to the current worksheet and formats it as an Excel table.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelTable [-InputObject] <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Name <string>] [-Address <string>] [-TableStyle <ExcelTableStyle>] [-NoTable] [-NoTableStyle] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Culture <cultureinfo>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-FlattenOptions <OfficeObjectFlattenOptions>] [-CalculatedColumn <hashtable>] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelTable [-InputObject] <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Name <string>] [-Address <string>] [-Style <ExcelTableStyle>] [-NoTable] [-NoStyle] [-Property <string[]>] [-NoHeader] [-NoAutoFilter] [-NoAutoFit] [-NoFreeze] [-ShowFirstColumn] [-ShowLastColumn] [-ShowColumnStripes] [-NoRowStripes] [-ColumnFormat <hashtable>] [-Culture <cultureinfo>] [-View <OfficeTableView>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-CalculatedColumn <hashtable>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -138,6 +138,38 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -DictionaryEntrySeparator
+Text inserted between the entries of a dictionary flattened into one cell.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DictionaryKeyValueSeparator
+Text inserted between a dictionary key and its value in a flattened cell.
+
+```yaml
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Document
 Caller-owned workbook; omission uses the enclosing Excel content block.
 
@@ -154,22 +186,6 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -FlattenOptions
-Nested-value projection policy; accepts a native options object or hashtable.
-
-```yaml
-Type: OfficeObjectFlattenOptions
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -InputObject
 Objects, dictionaries or native tabular data supplied directly or through the pipeline.
 
@@ -183,6 +199,38 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -MaxCollectionItems
+Largest number of collection items written into one cell.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxNestingDepth
+Deepest level of nested objects flattened into a cell.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -282,8 +330,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoTable
-Writes plain cells without creating a native Excel table.
+### -NoStyle
+Creates the table without a named visual style.
 
 ```yaml
 Type: SwitchParameter
@@ -298,8 +346,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoTableStyle
-Creates the table without a named visual style.
+### -NoTable
+Writes plain cells without creating a native Excel table.
 
 ```yaml
 Type: SwitchParameter
@@ -319,6 +367,22 @@ Emits the native result after the operation.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Property
+Properties to write as columns, in this order. Without it every property is written.
+
+```yaml
+Type: String[]
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -394,7 +458,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -TableStyle
+### -Style
 Built-in table style to apply.
 
 ```yaml
@@ -436,7 +500,9 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelTable`
+- `OfficeIMO.Excel.ExcelRange`
+- `OfficeIMO.Excel.ExcelDataSetImportResult`
 
 ## RELATED LINKS
 

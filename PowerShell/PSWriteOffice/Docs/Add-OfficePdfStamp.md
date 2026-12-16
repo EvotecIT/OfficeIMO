@@ -519,7 +519,7 @@ Accept wildcard characters: True
 ```
 
 ### -Rotation
-Native Rotation setting for the stamp.
+Clockwise rotation in degrees, the same direction as the engine stamp and watermark options.
 
 ```yaml
 Type: Double

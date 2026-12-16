@@ -16,17 +16,17 @@ Get-OfficeMarkdownHeading [-Document <MarkdownDocument>] [-MinLevel <int>] [-Max
 
 ### Path
 ```powershell
-Get-OfficeMarkdownHeading [-Path] <string> [-LoadOptions <Object[]>] [-MinLevel <int>] [-MaxLevel <int>] [-HeadingText <string>] [-Anchor <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownHeading [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-MinLevel <int>] [-MaxLevel <int>] [-HeadingText <string>] [-Anchor <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownHeading -LiteralPath <string> [-LoadOptions <Object[]>] [-MinLevel <int>] [-MaxLevel <int>] [-HeadingText <string>] [-Anchor <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownHeading -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-MinLevel <int>] [-MaxLevel <int>] [-HeadingText <string>] [-Anchor <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownHeading -Text <string> [-LoadOptions <Object[]>] [-MinLevel <int>] [-MaxLevel <int>] [-HeadingText <string>] [-Anchor <string>] [-CaseSensitive] [<CommonParameters>]
+Get-OfficeMarkdownHeading -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-MinLevel <int>] [-MaxLevel <int>] [-HeadingText <string>] [-Anchor <string>] [-CaseSensitive] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -131,10 +131,10 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-Native reader options and optional native-property hashtable overrides.
+Load options, or a hashtable of their properties.
 
 ```yaml
-Type: Object[]
+Type: MarkdownLoadOptions
 Parameter Sets: Path, LiteralPath, Text
 Aliases: None
 Possible values:

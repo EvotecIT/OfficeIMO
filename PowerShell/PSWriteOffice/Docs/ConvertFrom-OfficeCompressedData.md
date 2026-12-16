@@ -16,7 +16,7 @@ ConvertFrom-OfficeCompressedData [-InputObject] <byte[]> [-Method <ArchiveCompre
 
 ### File
 ```powershell
-ConvertFrom-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-Force] [-Method <ArchiveCompression>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
+ConvertFrom-OfficeCompressedData -LiteralPath <string> -OutputPath <string> [-NoClobber] [-Method <ArchiveCompression>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -63,22 +63,6 @@ Text encoding for -AsString: a name such as utf8 or unicode, a code page number 
 ```yaml
 Type: Encoding
 Parameter Sets: Data
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Force
-Replaces an existing destination file.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: File
 Aliases: None
 Possible values:
 
@@ -137,6 +121,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Fails instead of replacing an existing output file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Options
 Finite limits for the decoded size and decoder memory.
 
@@ -154,7 +154,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-The file to create. It must not exist unless -Force is given.
+The file to create. An existing file is replaced unless -NoClobber is given.
 
 ```yaml
 Type: String

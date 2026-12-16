@@ -22,7 +22,7 @@ Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell p
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
-Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult
+Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -ReportVariable report
 ```
 
 

@@ -11,11 +11,11 @@ Saves a live Word document without closing it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeWord [-Document] <WordDocument> [[-Path] <string>] [-Password <securestring>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeWord [-Document] <WordDocument> [[-Path] <string>] [-Password <securestring>] [-SaveOptions <WordSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Uses the supplied path or associated destination. Omitted Password preserves loaded encryption. PassThru returns the saved FileInfo. The document must use explicit persistence.
+Uses the supplied path or associated destination and replaces an existing file unless NoClobber is set. Omitted Password preserves loaded encryption. SaveOptions accepts native options or a hashtable. PassThru returns the saved FileInfo. The document must use explicit persistence.
 
 ## EXAMPLES
 
@@ -37,7 +37,7 @@ $document | Close-OfficeWord
 ## PARAMETERS
 
 ### -AllowLoss
-Explicitly accept reported native-save reductions.
+Explicitly accept reported native-save reductions; overrides SaveOptions when supplied.
 
 ```yaml
 Type: SwitchParameter
@@ -65,6 +65,22 @@ Required: True
 Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -123,6 +139,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Native save options or a hashtable of their property names.
+
+```yaml
+Type: WordSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

@@ -11,7 +11,7 @@ Creates native semantic or positioned PDF-to-HTML export settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfHtmlOptions [-Profile <PdfHtmlProfile>] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <Int64>] [-NoMetadata] [-NoPageContainers] [-IncludeLinkAnnotations] [-IncludeFormWidgets] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-TitleFallback <string>] [<CommonParameters>]
+New-OfficePdfHtmlOptions [-Profile <PdfHtmlProfile>] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <Int64>] [-NoMetadata] [-NoPageContainers] [-IncludeLinkAnnotations] [-IncludeFormWidgets] [-Style <OfficeHtmlStyle>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-TitleFallback <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -200,6 +200,22 @@ Address of your own stylesheet, used with -DefaultStyles Link.
 
 ```yaml
 Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Theme
+Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.
+
+```yaml
+Type: OfficeThemeInput
 Parameter Sets: Default
 Aliases: None
 Possible values:

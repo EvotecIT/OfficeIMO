@@ -11,7 +11,7 @@ Updates styling on Word text.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordText [[-Paragraph] <WordParagraph>] [-Text <string>] [-Style <WordCharacterStyle>] [-StyleId <string>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Size <OfficeLength>] [-Font <string>] [-Highlight <WordHighlightColor>] [-Strikethrough] [-DoubleStrikethrough] [-CapsStyle <OfficeCapitalization>] [-Spacing <Int32>] [-Outline] [-Shadow] [-Emboss] [-PassThru] [<CommonParameters>]
+Set-OfficeWordText [[-Paragraph] <WordParagraph>] [-Text <string>] [-Style <WordCharacterStyle>] [-StyleId <string>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Size <OfficeLength>] [-Font <string>] [-BackgroundColor <OfficeColor>] [-Strikethrough] [-DoubleStrikethrough] [-CapsStyle <OfficeCapitalization>] [-Spacing <Int32>] [-Outline] [-Shadow] [-Emboss] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,6 +27,22 @@ PS> WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#
 Applies bold red styling to the supplied paragraph or scoped run.
 
 ## PARAMETERS
+
+### -BackgroundColor
+Background color: a Word highlight color becomes a highlight, any other color run shading; null clears both.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Bold
 Set or clear bold formatting.
@@ -116,22 +132,6 @@ Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Highlight
-Highlight color.
-
-```yaml
-Type: WordHighlightColor
-Parameter Sets: Default
-Aliases: None
-Possible values: Black, Blue, Cyan, Green, Magenta, Red, Yellow, White, DarkBlue, DarkCyan, DarkGreen, DarkMagenta, DarkRed, DarkYellow, DarkGray, LightGray, None
 
 Required: False
 Position: named

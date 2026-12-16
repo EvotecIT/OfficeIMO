@@ -9,9 +9,14 @@ schema: 2.0.0
 Appends a row to an existing Word table.
 
 ## SYNTAX
-### Default (Default)
+### Table (Default)
 ```powershell
 Add-OfficeWordTableRow [-Table] <WordTable> [[-InputObject] <Object>] [-PassThru] [<CommonParameters>]
+```
+
+### Context
+```powershell
+Add-OfficeWordTableRow [[-InputObject] <Object>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -40,7 +45,8 @@ $table | Add-OfficeWordTableRow -InputObject ([ordered]@{
     Owner = 'Service Desk'
     State = 'Ready'
 })
-$doc | Close-OfficeWord -Save
+$doc | Save-OfficeWord
+$doc | Close-OfficeWord
 ```
 
 Uses an ordered dictionary so values are written into predictable table columns.
@@ -48,16 +54,16 @@ Uses an ordered dictionary so values are written into predictable table columns.
 ## PARAMETERS
 
 ### -InputObject
-InputObject to write into the new row. Arrays, dictionaries, ordered dictionaries, and objects are expanded across cells.
+Values to write into the new row. Arrays, dictionaries, ordered dictionaries, and objects are expanded across cells.
 
 ```yaml
 Type: Object
-Parameter Sets: Default
+Parameter Sets: Table, Context
 Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -68,7 +74,7 @@ Emit the created row for additional OfficeIMO-level edits.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: Table, Context
 Aliases: None
 Possible values:
 
@@ -80,11 +86,11 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-Existing Word table to append to, usually from Get-OfficeWordTable.
+Existing Word table to append to, usually from Get-OfficeWordTable; omit it inside WordTable.
 
 ```yaml
 Type: WordTable
-Parameter Sets: Default
+Parameter Sets: Table
 Aliases: None
 Possible values:
 

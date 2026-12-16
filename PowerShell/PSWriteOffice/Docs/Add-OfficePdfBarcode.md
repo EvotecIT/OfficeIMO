@@ -11,12 +11,12 @@ Adds a QR code or barcode to PDF content as a vector drawing.
 ## SYNTAX
 ### Content (Default)
 ```powershell
-Add-OfficePdfBarcode [-Text] <string> [-Alignment <OfficeAlignment>] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AlternativeText <string>] [<CommonParameters>]
+Add-OfficePdfBarcode [-Text] <string> [-Alignment <OfficeAlignment>] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AltText <string>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficePdfBarcode [-Text] <string> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-PassThru] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AlternativeText <string>] [<CommonParameters>]
+Add-OfficePdfBarcode [-Text] <string> -Document <PdfDocument> [-Alignment <OfficeAlignment>] [-PassThru] [-Type <SymbolFormat>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-QuietZone <Int32>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-ErrorCorrection <QrErrorCorrectionLevel>] [-NoHumanReadableText] [-AltText <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -57,7 +57,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AlternativeText
+### -AltText
 Accessible description; defaults to the symbology and the encoded text.
 
 ```yaml

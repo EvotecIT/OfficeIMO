@@ -11,7 +11,7 @@ Creates an OfficeIMO-authored Visio-native container around existing shapes.
 ## SYNTAX
 ### Page (Default)
 ```powershell
-Add-OfficeVisioContainer [[-InputObject] <Object>] -Key <string> [-Page <VisioPage>] [-ShapeId <string[]>] [-Text <string>] [-Margin <OfficeLength>] [-HeadingHeight <OfficeLength>] [-FillColor <OfficeColor>] [-LineColor <OfficeColor>] [-LineWeight <OfficeLength>] [-ContainerStyle <Int32>] [-HeadingStyle <Int32>] [-Locked] [-NoAutoResize] [-NoHighlight] [-NoRibbon] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficeVisioContainer [[-InputObject] <Object>] -Key <string> [-Page <VisioPage>] [-ShapeId <string[]>] [-Text <string>] [-Margin <OfficeLength>] [-HeadingHeight <OfficeLength>] [-FillColor <OfficeColor>] [-StrokeColor <OfficeColor>] [-StrokeWidth <OfficeLength>] [-ContainerStyle <Int32>] [-HeadingStyle <Int32>] [-Locked] [-NoAutoResize] [-NoHighlight] [-NoRibbon] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,8 +22,8 @@ Creates an OfficeIMO-authored Visio-native container around existing shapes.
 ### EXAMPLE 1
 ```powershell
 PS> New-OfficeVisio -Path .\Architecture.vsdx {
-    VisioRectangle -Key api -Text 'API' -X 2 -Y 4
-    VisioRectangle -Key worker -Text 'Worker' -X 4 -Y 4
+    VisioShape -Key api -Text 'API' -Left 2in -Top 1in
+    VisioShape -Key worker -Text 'Worker' -Left 4in -Top 1in
     VisioContainer -Key app -Text 'Application tier' -ShapeId api,worker -FillColor '#F8FAFC'
 }
 ```
@@ -208,38 +208,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -LineColor
-Container line color.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Page
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -LineWeight
-Container line weight as a physical length; a number means points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Page
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Locked
 Lock the generated container.
 
@@ -389,6 +357,38 @@ Apply one strikethrough line; explicit false clears it.
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: Page
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeColor
+Container outline color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Page
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeWidth
+Container outline width as a physical length; a number means points.
+
+```yaml
+Type: OfficeLength
 Parameter Sets: Page
 Aliases: None
 Possible values:

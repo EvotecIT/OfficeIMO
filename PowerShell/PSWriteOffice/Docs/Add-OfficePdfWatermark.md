@@ -65,7 +65,7 @@ Accept wildcard characters: False
 ```
 
 ### -Rotation
-Watermark rotation angle in degrees, counterclockwise. Defaults to -35.
+Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.
 
 ```yaml
 Type: Double
@@ -121,7 +121,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Void`
 
 ## RELATED LINKS
 

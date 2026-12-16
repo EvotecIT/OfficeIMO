@@ -11,7 +11,7 @@ Writes a qualified native database with strict loss protection.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeAccess [[-Path] <string>] -Document <AccessDocument> [-Force] [-AllowLoss] [-Assess] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeAccess [[-Path] <string>] -Document <AccessDocument> [-AllowLoss] [-SaveOptions <AccessSaveOptions>] [-Assess] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ $database | Save-OfficeAccess -Path ./contacts.accdb
 ## PARAMETERS
 
 ### -AllowLoss
-Explicitly accept reported native-save loss.
+Explicitly accept reported native-save loss. Overrides SaveOptions.
 
 ```yaml
 Type: SwitchParameter
@@ -75,8 +75,8 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Force
-Replace an existing destination through the canonical atomic writer.
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
 
 ```yaml
 Type: SwitchParameter
@@ -130,6 +130,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Native save options or a hashtable of their properties, such as Format and Profile.
+
+```yaml
+Type: AccessSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

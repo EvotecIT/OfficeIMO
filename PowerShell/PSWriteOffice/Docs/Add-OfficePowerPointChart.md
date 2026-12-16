@@ -11,12 +11,12 @@ Adds a chart to a PowerPoint slide.
 ## SYNTAX
 ### Sample (Default)
 ```powershell
-Add-OfficePowerPointChart [-Slide <PowerPointSlideSelector>] [-Type <OfficeChartType>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-Title <string>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointChart [-Slide <PowerPointSlideSelector>] [-Type <OfficeChartType>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-Title <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ### InputObject
 ```powershell
-Add-OfficePowerPointChart -InputObject <Object[]> -Category <string> -Value <string[]> [-Slide <PowerPointSlideSelector>] [-Type <OfficeChartType>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-Title <string>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointChart -InputObject <Object[]> -Category <string> -Value <string[]> [-Slide <PowerPointSlideSelector>] [-Type <OfficeChartType>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [-Title <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -71,7 +71,7 @@ Accept wildcard characters: False
 ```
 
 ### -Column
-One-based start column in the native twelve-column grid; explicit X overrides it.
+One-based start column in the native twelve-column grid; explicit Left overrides it.
 
 ```yaml
 Type: Int32
@@ -115,6 +115,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -Left
+Left offset from the slide origin; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Sample, InputObject
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -182,6 +198,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Top offset from the slide origin; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Sample, InputObject
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Type
 Chart type to create.
 
@@ -216,38 +248,6 @@ Accept wildcard characters: False
 
 ### -Width
 Chart width; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Sample, InputObject
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Left offset from the slide origin; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Sample, InputObject
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Top offset from the slide origin; numbers mean points.
 
 ```yaml
 Type: OfficeLength

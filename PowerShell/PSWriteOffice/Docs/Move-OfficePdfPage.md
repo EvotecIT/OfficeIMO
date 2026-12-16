@@ -6,32 +6,32 @@ schema: 2.0.0
 ---
 # Move-OfficePdfPage
 ## SYNOPSIS
-Move PDF pages through the native PDF engine.
+Moves PDF pages to a new position, in a live document, an editing block or file copies.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Move-OfficePdfPage -Page <OfficePageRange> -BeforePage <int> [-Document <PdfDocument>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage -Page <OfficePageRange> -Position <int> [-Document <PdfDocument>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -BeforePage <int> -OutputPath <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -Position <int> -OutputPath <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -BeforePage <int> -OutputDirectory <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -Position <int> -OutputDirectory <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Move-OfficePdfPage -Page <OfficePageRange> -BeforePage <int> -LiteralPath <string[]> -OutputPath <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage -Page <OfficePageRange> -Position <int> -LiteralPath <string[]> -OutputPath <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Move-OfficePdfPage -Page <OfficePageRange> -BeforePage <int> -LiteralPath <string[]> -OutputDirectory <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage -Page <OfficePageRange> -Position <int> -LiteralPath <string[]> -OutputDirectory <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -41,39 +41,17 @@ Move PDF pages through the native PDF engine.
 
 ### EXAMPLE 1
 ```powershell
-Move-OfficePdfPage -Page 'Value' -BeforePage 1
+Move-OfficePdfPage -Path ./pack.pdf -Page 3 -Position 1 -OutputPath ./reordered.pdf
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Move-OfficePdfPage -Page 'Value' -BeforePage 1 -LiteralPath @('C:\Path') -OutputPath 'C:\Path'
-```
-
-
-### EXAMPLE 3
-```powershell
-Move-OfficePdfPage -Page 'Value' -BeforePage 1 -LiteralPath @('C:\Path') -OutputDirectory 'Value'
+Move-OfficePdfPage -Path ./pack.pdf -Page 1-2 -Position ([int]::MaxValue) -OutputPath ./reordered.pdf
 ```
 
 
 ## PARAMETERS
-
-### -BeforePage
-One-based page before which selected pages are inserted; page count plus one appends.
-
-```yaml
-Type: Int32
-Parameter Sets: Document, Path, PathDirectory, LiteralPath, LiteralPathDirectory
-Aliases: None
-Possible values:
-
-Required: True
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Document
 Explicit native input; omission uses the enclosing New-/Open- content block.
@@ -172,7 +150,7 @@ Accept wildcard characters: False
 ```
 
 ### -Page
-Caller-ordered one-based pages or range expression.
+Pages to move, in the order they should appear: a number, a range such as 2-4, or a list.
 
 ```yaml
 Type: OfficePageRange
@@ -233,6 +211,22 @@ Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: True
+```
+
+### -Position
+One-based position of the first moved page in the result. A position past the other pages moves the pages to the end.
+
+```yaml
+Type: Int32
+Parameter Sets: Document, Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### CommonParameters

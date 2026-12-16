@@ -11,7 +11,7 @@ Creates ODS to Excel conversion settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeOdsExcelOptions [-LossPolicy <OfficeLossPolicy>] [-IncludeBasicStyles] [-MaxCells <Int64>] [-MaxRows <Int32>] [-MaxColumns <Int32>] [<CommonParameters>]
+New-OfficeOdsExcelOptions [-FailOnLoss] [-IncludeBasicStyles] [-MaxCells <Int64>] [-MaxRows <Int32>] [-MaxColumns <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,8 +28,8 @@ Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $option
 
 ## PARAMETERS
 
-### -IncludeBasicStyles
-Copy common font, fill, and number-format styles.
+### -FailOnLoss
+Fail the conversion when the target cannot carry all of the source. Without it the loss is reported.
 
 ```yaml
 Type: SwitchParameter
@@ -44,14 +44,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -LossPolicy
-Whether conversion loss is reported or rejected.
+### -IncludeBasicStyles
+Copy common font, fill, and number-format styles.
 
 ```yaml
-Type: OfficeLossPolicy
+Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
-Possible values: Report, Fail
+Possible values:
 
 Required: False
 Position: named

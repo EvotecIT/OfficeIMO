@@ -216,7 +216,7 @@ Visio package path, such as .vsdx, .vssx, or .vstx.
 ```yaml
 Type: String
 Parameter Sets: Path
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True

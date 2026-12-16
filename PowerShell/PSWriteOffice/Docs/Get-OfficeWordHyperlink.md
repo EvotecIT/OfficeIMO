@@ -11,27 +11,27 @@ Gets hyperlinks, filtered by text, URL or bookmark anchor.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeWordHyperlink [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [-Document <WordDocument>] [<CommonParameters>]
+Get-OfficeWordHyperlink [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [-Document <WordDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeWordHyperlink [-Path] <string[]> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink [-Path] <string[]> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeWordHyperlink -LiteralPath <string[]> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink -LiteralPath <string[]> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ### Section
 ```powershell
-Get-OfficeWordHyperlink -Section <WordSection> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink -Section <WordSection> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ### Paragraph
 ```powershell
-Get-OfficeWordHyperlink -Paragraph <WordParagraph> [-Text <string[]>] [-Url <string[]>] [-Anchor <string[]>] [<CommonParameters>]
+Get-OfficeWordHyperlink -Paragraph <WordParagraph> [-Text <string[]>] [-Uri <string[]>] [-Anchor <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -171,8 +171,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Url
-Url for this inspection.
+### -Uri
+Wildcard patterns matched against the hyperlink address.
 
 ```yaml
 Type: String[]

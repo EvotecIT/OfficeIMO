@@ -11,7 +11,7 @@ Restyles a deck or changes the selected masters' colors, fonts and theme name.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Set-OfficePowerPointTheme [-Theme <OfficeThemeInput>] [-Colors <hashtable>] [-HeadingFont <string>] [-BodyFont <string>] [-HeadingFontEastAsian <string>] [-BodyFontEastAsian <string>] [-HeadingFontComplexScript <string>] [-BodyFontComplexScript <string>] [-ClearMissing] [-Name <string>] [-Master <int>] [-AllMasters] [-PassThru] [-Document <PowerPointDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePowerPointTheme [-Theme <OfficeThemeInput>] [-Colors <hashtable>] [-HeadingFont <string>] [-BodyFont <string>] [-HeadingFontEastAsian <string>] [-BodyFontEastAsian <string>] [-HeadingFontComplexScript <string>] [-BodyFontComplexScript <string>] [-ClearMissing] [-Name <string>] [-Master <int>] [-AllMasters] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

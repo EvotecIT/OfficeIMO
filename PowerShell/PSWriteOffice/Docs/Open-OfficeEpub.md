@@ -11,12 +11,12 @@ Opens an EPUB publication, optionally saving an editing block atomically.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeEpub [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeEpub [-Path] <string> [[-Content] <scriptblock>] [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <EpubPublicationLoadOptions>] [-SaveOptions <EpubSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeEpub [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Open-OfficeEpub [[-Content] <scriptblock>] -LiteralPath <string> [-PassThru] [-AllowLoss] [-Show] [-LoadOptions <EpubPublicationLoadOptions>] [-SaveOptions <EpubSaveOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -86,6 +86,22 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
+### -LoadOptions
+Load options, or a hashtable of their properties: package and entry limits.
+
+```yaml
+Type: EpubPublicationLoadOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Emit the FileInfo after a completed authoring block.
 
@@ -116,6 +132,22 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
+```
+
+### -SaveOptions
+Save options for the editing block, or a hashtable of their properties.
+
+```yaml
+Type: EpubSaveOptions
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -Show

@@ -11,12 +11,12 @@ Adds a themed chart from data.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfChart -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [<CommonParameters>]
+Add-OfficePdfChart -InputObject <Object[]> -Category <string> -Value <string[]> [-Type <OfficeChartType>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-AltText <string>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficePdfChart -InputObject <Object[]> -Category <string> -Value <string[]> -Document <PdfDocument> [-Type <OfficeChartType>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-AlternativeText <string>] [-PassThru] [<CommonParameters>]
+Add-OfficePdfChart -InputObject <Object[]> -Category <string> -Value <string[]> -Document <PdfDocument> [-Type <OfficeChartType>] [-Title <string>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-AltText <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -56,8 +56,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -AlternativeText
-AlternativeText for this operation.
+### -AltText
+Alternative text for screen readers and tagged PDF output.
 
 ```yaml
 Type: String

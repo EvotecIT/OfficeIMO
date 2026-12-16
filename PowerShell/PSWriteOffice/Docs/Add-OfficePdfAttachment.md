@@ -124,7 +124,7 @@ File path to embed in the generated PDF.
 ```yaml
 Type: String
 Parameter Sets: Context, Document
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True

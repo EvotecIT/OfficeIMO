@@ -132,12 +132,12 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-Objects to convert into CSV rows, or a CsvDocument to serialize (alias Document).
+Objects to convert into CSV rows, or a CsvDocument to serialize.
 
 ```yaml
 Type: Object
 Parameter Sets: InputObject, InputObjectCulture
-Aliases: Document
+Aliases: None
 Possible values:
 
 Required: True

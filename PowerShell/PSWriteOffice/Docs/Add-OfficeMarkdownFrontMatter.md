@@ -55,7 +55,7 @@ Front matter data expressed as a hashtable or object.
 ```yaml
 Type: Object
 Parameter Sets: Context, Document
-Aliases: Data
+Aliases: None
 Possible values:
 
 Required: True
@@ -66,7 +66,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit the updated Markdown document.
+Return the front matter block this command set.
 
 ```yaml
 Type: SwitchParameter
@@ -90,7 +90,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Markdown.MarkdownDocument`
+- `OfficeIMO.Markdown.FrontMatterBlock`
 
 ## RELATED LINKS
 

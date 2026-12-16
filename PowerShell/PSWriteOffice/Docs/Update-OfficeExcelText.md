@@ -11,17 +11,17 @@ Replaces text in cell values across a workbook, sheet or range.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Update-OfficeExcelText [-Pattern] <string> [-Replacement] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-PassThru] [-Document <ExcelDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeExcelText [-Pattern] <string> [-Replacement] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-Document <ExcelDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Update-OfficeExcelText [-Path] <string[]> [-Pattern] <string> [-Replacement] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeExcelText [-Path] <string[]> [-Pattern] <string> [-Replacement] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Update-OfficeExcelText [-Pattern] <string> [-Replacement] <string> -LiteralPath <string[]> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeExcelText [-Pattern] <string> [-Replacement] <string> -LiteralPath <string[]> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -38,7 +38,7 @@ Replaces the old company name in every cell of the workbook and saves it.
 
 ### EXAMPLE 2
 ```powershell
-$changed = Update-OfficeExcelText -Path .\Reports\Inventory.xlsx -Sheet Servers, Services -Pattern '^SRV-(\d+)$' -Replacement 'NW-APP-$1' -PassThru
+$changed = Update-OfficeExcelText -Path .\Reports\Inventory.xlsx -Sheet Servers, Services -Pattern '^SRV-(\d+)$' -Replacement 'NW-APP-$1'
 "Renamed $changed cells"
 ```
 
@@ -47,8 +47,8 @@ Uses a regular expression to rename the old SRV hosts to the new naming scheme o
 ### EXAMPLE 3
 ```powershell
 Open-OfficeExcel -Path .\Templates\Quote.xlsx {
-    Update-OfficeExcelText -Pattern '{{Customer}}' -Replacement 'Northwind Traders' -SimpleMatch
-    Update-OfficeExcelText -Pattern '{{Date}}' -Replacement (Get-Date -Format 'yyyy-MM-dd') -SimpleMatch
+    $null = Update-OfficeExcelText -Pattern '{{Customer}}' -Replacement 'Northwind Traders' -SimpleMatch
+    $null = Update-OfficeExcelText -Pattern '{{Date}}' -Replacement (Get-Date -Format 'yyyy-MM-dd') -SimpleMatch
 }
 ```
 
@@ -104,29 +104,13 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -PassThru
-Emits the native result after the operation.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Path
 Workbook paths resolved with filesystem wildcard support.
 
 ```yaml
 Type: String[]
 Parameter Sets: Path
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: True
@@ -137,7 +121,7 @@ Accept wildcard characters: False
 ```
 
 ### -Pattern
-Date or DateTime number format pattern.
+Text to find: a regular expression, or literal text with SimpleMatch.
 
 ```yaml
 Type: String
@@ -190,7 +174,7 @@ Worksheet name, one-based position or native worksheet object. Multi-sheet comma
 ```yaml
 Type: OfficeSheetSelector[]
 Parameter Sets: Document, Path, LiteralPath
-Aliases: WorksheetName
+Aliases: None
 Possible values:
 
 Required: False
@@ -242,7 +226,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `System.Int32`
 
 ## RELATED LINKS
 

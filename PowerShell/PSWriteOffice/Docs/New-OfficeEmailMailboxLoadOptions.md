@@ -11,7 +11,7 @@ Creates bounded mbox reader settings through ordinary PowerShell parameters.
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeEmailMailboxLoadOptions [-MessageOptions <EmailLoadOptions>] [-Variant <MboxVariant>] [-MaxMessageCount <int>] [-MaxMailboxBytes <long>] [<CommonParameters>]
+New-OfficeEmailMailboxLoadOptions [-MessageOptions <EmailLoadOptions>] [-Variant <MboxVariant>] [-MaxMessageCount <int>] [-MaxInputBytes <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,13 +23,13 @@ Creates bounded mbox reader settings through ordinary PowerShell parameters.
 ```powershell
 PS> $messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
 $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
-Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult
+Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariable report
 ```
 
 
 ## PARAMETERS
 
-### -MaxMailboxBytes
+### -MaxInputBytes
 Maximum aggregate source bytes consumed from one mailbox.
 
 ```yaml

@@ -11,7 +11,7 @@ Saves an OfficeIMO.Visio document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeVisio [-Document] <VisioDocument> [[-Path] <string>] [-Show] [-AllowLoss] [-ReportVariable <string>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeVisio [-Document] <VisioDocument> [[-Path] <string>] [-Show] [-AllowLoss] [-SaveOptions <VisioSaveOptions>] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -30,7 +30,7 @@ Saves an existing OfficeIMO.Visio document to another .vsdx file.
 ## PARAMETERS
 
 ### -AllowLoss
-Accept the content loss the save reports. Without it, a save that would lose content is refused.
+Accept the content loss the save reports. Without it, a save that would lose content is refused. Overrides SaveOptions.
 
 ```yaml
 Type: SwitchParameter
@@ -61,6 +61,22 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Refuse to replace an existing file. Without it the save replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Return the saved file as a FileInfo. The command writes nothing to the pipeline without this switch.
 
@@ -83,7 +99,7 @@ Optional save-as path.
 ```yaml
 Type: String
 Parameter Sets: Document
-Aliases: FilePath
+Aliases: None
 Possible values:
 
 Required: False
@@ -100,6 +116,22 @@ content also stores its report, and a save that fails for another reason sets it
 
 ```yaml
 Type: String
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Native save options or a hashtable of their properties, such as Format and PackageType.
+
+```yaml
+Type: VisioSaveOptions
 Parameter Sets: Document
 Aliases: None
 Possible values:

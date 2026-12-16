@@ -11,7 +11,7 @@ Adds a titled, styled table to the report.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelReportTable [-InputObject] <Object> [[-Title] <string>] [-Name <string>] [-TableStyle <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-FlattenOptions <OfficeObjectFlattenOptions>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelReportTable [-InputObject] <Object> [[-Title] <string>] [-Name <string>] [-Style <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -77,11 +77,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ExcludeProperty
-Exclude specific properties from exported objects.
+### -DictionaryEntrySeparator
+Text inserted between the entries of a dictionary flattened into one cell.
 
 ```yaml
-Type: String[]
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -93,11 +93,27 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -FlattenOptions
-Nested-value projection policy; accepts a native options object or hashtable.
+### -DictionaryKeyValueSeparator
+Text inserted between a dictionary key and its value in a flattened cell.
 
 ```yaml
-Type: OfficeObjectFlattenOptions
+Type: String
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ExcludeProperty
+Exclude specific properties from exported objects.
+
+```yaml
+Type: String[]
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -130,6 +146,38 @@ Maximum number of cells the writer may write across the selected columns, includ
 
 ```yaml
 Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxCollectionItems
+Largest number of collection items written into one cell.
+
+```yaml
+Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxNestingDepth
+Deepest level of nested objects flattened into a cell.
+
+```yaml
+Type: Int32
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -317,7 +365,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -TableStyle
+### -Style
 Built-in table style to apply.
 
 ```yaml
@@ -358,7 +406,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelTable`
 
 ## RELATED LINKS
 

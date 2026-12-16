@@ -25,25 +25,15 @@ Repair-OfficeDocument [-Document] <Object> [-OutputPath <string>] [-Options <Obj
 ```
 
 ## DESCRIPTION
-Runs native workbook repairs in place, into a copy, or on a caller-owned model.
+With -PassThru, each repaired workbook returns its ExcelWorkbookRepairReport: the actions taken and the diagnostics before
+and after.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Repair-OfficeDocument -Path @('C:\Path')
-```
-
-
-### EXAMPLE 2
-```powershell
-Repair-OfficeDocument -Document 'Value'
-```
-
-
-### EXAMPLE 3
-```powershell
-Repair-OfficeDocument -LiteralPath @('C:\Path')
+$report = Repair-OfficeDocument -Path .\Reports\Broken.xlsx -OutputPath .\Reports\Repaired.xlsx -PassThru
+$report.Actions | Format-Table Category, SheetName, Message
 ```
 
 
@@ -114,7 +104,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Emit native repair findings and publication details.
+Returns the native repair report for each workbook.
 
 ```yaml
 Type: SwitchParameter
@@ -171,7 +161,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `PSWriteOffice.Models.OfficeRepairReport`: Native workbook repair findings and the destination actually published by Repair-OfficeDocument.
+- `OfficeIMO.Excel.ExcelWorkbookRepairReport`
 
 ## RELATED LINKS
 

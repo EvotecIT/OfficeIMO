@@ -11,12 +11,12 @@ Adds a horizontal rule divider to a generated PDF document.
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfHorizontalRule [-Thickness <OfficeLength>] [-Color <OfficeColor>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [<CommonParameters>]
+Add-OfficePdfHorizontalRule [-StrokeWidth <OfficeLength>] [-StrokeColor <OfficeColor>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficePdfHorizontalRule -Document <PdfDocument> [-Thickness <OfficeLength>] [-Color <OfficeColor>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [<CommonParameters>]
+Add-OfficePdfHorizontalRule -Document <PdfDocument> [-StrokeWidth <OfficeLength>] [-StrokeColor <OfficeColor>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,7 +29,7 @@ Adds a horizontal rule divider to a generated PDF document.
 PS> New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
   Add-OfficePdfHeading -Text 'Executive summary'
   Add-OfficePdfParagraph -Text 'The service is healthy.'
-  Add-OfficePdfHorizontalRule -Color '#CBD5E1' -Thickness 0.75 -SpacingBefore 10 -SpacingAfter 10
+  Add-OfficePdfHorizontalRule -StrokeColor '#CBD5E1' -StrokeWidth 0.75 -SpacingBefore 10 -SpacingAfter 10
   Add-OfficePdfHeading -Text 'Signals' -Level 2
 }
 ```
@@ -37,22 +37,6 @@ PS> New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
 Adds a visual divider between generated PDF sections.
 
 ## PARAMETERS
-
-### -Color
-Rule color. Named colors and hexadecimal values are accepted.
-
-```yaml
-Type: OfficeColor
-Parameter Sets: Context, Document
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Document
 PDF document to update outside the DSL context.
@@ -118,8 +102,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Thickness
-Rule thickness in PDF points.
+### -StrokeColor
+Rule line color. Named colors and hexadecimal values are accepted.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Context, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StrokeWidth
+Rule line width; a number means points.
 
 ```yaml
 Type: OfficeLength

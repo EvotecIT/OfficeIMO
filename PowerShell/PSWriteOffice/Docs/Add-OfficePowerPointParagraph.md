@@ -11,12 +11,12 @@ Adds a plain or rich paragraph backed by native content before layout.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointParagraph [-Text] <string> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointParagraph [-Text] <string> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficePowerPointParagraph [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointParagraph [-Content] <scriptblock> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -43,6 +43,22 @@ Type: OfficeAlignment
 Parameter Sets: Text, Content
 Aliases: None
 Possible values: Left, Center, Right, Justify, Start, End, Distribute
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -BackgroundColor
+Gets or sets the text background (highlight) color.
+
+```yaml
+Type: OfficeColor
+Parameter Sets: Text
+Aliases: None
+Possible values:
 
 Required: False
 Position: named
@@ -84,7 +100,7 @@ Accept wildcard characters: False
 ```
 
 ### -Column
-Gets or sets the one-based theme grid column; explicit X overrides its position.
+Gets or sets the one-based theme grid column; explicit Left overrides its position.
 
 ```yaml
 Type: Int32
@@ -147,11 +163,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Highlight
-Gets or sets the highlight color.
+### -Italic
+Gets or sets whether plain text is italic.
 
 ```yaml
-Type: OfficeColor
+Type: SwitchParameter
 Parameter Sets: Text
 Aliases: None
 Possible values:
@@ -163,12 +179,12 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Italic
-Gets or sets whether plain text is italic.
+### -Left
+Gets or sets the left coordinate; numbers mean points.
 
 ```yaml
-Type: SwitchParameter
-Parameter Sets: Text
+Type: OfficeLength
+Parameter Sets: Text, Content
 Aliases: None
 Possible values:
 
@@ -307,6 +323,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Top
+Gets or sets the top coordinate; numbers mean points.
+
+```yaml
+Type: OfficeLength
+Parameter Sets: Text, Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Underline
 Gets or sets the native underline style.
 
@@ -325,38 +357,6 @@ Accept wildcard characters: False
 
 ### -Width
 Gets or sets the width; omission uses the native default for fixed placement.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -X
-Gets or sets the left coordinate; numbers mean points.
-
-```yaml
-Type: OfficeLength
-Parameter Sets: Text, Content
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Y
-Gets or sets the top coordinate; numbers mean points.
 
 ```yaml
 Type: OfficeLength
