@@ -171,3 +171,5 @@ static OfficeIMO.OfficeBatchOptions.Load(string! path, System.Threading.Cancella
 OfficeIMO.OfficeConversionOptions.PlainTextPdf.get -> OfficeIMO.Pdf.PdfTextImportOptions?
 OfficeIMO.OfficeConversionOptions.MarkdownPdf.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.ExcelPdf.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions?
+static OfficeIMO.OfficeBatchReport.ToItemEventJson(OfficeIMO.OfficeBatchItemReport! item) -> string!
+static OfficeIMO.OfficeBatchReport.ToSummaryEventJson(OfficeIMO.OfficeBatchSummary! summary, bool succeeded) -> string!

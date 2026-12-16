@@ -23,4 +23,19 @@ internal static class OfficeImoToolPathSafety {
     /// <summary>Determines whether a resolved candidate is the parent path itself or one of its descendants.</summary>
     internal static bool IsSameOrChildPath(string parentPath, string candidatePath) =>
         OfficePathIdentity.IsSameOrDescendant(candidatePath, parentPath);
+
+    /// <summary>Opens a regular file for reading and refuses a file replaced during the open.</summary>
+    /// <param name="path">The file to open.</param>
+    /// <param name="followLinks">Whether a symbolic link to the file is followed; otherwise a link is refused.</param>
+    internal static FileStream OpenRegularFileForRead(string path, bool followLinks = false) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath)) throw new FileNotFoundException("The input file was not found.", path);
+        if (!followLinks && (File.GetAttributes(fullPath) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("The input file cannot be a symbolic link or reparse point.");
+        if (!OfficePathIdentity.SupportsPhysicalIdentity) return new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
+        string physical = followLinks ? OfficePathIdentity.ResolvePhysicalPath(fullPath) : fullPath;
+        string parent = Path.GetDirectoryName(physical) ?? throw new InvalidDataException("The input file has no parent directory.");
+        return OfficePathIdentity.OpenRegularFileForRead(physical, OfficePathIdentity.ResolvePhysicalPath(parent), 81920);
+    }
 }

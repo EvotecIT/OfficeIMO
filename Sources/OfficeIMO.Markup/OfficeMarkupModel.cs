@@ -407,6 +407,9 @@ public sealed class OfficeMarkupSlideBlock : OfficeMarkupBlock {
     public string? Section { get; set; }
     /// <summary>Gets or sets the transition expression for a target renderer.</summary>
     public string? Transition { get; set; }
+    /// <summary>Gets the transition expression split into its effect and attributes, or null when the slide has none.</summary>
+    public OfficeMarkupResolvedTransition? ResolvedTransition =>
+        string.IsNullOrWhiteSpace(Transition) ? null : OfficeMarkupTransitionResolver.Parse(Transition);
     /// <summary>Gets or sets the slide background expression.</summary>
     public string? Background { get; set; }
     /// <summary>Gets or sets speaker-notes text.</summary>

@@ -18,7 +18,6 @@ internal sealed partial class OfficeImoAgentService {
     internal Task<AgentAccessEdit> EditAccessAsync(string path, string outputPath, string editsJson,
         string? previewToken, CancellationToken token) =>
         AccessOutputAsync<AgentAccessEdit>(path, outputPath, directory: false, new AccessLoadOptions(), (document, destination) => {
-            AccessDocument.EnsureOfflineAccessSource(destination);
             var result = AccessRowBatch.Apply(document, editsJson, destination, token);
             string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
                 string.Join("\0", path, destination, result.SourceSha256, editsJson))));
@@ -68,11 +67,8 @@ internal sealed partial class OfficeImoAgentService {
             async Task CheckOutputAsync() {
                 if (!await guard.CanPublishAsync(destination, false, token).ConfigureAwait(false))
                     throw new UnauthorizedAccessException("The Access source or output permission changed.");
+                // Saving an edited database also refuses a source that Access has open (its lock file exists).
                 document.ValidateSourceIdentity(token);
-                if (options.AccessMode == DocumentAccessMode.ReadWrite) {
-                    AccessDocument.EnsureOfflineAccessSource(source);
-                    AccessDocument.EnsureOfflineAccessSource(destination);
-                }
             }
             await CheckOutputAsync().ConfigureAwait(false);
             string staging = OfficeTemporaryDirectory.Create(".access-export-", Path.GetDirectoryName(destination)!);
