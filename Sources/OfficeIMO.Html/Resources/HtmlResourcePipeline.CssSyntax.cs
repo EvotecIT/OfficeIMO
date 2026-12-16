@@ -153,7 +153,9 @@ public static partial class HtmlResourcePipeline {
     /// <summary>Image references in inline CSS, including quoted image-set alternatives.</summary>
     internal static IEnumerable<string> ExtractCssImageSources(string css) {
         css = MaskCssComments(css);
-        foreach (string source in ExtractCssUrls(css)) yield return source;
+        // The URL grammar accepts whitespace after a quoted value. Keep the original
+        // comment boundaries for the separate image-set descriptor parser below.
+        foreach (string source in ExtractCssUrls(css.Replace(CssCommentMask, ' '))) yield return source;
         foreach (CssStringUrlReference reference in ExtractImageSetStringUrls(css)) {
             string source = DecodeCssEscapes(reference.Source);
             if (!string.IsNullOrWhiteSpace(source) && !IsFragmentOnlyReference(source)) yield return source;

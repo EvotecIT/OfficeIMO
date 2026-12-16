@@ -19,11 +19,11 @@ namespace OfficeIMO.Word.Html {
         };
 
         private static readonly HashSet<string> ActiveContentUrlAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "href", "src", "action", "formaction", "background", "poster", "cite", "data", "codebase", "dynsrc", "lowsrc", "ping"
+            "href", "src", "action", "formaction", "background", "poster", "cite", "data", "codebase", "dynsrc", "lowsrc"
         };
 
         private static readonly HashSet<string> ActiveContentDroppedAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "is", "srcset", "imagesrcset", "srcdoc", "contenteditable", "autofocus", "form", "formaction", "action"
+            "is", "ping", "srcset", "imagesrcset", "srcdoc", "contenteditable", "autofocus", "form", "formaction", "action"
         };
 
         private static readonly string[] UnsafeStyleTokens = {

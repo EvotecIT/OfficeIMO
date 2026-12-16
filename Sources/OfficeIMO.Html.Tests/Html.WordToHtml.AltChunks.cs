@@ -117,6 +117,7 @@ public class HtmlWordToHtmlAltChunks {
     [InlineData("<div style='background-image:image-set(\"data:image/png;base64,QUJD\" 1x)'>styled</div>")]
     [InlineData("<div style='background-image:-webkit-image-set(\"data:image/png;base64,QUJD\" 2x)'>styled</div>")]
     [InlineData("<div style='background-image:image-set(\"data:image/png;base64,QUJD\"/**/1x)'>styled</div>")]
+    [InlineData("<div style='background-image:url(\"data:image/png;base64,QUJD\"/**/)'>styled</div>")]
     [InlineData("<div style='background-image:im\\61 ge-set(\"data:image/png;base64,QUJD\" 1x)'>styled</div>")]
     public void HtmlChunkCountsRetainedImageBytesAcrossCopies(string markup) {
         using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(markup), 2);
@@ -183,6 +184,18 @@ public class HtmlWordToHtmlAltChunks {
         IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(document.ToHtml()));
 
         Assert.Equal("Caf\u00E9", Assert.Single(chunkElement.QuerySelectorAll("p")).TextContent);
+    }
+
+    [Fact]
+    public void HtmlChunkKeepsTheLinkWithoutRequestingClickNotifications() {
+        const string chunk = "<a href='https://example.com/page' ping='https://example.com/log'>Read</a>";
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+        var wrapper = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(result.RequireValue()));
+        var link = Assert.Single(wrapper.QuerySelectorAll("a"));
+        Assert.Equal("https://example.com/page", link.GetAttribute("href"));
+        Assert.False(link.HasAttribute("ping"));
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-alt-chunk-active-content-removed");
     }
 
     [Fact]
