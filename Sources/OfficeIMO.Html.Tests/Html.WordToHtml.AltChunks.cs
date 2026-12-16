@@ -116,6 +116,8 @@ public class HtmlWordToHtmlAltChunks {
     [InlineData("<div style='background-image:url(d\\61ta:image/png;base64,QUJD)'>styled</div>")]
     [InlineData("<div style='background-image:image-set(\"data:image/png;base64,QUJD\" 1x)'>styled</div>")]
     [InlineData("<div style='background-image:-webkit-image-set(\"data:image/png;base64,QUJD\" 2x)'>styled</div>")]
+    [InlineData("<div style='background-image:image-set(\"data:image/png;base64,QUJD\"/**/1x)'>styled</div>")]
+    [InlineData("<div style='background-image:im\\61 ge-set(\"data:image/png;base64,QUJD\" 1x)'>styled</div>")]
     public void HtmlChunkCountsRetainedImageBytesAcrossCopies(string markup) {
         using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(markup), 2);
         var options = new WordHtmlExportOptions { MaxEmbeddedImageBytes = 3, MaxTotalEmbeddedImageBytes = 6 };
@@ -181,6 +183,18 @@ public class HtmlWordToHtmlAltChunks {
         IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(document.ToHtml()));
 
         Assert.Equal("Caf\u00E9", Assert.Single(chunkElement.QuerySelectorAll("p")).TextContent);
+    }
+
+    [Fact]
+    public void HtmlChunkRetainsFallbackTextWithoutHostComponentBindings() {
+        const string chunk = "<office-card><p is='office-text'>Summary</p></office-card>";
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+        IElement wrapper = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(result.RequireValue()));
+
+        Assert.Null(wrapper.QuerySelector("office-card, [is]"));
+        Assert.Equal("Summary", Assert.Single(wrapper.QuerySelectorAll("p")).TextContent);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-alt-chunk-active-content-removed");
     }
 
     [Fact]

@@ -152,6 +152,7 @@ public static partial class HtmlResourcePipeline {
 
     /// <summary>Image references in inline CSS, including quoted image-set alternatives.</summary>
     internal static IEnumerable<string> ExtractCssImageSources(string css) {
+        css = MaskCssComments(css);
         foreach (string source in ExtractCssUrls(css)) yield return source;
         foreach (CssStringUrlReference reference in ExtractImageSetStringUrls(css)) {
             string source = DecodeCssEscapes(reference.Source);
@@ -603,24 +604,22 @@ public static partial class HtmlResourcePipeline {
     }
 
     private static bool TryFindNextCssFunction(string css, int startIndex, out int functionStart, out int open, params string[] functionNames) {
-        for (open = css.IndexOf('(', Math.Max(0, startIndex)); open >= 0; open = css.IndexOf('(', open + 1)) {
-            int nameEnd = open;
-            int cursor = nameEnd - 1;
-            while (cursor >= 0 && IsCssWhitespace(css[cursor])) {
-                cursor--;
-            }
-
-            int trimmedEnd = cursor + 1;
-            while (cursor >= 0 && (IsCssIdentifierCharacter(css[cursor]) || css[cursor] == '\\')) {
-                cursor--;
-            }
-
-            int nameStart = cursor + 1;
-            if (nameStart >= trimmedEnd || (nameStart > 0 && IsCssIdentifierCharacter(css[nameStart - 1]))) {
+        // A hexadecimal escape can consume whitespace inside the identifier. Read
+        // forwards so its terminator is not mistaken for a boundary before '('.
+        int cursor = Math.Max(0, startIndex);
+        while (cursor < css.Length) {
+            int nameStart = cursor;
+            cursor = CssIdentifierEnd(css, cursor);
+            if (cursor == nameStart) {
+                cursor++;
                 continue;
             }
 
-            string rawName = css.Substring(nameStart, trimmedEnd - nameStart);
+            int nameEnd = cursor;
+            while (cursor < css.Length && IsCssWhitespace(css[cursor])) cursor++;
+            if (cursor >= css.Length || css[cursor] != '(') continue;
+            open = cursor++;
+            string rawName = css.Substring(nameStart, nameEnd - nameStart);
             foreach (string functionName in functionNames) {
                 if (CssFunctionNameEquals(rawName, functionName)) {
                     functionStart = nameStart;
@@ -632,6 +631,22 @@ public static partial class HtmlResourcePipeline {
         functionStart = -1;
         open = -1;
         return false;
+    }
+
+    private static int CssIdentifierEnd(string css, int cursor) {
+        while (cursor < css.Length) {
+            if (IsCssIdentifierCharacter(css[cursor])) {
+                cursor++;
+                continue;
+            }
+            if (css[cursor] != '\\'
+                || !HtmlCssEscapeDecoder.TryDecodeEscape(css, cursor, out _, out int consumed)
+                || consumed <= 1) {
+                break;
+            }
+            cursor += consumed;
+        }
+        return cursor;
     }
 
     private static bool IsCssIdentifierCharacter(char value) {
@@ -867,20 +882,7 @@ public static partial class HtmlResourcePipeline {
         nameEnd = atRuleStart;
         if (atRuleStart < 0 || atRuleStart >= css.Length || css[atRuleStart] != '@') return false;
 
-        int cursor = atRuleStart + 1;
-        while (cursor < css.Length) {
-            if (IsCssIdentifierCharacter(css[cursor])) {
-                cursor++;
-                continue;
-            }
-            if (css[cursor] != '\\'
-                || !HtmlCssEscapeDecoder.TryDecodeEscape(css, cursor, out _, out int consumed)
-                || consumed <= 1) {
-                break;
-            }
-            cursor += consumed;
-        }
-
+        int cursor = CssIdentifierEnd(css, atRuleStart + 1);
         if (cursor == atRuleStart + 1) return false;
         name = DecodeCssEscapes(css.Substring(atRuleStart + 1, cursor - atRuleStart - 1));
         nameEnd = cursor;

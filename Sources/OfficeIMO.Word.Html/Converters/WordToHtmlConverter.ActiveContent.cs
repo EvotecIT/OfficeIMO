@@ -23,7 +23,7 @@ namespace OfficeIMO.Word.Html {
         };
 
         private static readonly HashSet<string> ActiveContentDroppedAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "srcset", "imagesrcset", "srcdoc", "contenteditable", "autofocus", "form", "formaction", "action"
+            "is", "srcset", "imagesrcset", "srcdoc", "contenteditable", "autofocus", "form", "formaction", "action"
         };
 
         private static readonly string[] UnsafeStyleTokens = {
@@ -36,7 +36,9 @@ namespace OfficeIMO.Word.Html {
             foreach (IElement element in root.QuerySelectorAll("*").ToArray()) {
                 if (element.Parent == null) continue;
                 string name = element.LocalName;
-                if (name.Equals("form", StringComparison.OrdinalIgnoreCase) && element.Parent is { } parent) {
+                // Keep fallback content without instantiating components registered by the host page.
+                bool customElement = element.NamespaceUri == "http://www.w3.org/1999/xhtml" && name.IndexOf('-') >= 0;
+                if ((customElement || name.Equals("form", StringComparison.OrdinalIgnoreCase)) && element.Parent is { } parent) {
                     foreach (var child in element.ChildNodes.ToArray()) parent.InsertBefore(child, element);
                     element.Remove();
                     removedActiveContent = true;
