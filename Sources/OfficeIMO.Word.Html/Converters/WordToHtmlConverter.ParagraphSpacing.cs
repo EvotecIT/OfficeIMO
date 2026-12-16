@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Html {
         /// whose style, table style or the document defaults give it other spacing writes its own.
         /// </summary>
         private static string GetDocumentSpacingCss(WordDocument document, WordHtmlExportOptions options) {
-            if (!options.IncludeParagraphSpacingStyles) {
+            if (!options.IncludeParagraphSpacingStyles || options.DocumentOutput.Shell == OfficeHtmlShell.Fragment) {
                 return string.Empty;
             }
 

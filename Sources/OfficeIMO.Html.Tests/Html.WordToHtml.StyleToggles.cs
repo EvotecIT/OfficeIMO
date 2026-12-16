@@ -21,6 +21,7 @@ public partial class HtmlWordToHtml {
                     StyledRun("Off", "FieldValue"),
                     StyledRun("Bold", "FieldLabel"),
                     StyledRun("Unbolded", "Unbolded")),
+                new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = "Emphasis" }), StyledRun("Preserved", "OffInParagraph")),
                 new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = "PlainParagraph" }), new Run(new Text("Plain")))));
             main.AddNewPart<StyleDefinitionsPart>().Styles = new Styles(
                 new Style(new StyleName { Val = "Field value" }, new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false })) {
@@ -31,6 +32,10 @@ public partial class HtmlWordToHtml {
                 },
                 new Style(new StyleName { Val = "Unbolded" }, new BasedOn { Val = "FieldLabel" }, new StyleRunProperties(new Bold { Val = false })) {
                     Type = StyleValues.Character, StyleId = "Unbolded"
+                },
+                new Style(new StyleRunProperties(new Bold(), new Italic())) { Type = StyleValues.Paragraph, StyleId = "Emphasis" },
+                new Style(new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false })) {
+                    Type = StyleValues.Character, StyleId = "OffInParagraph"
                 },
                 new Style(new StyleName { Val = "Plain paragraph" }, new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false })) {
                     Type = StyleValues.Paragraph, StyleId = "PlainParagraph"
@@ -49,6 +54,9 @@ public partial class HtmlWordToHtml {
         var bold = Assert.Single(html.Document.QuerySelectorAll("span.FieldLabel"));
         var unbolded = Assert.Single(html.Document.QuerySelectorAll("span.Unbolded"));
         var plain = Assert.Single(html.Document.QuerySelectorAll("p.PlainParagraph"));
+        var preserved = Assert.Single(html.Document.QuerySelectorAll("span.OffInParagraph"));
+        Assert.True(IsBold(computed[preserved].GetValue("font-weight")));
+        Assert.Equal("italic", computed[preserved].GetValue("font-style"));
         Assert.False(IsBold(computed[off].GetValue("font-weight")));
         Assert.Equal("normal", computed[off].GetValue("font-style"));
         Assert.True(IsBold(computed[bold].GetValue("font-weight")));

@@ -251,7 +251,9 @@ namespace OfficeIMO.Word.Html {
             (int Before, int After)? pageParagraphSpacing = null;
             WordLineSpacing? pageLineSpacing = null;
             double? pageLineHeight = null;
-            if (options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+            bool inlineSpacing = options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None &&
+                (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment || options.DocumentOutput.DefaultStyles == OfficeHtmlStyleDelivery.Link);
+            if (options.IncludeParagraphSpacingStyles && !inlineSpacing && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                 pageParagraphSpacing = DefaultParagraphSpacing(document);
                 pageLineSpacing = DefaultLineSpacing(document);
                 if (pageLineSpacing.Value.MultipleValue is double pageMultiple && pageMultiple > 0) {
@@ -1219,11 +1221,16 @@ namespace OfficeIMO.Word.Html {
             // style class doesn't name another.
             string? exportFont = string.IsNullOrWhiteSpace(options.FontFamily) ? null : options.FontFamily;
             double ParagraphSingleLineRatio(WordParagraph para) {
-                if (exportFont == null) return WordLineHeight.GetParagraphSingleLineRatio(para);
-                if (options.IncludeFontStyles) return WordLineHeight.GetParagraphSingleLineRatio(para, run => run?.FontFamily ?? exportFont);
-                string? paragraphFont = options.IncludeParagraphClasses ? OwnStyleFont(para.StyleId, "paragraph") ?? exportFont : exportFont;
+                var expansion = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent
+                    ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None;
+                if (options.IncludeFontStyles) {
+                    return WordLineHeight.GetParagraphSingleLineRatio(para,
+                        exportFont == null ? null : run => run?.FontFamily ?? exportFont, expansion);
+                }
+                string? bodyFont = exportFont ?? GetStyledBodyFont(document, options);
+                string? paragraphFont = options.IncludeParagraphClasses ? OwnStyleFont(para.StyleId, "paragraph") ?? bodyFont : bodyFont;
                 return WordLineHeight.GetParagraphSingleLineRatio(para, run =>
-                    (run != null && options.IncludeRunClasses ? OwnStyleFont(run.CharacterStyleId, "character") : null) ?? paragraphFont);
+                    (run != null && options.IncludeRunClasses ? OwnStyleFont(run.CharacterStyleId, "character") : null) ?? paragraphFont, expansion);
             }
 
             // Word's single line follows a paragraph's own font, so a paragraph in a font whose line is taller or
@@ -1236,7 +1243,9 @@ namespace OfficeIMO.Word.Html {
             // margin.
             (int Before, int After)? PageSpacingFor(IElement parent) {
                 if (pageParagraphSpacing is not { } page) return null;
-                if (parent.LocalName == "li") return (0, 0);
+                for (IElement? ancestor = parent; ancestor != null; ancestor = ancestor.ParentElement) {
+                    if (ancestor.LocalName == "li") return (0, 0);
+                }
                 return page;
             }
 
@@ -1365,7 +1374,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 // A table style can give a paragraph other spacing than the page's rules, and a list item's paragraph
                 // gets none of the page's.
-                if (PageSpacingFor(parent) is { } pageSpacing && ParagraphSpacing(para) != pageSpacing) {
+                if (inlineSpacing || (PageSpacingFor(parent) is { } pageSpacing && ParagraphSpacing(para) != pageSpacing)) {
                     return false;
                 }
                 if (pageLineSpacing is { } pageLine && ParagraphLineSpacing(para) != pageLine) {
@@ -1534,18 +1543,19 @@ namespace OfficeIMO.Word.Html {
                     if (groupPart != BorderGroupPart.First) {
                         if (SuppressesContextualSpacing(para, before: true)) {
                             pStyles.Add("margin-top:0");
-                        } else if (WritesSpacing(para.LineSpacingBefore, spacing.Before, pageSpacing?.Before)) {
+                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.LineSpacingBefore, spacing.Before, pageSpacing?.Before)) {
                             pStyles.Add($"margin-top:{SpacingCss(spacing.Before)}");
                         }
                     }
                     if (groupPart != BorderGroupPart.Last) {
                         if (SuppressesContextualSpacing(para, before: false)) {
                             pStyles.Add("margin-bottom:0");
-                        } else if (WritesSpacing(para.LineSpacingAfter, spacing.After, pageSpacing?.After)) {
+                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.LineSpacingAfter, spacing.After, pageSpacing?.After)) {
                             pStyles.Add($"margin-bottom:{SpacingCss(spacing.After)}");
                         }
                     }
                     WordLineSpacing? lineSpacing = para.LineSpacing;
+                    if (inlineSpacing && level == 0) lineSpacing ??= ParagraphLineSpacing(para);
                     // Line spacing the paragraph inherits is written where it, or the paragraph's font, gives another
                     // line height than the page's, which a heading's own line-height replaces.
                     if (lineSpacing == null && pageLineSpacing is { } pageLine && level == 0 &&

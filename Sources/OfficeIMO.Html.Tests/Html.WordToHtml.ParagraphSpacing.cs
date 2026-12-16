@@ -199,6 +199,48 @@ public partial class HtmlWordToHtml {
         Assert.DoesNotContain("margin", InlineStyle(FindParagraph(html, "Cell")), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void LineHeightIgnoresDirectFontsThatAreNotEmitted() {
+        using var document = LoadFontDocument(("Calibri", "Calibri"));
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeFontStyles = false }));
+
+        Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "Calibri")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LineHeightIncludesEveryVisibleRunOfAContentControl() {
+        using var source = LoadFontDocument(("Body", null));
+        using var document = WordPackageFixture.Edit(source, package => {
+            var paragraph = WordPackageFixture.Body(package).Elements<Paragraph>().Single();
+            paragraph.Append(new SdtRun(new SdtContentRun(new Run(new Text("First")),
+                new Run(new RunProperties(new RunFonts { Ascii = "Comic Sans MS" }), new Text("Second")))));
+        });
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions {
+            ContentControlPolicy = WordContentControlExportPolicy.VisibleContent
+        }));
+
+        Assert.Contains("line-height:1.3936", InlineStyle(FindParagraph(html, "BodyFirstSecond")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LinkedStylesKeepExplicitZeroAndFragmentsLeaveHostSpacingAlone() {
+        using var document = LoadSpacingDocument();
+        document.Paragraphs[0].LineSpacingBefore = OfficeLength.Zero;
+        var options = new WordHtmlExportOptions {
+            DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Link, StylesheetHref = "site.css" }
+        };
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(options));
+        Assert.Contains("margin-top:0", InlineStyle(FindParagraph(html, "Body")), StringComparison.Ordinal);
+
+        options.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
+        options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
+        string fragment = document.ToHtml(options);
+        Assert.DoesNotContain("--office-paragraph-after:6pt", fragment, StringComparison.Ordinal);
+        Assert.Contains("margin-bottom:6pt", InlineStyle(FindParagraph(new HtmlParser().ParseDocument(fragment), "Body")), StringComparison.Ordinal);
+    }
+
     private static WordDocument LoadSpacingDocument() {
         var input = new MemoryStream();
         using (WordprocessingDocument package = WordprocessingDocument.Create(input, WordprocessingDocumentType.Document, true)) {

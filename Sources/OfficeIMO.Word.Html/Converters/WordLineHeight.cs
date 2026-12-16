@@ -58,10 +58,11 @@ namespace OfficeIMO.Word.Html {
         /// or of the paragraph mark's font when the paragraph has no runs. With <paramref name="exportedFont"/>, text is
         /// measured in the font it is exported in: the function gets each run, or null for the paragraph mark.
         /// </summary>
-        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph, Func<WordParagraph?, string?>? exportedFont = null) {
+        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph, Func<WordParagraph?, string?>? exportedFont = null,
+            WordContentControlExpansion expansion = WordContentControlExpansion.None) {
             double? tallest = null;
             // Only the font is resolved: every paragraph is measured, so the rest of the formatting would cost for nothing.
-            foreach (WordParagraph run in paragraph.GetRuns()) {
+            foreach (WordParagraph run in paragraph.GetRuns(expansion)) {
                 double ratio = GetSingleLineRatio(exportedFont != null ? exportedFont(run) : WordEffectiveFormatting.ResolveFontFamily(run));
                 if (tallest is not { } current || ratio > current) tallest = ratio;
             }
