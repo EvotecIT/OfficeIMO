@@ -57,8 +57,8 @@ OfficeIMO.Printing.PrintDeliveryOptions.Duplex.get -> OfficeIMO.Printing.PrintDu
 OfficeIMO.Printing.PrintDeliveryOptions.Duplex.set -> void
 OfficeIMO.Printing.PrintDeliveryOptions.Finishings.get -> System.Collections.Generic.IList<OfficeIMO.Printing.PrintFinishing>!
 OfficeIMO.Printing.PrintDeliveryOptions.Finishings.set -> void
-OfficeIMO.Printing.PrintDeliveryOptions.MaxRasterDpi.get -> double
-OfficeIMO.Printing.PrintDeliveryOptions.MaxRasterDpi.set -> void
+OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.get -> double
+OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.set -> void
 OfficeIMO.Printing.PrintDeliveryOptions.MediaTypeId.get -> string?
 OfficeIMO.Printing.PrintDeliveryOptions.MediaTypeId.set -> void
 OfficeIMO.Printing.PrintDeliveryOptions.OutputFilePath.get -> string?
@@ -520,7 +520,7 @@ static OfficeIMO.Printing.PrintDeliveryOptionsFluent.DocumentName(this OfficeIMO
 static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Duplex(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, OfficeIMO.Printing.PrintDuplex value) -> OfficeIMO.Printing.PrintDeliveryOptions!
 static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Finishing(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, OfficeIMO.Printing.PrintFinishing item) -> OfficeIMO.Printing.PrintDeliveryOptions!
 static OfficeIMO.Printing.PrintDeliveryOptionsFluent.Finishings(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Printing.PrintFinishing>! items) -> OfficeIMO.Printing.PrintDeliveryOptions!
-static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MaxRasterDpi(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, double value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MaximumRasterDpi(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, double value) -> OfficeIMO.Printing.PrintDeliveryOptions!
 static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MediaTypeId(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
 static OfficeIMO.Printing.PrintDeliveryOptionsFluent.OutputFilePath(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!
 static OfficeIMO.Printing.PrintDeliveryOptionsFluent.PaperSourceId(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, string? value) -> OfficeIMO.Printing.PrintDeliveryOptions!

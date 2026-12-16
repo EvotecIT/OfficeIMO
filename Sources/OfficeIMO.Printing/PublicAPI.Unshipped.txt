@@ -43,3 +43,9 @@ OfficeIMO.Printing.PrinterMedia.PrinterMedia(string! Id, string! Name, OfficeIMO
 OfficeIMO.Printing.PrinterCustomMediaRange.PrinterCustomMediaRange(OfficeIMO.OfficePageSize Minimum, OfficeIMO.OfficePageSize Maximum, bool IsRoll) -> void
 OfficeIMO.Printing.PrinterCustomMediaRange.Contains(OfficeIMO.OfficePageSize paper) -> bool
 static OfficeIMO.Printing.PrintLayoutOptionsFluent.PaperSize(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+*REMOVED*OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.get -> double
+*REMOVED*OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.set -> void
+*REMOVED*static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MaximumRasterDpi(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, double value) -> OfficeIMO.Printing.PrintDeliveryOptions!
+OfficeIMO.Printing.PrintDeliveryOptions.MaxRasterDpi.get -> double
+OfficeIMO.Printing.PrintDeliveryOptions.MaxRasterDpi.set -> void
+static OfficeIMO.Printing.PrintDeliveryOptionsFluent.MaxRasterDpi(this OfficeIMO.Printing.PrintDeliveryOptions! printDeliveryOptions, double value) -> OfficeIMO.Printing.PrintDeliveryOptions!
