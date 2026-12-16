@@ -170,22 +170,17 @@ public class HtmlWordToHtmlAltChunks {
     }
 
     [Fact]
-    public void SvgPictureInAWordChunkIsWrittenWithoutItsScriptsOrHandlers() {
+    public void SvgPictureInAWordChunkIsIsolatedFromThePage() {
         byte[] inner = CreateWordWithSvg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" onload=\"alert(1)\">" +
             "<script>alert(2)</script><a href=\"javascript:alert(3)\"><rect width=\"4\" height=\"4\" fill=\"red\" onclick=\"alert(4)\"/></a></svg>");
         using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, inner);
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
 
         IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(result.RequireValue()));
-        IElement svg = Assert.Single(chunkElement.QuerySelectorAll("svg"));
-        IElement rect = Assert.Single(svg.QuerySelectorAll("rect"));
-
-        Assert.Null(svg.GetAttribute("onload"));
-        Assert.Empty(svg.QuerySelectorAll("script"));
-        Assert.Null(Assert.Single(svg.QuerySelectorAll("a")).GetAttribute("href"));
-        Assert.Null(rect.GetAttribute("onclick"));
-        Assert.Equal("red", rect.GetAttribute("fill"));
-        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-svg-active-content-removed");
+        IElement image = Assert.Single(chunkElement.QuerySelectorAll("img"));
+        Assert.StartsWith("data:image/svg+xml;base64,", image.GetAttribute("src"), StringComparison.Ordinal);
+        Assert.Empty(chunkElement.QuerySelectorAll("svg,script,[onload],[onclick]"));
+        Assert.DoesNotContain("alert(", result.RequireValue(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -198,7 +193,7 @@ public class HtmlWordToHtmlAltChunks {
         }
 
         Assert.Equal(2, new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = pictureBytes * 2 }))
-            .QuerySelectorAll("svg").Length);
+            .QuerySelectorAll("img").Length);
         var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = (pictureBytes * 2) - 1 }));
         Assert.Equal("word-image-total-size-limit-exceeded", error.Code);

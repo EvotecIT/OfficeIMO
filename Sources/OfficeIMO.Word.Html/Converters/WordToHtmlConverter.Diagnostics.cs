@@ -229,6 +229,14 @@ namespace OfficeIMO.Word.Html {
                 (document.Sections.Count > 1 || document.Sections.Any(section => HasNonDefaultPageGeometry(section.Node())))) {
                 AddExportDiagnostic(options, "section-layout-flattened", "Word section page geometry is exported without page metadata because IncludeSectionMetadata is false.", OfficeConversionLossKind.Approximation);
             }
+            // HTML reflows text, so Word's line numbers cannot be kept; numbering paragraphs instead would mislead anyone citing by line.
+            for (int sectionIndex = 0; sectionIndex < document.Sections.Count; sectionIndex++) {
+                if (!document.Sections[sectionIndex].LineNumbering.Enabled) continue;
+                AddExportDiagnostic(options, "word-line-numbering-omitted",
+                    "Section " + (sectionIndex + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                    " numbers its lines; HTML reflows text, so the line numbers are omitted.",
+                    OfficeConversionLossKind.Omission);
+            }
             return resolvedMarkers;
         }
 

@@ -128,6 +128,10 @@ namespace OfficeIMO.Word.Html {
             string WriteImageFile(WordImage image) {
                 string name = image.FileName ?? string.Empty;
                 string extension = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+                OfficeImageFormat format = OfficeImageInfo.FromContentType(image.ContentType);
+                if (format != OfficeImageFormat.Unknown && format != OfficeImageReader.FromExtension(name)) {
+                    extension = OfficeImageInfo.GetDefaultExtension(format).TrimStart('.');
+                }
                 if (extension.Length == 0 || !extension.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9')) extension = "png";
                 byte[] bytes = ReadEmbeddedImageBytes(image, name);
                 if (IsMetafileImage(image) && TryConvertMetafile(bytes, out byte[] svg)) {
@@ -156,7 +160,7 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            byte[] ReadEmbeddedImageBytes(WordImage image, string source, string? base64Mime = null, bool inlineMarkup = false) {
+            byte[] ReadEmbeddedImageBytes(WordImage image, string source, string? base64Mime = null) {
                 using Stream input = image.OpenRead();
                 long reservedImageOutputCharacters = 0;
                 if (input.CanSeek && input.Length > options.MaxEmbeddedImageBytes) {
@@ -170,13 +174,6 @@ namespace OfficeIMO.Word.Html {
                         GetBase64ImageOutputCharacters(input.Length, base64Mime),
                         ref reservedImageOutputCharacters,
                         "An embedded Word image cannot fit within the configured HTML output-character limit.",
-                        source);
-                }
-                if (inlineMarkup && input.CanSeek) {
-                    ReserveImageOutputCharacters(
-                        input.Length,
-                        ref reservedImageOutputCharacters,
-                        "An inline SVG image cannot fit within the configured HTML output-character limit.",
                         source);
                 }
 
@@ -200,13 +197,6 @@ namespace OfficeIMO.Word.Html {
                             "An embedded Word image cannot fit within the configured HTML output-character limit.",
                             source);
                     }
-                    if (inlineMarkup) {
-                        ReserveImageOutputCharacters(
-                            nextImageBytes,
-                            ref reservedImageOutputCharacters,
-                            "An inline SVG image cannot fit within the configured HTML output-character limit.",
-                            source);
-                    }
                     output.Write(buffer, 0, read);
                     imageBytes = nextImageBytes;
                 }
@@ -217,12 +207,6 @@ namespace OfficeIMO.Word.Html {
                         GetBase64ImageOutputCharacters(imageBytes, base64Mime),
                         ref reservedImageOutputCharacters,
                         "An embedded Word image cannot fit within the configured HTML output-character limit.",
-                        source);
-                } else if (inlineMarkup) {
-                    ReserveImageOutputCharacters(
-                        imageBytes,
-                        ref reservedImageOutputCharacters,
-                        "An inline SVG image cannot fit within the configured HTML output-character limit.",
                         source);
                 }
                 // The stream is sized from the part, so its buffer is usually exactly the image and needs no copy.
@@ -541,105 +525,58 @@ namespace OfficeIMO.Word.Html {
                                 run.RunNode().Exists
                                 ? WordConverterNodes.VmlImageView(run, vmlShape)
                                 : includeAll ? run.Image : null) is WordImage imgObj) {
-                        var ext = Path.GetExtension(imgObj.FileName)?.ToLowerInvariant();
-                        if (ext == ".svg") {
-                            bool svgLinked = TryGetLinkedImageSource(imgObj, options, out string? linkedSvgSource);
-                            if (!svgLinked && options.ImageExportMode != OfficeImageExportMode.Files) {
-                                byte[] svgBytes = ReadEmbeddedImageBytes(
-                                    imgObj,
-                                    imgObj.FileName ?? "image.svg",
-                                    inlineMarkup: true);
-                                var svgXml = Encoding.UTF8.GetString(svgBytes);
-                                var fragment = FragmentParser(htmlDoc).ParseFragment(svgXml, body);
-                                var svgElement = fragment.OfType<IElement>().FirstOrDefault();
-                                if (svgElement != null) {
-                                    if (RemoveActiveContent(svgElement, includeRoot: true, keepStyleSheets: true).RemovedActiveContent) {
-                                        AddExportDiagnostic(options, "word-svg-active-content-removed",
-                                            "An SVG picture's scripts, event handlers or unsafe links were left out.",
-                                            OfficeConversionLossKind.Omission);
-                                    }
-                                    ReleaseOutputCharacters(htmlDoc, svgBytes.LongLength);
-                                    ReserveOutputCharacters(
-                                        htmlDoc,
-                                        MeasureSerializedHtmlCharacters(svgElement),
-                                        "An inline SVG image cannot fit within the configured HTML output-character limit after parsing.",
-                                        "InlineSvg:serialized");
-                                    // The output budget belongs to the page, not to the document the fragment was parsed into.
-                                    htmlDoc.Adopt(svgElement);
-                                    IElement svgElementFrame = ApplyImageEffects(htmlDoc, svgElement, imgObj, options, ref imageFilterCount, target);
-                                    ApplyFloatingImageLayout(htmlDoc, svgElementFrame, imgObj, run._document);
-                                    ApplyImageReviewMetadata(svgElement, imgObj, options);
-                                    target.Add(svgElementFrame);
-                                } else {
-                                    ReleaseOutputCharacters(htmlDoc, svgBytes.LongLength);
-                                }
-                            } else {
-                                var imgSvg = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
-                                string? srcSvg = svgLinked ? linkedSvgSource : WriteImageFile(imgObj);
-                                if (srcSvg != null) {
-                                    SetOutputAttribute(htmlDoc, imgSvg, "src", srcSvg, "Image:src");
-                                }
-                                if (imgObj.Width is { } displayWidth) {
-                                    SetOutputAttribute(imgSvg, "width", ((int)Math.Round(displayWidth.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:width");
-                                }
-                                if (imgObj.Height is { } displayHeight) {
-                                    SetOutputAttribute(imgSvg, "height", ((int)Math.Round(displayHeight.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:height");
-                                }
-                                if (!string.IsNullOrEmpty(imgObj.AltText)) {
-                                    SetOutputAttribute(imgSvg, "alt", imgObj.AltText!, "Image:alt");
-                                }
-                                if (!string.IsNullOrEmpty(imgObj.Title)) {
-                                    SetOutputAttribute(imgSvg, "title", imgObj.Title!, "Image:title");
-                                }
-                                IElement imgSvgFrame = ApplyImageEffects(htmlDoc, imgSvg, imgObj, options, ref imageFilterCount, target);
-                                ApplyFloatingImageLayout(htmlDoc, imgSvgFrame, imgObj, run._document);
-                                ApplyImageReviewMetadata(imgSvg, imgObj, options);
-                                target.Add(imgSvgFrame);
+                        // SVG pictures are written as images like any other, never inlined: a browser runs no script inside an
+                        // image and the picture's ids stay out of the page.
+                        var img = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
+                        if (TryGetLinkedImageSource(imgObj, options, out string? linkedSource)) {
+                            if (linkedSource != null) {
+                                SetOutputAttribute(htmlDoc, img, "src", linkedSource, "Image:src");
                             }
+                        } else if (options.ImageExportMode == OfficeImageExportMode.Files) {
+                            SetOutputAttribute(htmlDoc, img, "src", WriteImageFile(imgObj), "Image:src");
+                        } else if (IsMetafileImage(imgObj)) {
+                            // A browser cannot show a metafile, so it is drawn as SVG; its size is only known once converted.
+                            byte[] metafileBytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image");
+                            string metafileMime = string.IsNullOrWhiteSpace(imgObj.ContentType)
+                                ? MimeFromFileName(imgObj.FileName ?? string.Empty)
+                                : imgObj.ContentType;
+                            if (TryConvertMetafile(metafileBytes, out byte[] svg)) {
+                                metafileBytes = svg;
+                                metafileMime = "image/svg+xml";
+                            }
+                            SetOutputAttribute(htmlDoc, img, "src", Base64DataUri("data:" + metafileMime + ";base64,", metafileBytes), "Image:src");
                         } else {
-                            var img = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
-                            if (TryGetLinkedImageSource(imgObj, options, out string? linkedSource)) {
-                                if (linkedSource != null) {
-                                    SetOutputAttribute(htmlDoc, img, "src", linkedSource, "Image:src");
-                                }
-                            } else if (options.ImageExportMode == OfficeImageExportMode.Files) {
-                                SetOutputAttribute(htmlDoc, img, "src", WriteImageFile(imgObj), "Image:src");
-                            } else if (IsMetafileImage(imgObj)) {
-                                // A browser cannot show a metafile, so it is drawn as SVG; its size is only known once converted.
-                                byte[] metafileBytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image");
-                                string metafileMime = string.IsNullOrWhiteSpace(imgObj.ContentType)
-                                    ? MimeFromFileName(imgObj.FileName ?? string.Empty)
-                                    : imgObj.ContentType;
-                                if (TryConvertMetafile(metafileBytes, out byte[] svg)) {
-                                    metafileBytes = svg;
-                                    metafileMime = "image/svg+xml";
-                                }
-                                SetOutputAttribute(htmlDoc, img, "src", Base64DataUri("data:" + metafileMime + ";base64,", metafileBytes), "Image:src");
-                            } else {
-                                var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
-                                    ? MimeFromFileName(imgObj.FileName ?? string.Empty)
-                                    : imgObj.ContentType;
-                                var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
-                                string src = Base64DataUri("data:" + mime + ";base64,", bytes);
-                                SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
-                            }
-                            if (imgObj.Width is { } displayWidth) {
-                                SetOutputAttribute(img, "width", ((int)Math.Round(displayWidth.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:width");
-                            }
-                            if (imgObj.Height is { } displayHeight) {
-                                SetOutputAttribute(img, "height", ((int)Math.Round(displayHeight.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:height");
-                            }
-                            if (!string.IsNullOrEmpty(imgObj.AltText)) {
-                                SetOutputAttribute(img, "alt", imgObj.AltText!, "Image:alt");
-                            }
-                            if (!string.IsNullOrEmpty(imgObj.Title)) {
-                                SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
-                            }
-                            IElement imgFrame = ApplyImageEffects(htmlDoc, img, imgObj, options, ref imageFilterCount, target);
-                            ApplyFloatingImageLayout(htmlDoc, imgFrame, imgObj, run._document);
-                            ApplyImageReviewMetadata(img, imgObj, options);
-                            target.Add(imgFrame);
+                            var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
+                                ? MimeFromFileName(imgObj.FileName ?? string.Empty)
+                                : imgObj.ContentType;
+                            var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
+                            string src = Base64DataUri("data:" + mime + ";base64,", bytes);
+                            SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
                         }
+                        if (imgObj.Width is { } displayWidth) {
+                            SetOutputAttribute(img, "width", ((int)Math.Round(displayWidth.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:width");
+                        }
+                        if (imgObj.Height is { } displayHeight) {
+                            SetOutputAttribute(img, "height", ((int)Math.Round(displayHeight.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:height");
+                        }
+                        // The responsive stylesheet sets height:auto. Keep the Word frame ratio even
+                        // when the SVG has different intrinsic dimensions.
+                        if (OfficeImageInfo.FromContentType(imgObj.ContentType) == OfficeImageFormat.Svg &&
+                            imgObj.Width is { } svgWidth && imgObj.Height is { } svgHeight &&
+                            svgWidth.ToPixels() > 0 && svgHeight.ToPixels() > 0) {
+                            SetOutputAttribute(htmlDoc, img, "style", "aspect-ratio:" + FormatImageEffectNumber(svgWidth.ToPixels()) +
+                                "/" + FormatImageEffectNumber(svgHeight.ToPixels()), "Image:aspectRatio");
+                        }
+                        if (!string.IsNullOrEmpty(imgObj.AltText)) {
+                            SetOutputAttribute(img, "alt", imgObj.AltText!, "Image:alt");
+                        }
+                        if (!string.IsNullOrEmpty(imgObj.Title)) {
+                            SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
+                        }
+                        IElement imgFrame = ApplyImageEffects(htmlDoc, img, imgObj, options, ref imageFilterCount, target);
+                        ApplyFloatingImageLayout(htmlDoc, imgFrame, imgObj, run._document);
+                        ApplyImageReviewMetadata(img, imgObj, options);
+                        target.Add(imgFrame);
                         return true;
                     }
 

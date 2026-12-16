@@ -170,7 +170,7 @@ namespace OfficeIMO.Word.Html {
         /// reports what was removed.
         /// </summary>
         private static void SanitizeAltChunk(IElement wrapper, WordHtmlExportOptions options) {
-            (bool removedActiveContent, bool removedStyles) = RemoveActiveContent(wrapper, includeRoot: false, keepStyleSheets: false);
+            (bool removedActiveContent, bool removedStyles) = RemoveActiveContent(wrapper);
             if (removedActiveContent) {
                 AddExportDiagnostic(options, "word-alt-chunk-active-content-removed",
                     "An embedded HTML document's scripts, forms, frames, embedded objects, event handlers or unsafe links were left out.",

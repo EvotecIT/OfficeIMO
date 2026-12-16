@@ -3,8 +3,7 @@ using OfficeIMO.Html;
 
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
-        // Markup the document supplies (an embedded HTML document, an SVG picture written inline) keeps its
-        // content, not what would run code or load other pages when a reader opens the HTML.
+        // Keep the content of an embedded HTML document separate from the host page's controls and styles.
         private static readonly HashSet<string> ActiveContentElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "script", "noscript", "template", "iframe", "frame", "frameset", "object", "embed", "applet", "portal",
             "input", "button", "select", "textarea", "option", "optgroup", "datalist",
@@ -31,18 +30,11 @@ namespace OfficeIMO.Word.Html {
             "expression(", "javascript:", "vbscript:", "-moz-binding", "behavior:"
         };
 
-        /// <summary>
-        /// Removes from document-supplied markup what would run code, load another page or load a resource a reader's
-        /// browser should not, and reports whether anything was removed. Style sheets are removed too unless
-        /// <paramref name="keepStyleSheets"/> is set, as an SVG picture's own style sheet is part of the picture.
-        /// </summary>
-        private static (bool RemovedActiveContent, bool RemovedStyleSheets) RemoveActiveContent(IElement root, bool includeRoot, bool keepStyleSheets) {
+        private static (bool RemovedActiveContent, bool RemovedStyleSheets) RemoveActiveContent(IElement root) {
             bool removedActiveContent = false;
             bool removedStyleSheets = false;
-            IEnumerable<IElement> elements = root.QuerySelectorAll("*");
-            if (includeRoot) elements = new[] { root }.Concat(elements);
-            foreach (IElement element in elements.ToArray()) {
-                if (element != root && element.Parent == null) continue;
+            foreach (IElement element in root.QuerySelectorAll("*").ToArray()) {
+                if (element.Parent == null) continue;
                 string name = element.LocalName;
                 if (name.Equals("form", StringComparison.OrdinalIgnoreCase) && element.Parent is { } parent) {
                     foreach (var child in element.ChildNodes.ToArray()) parent.InsertBefore(child, element);
@@ -55,12 +47,12 @@ namespace OfficeIMO.Word.Html {
                     removedActiveContent = true;
                     continue;
                 }
-                if (!keepStyleSheets && ActiveContentStyleElements.Contains(name)) {
+                if (ActiveContentStyleElements.Contains(name)) {
                     element.Remove();
                     removedStyleSheets = true;
                     continue;
                 }
-                if (!keepStyleSheets && ActiveContentDocumentElements.Contains(name)) {
+                if (ActiveContentDocumentElements.Contains(name)) {
                     element.Remove();
                     continue;
                 }
