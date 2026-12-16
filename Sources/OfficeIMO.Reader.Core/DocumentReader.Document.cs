@@ -468,7 +468,7 @@ internal static partial class DocumentReaderEngine {
         for (int i = 0; i < ocrCandidates.Count; i++) {
             OfficeDocumentOcrCandidate candidate = ocrCandidates[i];
             diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Ocr,
                 Code = "ocr-needed",
                 Message = candidate.Reason ?? "OCR may be needed before text extraction is complete.",
@@ -514,7 +514,7 @@ internal static partial class DocumentReaderEngine {
         }
 
         return new OfficeDocumentDiagnostic {
-            Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Category = category,
             Code = code,
             Message = message,
@@ -531,7 +531,7 @@ internal static partial class DocumentReaderEngine {
 
         if (detection.IsMismatch) {
             diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Detection,
                 Code = "input-kind-mismatch",
                 Message = $"Content was detected as {detection.ContentKind} but the source extension indicates {detection.ExtensionKind}.",
@@ -542,7 +542,7 @@ internal static partial class DocumentReaderEngine {
             });
         } else if (detection.ExtensionKind == ReaderInputKind.Unknown && detection.ContentKind != ReaderInputKind.Unknown) {
             diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Information,
+                Severity = OfficeDiagnosticSeverity.Information,
                 Category = OfficeDocumentDiagnosticCategory.Detection,
                 Code = "input-kind-detected",
                 Message = $"Input kind {detection.ContentKind} was selected from content evidence.",

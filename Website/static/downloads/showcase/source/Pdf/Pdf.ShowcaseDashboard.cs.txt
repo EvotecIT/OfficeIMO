@@ -102,33 +102,43 @@ namespace OfficeIMO.Examples.Pdf {
             var data = new OfficeChartData(
                 new[] { "July", "August", "September" },
                 new[] {
-                    new OfficeSeries("Resolved", new[] { 812D, 871D, 934D }, null, OfficeColor.FromRgb(37, 99, 235)),
-                    new OfficeSeries("Target", new[] { 850D, 850D, 850D }, null, OfficeColor.FromRgb(15, 23, 42), null,
-                        showMarkers: false, strokeWidth: OfficeLength.Points(1.2D), strokeDashStyle: OfficeStrokeDashStyle.Dash,
-                        renderKind: OfficeChartType.Line)
+                    new OfficeSeries("Resolved", new[] { 812D, 871D, 934D }) { Color = OfficeColor.FromRgb(37, 99, 235) },
+                    new OfficeSeries("Target", new[] { 850D, 850D, 850D }) {
+                        Color = OfficeColor.FromRgb(15, 23, 42),
+                        ShowMarkers = false,
+                        StrokeWidth = OfficeLength.Points(1.2D),
+                        StrokeDashStyle = OfficeStrokeDashStyle.Dash,
+                        ChartType = OfficeChartType.Line
+                    }
                 });
-            var style = new OfficeChartStyle(
-                fontFamily: "Helvetica",
-                backgroundColor: OfficeColor.White,
-                showBorder: false,
-                gridLineColor: OfficeColor.FromRgb(226, 232, 240),
-                gridLineWidth: 0.5D,
-                textColor: OfficeColor.FromRgb(30, 41, 59),
-                mutedTextColor: OfficeColor.FromRgb(100, 116, 139),
-                valueAxisColor: OfficeColor.Transparent,
-                categoryAxisColor: OfficeColor.FromRgb(203, 213, 225))
-                // Values sit in white at the foot of each bar, clear of the dashed target line across the bar tops.
-                .WithDataLabelTextColor(OfficeColor.White);
-            var layout = new OfficeChartLayout(
-                legendPosition: OfficeChartLegendPosition.Top,
-                showDataLabels: true,
-                showDataLabelValues: true,
-                dataLabelSeriesIndexes: new[] { 0 },
-                dataLabelPosition: OfficeChartDataLabelPosition.InsideBase,
-                verticalAxisNumberFormat: "#,##0");
-            var chart = new OfficeChartSnapshot("Tickets resolved per month", null, OfficeChartType.ColumnClustered, data,
-                width: OfficeLength.Points(TrendChartWidth), height: OfficeLength.Points(180D), style: style, layout: layout);
-            return OfficeChartDrawingRenderer.Render(chart, useMinimumCanvas: false);
+            var style = new OfficeChartStyle() {
+                FontFamily = "Helvetica",
+                BackgroundColor = OfficeColor.White,
+                GridlineColor = OfficeColor.FromRgb(226, 232, 240),
+                TextColor = OfficeColor.FromRgb(30, 41, 59),
+                MutedTextColor = OfficeColor.FromRgb(100, 116, 139),
+                GridlineWidth = OfficeLength.Points(0.5D),
+                CategoryAxisColor = OfficeColor.FromRgb(203, 213, 225),
+                ValueAxisColor = OfficeColor.Transparent,
+                ShowBorder = false,
+                DataLabelTextColor = OfficeColor.White
+            };
+            var layout = new OfficeChartLayout() {
+                LegendPosition = OfficeChartLegendPosition.Top,
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelPosition = OfficeChartDataLabelPosition.InsideBase,
+                VerticalAxisNumberFormat = "#,##0",
+                DataLabelSeriesIndexes = new[] { 0 }
+            };
+            var chart = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+                Name = "Tickets resolved per month",
+                Width = OfficeLength.Points(TrendChartWidth),
+                Height = OfficeLength.Points(180D),
+                Style = style,
+                Layout = layout
+            };
+            return OfficeChartDrawingRenderer.Render(chart, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
         }
 
         private static PdfTableCell[][] CreateServiceRows() {

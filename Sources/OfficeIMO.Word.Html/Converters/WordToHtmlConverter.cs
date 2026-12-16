@@ -514,7 +514,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if (HasExtendedChart(artifactElement.Exists ? artifactElement : includeAll ? run.RunNode() : default)) {
-                        AddExportDiagnostic(options, "word-chart-omitted", "An extended Office chart has no supported HTML image projection.",
+                        AddExportDiagnostic(options, OfficeDiagnosticCodes.UnsupportedChart, "An extended Office chart has no supported HTML image projection.",
                             OfficeConversionLossKind.Omission);
                         return true;
                     }

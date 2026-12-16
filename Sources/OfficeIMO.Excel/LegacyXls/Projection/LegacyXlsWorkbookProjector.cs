@@ -302,15 +302,15 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if (properties.HasBuiltInProperties) {
                 document.Properties.Title = properties.Title;
                 document.Properties.Subject = properties.Subject;
-                document.Properties.Creator = properties.Creator;
+                document.Properties.Author = properties.Creator;
                 document.Properties.Keywords = properties.Keywords;
                 document.Properties.Description = properties.Description;
                 document.Properties.Category = properties.Category;
                 document.Properties.LastModifiedBy = properties.LastModifiedBy;
                 document.Properties.Revision = properties.Revision;
-                document.Properties.Created = properties.Created;
-                document.Properties.Modified = properties.Modified;
-                document.Properties.LastPrinted = properties.LastPrinted;
+                document.Properties.Created = OfficeDocumentProperties.ToOffset(properties.Created);
+                document.Properties.Modified = OfficeDocumentProperties.ToOffset(properties.Modified);
+                document.Properties.LastPrinted = OfficeDocumentProperties.ToOffset(properties.LastPrinted);
             }
 
             if (!string.IsNullOrEmpty(properties.Company)) {
@@ -323,18 +323,18 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             foreach (KeyValuePair<string, LegacyXlsDocumentPropertyValue> property in properties.CustomProperties) {
                 cancellationToken.ThrowIfCancellationRequested();
-                document.SetCustomDocumentProperty(property.Key, ToExcelCustomProperty(property.Value));
+                document.CustomProperties.Set(property.Key, ToExcelCustomProperty(property.Value));
             }
         }
 
-        private static ExcelCustomProperty ToExcelCustomProperty(LegacyXlsDocumentPropertyValue property) {
+        private static OfficeCustomProperty ToExcelCustomProperty(LegacyXlsDocumentPropertyValue property) {
             return property.Kind switch {
-                LegacyXlsDocumentPropertyValueKind.Boolean => new ExcelCustomProperty(Convert.ToBoolean(property.Value, CultureInfo.InvariantCulture)),
-                LegacyXlsDocumentPropertyValueKind.DateTime => new ExcelCustomProperty(Convert.ToDateTime(property.Value, CultureInfo.InvariantCulture)),
-                LegacyXlsDocumentPropertyValueKind.Integer => new ExcelCustomProperty(property.Value, ExcelCustomPropertyType.NumberInteger),
-                LegacyXlsDocumentPropertyValueKind.Number => new ExcelCustomProperty(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(property.Value, CultureInfo.InvariantCulture)),
-                LegacyXlsDocumentPropertyValueKind.Binary => new ExcelCustomProperty((byte[])property.Value!),
-                _ => new ExcelCustomProperty(Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty)
+                LegacyXlsDocumentPropertyValueKind.Boolean => new OfficeCustomProperty(Convert.ToBoolean(property.Value, CultureInfo.InvariantCulture)),
+                LegacyXlsDocumentPropertyValueKind.DateTime => new OfficeCustomProperty(Convert.ToDateTime(property.Value, CultureInfo.InvariantCulture)),
+                LegacyXlsDocumentPropertyValueKind.Integer => new OfficeCustomProperty(property.Value!, OfficeCustomPropertyType.NumberInteger),
+                LegacyXlsDocumentPropertyValueKind.Number => new OfficeCustomProperty(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(property.Value, CultureInfo.InvariantCulture)),
+                LegacyXlsDocumentPropertyValueKind.Binary => new OfficeCustomProperty((byte[])property.Value!),
+                _ => new OfficeCustomProperty(Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty)
             };
         }
 

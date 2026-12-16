@@ -350,7 +350,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(original.Diagnostics, diagnostic =>
                 diagnostic.Code == "ppt-text-special-info-partial"
                 && diagnostic.Severity
-                    == PptDiagnosticSeverity.Information);
+                    == OfficeDiagnosticSeverity.Information);
 
             byte[] movedBytes;
             using (var input = new MemoryStream(sourceBytes,

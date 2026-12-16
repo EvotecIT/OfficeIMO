@@ -67,7 +67,7 @@ public sealed class NewOfficePowerPointHtmlOptionsCommand : OfficeCmdlet {
 
     /// <summary>Layout style of the built-in stylesheet; WordLike is the default.</summary>
     [Parameter]
-    public OfficeVisualThemeKind Style { get; set; }
+    public OfficeHtmlStyle Style { get; set; }
 
     /// <summary>A complete HTML document, the default, or a fragment to place in another page.</summary>
     [Parameter]

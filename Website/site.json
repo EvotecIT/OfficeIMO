@@ -1143,7 +1143,7 @@
     },
     {
       "From": "/api/html/officeimo-html-htmlrtfconversiondiagnosticseverity/",
-      "To": "/api/html-rtf/officeimo-html-htmlrtfconversiondiagnosticseverity/",
+      "To": "/api/core/officeimo-officediagnosticseverity/",
       "Status": 301,
       "MatchType": "Exact",
       "PreserveQuery": true

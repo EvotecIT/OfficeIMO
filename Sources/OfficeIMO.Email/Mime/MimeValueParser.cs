@@ -73,7 +73,7 @@ internal static class MimeValueParser {
                 if (part.Key != expected) {
                     diagnostics.Add(new EmailDiagnostic(ParameterContinuationGapDiagnosticCode,
                         string.Concat("Parameter '", continuation.Key, "' has a missing continuation segment."),
-                        EmailDiagnosticSeverity.Warning, location));
+                        OfficeDiagnosticSeverity.Warning, location));
                     expected = part.Key;
                 }
                 if (part.Value.Encoded) {
@@ -139,7 +139,7 @@ internal static class MimeValueParser {
         diagnostics.Add(new EmailDiagnostic(
             DuplicateSecurityParameterDiagnosticCode,
             string.Concat("MIME parameter '", name, "' is declared more than once."),
-            EmailDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             location));
     }
 
@@ -206,7 +206,7 @@ internal static class MimeValueParser {
         diagnostics.Add(new EmailDiagnostic(
             InvalidExtendedParameterDiagnosticCode,
             string.Concat("MIME parameter '", parameterName, "' has an invalid extended value."),
-            EmailDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             location));
     }
 

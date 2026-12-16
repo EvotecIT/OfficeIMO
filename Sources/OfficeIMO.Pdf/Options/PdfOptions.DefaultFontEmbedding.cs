@@ -118,7 +118,7 @@ public sealed partial class PdfCreateOptions {
                 _diagnosticsConverter, "font-not-embedded", "font:" + family.ToBaseFontName(),
                 "No installed font from the theme fallback list could be embedded for '" + family.ToBaseFontName() + "'; text uses the non-embedded standard PDF font and its appearance depends on the viewer.",
                 // The text itself is intact; only its appearance depends on the viewer, so this is not reported as loss.
-                PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.None,
                 details: new Dictionary<string, string> {
                     ["standardFont"] = family.ToBaseFontName(),

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeShapePresets {
+internal static partial class OfficeShapePresets {
     private static OfficeShape? LeftUpArrow(double width, double height, bool horizontalFlip, bool verticalFlip) =>
         Polygon(width, height, horizontalFlip, verticalFlip,
             (0D, 0.42D), (0.32D, 0D), (0.32D, 0.24D), (0.66D, 0.24D),

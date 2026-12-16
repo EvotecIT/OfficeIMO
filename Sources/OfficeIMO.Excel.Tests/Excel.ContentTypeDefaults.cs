@@ -27,12 +27,12 @@ public sealed class ExcelContentTypeDefaultsTests {
             PersistenceMode = DocumentPersistenceMode.Explicit
         })) {
             ExcelSheet sheet = document["Data"];
-            ExcelCustomProperty property = document.CustomProperties["Review"];
+            OfficeCustomProperty property = document.CustomProperties["Review"];
             Assert.Equal(42, sheet.Cell(1, 1).GetValue<int>());
             Assert.Equal("Original metadata", property.Value);
 
             sheet.Cell(1, 1).Value(84);
-            property.Value = "Updated metadata";
+            document.CustomProperties.Set("Review", new OfficeCustomProperty("Updated metadata"));
             document.Properties.Title = "Updated title";
             document.Save(output);
         }
@@ -53,7 +53,7 @@ public sealed class ExcelContentTypeDefaultsTests {
         using var package = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
             document.AddSheet("Data").Cell(1, 1).Value(42);
-            document.SetCustomDocumentProperty("Review", "Original metadata");
+            document.CustomProperties.Set("Review", new OfficeCustomProperty("Original metadata"));
             document.Save(package);
         }
 

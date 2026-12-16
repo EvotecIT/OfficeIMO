@@ -19,15 +19,31 @@ internal sealed class ReportNumericChartItem(ReportRectangle rectangle, ReportCh
         // Empty numeric series retain the axes and title without inventing a point.
         var series = ChartType == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble(SeriesName, x, y, points.Select(point => point.Size.GetValueOrDefault()), showInLegend: false)
-            : new OfficeSeries(SeriesName, y, x, color: null, pointColors: null, showMarkers: hasData,
-                showInLegend: false, connectLine: false, markerSize: OfficeLength.Points(4), markerShape: OfficeChartMarkerShape.Circle);
+            : new OfficeSeries(SeriesName, y) {
+                XValues = x.ToArray(),
+                ShowMarkers = hasData,
+                ShowInLegend = false,
+                ConnectLine = false,
+                MarkerSize = OfficeLength.Points(4),
+                MarkerShape = OfficeChartMarkerShape.Circle
+            };
         return (new OfficeChartData(labels, [series]), hasData);
     }
 
-    protected override OfficeChartStyle ChartStyle => new(palette: [OfficeColor.FromRgb(90, 121, 165)],
-        fontFamily: FontFamily, titleFontFamily: FontFamily, showBackground: false, showBorder: false);
+    protected override OfficeChartStyle ChartStyle => new OfficeChartStyle() {
+        SeriesPalette = [OfficeColor.FromRgb(90, 121, 165)],
+        FontFamily = FontFamily,
+        TitleFontFamily = FontFamily,
+        ShowBorder = false,
+        ShowBackground = false
+    };
 
     protected override OfficeChartLayout ChartLayout(bool hasData) =>
-        new(categoryAxisTitle: CategoryTitle, valueAxisTitle: ValueTitle, axisTextFontFamily: FontFamily,
-            showLegend: false, showMarkers: hasData);
+        new OfficeChartLayout() {
+            AxisTextFontFamily = FontFamily,
+            ShowLegend = false,
+            ShowMarkers = hasData,
+            CategoryAxisTitle = CategoryTitle,
+            ValueAxisTitle = ValueTitle
+        };
 }

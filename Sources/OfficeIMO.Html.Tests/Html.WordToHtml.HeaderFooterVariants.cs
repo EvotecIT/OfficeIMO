@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                 HeaderFooterRegions(document));
 
             section.PageSetup.DifferentFirstPage = false;
-            Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.First));
+            Assert.NotNull(section.PageSetup.GetHeader(OfficeHeaderFooterKind.First));
 
             Assert.Equal(
                 new[] { "header:default:Default header", "footer:default:Default footer" },
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "header:default:Odd header", "header:even:Even header" }, HeaderFooterRegions(document));
 
             section.PageSetup.DifferentOddAndEvenPages = false;
-            Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.Even));
+            Assert.NotNull(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
 
             Assert.Equal(new[] { "header:default:Odd header" }, HeaderFooterRegions(document));
         }
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("First section");
             WordSection second = document.AddSection(WordSectionBreakType.NextPage);
             second.AddParagraph("Second section");
-            Assert.Null(second.PageSetup.GetHeader(WordHeaderFooterType.Default));
+            Assert.Null(second.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
 
             Assert.Equal(
                 new[] {

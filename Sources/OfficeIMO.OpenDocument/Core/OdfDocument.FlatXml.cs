@@ -158,7 +158,7 @@ public abstract partial class OdfDocument {
             }
             string path = "Pictures/flat-image" + index++.ToString(CultureInfo.InvariantCulture) + extension;
             OdfImageFormats.TryGetMediaType(extension, out string resolvedMediaType);
-            if (fillImage && resolvedMediaType.Length == 0) resolvedMediaType = OfficeImageInfo.GetMimeTypeFromExtension(extension);
+            if (fillImage && resolvedMediaType.Length == 0) resolvedMediaType = OfficeImageInfo.GetContentTypeFromExtension(extension);
             if (extension == ".svm") resolvedMediaType = "application/x-openoffice-gdimetafile";
             package.AddOrReplaceEntry(path, data, resolvedMediaType);
             image.SetAttributeValue(OdfNamespaces.XLink + "href", path);

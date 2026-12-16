@@ -235,7 +235,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
     private static void EnforceFidelity(OfficeVisioVisualConversionReport report, OfficeVisioVisualOptions options) {
         if (report.NativeDiagnostics.Any(item => options.RejectedDiagnostics.Contains(item.Code) ||
-            options.RequireLossless && item.Severity == OfficeVisioVisualDiagnosticSeverity.Warning)) {
+            options.RequireLossless && item.Severity == OfficeDiagnosticSeverity.Warning)) {
             throw new OfficeVisioVisualFidelityException(report);
         }
     }

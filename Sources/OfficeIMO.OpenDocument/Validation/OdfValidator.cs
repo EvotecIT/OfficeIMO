@@ -23,7 +23,7 @@ internal static partial class OdfValidator {
                 default: expectedBody = OdfNamespaces.Office + "presentation"; break;
             }
             if (body?.Element(expectedBody) == null) {
-                diagnostics.Add(new OdfDiagnostic("ODF102", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic("ODF102", OfficeDiagnosticSeverity.Error,
                     $"content.xml does not contain the expected '{expectedBody}' body.", "content.xml"));
             }
         }
@@ -39,7 +39,7 @@ internal static partial class OdfValidator {
 
     private static void RequireEntry(OdfPackage package, string name, List<OdfDiagnostic> diagnostics) {
         if (!package.ContainsEntry(name)) {
-            diagnostics.Add(new OdfDiagnostic("ODF100", OdfDiagnosticSeverity.Error, $"Required package entry '{name}' is missing.", name));
+            diagnostics.Add(new OdfDiagnostic("ODF100", OfficeDiagnosticSeverity.Error, $"Required package entry '{name}' is missing.", name));
         }
     }
 
@@ -47,11 +47,11 @@ internal static partial class OdfValidator {
         try {
             XDocument document = package.GetXml(partPath);
             if (document.Root?.Name != expectedName) {
-                diagnostics.Add(new OdfDiagnostic("ODF101", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic("ODF101", OfficeDiagnosticSeverity.Error,
                     $"Part '{partPath}' has root '{document.Root?.Name}' instead of '{expectedName}'.", partPath));
             }
         } catch (Exception ex) {
-            diagnostics.Add(new OdfDiagnostic("ODF101", OdfDiagnosticSeverity.Error, ex.Message, partPath));
+            diagnostics.Add(new OdfDiagnostic("ODF101", OfficeDiagnosticSeverity.Error, ex.Message, partPath));
         }
     }
 
@@ -70,14 +70,14 @@ internal static partial class OdfValidator {
             .Where(element => !string.IsNullOrEmpty((string?)element.Attribute(OdfNamespaces.Manifest + "full-path")))
             .GroupBy(element => (string)element.Attribute(OdfNamespaces.Manifest + "full-path")!, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)) {
-            diagnostics.Add(new OdfDiagnostic("ODF104", OdfDiagnosticSeverity.Error,
+            diagnostics.Add(new OdfDiagnostic("ODF104", OfficeDiagnosticSeverity.Error,
                 $"Manifest lists package path '{duplicate.Key}' {duplicate.Count()} times.", "META-INF/manifest.xml"));
         }
         foreach (OdfPackageEntry entry in package.Entries) {
             if (entry.Name == "mimetype" || entry.Name.EndsWith("/", StringComparison.Ordinal) ||
                 entry.Name.StartsWith("META-INF/", StringComparison.Ordinal)) continue;
             if (!listed.ContainsKey(entry.Name)) {
-                diagnostics.Add(new OdfDiagnostic("ODF103", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic("ODF103", OfficeDiagnosticSeverity.Error,
                     $"Manifest does not list package entry '{entry.Name}'.", "META-INF/manifest.xml"));
             }
         }
@@ -88,18 +88,18 @@ internal static partial class OdfValidator {
             string mediaType = (string?)fileEntry.Attribute(OdfNamespaces.Manifest + "media-type") ?? string.Empty;
             if (manifestPath == "/") {
                 if (!string.Equals(mediaType, package.MediaType, StringComparison.Ordinal)) {
-                    diagnostics.Add(new OdfDiagnostic("ODF106", OdfDiagnosticSeverity.Error,
+                    diagnostics.Add(new OdfDiagnostic("ODF106", OfficeDiagnosticSeverity.Error,
                         $"Root manifest media type '{mediaType}' does not match '{package.MediaType}'.", "META-INF/manifest.xml"));
                 }
                 continue;
             }
             if (!manifestPath.EndsWith("/", StringComparison.Ordinal) && manifestPath != "mimetype" && manifestPath != "META-INF/manifest.xml" && !package.ContainsEntry(manifestPath)) {
-                diagnostics.Add(new OdfDiagnostic("ODF107", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic("ODF107", OfficeDiagnosticSeverity.Error,
                     $"Manifest references missing package entry '{manifestPath}'.", "META-INF/manifest.xml"));
             }
             string? expectedMediaType = ExpectedMediaType(manifestPath);
             if (expectedMediaType != null && !string.Equals(mediaType, expectedMediaType, StringComparison.Ordinal)) {
-                diagnostics.Add(new OdfDiagnostic("ODF108", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic("ODF108", OfficeDiagnosticSeverity.Error,
                     $"Manifest media type '{mediaType}' for '{manifestPath}' should be '{expectedMediaType}'.", "META-INF/manifest.xml"));
             }
         }
@@ -111,14 +111,14 @@ internal static partial class OdfValidator {
             if (!package.ContainsEntry(partPath)) continue;
             string? actual = (string?)package.GetXml(partPath).Root?.Attribute(OdfNamespaces.Office + "version");
             if (!string.Equals(actual, expected, StringComparison.Ordinal)) {
-                diagnostics.Add(new OdfDiagnostic("ODF105", OdfDiagnosticSeverity.Warning,
+                diagnostics.Add(new OdfDiagnostic("ODF105", OfficeDiagnosticSeverity.Warning,
                     $"Part version '{actual ?? "<missing>"}' does not match package version '{expected}'.", partPath));
             }
         }
         if (package.ContainsEntry("META-INF/manifest.xml")) {
             string? manifestVersion = (string?)package.GetXml("META-INF/manifest.xml").Root?.Attribute(OdfNamespaces.Manifest + "version");
             if (!string.Equals(manifestVersion, expected, StringComparison.Ordinal)) {
-                diagnostics.Add(new OdfDiagnostic("ODF105", OdfDiagnosticSeverity.Warning,
+                diagnostics.Add(new OdfDiagnostic("ODF105", OfficeDiagnosticSeverity.Warning,
                     $"Manifest version '{manifestVersion ?? "<missing>"}' does not match package version '{expected}'.", "META-INF/manifest.xml"));
             }
         }
@@ -132,7 +132,7 @@ internal static partial class OdfValidator {
             }) {
                 XAttribute? attribute = element.Attribute(repeatName);
                 if (attribute != null && (!long.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out long count) || count < 1)) {
-                    diagnostics.Add(new OdfDiagnostic("ODS100", OdfDiagnosticSeverity.Error,
+                    diagnostics.Add(new OdfDiagnostic("ODS100", OfficeDiagnosticSeverity.Error,
                         $"Invalid spreadsheet repeat count '{attribute.Value}'.", "content.xml"));
                 }
             }
@@ -146,7 +146,7 @@ internal static partial class OdfValidator {
                 case "time": required = OdfNamespaces.Office + "time-value"; break;
             }
             if (required != null && element.Attribute(required) == null) {
-                diagnostics.Add(new OdfDiagnostic("ODS101", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic("ODS101", OfficeDiagnosticSeverity.Error,
                     $"Spreadsheet cell type '{valueType}' is missing '{required.LocalName}'.", "content.xml"));
             }
             ValidateSpreadsheetCell(element, valueType, diagnostics);
@@ -166,12 +166,12 @@ internal static partial class OdfValidator {
         foreach (XElement slide in content.Descendants(OdfNamespaces.Draw + "page")) {
             string? name = (string?)slide.Attribute(OdfNamespaces.Draw + "name");
             if (string.IsNullOrEmpty(name) || !slideNames.Add(name!)) {
-                diagnostics.Add(new OdfDiagnostic(prefix + "100", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic(prefix + "100", OfficeDiagnosticSeverity.Error,
                     $"{label} names must be present and unique.", "content.xml"));
             }
             string? master = (string?)slide.Attribute(OdfNamespaces.Draw + "master-page-name");
             if (!string.IsNullOrEmpty(master) && !masters.Contains(master!)) {
-                diagnostics.Add(new OdfDiagnostic(prefix + "101", OdfDiagnosticSeverity.Error,
+                diagnostics.Add(new OdfDiagnostic(prefix + "101", OfficeDiagnosticSeverity.Error,
                     $"{label} references missing master page '{master}'.", "content.xml"));
             }
         }

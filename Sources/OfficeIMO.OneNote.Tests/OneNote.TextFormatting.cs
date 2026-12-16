@@ -108,7 +108,7 @@ public sealed class OneNoteTextFormattingTests {
 
         Assert.Equal("script", run.Text);
         Assert.Equal(expected, run.Baseline);
-        Assert.Equal(13D, run.EffectiveFontSize, 6);
+        Assert.Equal(13D, run.EffectiveFontSize.ToPoints(), 6);
     }
 
     [Theory]

@@ -399,7 +399,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelDocument target = ExcelDocument.Create(new MemoryStream());
         var report = new OdfConversionReport("ODS", "XLSX");
         target.Properties.Title = source.Properties.Title;
-        target.Properties.Creator = source.Properties.Creator;
+        target.Properties.Author = source.Properties.Creator;
         target.Properties.Subject = source.Properties.Subject;
         ImportWorkbookDefaultFont(source, target);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)

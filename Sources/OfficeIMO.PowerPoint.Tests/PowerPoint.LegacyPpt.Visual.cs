@@ -25,8 +25,8 @@ namespace OfficeIMO.Tests {
 
             PowerPointSlideVisualInfo snapshot = presentation.Slides[0]
                 .CreateVisualSnapshot(options);
-            OfficeImageExportDiagnostic[] unexpectedDiagnostics = snapshot.Diagnostics.Where(diagnostic =>
-                (diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info
+            OfficeDiagnostic[] unexpectedDiagnostics = snapshot.Diagnostics.Where(diagnostic =>
+                (diagnostic.Severity != OfficeDiagnosticSeverity.Information
                     || diagnostic.LossKind != OfficeConversionLossKind.None)
                 && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted
                 && diagnostic.Code != "font-family-substitution").ToArray();
@@ -66,8 +66,8 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(snapshot.TextSpans);
             Assert.DoesNotContain("Click to edit", string.Concat(snapshot.TextSpans.Select(span => span.Text)),
                 StringComparison.Ordinal);
-            OfficeImageExportDiagnostic[] unexpectedDiagnostics = snapshot.Diagnostics.Where(diagnostic =>
-                (diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info
+            OfficeDiagnostic[] unexpectedDiagnostics = snapshot.Diagnostics.Where(diagnostic =>
+                (diagnostic.Severity != OfficeDiagnosticSeverity.Information
                     || diagnostic.LossKind != OfficeConversionLossKind.None)
                 && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted
                 && diagnostic.Code != "font-family-substitution").ToArray();

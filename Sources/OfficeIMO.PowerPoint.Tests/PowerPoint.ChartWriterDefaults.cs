@@ -12,7 +12,7 @@ public class PowerPointChartWriterDefaultsTests {
         using var presentation = PowerPointDocument.Create();
         var chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Sales", new[] { 1d, 2d }, null, OfficeColor.Parse("#156082")) }));
+                new OfficeSeries("Sales", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#156082") } }));
         C.BarChartSeries series = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BarChartSeries>().Single();
         Assert.Null(series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>());

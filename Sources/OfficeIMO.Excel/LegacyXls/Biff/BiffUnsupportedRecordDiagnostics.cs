@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static void AddFilePassDiagnostic(BiffRecord record, List<XlsImportDiagnostic> diagnostics) {
             XlsUnsupportedFeature feature = CreateFilePassFeature(record);
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 feature.Code,
                 feature.Description,
                 recordOffset: feature.RecordOffset,
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string? sheetName) {
             XlsUnsupportedFeature feature = CreateUnsupportedBiffVersionFeature(offset, version, substreamType, sheetName);
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             XlsUnsupportedFeature feature = CreateUnsupportedRecordFeature(type, offset, sheetName);
 
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -250,7 +250,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsExternalReference reference) {
             XlsUnsupportedFeature feature = CreateExternalReferenceFeature(record, reference);
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 feature.Code,
                 feature.Description,
                 recordOffset: feature.RecordOffset,
@@ -649,7 +649,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             XlsUnsupportedFeature feature = CreateUnsupportedSheetTypeFeature(record, unsupportedSheet);
 
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,
@@ -689,7 +689,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             XlsUnsupportedSheet unsupportedSheet) {
             XlsUnsupportedFeature feature = CreateUnsupportedDialogSheetFeature(offset, unsupportedSheet);
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 feature.Code,
                 feature.Description,
                 sheetName: feature.SheetName,

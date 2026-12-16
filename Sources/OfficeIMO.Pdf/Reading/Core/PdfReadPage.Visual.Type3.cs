@@ -824,24 +824,17 @@ public sealed partial class PdfReadPage {
                 localRight <= fitted.Width &&
                 localBottom <= fitted.Height;
             if (fitted.IsRectangle && projectionFitsDrawing) {
-                maskDrawing.AddImageWithInterpolation(
+                maskDrawing.AddImage(
                     image.Bytes,
                     image.MimeType,
-                    localProjection,
-                    image.Interpolate,
-                    opacity: placement.AuthoredOpacity ?? 1D);
+                    localProjection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, Opacity = placement.AuthoredOpacity ?? 1D });
             } else {
                 OfficeClipPath? localClip = fitted.ToOfficeClipPath(fitted.X, fitted.Y);
                 if (localClip == null) return Type3PatternImageMaskDrawingResult.Unsupported;
-                maskDrawing.AddClippedImageWithInterpolation(
+                maskDrawing.AddImage(
                     image.Bytes,
                     image.MimeType,
-                    localProjection,
-                    image.Interpolate,
-                    0D,
-                    0D,
-                    localClip,
-                    opacity: placement.AuthoredOpacity ?? 1D);
+                    localProjection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, ClipX = 0D, ClipY = 0D, ClipPath = localClip, Opacity = placement.AuthoredOpacity ?? 1D });
             }
         }
         if (maskDrawing.Elements.Count == 0) return Type3PatternImageMaskDrawingResult.Unsupported;

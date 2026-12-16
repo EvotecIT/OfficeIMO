@@ -40,18 +40,26 @@ internal static partial class JupyterPlotlyChart {
         }
 
         var data = new OfficeChartData(categories ?? new[] { "0" }, series);
-        OfficeChartType type = bars ? (horizontal ? OfficeChartType.Bar : OfficeChartType.Column) : OfficeChartType.Scatter;
+        OfficeChartType type = bars ? (horizontal ? OfficeChartType.BarClustered : OfficeChartType.ColumnClustered) : OfficeChartType.Scatter;
         (double? xMin, double? xMax) = CartesianSeriesBounds(panel.X, series, bars, horizontal: true);
         (double? yMin, double? yMax) = CartesianSeriesBounds(panel.Y, series, bars, horizontal: false);
-        var layout = new OfficeChartLayout(showLegend: false,
-            axisLabelFontSize: 8, axisTitleFontSize: 9, categoryAxisTitle: categoryAxis.Title,
-            valueAxisTitle: valueAxis.Title, showCategoryAxisLabels: categoryAxis.ShowLabels,
-            showValueAxisLabels: valueAxis.ShowLabels, reverseCategoryAxis: categoryAxis.Reversed,
-            horizontalAxisMinimum: xMin, horizontalAxisMaximum: xMax,
-            verticalAxisMinimum: yMin, verticalAxisMaximum: yMax,
-            horizontalAxisCrossingPosition: OfficeChartAxisCrossingPosition.Minimum,
-            verticalAxisCrossingPosition: OfficeChartAxisCrossingPosition.Minimum);
-        OfficeChartStyle style = appearance.Style.WithPalette(panel.Traces.Select(trace => appearance.Style.GetSeriesColor(trace.Index)));
+        var layout = new OfficeChartLayout() {
+            AxisLabelFontSize = OfficeLength.Points(8),
+            ShowLegend = false,
+            CategoryAxisTitle = categoryAxis.Title,
+            ValueAxisTitle = valueAxis.Title,
+            ShowCategoryAxisLabels = categoryAxis.ShowLabels,
+            ShowValueAxisLabels = valueAxis.ShowLabels,
+            HorizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.Minimum,
+            VerticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.Minimum,
+            ReverseCategoryAxis = categoryAxis.Reversed,
+            AxisTitleFontSize = OfficeLength.Points(9),
+            HorizontalAxisMinimum = xMin,
+            HorizontalAxisMaximum = xMax,
+            VerticalAxisMinimum = yMin,
+            VerticalAxisMaximum = yMax
+        };
+        OfficeChartStyle style = appearance.Style with { SeriesPalette = panel.Traces.Select(trace => appearance.Style.GetSeriesColor(trace.Index)).ToArray() };
         if (legend != null) {
             for (int index = 0; index < series.Count; index++) {
                 OfficeSeries item = series[index];
@@ -61,8 +69,14 @@ internal static partial class JupyterPlotlyChart {
                     item.SeriesStyle?.OutlineColor ?? color, bars, item.ConnectLine, item.ShowMarkers, item.MarkerShape));
             }
         }
-        var chart = new OfficeChartSnapshot("Plotly subplot", panel.Title, type, data, OfficeLength.Points(box.Width),
-            OfficeLength.Points(box.Height), style, layout);
+        var chart = new OfficeChartSnapshot(type, data) {
+            Name = "Plotly subplot",
+            Title = panel.Title,
+            Width = OfficeLength.Points(box.Width),
+            Height = OfficeLength.Points(box.Height),
+            Style = style,
+            Layout = layout
+        };
         OfficeDrawing plot = JupyterMarkdownProjection.RenderChartSnapshot(chart, marks, useMinimumCanvas: false,
             offsetX: box.Left, offsetY: box.Top);
         drawing.AddDrawing(plot, box.Left, box.Top);

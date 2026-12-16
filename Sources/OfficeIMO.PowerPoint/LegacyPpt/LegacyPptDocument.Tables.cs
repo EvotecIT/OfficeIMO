@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (tags.Length != 1) {
                 if (options.ReportUnsupportedContent) {
                     AddDiagnostic("ppt-table-style-tag-duplicate",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A native table has duplicate OfficeIMO style metadata; its semantic style flags were ignored.",
                         tags[1].Offset);
                 }
@@ -32,7 +32,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || data[0].ReadByte(0) != LegacyPptTableMetadata.Version) {
                 if (options.ReportUnsupportedContent) {
                     AddDiagnostic("ppt-table-style-tag-data",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A native table has malformed OfficeIMO style metadata; its semantic style flags were ignored.",
                         tags[0].Offset);
                 }

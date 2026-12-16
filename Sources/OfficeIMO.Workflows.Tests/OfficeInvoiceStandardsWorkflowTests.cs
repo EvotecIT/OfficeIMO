@@ -72,7 +72,7 @@ public class OfficeInvoiceStandardsWorkflowTests {
             Assert.False(result.StandardsValidation!.IsValid);
             Assert.Equal(schemaInvalid ? InvoiceValidationStatus.Invalid : InvoiceValidationStatus.Passed, result.SchemaStatus);
             Assert.Equal(schemaInvalid ? InvoiceValidationStatus.NotRun : InvoiceValidationStatus.Invalid, result.BusinessRulesStatus);
-            Assert.Contains(result.Diagnostics, d => d.Severity == InvoiceDiagnosticSeverity.Error);
+            Assert.Contains(result.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
         });
         var validated = await OfficeInvoiceBufferWorkflow.RunAsync(new(xml, OfficeInvoiceWorkflowOperation.Validate, validationRelease: contract.Release), validator);
         Assert.False(validated.Succeeded);

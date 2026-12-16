@@ -197,7 +197,7 @@ namespace OfficeIMO.Word.Pdf {
             CancellationToken cancellationToken = options?.CancellationToken ?? CancellationToken.None;
             cancellationToken.ThrowIfCancellationRequested();
             ResetNativeStyleLookupCache(document);
-            WordBuiltinDocumentProperties properties = document.Properties;
+            OfficeDocumentProperties properties = document.Properties;
             var nativeFontMap = new NativeFontMap(options?.Report, document);
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
                 WordDocumentTraversal.BuildResolvedListMarkers(document, cancellationToken);
@@ -220,7 +220,7 @@ namespace OfficeIMO.Word.Pdf {
                     listMarkers))
                 .Meta(
                     title: options?.PdfOptions.Metadata.Title ?? properties.Title,
-                    author: options?.PdfOptions.Metadata.Author ?? properties.Creator,
+                    author: options?.PdfOptions.Metadata.Author ?? properties.Author,
                     subject: options?.PdfOptions.Metadata.Subject ?? properties.Subject,
                     keywords: BuildNativeKeywords(options, properties));
 

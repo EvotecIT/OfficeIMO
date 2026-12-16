@@ -40,7 +40,7 @@ public partial class Excel {
         Assert.Equal(42d, reloaded.Sheets[0].Cell(2, 1).GetValue<double>());
         Assert.Equal("Quarterly figures", reloaded.Properties.Title);
         Assert.Equal("Finance", reloaded.Properties.Subject);
-        Assert.Equal("Report Author", reloaded.Properties.Creator);
+        Assert.Equal("Report Author", reloaded.Properties.Author);
         Assert.Equal(source == "xlsx-edited" ? "edited" : "budget", reloaded.Properties.Keywords);
         Assert.Equal("Figures for the quarter", reloaded.Properties.Description);
         Assert.Equal("Report Editor", reloaded.Properties.LastModifiedBy);
@@ -83,7 +83,7 @@ public partial class Excel {
         string? excelCreator;
 
         using (ExcelDocument document = ExcelDocument.Load(sourcePath)) {
-            excelCreator = document.Properties.Creator;
+            excelCreator = document.Properties.Author;
             Assert.False(string.IsNullOrEmpty(excelCreator));
             Assert.Equal(excelCreated, document.Properties.Created!.Value.ToUniversalTime());
             Assert.Equal("Microsoft Macintosh Excel", document.ApplicationProperties.ApplicationName);
@@ -93,22 +93,22 @@ public partial class Excel {
 
         using (ExcelDocument document = ExcelDocument.Load(cellEditPath)) {
             Assert.Equal("Edited", document.Sheets[0].Cell(2, 1).GetValue<string>());
-            Assert.Equal(excelCreator, document.Properties.Creator);
+            Assert.Equal(excelCreator, document.Properties.Author);
             Assert.Equal(excelCreated, document.Properties.Created!.Value.ToUniversalTime());
             document.Properties.Title = "Retitled";
             document.ApplicationProperties.Company = "Example Company";
-            document.SetCustomDocumentProperty("Region", "South");
+            document.CustomProperties.Set("Region", new OfficeCustomProperty("South"));
             document.Save(propertyEditPath);
         }
 
         using (ExcelDocument document = ExcelDocument.Load(propertyEditPath)) {
             Assert.Equal("Edited", document.Sheets[0].Cell(2, 1).GetValue<string>());
             Assert.Equal("Retitled", document.Properties.Title);
-            Assert.Equal(excelCreator, document.Properties.Creator);
+            Assert.Equal(excelCreator, document.Properties.Author);
             Assert.Equal(excelCreated, document.Properties.Created!.Value.ToUniversalTime());
             Assert.Equal("Example Company", document.ApplicationProperties.Company);
             Assert.Equal("South", document.CustomProperties["Region"].Text);
-            Assert.True(document.RemoveCustomDocumentProperty("Region"));
+            Assert.True(document.CustomProperties.Remove("Region"));
             document.Save();
         }
 
@@ -136,7 +136,7 @@ public partial class Excel {
         string savedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
         using (ExcelDocument document = ExcelDocument.Load(sourcePath)) {
             document.Properties.Title = "Retitled";
-            document.SetCustomDocumentProperty("Region", "South");
+            document.CustomProperties.Set("Region", new OfficeCustomProperty("South"));
             using (var failing = new XlsbFailingWriteStream()) {
                 Assert.Throws<IOException>(() => document.Save(failing, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
@@ -275,12 +275,12 @@ public partial class Excel {
         string? originalCreator;
         using (ExcelDocument document = ExcelDocument.Load(sourcePath)) {
             Assert.Contains(document.XlsbImportDiagnostics, diagnostic => diagnostic.Code == "xlsb-document-properties-skipped");
-            originalCreator = document.Properties.Creator;
+            originalCreator = document.Properties.Author;
             if (occupant == "custom") Assert.Equal("North", document.CustomProperties["Region"].Text);
             switch (edited) {
                 case "core": document.Properties.Title = "Retitled"; break;
                 case "extended": document.ApplicationProperties.Company = "Edited Company"; break;
-                default: document.SetCustomDocumentProperty("Region", "South"); break;
+                default: document.CustomProperties.Set("Region", new OfficeCustomProperty("South")); break;
             }
             document.Save(savedPath);
         }
@@ -294,7 +294,7 @@ public partial class Excel {
                 default: Assert.Equal("South", reloaded.CustomProperties["Region"].Text); break;
             }
             if (occupant == "custom") Assert.Equal("North", reloaded.CustomProperties["Region"].Text);
-            else Assert.Equal(originalCreator, reloaded.Properties.Creator);
+            else Assert.Equal(originalCreator, reloaded.Properties.Author);
         }
         using ZipArchive saved = ZipFile.OpenRead(savedPath);
         Assert.Contains(occupant == "custom" ? "custom-properties" : "core-properties", PackageEntries.ReadText(saved, occupiedPart), StringComparison.Ordinal);
@@ -314,7 +314,7 @@ public partial class Excel {
 
         using (ExcelDocument document = ExcelDocument.Load(sourcePath)) {
             Assert.Equal("North", document.CustomProperties["Region"].Text);
-            Assert.True(document.RemoveCustomDocumentProperty("Region"));
+            Assert.True(document.CustomProperties.Remove("Region"));
             document.Save();
         }
 
@@ -346,7 +346,7 @@ public partial class Excel {
     private static void SetXlsbTestProperties(ExcelDocument document) {
         document.Properties.Title = "Quarterly figures";
         document.Properties.Subject = "Finance";
-        document.Properties.Creator = "Report Author";
+        document.Properties.Author = "Report Author";
         document.Properties.Keywords = "budget";
         document.Properties.Description = "Figures for the quarter";
         document.Properties.LastModifiedBy = "Report Editor";
@@ -354,7 +354,7 @@ public partial class Excel {
         document.Properties.Created = XlsbPropertiesCreated;
         document.ApplicationProperties.Company = "Example Company";
         document.ApplicationProperties.Manager = "Example Manager";
-        document.SetCustomDocumentProperty("Region", "North");
-        document.SetCustomDocumentProperty("Revision Count", 7);
+        document.CustomProperties.Set("Region", new OfficeCustomProperty("North"));
+        document.CustomProperties.Set("Revision Count", new OfficeCustomProperty(7));
     }
 }

@@ -7,7 +7,7 @@ public static partial class WordRtfConverterExtensions {
             .Where(properties => properties.Exists).Distinct()
             .Count(properties => GetWordTableCellSpacingWidth(properties.ModelChild("tblCellSpacing").WAttr("w")) != 0);
         if (count == 0) return;
-        report.Add(RtfConversionSeverity.Warning, "WordRtfTableCellSpacingOmitted",
+        report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfTableCellSpacingOmitted",
             "Word spacing between separated table cells is not represented by the RTF bridge and is omitted; it is not an RTF row half-gap.",
             RtfConversionAction.Omitted, feature: "table-cell-spacing", count: count);
     }
@@ -23,7 +23,7 @@ public static partial class WordRtfConverterExtensions {
             : document.Blocks;
         int count = CountRtfTablesWithFlattenedCellGaps(blocks);
         if (count == 0) return;
-        report.Add(RtfConversionSeverity.Warning, "RtfWordTableCellGapFlattened",
+        report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordTableCellGapFlattened",
             "RTF tables with missing, mixed, negative or unrepresentable row half-gaps use zero table margins; row-specific gap geometry is not preserved.",
             RtfConversionAction.Flattened, feature: "table-cell-gap", count: count);
     }

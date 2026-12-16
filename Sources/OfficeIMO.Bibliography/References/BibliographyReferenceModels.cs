@@ -77,7 +77,7 @@ public sealed class BibliographyReferenceResult {
     /// <summary>Read-only final inherited-field origins. Subsequent snapshot edits do not update this operation evidence.</summary>
     public IReadOnlyList<BibliographyFieldProvenance> Provenance { get; }
     /// <summary>True if resolution diagnosed an error.</summary>
-    public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
+    public bool HasErrors => Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     /// <summary>True if no reference or key could require caller attention.</summary>
-    public bool IsComplete => Diagnostics.All(diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Information);
+    public bool IsComplete => Diagnostics.All(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information);
 }

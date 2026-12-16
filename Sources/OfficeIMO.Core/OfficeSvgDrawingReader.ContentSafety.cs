@@ -9,33 +9,57 @@ namespace OfficeIMO.Drawing;
 
 public static partial class OfficeSvgDrawingReader {
     /// <summary>Inspects bounded SVG text for native, computed, geometric, clipping, compositing, and contrast concealment.</summary>
+    /// <param name="svgBytes">UTF-8 SVG markup.</param>
+    /// <param name="options">Inspection limits and policy.</param>
+    /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
+    /// <param name="cancellationToken">Cancels parsing and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentSafetyReport InspectContentSafety(
+#pragma warning restore RS0026
         byte[] svgBytes,
         OfficeContentSafetyOptions? options = null,
-        OfficeSvgDrawingReaderOptions? readerOptions = null) {
+        OfficeSvgDrawingReaderOptions? readerOptions = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(svgBytes);
+        readerOptions = OfficeSvgDrawingReaderOptions.WithCancellation(readerOptions, cancellationToken);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
         SvgContentSafetyDocument document = LoadSvgContentSafetyDocument(svgBytes, effective, readerOptions);
         return InspectSvgContentSafetyDocument(document, svgBytes, effective, readerOptions, targets: null);
     }
 
     /// <summary>Inspects a bounded SVG file without treating concealment as evidence of AI authorship.</summary>
+    /// <param name="filePath">Path to the SVG file.</param>
+    /// <param name="options">Inspection limits and policy.</param>
+    /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
+    /// <param name="cancellationToken">Cancels parsing and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentSafetyReport InspectContentSafety(
+#pragma warning restore RS0026
         string filePath,
         OfficeContentSafetyOptions? options = null,
-        OfficeSvgDrawingReaderOptions? readerOptions = null) {
+        OfficeSvgDrawingReaderOptions? readerOptions = null,
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective), effective, readerOptions);
+        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective), effective, readerOptions, cancellationToken);
     }
 
     /// <summary>Removes only exact current SVG findings selected by the caller and then reopens and reinspects the result.</summary>
+    /// <param name="svgBytes">UTF-8 SVG markup.</param>
+    /// <param name="selection">Findings to remove.</param>
+    /// <param name="options">Cleanup and inspection policy.</param>
+    /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
+    /// <param name="cancellationToken">Cancels parsing, inspection, and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentCleanupResult RemoveSelectedContent(
+#pragma warning restore RS0026
         byte[] svgBytes,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        OfficeSvgDrawingReaderOptions? readerOptions = null) {
+        OfficeSvgDrawingReaderOptions? readerOptions = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(svgBytes);
+        readerOptions = OfficeSvgDrawingReaderOptions.WithCancellation(readerOptions, cancellationToken);
         ArgumentNullException.ThrowIfNull(selection);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
@@ -87,18 +111,27 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     /// <summary>Atomically writes an explicitly cleaned SVG artifact.</summary>
+    /// <param name="inputPath">Path to the SVG file.</param>
+    /// <param name="outputPath">Path the cleaned SVG is written to.</param>
+    /// <param name="selection">Findings to remove.</param>
+    /// <param name="options">Cleanup and inspection policy.</param>
+    /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
+    /// <param name="cancellationToken">Cancels parsing, inspection, and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentCleanupResult RemoveSelectedContent(
+#pragma warning restore RS0026
         string inputPath,
         string outputPath,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
-        OfficeSvgDrawingReaderOptions? readerOptions = null) {
+        OfficeSvgDrawingReaderOptions? readerOptions = null,
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         options ??= new OfficeContentCleanupOptions();
         options.Validate();
         byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(inputPath, options.Inspection);
-        OfficeContentCleanupResult result = RemoveSelectedContent(input, selection, options, readerOptions);
+        OfficeContentCleanupResult result = RemoveSelectedContent(input, selection, options, readerOptions, cancellationToken);
         OfficeFileCommit.WriteAllBytes(outputPath, result.Output);
         return result;
     }

@@ -111,7 +111,7 @@ internal static class DjVuPdfConversionEngine {
                 imageWidth, imageHeight, width, height, textBudget.Characters - before, evidence));
         }
         if (ocr != null) foreach (var diagnostic in ocr.Diagnostics) Add(diagnostics, diagnostic.Code, diagnostic.Message,
-            diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Information ? OfficeConversionLossKind.None : OfficeConversionLossKind.Approximation,
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information ? OfficeConversionLossKind.None : OfficeConversionLossKind.Approximation,
             diagnostic.Location?.Page);
         token.ThrowIfCancellationRequested();
         return new PdfDocumentConversionResult(pdf, pdfReport).WithSourceConversionReport(

@@ -15,8 +15,8 @@ public static partial class OfficeChartDrawingRenderer {
         if (!snapshot.Data.Series.Any(series => series.Trendline != null)) return;
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         // Horizontal bars run their categories down the vertical axis and their values across.
-        bool horizontalBars = IsBarChart(snapshot.ChartKind);
-        bool scatter = IsScatterChart(snapshot.ChartKind);
+        bool horizontalBars = IsBarChart(snapshot.ChartType);
+        bool scatter = IsScatterChart(snapshot.ChartType);
         IReadOnlyList<double> sharedX = scatter ? GetScatterXValues(categories) : Array.Empty<double>();
         ValueRange xRange = default;
         if (scatter) {
@@ -119,7 +119,7 @@ public static partial class OfficeChartDrawingRenderer {
         foreach ((string text, double x, double y) in labels) {
             // Equations use plain chart text rather than the series' data-label styling and stay
             // inside the plot, right-aligned near the end of the line and clear of data labels.
-            double fontSize = layout.DataLabelFontSize;
+            double fontSize = layout.DataLabelFontSize.ToPoints();
             var font = new OfficeFontInfo(string.IsNullOrWhiteSpace(layout.DataLabelFontFamily) ? style.FontFamily : layout.DataLabelFontFamily!, fontSize);
             OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(font);
             double width = Math.Min(plotWidth, measurer.MeasureWidth(text, measurer.CreateStyle(font)) *
@@ -128,7 +128,7 @@ public static partial class OfficeChartDrawingRenderer {
             double labelX = Math.Max(plotLeft, Math.Min(x - width, plotLeft + plotWidth - width));
             double labelY = Math.Max(plotTop, Math.Min(y - height - 4D, plotTop + plotHeight - height));
             labelY = AvoidDataLabelCollision(drawing, labelX, labelY, width, height, plotTop, plotTop + plotHeight);
-            AddChartText(drawing, text, labelX, labelY, width, height, fontSize, style.TextColor, OfficeTextAlignment.Right, style,
+            AddChartText(drawing, text, labelX, labelY, width, height, fontSize, style.TextColor, OfficeAlignment.Right, style,
                 layout.DataLabelFontFamily);
         }
     }

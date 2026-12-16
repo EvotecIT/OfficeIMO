@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>A position, and optionally a size, set by hand for a chart's plot area, title or legend
 /// (OOXML <c>c:manualLayout</c>). Every value is a fraction of the chart's width or height.</summary>

@@ -23,10 +23,12 @@ public sealed class WordChartThemeDefaultsTests {
         WordChartXml.Edit(document, chart, space => space.Descendants<C.Marker>().Single().Symbol!.Val = visible
             ? C.MarkerStyleValues.Diamond : C.MarkerStyleValues.None);
         var series = pointStyles
-            ? new OfficeSeries("Sales", new[] { 3D, 4D, 5D }).WithPointStyles(
-                new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null, null })
-            : new OfficeSeries("Sales", new[] { 3D, 4D, 5D }, null, null,
-                new OfficeColor?[] { OfficeColor.Green, null, null });
+            ? new OfficeSeries("Sales", new[] { 3D, 4D, 5D }) {
+                PointStyles = new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null, null }
+            }
+            : new OfficeSeries("Sales", new[] { 3D, 4D, 5D }) {
+                PointColors = new OfficeColor?[] { OfficeColor.Green, null, null }
+            };
         var updated = new OfficeChartData(original.Categories, new[] { series });
         chart.Data(OfficeChartType.Line, updated);
         using var stream = new MemoryStream(document.ToBytes());

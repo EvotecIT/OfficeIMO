@@ -1,7 +1,20 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace OfficeIMO;
+
+/// <summary>How the search text of <see cref="OfficeTextSearchOptions"/> is interpreted.</summary>
+public enum OfficeTextMatchMode {
+    /// <summary>The search text is matched literally.</summary>
+    Literal,
+
+    /// <summary>
+    /// The search text is a .NET regular expression, matched culture-invariantly with a bounded match time. A replacement
+    /// may refer to captured groups, such as <c>$1</c> or <c>${name}</c>.
+    /// </summary>
+    RegularExpression
+}
 
 /// <summary>
 /// Comparison settings shared by the document <c>Find</c> and <c>ReplaceAll</c> operations in Word, PowerPoint and PDF.
@@ -20,12 +33,88 @@ public class OfficeTextSearchOptions {
     /// combining mark or underscore. The default is <c>false</c>.
     /// </summary>
     public bool WholeWords { get; set; }
+
+    /// <summary>
+    /// How the search text is interpreted. The default, <see cref="OfficeTextMatchMode.Literal"/>, matches it literally.
+    /// <see cref="OfficeTextMatchMode.RegularExpression"/> treats it as a regular expression; <see cref="MatchCase"/> and
+    /// <see cref="WholeWords"/> still apply. An operation that cannot match regular expressions throws
+    /// <see cref="NotSupportedException"/>.
+    /// </summary>
+    public OfficeTextMatchMode MatchMode { get; set; }
 }
 
 /// <summary>Literal matching helpers that apply <see cref="OfficeTextSearchOptions"/> to plain strings.</summary>
 internal static class OfficeTextSearch {
+    /// <summary>Longest time one regular-expression match may run.</summary>
+    internal static readonly TimeSpan RegexMatchTimeout = TimeSpan.FromSeconds(2);
+
     internal static StringComparison GetComparison(OfficeTextSearchOptions? options) =>
         options?.MatchCase == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+    /// <summary>Returns whether the options ask for regular-expression matching, rejecting an undefined mode.</summary>
+    internal static bool IsRegularExpression(OfficeTextSearchOptions? options) {
+        OfficeTextMatchMode mode = options?.MatchMode ?? OfficeTextMatchMode.Literal;
+        if (mode is not (OfficeTextMatchMode.Literal or OfficeTextMatchMode.RegularExpression))
+            throw new ArgumentOutOfRangeException(nameof(OfficeTextSearchOptions.MatchMode));
+        return mode == OfficeTextMatchMode.RegularExpression;
+    }
+
+    /// <summary>Throws when an operation that matches only literal text is asked for regular-expression matching.</summary>
+    internal static void RequireLiteral(OfficeTextSearchOptions? options, string operation) {
+        if (IsRegularExpression(options))
+            throw new NotSupportedException(operation + " matches literal text only; OfficeTextMatchMode.RegularExpression is not supported here.");
+    }
+
+    /// <summary>Creates the regular expression for <paramref name="pattern"/> with the case setting of <paramref name="options"/>.</summary>
+    /// <param name="pattern">Regular expression.</param>
+    /// <param name="options">Search settings.</param>
+    /// <param name="wholeWords">Anchors the expression to word boundaries, using the same word characters as literal matching.</param>
+    internal static Regex CreateRegex(string pattern, OfficeTextSearchOptions? options, bool wholeWords = false) {
+        ValidateSearchText(pattern, "text");
+        RegexOptions regexOptions = RegexOptions.CultureInvariant;
+        if (options?.MatchCase != true) regexOptions |= RegexOptions.IgnoreCase;
+        if (wholeWords) pattern = "(?<!" + WordCharacterClass + ")(?:" + pattern + ")(?!" + WordCharacterClass + ")";
+        try {
+            return new Regex(pattern, regexOptions, RegexMatchTimeout);
+        } catch (ArgumentException exception) {
+            throw new ArgumentException("The search text is not a valid regular expression: " + exception.Message, "text", exception);
+        }
+    }
+
+    private const string WordCharacterClass = @"[\p{L}\p{Nd}\p{Mn}\p{Mc}\p{Me}_]";
+
+    /// <summary>Counts matches in <paramref name="value"/> using the literal or regular-expression mode of <paramref name="options"/>.</summary>
+    internal static int Count(string value, string text, OfficeTextSearchOptions? options, string? precedingText = null, string? followingText = null) {
+        if (!IsRegularExpression(options)) return Count(value, text, GetComparison(options), options?.WholeWords == true, precedingText, followingText);
+        bool wholeWords = options!.WholeWords;
+        int count = 0;
+        foreach (Match match in CreateRegex(text, options, wholeWords).Matches(value)) {
+            if (match.Length > 0 && (!wholeWords || HasWordBoundaries(value, match.Index, match.Length, precedingText, followingText))) count++;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Replaces every match in <paramref name="value"/> using the literal or regular-expression mode of
+    /// <paramref name="options"/>. In regular-expression mode the replacement may refer to captured groups.
+    /// </summary>
+    /// <returns><paramref name="value"/> itself when nothing matched; otherwise the replaced string.</returns>
+    internal static string Replace(string value, string text, string? replacement, OfficeTextSearchOptions? options, ref int count, string? precedingText = null, string? followingText = null) {
+        if (!IsRegularExpression(options)) return Replace(value, text, replacement, GetComparison(options), options?.WholeWords == true, ref count, precedingText, followingText);
+        bool wholeWords = options!.WholeWords;
+        string pattern = replacement ?? string.Empty;
+        int found = 0;
+        // The boundaries are part of the pattern so alternations and quantifiers backtrack to a whole word; the
+        // callback still checks the text around this fragment.
+        string result = CreateRegex(text, options, wholeWords).Replace(value, match => {
+            if (match.Length == 0 || (wholeWords && !HasWordBoundaries(value, match.Index, match.Length, precedingText, followingText))) return match.Value;
+            found++;
+            return match.Result(pattern);
+        });
+        if (found == 0) return value;
+        count += found;
+        return result;
+    }
 
     internal static void ValidateSearchText(string text, string parameterName) {
         ArgumentNullException.ThrowIfNull(text, parameterName);

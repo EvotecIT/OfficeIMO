@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             string message) {
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "xls-biff-dbqueryext-invalid",
                 "The DBQueryExt external query connection record could not be decoded. " + message,
                 recordOffset: record.Offset,

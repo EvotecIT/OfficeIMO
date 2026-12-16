@@ -14,7 +14,7 @@ public sealed class VisioImageExportClippingTests {
                      "<defs><rect id='shape' width='5' height='10'/><clipPath id='clip'>" +
                      clipContent + "</clipPath></defs>" +
                      "<rect width='10' height='10' fill='red' clip-path='url(#clip)'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,

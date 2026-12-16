@@ -42,7 +42,7 @@ public sealed class RtfPdfNamedFontTests {
                 warning => warning.Details.TryGetValue("plannedSubstitution", out string? planned) && planned == bool.TrueString);
             Assert.Equal(Source, warning.Details["fontFamily"]);
             Assert.Equal(Target, warning.Details["resolvedFontFamily"]);
-            Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, warning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
         }
         Assert.Equal(sourceBefore, document.ToBytes());
         Assert.Equal(callerFont, caller.NamedFontFamilies[expectedFamily].Regular);
@@ -247,7 +247,7 @@ public sealed class RtfPdfNamedFontTests {
             word.Letters[1].StartBaseLine.X - word.Letters[0].StartBaseLine.X, 3);
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings,
             warning => warning.Details.TryGetValue("fontFamily", out string? source) && source == unavailableFamily);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         if (explicitDefault) Assert.Equal("Courier", warning.Details["fallbackSlot"]);
         else Assert.Equal(Target, warning.Details["resolvedFontFamily"]);
         Assert.Equal(sourceBefore, document.ToBytes());

@@ -132,6 +132,7 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
                 OfficeAlignment.Right or OfficeAlignment.End => WordParagraphAlignment.Right,
                 OfficeAlignment.Center => WordParagraphAlignment.Center,
                 OfficeAlignment.Justify => WordParagraphAlignment.Both,
+                OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
                 _ => throw new PSArgumentException("Unsupported paragraph alignment.", nameof(Alignment))
             };
         }

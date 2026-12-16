@@ -80,10 +80,10 @@ public sealed class PublisherCompleteRetentionWritingTests {
         return PublisherDocument.Load(d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
-    private static OfficeRichTextRun Run(string text, int i) => new OfficeRichTextRun(text, i % 2 == 0 ? 12 : 14, i % 2 == 0 ? OfficeColor.Green : OfficeColor.Blue,
+    private static OfficeRichTextRun Run(string text, int i) => new OfficeRichTextRun(text, OfficeLength.Points(i % 2 == 0 ? 12 : 14), i % 2 == 0 ? OfficeColor.Green : OfficeColor.Blue,
         bold: i % 2 != 0, italic: i % 2 == 0, fontFamily: i % 2 == 0 ? "Arial" : "Times New Roman", strikethrough: i % 2 == 0,
         underlineStyle: i % 2 == 0 ? OfficeTextDecorationStyle.None : OfficeTextDecorationStyle.Single).WithLanguageId(1033).WithAutomaticPairKerningThreshold(6);
-    private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, OfficeRichTextRun[] runs) => new OfficeRichTextParagraph(runs, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+    private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, OfficeRichTextRun[] runs) => new OfficeRichTextParagraph(runs, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
     private static string Fixture(bool cells) => PublisherNativeTests.Fixture("NativeComparison/" + (cells ? "TableRunSegmentation/native-table" : "TextRunSegmentation/native-text") + "runsegmentation.pub");
     private static byte[] Definition(PublisherDocument d, byte[] source, uint id, int paragraph, string tag, bool cr = false) {
         var binding = d.SourceStyleCatalog.Stories.Single(s => s.StoryId == id); var pp = binding.Uses.Where(u => u.Tag == "FDPP").ElementAt(paragraph);

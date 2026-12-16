@@ -5,7 +5,7 @@ namespace OfficeIMO.Visio;
 internal sealed partial class VisioDrawingProjection {
     private void ProjectShape(VisioPage page, OfficeDrawing drawing, VisioShape shape,
         VisioRenderProjection projection, VisioNativeTextStyleResolver styles,
-        List<OfficeImageExportDiagnostic> imageDiagnostics, string location) {
+        List<OfficeDiagnostic> imageDiagnostics, string location) {
         VisioNativeShapeTransform transform;
         try {
             transform = VisioNativeShapeTransform.Create(shape, imageDiagnostics, location);
@@ -20,8 +20,7 @@ internal sealed partial class VisioDrawingProjection {
                     ChargeImagePixels(raster);
                     byte[] bytes = OfficePngWriter.Encode(raster, cancellationToken: _token);
                     ChargeImageBytes(bytes);
-                    drawing.AddClippedImageWithInterpolation(bytes, "image/png", image.Translate(0, projection.ContentOffsetY), true,
-                        0, 0, OfficeClipPath.Rectangle(drawing.Width, drawing.Height));
+                    drawing.AddImage(bytes, "image/png", image.Translate(0, projection.ContentOffsetY), new OfficeDrawingImageOptions { ClipX = 0, ClipY = 0, ClipPath = OfficeClipPath.Rectangle(drawing.Width, drawing.Height) });
                 }
             } else {
                 ProjectGeometry(drawing, shape, projection, transform, location);

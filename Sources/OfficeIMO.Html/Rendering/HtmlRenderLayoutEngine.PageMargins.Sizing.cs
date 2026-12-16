@@ -134,7 +134,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_reportedMarginTextOverflow.Add(source + " page-total"))
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                     "The publication page total is unavailable during chapter layout and counter(pages) was omitted.",
-                    HtmlDiagnosticSeverity.Warning, source, lossKind: OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, source, lossKind: OfficeConversionLossKind.Omission);
             pageCount = 0;
         }
         ChargeLayoutOperations(box.Content.GetRenderedLength(page.PageNumber + _options.PageNumberOffset, pageCount, page.RunningStrings),

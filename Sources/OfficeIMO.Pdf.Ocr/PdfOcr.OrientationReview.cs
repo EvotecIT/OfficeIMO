@@ -37,8 +37,8 @@ internal static partial class PdfOcr {
                 continue;
             }
             var render = RenderOcrPage(read, page, new PdfImageExportOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = options.Dpi / 96D, ImageCodec = options.ImageCodec,
-                MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw, MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
+                Format = global::OfficeIMO.OfficeImageExportFormat.Png, Scale = options.Dpi / 96D, ImageCodec = options.ImageCodec,
+                MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw, MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
                 MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
                 MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage
             }, token);

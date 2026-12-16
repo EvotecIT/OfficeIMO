@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeSvgFormatting {
+internal static partial class OfficeSvgFormatting {
     /// <summary>
     /// Appends SVG elements for a shared hatch pattern over the supplied rectangle.
     /// </summary>

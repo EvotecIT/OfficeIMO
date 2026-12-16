@@ -101,7 +101,7 @@ public partial class RtfHtmlConverterTests {
         Assert.DoesNotContain("<img", html, StringComparison.Ordinal);
         HtmlRtfConversionDiagnostic diagnostic = Assert.Single(result.RtfDiagnostics);
         Assert.Equal("RtfHtmlImageEmbeddingDisabled", diagnostic.Code);
-        Assert.Equal(HtmlRtfConversionDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal(RtfImageFormat.Png.ToString(), diagnostic.Source);
     }
 

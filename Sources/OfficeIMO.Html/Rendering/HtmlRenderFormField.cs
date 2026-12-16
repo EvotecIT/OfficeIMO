@@ -51,7 +51,7 @@ public sealed class HtmlRenderFormField : HtmlRenderVisual {
         OfficeFontInfo font,
         OfficeColor textColor,
         OfficeColor placeholderTextColor,
-        OfficeTextAlignment textAlignment,
+        OfficeAlignment textAlignment,
         OfficeColor? backgroundColor,
         OfficeColor? borderColor,
         string borderStyle,
@@ -151,7 +151,7 @@ public sealed class HtmlRenderFormField : HtmlRenderVisual {
     /// <summary>Resolved color used by the placeholder-only initial appearance.</summary>
     public OfficeColor PlaceholderTextColor { get; }
     /// <summary>Resolved horizontal text alignment.</summary>
-    public OfficeTextAlignment TextAlignment { get; }
+    public OfficeAlignment TextAlignment { get; }
     /// <summary>Resolved background color.</summary>
     public OfficeColor? BackgroundColor { get; }
     /// <summary>Resolved border color.</summary>

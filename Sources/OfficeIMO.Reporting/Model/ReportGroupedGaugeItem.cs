@@ -27,7 +27,7 @@ internal sealed class ReportGroupedGaugeItem(ReportRectangle rectangle, string d
             }
             readings[i] = new OfficeGaugeReading(category.Key, orders, average is double number ? number : null);
         }
-        var style = new OfficeChartStyle(fontFamily: FontFamily, showBackground: false, showBorder: false);
+        var style = new OfficeChartStyle() { FontFamily = FontFamily, ShowBorder = false, ShowBackground = false };
         return OfficeChartDrawingRenderer.RenderGauge(Title, Rectangle.Width, Rectangle.Height, readings,
             style, scope.Culture, cancellationToken);
     }

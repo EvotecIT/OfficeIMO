@@ -58,7 +58,7 @@ public sealed partial class OdgPage {
                 byte[] bytes = _document.Styles.ReadFillImage(name);
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out OfficeImageInfo image) || !IsWithinRasterProjectionProfile(image))
                     throw new NotSupportedException("The embedded background is unavailable or outside the supported raster image profile.");
-                drawing.AddImageWithInterpolation(bytes, image.MimeType, new OfficeImageProjection(area), interpolate: false, opacity: opacity);
+                drawing.AddImage(bytes, image.ContentType, new OfficeImageProjection(area), new OfficeDrawingImageOptions { Interpolate = false, Opacity = opacity });
             }
             report.Add(feature, gradient == null ? OdfConversionMappingStatus.Converted : OdfConversionMappingStatus.Approximated,
                 message: "The resolved " + fill + " background paints beneath master and page artwork using the master's " + size + " area." +

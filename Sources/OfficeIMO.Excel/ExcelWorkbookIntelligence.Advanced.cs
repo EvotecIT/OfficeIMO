@@ -372,10 +372,10 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelCommentInfo comment in sheet.GetComments()) {
                     comments.Add(new ExcelCommentRecord(sheet.Name, comment.CellReference, comment.Author, comment.Text));
                     if (string.IsNullOrWhiteSpace(comment.Author)) {
-                        issues.Add(new ExcelWorkbookDiagnosticIssue("Comment", ExcelFindingSeverity.Warning, "Legacy comment has no author.", sheet.Name, comment.CellReference));
+                        issues.Add(new ExcelWorkbookDiagnosticIssue("Comment", OfficeDiagnosticSeverity.Warning, "Legacy comment has no author.", sheet.Name, comment.CellReference));
                     }
                     if (string.IsNullOrWhiteSpace(comment.Text)) {
-                        issues.Add(new ExcelWorkbookDiagnosticIssue("Comment", ExcelFindingSeverity.Warning, "Legacy comment has no text.", sheet.Name, comment.CellReference));
+                        issues.Add(new ExcelWorkbookDiagnosticIssue("Comment", OfficeDiagnosticSeverity.Warning, "Legacy comment has no text.", sheet.Name, comment.CellReference));
                     }
                 }
             }
@@ -383,10 +383,10 @@ namespace OfficeIMO.Excel {
             var threaded = Inspect().Worksheets.SelectMany(sheet => sheet.ThreadedComments).ToList();
             foreach (ExcelThreadedCommentInfo comment in threaded) {
                 if (string.IsNullOrWhiteSpace(comment.Author)) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("ThreadedComment", ExcelFindingSeverity.Warning, "Threaded comment has no resolved author.", comment.SheetName, comment.CellReference));
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("ThreadedComment", OfficeDiagnosticSeverity.Warning, "Threaded comment has no resolved author.", comment.SheetName, comment.CellReference));
                 }
                 if (!string.IsNullOrWhiteSpace(comment.ParentId) && threaded.All(parent => !string.Equals(parent.Id, comment.ParentId, StringComparison.OrdinalIgnoreCase))) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("ThreadedComment", ExcelFindingSeverity.Warning, "Threaded comment reply references a missing parent.", comment.SheetName, comment.CellReference));
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("ThreadedComment", OfficeDiagnosticSeverity.Warning, "Threaded comment reply references a missing parent.", comment.SheetName, comment.CellReference));
                 }
             }
 

@@ -38,7 +38,7 @@ public static partial class Fa3InvoiceWriter {
 
     private static byte[] WriteCore(Invoice invoice, Fa3InvoiceWriteOptions options) {
         Prepared prepared = Prepare(invoice, options);
-        if (prepared.Diagnostics.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error))
+        if (prepared.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException(string.Join(Environment.NewLine, prepared.Diagnostics.Select(item => item.Location + ": " + item.Message)));
         Fa3FiscalAmounts amounts = prepared.Amounts!;
         var fa = new XElement(Ns + "Fa",

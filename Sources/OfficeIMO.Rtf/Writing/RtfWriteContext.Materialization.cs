@@ -12,7 +12,7 @@ internal sealed partial class RtfWriteContext {
 
     internal void ReportMaterialization(RtfConversionReport? report) {
         if (Counts == null || Counts.Paragraphs + Counts.Runs == 0 || report == null) return;
-        report.Add(RtfConversionSeverity.Information, "RtfNormalizationFormattingInheritanceMaterialized",
+        report.Add(OfficeDiagnosticSeverity.Information, "RtfNormalizationFormattingInheritanceMaterialized",
             "Formatting that comes from styles is also written in the text, for readers without style support. The styles, their use and the appearance are kept.",
             RtfConversionAction.Preserved, sourcePath: "Document", feature: "FormattingInheritance",
             count: Counts.Paragraphs + Counts.Runs,

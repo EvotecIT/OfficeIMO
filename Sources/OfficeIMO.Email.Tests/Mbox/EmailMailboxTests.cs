@@ -43,7 +43,7 @@ public sealed class EmailMailboxTests {
 
         Assert.Contains(result.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MBOX_RAW_ENVELOPE_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.StartsWith("From sender@example.test Fri Jul 17 09:00:00 2026\n",
             serialized, StringComparison.Ordinal);
         Assert.DoesNotContain(unsafeRawFromLine, serialized, StringComparison.Ordinal);
@@ -297,7 +297,7 @@ public sealed class EmailMailboxTests {
         Assert.Contains(aggregate.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MBOX_MESSAGE_HEADERS_MISSING");
         Assert.DoesNotContain(streamed.SelectMany(entry => entry.Diagnostics), diagnostic =>
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

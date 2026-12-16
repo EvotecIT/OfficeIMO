@@ -182,7 +182,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.White, svgRaster.GetPixel(50, 18));
         Assert.Equal(OfficeColor.Blue, svgRaster.GetPixel(98, 18));
         Assert.Contains("ColPdf", pdfText, StringComparison.Ordinal);
-        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

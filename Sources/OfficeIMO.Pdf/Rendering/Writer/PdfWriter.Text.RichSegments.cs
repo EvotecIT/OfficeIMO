@@ -28,13 +28,13 @@ internal static partial class PdfWriter {
             bool endsWithTextSeparator = false,
             PdfInlineElement? inlineElement = null,
             PdfNamedFontFace? namedFont = null,
-            OfficeIMO.Drawing.OfficeTextDecorationStyle underlineStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None,
-            OfficeIMO.Drawing.OfficeTextDecorationStyle strikeStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None,
+            OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None,
+            OfficeIMO.OfficeTextDecorationStyle strikeStyle = OfficeIMO.OfficeTextDecorationStyle.None,
             global::OfficeIMO.OfficeColor? decorationColor = null,
             OfficeTextFeatureSettings? featureSettings = null,
             OfficeTextDirection textDirection = OfficeTextDirection.Auto,
             PdfTabStop? leadingTabStop = null,
-            OfficeIMO.Drawing.OfficeTextDecorationStyle leadingUnderlineStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None,
+            OfficeIMO.OfficeTextDecorationStyle leadingUnderlineStyle = OfficeIMO.OfficeTextDecorationStyle.None,
             global::OfficeIMO.OfficeColor? leadingDecorationColor = null,
             double leadingDecorationFontSize = 0,
             double leadingDecorationTextRise = 0,
@@ -79,12 +79,12 @@ internal static partial class PdfWriter {
             EndsWithTextSeparator = endsWithTextSeparator;
             if (inlineElement != null) Extras().InlineElement = inlineElement;
             NamedFont = namedFont;
-            UnderlineStyle = underlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
+            UnderlineStyle = underlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
                 ? underlineStyle
-                : underline ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
-            StrikeStyle = strikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
+                : underline ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None;
+            StrikeStyle = strikeStyle != OfficeIMO.OfficeTextDecorationStyle.None
                 ? strikeStyle
-                : strike ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+                : strike ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None;
             if (decorationColor.HasValue) Extras().DecorationColor = decorationColor;
             FeatureSettings = featureSettings ?? OfficeTextFeatureSettings.Default;
             TextDirection = textDirection;
@@ -135,11 +135,11 @@ internal static partial class PdfWriter {
 
         public bool Underline { get; }
 
-        public OfficeIMO.Drawing.OfficeTextDecorationStyle UnderlineStyle { get; }
+        public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle { get; }
 
         public bool Strike { get; }
 
-        public OfficeIMO.Drawing.OfficeTextDecorationStyle StrikeStyle { get; }
+        public OfficeIMO.OfficeTextDecorationStyle StrikeStyle { get; }
 
         public global::OfficeIMO.OfficeColor? Color { get; }
 
@@ -201,7 +201,7 @@ internal static partial class PdfWriter {
         public PdfTabStop? LeadingTabStop => _extras?.LeadingTabStop;
         public bool LeadingIsTab { get; }
         public PdfTabAlignment LeadingTabAlignment { get; }
-        public OfficeIMO.Drawing.OfficeTextDecorationStyle LeadingUnderlineStyle { get; }
+        public OfficeIMO.OfficeTextDecorationStyle LeadingUnderlineStyle { get; }
         public global::OfficeIMO.OfficeColor? LeadingDecorationColor { get; }
         public double LeadingDecorationFontSize { get; }
         public double LeadingDecorationTextRise { get; }

@@ -14,7 +14,7 @@ public sealed class EpubEmptyImageExportContracts {
         var document = EpubDocument.Load(new MemoryStream(package), new EpubLoadOptions { MaxTotalTextCharacters = 1 });
         Assert.Empty(document.Chapters);
         Assert.Contains(document.Diagnostics, diagnostic => diagnostic.Code == "epub.chapter.text-total-limit");
-        var options = new EpubImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true } };
+        var options = new EpubImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         int accepted = 0;
         if (asynchronous)
             await Assert.ThrowsAsync<InvalidOperationException>(() => document.ToImagesAsync((_, _) => { accepted++; return Task.CompletedTask; }, options));

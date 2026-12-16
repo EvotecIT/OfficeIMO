@@ -26,7 +26,7 @@ public partial class Word {
             normal.StyleRunProperties.RemoveAllChildren<W.FontSizeComplexScript>();
         });
         source.AddParagraph("BODY"); _ = source.PageSetup.Header;
-        (footer ? (WordHeaderFooter)source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default)).AddParagraph("ALPHA");
+        (footer ? (WordHeaderFooter)source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).AddParagraph("ALPHA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "ALPHA");

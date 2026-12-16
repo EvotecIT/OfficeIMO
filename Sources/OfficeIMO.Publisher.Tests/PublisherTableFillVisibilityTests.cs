@@ -23,7 +23,7 @@ public sealed class PublisherTableFillVisibilityTests {
             OfficeRichTextRun run = template.Runs[0];
             document.ReplaceTableCellParagraphs(original.Id, 0, 0, new[] { "Updated", "Item" }.Select(text =>
                 new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily) },
-                    template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray());
+                    template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops)).ToArray());
         }
         byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Escher/EscherStm",

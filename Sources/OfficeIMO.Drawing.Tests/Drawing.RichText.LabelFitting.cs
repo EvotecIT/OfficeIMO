@@ -8,8 +8,8 @@ public sealed class DrawingRichTextLabelFittingTests {
     [InlineData(1)]
     [InlineData(2)]
     public void ParagraphFittingScalesLabelAndBodyTogetherAndKeepsTheirPositions(double scale) {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 10, OfficeColor.Black) },
-            OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("*", 30, OfficeColor.Red), 4, textPosition: 24),
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(10), OfficeColor.Black) },
+            OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("*", OfficeLength.Points(30), OfficeColor.Red), 4, textPosition: 24),
             margins: new OfficeTextPadding(24, 0, 0, 0));
         var layout = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 100 * scale, 15 * scale,
             Measure, scale: scale, shrinkToFit: true, minimumFontSize: 1 * scale);
@@ -26,7 +26,7 @@ public sealed class DrawingRichTextLabelFittingTests {
     [Fact]
     public void LabelOnlyParagraphParticipatesInFittingAndMinimumSize() {
         var paragraph = new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(),
-            OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("W", 30, OfficeColor.Black), 0));
+            OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("W", OfficeLength.Points(30), OfficeColor.Black), 0));
         var fitted = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 100, 15, Measure,
             shrinkToFit: true, minimumFontSize: 6);
         Assert.False(fitted.Clipped);
@@ -40,8 +40,8 @@ public sealed class DrawingRichTextLabelFittingTests {
     public void CancellationFromLabelMeasurementStopsTheRemainingLabelAndBody() {
         using var cancellation = new CancellationTokenSource();
         int calls = 0;
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 10, OfficeColor.Black) },
-            OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("label with many separate words", 10, OfficeColor.Black), 0));
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(10), OfficeColor.Black) },
+            OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("label with many separate words", OfficeLength.Points(10), OfficeColor.Black), 0));
         Assert.Throws<OperationCanceledException>(() => OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph },
             100, 100, (text, size, family, style) => { calls++; cancellation.Cancel(); return 5; },
             cancellationToken: cancellation.Token));

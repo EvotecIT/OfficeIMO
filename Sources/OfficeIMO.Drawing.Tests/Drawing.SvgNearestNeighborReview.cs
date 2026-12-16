@@ -11,11 +11,10 @@ public partial class DrawingTests {
         raster.SetPixel(1, 0, OfficeColor.FromRgba(0, 0, 255, 127));
         byte[] png = OfficePngWriter.Encode(raster);
         var drawing = new OfficeDrawing(1D, 1D);
-        drawing.AddImageWithInterpolation(
+        drawing.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 2D, OfficeSvgSizeUnit.Pixel);
 
@@ -31,11 +30,10 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeDrawingSvgExporter_ObservesCancellationDuringNearestNeighborTranscoding() {
         var drawing = new OfficeDrawing(20D, 16D);
-        drawing.AddImageWithInterpolation(
+        drawing.AddImage(
             new byte[] { 1, 2, 3 },
             "image/x-test",
-            new OfficeImageProjection(new OfficeImagePlacement(4D, 3D, 8D, 6D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(4D, 3D, 8D, 6D)), new OfficeDrawingImageOptions { Interpolate = false });
         using var cancellation = new CancellationTokenSource();
 
         Assert.Throws<OperationCanceledException>(() => OfficeDrawingSvgExporter.ToSvgBytes(
@@ -50,12 +48,10 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeDrawingSvgExporter_SkipsTransparentNearestNeighborImageBeforeDecoding() {
         var drawing = new OfficeDrawing(1D, 1D);
-        drawing.AddImageWithInterpolation(
+        drawing.AddImage(
             new byte[] { 1, 2, 3 },
             "image/x-test",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D)),
-            interpolate: false,
-            opacity: 0D);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D)), new OfficeDrawingImageOptions { Interpolate = false, Opacity = 0D });
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Pixel);
 
@@ -70,13 +66,12 @@ public partial class DrawingTests {
             for (int x = 1; x < raster.Width; x += 2) raster.SetPixel(x, y, OfficeColor.White);
         }
         var drawing = new OfficeDrawing(2D, 2D);
-        drawing.AddImageWithInterpolation(
+        drawing.AddImage(
             new byte[] { 1 },
             "image/x-test",
             new OfficeImageProjection(
                 new OfficeImagePlacement(0D, 0D, 2D, 2D),
-                new OfficeImageSourceCrop(0.5D, 0D, 0D, 0D)),
-            interpolate: false);
+                new OfficeImageSourceCrop(0.5D, 0D, 0D, 0D)), new OfficeDrawingImageOptions { Interpolate = false });
 
         string svg = OfficeDrawingSvgExporter.ToSvg(
             drawing,
@@ -101,11 +96,11 @@ public partial class DrawingTests {
     public void OfficeSvgDrawingReader_RetainsImageSamplingThroughSharedSvgExport(bool interpolate) {
         var source = new OfficeRasterImage(2, 1, OfficeColor.Red);
         source.SetPixel(1, 0, OfficeColor.Blue);
-        var drawing = new OfficeDrawing(8, 4).AddImageWithInterpolation(OfficePngWriter.Encode(source), "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 8, 4)), interpolate);
+        var drawing = new OfficeDrawing(8, 4).AddImage(OfficePngWriter.Encode(source), "image/png",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 8, 4)), new OfficeDrawingImageOptions { Interpolate = interpolate });
         byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1, OfficeSvgSizeUnit.Pixel);
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(OfficeDrawingRasterRenderer.Render(drawing).GetPixels(),
             OfficeDrawingRasterRenderer.Render(imported!).GetPixels());

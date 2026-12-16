@@ -33,13 +33,13 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Data").Cell(1, 1).Value("Ready");
-                document.CustomProperties["Direct"] = new ExcelCustomProperty("Tracked");
+                document.CustomProperties.Set("Direct", new OfficeCustomProperty("Tracked"));
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
                 Assert.Equal("Tracked", document.CustomProperties["Direct"].Text);
-                document.CustomProperties.Clear();
+                foreach (string name in document.CustomProperties.Select(property => property.Key).ToList()) document.CustomProperties.Remove(name);
                 document.Save();
             }
 

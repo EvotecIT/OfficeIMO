@@ -123,7 +123,7 @@ internal sealed partial class OdfPackage {
                 }
                 if (OfficeArchiveSafety.IsCompressionRatioExceeded(archiveEntry, length, effective.MaxCompressionRatio)) {
                     double ratio = (double)length / archiveEntry.CompressedLength;
-                    throw new OfficePackageSecurityException(new OfficePackageSecurityFinding(OfficePackageSecuritySeverity.Error,
+                    throw new OfficePackageSecurityException(new OfficePackageSecurityFinding(OfficeDiagnosticSeverity.Error,
                         OfficePackageSecurityRule.CompressionRatio, $"OpenDocument entry '{normalized}' exceeds MaxCompressionRatio ({effective.MaxCompressionRatio.ToString(CultureInfo.InvariantCulture)}).",
                         normalized, ratio, effective.MaxCompressionRatio));
                 }
@@ -195,7 +195,7 @@ internal sealed partial class OdfPackage {
             throw new InvalidDataException("OpenDocument package is missing 'content.xml'.");
         }
         if (!manifestVersionRecognized && version == OdfVersion.V1_4 && !OdfVersionExtensions.TryParse(versionToken, out _)) {
-            package._diagnostics.Add(new OdfDiagnostic("ODF003", OdfDiagnosticSeverity.Warning,
+            package._diagnostics.Add(new OdfDiagnostic("ODF003", OfficeDiagnosticSeverity.Warning,
                 $"OpenDocument version '{versionToken ?? "<missing>"}' is not recognized; ODF 1.4 compatibility rules are used.", "META-INF/manifest.xml"));
         }
         return package;

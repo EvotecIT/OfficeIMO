@@ -855,7 +855,7 @@ caption.FontSize = OdfLength.Points(12);
 caption.TextAlign = "center";
 caption.Color = OdfColor.Parse("#000000");
 OfficeDrawing projected = page.ToDrawing();
-string svg = OfficeDrawingSvgExporter.ToSvg(projected);
+byte[] svg = projected.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes;
 ```
 
 The qualified placement profile uses identity or translation transforms and rotations of one detached straight segment, left-to-right horizontal writing, paragraph alignment and no wrapping. Rotations materialize caption anchors from transformed endpoints without scaling the declared fonts. Line captions follow the rotated directed segment; connector captions remain horizontal around its bounds. Native controls cover positive and negative 30-degree rotations, 90 and 180 degrees with translation, and an equivalent rotation matrix. An omitted wrapping option uses unwrapped projection with an approximation diagnostic. With `fo:wrap-option="wrap"`, the shared layout wraps to the inset line length or connector bounding width and grows the frame vertically. The `label-wrapping` approximation records that native Draw may ignore this declaration. When wrapping cannot fit the paragraph margins or list labels, or the route has no usable width, the complete caption remains unwrapped and `RequireNoSkippedOrUnsupported()` rejects the fallback. Scaled, reflected or sheared captions and rotated attached/curved/multisegment routes produce explicit losses while retaining their native XML and line geometry. Graphic and paragraph writing directions, including page-layout inheritance, are reported when unsupported.

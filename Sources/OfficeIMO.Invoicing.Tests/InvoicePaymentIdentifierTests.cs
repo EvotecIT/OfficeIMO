@@ -133,7 +133,7 @@ public class InvoicePaymentIdentifierTests {
         invoice.Payee!.LegalRegistration!.Value = "";
         InvoiceModelValidationResult result = InvoiceModelValidator.Validate(invoice);
         foreach (string path in new[] { "ObjectIdentifier.Value", "Lines[0].ObjectIdentifier.SchemeId", "Delivery.LocationIdentifier.Value", "Payee.LegalRegistration.Value" })
-            Assert.Contains(result.Diagnostics, d => d.Location == path && d.Severity == InvoiceDiagnosticSeverity.Error);
+            Assert.Contains(result.Diagnostics, d => d.Location == path && d.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]

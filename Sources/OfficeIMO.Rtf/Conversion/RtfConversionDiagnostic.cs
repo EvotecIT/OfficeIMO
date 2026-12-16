@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 public sealed class RtfConversionDiagnostic {
     /// <summary>Initializes a conversion diagnostic.</summary>
     public RtfConversionDiagnostic(
-        RtfConversionSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string code,
         string message,
         RtfConversionAction action,
@@ -24,7 +24,7 @@ public sealed class RtfConversionDiagnostic {
     }
 
     /// <summary>Diagnostic severity.</summary>
-    public RtfConversionSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Stable machine-readable code.</summary>
     public string Code { get; }

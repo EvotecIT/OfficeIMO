@@ -47,7 +47,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                     ? image.Alt ?? image.Title ?? "Unsupported embedded image" : image.Source), cursor, height: 0.4);
             }
             return new[] { new OfficeMarkupDiagnostic(
-                OfficeMarkupDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 options.IncludeUnsupportedBlocksAsText
                     ? "Image content could not be embedded under the configured source, format and byte limits; text fallback is used."
                     : "Image content is omitted because it could not be embedded under the configured source, format and byte limits.",

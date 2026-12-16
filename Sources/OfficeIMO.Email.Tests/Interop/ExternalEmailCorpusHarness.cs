@@ -287,7 +287,7 @@ internal static class ExternalEmailCorpusHarness {
         var entries = new EmailMailboxReader(new EmailMailboxLoadOptions(messageOptions))
             .ReadEntries(path).ToArray();
         EmailDiagnostic[] unexpected = entries.SelectMany(entry => entry.Diagnostics)
-            .Where(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error &&
+            .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
                 !IsExpectedRecoveryDiagnostic(diagnostic.Code)).ToArray();
         Check(unexpected.Length == 0, string.Concat(
             "OfficeIMO reported an unexpected error while streaming the mailbox: ",
@@ -363,7 +363,7 @@ internal static class ExternalEmailCorpusHarness {
 
     private static void EnsureReadable(EmailReadResult result, string location) {
         EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic =>
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (error != null) {
             throw new InvalidDataException(string.Concat(location, ": ", error.Code, ": ", error.Message));
         }

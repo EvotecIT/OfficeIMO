@@ -90,22 +90,22 @@
       </TableControl>
     </View>
     <View>
-      <Name>OfficeIMO.Drawing.OfficeImageExportResult</Name>
-      <ViewSelectedBy><TypeName>OfficeIMO.Drawing.OfficeImageExportResult</TypeName></ViewSelectedBy>
+      <Name>OfficeIMO.OfficeImageExportResult</Name>
+      <ViewSelectedBy><TypeName>OfficeIMO.OfficeImageExportResult</TypeName></ViewSelectedBy>
       <TableControl>
         <TableHeaders>
           <TableColumnHeader><Label>Name</Label></TableColumnHeader>
           <TableColumnHeader><Label>Format</Label></TableColumnHeader>
           <TableColumnHeader><Label>Width</Label></TableColumnHeader>
           <TableColumnHeader><Label>Height</Label></TableColumnHeader>
-          <TableColumnHeader><Label>SavedPath</Label></TableColumnHeader>
+          <TableColumnHeader><Label>OutputPath</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries><TableRowEntry><TableColumnItems>
           <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
           <TableColumnItem><PropertyName>Format</PropertyName></TableColumnItem>
           <TableColumnItem><PropertyName>Width</PropertyName></TableColumnItem>
           <TableColumnItem><PropertyName>Height</PropertyName></TableColumnItem>
-          <TableColumnItem><PropertyName>SavedPath</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>OutputPath</PropertyName></TableColumnItem>
         </TableColumnItems></TableRowEntry></TableRowEntries>
       </TableControl>
     </View>

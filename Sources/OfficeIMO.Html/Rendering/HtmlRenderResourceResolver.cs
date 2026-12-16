@@ -62,7 +62,7 @@ public sealed class HtmlRenderResourceRequest {
 public sealed class HtmlResolvedResource {
     private readonly byte[] _bytes;
     private Lazy<string?>? _stylesheetText;
-    private Lazy<OfficeIMO.Drawing.OfficeImageInfo?>? _imageInfo;
+    private Lazy<OfficeIMO.OfficeImageInfo?>? _imageInfo;
 
     /// <summary>Creates a resolved resource snapshot.</summary>
     public HtmlResolvedResource(byte[] bytes, string contentType)
@@ -107,9 +107,9 @@ public sealed class HtmlResolvedResource {
         return value != null;
     }
 
-    internal OfficeIMO.Drawing.OfficeImageInfo? GetImageInfo(string extension) =>
-        LazyInitializer.EnsureInitialized(ref _imageInfo, () => new Lazy<OfficeIMO.Drawing.OfficeImageInfo?>(() =>
-            OfficeIMO.Drawing.OfficeImageReader.TryIdentify(_bytes, extension, out var image) ? image : null))!.Value;
+    internal OfficeIMO.OfficeImageInfo? GetImageInfo(string extension) =>
+        LazyInitializer.EnsureInitialized(ref _imageInfo, () => new Lazy<OfficeIMO.OfficeImageInfo?>(() =>
+            OfficeIMO.OfficeImageReader.TryIdentify(_bytes, extension, out var image) ? image : null))!.Value;
 
     /// <summary>Declared media type.</summary>
     public string ContentType { get; }

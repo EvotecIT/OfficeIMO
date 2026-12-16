@@ -27,10 +27,10 @@ public sealed class EmailConversionMatrixTests {
                 report.Diagnostics.Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
             byte[] artifact = writer.ToBytes(current, target, out EmailSaveReport write);
             Assert.DoesNotContain(write.NativeDiagnostics,
-                diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             EmailReadResult read = reader.ReadDocument(artifact);
             Assert.DoesNotContain(read.Diagnostics,
-                diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(target, read.Document.Format);
             current = read.Document;
 
@@ -94,7 +94,7 @@ public sealed class EmailConversionMatrixTests {
                 new EmailDiagnostic(
                     "EMAIL_TEST_APPROXIMATION",
                     "The test value was normalized.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "test/value",
                     OfficeConversionLossKind.Approximation)
             });
@@ -113,13 +113,13 @@ public sealed class EmailConversionMatrixTests {
         var simple = new EmailDiagnostic(
             "EMAIL_TEST_ERROR",
             "The source could not be converted.",
-            EmailDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "message/body",
             specifiedLoss);
         var actionable = new EmailDiagnostic(
             "EMAIL_TEST_ACTIONABLE_ERROR",
             "The source could not be converted.",
-            EmailDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "message/body",
             "Convert",
             null,
@@ -149,7 +149,7 @@ public sealed class EmailConversionMatrixTests {
     [InlineData(OfficeConversionLossKind.Omission)]
     public void StoppedDiagnosticCannotSuppressFailureOrAllowPublication(OfficeConversionLossKind specifiedLoss) {
         var stopped = new EmailDiagnostic("EMAIL_TEST_STOPPED", "Processing stopped.",
-            EmailDiagnosticSeverity.Warning, "message/body", "Convert", null, null, null, null,
+            OfficeDiagnosticSeverity.Warning, "message/body", "Convert", null, null, null, null,
             EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.None, "Inspect source.", false, specifiedLoss);
         var report = new EmailConversionReport(EmailFileFormat.Eml, EmailFileFormat.OutlookMsg,
             new[] { stopped });

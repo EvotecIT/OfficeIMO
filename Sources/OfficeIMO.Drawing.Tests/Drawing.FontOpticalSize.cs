@@ -68,7 +68,7 @@ public sealed class DrawingFontOpticalSizeTests {
         // Public requests keep their float contract. An out-of-range float clamps to
         // the exact authored maximum, providing an independent endpoint reference.
         var referenceRequest = new OfficeTextShapingRequest(pair, "Probe", data, false, selected.UnitsPerEm,
-            OfficeTextDirection.LeftToRight, "en", default, null,
+            OfficeTextDirection.LeftToRight, "en", null,
             new Dictionary<string, float> { ["wght"] = 700F, ["opsz"] = 513F }, features);
         OfficeTextShapingResult reference = Assert.IsType<OfficeTextShapingResult>(
             OfficeManagedTextShapingProvider.Instance.ShapeText(referenceRequest));

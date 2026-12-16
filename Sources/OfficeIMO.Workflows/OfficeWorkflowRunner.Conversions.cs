@@ -174,15 +174,15 @@ public sealed partial class OfficeWorkflowRunner {
             case "rtf-pdf": {
                 RtfDocument imported = RtfDocument.Load(input, cancellationToken: cancellationToken);
                 foreach (var finding in imported.Diagnostics) diagnostics.Add(WorkflowDiagnostics.Create(finding.Code, finding.Message,
-                    finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info ? OfficeDiagnosticSeverity.Information :
-                    finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+                    finding.Severity == OfficeDiagnosticSeverity.Information ? OfficeDiagnosticSeverity.Information :
+                    finding.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                     "import", new Dictionary<string, string> { ["position"] = finding.Position.ToString(System.Globalization.CultureInfo.InvariantCulture) }, format: "RTF"));
-                if (imported.Diagnostics.Any(finding => finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error))
+                if (imported.Diagnostics.Any(finding => finding.Severity == OfficeDiagnosticSeverity.Error))
                     throw new InvalidDataException("RTF import reported invalid or unsupported content that prevents conversion.");
                 if (request.UnifiedConversionOptions?.Theme is { } theme) imported.ApplyTheme(theme);
                 PdfDocumentConversionResult conversion = imported.ConvertToPdfWithEvidence(settings.Rtf, cancellationToken);
                 (bytes, evidence) = SerializePdfConversion(conversion, maximumOutputBytes, cancellationToken);
-                hasLoss = conversion.HasLoss || imported.Diagnostics.Any(finding => finding.Severity != OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info);
+                hasLoss = conversion.HasLoss || imported.Diagnostics.Any(finding => finding.Severity != OfficeDiagnosticSeverity.Information);
                 break;
             }
             default:

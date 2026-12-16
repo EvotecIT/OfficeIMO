@@ -141,7 +141,7 @@ internal sealed class DocBookTextProjectionBudget {
     }
 
     private void ReportLimit(string? path) {
-        _diagnostics.Add(new DocBookDiagnostic("DB123", DocBookDiagnosticSeverity.Warning,
+        _diagnostics.Add(new DocBookDiagnostic("DB123", OfficeDiagnosticSeverity.Warning,
             "Shared-model text exceeded MaxTotalTextCharacters; additional text remains available in the native DocBook XML but was omitted from the projection.", path));
     }
 }

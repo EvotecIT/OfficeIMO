@@ -103,11 +103,10 @@ public partial class DrawingTests {
         var source = new OfficeRasterImage(2, 1, OfficeColor.Black);
         source.SetPixel(1, 0, OfficeColor.White);
         var tile = new OfficeDrawing(2D, 1D);
-        tile.AddImageWithInterpolation(
+        tile.AddImage(
             OfficePngWriter.Encode(source),
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         var drawing = new OfficeDrawing(4D, 1D);
         drawing.AddTilingPattern(
             tile,
@@ -130,17 +129,15 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var tile = new OfficeDrawing(2D, 1D);
-        tile.AddImageWithInterpolation(
+        tile.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         var hidden = new OfficeDrawing(2D, 1D);
-        hidden.AddImageWithInterpolation(
+        hidden.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         tile.AddEffectDrawing(hidden, OfficeTransform.Translate(10D, 0D));
         var drawing = new OfficeDrawing(4D, 1D);
         drawing.AddTilingPattern(
@@ -288,11 +285,10 @@ public partial class DrawingTests {
         var source = new OfficeRasterImage(2, 1, OfficeColor.Black);
         source.SetPixel(1, 0, OfficeColor.White);
         var tile = new OfficeDrawing(2D, 1D);
-        tile.AddImageWithInterpolation(
+        tile.AddImage(
             OfficePngWriter.Encode(source),
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         var drawing = new OfficeDrawing(6D, 1D);
         drawing.AddTilingPattern(
             tile,

@@ -51,11 +51,11 @@ namespace OfficeIMO.PowerPoint {
                 throw new FileNotFoundException("Image file not found.", imagePath);
             }
 
-            OfficeIMO.Drawing.OfficeImageFormat imageType = GetImagePartType(imagePath);
+            OfficeIMO.OfficeImageFormat imageType = GetImagePartType(imagePath);
             using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read);
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(stream, imageType);
             if (normalized != null) {
-                SetBackgroundImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
+                SetBackgroundImage(normalized, OfficeIMO.OfficeImageFormat.Png);
                 return;
             }
             string imageExtension = PowerPointImageContentTypes.GetExtension(imageType, imagePath);
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="image">Stream containing the image data.</param>
         /// <param name="imageType">Image format of the stream.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetBackgroundImage(Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType) {
+        internal void SetBackgroundImage(Stream image, OfficeIMO.OfficeImageFormat imageType) {
             ArgumentNullException.ThrowIfNull(image);
             if (!image.CanRead) {
                 throw new ArgumentException("Image stream must be readable.", nameof(image));
@@ -76,7 +76,7 @@ namespace OfficeIMO.PowerPoint {
 
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(image, imageType);
             if (normalized != null) {
-                SetBackgroundImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png);
+                SetBackgroundImage(normalized, OfficeIMO.OfficeImageFormat.Png);
                 return;
             }
             SetBackgroundImageCore(image, imageType, PowerPointImageContentTypes.GetExtension(imageType));

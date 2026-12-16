@@ -56,7 +56,7 @@ public class PdfPageImageRendererBatchTests {
         byte[] pdf = BuildSinglePagePdf("1 M /RelativeColorimetric ri 0.5 i /Tag MP 1 2 FuturePaint");
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.OfficeImageExportFormat.Svg }));
 
         Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
         Assert.DoesNotContain(result.CapabilityDiagnostics, static diagnostic => diagnostic.Subject == "M");
@@ -73,7 +73,7 @@ public class PdfPageImageRendererBatchTests {
         byte[] pdf = BuildTwoPagePdf();
 
         IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(pdf).Render.Pages(
-            new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("2,1"), Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2D });
+            new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("2,1"), Format = global::OfficeIMO.OfficeImageExportFormat.Svg, Scale = 2D });
 
         Assert.Equal(new[] { 2, 1 }, results.Select(static result => result.PageNumber));
         Assert.All(results, result => {
@@ -125,7 +125,7 @@ public class PdfPageImageRendererBatchTests {
             PdfPageImageRenderer.RenderPages(
                 pdf,
                 new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Svg,
                     MaxOutputBytesPerPage = 1,
                     ContinueOnError = false
                 }));
@@ -135,7 +135,7 @@ public class PdfPageImageRendererBatchTests {
             PdfPageImageRenderer.RenderPages(
                 pdf,
                 options: new PdfImageExportOptions {
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Svg,
                     MaxOutputBytes = 1
                 }));
         Assert.Equal(nameof(PdfImageExportOptions.MaxOutputBytes), aggregate.LimitName);
@@ -167,7 +167,7 @@ public class PdfPageImageRendererBatchTests {
         byte[] pdf = BuildTwoPagePdf();
         var timeout = TimeSpan.FromTicks(1);
         var options = new PdfImageExportOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Svg,
             RenderTimeout = timeout
         };
 

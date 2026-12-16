@@ -183,17 +183,17 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>The first paragraph alignment the text body sets; DrawingML paragraphs default to left.</summary>
-        internal static OfficeTextAlignment? ReadTextAlignment(OfficeXmlNode textBody) {
+        internal static OfficeAlignment? ReadTextAlignment(OfficeXmlNode textBody) {
             foreach (OfficeXmlNode paragraph in textBody.Children(A, "p")) {
                 switch (paragraph.Child(A, "pPr").Attribute("algn")) {
-                    case "l": return OfficeTextAlignment.Left;
-                    case "ctr": return OfficeTextAlignment.Center;
-                    case "r": return OfficeTextAlignment.Right;
+                    case "l": return OfficeAlignment.Left;
+                    case "ctr": return OfficeAlignment.Center;
+                    case "r": return OfficeAlignment.Right;
                     case "just":
                     case "dist":
                     case "justLow":
                     case "thaiDist":
-                        return OfficeTextAlignment.Justify;
+                        return OfficeAlignment.Justify;
                 }
             }
             return null;

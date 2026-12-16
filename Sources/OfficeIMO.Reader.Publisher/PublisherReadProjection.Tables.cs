@@ -73,7 +73,7 @@ internal sealed partial class PublisherReadProjection {
     private void TableDiagnostic(string code, string message, OfficeConversionLossKind loss, ReaderLocation location) =>
         _diagnostics.Add(new OfficeDocumentDiagnostic {
             Code = code, Message = message, Source = "OfficeIMO.Reader.Publisher",
-            Severity = OfficeDocumentDiagnosticSeverity.Warning, Category = OfficeDocumentDiagnosticCategory.Content,
+            Severity = OfficeDiagnosticSeverity.Warning, Category = OfficeDocumentDiagnosticCategory.Content,
             Location = location, Attributes = new Dictionary<string, string> { ["lossKind"] = loss.ToString() }
         });
 

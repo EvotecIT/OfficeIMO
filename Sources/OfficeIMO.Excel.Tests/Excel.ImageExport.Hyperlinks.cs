@@ -13,9 +13,9 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
             sheet.SetHyperlink(1, 1, "https://example.org/spec", display: "Spec", style: false);
 
-            string hintedSvg = System.Text.Encoding.UTF8.GetString(sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
+            string hintedSvg = System.Text.Encoding.UTF8.GetString(sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
             string plainSvg = System.Text.Encoding.UTF8.GetString(sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions {
-                Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                Format = OfficeIMO.OfficeImageExportFormat.Svg,
                 Gridlines = null,
                 Content = ExcelImageExportContent.Images | ExcelImageExportContent.Charts | ExcelImageExportContent.DrawingObjects | ExcelImageExportContent.ConditionalFormatting
             }).Bytes);

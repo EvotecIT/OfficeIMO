@@ -122,6 +122,7 @@ officeimo html convert saved-page.mhtml --output saved-page.pdf
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;

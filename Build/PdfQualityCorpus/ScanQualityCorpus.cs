@@ -96,7 +96,7 @@ internal static class ScanQualityCorpus {
 
             using var rasterDocument = CorpusPdfInput.Load(bytes);
             return rasterDocument.Render.Pages(new PdfImageExportOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 72D / 96D,
+                Format = global::OfficeIMO.OfficeImageExportFormat.Png, Scale = 72D / 96D,
                 PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1")
             })[0].Bytes
                 ?? throw new InvalidOperationException("The preserved page did not render.");

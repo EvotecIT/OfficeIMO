@@ -70,6 +70,6 @@ public sealed class PublisherNativeTableTextWritingTests {
         return new[] { new OfficeRichTextParagraph(template.Runs.Select((run, index) =>
             new OfficeRichTextRun(index == 0 ? text : run.Text, run.FontSize, run.Color, run.Bold, italic || run.Italic, run.Underline, run.FontFamily,
                 run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent)
-        ).ToArray(), template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops) };
+        ).ToArray(), template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops) };
     }
 }

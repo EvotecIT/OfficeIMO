@@ -273,9 +273,8 @@ public sealed class PublicApiNamingContracts {
 
     [Fact]
     public void SharedOfficeContractsAreOwnedByCore() {
-        Assembly coreAssembly = typeof(OfficeConversionLossPolicy).Assembly;
+        Assembly coreAssembly = typeof(OfficeFileConflictPolicy).Assembly;
         Type[] sharedTypes = {
-            typeof(OfficeConversionLossPolicy),
             typeof(OfficeFileConflictPolicy),
             typeof(OfficeConversionLossKind),
             typeof(OfficeFeatureSupportLevel),
@@ -379,7 +378,6 @@ public sealed class PublicApiNamingContracts {
     public void FormatSpecificPublicTypesUseFormatSpecificNames() {
         Type[] canonicalTypes = {
             typeof(WordApplicationProperties),
-            typeof(WordBuiltinDocumentProperties),
             typeof(WordCapsStyle),
             typeof(WordCompatibilityMode),
             typeof(WordCoverPageTemplate),
@@ -392,7 +390,6 @@ public sealed class PublicApiNamingContracts {
             typeof(WordTextMatchType),
             typeof(WordImageTextWrapping),
             typeof(ExcelApplicationProperties),
-            typeof(ExcelBuiltinDocumentProperties),
             typeof(ExcelExecutionMode),
             typeof(ExcelExecutionPolicy),
             typeof(ExcelHeaderFooterPosition),

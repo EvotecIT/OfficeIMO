@@ -71,8 +71,7 @@ public sealed class SecurityProviderContractTests {
             new(EmptyCertificateValidation, Array.Empty<SecurityFinding>());
 
         public Rfc3161TimestampVerificationResult VerifyTimestamp(byte[] encodedToken, byte[] timestampedData,
-            CertificateValidationOptions? certificateOptions = null, long maxEncodedBytes = 16L * 1024L * 1024L,
-            int maxCertificates = 64) =>
+            CmsVerificationOptions? options = null) =>
             new(SecurityValidationStatus.NotPerformed, null, null, null, null,
                 EmptyCertificateValidation, Array.Empty<SecurityFinding>());
 
@@ -86,8 +85,8 @@ public sealed class SecurityProviderContractTests {
             string? inclusiveNamespacesPrefixList = null, long maxOutputBytes = 16L * 1024L * 1024L) =>
             (byte[])xml.Clone();
 
-        public byte[] NormalizeAsn1Object(byte[] encoded, bool allowTrailingZeroPadding,
-            long maxEncodedBytes) => (byte[])encoded.Clone();
+        public byte[] NormalizeAsn1Object(byte[] encoded, bool allowTrailingZeroPadding = false,
+            CmsVerificationOptions? options = null) => (byte[])encoded.Clone();
 
         private static CmsVerificationResult EmptyCmsResult(bool isDetached) =>
             new(false, isDetached, null, null, null,

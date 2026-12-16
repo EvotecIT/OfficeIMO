@@ -20,8 +20,8 @@ namespace OfficeIMO.Tests {
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">500<", svgText, StringComparison.Ordinal);
             Assert.Contains(">1,000<", svgText, StringComparison.Ordinal);
             Assert.Contains(">1,500<", svgText, StringComparison.Ordinal);
@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">120<", svgText, StringComparison.Ordinal);
             Assert.Contains(">180<", svgText, StringComparison.Ordinal);
             Assert.Contains(">160<", svgText, StringComparison.Ordinal);

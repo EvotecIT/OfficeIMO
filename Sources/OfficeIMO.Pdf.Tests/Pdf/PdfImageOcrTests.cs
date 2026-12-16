@@ -142,7 +142,7 @@ public sealed class PdfImageOcrTests {
             bool original = preparation == "none" || request.Operation == OcrOperation.DetectOrientation;
             Assert.Equal(original ? "image/jpeg" : "image/png", request.MediaType);
             Assert.EndsWith(original ? ".jpg" : ".png", request.FileName);
-            Assert.Equal(request.MediaType, OfficeImageReader.Identify(request.Payload).MimeType);
+            Assert.Equal(request.MediaType, OfficeImageReader.Identify(request.Payload).ContentType);
             if (original) Assert.Equal(jpeg, request.Payload);
             return Task.FromResult(request.Operation == OcrOperation.DetectOrientation
                 ? new OcrResult { Orientation = new OcrOrientationResult { ClockwiseRotationDegrees = 90, Confidence = 1 } }

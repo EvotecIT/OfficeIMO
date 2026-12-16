@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
             var radarChart = document.AddChart(OfficeChartType.Radar,
-                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 1, 5, 3, 2 }, null, Color.Blue) }),
+                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 1, 5, 3, 2 }) { Color = Color.Blue } }),
                 new OfficeChartOptions { Title = "Radar chart" });
             document.Save();
 

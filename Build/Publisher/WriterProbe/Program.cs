@@ -110,12 +110,12 @@ internal static class Program {
                 OfficeRichTextParagraph paragraph = story.Paragraphs[paragraphIndex];
                 var runs = items.Select((value, index) => {
                     OfficeRichTextRun original = paragraph.Runs[Math.Min(index, paragraph.Runs.Count - 1)];
-                    return new OfficeRichTextRun(value.Text, value.FontSize, original.Color, value.Bold, original.Italic, original.Underline,
+                    return new OfficeRichTextRun(value.Text, OfficeLength.Points(value.FontSize), original.Color, value.Bold, original.Italic, original.Underline,
                         original.FontFamily, original.Strikethrough, original.BackgroundColor, original.UnderlineStyle,
                         original.StrikethroughStyle, original.Baseline, original.ParagraphIndent);
                 }).ToArray();
-                return new OfficeRichTextParagraph(runs, paragraph.Alignment, paragraph.LineHeight,
-                    paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+                return new OfficeRichTextParagraph(runs, paragraph.Alignment, paragraph.LineSpacing,
+                    paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
             }).ToArray();
             document.ReplaceStoryParagraphs(storyId, paragraphs);
         }
@@ -128,7 +128,7 @@ internal static class Program {
                 new OfficeRichTextRun(args[4], run.FontSize, run.Color, run.Bold, run.Italic, run.Underline,
                     run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle,
                     run.Baseline, run.ParagraphIndent)
-            }, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops) });
+            }, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops) });
         }
         if (args[0] == "edit") {
             uint id = uint.Parse(args[3], NumberStyles.None, CultureInfo.InvariantCulture);

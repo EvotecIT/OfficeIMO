@@ -171,7 +171,7 @@ internal static class OfficeCalloutRenderer {
                 titleFontSize,
                 style.TitleColor,
                 bold: true,
-                alignment: OfficeTextAlignment.Left,
+                alignment: OfficeAlignment.Left,
                 fontFamily: style.FontFamily);
 
         double bodyTop = y + titleHeight + (4D * scale);
@@ -196,7 +196,7 @@ internal static class OfficeCalloutRenderer {
                 bodyTop,
                 textWidth,
                 bodyHeight,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 OfficeTextVerticalAlignment.Top,
                 centerLineInLineHeight: false);
             return;
@@ -221,7 +221,7 @@ internal static class OfficeCalloutRenderer {
                 textWidth,
                 bodyHeight,
                 style.TextColor,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 OfficeTextVerticalAlignment.Top,
                 centerLineInLineHeight: false,
                 fontFamily: style.FontFamily);
@@ -373,7 +373,7 @@ internal static class OfficeCalloutRenderer {
             style.TitleColor,
             style.FontFamily,
             titleFontSize,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             bold: true);
 
         double bodyTop = titleHeight + (4D * scale);
@@ -396,7 +396,7 @@ internal static class OfficeCalloutRenderer {
                 bodyTop,
                 textWidth,
                 bodyHeight,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 OfficeTextVerticalAlignment.Top,
                 centerLineInLineHeight: false);
             builder.Append("</g>");
@@ -422,7 +422,7 @@ internal static class OfficeCalloutRenderer {
             bodyHeight,
             style.TextColor,
             style.FontFamily,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             OfficeTextVerticalAlignment.Top,
             centerLineInLineHeight: false);
 

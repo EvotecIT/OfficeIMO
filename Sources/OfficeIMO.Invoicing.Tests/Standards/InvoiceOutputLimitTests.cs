@@ -33,7 +33,7 @@ public class InvoiceOutputLimitTests {
         try {
             var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, executable, TimeSpan.FromSeconds(10));
             running = runner.RunAsync(Encoding.UTF8.GetBytes("invoice"), Encoding.UTF8.GetBytes("rules"), compiler,
-                new Dictionary<string, InvoiceDiagnosticSeverity>(), cancellation.Token);
+                new Dictionary<string, OfficeDiagnosticSeverity>(), cancellation.Token);
             while (!File.Exists(executable + ".workspace")) {
                 if (running.IsCompleted) await running;
                 await Task.Delay(10, cancellation.Token);
@@ -74,7 +74,7 @@ public class InvoiceOutputLimitTests {
         var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_JAVA") ?? "java");
         InvalidDataException error = await Assert.ThrowsAsync<InvalidDataException>(() => runner.RunAsync(Encoding.UTF8.GetBytes("<Invoice/>"),
             Encoding.UTF8.GetBytes(stylesheet.Replace("COUNT", assertions.ToString(System.Globalization.CultureInfo.InvariantCulture))), false,
-            new Dictionary<string, InvoiceDiagnosticSeverity>(), CancellationToken.None));
+            new Dictionary<string, OfficeDiagnosticSeverity>(), CancellationToken.None));
         Assert.Contains("16 MiB", error.Message);
     }
 }

@@ -94,7 +94,7 @@ internal static class PdfDiagnostics {
             cancellationToken.ThrowIfCancellationRequested();
             estimatedSavings += group.EstimatedSavingsBytes;
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "duplicate-stream",
                 "Duplicate stream candidate group contains " + group.ObjectNumbers.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " objects.",
                 bytes: group.EstimatedSavingsBytes));
@@ -118,7 +118,7 @@ internal static class PdfDiagnostics {
                 long estimate = stream.Length / 3;
                 estimatedSavings += estimate;
                 findings.Add(new PdfDiagnosticFinding(
-                    PdfDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "uncompressed-stream",
                     "Stream has no filter and may benefit from compression.",
                     stream.ObjectNumber,
@@ -127,7 +127,7 @@ internal static class PdfDiagnostics {
 
             if (string.Equals(stream.Subtype, "Image", StringComparison.Ordinal) && stream.Length >= LargeStreamThresholdBytes) {
                 findings.Add(new PdfDiagnosticFinding(
-                    PdfDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "large-image-stream",
                     "Large image stream may be worth reviewing for resolution or color-depth reduction.",
                     stream.ObjectNumber,
@@ -137,7 +137,7 @@ internal static class PdfDiagnostics {
 
         if (!diagnostics.ObjectGraphParsed && !string.IsNullOrEmpty(diagnostics.ObjectGraphError)) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "optimization-limited",
                 "Optimization analysis is limited because the object graph could not be parsed: " + diagnostics.ObjectGraphError));
         }
@@ -153,14 +153,14 @@ internal static class PdfDiagnostics {
     private static void AddPreflightFindings(PdfDocumentPreflight preflight, List<PdfDiagnosticFinding> findings) {
         foreach (PdfReadBlocker blocker in preflight.ReadBlockers) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "ReadBlocker." + blocker.Kind,
                 blocker.Message));
         }
 
         foreach (PdfRewriteBlocker blocker in preflight.RewriteBlockers) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "RewriteBlocker." + blocker.Kind,
                 blocker.Message));
         }
@@ -199,7 +199,7 @@ internal static class PdfDiagnostics {
                     fonts.Add(font);
                     if (font.RequiresEmbeddingReview) {
                         findings.Add(new PdfDiagnosticFinding(
-                            PdfDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "font-embedding-review",
                             "Font dictionary does not expose an embedded font file.",
                             indirect.ObjectNumber));
@@ -207,7 +207,7 @@ internal static class PdfDiagnostics {
 
                     if (font.RequiresToUnicodeReview) {
                         findings.Add(new PdfDiagnosticFinding(
-                            PdfDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "font-to-unicode-review",
                             "Composite or identity-encoded font dictionary does not expose a /ToUnicode CMap.",
                             indirect.ObjectNumber));
@@ -216,21 +216,21 @@ internal static class PdfDiagnostics {
             }
         } else {
             findings.Add(new PdfDiagnosticFinding(
-                preflight.ReadBlockers.Count > 0 ? PdfDiagnosticSeverity.Warning : PdfDiagnosticSeverity.Error,
+                preflight.ReadBlockers.Count > 0 ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error,
                 "object-graph-parse-failed",
                 "PDF indirect objects could not be fully parsed: " + objectGraphError));
         }
 
         if (probe.HasEncryption) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "encryption-detected",
                 "Encryption markers were detected. OfficeIMO.Pdf can read Standard password-encrypted PDFs with a valid password and can perform proven authenticated page, metadata, sanitization, and simple form rewrites on unsigned inputs when the required permissions are authorized; security changes require owner authorization."));
         }
 
         if (probe.HasActiveContent) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "active-content-detected",
                 "Active content markers were detected. Review JavaScript, launch actions, and catalog actions before automated processing."));
         }
@@ -251,7 +251,7 @@ internal static class PdfDiagnostics {
     private static void AddStreamFindings(PdfStreamDiagnostic stream, List<PdfDiagnosticFinding> findings) {
         if (stream.DecodingFailed) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "stream-decode-failed",
                 "Stream decoding failed: " + (stream.DecodingError ?? "unknown error"),
                 stream.ObjectNumber,
@@ -260,7 +260,7 @@ internal static class PdfDiagnostics {
 
         if (stream.Length >= LargeStreamThresholdBytes) {
             findings.Add(new PdfDiagnosticFinding(
-                PdfDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "large-stream",
                 "Large stream detected.",
                 stream.ObjectNumber,

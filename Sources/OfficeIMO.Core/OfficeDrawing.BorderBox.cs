@@ -52,14 +52,14 @@ public sealed partial class OfficeDrawing {
             return 0D;
         }
 
-        return (side.Value.Width / 2D) + (side.Value.LineKind == OfficeBorderLineKind.Double
+        return (side.Value.Width.ToPoints() / 2D) + (side.Value.LineKind == OfficeBorderLineKind.Double
             ? ResolveBorderDoubleLineSeparation(side.Value) / 2D
             : 0D);
     }
 
     /// <summary>Uses the proportional gap when the source omits an explicit double-line separation.</summary>
     private static double ResolveBorderDoubleLineSeparation(OfficeBorderSide side) =>
-        side.DoubleLineSeparation > 0D ? side.DoubleLineSeparation : Math.Max(1D, side.Width * 3D);
+        side.DoubleLineSeparation > OfficeLength.Zero ? side.DoubleLineSeparation.ToPoints() : Math.Max(1D, side.Width.ToPoints() * 3D);
 
     private void AddHorizontalBorderLine(double originX, double originY, double y, double width, OfficeBorderSide? side, OfficeTransform? transform) {
         if (!side.HasValue || !side.Value.IsVisible) {
@@ -113,7 +113,7 @@ public sealed partial class OfficeDrawing {
         double minY = Math.Min(y1, y2);
         OfficeShape line = OfficeShape.Line(x1, y1, x2, y2);
         line.StrokeColor = side.Color;
-        line.StrokeWidth = side.Width;
+        line.StrokeWidth = side.Width.ToPoints();
         line.StrokeDashStyle = side.DashStyle;
         line.Transform = RebaseTransform(transform, minX, minY);
         // Keep both double-border strokes centred on their source edge. Clipping

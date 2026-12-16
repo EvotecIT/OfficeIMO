@@ -12,20 +12,20 @@ namespace OfficeIMO.Tests {
             Assert.InRange(index, 0, doc.Sections.Count - 1);
 
             var section = doc.Sections[index];
-            if (type == HeaderFooterValues.Default && section.PageSetup.GetHeader(WordHeaderFooterType.Default) == null) {
+            if (type == HeaderFooterValues.Default && section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) == null) {
                 _ = section.PageSetup.Header;
             }
 
             if (type == HeaderFooterValues.Default) {
-                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.Default));
+                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
             }
 
             if (type == HeaderFooterValues.Even) {
-                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.Even));
+                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
             }
 
             if (type == HeaderFooterValues.First) {
-                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.First));
+                return Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.First));
             }
 
             throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported header type.");
@@ -36,20 +36,20 @@ namespace OfficeIMO.Tests {
             Assert.InRange(index, 0, doc.Sections.Count - 1);
 
             var section = doc.Sections[index];
-            if (type == HeaderFooterValues.Default && section.PageSetup.GetFooter(WordHeaderFooterType.Default) == null) {
+            if (type == HeaderFooterValues.Default && section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) == null) {
                 _ = section.PageSetup.Header;
             }
 
             if (type == HeaderFooterValues.Default) {
-                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.Default));
+                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             }
 
             if (type == HeaderFooterValues.Even) {
-                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.Even));
+                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
             }
 
             if (type == HeaderFooterValues.First) {
-                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.First));
+                return Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.First));
             }
 
             throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported footer type.");
@@ -289,13 +289,13 @@ namespace OfficeIMO.Tests {
                 defaultHeader.AddParagraph().Text("Test Section 0 - Header");
                 defaultFooter.AddParagraph().Text("Test Section 0 - Footer");
 
-                Assert.True(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.First) == null);
-                Assert.True(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.First) == null);
+                Assert.True(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.First) == null);
+                Assert.True(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.First) == null);
 
                 document.PageSetup.DifferentFirstPage = true;
 
-                Assert.True(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.First) != null);
-                Assert.True(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.First) != null);
+                Assert.True(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.First) != null);
+                Assert.True(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.First) != null);
 
                 var firstHeader = RequireSectionHeader(document, 0, HeaderFooterValues.First);
                 var firstFooter = RequireSectionFooter(document, 0, HeaderFooterValues.First);
@@ -303,13 +303,13 @@ namespace OfficeIMO.Tests {
                 firstHeader.AddParagraph().Text("Test Section 0 - First Header");
                 firstFooter.AddParagraph().Text("Test Section 0 - First Footer");
 
-                Assert.True(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Even) == null);
-                Assert.True(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.Even) == null);
+                Assert.True(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Even) == null);
+                Assert.True(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Even) == null);
 
                 document.PageSetup.DifferentOddAndEvenPages = true;
 
-                Assert.True(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Even) != null);
-                Assert.True(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.Even) != null);
+                Assert.True(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Even) != null);
+                Assert.True(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Even) != null);
 
                 var evenHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Even);
                 var evenFooter = RequireSectionFooter(document, 0, HeaderFooterValues.Even);
@@ -381,8 +381,8 @@ namespace OfficeIMO.Tests {
                 section0DefaultHeader.AddParagraph().Text("Test Section 0 - Header");
                 section0DefaultFooter.AddParagraph().Text("Test Section 0 - Footer");
 
-                Assert.True(document.PageSetup.GetHeader(WordHeaderFooterType.First) == null);
-                Assert.True(document.PageSetup.GetFooter(WordHeaderFooterType.First) == null);
+                Assert.True(document.PageSetup.GetHeader(OfficeHeaderFooterKind.First) == null);
+                Assert.True(document.PageSetup.GetFooter(OfficeHeaderFooterKind.First) == null);
 
                 document.PageSetup.DifferentFirstPage = true;
 
@@ -394,8 +394,8 @@ namespace OfficeIMO.Tests {
                 section0FirstHeader.AddParagraph().Text("Test Section 0 - First Header");
                 section0FirstFooter.AddParagraph().Text("Test Section 0 - First Footer");
 
-                Assert.True(document.PageSetup.GetHeader(WordHeaderFooterType.Even) == null);
-                Assert.True(document.PageSetup.GetFooter(WordHeaderFooterType.Even) == null);
+                Assert.True(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Even) == null);
+                Assert.True(document.PageSetup.GetFooter(OfficeHeaderFooterKind.Even) == null);
 
                 document.PageSetup.DifferentOddAndEvenPages = true;
 
@@ -460,24 +460,24 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithHeadersAndRemoveThem.docx"))) {
 
                 var section0Headers = document.PageSetup;
-                Assert.Null(section0Headers.GetHeader(WordHeaderFooterType.Default));
-                Assert.Null(section0Headers.GetHeader(WordHeaderFooterType.First));
-                Assert.Null(section0Headers.GetHeader(WordHeaderFooterType.Even));
+                Assert.Null(section0Headers.GetHeader(OfficeHeaderFooterKind.Default));
+                Assert.Null(section0Headers.GetHeader(OfficeHeaderFooterKind.First));
+                Assert.Null(section0Headers.GetHeader(OfficeHeaderFooterKind.Even));
 
                 var section0Footers = document.PageSetup;
-                Assert.Null(section0Footers.GetFooter(WordHeaderFooterType.Default));
-                Assert.Null(section0Footers.GetFooter(WordHeaderFooterType.First));
-                Assert.Null(section0Footers.GetFooter(WordHeaderFooterType.Even));
+                Assert.Null(section0Footers.GetFooter(OfficeHeaderFooterKind.Default));
+                Assert.Null(section0Footers.GetFooter(OfficeHeaderFooterKind.First));
+                Assert.Null(section0Footers.GetFooter(OfficeHeaderFooterKind.Even));
 
                 var section1Headers = document.Sections[1].PageSetup;
-                Assert.Null(section1Headers.GetHeader(WordHeaderFooterType.Default));
-                Assert.Null(section1Headers.GetHeader(WordHeaderFooterType.First));
-                Assert.Null(section1Headers.GetHeader(WordHeaderFooterType.Even));
+                Assert.Null(section1Headers.GetHeader(OfficeHeaderFooterKind.Default));
+                Assert.Null(section1Headers.GetHeader(OfficeHeaderFooterKind.First));
+                Assert.Null(section1Headers.GetHeader(OfficeHeaderFooterKind.Even));
 
                 var section1Footers = document.Sections[1].PageSetup;
-                Assert.Null(section1Footers.GetFooter(WordHeaderFooterType.Default));
-                Assert.Null(section1Footers.GetFooter(WordHeaderFooterType.First));
-                Assert.Null(section1Footers.GetFooter(WordHeaderFooterType.Even));
+                Assert.Null(section1Footers.GetFooter(OfficeHeaderFooterKind.Default));
+                Assert.Null(section1Footers.GetFooter(OfficeHeaderFooterKind.First));
+                Assert.Null(section1Footers.GetFooter(OfficeHeaderFooterKind.Even));
 
                 Assert.True(document.Paragraphs.Count == 1, "Number of paragraphs during creation is wrong. Current: " + document.Paragraphs.Count);
                 Assert.True(document.PageBreaks.Count == 0, "Number of page breaks during creation is wrong. Current: " + document.PageBreaks.Count);

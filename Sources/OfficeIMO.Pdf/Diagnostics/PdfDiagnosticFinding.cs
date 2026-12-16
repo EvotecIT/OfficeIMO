@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>Single diagnostic reported while inspecting a PDF.</summary>
 public sealed class PdfDiagnosticFinding {
     internal PdfDiagnosticFinding(
-        PdfDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string code,
         string message,
         int? objectNumber = null,
@@ -18,7 +18,7 @@ public sealed class PdfDiagnosticFinding {
     }
 
     /// <summary>Finding severity.</summary>
-    public PdfDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Stable finding code.</summary>
     public string Code { get; }

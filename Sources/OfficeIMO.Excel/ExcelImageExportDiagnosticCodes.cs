@@ -138,12 +138,6 @@ internal static class ExcelImageExportDiagnosticCodes {
     /// <summary>Unsupported or invalid bubble settings use an explicitly diagnosed fallback.</summary>
     public const string ChartBubbleSettingsApproximated = "excel-chart-bubble-settings-approximated";
 
-    /// <summary>A chart family is rendered as an explicit projection.</summary>
-    public const string ChartKindApproximated = "excel-chart-kind-approximated";
-
-    /// <summary>Chart kind is not rendered by the dependency-free image exporter yet.</summary>
-    public const string ChartKindUnsupported = "excel-chart-kind-unsupported";
-
     /// <summary>Chart axis units would exceed the shared renderer tick budget.</summary>
     public const string ChartAxisUnitUnsupported = "excel-chart-axis-unit-unsupported";
 

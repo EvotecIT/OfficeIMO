@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Threading;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     // CIPA DC-007 MP Index offsets are relative to the TIFF endian field, except the first image (zero).

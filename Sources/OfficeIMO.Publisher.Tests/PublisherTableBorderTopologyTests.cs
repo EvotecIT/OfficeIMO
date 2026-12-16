@@ -129,8 +129,8 @@ public sealed class PublisherTableBorderTopologyTests {
             return;
         }
         document.SetTableBorderStyle(id, 0, 0, 1, 0, null);
-        document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), 2));
-        document.SetTableBorderStyle(id, 2, 0, 2, 1, new OfficeBorderSide(OfficeColor.FromRgb(255, 128, 0), 2));
+        document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), OfficeLength.Points(2)));
+        document.SetTableBorderStyle(id, 2, 0, 2, 1, new OfficeBorderSide(OfficeColor.FromRgb(255, 128, 0), OfficeLength.Points(2)));
         if (variant == "TableBorderDefaultFill") document.SetTableCellFillColor(id, 1, 0, OfficeColor.White);
         if (variant != "TableBorderTopologyTextFill") return;
         document.SetTableCellFillColor(id, 0, 0, null);
@@ -138,7 +138,7 @@ public sealed class PublisherTableBorderTopologyTests {
         OfficeRichTextParagraph template = table.Cells[0].Paragraphs[0]; OfficeRichTextRun run = template.Runs[0];
         document.ReplaceTableCellParagraphs(id, 0, 0, new[] { "Updated", "Item" }.Select(text => new OfficeRichTextParagraph(
             new[] { new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily) },
-            template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray());
+            template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops)).ToArray());
     }
 
     internal static (int Row, int Column, bool Horizontal, OfficeBorderSide Side)[] Coverage(PublisherTable table) => table.BorderSegments.SelectMany(edge => {

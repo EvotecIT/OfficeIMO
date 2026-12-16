@@ -16,7 +16,7 @@ public sealed partial class ReaderOcrCoreTests {
             Links = new[] { new OfficeDocumentLink { Id = "link", Kind = "uri", Uri = "https://example.test" } },
             Forms = new[] { new OfficeDocumentFormField { Id = "field", Kind = "text", Value = "retained" } },
             Metadata = new[] { new OfficeDocumentMetadataEntry { Id = "title", Value = "Attachment" } },
-            Diagnostics = new[] { new OfficeDocumentDiagnostic { Code = "child-warning", Severity = OfficeDocumentDiagnosticSeverity.Warning } },
+            Diagnostics = new[] { new OfficeDocumentDiagnostic { Code = "child-warning", Severity = OfficeDiagnosticSeverity.Warning } },
             NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "scan.png", Document = new OfficeDocumentReadResult {
                 OcrCandidates = new[] { new OfficeDocumentOcrCandidate { Id = "pending" } }
             } } }

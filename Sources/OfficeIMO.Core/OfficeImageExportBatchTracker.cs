@@ -25,7 +25,7 @@ internal sealed class OfficeImageExportBatchTracker {
             EnsureWithin(nameof(OfficeImageExportOptions.MaxTotalRasterPixels), nextPixels, _options.MaxTotalRasterPixels);
         }
 
-        long nextBytes = checked(TotalEncodedBytes + result.EncodedLength);
+        long nextBytes = checked(TotalEncodedBytes + result.Length);
         EnsureWithin(nameof(OfficeImageExportOptions.MaxOutputBytes), nextBytes, _options.MaxOutputBytes);
 
         Count = nextCount;

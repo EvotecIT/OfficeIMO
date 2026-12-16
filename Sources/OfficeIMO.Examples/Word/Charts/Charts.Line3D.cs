@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
             var line3d = document.AddChart(OfficeChartType.Line3D,
-                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }, null, Color.Purple) }),
+                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }) { Color = Color.Purple } }),
                 new OfficeChartOptions { Title = "Line3D chart" });
             document.Save();
 

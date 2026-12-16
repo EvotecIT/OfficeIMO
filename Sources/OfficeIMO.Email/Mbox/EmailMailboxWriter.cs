@@ -85,7 +85,7 @@ public sealed class EmailMailboxWriter {
             byte[] bytes = SerializeEntry(entry, index, diagnostics, cancellationToken,
                 ref hasAcceptedLoss);
             if (bytes.Length == 0 && diagnostics.Any(diagnostic =>
-                diagnostic.Severity == EmailDiagnosticSeverity.Error)) {
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                 return CreateMailboxResult(bytesWritten, diagnostics, blocked: true,
                     hasAcceptedLoss);
             }
@@ -114,7 +114,7 @@ public sealed class EmailMailboxWriter {
             // A frame must satisfy the same per-message MIME limits as the staged bundle reader.
             EmailMailboxReadResult reopened = _thunderbirdFrameReader.Read(bytes, cancellationToken);
             if (reopened.Mailbox.Messages.Count != 1 ||
-                reopened.Diagnostics.Any(static diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error))
+                reopened.Diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error))
                 throw new InvalidDataException("A written frame could not be reopened as a complete mailbox message.");
             stream.Write(bytes, 0, bytes.Length);
         }
@@ -169,7 +169,7 @@ public sealed class EmailMailboxWriter {
                 byte[] entry = SerializeEntry(mailbox.Messages[index], index, diagnostics, cancellationToken,
                     ref hasAcceptedLoss, messageWriter);
                 if (entry.Length == 0 && diagnostics.Any(diagnostic =>
-                    diagnostic.Severity == EmailDiagnosticSeverity.Error)) {
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                     result = CreateMailboxResult(0, diagnostics, blocked: true,
                         hasAcceptedLoss);
                     return Array.Empty<byte>();
@@ -193,7 +193,7 @@ public sealed class EmailMailboxWriter {
                 ? EmailConversionLossDisposition.Blocked
                 : hasAcceptedLoss || diagnostics.Any(item =>
                     item.DataLossRisk != EmailDataLossRisk.None ||
-                    item.Severity == EmailDiagnosticSeverity.Error)
+                    item.Severity == OfficeDiagnosticSeverity.Error)
                     ? EmailConversionLossDisposition.Accepted
                     : EmailConversionLossDisposition.None,
             EmailAttachmentContentLifetime.OperationScoped, messages);
@@ -288,7 +288,7 @@ public sealed class EmailMailboxWriter {
             }
             diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_RAW_ENVELOPE_INVALID",
                 "The retained mbox separator was unsafe or not ASCII and was regenerated from structured metadata.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/envelope")));
         }
 

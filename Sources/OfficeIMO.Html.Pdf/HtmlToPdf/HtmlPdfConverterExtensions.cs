@@ -62,9 +62,9 @@ public static partial class HtmlPdfConverterExtensions {
         return report;
     }
 
-    private static PdfCore.PdfConversionWarningSeverity MapSeverity(HtmlDiagnosticSeverity severity) => severity switch {
-        HtmlDiagnosticSeverity.Info => PdfCore.PdfConversionWarningSeverity.Information,
-        HtmlDiagnosticSeverity.Error => PdfCore.PdfConversionWarningSeverity.Error,
-        _ => PdfCore.PdfConversionWarningSeverity.Warning
+    private static OfficeDiagnosticSeverity MapSeverity(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+        _ => OfficeDiagnosticSeverity.Warning
     };
 }

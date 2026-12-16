@@ -55,7 +55,7 @@ public static class EmailPgp {
                     result = retried;
                     diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_CANONICAL_LINE_ENDINGS_APPLIED",
                         "The signed MIME part used bare LF line endings. Its signature verified after RFC 3156 CRLF canonicalization; SignedMimeEntity keeps the source bytes.",
-                        EmailDiagnosticSeverity.Information, "message/protection/signed-content"));
+                        OfficeDiagnosticSeverity.Information, "message/protection/signed-content"));
                 }
             }
 
@@ -73,7 +73,7 @@ public static class EmailPgp {
 
         diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_SIGNATURE_NOT_DETECTED",
             "The document is neither a PGP/MIME multipart/signed message nor an inline cleartext-signed body.",
-            EmailDiagnosticSeverity.Warning, "message/protection"));
+            OfficeDiagnosticSeverity.Warning, "message/protection"));
         return new EmailPgpVerificationResult(provider.Name, kind, inline, null, null, null, null, diagnostics);
     }
 
@@ -135,7 +135,7 @@ public static class EmailPgp {
 
         diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_ENCRYPTION_NOT_DETECTED",
             "The document is neither a PGP/MIME multipart/encrypted message nor an inline armored OpenPGP message.",
-            EmailDiagnosticSeverity.Warning, "message/protection"));
+            OfficeDiagnosticSeverity.Warning, "message/protection"));
         return new EmailPgpDecryptionResult(provider.Name, kind, inline, null, null, null, null, null, diagnostics);
     }
 
@@ -147,17 +147,17 @@ public static class EmailPgp {
             if (!micalg.Split(',').Any(value => value.Trim().Equals(expected, StringComparison.OrdinalIgnoreCase))) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_MICALG_MISMATCH",
                     "The micalg parameter '" + micalg + "' does not name the signature hash " + expected + ".",
-                    EmailDiagnosticSeverity.Warning, "message/protection"));
+                    OfficeDiagnosticSeverity.Warning, "message/protection"));
             }
         }
     }
 
     private static EmailDiagnostic InlineSourceNote() => new EmailDiagnostic("EMAIL_PGP_INLINE_TEXT",
         "Inline OpenPGP was processed from the decoded body text encoded as UTF-8. Signatures made over another charset will not verify.",
-        EmailDiagnosticSeverity.Information, "message/body/text");
+        OfficeDiagnosticSeverity.Information, "message/body/text");
 
     private static EmailDiagnostic Error(string code, string message) =>
-        new EmailDiagnostic(code, message, EmailDiagnosticSeverity.Error, "message/protection");
+        new EmailDiagnostic(code, message, OfficeDiagnosticSeverity.Error, "message/protection");
 
     private static EmailDocument? TryParse(byte[]? content, EmailLoadOptions? readerOptions, List<EmailDiagnostic> diagnostics,
         string location) {
@@ -169,7 +169,7 @@ public static class EmailPgp {
         } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_CONTENT_PARSE_FAILED",
                 "The protected MIME content was retained but could not be projected: " + exception.Message,
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             return null;
         }
     }

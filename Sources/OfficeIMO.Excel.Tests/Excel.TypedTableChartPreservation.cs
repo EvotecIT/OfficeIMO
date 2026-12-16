@@ -28,14 +28,14 @@ public sealed class ExcelTypedTableChartPreservationTests {
             sheet.AddTable(orders);
             switch (route) {
                 case "Named":
-                    sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)));
+                    sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)));
                     break;
                 case "Selector":
-                    sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, item => item.Customer,
+                    sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(orders, item => item.Customer,
                         OfficeSeries.From(orders, item => item.Total)));
                     break;
                 case "Shared":
-                    sheet.AddChart(OfficeChartType.Column, new OfficeChartData(new[] { "Northwind", "Contoso" },
+                    sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Northwind", "Contoso" },
                         new[] { new OfficeSeries("Total", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
                     break;
                 default:
@@ -43,9 +43,9 @@ public sealed class ExcelTypedTableChartPreservationTests {
                         new[] { new OfficeSeries("Total", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
                     if (route == "NativeRename") chart.Name = "Order totals";
                     if (route == "NativeTitle") chart.Title("Order totals");
-                    if (route == "CustomProperty") book.SetCustomDocumentProperty("Review", "Complete");
-                    if (route == "CustomPropertyCollection") book.CustomProperties.Add("Review",
-                        new ExcelCustomProperty { Value = "Complete", PropertyType = ExcelCustomPropertyType.Text });
+                    if (route == "CustomProperty") book.CustomProperties.Set("Review", new OfficeCustomProperty("Complete"));
+                    if (route == "CustomPropertyCollection") book.CustomProperties.Set("Review",
+                        new OfficeCustomProperty("Complete"));
                     if (route == "Rename") {
                         chart.Name = "Order totals";
                         sheet.Name = "Renamed orders";

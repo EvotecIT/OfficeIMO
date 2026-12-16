@@ -178,7 +178,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         Assert.Contains("Preserved", pdf.GetPage(1).Text);
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "paragraph-paint-overflow");
         Assert.Equal(PdfLayoutDiagnosticKind.Overflow, warning.LayoutDiagnostic!.Kind);
-        Assert.Equal(PdfConversionWarningSeverity.Information, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
         Assert.Equal(OfficeConversionLossKind.None, warning.LossKind);
         Assert.False(report.HasLoss);
     }

@@ -29,7 +29,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds an embedded video stream to the slide.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointMedia AddVideo(Stream video, string contentType, string extension, OfficeLength? left = null, OfficeLength? top = null,
+#pragma warning restore RS0026
             OfficeLength? width = null, OfficeLength? height = null, Stream? posterImage = null,
             OfficeImageFormat posterImageType = OfficeImageFormat.Png) {
             return AddMedia(video, contentType, extension, PowerPointMediaKind.Video,

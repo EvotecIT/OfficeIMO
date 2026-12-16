@@ -115,7 +115,7 @@ public sealed class PublisherMixedRunTextReplacementWritingTests {
             r.Bold, r.Italic, r.Underline, r.FontFamily, r.Strikethrough, r.BackgroundColor,
             r.UnderlineStyle, r.StrikethroughStyle, r.Baseline, r.ParagraphIndent);
         runs[1] = Copy(runs[1], "");
-        var replacement = new OfficeRichTextParagraph(runs, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+        var replacement = new OfficeRichTextParagraph(runs, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
         var requested = new[] { replacement, values[3] };
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
@@ -130,7 +130,7 @@ public sealed class PublisherMixedRunTextReplacementWritingTests {
             r.FontSize, r.Color, r.Bold, r.Italic, r.Underline, r.FontFamily, r.Strikethrough,
             r.BackgroundColor, r.UnderlineStyle, r.StrikethroughStyle, r.Baseline, r.ParagraphIndent) {
                 LinkUri = r.LinkUri, LinkDestinationName = r.LinkDestinationName
-            }).ToArray(), p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+            }).ToArray(), p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
     }
 
     private static string Fixture(bool cells) => PublisherNativeTests.Fixture("NativeComparison/"

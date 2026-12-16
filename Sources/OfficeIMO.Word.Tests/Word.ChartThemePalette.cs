@@ -22,7 +22,7 @@ public sealed class WordChartThemePaletteTests {
             scheme.GetFirstChild<A.Accent1Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!,
             scheme.GetFirstChild<A.Accent2Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!
         }.Select(OfficeColor.Parse).ToArray();
-        Assert.Equal(expected, snapshot.Style.Palette.Take(2));
+        Assert.Equal(expected, snapshot.Style.SeriesPalette.Take(2));
         Assert.Null(snapshot.Data.Series.Single().PointColors);
     }
 

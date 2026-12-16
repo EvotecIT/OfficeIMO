@@ -6,7 +6,7 @@ public sealed class EmailDiagnostic {
     public static EmailDiagnostic FromLimit(OfficeLimitExceededException exception, string operation,
         string? location = null) {
         ArgumentNullException.ThrowIfNull(exception);
-        return new EmailDiagnostic("EMAIL_LIMIT_EXCEEDED", exception.Message, EmailDiagnosticSeverity.Error,
+        return new EmailDiagnostic("EMAIL_LIMIT_EXCEEDED", exception.Message, OfficeDiagnosticSeverity.Error,
             location, operation, null, exception.LimitName, exception.Actual, exception.Limit,
             EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.None,
             "Raise the named limit only after validating the source and the caller's resource budget.",
@@ -15,13 +15,13 @@ public sealed class EmailDiagnostic {
     }
 
     /// <summary>Creates a diagnostic.</summary>
-    public EmailDiagnostic(string code, string message, EmailDiagnosticSeverity severity = EmailDiagnosticSeverity.Warning,
+    public EmailDiagnostic(string code, string message, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         string? location = null)
         : this(code, message, severity, location, OfficeConversionLossKind.None) {
     }
 
     /// <summary>Creates a diagnostic with an explicit format-conversion fidelity effect.</summary>
-    public EmailDiagnostic(string code, string message, EmailDiagnosticSeverity severity,
+    public EmailDiagnostic(string code, string message, OfficeDiagnosticSeverity severity,
         string? location, OfficeConversionLossKind lossKind) {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ValidateLossKind(lossKind);
@@ -35,7 +35,7 @@ public sealed class EmailDiagnostic {
     }
 
     /// <summary>Creates an actionable diagnostic with machine-readable operation and recovery context.</summary>
-    public EmailDiagnostic(string code, string message, EmailDiagnosticSeverity severity,
+    public EmailDiagnostic(string code, string message, OfficeDiagnosticSeverity severity,
         string? location, string? operation, long? byteOffset, string? limitName,
         long? actualValue, long? maximumValue, EmailDiagnosticDisposition disposition,
         EmailDataLossRisk dataLossRisk, string? suggestedAction, bool isRetryable = false)
@@ -45,7 +45,7 @@ public sealed class EmailDiagnostic {
     }
 
     /// <summary>Creates an actionable diagnostic with an explicit format-conversion fidelity effect.</summary>
-    public EmailDiagnostic(string code, string message, EmailDiagnosticSeverity severity,
+    public EmailDiagnostic(string code, string message, OfficeDiagnosticSeverity severity,
         string? location, string? operation, long? byteOffset, string? limitName,
         long? actualValue, long? maximumValue, EmailDiagnosticDisposition disposition,
         EmailDataLossRisk dataLossRisk, string? suggestedAction, bool isRetryable,
@@ -75,7 +75,7 @@ public sealed class EmailDiagnostic {
     public string Message { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public EmailDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Logical source location.</summary>
     public string? Location { get; }
@@ -112,10 +112,10 @@ public sealed class EmailDiagnostic {
     }
 
     private static OfficeConversionLossKind NormalizeLossKind(
-        EmailDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         EmailDiagnosticDisposition disposition,
         OfficeConversionLossKind lossKind) =>
-        severity == EmailDiagnosticSeverity.Error || disposition == EmailDiagnosticDisposition.Stopped
+        severity == OfficeDiagnosticSeverity.Error || disposition == EmailDiagnosticDisposition.Stopped
             ? OfficeConversionLossKind.Failure
             : lossKind;
 }

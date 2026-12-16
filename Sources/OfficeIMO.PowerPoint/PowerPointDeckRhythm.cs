@@ -1,14 +1,6 @@
 using System.Collections.ObjectModel;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>Severity of a deck-rhythm finding.</summary>
-    public enum PowerPointDeckRhythmSeverity {
-        /// <summary>The deck can render, but its sequence may feel repetitive or poorly paced.</summary>
-        Warning,
-        /// <summary>The deck sequence has a structural problem that should be corrected.</summary>
-        Error
-    }
-
     /// <summary>Configures pre-render deck-rhythm inspection.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDeckRhythmOptions {
@@ -34,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
 
     /// <summary>One stable, machine-readable deck-rhythm finding.</summary>
     public sealed class PowerPointDeckRhythmFinding {
-        internal PowerPointDeckRhythmFinding(string code, PowerPointDeckRhythmSeverity severity,
+        internal PowerPointDeckRhythmFinding(string code, OfficeDiagnosticSeverity severity,
             int slideIndex, string message) {
             Code = code;
             Severity = severity;
@@ -45,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Stable finding code.</summary>
         public string Code { get; }
         /// <summary>Finding severity.</summary>
-        public PowerPointDeckRhythmSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
         /// <summary>Zero-based slide index associated with the finding, or -1 for a deck-level finding.</summary>
         public int SlideIndex { get; }
         /// <summary>Human-readable explanation.</summary>
@@ -61,8 +53,8 @@ namespace OfficeIMO.PowerPoint {
             Slides = slides;
             Findings = findings;
             Score = Math.Max(0, 100 - findings.Count(finding =>
-                finding.Severity == PowerPointDeckRhythmSeverity.Error) * 25 - findings.Count(finding =>
-                finding.Severity == PowerPointDeckRhythmSeverity.Warning) * 8);
+                finding.Severity == OfficeDiagnosticSeverity.Error) * 25 - findings.Count(finding =>
+                finding.Severity == OfficeDiagnosticSeverity.Warning) * 8);
         }
 
         /// <summary>Resolved slide sequence inspected by the report.</summary>
@@ -99,14 +91,14 @@ namespace OfficeIMO.PowerPoint {
             ICollection<PowerPointDeckRhythmFinding> findings) {
             if (slides.Count == 0) {
                 findings.Add(new PowerPointDeckRhythmFinding("rhythm-empty-deck",
-                    PowerPointDeckRhythmSeverity.Error, -1, "The plan contains no slides."));
+                    OfficeDiagnosticSeverity.Error, -1, "The plan contains no slides."));
                 return;
             }
             PowerPointDeckPlanSlideKind kind = slides[0].Kind;
             if (kind != PowerPointDeckPlanSlideKind.Section &&
                 kind != PowerPointDeckPlanSlideKind.ExecutiveSummary) {
                 findings.Add(new PowerPointDeckRhythmFinding("rhythm-weak-opening",
-                    PowerPointDeckRhythmSeverity.Warning, 0,
+                    OfficeDiagnosticSeverity.Warning, 0,
                     "Consider opening with a section or executive-summary slide before detailed content."));
             }
         }
@@ -118,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
                 streak = slides[index].Kind == slides[index - 1].Kind ? streak + 1 : 1;
                 if (streak == options.MaximumRepeatedKind + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-repeated-kind",
-                        PowerPointDeckRhythmSeverity.Warning, index,
+                        OfficeDiagnosticSeverity.Warning, index,
                         streak + " consecutive " + slides[index].Kind + " slides reduce visual variety."));
                 }
             }
@@ -135,7 +127,7 @@ namespace OfficeIMO.PowerPoint {
                 streak = same ? streak + 1 : 1;
                 if (streak == options.MaximumRepeatedKind + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-repeated-variant",
-                        PowerPointDeckRhythmSeverity.Warning, index,
+                        OfficeDiagnosticSeverity.Warning, index,
                         "The same " + slides[index].LayoutVariant + " composition repeats without a visual break."));
                 }
             }
@@ -148,7 +140,7 @@ namespace OfficeIMO.PowerPoint {
                 streak = IsDense(slides[index]) ? streak + 1 : 0;
                 if (streak == options.MaximumDenseStreak + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-dense-streak",
-                        PowerPointDeckRhythmSeverity.Warning, index,
+                        OfficeDiagnosticSeverity.Warning, index,
                         "Several information-dense slides appear back to back; add a visual or section reset."));
                 }
             }
@@ -180,14 +172,14 @@ namespace OfficeIMO.PowerPoint {
                 streak = dark == IsDark(slides[index - 1]) ? streak + 1 : 1;
                 if (streak == options.MaximumSameToneStreak + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-same-tone-streak",
-                        PowerPointDeckRhythmSeverity.Warning, index,
+                        OfficeDiagnosticSeverity.Warning, index,
                         "The deck stays in the same " + (dark ? "dark" : "light") +
                         " tonal role for too long without a contrast reset."));
                 }
             }
             if (slides.Count >= options.ClosingExpectedAtSlideCount && (!hasLight || !hasDark)) {
                 findings.Add(new PowerPointDeckRhythmFinding("rhythm-flat-tone",
-                    PowerPointDeckRhythmSeverity.Warning, slides.Count - 1,
+                    OfficeDiagnosticSeverity.Warning, slides.Count - 1,
                     "The resolved deck has no light/dark tonal contrast across its section and story roles."));
             }
         }
@@ -215,7 +207,7 @@ namespace OfficeIMO.PowerPoint {
                 sinceAnchor++;
                 if (sinceAnchor == options.MaximumSlidesBetweenAnchors + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-long-section",
-                        PowerPointDeckRhythmSeverity.Warning, index,
+                        OfficeDiagnosticSeverity.Warning, index,
                         "The deck runs more than " + options.MaximumSlidesBetweenAnchors +
                         " detail slides without a section or closing anchor."));
                 }
@@ -230,7 +222,7 @@ namespace OfficeIMO.PowerPoint {
             if (slides.Count >= options.ClosingExpectedAtSlideCount &&
                 slides.All(slide => slide.Kind != PowerPointDeckPlanSlideKind.Closing)) {
                 findings.Add(new PowerPointDeckRhythmFinding("rhythm-missing-closing",
-                    PowerPointDeckRhythmSeverity.Warning, slides.Count - 1,
+                    OfficeDiagnosticSeverity.Warning, slides.Count - 1,
                     "A deck of this length should end with a takeaway, decision, or next action."));
             }
         }

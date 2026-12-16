@@ -154,7 +154,7 @@ public class PdfEngineRoadmapFoundationTests {
             },
             Diagnostics = new[] {
                 new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Code = "source-warning",
                     Message = "Source normalization warning",
                     Source = "Email"
@@ -170,7 +170,7 @@ public class PdfEngineRoadmapFoundationTests {
         Assert.Contains("The release is ready.", text, StringComparison.Ordinal);
         Assert.Contains("notes.txt", text, StringComparison.Ordinal);
         Assert.Contains(result.Warnings, warning => warning.Code == "source-warning");
-        Assert.Contains(result.Warnings, warning => warning.Code == "pdf-projection-email-policy" && warning.Severity == PdfConversionWarningSeverity.Information);
+        Assert.Contains(result.Warnings, warning => warning.Code == "pdf-projection-email-policy" && warning.Severity == OfficeDiagnosticSeverity.Information);
     }
 
     [Fact]

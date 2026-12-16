@@ -62,9 +62,9 @@ internal static partial class PdfWriter {
         var featureSettings = run.FeatureSettings;
         double horizontalTextScaling = run.HorizontalTextScaling;
         double characterSpacing = run.CharacterSpacing.ToPoints();
-        var runUnderlineStyle = underline && underlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.Words
-            ? (underlineStyle == OfficeIMO.Drawing.OfficeTextDecorationStyle.None ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : underlineStyle)
-            : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+        var runUnderlineStyle = underline && underlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words
+            ? (underlineStyle == OfficeIMO.OfficeTextDecorationStyle.None ? OfficeIMO.OfficeTextDecorationStyle.Single : underlineStyle)
+            : OfficeIMO.OfficeTextDecorationStyle.None;
         var runUnderlineColor = run.DecorationColor ?? color;
         double decorationFontSize = EffectiveRichFontSize((run.FontSize?.ToPoints()) ?? fontSize, baseline);
         double decorationTextRise = TextRiseForBaseline((run.FontSize?.ToPoints()) ?? fontSize, baseline) + run.BaselineShift;
@@ -111,7 +111,7 @@ internal static partial class PdfWriter {
                 featureSettings: featureSettings, horizontalTextScaling: horizontalTextScaling, characterSpacing: characterSpacing,
                 contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize,
                 footnoteReference: null, leadingTabStop: null,
-                leadingUnderlineStyle: first ? OfficeIMO.Drawing.OfficeTextDecorationStyle.None : runUnderlineStyle,
+                leadingUnderlineStyle: first ? OfficeIMO.OfficeTextDecorationStyle.None : runUnderlineStyle,
                 leadingDecorationColor: first ? null : runUnderlineColor,
                 leadingDecorationFontSize: first ? 0D : decorationFontSize,
                 leadingDecorationTextRise: first ? 0D : decorationTextRise,

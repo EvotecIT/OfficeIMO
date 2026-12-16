@@ -33,7 +33,7 @@ public sealed class PublisherTableMergingTests {
             foreach (OfficeRichTextParagraph paragraph in cell.Paragraphs) {
                 OfficeRichTextRun run = Assert.Single(paragraph.Runs);
                 int index = run.Text[0] - 'A';
-                Assert.Equal(10D + index, run.FontSize);
+                Assert.Equal(10D + index, run.FontSize.ToPoints());
                 Assert.Equal(index % 2 == 0, run.Bold);
             }
         string svg = document.ToSvg();
@@ -93,5 +93,5 @@ public sealed class PublisherTableMergingTests {
         return document;
     }
     private static OfficeRichTextParagraph Paragraph(string text, double size = 12, bool bold = false) =>
-        new(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, bold, fontFamily: "Arial") }, lineHeight: 18);
+        new(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, bold, fontFamily: "Arial") }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)));
 }

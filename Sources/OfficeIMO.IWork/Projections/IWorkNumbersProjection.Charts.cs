@@ -27,7 +27,7 @@ internal static partial class IWorkNumbersReader {
                 if (chart == null) {
                     omitted.Add(new IWorkObjectIdentity(candidate.Record));
                     complete = false;
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_CHART_UNSUPPORTED",
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_CHART_UNSUPPORTED",
                         reason, candidate.Record.EntryPath, candidate.Record.Identifier, OfficeConversionLossKind.Omission));
                     continue;
                 }

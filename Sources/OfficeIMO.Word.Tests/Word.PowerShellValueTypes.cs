@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests
             Type[] publicTypes =
             {
                 typeof(WordBreakType),
-                typeof(WordHeaderFooterType),
+                typeof(OfficeHeaderFooterKind),
                 typeof(WordParagraphAlignment),
                 typeof(WordUnderlineStyle),
                 typeof(OfficeTextVerticalAlignment),

@@ -43,6 +43,7 @@ There are two ways to turn HTML into something else. Visual rendering keeps the 
 
 <!-- docs-picture: html-image status.png -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;

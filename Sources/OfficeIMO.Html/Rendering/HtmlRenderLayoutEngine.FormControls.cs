@@ -260,7 +260,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (HtmlFormControlSemantics.IsIndeterminate(element)) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FormFieldIndeterminateStaticFallback,
                 "An indeterminate checkbox used static rendering because a PDF checkbox widget cannot preserve the mixed appearance.",
-                HtmlDiagnosticSeverity.Warning, source, "input[type=checkbox]", OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, source, "input[type=checkbox]", OfficeConversionLossKind.Approximation);
             return false;
         }
         if (!string.Equals(style.UsedTransform, "none", StringComparison.OrdinalIgnoreCase)) {

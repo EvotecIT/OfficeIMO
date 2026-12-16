@@ -90,7 +90,7 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     /// <summary>Whether any warning or error was reported.</summary>
     public bool HasIssues => DiagnosticsTruncated || Verification?.IsSuccessful == false ||
         NativeDiagnostics.Any(diagnostic =>
-        diagnostic.Severity != EmailStoreDiagnosticSeverity.Information);
+        diagnostic.Severity != OfficeDiagnosticSeverity.Information);
 
     /// <summary>Category-preserving merge, omission, completion, and writer diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

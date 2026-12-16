@@ -225,7 +225,7 @@ internal static class HtmlActiveMediaFilter {
             "OfficeIMO.Html.MediaFilter",
             HtmlConversionDiagnosticCodes.MediaFilterFailed,
             "Active CSS media filtering could not safely transform the source; the original content was preserved.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             exception.GetType().Name,
             OfficeConversionLossKind.Approximation);

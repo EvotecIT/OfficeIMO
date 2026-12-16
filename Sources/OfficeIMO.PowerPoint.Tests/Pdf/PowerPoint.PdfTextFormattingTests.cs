@@ -225,7 +225,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         Assert.Equal(OfficeTextBaseline.Subscript, run.Baseline);
         Assert.Equal(OfficeColor.FromRgb(51, 102, 153), run.Color);
         Assert.Equal("Aptos", run.FontFamily);
-        Assert.Equal(14D, run.FontSize);
+        Assert.Equal(14D, run.FontSize.ToPoints());
         Assert.Contains(conversion.Warnings, warning => warning.Code == "small-caps-approximation");
     }
 
@@ -387,7 +387,7 @@ public sealed class PowerPointPdfTextFormattingTests {
             Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
             Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
             Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
-            Assert.Equal(18D, run.FontSize);
+            Assert.Equal(18D, run.FontSize.ToPoints());
             Assert.Equal("Aptos", run.FontFamily);
         });
     }
@@ -453,7 +453,7 @@ public sealed class PowerPointPdfTextFormattingTests {
             if (element is OfficeDrawingRichText rich) {
                 foreach (OfficeRichTextRun run in rich.Runs) yield return run;
             } else if (element is OfficeDrawingText text) {
-                yield return new OfficeRichTextRun(text.Text, text.Font.Size, text.Color ?? OfficeColor.Black,
+                yield return new OfficeRichTextRun(text.Text, OfficeLength.Points(text.Font.Size), text.Color ?? OfficeColor.Black,
                     text.Font.IsBold, text.Font.IsItalic, text.Font.IsUnderline, text.Font.FamilyName);
             }
         }

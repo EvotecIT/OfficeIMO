@@ -31,7 +31,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal(2, saved.Slides.Count);
         var sample = Assert.Single(saved.Slides[0].Charts);
         Assert.True(sample.TryGetOfficeSnapshot(out var sampleData));
-        Assert.Equal(OfficeChartType.Pie, sampleData.ChartKind);
+        Assert.Equal(OfficeChartType.Pie, sampleData.ChartType);
         Assert.Equal(new[] { "Q1", "Q2", "Q3" }, sampleData.Data.Categories);
         Assert.Equal(new[] { 12d, 18d, 14d }, Assert.Single(sampleData.Data.Series).Values);
         Assert.Equal(720000L, sample.Left.ToEmus());
@@ -40,7 +40,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal(1800000L, sample.Height.ToEmus());
         var chart = Assert.Single(saved.Slides[1].Charts);
         Assert.True(chart.TryGetOfficeSnapshot(out var projected));
-        Assert.Equal(OfficeChartType.Bar, projected.ChartKind);
+        Assert.Equal(OfficeChartType.BarClustered, projected.ChartType);
         Assert.Equal(new[] { "EMEA", "APAC" }, projected.Data.Categories);
         Assert.Equal(new[] { 10d, 20d }, Assert.Single(projected.Data.Series).Values);
         Assert.Equal(1800000L, chart.Top.ToEmus());

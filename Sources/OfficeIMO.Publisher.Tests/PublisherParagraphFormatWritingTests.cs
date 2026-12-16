@@ -46,7 +46,7 @@ public sealed class PublisherParagraphFormatWritingTests {
         Assert.Equal(requested.Length, actual.Count);
         for (int index = 0; index < actual.Count; index++) {
             var a = requested[index]; var b = actual[index];
-            Assert.Equal((a.Alignment, a.LineHeight, a.LineHeightFactor, a.Margins, a.Indent), (b.Alignment, b.LineHeight, b.LineHeightFactor, b.Margins, b.Indent));
+            Assert.Equal((a.Alignment, a.LineSpacing, a.Margins, a.Indent), (b.Alignment, b.LineSpacing, b.Margins, b.Indent));
             Assert.Equal(a.Runs.Select(run => (run.Text, run.FontFamily, run.FontSize, run.Color)), b.Runs.Select(run => (run.Text, run.FontFamily, run.FontSize, run.Color)));
             Assert.Equal((a.TabStops!.Origin, a.TabStops.DefaultInterval, a.TabStops.AlignWithParagraph),
                 (b.TabStops!.Origin, b.TabStops.DefaultInterval, b.TabStops.AlignWithParagraph));
@@ -69,18 +69,18 @@ public sealed class PublisherParagraphFormatWritingTests {
         var source = document.TextStories[0].Paragraphs[0];
         var stops = new OfficeTextTabStops(new[] { variant == "tab-leader" ? new OfficeTextTabStop(72).WithLeader(".") : new OfficeTextTabStop(72) },
             source.TabStops!.DefaultInterval, origin: variant == "tab-origin" ? 10 : 0);
-        var runs = variant == "tab-paragraph-alignment" ? new[] { new OfficeRichTextRun("Left\tMiddle\tRight", 12, OfficeColor.Black, fontFamily: "Arial") } : source.Runs;
-        var paragraph = new OfficeRichTextParagraph(runs, variant == "tab-paragraph-alignment" ? OfficeTextAlignment.Center : source.Alignment, source.LineHeight,
+        var runs = variant == "tab-paragraph-alignment" ? new[] { new OfficeRichTextRun("Left\tMiddle\tRight", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial") } : source.Runs;
+        var paragraph = new OfficeRichTextParagraph(runs, variant == "tab-paragraph-alignment" ? OfficeAlignment.Center : source.Alignment, source.LineSpacing,
             variant == "non-native-unit" ? new OfficeTextPadding(0, 1D / 3, 0, 0) : source.Margins,
-            variant == "two-indents" ? new OfficeTextParagraphIndent(12, 18) : source.Indent, source.LineHeightFactor).WithTabStops(stops);
+            variant == "two-indents" ? new OfficeTextParagraphIndent(12, 18) : source.Indent).WithTabStops(stops);
         document.ReplaceStoryParagraphs(2, new[] { paragraph });
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(paragraph.Margins, document.TextStories[0].Paragraphs[0].Margins);
     }
 
     internal static OfficeRichTextParagraph Format(OfficeRichTextParagraph source, string variant, int ordinal = 0) {
-        OfficeTextAlignment alignment = variant is "center" or "combined" or "topology" or "linked" ? OfficeTextAlignment.Center
-            : variant == "right" ? OfficeTextAlignment.Right : variant == "justify" ? OfficeTextAlignment.Justify : source.Alignment;
+        OfficeAlignment alignment = variant is "center" or "combined" or "topology" or "linked" ? OfficeAlignment.Center
+            : variant == "right" ? OfficeAlignment.Right : variant == "justify" ? OfficeAlignment.Justify : source.Alignment;
         var margins = variant is "spacing" or "combined" ? new OfficeTextPadding(variant == "combined" ? 36 : source.Margins.Left, 6, variant == "combined" ? 18 : source.Margins.Right, 9)
             : variant == "insets" ? new OfficeTextPadding(36, source.Margins.Top, 24, source.Margins.Bottom)
             : variant == "hanging" ? new OfficeTextPadding(18, source.Margins.Top, source.Margins.Right, source.Margins.Bottom)
@@ -90,13 +90,14 @@ public sealed class PublisherParagraphFormatWritingTests {
             : variant is "aligned-center" or "aligned-right" ? new OfficeTextPadding(source.Margins.Left, source.Margins.Top, source.Margins.Right, 12) : source.Margins;
         OfficeTextParagraphIndent indent = variant is "first" or "combined" ? OfficeTextParagraphIndent.FirstLine(18)
             : variant == "hanging" ? OfficeTextParagraphIndent.Hanging(18) : variant == "chained-reset" ? OfficeTextParagraphIndent.Empty : source.Indent;
-        double? height = variant == "exact" ? 18 : variant is "factor" or "single" or "combined" or "linked" or "chained-reset" ? null : source.LineHeight;
-        double? factor = variant is "factor" or "combined" or "linked" ? 1.5 : variant is "single" or "chained-reset" ? 1 : variant == "exact" ? null : source.LineHeightFactor;
+        OfficeLineSpacing? spacing = variant == "exact" ? OfficeLineSpacing.Exact(OfficeLength.Points(18))
+            : variant is "factor" or "combined" or "linked" ? OfficeLineSpacing.Multiple(1.5)
+            : variant is "single" or "chained-reset" ? OfficeLineSpacing.Multiple(1) : source.LineSpacing;
         var tabs = new OfficeTextTabStops(variant is "tabs" or "combined" ? new[] { new OfficeTextTabStop(72), new OfficeTextTabStop(144) }
             : variant is "clear-tabs" or "chained-reset" ? Array.Empty<OfficeTextTabStop>() : source.TabStops!.Stops,
             source.TabStops!.DefaultInterval, origin: -margins.Left);
-        if (variant == "chained-reset") alignment = OfficeTextAlignment.Left;
-        return new OfficeRichTextParagraph(source.Runs, alignment, height, margins, indent, factor)
-            .WithTabStops(tabs.WithParagraphAlignment(alignment is OfficeTextAlignment.Center or OfficeTextAlignment.Right));
+        if (variant == "chained-reset") alignment = OfficeAlignment.Left;
+        return new OfficeRichTextParagraph(source.Runs, alignment, spacing, margins, indent)
+            .WithTabStops(tabs.WithParagraphAlignment(alignment is OfficeAlignment.Center or OfficeAlignment.Right));
     }
 }

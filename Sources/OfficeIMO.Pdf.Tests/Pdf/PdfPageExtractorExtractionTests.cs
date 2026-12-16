@@ -15,8 +15,8 @@ public partial class PdfPageExtractorTests {
         byte[] extracted = PdfPageExtractor.ExtractPages(source, 1);
 
         PdfDocumentProperties metadata = PdfInspector.Inspect(extracted).Metadata;
-        Assert.Equal(new DateTimeOffset(2024, 8, 15, 12, 0, 0, TimeSpan.Zero), metadata.CreationDate);
-        Assert.Equal(new DateTimeOffset(2024, 8, 15, 12, 15, 0, TimeSpan.Zero), metadata.ModificationDate);
+        Assert.Equal(new DateTimeOffset(2024, 8, 15, 12, 0, 0, TimeSpan.Zero), metadata.Created);
+        Assert.Equal(new DateTimeOffset(2024, 8, 15, 12, 15, 0, TimeSpan.Zero), metadata.Modified);
         Assert.Equal(creationDate, metadata.CreationDateRaw);
         Assert.Equal(modificationDate, metadata.ModificationDateRaw);
         string serialized = PdfEncoding.Latin1GetString(extracted);

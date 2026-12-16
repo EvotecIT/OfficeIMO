@@ -7,7 +7,7 @@ namespace OfficeIMO.Visio;
 internal sealed partial class VisioRichTextProjection {
     private static VisioRichTextProjection? CreateParagraphProjection(VisioDocument? document,
         XElement text, IReadOnlyDictionary<string, XElement> characters, XElement section,
-        VisioTextStyle? style, double scale, double defaultSize, OfficeTextAlignment alignment,
+        VisioTextStyle? style, double scale, double defaultSize, OfficeAlignment alignment,
         CancellationToken cancellationToken) {
         XNamespace ns = text.Name.Namespace;
         var rows = new Dictionary<string, XElement>(StringComparer.Ordinal);
@@ -81,10 +81,10 @@ internal sealed partial class VisioRichTextProjection {
     }
 
     private static OfficeRichTextParagraph? CreateParagraph(IReadOnlyList<OfficeRichTextRun> runs,
-        XElement row, VisioDocument? document, double scale, OfficeTextAlignment fallback, int remainingCharacters) {
-        OfficeTextAlignment alignment = fallback;
+        XElement row, VisioDocument? document, double scale, OfficeAlignment fallback, int remainingCharacters) {
+        OfficeAlignment alignment = fallback;
         if (TryInt(Cell(row, "HorzAlign"), out int align) && align >= 0 && align <= 3)
-            alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment((OfficeAlignment)align);
+            alignment = VisioDrawingTextAlignment.ToOfficeAlignment((OfficeAlignment)align);
         double first = ParagraphLength(row, "IndFirst", scale);
         double left = ParagraphLength(row, "IndLeft", scale);
         double right = ParagraphLength(row, "IndRight", scale);
@@ -105,9 +105,11 @@ internal sealed partial class VisioRichTextProjection {
         var margins = new OfficeTextPadding(inset, before, right, after);
         var indent = new OfficeTextParagraphIndent(Math.Max(0D, first), Math.Max(0D, -first));
         if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
-        if (label == null) return new OfficeRichTextParagraph(runs, alignment, height, margins, indent, factor);
+        OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
+            : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
+        if (label == null) return new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent);
         if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
-        return new OfficeRichTextParagraph(runs, label, alignment, height, margins, indent, factor);
+        return new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent);
     }
 
     private static double ParagraphLength(XElement row, string name, double scale) =>

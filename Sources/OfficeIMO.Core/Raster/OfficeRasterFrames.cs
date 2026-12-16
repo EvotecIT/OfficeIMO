@@ -34,6 +34,9 @@ public sealed partial class OfficeRasterFrames : IReadOnlyList<OfficeRasterFrame
     /// <summary>Total animation plays; zero means infinite.</summary>
     public int PlayCount { get; }
 
+    /// <summary>Source format, descriptors, and complete-sequence evidence when the frames came from <see cref="OfficeRasterImageDecoder"/>; otherwise null.</summary>
+    public OfficeRasterDecodeInfo? DecodeInfo { get; internal set; }
+
     /// <summary>Maps every frame into a new sequence, preserving duration and playback count.</summary>
     /// <remarks>
     /// The complete source, planned result buffers and caller-declared retained storage must fit a combined 256 MiB retained-memory

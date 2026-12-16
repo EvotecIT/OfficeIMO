@@ -6,7 +6,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
-    private static void AddTextBox(OfficeDrawing drawing, PowerPointTextBox textBox, List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme, bool suppressFrame = false, Func<string?, double, string?, OfficeFontStyle, double>? measure = null, string? defaultFontFamily = null, CancellationToken cancellationToken = default) {
+    private static void AddTextBox(OfficeDrawing drawing, PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme, bool suppressFrame = false, Func<string?, double, string?, OfficeFontStyle, double>? measure = null, string? defaultFontFamily = null, CancellationToken cancellationToken = default) {
         string text = ResolvePowerPointDisplayText(textBox);
         bool hasVisibleFrame = HasVisibleFrame(textBox, colorScheme);
         if (string.IsNullOrEmpty(text) && !hasVisibleFrame) {
@@ -38,7 +38,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTextBox textBox,
         double width,
         double height,
-        List<OfficeImageExportDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         string? presetName = GetAutoShapePresetName(textBox);
         if (string.IsNullOrEmpty(presetName)
             || string.Equals(presetName, "rect", StringComparison.OrdinalIgnoreCase)

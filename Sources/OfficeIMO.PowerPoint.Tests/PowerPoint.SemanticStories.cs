@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
                         MinimumReadableFontSize = global::OfficeIMO.OfficeLength.Points(8),
                         DetectShapeCollisions = false
                     });
-                    var preflightErrors = report.Findings.Where(finding => finding.Severity == PowerPointDeckPreflightSeverity.Error).ToArray();
+                    var preflightErrors = report.Findings.Where(finding => finding.Severity == OfficeDiagnosticSeverity.Error).ToArray();
                     Assert.True(preflightErrors.Length == 0, string.Join(Environment.NewLine, preflightErrors.Select(finding =>
                         $"Slide {finding.SlideIndex}, {finding.ShapeName}: {finding.Code}: {finding.Message}")));
                     presentation.Save();
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             PowerPointDeckPlan expanded = plan.WithContinuations();
             Assert.Equal(1, expanded.Slides.Count(slide => slide.Kind == PowerPointDeckPlanSlideKind.AppendixTable));
             Assert.DoesNotContain(expanded.ValidateSlides(), diagnostic =>
-                diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             using (PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream())) {
                 presentation.Compose(new PowerPointDeckPlan().AddAppendixTable("Evidence", null, table),
                     PowerPointCompositionOptions.FromDesign(design));
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointDeckPlanDiagnostic diagnostic = Assert.Single(plan.ValidateSlides());
             Assert.Equal("ScreenshotStory.MissingImage", diagnostic.Code);
-            Assert.Equal(PowerPointDeckPlanDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         }
 
         [Theory]

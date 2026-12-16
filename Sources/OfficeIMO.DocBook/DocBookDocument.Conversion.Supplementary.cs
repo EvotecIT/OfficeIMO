@@ -249,11 +249,11 @@ public sealed partial class DocBookDocument {
         string? originalReference = null) {
         string? fileName = GetReferenceFileNameFromReference(reference);
         string? expectedExtension = GetReferenceExtensionFromFileName(fileName);
-        string expectedMediaType = OfficeIMO.Drawing.OfficeImageInfo.GetMimeTypeFromExtension(expectedExtension);
+        string expectedMediaType = OfficeIMO.OfficeImageInfo.GetContentTypeFromExtension(expectedExtension);
         string? normalizedMediaType = expectedMediaType == "application/octet-stream" ? null : expectedMediaType;
         string? originalFileName = originalReference == null ? null : GetReferenceFileNameFromReference(originalReference);
         string? originalExtension = GetReferenceExtensionFromFileName(originalFileName);
-        string originalMediaTypeValue = OfficeIMO.Drawing.OfficeImageInfo.GetMimeTypeFromExtension(originalExtension);
+        string originalMediaTypeValue = OfficeIMO.OfficeImageInfo.GetContentTypeFromExtension(originalExtension);
         string? originalMediaType = originalMediaTypeValue == "application/octet-stream" ? null : originalMediaTypeValue;
         bool extensionMatches = string.IsNullOrWhiteSpace(asset.Extension) ||
             string.Equals(asset.Extension, expectedExtension, StringComparison.OrdinalIgnoreCase) ||

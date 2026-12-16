@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     private static bool TryReadAdditionalRaster(byte[] bytes, CancellationToken token, out OfficeImageInfo info) {

@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
             OfficeImageExportEncodingBudget? encodingBudget,
             long? maximumSvgUtf8Bytes) {
             cancellationToken.ThrowIfCancellationRequested();
-            List<OfficeImageExportDiagnostic> diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             if (format == OfficeImageExportFormat.Svg) {
                 ExcelImageExportOptions svgOptions = options.Clone();
                 svgOptions.Scale = options.GetEffectiveScale(snapshot.Width, snapshot.Height);
@@ -144,7 +144,7 @@ namespace OfficeIMO.Excel {
         internal static OfficeRasterImage RenderRaster(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics = null,
+            List<OfficeDiagnostic>? diagnostics = null,
             CancellationToken cancellationToken = default) {
             int width = ScaledWidth(snapshot, options);
             int height = ScaledHeight(snapshot, options);
@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel {
         internal static string RenderSvg(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics = null,
+            List<OfficeDiagnostic>? diagnostics = null,
             CancellationToken cancellationToken = default,
             long? maximumUtf8Bytes = null) {
             try {
@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
         private static string RenderSvgCore(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken,
             long? maximumUtf8Bytes) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -381,7 +381,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualChart chart,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
@@ -392,7 +392,7 @@ namespace OfficeIMO.Excel {
             if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, out OfficeDrawing drawing)) return;
             drawing.Fonts.AddRange(options.Fonts);
             drawing.AppendFontDiagnostics(
-                diagnostics ?? new List<OfficeImageExportDiagnostic>(),
+                diagnostics ?? new List<OfficeDiagnostic>(),
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
             OfficeColor chartBackground = officeSnapshot.Style?.ShowBackground == false ? OfficeColor.Transparent : OfficeColor.White;
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
@@ -421,7 +421,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualChart chart,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
@@ -433,7 +433,7 @@ namespace OfficeIMO.Excel {
             drawing.Fonts.AddRange(options.Fonts);
             drawing.SvgTextAsPaths = options.SvgTextAsPaths;
             drawing.AppendFontDiagnostics(
-                diagnostics ?? new List<OfficeImageExportDiagnostic>(),
+                diagnostics ?? new List<OfficeDiagnostic>(),
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
             string chartSvg = OfficeDrawingSvgExporter.ToSvg(
                 drawing,
@@ -453,15 +453,15 @@ namespace OfficeIMO.Excel {
         }
 
         // The renderer rejects charts it cannot draw as Office does; the range keeps its other content.
-        private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeImageExportDiagnostic>? diagnostics, string source,
+        private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeDiagnostic>? diagnostics, string source,
             out OfficeDrawing drawing) {
             try {
-                drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, useMinimumCanvas: true, diagnostics);
+                drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, null, diagnostics);
                 return true;
             } catch (NotSupportedException error) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticCodes.UnsupportedChart,
                     "Worksheet chart cannot be drawn by the shared image renderer: " + error.Message,
                     source));
                 drawing = null!;
@@ -469,12 +469,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static bool TryCreateOfficeChartSnapshot(ExcelChartInfo snapshot, double width, double height, List<OfficeImageExportDiagnostic>? diagnostics, string sheetName, out OfficeChartSnapshot? officeSnapshot) {
+        internal static bool TryCreateOfficeChartSnapshot(ExcelChartInfo snapshot, double width, double height, List<OfficeDiagnostic>? diagnostics, string sheetName, out OfficeChartSnapshot? officeSnapshot) {
             officeSnapshot = null;
             if (!TryMapChartKind(snapshot.ChartType, out OfficeChartType kind, out string? approximation)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticCodes.UnsupportedChart,
                     "Worksheet chart type is not supported by the shared image renderer yet.",
                     sheetName + "!" + snapshot.Name));
                 return false;
@@ -482,8 +482,8 @@ namespace OfficeIMO.Excel {
 
             if (approximation != null) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
-                    IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : ExcelImageExportDiagnosticCodes.ChartKindApproximated,
+                    OfficeDiagnosticSeverity.Warning,
+                    IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation,
                     approximation,
                     sheetName + "!" + snapshot.Name));
             }
@@ -500,8 +500,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
-                    ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticCodes.UnsupportedChart,
                     "Excel combo-chart series '" + series.Name + "' cannot be rendered: " + unsupportedReason,
                     sheetName + "!" + snapshot.Name));
                 return false;
@@ -510,8 +510,8 @@ namespace OfficeIMO.Excel {
             foreach (ExcelChartSeries series in snapshot.SourceData.Series.Where(series => series.ChartType.HasValue && series.ChartType.Value != snapshot.ChartType)) {
                 if (!TryMapSeriesRenderKind(series.ChartType!.Value, out _, out string? seriesApproximation) || seriesApproximation == null) continue;
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
-                    IsFlatChartProjection(series.ChartType.Value) ? OfficeDiagnosticCodes.ChartFlattened : ExcelImageExportDiagnosticCodes.ChartKindApproximated,
+                    OfficeDiagnosticSeverity.Warning,
+                    IsFlatChartProjection(series.ChartType.Value) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation,
                     "Excel combo series '" + series.Name + "': " + seriesApproximation,
                     sheetName + "!" + snapshot.Name));
             }
@@ -520,29 +520,41 @@ namespace OfficeIMO.Excel {
                 snapshot.SourceData.Categories,
                 snapshot.SourceData.Series.Select(series => snapshot.ChartType == OfficeChartType.Bubble
                     ? CreateBubbleChartSeries(series)
-                    : new OfficeSeries(
-                    series.Name,
-                    series.Values,
-                    series.XValues,
-                    ResolveArgb(series.SeriesColorArgb),
-                    ResolvePointColors(series.PointColorArgb),
-                    series.ShowMarkers,
-                    connectLine: series.ConnectLine,
-                    markerSize: series.MarkerSize,
-                    markerShape: series.MarkerShape,
-                    markerOutlineColor: ResolveArgb(series.MarkerOutlineColorArgb),
-                    markerOutlineWidth: series.MarkerOutlineWidth,
-                    strokeWidth: series.SeriesLineWidth,
-                    strokeDashStyle: series.SeriesLineDashStyle,
-                    renderKind: TryMapSeriesRenderKind(series.ChartType ?? snapshot.ChartType, out OfficeChartType seriesKind, out _) ? seriesKind : null,
-                    axisGroup: series.AxisGroup == OfficeChartAxisGroup.Secondary
+                    : new OfficeSeries(series.Name, series.Values) {
+                        XValues = series.XValues,
+                        Color = ResolveArgb(series.SeriesColorArgb),
+                        PointColors = ResolvePointColors(series.PointColorArgb),
+                        ShowMarkers = series.ShowMarkers,
+                        ConnectLine = series.ConnectLine,
+                        MarkerSize = series.MarkerSize,
+                        MarkerShape = series.MarkerShape,
+                        MarkerOutlineColor = ResolveArgb(series.MarkerOutlineColorArgb),
+                        MarkerOutlineWidth = series.MarkerOutlineWidth,
+                        StrokeWidth = series.SeriesLineWidth,
+                        StrokeDashStyle = series.SeriesLineDashStyle,
+                        ChartType = TryMapSeriesRenderKind(series.ChartType ?? snapshot.ChartType, out OfficeChartType seriesKind, out _) ? seriesKind : null,
+                        AxisGroup = series.AxisGroup == OfficeChartAxisGroup.Secondary
                         ? OfficeChartAxisGroup.Secondary
-                        : OfficeChartAxisGroup.Primary).WithSeriesStyle(series.SeriesStyle).WithPointStyles(series.PointStyles)
-                            .WithPointExplosions(series.PointExplosions).WithTrendline(series.Trendline).WithErrorBars(series.ErrorBars)));
-            officeSnapshot = new OfficeChartSnapshot(snapshot.Name, snapshot.Title, kind, data, global::OfficeIMO.OfficeLength.Points(Math.Max(1D, width)), global::OfficeIMO.OfficeLength.Points(Math.Max(1D, height)), snapshot.Style, snapshot.Layout, snapshot.BubbleScalePercent, snapshot.BubbleSizeMode, snapshot.RadialLayout);
+                        : OfficeChartAxisGroup.Primary,
+                        SeriesStyle = series.SeriesStyle,
+                        PointStyles = series.PointStyles,
+                        PointExplosions = series.PointExplosions,
+                        Trendline = series.Trendline
+                    }.WithErrorBars(series.ErrorBars)));
+            officeSnapshot = new OfficeChartSnapshot(kind, data) {
+                Name = snapshot.Name,
+                Title = snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(Math.Max(1D, width)),
+                Height = global::OfficeIMO.OfficeLength.Points(Math.Max(1D, height)),
+                Style = snapshot.Style,
+                Layout = snapshot.Layout,
+                BubbleScalePercent = snapshot.BubbleScalePercent,
+                BubbleSizeMode = snapshot.BubbleSizeMode,
+                RadialLayout = snapshot.RadialLayout
+            };
             if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(officeSnapshot)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported,
                     "Chart axis units exceed the shared renderer tick budget.",
                     sheetName + "!" + snapshot.Name));
@@ -854,10 +866,10 @@ namespace OfficeIMO.Excel {
             OfficeColor color = ResolveArgb(border.ColorArgb) ?? OfficeColor.Black;
             side = new OfficeBorderSide(
                 color,
-                stroke.Width,
+                OfficeLength.Points(stroke.Width),
                 stroke.DashStyle,
                 stroke.DoubleLine ? OfficeBorderLineKind.Double : OfficeBorderLineKind.Single,
-                stroke.DoubleLineOffset);
+                OfficeLength.Points(stroke.DoubleLineOffset));
             return true;
         }
 
@@ -908,16 +920,16 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static OfficeTextAlignment ResolveTextAlignment(string? alignment) {
+        private static OfficeAlignment ResolveTextAlignment(string? alignment) {
             if (string.Equals(alignment, "center", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Center;
+                return OfficeAlignment.Center;
             }
 
             if (string.Equals(alignment, "right", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Right;
+                return OfficeAlignment.Right;
             }
 
-            return OfficeTextAlignment.Left;
+            return OfficeAlignment.Left;
         }
 
         private static OfficeTextVerticalAlignment ResolveTextVerticalAlignment(string? alignment) {

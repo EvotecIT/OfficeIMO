@@ -24,11 +24,11 @@ public sealed partial class OfficeAiEngine {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(request);
         request = SnapshotRequest(request);
-        if (document.SourceByteLength > request.Limits.MaxInputBytes || document.Evidence.Count > request.Limits.MaxDocumentBlocks
+        if (document.SourceLength > request.Limits.MaxInputBytes || document.Evidence.Count > request.Limits.MaxDocumentBlocks
             || document.Evidence.Sum(item => (long)item.Text.Length) > request.Limits.MaxDocumentCharacters
             || document.Pages.Count > request.Limits.MaxPages
             || document.Images.Count > request.Limits.MaxDocumentImages
-            || document.Images.Sum(image => (long)image.ByteLength) > request.Limits.MaxInputBytes)
+            || document.Images.Sum(image => image.Length) > request.Limits.MaxInputBytes)
             throw new ArgumentException("Captured document exceeds this operation's source limits.", nameof(document));
         OfficeAiExecutionProfile profile = _executor.Profile with { };
         profile.Validate();

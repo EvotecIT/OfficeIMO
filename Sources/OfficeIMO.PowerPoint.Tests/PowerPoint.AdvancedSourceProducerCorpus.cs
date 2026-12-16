@@ -74,7 +74,7 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
                     OfficeImageExportResult image = slide.ToImage();
                     Assert.DoesNotContain(image.Diagnostics, diagnostic =>
                         diagnostic.Severity ==
-                        OfficeImageExportDiagnosticSeverity.Error);
+                        OfficeDiagnosticSeverity.Error);
                     Assert.True(OfficePngReader.TryDecode(image.Bytes,
                         out OfficeRasterImage? raster));
                     Assert.True(raster!.Width > 0 && raster.Height > 0);

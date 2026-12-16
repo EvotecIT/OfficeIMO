@@ -20,7 +20,7 @@ internal sealed partial class OfficeRasterCanvas {
     private readonly bool _scopedFontResolutionOnly;
     private readonly IOfficeTextShapingProvider? _textShapingProvider;
     private readonly string? _textShapingLanguage;
-    private readonly ICollection<OfficeImageExportDiagnostic>? _diagnosticSink;
+    private readonly ICollection<OfficeDiagnostic>? _diagnosticSink;
     private readonly string? _diagnosticSource;
     private readonly System.Threading.CancellationToken _cancellationToken;
     private bool _reportedBoundedTextShapingFallback;
@@ -54,7 +54,7 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeFontFaceCollection? fonts,
         IOfficeTextShapingProvider? textShapingProvider = null,
         string? textShapingLanguage = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null,
+        ICollection<OfficeDiagnostic>? diagnosticSink = null,
         string? diagnosticSource = null,
         System.Threading.CancellationToken cancellationToken = default,
         bool shareFonts = false) {
@@ -93,7 +93,7 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeFontFaceCollection? fonts,
         IOfficeTextShapingProvider? textShapingProvider = null,
         string? textShapingLanguage = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null,
+        ICollection<OfficeDiagnostic>? diagnosticSink = null,
         string? diagnosticSource = null,
         System.Threading.CancellationToken cancellationToken = default) {
         _target = target ?? throw new ArgumentNullException(nameof(target));
@@ -125,7 +125,7 @@ internal sealed partial class OfficeRasterCanvas {
 
     internal System.Threading.CancellationToken CancellationToken => _cancellationToken;
 
-    internal ICollection<OfficeImageExportDiagnostic>? DiagnosticSink => _diagnosticSink;
+    internal ICollection<OfficeDiagnostic>? DiagnosticSink => _diagnosticSink;
 
     internal string? DiagnosticSource => _diagnosticSource;
 

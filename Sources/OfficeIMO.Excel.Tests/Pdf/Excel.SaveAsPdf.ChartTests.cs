@@ -150,13 +150,16 @@ public partial class Excel {
                 HeaderRowCount = 1,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(480),OfficeIMO.OfficeLength.Points(360)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)),
-                ChartStyle = new OfficeChartStyle(
-                    palette: new[] {
-                        OfficeColor.FromRgb(18, 52, 86),
-                        OfficeColor.FromRgb(120, 40, 160)
-                    },
-                    backgroundColor: OfficeColor.FromRgb(242, 248, 255),
-                    titleColor: OfficeColor.FromRgb(200, 10, 10))
+                ChartRendering = {
+                    Style = new OfficeChartStyle() {
+                        SeriesPalette = new[] {
+                            OfficeColor.FromRgb(18, 52, 86),
+                            OfficeColor.FromRgb(120, 40, 160)
+                        },
+                        BackgroundColor = OfficeColor.FromRgb(242, 248, 255),
+                        TitleColor = OfficeColor.FromRgb(200, 10, 10)
+                    }
+                }
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
@@ -183,7 +186,7 @@ public partial class Excel {
             HeaderRowCount = 1,
             PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(480),OfficeIMO.OfficeLength.Points(360)),
             Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)),
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 12, preventLabelOverlap: false)
+            ChartRendering = { Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 12, PreventLabelOverlap = false } }
         };
 
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
@@ -260,7 +263,7 @@ public partial class Excel {
             Assert.Equal(OfficeChartType.Pie, charts[0].ChartType);
             Assert.Equal(OfficeChartType.Doughnut, charts[1].ChartType);
             Assert.True(charts[0].TryGetSnapshot(out ExcelChartInfo pieSnapshot));
-            sliceColors = pieSnapshot.Style!.Palette.Take(3).ToArray();
+            sliceColors = pieSnapshot.Style!.SeriesPalette.Take(3).ToArray();
 
             document.Save();
 
@@ -350,7 +353,10 @@ public partial class Excel {
             var data = new OfficeChartData(
                 new[] { "Low", "Zero", "High" },
                 new[] {
-                    new OfficeSeries("Profit", new[] { -10D, 0D, 10D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Profit", new[] { -10D, 0D, 10D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
 
             sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Profit Trend" });
@@ -393,15 +399,13 @@ public partial class Excel {
 
     [Fact]
     public void SharedChartRenderer_UsesDisplayedAxisRangeForPositiveLineCharts() {
-        var snapshot = new OfficeChartSnapshot(
-            "PositiveLine",
-            null,
-            OfficeChartType.Line,
-            new OfficeChartData(
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(
                 new[] { "Low", "High" },
-                new[] { new OfficeSeries("Value", new[] { 10D, 20D }) }),
-            global::OfficeIMO.OfficeLength.Points(360D),
-            global::OfficeIMO.OfficeLength.Points(220D));
+                new[] { new OfficeSeries("Value", new[] { 10D, 20D }) })) {
+            Name = "PositiveLine",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D)
+        };
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
         OfficeDrawingShape firstMarker = drawing.Shapes
@@ -415,15 +419,13 @@ public partial class Excel {
 
     [Fact]
     public void SharedChartRenderer_UsesDisplayedAxisRangeForPositiveAreaCharts() {
-        var snapshot = new OfficeChartSnapshot(
-            "PositiveArea",
-            null,
-            OfficeChartType.Area,
-            new OfficeChartData(
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Area, new OfficeChartData(
                 new[] { "Low", "High" },
-                new[] { new OfficeSeries("Value", new[] { 10D, 20D }) }),
-            global::OfficeIMO.OfficeLength.Points(360D),
-            global::OfficeIMO.OfficeLength.Points(220D));
+                new[] { new OfficeSeries("Value", new[] { 10D, 20D }) })) {
+            Name = "PositiveArea",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D)
+        };
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
 
@@ -432,18 +434,16 @@ public partial class Excel {
 
     [Fact]
     public void SharedChartRenderer_RendersDoughnutRingForEachSeries() {
-        var snapshot = new OfficeChartSnapshot(
-            "MultiDoughnut",
-            null,
-            OfficeChartType.Doughnut,
-            new OfficeChartData(
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Doughnut, new OfficeChartData(
                 new[] { "A", "B", "C" },
                 new[] {
                     new OfficeSeries("Outer", new[] { 3D, 2D, 1D }),
                     new OfficeSeries("Inner", new[] { 1D, 2D, 3D })
-                }),
-            global::OfficeIMO.OfficeLength.Points(360D),
-            global::OfficeIMO.OfficeLength.Points(220D));
+                })) {
+            Name = "MultiDoughnut",
+            Width = global::OfficeIMO.OfficeLength.Points(360D),
+            Height = global::OfficeIMO.OfficeLength.Points(220D)
+        };
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
         int slices = drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Path &&
@@ -469,8 +469,14 @@ public partial class Excel {
             var data = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Sales", new[] { 12D, 18D, 24D }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-                    new OfficeSeries("Trend", new[] { 10D, 16D, 22D }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Sales", new[] { 12D, 18D, 24D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Trend", new[] { 10D, 16D, 22D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
                 });
 
             sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Sales vs Trend" });
@@ -478,8 +484,8 @@ public partial class Excel {
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
             MethodInfo createSnapshot = typeof(ExcelPdfConverterExtensions).GetMethod("CreateOfficeChartSnapshot", BindingFlags.NonPublic | BindingFlags.Static)!;
             var sharedSnapshot = Assert.IsType<OfficeChartSnapshot>(createSnapshot.Invoke(null, new object[] { snapshot, options }));
-            Assert.Equal(OfficeChartType.ColumnClustered, sharedSnapshot.ChartKind);
-            Assert.Equal(OfficeChartType.Line, sharedSnapshot.Data.Series[1].RenderKind);
+            Assert.Equal(OfficeChartType.ColumnClustered, sharedSnapshot.ChartType);
+            Assert.Equal(OfficeChartType.Line, sharedSnapshot.Data.Series[1].ChartType);
             Assert.Equal(OfficeChartAxisGroup.Secondary, sharedSnapshot.Data.Series[1].AxisGroup);
 
             document.Save();
@@ -606,7 +612,10 @@ public partial class Excel {
             var data = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Delta", new[] { -6D, 0D, 9D }).WithRenderKind(OfficeChartType.Area)
+                    new OfficeSeries("Delta", new[] { -6D, 0D, 9D }) {
+                        ChartType = OfficeChartType.Area,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
 
             sheet.AddChart(OfficeChartType.Area, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Delta Area" });
@@ -644,8 +653,14 @@ public partial class Excel {
             var data = new OfficeChartData(
                 new[] { "1", "2", "4", "8", "16" },
                 new[] {
-                    new OfficeSeries("Latency", new[] { 9D, 7D, 5.5D, 4.2D, 3.8D }).WithRenderKind(OfficeChartType.Scatter),
-                    new OfficeSeries("Throughput", new[] { 2D, 3.5D, 6D, 7.5D, 9D }).WithRenderKind(OfficeChartType.Scatter)
+                    new OfficeSeries("Latency", new[] { 9D, 7D, 5.5D, 4.2D, 3.8D }) {
+                        ChartType = OfficeChartType.Scatter,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Throughput", new[] { 2D, 3.5D, 6D, 7.5D, 9D }) {
+                        ChartType = OfficeChartType.Scatter,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
 
             sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Scale Scatter" });
@@ -687,8 +702,14 @@ public partial class Excel {
             var data = new OfficeChartData(
                 new[] { "Quality", "Speed", "Cost", "Coverage", "Risk" },
                 new[] {
-                    new OfficeSeries("Current", new[] { 7D, 6D, 5D, 8D, 4D }).WithRenderKind(OfficeChartType.Radar),
-                    new OfficeSeries("Target", new[] { 9D, 8D, 7D, 9D, 6D }).WithRenderKind(OfficeChartType.Radar)
+                    new OfficeSeries("Current", new[] { 7D, 6D, 5D, 8D, 4D }) {
+                        ChartType = OfficeChartType.Radar,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Target", new[] { 9D, 8D, 7D, 9D, 6D }) {
+                        ChartType = OfficeChartType.Radar,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 });
 
             sheet.AddChart(OfficeChartType.Radar, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Capability Radar" });
@@ -724,7 +745,10 @@ public partial class Excel {
     [Fact]
     public void SaveAsPdf_ExcelWorkbook_Preserves_Negative_Radar_Chart_Values() {
         var series = new List<OfficeSeries> {
-            new OfficeSeries("Delta", new[] { -10D, -2D, 0D, 10D }).WithRenderKind(OfficeChartType.Radar)
+            new OfficeSeries("Delta", new[] { -10D, -2D, 0D, 10D }) {
+                ChartType = OfficeChartType.Radar,
+                AxisGroup = OfficeChartAxisGroup.Primary
+            }
         };
 
         MethodInfo rangeMethod = typeof(OfficeChartDrawingRenderer).GetMethod("GetRadarValueRange", BindingFlags.NonPublic | BindingFlags.Static)!;

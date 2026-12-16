@@ -49,12 +49,12 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_ExplicitlyConvertsChartToStaticPngPicture() {
             var data = new OfficeChartData(new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries("Revenue",
-                        new[] { 12D, 19D, 27D }, xValues: null,
-                        color: OfficeColor.CornflowerBlue),
-                    new OfficeSeries("Plan",
-                        new[] { 15D, 18D, 24D }, xValues: null,
-                        color: OfficeColor.Orange)
+                    new OfficeSeries("Revenue", new[] { 12D, 19D, 27D }) {
+                        Color = OfficeColor.CornflowerBlue
+                    },
+                    new OfficeSeries("Plan", new[] { 15D, 18D, 24D }) {
+                        Color = OfficeColor.Orange
+                    }
                 });
             byte[] bytes;
             using (PowerPointDocument source = PowerPointDocument.Create()) {

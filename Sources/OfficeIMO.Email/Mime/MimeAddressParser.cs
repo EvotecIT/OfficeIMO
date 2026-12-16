@@ -281,7 +281,7 @@ internal static class MimeAddressParser {
     private static void AddInvalidAddressDiagnostic(IList<EmailDiagnostic> diagnostics, string location) {
         diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ADDRESS_INVALID",
             "A malformed address-list entry was retained only in the ordered source header.",
-            EmailDiagnosticSeverity.Warning, location));
+            OfficeDiagnosticSeverity.Warning, location));
     }
 
     private static string DecodeDisplayName(string value) {

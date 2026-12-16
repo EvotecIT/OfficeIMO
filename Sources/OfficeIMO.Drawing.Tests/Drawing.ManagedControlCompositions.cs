@@ -107,7 +107,7 @@ public sealed class DrawingManagedControlCompositionTests {
         const string source = "A\u200BA";
         OfficeTextShapingResult result = Assert.IsType<OfficeTextShapingResult>(OfficeManagedTextShapingProvider.Instance.ShapeText(
             new OfficeTextShapingRequest(source, "Disabled control GSUB", data, false, font.UnitsPerEm,
-                OfficeTextDirection.LeftToRight, "en", OfficeTextFeatureSettings.Default.With("ccmp", 0))));
+                OfficeTextDirection.LeftToRight, "en", featureSettings: OfficeTextFeatureSettings.Default.With("ccmp", 0))));
 
         Assert.Equal(source, string.Concat(result.Glyphs.OrderBy(glyph => glyph.TextIndex).Select(glyph => glyph.UnicodeText)));
         Assert.Equal(0, Assert.Single(result.Glyphs, glyph => glyph.GlyphId == 1).AdvanceWidth);

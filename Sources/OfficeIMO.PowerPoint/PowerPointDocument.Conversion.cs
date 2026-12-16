@@ -224,8 +224,8 @@ public sealed partial class PowerPointDocument {
                     "ppt-encryption-decrypted",
                     StringComparison.Ordinal);
                 bool representsLoss = encryptionRemoved
-                    || diagnostic.Severity == PptDiagnosticSeverity.Warning
-                    || diagnostic.Severity == PptDiagnosticSeverity.Error;
+                    || diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                    || diagnostic.Severity == OfficeDiagnosticSeverity.Error;
                 OfficeCompatibilityState state = representsLoss
                     ? GetPowerPointGenericLossState(compatibilityMode, preserveLossySource)
                     : OfficeCompatibilityState.Equivalent;
@@ -236,9 +236,9 @@ public sealed partial class PowerPointDocument {
                         : OfficeConversionDiagnosticCategory.SourceFormat,
                     state == OfficeCompatibilityState.Blocked
                         ? OfficeConversionDiagnosticSeverity.Error
-                        : diagnostic.Severity == PptDiagnosticSeverity.Error
+                        : diagnostic.Severity == OfficeDiagnosticSeverity.Error
                         ? OfficeConversionDiagnosticSeverity.Error
-                        : diagnostic.Severity == PptDiagnosticSeverity.Warning
+                        : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                             ? OfficeConversionDiagnosticSeverity.Warning
                             : OfficeConversionDiagnosticSeverity.Information,
                     encryptionRemoved

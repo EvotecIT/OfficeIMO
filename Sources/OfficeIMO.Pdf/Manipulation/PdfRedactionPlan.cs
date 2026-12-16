@@ -79,7 +79,7 @@ public sealed partial class PdfRedactionPlan {
     /// <summary>True when the source was inspectable and the plan contains no blocking findings.</summary>
     public bool IsReviewable =>
         Preflight.CanReadLogicalObjects &&
-        Findings.All(static finding => finding.Severity != PdfDiagnosticSeverity.Error);
+        Findings.All(static finding => finding.Severity != OfficeDiagnosticSeverity.Error);
 
     /// <summary>True when the plan areas were derived from explicit search criteria.</summary>
     public bool IsSearchDriven => SearchCriteria.Count > 0;

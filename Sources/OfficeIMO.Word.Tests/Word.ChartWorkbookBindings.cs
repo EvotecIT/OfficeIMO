@@ -16,8 +16,9 @@ public sealed class WordChartWorkbookBindingsTests {
     public void SharedUpdate_PreservesDivergentNativeFillAndLineWhenColorIsUnspecified(OfficeChartType kind) {
         using WordDocument document = WordDocument.Create();
         var original = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d },
-                kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) });
+            new OfficeSeries("Values", new[] { 1d, 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            } });
         WordChart chart = document.AddChart(kind,original);
         string before = string.Empty;
         WordChartXml.Edit(document, chart, space => {
@@ -34,8 +35,9 @@ public sealed class WordChartWorkbookBindingsTests {
             before = properties.OuterXml;
         });
         var replacement = new OfficeChartData(original.Categories, new[] {
-            new OfficeSeries("Updated", new[] { 3d, 4d },
-                kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) });
+            new OfficeSeries("Updated", new[] { 3d, 4d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            } });
         chart.Data(kind, replacement);
         Assert.Equal(before, WordChartXml.Read(chart).Descendants()
             .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(element => element.LocalName == "ser")
@@ -56,8 +58,8 @@ public sealed class WordChartWorkbookBindingsTests {
     [Fact]
     public void ScatterWorkbook_StoresOnlyActualPointsInUnequalLengthSeries() {
         var data = new OfficeChartData(new[] { "1", "2", "3" }, new[] {
-            new OfficeSeries("Long", new[] { 4d, 5d, 6d }, new[] { 1d, 2d, 3d }),
-            new OfficeSeries("Short", new[] { 7d }, new[] { 8d }) });
+            new OfficeSeries("Long", new[] { 4d, 5d, 6d }) { XValues = new[] { 1d, 2d, 3d } },
+            new OfficeSeries("Short", new[] { 7d }) { XValues = new[] { 8d } } });
         byte[] bytes = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartWriter.BuildScatterWorkbook(data);
         using var stream = new MemoryStream(bytes);
         using var workbook = SpreadsheetDocument.Open(stream, false);
@@ -73,7 +75,7 @@ public sealed class WordChartWorkbookBindingsTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Columns", new[] { 3d, 4d }),
-            new OfficeSeries("Line", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line) });
+            new OfficeSeries("Line", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } });
         var chart = document.AddChart(OfficeChartType.ColumnClustered,data);
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -132,13 +134,13 @@ public sealed class WordChartWorkbookBindingsTests {
     [Fact]
     public void ScatterGrowth_PreservesExistingPointMetadataWithoutCopyingItToNewSeries() {
         using var document = WordDocument.Create();
-        var styled = Data().Series.Single().WithPointStyles(new OfficeChartPointStyle?[] { new(OfficeColor.White), null });
+        var styled = Data().Series.Single() with { PointStyles = new OfficeChartPointStyle?[] { new(OfficeColor.White), null } };
         var chart = document.AddChart(OfficeChartType.Scatter,new OfficeChartData(Data().Categories, new[] { styled }));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ScatterChartSeries>().Single().AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 0 },
             (C.ChartText)Title("Original point").GetFirstChild<C.ChartText>()!.CloneNode(true)), new C.ShowValue { Val = false }), true));
         Assert.Empty(document.ValidateDocument());
         chart.Data(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] { styled,
-            new OfficeSeries("Added", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
+            new OfficeSeries("Added", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } } }));
         var series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().ToArray();
         Assert.Single(series[0].Elements<C.DataPoint>());
         Assert.Single(series[0].Elements<C.DataLabels>());
@@ -159,7 +161,7 @@ public sealed class WordChartWorkbookBindingsTests {
                     new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true));
         Assert.Empty(document.ValidateDocument());
         chart.Data(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] {
-            Data().Series.Single(), new OfficeSeries("Added", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
+            Data().Series.Single(), new OfficeSeries("Added", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } } }));
         var series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().ToArray();
         Assert.Single(series[0].Elements<C.ErrorBars>());
         Assert.Empty(series[1].Elements<C.ErrorBars>());
@@ -228,8 +230,11 @@ public sealed class WordChartWorkbookBindingsTests {
     [InlineData(OfficeChartType.Line, OfficeChartType.Scatter)]
     public void SharedUpdate_RejectsNumericFamilyOverridesBeforeAddingDrawing(OfficeChartType defaultKind, OfficeChartType renderKind) {
         using WordDocument document = WordDocument.Create();
-        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d },
-            new[] { 1d, 2d }, null, null, true, renderKind: renderKind) });
+        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) {
+            XValues = new[] { 1d, 2d },
+            ShowMarkers = true,
+            ChartType = renderKind
+        } });
         Assert.Throws<System.NotSupportedException>(() => document.AddChart(defaultKind,data));
         Assert.Empty(document.Charts);
     }
@@ -281,7 +286,7 @@ public sealed class WordChartWorkbookBindingsTests {
             new C.StringPoint { Index = 0, NumericValue = new C.NumericValue { Text = text } }))));
 
     private static OfficeChartData Data() => new OfficeChartData(new[] { "A", "B" },
-        new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+        new[] { new OfficeSeries("Status", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } } });
 
     private static byte[] Workbook(WordDocument document, WordChart chart) =>
         WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).Single().ReadBytes();

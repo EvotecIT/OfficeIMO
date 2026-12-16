@@ -27,7 +27,7 @@ internal static partial class RtfSemanticReader {
             }
 
             if (!IsHyperlinkAllowed(field)) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF107", "Hyperlink field was flattened because its target was blocked by the configured read policy.", group.Position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF107", "Hyperlink field was flattened because its target was blocked by the configured read policy.", group.Position));
                 foreach (IRtfInline inline in field.Result.Inlines.ToArray()) {
                     _currentParagraph.AddInline(inline);
                 }

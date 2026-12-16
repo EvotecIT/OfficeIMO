@@ -216,8 +216,8 @@ public sealed partial class HtmlRenderingTests {
         // The route/ink checks above protect the selected paint; retain its exact
         // program identity without requiring an unused embedded font dictionary.
         Assert.All(textRuns, run => {
-            Assert.True(rendered.Fonts.TryResolveFaceForText(run.Text, run.Font.FamilyName,
-                run.FontDescriptor, run.Font.Size, out OfficeFontFace? face));
+            Assert.True(rendered.Fonts.TryResolveFaceForText(run.Text, run.Font.FamilyName, out OfficeFontFace? face,
+                run.FontDescriptor, run.Font.Size));
             byte[] expected = run.Font.FamilyName == "Emoji Demo" ? emojiFont : hebrewFont;
             Assert.Equal(OfficeTrueTypeFont.TryLoad(expected)!.Fingerprint, face!.Program.Fingerprint);
         });
@@ -511,7 +511,8 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsAnActiveWebFontFaceWhenAPlatformTtfIsAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
             || !string.Equals(Path.GetExtension(fontPath), ".ttf", StringComparison.OrdinalIgnoreCase)) {
@@ -538,7 +539,8 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsWebFontUsedByPathClippedSvgText() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
             || !string.Equals(Path.GetExtension(fontPath), ".ttf", StringComparison.OrdinalIgnoreCase)) {
@@ -699,7 +701,8 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsWebFontUsedByRepeatedSvgBackgroundText() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
             || !string.Equals(Path.GetExtension(fontPath), ".ttf", StringComparison.OrdinalIgnoreCase)) {
@@ -754,7 +757,8 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsWebFontsWithoutConsumingStandardFontSlots() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
             || !string.Equals(Path.GetExtension(fontPath), ".ttf", StringComparison.OrdinalIgnoreCase)) {
@@ -785,7 +789,8 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsMoreThanThreeActiveWebFontFamilies() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null ||
             string.IsNullOrWhiteSpace(fontPath) ||
             !string.Equals(Path.GetExtension(fontPath), ".ttf", StringComparison.OrdinalIgnoreCase)) {
@@ -827,7 +832,8 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_FallsBackWhenCallerFontsConsumeNamedFamilyBudget() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null ||
             string.IsNullOrWhiteSpace(fontPath) ||
             !string.Equals(Path.GetExtension(fontPath), ".ttf", StringComparison.OrdinalIgnoreCase)) {

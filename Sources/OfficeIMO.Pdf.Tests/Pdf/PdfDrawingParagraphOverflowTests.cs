@@ -12,11 +12,11 @@ public sealed class PdfDrawingParagraphOverflowTests {
     private const string Link = "https://example.test/caption";
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Center, false)]
-    [InlineData(OfficeTextAlignment.Right, false)]
-    [InlineData(OfficeTextAlignment.Center, true)]
-    [InlineData(OfficeTextAlignment.Right, true)]
-    public void UnwrappedParagraphLinkCoversItsCompleteOverwideText(OfficeTextAlignment alignment, bool embedded) {
+    [InlineData(OfficeAlignment.Center, false)]
+    [InlineData(OfficeAlignment.Right, false)]
+    [InlineData(OfficeAlignment.Center, true)]
+    [InlineData(OfficeAlignment.Right, true)]
+    public void UnwrappedParagraphLinkCoversItsCompleteOverwideText(OfficeAlignment alignment, bool embedded) {
         byte[] bytes = CreateCaption(alignment, embedded, wrap: false);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters;
@@ -35,7 +35,7 @@ public sealed class PdfDrawingParagraphOverflowTests {
     [InlineData(false)]
     [InlineData(true)]
     public void WrappedParagraphLinksRemainInsideTheContentFrame(bool embedded) {
-        byte[] bytes = CreateCaption(OfficeTextAlignment.Center, embedded, wrap: true);
+        byte[] bytes = CreateCaption(OfficeAlignment.Center, embedded, wrap: true);
         var links = PdfInspector.Inspect(bytes).GetLinkAnnotationsByUri(Link).ToArray();
         Assert.NotEmpty(links);
         Assert.All(links, link => {
@@ -53,8 +53,8 @@ public sealed class PdfDrawingParagraphOverflowTests {
         var drawing = new OfficeDrawing(200D, 100D);
         drawing.Fonts.Add("Ink Probe", fontBytes);
         drawing.AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", size, OfficeColor.Black,
-                italic: true, fontFamily: "Ink Probe") }, OfficeTextAlignment.Center)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", OfficeLength.Points(size), OfficeColor.Black,
+                italic: true, fontFamily: "Ink Probe") }, OfficeAlignment.Center)
         }, 100D, 20D, 4D, 40D, wrapText: false);
         byte[] bytes = Render(drawing, embedded: true);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -112,12 +112,12 @@ public sealed class PdfDrawingParagraphOverflowTests {
         static double Parse(Match match, int group) => double.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture);
     }
 
-    private static byte[] CreateCaption(OfficeTextAlignment alignment, bool embedded, bool wrap) {
+    private static byte[] CreateCaption(OfficeAlignment alignment, bool embedded, bool wrap) {
         var drawing = new OfficeDrawing(300D, 100D);
         string family = embedded ? "Proof Sans" : "Helvetica";
         if (embedded) drawing.Fonts.Add(family, File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!));
         drawing.AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(Caption, 10D, OfficeColor.Black,
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(Caption, OfficeLength.Points(10D), OfficeColor.Black,
                 italic: true, underline: true, fontFamily: family) { LinkUri = Link } }, alignment)
         }, 130D, 20D, 40D, 40D, wrapText: wrap);
         return Render(drawing, embedded);

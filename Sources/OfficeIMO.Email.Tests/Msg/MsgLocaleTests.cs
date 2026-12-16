@@ -19,7 +19,7 @@ public sealed class MsgLocaleTests {
         Assert.Equal(language, result.Document.Mapi.GetValueOrDefault(MapiKnownProperties.PidName.AcceptLanguage));
         AssertMessage(result.Document, "Locale", locale ?? 1033);
         Assert.Equal(locale, source.MessageMetadata.LocaleId);
-        Assert.DoesNotContain(result.Diagnostics, item => item.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         if (locale.HasValue) {
             Assert.Equal(locale.Value, source.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.MessageLocaleId));
         } else {

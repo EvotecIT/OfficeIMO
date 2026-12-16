@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = source.AddSlide();
                 slide.AddTextBox("Encrypted binary deck",global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),                    global::OfficeIMO.OfficeLength.Emus(2200000),global::OfficeIMO.OfficeLength.Emus(600000));
                 slide.AddImage(new MemoryStream(imageBytes),
-                    OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(300000), global::OfficeIMO.OfficeLength.Emus(900000), global::OfficeIMO.OfficeLength.Emus(1800000), global::OfficeIMO.OfficeLength.Emus(1200000));
+                    OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(300000), global::OfficeIMO.OfficeLength.Emus(900000), global::OfficeIMO.OfficeLength.Emus(1800000), global::OfficeIMO.OfficeLength.Emus(1200000));
                 encryptedBytes = source.ToEncryptedBytes(password,
                     PowerPointFileFormat.Ppt, new PowerPointSaveOptions {
                         LegacyPptEncryptionKeySizeBits = keySizeBits

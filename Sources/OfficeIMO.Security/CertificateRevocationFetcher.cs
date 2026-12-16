@@ -412,7 +412,7 @@ public sealed class CertificateRevocationFetcher : ICertificateRevocationFetcher
     }
 
     private static SecurityFinding Finding(string code, string message) =>
-        new SecurityFinding(SecurityFindingSeverity.Warning, code, message);
+        new SecurityFinding(OfficeDiagnosticSeverity.Warning, code, message);
 
     private static bool IsRecoverable(Exception exception) =>
         exception is not OutOfMemoryException &&

@@ -12,7 +12,7 @@ using BcX509Certificate = Org.BouncyCastle.X509.X509Certificate;
 namespace OfficeIMO.Security;
 
 /// <summary>Verifies encapsulated and detached CMS SignedData with explicit trust-policy results.</summary>
-public static class CmsSignedDataVerifier {
+internal static class CmsSignedDataVerifier {
     /// <summary>Verifies an encapsulated CMS SignedData object.</summary>
     public static CmsVerificationResult Verify(byte[] encodedCms, CmsVerificationOptions? options = null) =>
         VerifyCore(encodedCms, null, detachedContentSupplied: false, options, timestampBudget: null,
@@ -123,7 +123,7 @@ public static class CmsSignedDataVerifier {
                 content = detachedContent;
                 if (!detachedContentSupplied) {
                     containerFindings.Add(new SecurityFinding(
-                        SecurityFindingSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "DetachedContentMissing",
                         "The CMS object is detached, but no content was supplied for verification."));
                 }
@@ -132,7 +132,7 @@ public static class CmsSignedDataVerifier {
                     content = ReadEncapsulatedContent(decoded, options.MaxContentBytes);
                 } catch (SecurityContentLimitExceededException exception) {
                     containerFindings.Add(new SecurityFinding(
-                        SecurityFindingSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "CmsContentLimitExceeded",
                         exception.Message));
                     return new CmsVerificationResult(
@@ -146,7 +146,7 @@ public static class CmsSignedDataVerifier {
                 }
                 if (detachedContentSupplied) {
                     containerFindings.Add(new SecurityFinding(
-                        SecurityFindingSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "DetachedContentIgnored",
                         "The CMS object contains encapsulated content; the separately supplied content was ignored."));
                 }
@@ -172,7 +172,7 @@ public static class CmsSignedDataVerifier {
             SecurityLimits.EnsureCountWithinLimit(signers.Count, options.MaxSigners, nameof(options.MaxSigners));
             if (signers.Count == 0) {
                 containerFindings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     global::OfficeIMO.OfficeDiagnosticCodes.CmsSignerMissing,
                     "The CMS SignedData object contains no signers."));
             }
@@ -218,7 +218,7 @@ public static class CmsSignedDataVerifier {
             }
         } catch (Exception exception) when (IsValidationException(exception)) {
             containerFindings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "CmsMalformed",
                 "The CMS SignedData object could not be decoded: " + exception.Message));
             return new CmsVerificationResult(
@@ -257,7 +257,7 @@ public static class CmsSignedDataVerifier {
 
         if (bcSigner == null) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 global::OfficeIMO.OfficeDiagnosticCodes.SignerCertificateMissing,
                 "No certificate matching the CMS signer identifier was supplied or embedded.",
                 signerIndex));
@@ -294,7 +294,7 @@ public static class CmsSignedDataVerifier {
                         : SecurityValidationStatus.Invalid;
                     if (signatureStatus == SecurityValidationStatus.Invalid) {
                         findings.Add(new SecurityFinding(
-                            SecurityFindingSeverity.Error,
+                            OfficeDiagnosticSeverity.Error,
                             global::OfficeIMO.OfficeDiagnosticCodes.CmsSignatureInvalid,
                             "The CMS signature did not verify.",
                             signerIndex));
@@ -302,7 +302,7 @@ public static class CmsSignedDataVerifier {
                 } catch (Exception exception) when (IsValidationException(exception)) {
                     signatureStatus = SecurityValidationStatus.Invalid;
                     findings.Add(new SecurityFinding(
-                        SecurityFindingSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         global::OfficeIMO.OfficeDiagnosticCodes.CmsSignatureInvalid,
                         "The CMS signature or signed attributes are invalid: " + exception.Message,
                         signerIndex));
@@ -429,7 +429,7 @@ public static class CmsSignedDataVerifier {
             return new AuthenticodeIndirectDataInfo(digestInfo.DigestAlgorithm.Algorithm.Id, digest);
         } catch (Exception exception) when (IsValidationException(exception)) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "AuthenticodeIndirectDataMalformed",
                 "The Authenticode SPC indirect-data content could not be decoded: " + exception.Message));
             return null;
@@ -476,7 +476,7 @@ public static class CmsSignedDataVerifier {
         if (duplicateDigest || digestAttribute == null || digestAttribute.AttrValues.Count != 1 ||
             digestAttribute.AttrValues[0] is not Asn1OctetString encodedDigest) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 digestAttribute == null ? "CmsMessageDigestMissing" : "CmsMessageDigestInvalid",
                 digestAttribute == null
                     ? "Signed attributes must contain a message-digest value."
@@ -490,7 +490,7 @@ public static class CmsSignedDataVerifier {
             bool valid = Arrays.FixedTimeEquals(calculated, encodedDigest.GetOctets());
             if (!valid) {
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "CmsContentDigestMismatch",
                     "The signed message-digest does not match the supplied content.",
                     signerIndex));
@@ -498,7 +498,7 @@ public static class CmsSignedDataVerifier {
             return valid ? SecurityValidationStatus.Valid : SecurityValidationStatus.Invalid;
         } catch (Exception exception) when (IsValidationException(exception)) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "CmsDigestUnsupported",
                 "The CMS digest algorithm could not be evaluated: " + exception.Message,
                 signerIndex));
@@ -760,7 +760,7 @@ public static class CmsSignedDataVerifier {
         string message,
         int signerIndex,
         ref SecurityFindingCollection signerFindings) {
-        var finding = new SecurityFinding(SecurityFindingSeverity.Error, code, message, signerIndex);
+        var finding = new SecurityFinding(OfficeDiagnosticSeverity.Error, code, message, signerIndex);
         signerFindings.Add(finding);
         return new Rfc3161TimestampVerificationResult(
             SecurityValidationStatus.Invalid,
@@ -844,7 +844,7 @@ public static class CmsSignedDataVerifier {
                 continue;
             }
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "CmsSigningTimeInvalid",
                 "The signing-time attribute is duplicated or malformed.",
                 signerIndex));
@@ -853,7 +853,7 @@ public static class CmsSignedDataVerifier {
         if (signingTimeAttribute == null) return null;
         if (signingTimeAttribute.AttrValues.Count != 1) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "CmsSigningTimeInvalid",
                 "The signing-time attribute is duplicated or malformed.",
                 signerIndex));
@@ -865,7 +865,7 @@ public static class CmsSignedDataVerifier {
             return new DateTimeOffset(value);
         } catch (Exception exception) when (IsValidationException(exception)) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "CmsSigningTimeInvalid",
                 "The signing-time attribute could not be decoded: " + exception.Message,
                 signerIndex));
@@ -903,7 +903,7 @@ public static class CmsSignedDataVerifier {
             for (int index = 0; index < loaded; index++) result[index].Dispose();
             Array.Clear(encodings, 0, encodings.Length);
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "CmsCertificateMalformed",
                 "An embedded CMS certificate could not be decoded: " + exception.Message));
             throw;

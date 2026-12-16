@@ -124,7 +124,7 @@ namespace OfficeIMO.Visio {
                 transform.ToOfficeTransform(),
                 bold: style.Bold,
                 italic: style.Italic,
-                alignment: OfficeTextAlignment.Left,
+                alignment: OfficeAlignment.Left,
                 underline: style.Underline,
                 strikethrough: style.Strikethrough,
                 fontFamily: style.FontFamily);
@@ -196,15 +196,15 @@ namespace OfficeIMO.Visio {
             string.Equals(name, "desc", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(name, "metadata", StringComparison.OrdinalIgnoreCase);
 
-        private static double ApplyTextAnchor(double x, double width, OfficeTextAlignment alignment) {
+        private static double ApplyTextAnchor(double x, double width, OfficeAlignment alignment) {
             if (width <= 0D) {
                 return x;
             }
 
             switch (alignment) {
-                case OfficeTextAlignment.Center:
+                case OfficeAlignment.Center:
                     return x - (width / 2D);
-                case OfficeTextAlignment.Right:
+                case OfficeAlignment.Right:
                     return x - width;
                 default:
                     return x;
@@ -266,7 +266,7 @@ namespace OfficeIMO.Visio {
         }
 
         private readonly struct SvgTextStyle {
-            internal static SvgTextStyle Default => new(12D, null, false, false, false, false, false, OfficeTextAlignment.Left, 0.8D);
+            internal static SvgTextStyle Default => new(12D, null, false, false, false, false, false, OfficeAlignment.Left, 0.8D);
 
             private SvgTextStyle(
                 double fontSize,
@@ -276,7 +276,7 @@ namespace OfficeIMO.Visio {
                 bool underline,
                 bool strikethrough,
                 bool preserveWhitespace,
-                OfficeTextAlignment alignment,
+                OfficeAlignment alignment,
                 double baselineOffset, OfficeFontFaceDescriptor? face = null) {
                 FontSize = fontSize;
                 FontFamily = fontFamily;
@@ -304,7 +304,7 @@ namespace OfficeIMO.Visio {
 
             internal bool PreserveWhitespace { get; }
 
-            internal OfficeTextAlignment Alignment { get; }
+            internal OfficeAlignment Alignment { get; }
 
             internal double BaselineOffset { get; }
             internal OfficeFontFaceDescriptor Face { get; }
@@ -325,7 +325,7 @@ namespace OfficeIMO.Visio {
                 bool strikethrough = inherited.Strikethrough;
                 ReadTextDecoration(element, style, ref underline, ref strikethrough);
                 bool preserveWhitespace = ReadPreserveWhitespace(element, style, inherited.PreserveWhitespace);
-                OfficeTextAlignment alignment = ReadTextAnchor(element, style, inherited.Alignment);
+                OfficeAlignment alignment = ReadTextAnchor(element, style, inherited.Alignment);
                 double baselineOffset = ReadBaselineOffset(element, style, inherited.BaselineOffset);
                 return new SvgTextStyle(fontSize, fontFamily, bold, italic, underline, strikethrough, preserveWhitespace, alignment, baselineOffset, face);
             }
@@ -388,21 +388,21 @@ namespace OfficeIMO.Visio {
                 }
             }
 
-            private static OfficeTextAlignment ReadTextAnchor(XElement element, Dictionary<string, string> style, OfficeTextAlignment inherited) {
+            private static OfficeAlignment ReadTextAnchor(XElement element, Dictionary<string, string> style, OfficeAlignment inherited) {
                 string? raw = ReadStyleString(element, style, "text-anchor");
                 if (string.IsNullOrWhiteSpace(raw)) {
                     return inherited;
                 }
 
                 if (string.Equals(raw, "middle", StringComparison.OrdinalIgnoreCase)) {
-                    return OfficeTextAlignment.Center;
+                    return OfficeAlignment.Center;
                 }
 
                 if (string.Equals(raw, "end", StringComparison.OrdinalIgnoreCase)) {
-                    return OfficeTextAlignment.Right;
+                    return OfficeAlignment.Right;
                 }
 
-                return OfficeTextAlignment.Left;
+                return OfficeAlignment.Left;
             }
 
             private static double ReadBaselineOffset(XElement element, Dictionary<string, string> style, double inherited) {

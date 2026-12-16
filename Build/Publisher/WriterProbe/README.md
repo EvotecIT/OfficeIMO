@@ -947,7 +947,7 @@ explicitly through the public model:
 
 ```csharp
 publication.SetTableBorderStyle(table.Id, 1, 0, 1, 2,
-    new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), 0.5));
+    new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), OfficeLength.Points(0.5)));
 ```
 
 Without that range request, source saving preserves the two earlier fragments;

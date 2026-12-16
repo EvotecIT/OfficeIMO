@@ -87,7 +87,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeColor legendTextColor = GetLegendTextColor(style);
-        double rowHeight = layout.LegendRowHeight;
+        double rowHeight = layout.LegendRowHeight.ToPoints();
         double visibleRows = Math.Min(legendIndexes.Count, Math.Max(1D, Math.Floor(plotHeight / rowHeight)));
         // A top-right legend (OOXML tr) starts at the top of its column instead of being centred on the plot.
         double startY = layout.LegendPosition == OfficeChartLegendPosition.TopRight ? y :
@@ -96,12 +96,12 @@ public static partial class OfficeChartDrawingRenderer {
         for (int i = 0; i < legendIndexes.Count && i < visibleRows; i++) {
             int seriesIndex = legendIndexes[i];
             double rowY = startY + i * rowHeight;
-            double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize) / 2D);
-            AddLegendSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize, GetSeriesColor(style, series, seriesIndex), series[seriesIndex].SeriesStyle,
+            double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize.ToPoints()) / 2D);
+            AddLegendSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetSeriesColor(style, series, seriesIndex), series[seriesIndex].SeriesStyle,
                 UsesLineLegendSwatch(series[seriesIndex], chartKind));
             string name = string.IsNullOrWhiteSpace(series[seriesIndex].Name) ? "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture) : series[seriesIndex].Name;
-            double textOffset = layout.LegendSwatchSize + layout.LegendTextGap;
-            AddChartText(drawing, name, x + textOffset, rowY, width - textOffset, rowHeight, layout.LegendFontSize, legendTextColor, OfficeTextAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
+            double textOffset = layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints();
+            AddChartText(drawing, name, x + textOffset, rowY, width - textOffset, rowHeight, layout.LegendFontSize.ToPoints(), legendTextColor, OfficeAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
         }
     }
 
@@ -116,7 +116,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         OfficeColor legendTextColor = GetLegendTextColor(style);
-        double rowHeight = layout.LegendRowHeight;
+        double rowHeight = layout.LegendRowHeight.ToPoints();
         double visibleRows = Math.Min(legendIndexes.Count, Math.Max(1D, Math.Floor(plotHeight / rowHeight)));
         // A top-right legend (OOXML tr) starts at the top of its column instead of being centred on the plot.
         double startY = layout.LegendPosition == OfficeChartLegendPosition.TopRight ? y :
@@ -125,11 +125,11 @@ public static partial class OfficeChartDrawingRenderer {
         for (int i = 0; i < legendIndexes.Count && i < visibleRows; i++) {
             int categoryIndex = legendIndexes[i];
             double rowY = startY + i * rowHeight;
-            double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize) / 2D);
-            AddPointSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize, GetPointColor(style, pointColors, categoryIndex), GetPointStyle(pointStyles, categoryIndex));
+            double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize.ToPoints()) / 2D);
+            AddPointSwatch(drawing, x, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetPointColor(style, pointColors, categoryIndex), GetPointStyle(pointStyles, categoryIndex));
             string name = string.IsNullOrWhiteSpace(categories[categoryIndex]) ? "Category " + (categoryIndex + 1).ToString(CultureInfo.InvariantCulture) : categories[categoryIndex];
-            double textOffset = layout.LegendSwatchSize + layout.LegendTextGap;
-            AddChartText(drawing, name, x + textOffset, rowY, width - textOffset, rowHeight, layout.LegendFontSize, legendTextColor, OfficeTextAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
+            double textOffset = layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints();
+            AddChartText(drawing, name, x + textOffset, rowY, width - textOffset, rowHeight, layout.LegendFontSize.ToPoints(), legendTextColor, OfficeAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
         }
     }
 
@@ -218,11 +218,11 @@ public static partial class OfficeChartDrawingRenderer {
 
     // An automatic band shows up to two rows; a placed band shows as many as its height holds.
     private static int GetLegendBandRows(double? placedHeight, OfficeChartLayout layout) =>
-        placedHeight is double height ? Math.Max(1, (int)Math.Floor((height - 4D) / layout.LegendRowHeight)) : 2;
+        placedHeight is double height ? Math.Max(1, (int)Math.Floor((height - 4D) / layout.LegendRowHeight.ToPoints())) : 2;
 
     // Line series are keyed by a short stroke rather than a filled square, as in Office.
     private static bool UsesLineLegendSwatch(OfficeSeries series, OfficeChartType chartKind) {
-        OfficeChartType kind = series.RenderKind ?? chartKind;
+        OfficeChartType kind = series.ChartType ?? chartKind;
         if (series.SeriesStyle != null) return false;
         return IsLineChart(kind) || IsRadarChart(kind) || IsScatterChart(kind) && kind != OfficeChartType.Bubble && series.ConnectLine;
     }
@@ -308,7 +308,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         int columns = GetLegendBandColumns(labels, chartWidth, layout);
         int rows = Math.Min(2, (int)Math.Ceiling(count / (double)Math.Max(1, columns)));
-        return rows * layout.LegendRowHeight + 4D;
+        return rows * layout.LegendRowHeight.ToPoints() + 4D;
     }
 
     private static void AddLegendBand(OfficeDrawing drawing, IEnumerable<string?> labels, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, IReadOnlyList<OfficeColor?>? pointColors = null, IReadOnlyList<OfficeChartPointStyle?>? pointStyles = null, IReadOnlyList<bool>? lineSwatches = null, int maximumRows = 2) {
@@ -321,13 +321,13 @@ public static partial class OfficeChartDrawingRenderer {
         int visibleCount = (int)Math.Min(labelList.Count, (long)columns * maximumRows);
         // Entries sit together at their measured width instead of spreading across the chart:
         // a top legend starts at the left edge under the title, a bottom legend is centred.
-        double textOffset = layout.LegendSwatchSize + layout.LegendTextGap;
+        double textOffset = layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints();
         double measured = 0D;
         for (int i = 0; i < visibleCount; i++) {
             measured = Math.Max(measured, MeasureLegendText(GetLegendBandLabel(labelList, i), layout));
         }
         double itemWidth = Math.Min(Math.Max(44D, width / Math.Max(1, columns)), Math.Max(24D, measured + textOffset + 12D));
-        double rowHeight = layout.LegendRowHeight;
+        double rowHeight = layout.LegendRowHeight.ToPoints();
         int visibleRows = (int)Math.Ceiling(visibleCount / (double)Math.Max(1, columns));
         int usedColumns = Math.Min(columns, visibleCount);
         double blockWidth = usedColumns * itemWidth;
@@ -335,16 +335,16 @@ public static partial class OfficeChartDrawingRenderer {
             ? x
             : x + Math.Max(0D, (width - blockWidth) / 2D);
         AddLegendFrame(drawing, blockLeft - 2D, y - 2D, blockWidth + 4D, visibleRows * rowHeight + 4D, style);
-        double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize) / 2D);
+        double swatchOffset = Math.Max(0D, (rowHeight - layout.LegendSwatchSize.ToPoints()) / 2D);
         for (int i = 0; i < visibleCount; i++) {
             int row = i / columns;
             int column = i % columns;
             string name = GetLegendBandLabel(labelList, i);
             double itemX = blockLeft + column * itemWidth;
             double rowY = y + row * rowHeight;
-            AddLegendSwatch(drawing, itemX, rowY + swatchOffset, layout.LegendSwatchSize, GetPointColor(style, pointColors, i), GetPointStyle(pointStyles, i),
+            AddLegendSwatch(drawing, itemX, rowY + swatchOffset, layout.LegendSwatchSize.ToPoints(), GetPointColor(style, pointColors, i), GetPointStyle(pointStyles, i),
                 lineSwatches != null && i < lineSwatches.Count && lineSwatches[i]);
-            AddChartText(drawing, name, itemX + textOffset, rowY, Math.Max(1D, itemWidth - textOffset - 2D), rowHeight, layout.LegendFontSize, GetLegendTextColor(style), OfficeTextAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
+            AddChartText(drawing, name, itemX + textOffset, rowY, Math.Max(1D, itemWidth - textOffset - 2D), rowHeight, layout.LegendFontSize.ToPoints(), GetLegendTextColor(style), OfficeAlignment.Left, style, layout.LegendFontFamily, layout.LegendFontStyle);
         }
     }
 
@@ -356,7 +356,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static double MeasureLegendText(string label, OfficeChartLayout layout) {
         var font = new OfficeFontInfo(
             string.IsNullOrWhiteSpace(layout.LegendFontFamily) ? OfficeFontInfo.Default.FamilyName : layout.LegendFontFamily!,
-            layout.LegendFontSize, layout.LegendFontStyle ?? OfficeFontStyle.Regular);
+            layout.LegendFontSize.ToPoints(), layout.LegendFontStyle ?? OfficeFontStyle.Regular);
         OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(font);
         return measurer.MeasureWidth(label, measurer.CreateStyle(font)) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
     }
@@ -365,7 +365,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (!style.LegendBackgroundColor.HasValue && !style.LegendBorderColor.HasValue) return;
         AddShape(drawing, OfficeShape.Rectangle(width, height), x, y,
             style.LegendBackgroundColor, style.LegendBorderColor,
-            style.LegendBorderColor.HasValue ? style.LegendBorderWidth ?? 0.75D : 0D);
+            style.LegendBorderColor.HasValue ? style.LegendBorderWidth?.ToPoints() ?? 0.75D : 0D);
     }
 
     private static int GetLegendBandColumns(IEnumerable<string?> labels, double width, OfficeChartLayout layout) {
@@ -377,7 +377,7 @@ public static partial class OfficeChartDrawingRenderer {
             widest = Math.Max(widest, Math.Min(92D, name.Length * 4.8D));
         }
 
-        double itemWidth = Math.Max(48D, widest + layout.LegendSwatchSize + layout.LegendTextGap + 8D);
+        double itemWidth = Math.Max(48D, widest + layout.LegendSwatchSize.ToPoints() + layout.LegendTextGap.ToPoints() + 8D);
         return Math.Max(1, Math.Min(count, (int)Math.Floor(width / itemWidth)));
     }
 
@@ -386,7 +386,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaximumCategoryAxisLabels));
+        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxCategoryAxisLabels));
         double slot = plotWidth / categories.Count;
         if (layout.PreventLabelOverlap) {
             // Thin the labels only when the widest one would not fit its step. Comparing with
@@ -398,7 +398,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (!string.IsNullOrWhiteSpace(label)) widestLabel = Math.Max(widestLabel, MeasureAxisLabelWidth(label, layout) + 4D);
             }
 
-            double minimumStep = Math.Min(layout.CategoryAxisLabelWidth, widestLabel) + 2D;
+            double minimumStep = Math.Min(layout.CategoryAxisLabelWidth.ToPoints(), widestLabel) + 2D;
             stride = EnsureLabelStride(stride, slot, minimumStep);
         }
 
@@ -408,7 +408,7 @@ public static partial class OfficeChartDrawingRenderer {
                 continue;
             }
 
-            double labelWidth = Math.Min(layout.CategoryAxisLabelWidth, Math.Max(18D, slot * stride));
+            double labelWidth = Math.Min(layout.CategoryAxisLabelWidth.ToPoints(), Math.Max(18D, slot * stride));
             // A label longer than the default box may use the rest of its category slot
             // instead of being cut, as in "Net Promoter Score" under a wide column.
             double measuredWidth = MeasureAxisLabelWidth(label, layout) + 4D;
@@ -416,16 +416,16 @@ public static partial class OfficeChartDrawingRenderer {
             double centerX = onTickMarks
                 ? GetCategoryPointX(plotLeft, categories.Count > 1 ? plotWidth / (categories.Count - 1) : 0D, i, categories.Count, layout)
                 : GetCategorySlotCenterX(plotLeft, slot, i, categories.Count, layout);
-            AddChartText(drawing, label, centerX - labelWidth / 2D, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize, style.MutedTextColor, OfficeTextAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, label, centerX - labelWidth / 2D, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, OfficeAlignment.Center, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }
 
-    private static void AddHorizontalCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeTextAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout) {
+    private static void AddHorizontalCategoryAxisLabels(OfficeDrawing drawing, IReadOnlyList<string> categories, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout) {
         if (categories.Count == 0) {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaximumHorizontalCategoryAxisLabels));
+        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
         bool onTickMarks = layout.CategoryPointsOnTickMarks && categories.Count > 1;
         double slot = plotHeight / (onTickMarks ? categories.Count - 1 : categories.Count);
         if (layout.PreventLabelOverlap) {
@@ -441,21 +441,21 @@ public static partial class OfficeChartDrawingRenderer {
             int categorySlot = GetHorizontalBarCategorySlotIndex(i, categories.Count, layout);
             double centerY = plotTop + slot * categorySlot + (onTickMarks ? 0D : slot / 2D);
             double labelHeight = GetAxisLabelBoxHeight(layout);
-            AddChartText(drawing, label, labelLeft, centerY - labelHeight / 2D, labelWidth, labelHeight, layout.AxisLabelFontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, label, labelLeft, centerY - labelHeight / 2D, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }
 
-    private static void AddValueAxisLabels(OfficeDrawing drawing, ValueRange range, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeTextAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout, bool percentDefault) {
+    private static void AddValueAxisLabels(OfficeDrawing drawing, ValueRange range, double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeAlignment alignment, OfficeChartStyle style, OfficeChartLayout layout, bool percentDefault) {
         IReadOnlyList<double> ticks = GetValueAxisLabelTicks(range, layout.VerticalAxisMajorUnit);
         for (int i = ticks.Count - 1; i >= 0; i--) {
             double tick = ticks[i];
             double labelHeight = GetAxisLabelBoxHeight(layout);
             double y = ToPlotY(tick, range.Min, range.Max, plotTop, plotHeight) - labelHeight / 2D;
-            AddChartText(drawing, FormatAxisValue(GetAxisSourceValue(tick, layout, horizontal: false), layout, percentDefault, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), labelLeft, y, labelWidth, labelHeight, layout.AxisLabelFontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, FormatAxisValue(GetAxisSourceValue(tick, layout, horizontal: false), layout, percentDefault, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), labelLeft, y, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
         // The units label sits just clear of the top tick label.
-        double unitHeight = Math.Max(9D, Math.Max(5D, layout.AxisLabelFontSize - 0.2D) + 3D);
+        double unitHeight = Math.Max(9D, Math.Max(5D, layout.AxisLabelFontSize.ToPoints() - 0.2D) + 3D);
         AddAxisDisplayUnitLabel(drawing, layout.VerticalAxisDisplayUnitLabel, labelLeft,
             Math.Max(0D, plotTop - GetAxisLabelBoxHeight(layout) / 2D - unitHeight - 1D), labelWidth + 34D, style, layout, alignment);
     }
@@ -463,28 +463,28 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddHorizontalValueAxisLabels(OfficeDrawing drawing, ValueRange range, double plotLeft, double labelY, double plotWidth, double labelWidth, bool labelsAbovePlot, OfficeChartStyle style, OfficeChartLayout layout, bool percentDefault) {
         foreach (double tick in GetValueAxisLabelTicks(range, layout.HorizontalAxisMajorUnit)) {
             double x = ToPlotX(tick, range.Min, range.Max, plotLeft, plotWidth);
-            OfficeTextAlignment alignment = tick <= range.Min
-                ? OfficeTextAlignment.Left
+            OfficeAlignment alignment = tick <= range.Min
+                ? OfficeAlignment.Left
                 : tick >= range.Max
-                    ? OfficeTextAlignment.Right
-                    : OfficeTextAlignment.Center;
+                    ? OfficeAlignment.Right
+                    : OfficeAlignment.Center;
             double textLeft = tick <= range.Min
                 ? Math.Max(0D, x - 2D)
                 : tick >= range.Max
                     ? Math.Max(0D, x - labelWidth + 2D)
                     : Math.Max(0D, x - labelWidth / 2D);
-            AddChartText(drawing, FormatAxisValue(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor), textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+            AddChartText(drawing, FormatAxisValue(GetAxisSourceValue(tick, layout, horizontal: true), layout, percentDefault, layout.HorizontalAxisNumberFormat, layout.HorizontalAxisDisplayUnitDivisor), textLeft, labelY, labelWidth, GetAxisLabelBoxHeight(layout), layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
 
-        AddAxisDisplayUnitLabel(drawing, layout.HorizontalAxisDisplayUnitLabel, plotLeft + plotWidth - 58D, labelsAbovePlot ? labelY - 11D : labelY + 11D, 58D, style, layout, OfficeTextAlignment.Right);
+        AddAxisDisplayUnitLabel(drawing, layout.HorizontalAxisDisplayUnitLabel, plotLeft + plotWidth - 58D, labelsAbovePlot ? labelY - 11D : labelY + 11D, 58D, style, layout, OfficeAlignment.Right);
     }
 
-    private static void AddAxisDisplayUnitLabel(OfficeDrawing drawing, string? label, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, OfficeTextAlignment alignment) {
+    private static void AddAxisDisplayUnitLabel(OfficeDrawing drawing, string? label, double x, double y, double width, OfficeChartStyle style, OfficeChartLayout layout, OfficeAlignment alignment) {
         if (string.IsNullOrWhiteSpace(label)) {
             return;
         }
 
-        double fontSize = Math.Max(5D, layout.AxisLabelFontSize - 0.2D);
+        double fontSize = Math.Max(5D, layout.AxisLabelFontSize.ToPoints() - 0.2D);
         AddChartText(drawing, label!, x, y, Math.Max(1D, width), Math.Max(9D, fontSize + 3D), fontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
     }
 
@@ -499,13 +499,13 @@ public static partial class OfficeChartDrawingRenderer {
             : layout.ShowValueAxis && !string.IsNullOrWhiteSpace(layout.ValueAxisTitle);
 
     private static double GetAxisTitleFontSize(OfficeChartLayout layout) =>
-        layout.AxisTitleFontSize ?? Math.Min(8.5D, Math.Max(layout.AxisLabelFontSize + 0.7D, layout.AxisLabelFontSize));
+        layout.AxisTitleFontSize?.ToPoints() ?? Math.Min(8.5D, Math.Max(layout.AxisLabelFontSize.ToPoints() + 0.7D, layout.AxisLabelFontSize.ToPoints()));
 
     private static double GetAxisTitleBandHeight(OfficeChartLayout layout) =>
         Math.Max(12D, GetAxisTitleFontSize(layout) + 4D);
 
     private static double GetAxisLabelBoxHeight(OfficeChartLayout layout) =>
-        Math.Max(10D, layout.AxisLabelFontSize + 3D);
+        Math.Max(10D, layout.AxisLabelFontSize.ToPoints() + 3D);
 
     private static void AddAxisTitles(
         OfficeDrawing drawing,
@@ -535,7 +535,7 @@ public static partial class OfficeChartDrawingRenderer {
                 titleY = Math.Max(0D, drawing.Height - titleHeight);
             }
 
-            AddChartText(drawing, horizontalTitle!, 8D, titleY, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeTextAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
+            AddChartText(drawing, horizontalTitle!, 8D, titleY, Math.Max(1D, drawing.Width - 16D), titleHeight, titleFontSize, axisTitleColor, OfficeAlignment.Center, style, axisTitleFontFamily, axisTitleFontStyle);
         }
     }
 
@@ -560,7 +560,7 @@ public static partial class OfficeChartDrawingRenderer {
             band,
             new OfficeFontInfo(string.IsNullOrWhiteSpace(fontFamily) ? style.FontFamily : fontFamily!, fontSize, fontStyle ?? OfficeFontStyle.Regular),
             color,
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             band,
             rotationDegrees: -90D,
             rotationCenterX: left + length / 2D,
@@ -575,10 +575,10 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaximumRadarCategoryLabels));
+        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxRadarCategoryLabels));
         if (layout.PreventLabelOverlap) {
             double circumferenceStep = Math.PI * 2D * Math.Max(1D, radius + RadarCategoryLabelOffset) / categories.Count;
-            stride = EnsureLabelStride(stride, circumferenceStep, layout.RadarCategoryLabelWidth * 0.7D);
+            stride = EnsureLabelStride(stride, circumferenceStep, layout.RadarCategoryLabelWidth.ToPoints() * 0.7D);
         }
 
         for (int i = 0; i < categories.Count; i += stride) {
@@ -588,16 +588,16 @@ public static partial class OfficeChartDrawingRenderer {
             }
 
             double angle = -Math.PI / 2D + Math.PI * 2D * i / categories.Count;
-            double labelWidth = layout.RadarCategoryLabelWidth;
+            double labelWidth = layout.RadarCategoryLabelWidth.ToPoints();
             double labelHeight = GetAxisLabelBoxHeight(layout);
             double x = centerX + Math.Cos(angle) * (radius + RadarCategoryLabelOffset) - labelWidth / 2D;
             double y = centerY + Math.Sin(angle) * (radius + RadarCategoryLabelOffset) - labelHeight / 2D;
-            OfficeTextAlignment alignment = Math.Cos(angle) < -0.25D
-                ? OfficeTextAlignment.Right
+            OfficeAlignment alignment = Math.Cos(angle) < -0.25D
+                ? OfficeAlignment.Right
                 : Math.Cos(angle) > 0.25D
-                    ? OfficeTextAlignment.Left
-                    : OfficeTextAlignment.Center;
-            AddChartText(drawing, label, x, y, labelWidth, labelHeight, layout.AxisLabelFontSize, style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
+                    ? OfficeAlignment.Left
+                    : OfficeAlignment.Center;
+            AddChartText(drawing, label, x, y, labelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(), style.MutedTextColor, alignment, style, layout.AxisTextFontFamily, layout.AxisTextFontStyle);
         }
     }
 
@@ -606,15 +606,15 @@ public static partial class OfficeChartDrawingRenderer {
             return GetMixedCartesianValueRange(snapshot);
         }
 
-        if (IsScatterChart(snapshot.ChartKind)) {
+        if (IsScatterChart(snapshot.ChartType)) {
             return GetFiniteSeriesRange(snapshot.Data.Series);
         }
 
-        if (IsPercentStackedLineChart(snapshot.ChartKind) || IsPercentStackedAreaChart(snapshot.ChartKind) || IsPercentStackedBarOrColumnChart(snapshot.ChartKind)) {
+        if (IsPercentStackedLineChart(snapshot.ChartType) || IsPercentStackedAreaChart(snapshot.ChartType) || IsPercentStackedBarOrColumnChart(snapshot.ChartType)) {
             return GetPercentStackedSeriesRange(snapshot.Data.Series, snapshot.Data.Categories.Count);
         }
 
-        if (IsStackedLineChart(snapshot.ChartKind) || IsStackedAreaChart(snapshot.ChartKind) || IsStackedBarOrColumnChart(snapshot.ChartKind)) {
+        if (IsStackedLineChart(snapshot.ChartType) || IsStackedAreaChart(snapshot.ChartType) || IsStackedBarOrColumnChart(snapshot.ChartType)) {
             return GetStackedSeriesRange(snapshot.Data.Series, snapshot.Data.Categories.Count);
         }
 
@@ -841,7 +841,7 @@ public static partial class OfficeChartDrawingRenderer {
             x = centerX + 4D;
         }
 
-        AddDataLabel(drawing, layout, style, label, x, y, labelWidth, labelHeight, OfficeTextAlignment.Center);
+        AddDataLabel(drawing, layout, style, label, x, y, labelWidth, labelHeight, OfficeAlignment.Center);
     }
 
     private static void AddHorizontalDataLabel(
@@ -885,9 +885,9 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeChartDataLabelPosition.Bottom => barBottom + 1D,
             _ => centerY - labelHeight / 2D
         };
-        OfficeTextAlignment alignment = layout.DataLabelPosition == OfficeChartDataLabelPosition.Center
-            ? OfficeTextAlignment.Center
-            : forward ? OfficeTextAlignment.Left : OfficeTextAlignment.Right;
+        OfficeAlignment alignment = layout.DataLabelPosition == OfficeChartDataLabelPosition.Center
+            ? OfficeAlignment.Center
+            : forward ? OfficeAlignment.Left : OfficeAlignment.Right;
         AddDataLabel(drawing, layout, style, label, x, y, labelWidth, labelHeight, alignment);
     }
 
@@ -924,12 +924,12 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeChartDataLabelPosition.Left or OfficeChartDataLabelPosition.Right => y - labelHeight / 2D,
             _ => value >= 0D ? y - labelHeight - 4D : y + 4D
         };
-        AddDataLabel(drawing, layout, style, label, labelX, labelY, labelWidth, labelHeight, OfficeTextAlignment.Center);
+        AddDataLabel(drawing, layout, style, label, labelX, labelY, labelWidth, labelHeight, OfficeAlignment.Center);
     }
 
     private static (double Width, double Height) GetDataLabelSize(string label, OfficeChartLayout layout) {
-        double labelWidth = Math.Min(84D, Math.Max(22D, label.Length * layout.DataLabelFontSize * 0.52D + 12D));
-        double labelHeight = Math.Max(12D, layout.DataLabelFontSize + 6D);
+        double labelWidth = Math.Min(84D, Math.Max(22D, label.Length * layout.DataLabelFontSize.ToPoints() * 0.52D + 12D));
+        double labelHeight = Math.Max(12D, layout.DataLabelFontSize.ToPoints() + 6D);
         return (labelWidth, labelHeight);
     }
 
@@ -942,16 +942,16 @@ public static partial class OfficeChartDrawingRenderer {
         double y,
         double width,
         double height,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         OfficeColor? fallbackTextColor = null) {
         if (style.DataLabelFillColor == null && style.DataLabelBorderColor == null) {
             // Without a visible label box the text frame hugs the text, so neighbouring labels
             // only count as overlapping when their text does.
             double textWidth = Math.Min(width, MeasureDataLabelText(label, layout) + 3D);
-            double textHeight = Math.Min(height, layout.DataLabelFontSize + 4D);
+            double textHeight = Math.Min(height, layout.DataLabelFontSize.ToPoints() + 4D);
             x = alignment switch {
-                OfficeTextAlignment.Left => x,
-                OfficeTextAlignment.Right => x + width - textWidth,
+                OfficeAlignment.Left => x,
+                OfficeAlignment.Right => x + width - textWidth,
                 _ => x + (width - textWidth) / 2D
             };
             y += (height - textHeight) / 2D;
@@ -963,7 +963,7 @@ public static partial class OfficeChartDrawingRenderer {
         double fittedY = FitDataLabelY(drawing, y, height);
         if (layout.PreventLabelOverlap) fittedY = AvoidDataLabelCollision(drawing, fittedX, fittedY, width, height);
         AddDataLabelBox(drawing, style, fittedX, fittedY, width, height);
-        AddChartText(drawing, label, fittedX, fittedY, width, height, layout.DataLabelFontSize, GetDataLabelTextColor(style, fallbackTextColor ?? style.TextColor), alignment, style, layout.DataLabelFontFamily, layout.DataLabelFontStyle);
+        AddChartText(drawing, label, fittedX, fittedY, width, height, layout.DataLabelFontSize.ToPoints(), GetDataLabelTextColor(style, fallbackTextColor ?? style.TextColor), alignment, style, layout.DataLabelFontFamily, layout.DataLabelFontStyle);
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OfficeDrawing, List<ChartLabelBounds>> PlacedDataLabels = new();
@@ -976,10 +976,10 @@ public static partial class OfficeChartDrawingRenderer {
     [ThreadStatic] private static HashSet<(int Series, int Point)>? _renderPassHiddenLabels;
 
     // The caller's diagnostic sink for this render pass, for approximations the renderer itself has to make.
-    [ThreadStatic] private static ICollection<OfficeImageExportDiagnostic>? _renderPassDiagnostics;
+    [ThreadStatic] private static ICollection<OfficeDiagnostic>? _renderPassDiagnostics;
 
     private static void ReportRenderApproximation(string source, string approximation) =>
-        _renderPassDiagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+        _renderPassDiagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
             OfficeDiagnosticCodes.ChartApproximation, approximation, source, OfficeConversionLossKind.Approximation));
 
     private readonly struct ChartLabelBounds {
@@ -1023,7 +1023,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static double MeasureDataLabelText(string label, OfficeChartLayout layout) {
         var font = new OfficeFontInfo(
             string.IsNullOrWhiteSpace(layout.DataLabelFontFamily) ? OfficeFontInfo.Default.FamilyName : layout.DataLabelFontFamily!,
-            layout.DataLabelFontSize, layout.DataLabelFontStyle ?? OfficeFontStyle.Regular);
+            layout.DataLabelFontSize.ToPoints(), layout.DataLabelFontStyle ?? OfficeFontStyle.Regular);
         OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(font);
         return measurer.MeasureWidth(label, measurer.CreateStyle(font)) * OfficeTextMeasurer.PointsPerInch / OfficeTextMeasurer.DefaultDpi;
     }
@@ -1033,7 +1033,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        double strokeWidth = style.DataLabelBorderColor.HasValue ? style.DataLabelBorderWidth ?? 0.75D : 0D;
+        double strokeWidth = style.DataLabelBorderColor.HasValue ? style.DataLabelBorderWidth?.ToPoints() ?? 0.75D : 0D;
         AddShape(
             drawing,
             OfficeShape.Rectangle(width, height),
@@ -1086,7 +1086,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeColor GetDataLabelTextColor(OfficeChartStyle style, OfficeColor fallback) =>
         style.DataLabelTextColor ?? fallback;
 
-    private static void AddChartText(OfficeDrawing drawing, string text, double x, double y, double width, double height, double fontSize, OfficeColor color, OfficeTextAlignment alignment, OfficeChartStyle style, string? fontFamily = null, OfficeFontStyle? fontStyle = null) {
+    private static void AddChartText(OfficeDrawing drawing, string text, double x, double y, double width, double height, double fontSize, OfficeColor color, OfficeAlignment alignment, OfficeChartStyle style, string? fontFamily = null, OfficeFontStyle? fontStyle = null) {
         if (string.IsNullOrWhiteSpace(text)) {
             return;
         }

@@ -1280,8 +1280,8 @@ public sealed class PdfPrintProductionInspectorRegressionTests {
         Assert.Equal("Indirect subject", metadata.Subject);
         Assert.Equal("alpha, beta", metadata.Keywords);
         Assert.Equal(PdfTrappingStatus.False, metadata.TrappingStatus);
-        Assert.Equal(new DateTimeOffset(2026, 8, 26, 7, 0, 0, TimeSpan.Zero), metadata.CreationDate);
-        Assert.Equal(new DateTimeOffset(2026, 8, 26, 7, 5, 0, TimeSpan.Zero), metadata.ModificationDate);
+        Assert.Equal(new DateTimeOffset(2026, 8, 26, 7, 0, 0, TimeSpan.Zero), metadata.Created);
+        Assert.Equal(new DateTimeOffset(2026, 8, 26, 7, 5, 0, TimeSpan.Zero), metadata.Modified);
         Assert.Equal("PDF/X-4", metadata.PdfXVersion);
         Assert.Equal("PDF/X-4", metadata.PdfXConformance);
     }

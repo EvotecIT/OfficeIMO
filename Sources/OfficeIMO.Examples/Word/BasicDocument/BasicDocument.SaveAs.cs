@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "EmptyDocumentFirst.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Title = "This is my title";
-                document.Properties.Creator = "Przemysław Kłys";
+                document.Properties.Author = "Przemysław Kłys";
                 document.Properties.Keywords = "word, docx, test";
 
                 document.AddParagraph("This is my test");
@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.Word {
 
             WordDocument document = WordDocument.Create();
             document.Properties.Title = "This is my title";
-            document.Properties.Creator = "Przemysław Kłys";
+            document.Properties.Author = "Przemysław Kłys";
             document.Properties.Keywords = "word, docx, test";
             document.AddParagraph("This is my test in document");
 
@@ -51,7 +51,7 @@ namespace OfficeIMO.Examples.Word {
 
             WordDocument document = WordDocument.Create();
             document.Properties.Title = "This is my title";
-            document.Properties.Creator = "Przemysław Kłys";
+            document.Properties.Author = "Przemysław Kłys";
             document.Properties.Keywords = "word, docx, test";
 
             document.AddParagraph("This is my test in document");
@@ -68,7 +68,7 @@ namespace OfficeIMO.Examples.Word {
 
             WordDocument document = WordDocument.Create();
             document.Properties.Title = "This is my title";
-            document.Properties.Creator = "Przemysław Kłys";
+            document.Properties.Author = "Przemysław Kłys";
             document.Properties.Keywords = "word, docx, test";
 
             document.AddParagraph("This is my test in document 1");

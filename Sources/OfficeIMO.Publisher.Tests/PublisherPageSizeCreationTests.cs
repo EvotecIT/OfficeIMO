@@ -254,8 +254,8 @@ public sealed class PublisherPageSizeCreationTests {
     }
 
     private static OfficeRichTextParagraph Paragraph(string text, bool bold = false) => new(new[] {
-        new OfficeRichTextRun(text, 12, OfficeColor.Black, bold: bold, fontFamily: "Arial").WithLanguageId(1033)
-    }, lineHeight: 18);
+        new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, bold: bold, fontFamily: "Arial").WithLanguageId(1033)
+    }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)));
 
     private static void AssertBounds((double X, double Y, double Width, double Height) expected, (double X, double Y, double Width, double Height) actual) {
         Assert.Equal(expected.X, actual.X, 6); Assert.Equal(expected.Y, actual.Y, 6);

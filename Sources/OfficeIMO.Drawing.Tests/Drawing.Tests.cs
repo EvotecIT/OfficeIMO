@@ -259,19 +259,18 @@ public partial class DrawingTests {
 
         drawing.AddImage(OnePixelPng, "image/png", projection, default);
 
-        Assert.Null(image.AlternativeText);
+        Assert.Null(image.AltText);
         Assert.True(image.Interpolate);
-        Assert.Null(Assert.Single(drawing.Images).AlternativeText);
+        Assert.Null(Assert.Single(drawing.Images).AltText);
     }
 
     [Fact]
     public void OfficeDrawingPreservesNestedImageInterpolation() {
         var child = new OfficeDrawing(20D, 20D);
-        child.AddImageWithInterpolation(
+        child.AddImage(
             OnePixelPng,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(2D, 3D, 4D, 5D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(2D, 3D, 4D, 5D)), new OfficeDrawingImageOptions { Interpolate = false });
 
         var target = new OfficeDrawing(40D, 40D);
         target.AddDrawing(child, 6D, 7D);
@@ -663,7 +662,7 @@ public partial class DrawingTests {
     [InlineData("image/webp", OfficeImageFormat.Webp)]
     [InlineData("application/octet-stream", OfficeImageFormat.Unknown)]
     public void OfficeImageInfoMapsMimeTypesToSharedFormats(string contentType, OfficeImageFormat expected) {
-        Assert.Equal(expected, OfficeImageInfo.FromMimeType(contentType));
+        Assert.Equal(expected, OfficeImageInfo.FromContentType(contentType));
     }
 
     [Theory]
@@ -730,8 +729,8 @@ public partial class DrawingTests {
     public void OfficeTextLayoutEngineBuildsStackedRichTextBlocksFromTextElements() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(
             new[] {
-                new OfficeRichTextRun("A", 10D, OfficeColor.Red, bold: true),
-                new OfficeRichTextRun("B", 12D, OfficeColor.Blue, italic: true)
+                new OfficeRichTextRun("A", OfficeLength.Points(10D), OfficeColor.Red, bold: true),
+                new OfficeRichTextRun("B", OfficeLength.Points(12D), OfficeColor.Blue, italic: true)
             },
             20D,
             40D,
@@ -758,7 +757,7 @@ public partial class DrawingTests {
     public void OfficeTextLayoutEngineShrinksStackedRichTextBlocksToFitBounds() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(
             new[] {
-                new OfficeRichTextRun("ABCD", 12D, OfficeColor.Purple, bold: true)
+                new OfficeRichTextRun("ABCD", OfficeLength.Points(12D), OfficeColor.Purple, bold: true)
             },
             20D,
             30D,
@@ -782,7 +781,7 @@ public partial class DrawingTests {
     [InlineData("legacy.emf", false, "image/x-emf")]
     [InlineData("payload.bin", false, "application/octet-stream")]
     public void OfficeImageInfoOwnsSafeBrowserPreviewImageExtensionPolicy(string fileName, bool expectedRenderable, string expectedContentType) {
-        Assert.Equal(expectedContentType, OfficeImageInfo.GetMimeTypeFromExtension(fileName));
+        Assert.Equal(expectedContentType, OfficeImageInfo.GetContentTypeFromExtension(fileName));
         Assert.Equal(expectedRenderable, OfficeImageInfo.IsBrowserPreviewSafeExtension(fileName));
     }
 
@@ -919,8 +918,8 @@ public partial class DrawingTests {
             padding: new OfficeTextPadding(8, 6, 12, 4));
         drawing.AddRichText(
             new[] {
-                new OfficeRichTextRun("Rich ", 12D, OfficeColor.Red),
-                new OfficeRichTextRun("Inset", 12D, OfficeColor.Blue)
+                new OfficeRichTextRun("Rich ", OfficeLength.Points(12D), OfficeColor.Red),
+                new OfficeRichTextRun("Inset", OfficeLength.Points(12D), OfficeColor.Blue)
             },
             10,
             56,
@@ -1081,8 +1080,8 @@ public partial class DrawingTests {
         var child = new OfficeDrawing(120, 40);
         child.AddRichText(
             new[] {
-                new OfficeRichTextRun("Rich ", 10D, OfficeColor.Red, bold: true),
-                new OfficeRichTextRun("Nested", 10D, OfficeColor.Blue, italic: true)
+                new OfficeRichTextRun("Rich ", OfficeLength.Points(10D), OfficeColor.Red, bold: true),
+                new OfficeRichTextRun("Nested", OfficeLength.Points(10D), OfficeColor.Blue, italic: true)
             },
             8,
             10,
@@ -1242,7 +1241,7 @@ public partial class DrawingTests {
             30,
             new OfficeFontInfo("Aptos", 10D, OfficeFontStyle.Bold | OfficeFontStyle.Italic),
             OfficeColor.FromRgba(1, 2, 3, 128),
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             14D);
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
@@ -1259,14 +1258,14 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(160, 80);
         drawing.AddRichText(
             new[] {
-                new OfficeRichTextRun("Red ", 12D, OfficeColor.Red, bold: true, fontFamily: "Aptos"),
-                new OfficeRichTextRun("Blue", 14D, OfficeColor.Blue, italic: true, underline: true, fontFamily: "Aptos")
+                new OfficeRichTextRun("Red ", OfficeLength.Points(12D), OfficeColor.Red, bold: true, fontFamily: "Aptos"),
+                new OfficeRichTextRun("Blue", OfficeLength.Points(14D), OfficeColor.Blue, italic: true, underline: true, fontFamily: "Aptos")
             },
             10,
             12,
             120,
             32,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             16D,
             wrapText: true);
 
@@ -1294,14 +1293,14 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(160, 80);
         drawing.AddRichText(
             new[] {
-                new OfficeRichTextRun("Red ", 12D, OfficeColor.Red, bold: true, fontFamily: "Aptos"),
-                new OfficeRichTextRun("Blue", 12D, OfficeColor.Blue, italic: true, fontFamily: "Aptos")
+                new OfficeRichTextRun("Red ", OfficeLength.Points(12D), OfficeColor.Red, bold: true, fontFamily: "Aptos"),
+                new OfficeRichTextRun("Blue", OfficeLength.Points(12D), OfficeColor.Blue, italic: true, fontFamily: "Aptos")
             },
             24,
             20,
             112,
             28,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             16D,
             rotationDegrees: 8D,
             rotationCenterX: 80D,
@@ -1338,7 +1337,7 @@ public partial class DrawingTests {
             20,
             new OfficeFontInfo("Aptos", 10D),
             OfficeColor.Black,
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             rotationDegrees: 30D,
             rotationCenterX: 60D,
             rotationCenterY: 34D);
@@ -1360,7 +1359,7 @@ public partial class DrawingTests {
             40,
             new OfficeFontInfo("Aptos", 10D),
             OfficeColor.Black,
-            OfficeTextAlignment.Right,
+            OfficeAlignment.Right,
             verticalAlignment: OfficeTextVerticalAlignment.Bottom);
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
@@ -1797,11 +1796,11 @@ public partial class DrawingTests {
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("Dash", out OfficeStrokeDashStyle dash));
         Assert.Equal(OfficeStrokeDashStyle.Dash, dash);
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("lgDashDot", out OfficeStrokeDashStyle dashDot));
-        Assert.Equal(OfficeStrokeDashStyle.DashDot, dashDot);
+        Assert.Equal(OfficeStrokeDashStyle.LongDashDot, dashDot);
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("SystemDashDotDot", out OfficeStrokeDashStyle dashDotDot));
-        Assert.Equal(OfficeStrokeDashStyle.DashDotDot, dashDotDot);
+        Assert.Equal(OfficeStrokeDashStyle.SystemDashDotDot, dashDotDot);
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("sysDot", out OfficeStrokeDashStyle dot));
-        Assert.Equal(OfficeStrokeDashStyle.Dot, dot);
+        Assert.Equal(OfficeStrokeDashStyle.SystemDot, dot);
         Assert.False(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("Solid", out OfficeStrokeDashStyle solid));
         Assert.Equal(OfficeStrokeDashStyle.Solid, solid);
         Assert.False(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("unknown", out OfficeStrokeDashStyle unknown));
@@ -3444,7 +3443,8 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeTrueTypeFontReadsDefaultFontOutlinesWhenAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? path = font?.SourcePath;
         if (font == null) {
             return;
         }
@@ -3460,7 +3460,8 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeTrueTypeFontResolvesCssFontFamilyFallbackWhenAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamily("\"Definitely Missing\", sans-serif", out string? path);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamily("\"Definitely Missing\", sans-serif");
+        string? path = font?.SourcePath;
         if (font == null) {
             return;
         }
@@ -3588,11 +3589,11 @@ public partial class DrawingTests {
             .Add("Emoji Demo", CreateMinimalTrueTypeFont(CreateFormat12Cmap(0x1F600)));
 
         Assert.Null(fonts.CreateSubstitutionDiagnostic(emoji, "Emoji Demo"));
-        OfficeImageExportDiagnostic diagnostic = Assert.IsType<OfficeImageExportDiagnostic>(
+        OfficeDiagnostic diagnostic = Assert.IsType<OfficeDiagnostic>(
             fonts.CreateSubstitutionDiagnostic(emoji, "Missing Demo, Emoji Demo", source: "test"));
         Assert.Equal(OfficeImageExportDiagnosticCodes.FontSubstituted, diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Equal("test", diagnostic.Source);
+        Assert.Equal("test", diagnostic.Location);
         Assert.Contains("Emoji Demo", diagnostic.Message, StringComparison.Ordinal);
 
         var nested = new OfficeDrawing(30D, 20D);
@@ -3605,12 +3606,12 @@ public partial class DrawingTests {
             20D,
             new OfficeFontInfo("Missing Demo, Emoji Demo", 12D));
         var drawing = new OfficeDrawing(40D, 30D).AddDrawing(nested, 0D, 0D);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         drawing.AppendFontDiagnostics(diagnostics, "nested");
 
-        OfficeImageExportDiagnostic nestedDiagnostic = Assert.Single(diagnostics);
-        Assert.Equal("nested", nestedDiagnostic.Source);
+        OfficeDiagnostic nestedDiagnostic = Assert.Single(diagnostics);
+        Assert.Equal("nested", nestedDiagnostic.Location);
     }
 
     [Fact]
@@ -3618,7 +3619,7 @@ public partial class DrawingTests {
         string familyNames = "Missing " + new string('x', 100_000) + ",Arial";
         var fonts = new OfficeFontFaceCollection();
 
-        OfficeImageExportDiagnostic diagnostic = Assert.IsType<OfficeImageExportDiagnostic>(
+        OfficeDiagnostic diagnostic = Assert.IsType<OfficeDiagnostic>(
             fonts.CreateSubstitutionDiagnostic("bounded", familyNames));
 
         Assert.True(diagnostic.Message.Length < 1024);
@@ -3925,7 +3926,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(1, image.Width);
         Assert.Equal(1, image.Height);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
     }
 
     [Fact]
@@ -4052,7 +4053,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Icon, image.Format);
         Assert.Equal(16, image.Width);
         Assert.Equal(32, image.Height);
-        Assert.Equal("image/x-icon", image.MimeType);
+        Assert.Equal("image/x-icon", image.ContentType);
     }
 
     [Theory]
@@ -4158,7 +4159,7 @@ public partial class DrawingTests {
         Assert.Equal(50, image.Height);
         Assert.Equal(96, image.DpiX);
         Assert.Equal(96, image.DpiY);
-        Assert.Equal("image/x-pcx", image.MimeType);
+        Assert.Equal("image/x-pcx", image.ContentType);
     }
 
     [Theory]
@@ -4199,7 +4200,7 @@ public partial class DrawingTests {
         Assert.Equal(96, image.Height);
         Assert.Equal(96, Math.Round(image.DpiX));
         Assert.Equal(96, Math.Round(image.DpiY));
-        Assert.Equal("image/x-emf", image.MimeType);
+        Assert.Equal("image/x-emf", image.ContentType);
     }
 
     [Fact]
@@ -4231,7 +4232,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Wmf, image.Format);
         Assert.Equal(192, image.Width);
         Assert.Equal(96, image.Height);
-        Assert.Equal("image/x-wmf", image.MimeType);
+        Assert.Equal("image/x-wmf", image.ContentType);
     }
 
     [Fact]
@@ -4260,7 +4261,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Svg, image.Format);
         Assert.Equal(320, image.Width);
         Assert.Equal(180, image.Height);
-        Assert.Equal("image/svg+xml", image.MimeType);
+        Assert.Equal("image/svg+xml", image.ContentType);
     }
 
     [Fact]
@@ -4544,7 +4545,7 @@ public partial class DrawingTests {
             png,
             "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(4, 5, 8, 6)),
-            "Logo");
+            new OfficeDrawingImageOptions { AltText = "Logo" });
 
         OfficeDrawing clone = drawing.Clone();
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(clone);

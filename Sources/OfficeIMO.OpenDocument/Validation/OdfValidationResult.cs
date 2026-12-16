@@ -10,5 +10,5 @@ public sealed class OdfValidationResult {
     public IReadOnlyList<OdfDiagnostic> Diagnostics { get; }
 
     /// <summary>True when validation produced no error diagnostics.</summary>
-    public bool IsValid => !Diagnostics.Any(diagnostic => diagnostic.Severity == OdfDiagnosticSeverity.Error);
+    public bool IsValid => !Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 }

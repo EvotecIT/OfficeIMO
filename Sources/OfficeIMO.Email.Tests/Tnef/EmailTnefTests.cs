@@ -159,7 +159,7 @@ public sealed class EmailTnefTests {
         Assert.Contains(result.Document.TnefAttributes, attribute => attribute.Tag == 0x0006F001);
         Assert.Equal(classId, result.Document.MapiProperties.Single(property => property.PropertyId == 0x66AB).Value);
         Assert.Equal(42, result.Document.MapiProperties.Single(property => property.PropertyId == 0x66AC).Value);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public sealed class EmailTnefTests {
 
         Assert.Equal(rtf, result.Document.Body.Rtf);
         Assert.Contains(result.Document.MapiProperties, property => property.PropertyId == 0x1009);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class EmailTnefTests {
 
         Assert.Equal(EmailFileFormat.Tnef, result.Document.Format);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_MAPI_PREFLIGHT_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(result.Document.TnefAttributes,
             attribute => attribute.Tag == TnefConstants.MessageProperties);
     }
@@ -289,7 +289,7 @@ public sealed class EmailTnefTests {
 
         Assert.Equal("UnicodeName", parsed.Name!.Name);
         Assert.Equal("named value", parsed.Value);
-        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -302,13 +302,13 @@ public sealed class EmailTnefTests {
 
         Assert.Equal("trailing bytes", result.Document.Subject);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_TRAILING_DATA_IGNORED" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         byte[] truncatedAttribute = valid.Concat(new byte[] { 1, 2, 3, 4 }).ToArray();
         EmailReadResult truncated = new EmailDocumentReader().ReadDocument(truncatedAttribute);
         Assert.Contains(truncated.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_ATTRIBUTE_TRUNCATED" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

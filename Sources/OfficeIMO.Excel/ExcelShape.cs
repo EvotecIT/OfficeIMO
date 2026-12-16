@@ -147,8 +147,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets or sets the horizontal text alignment. Reads the first paragraph that sets one, or left.</summary>
-        public OfficeTextAlignment TextAlignment {
-            get => Read(() => ExcelDrawingShapeReader.ReadTextAlignment(TextBody) ?? OfficeTextAlignment.Left);
+        public OfficeAlignment TextAlignment {
+            get => Read(() => ExcelDrawingShapeReader.ReadTextAlignment(TextBody) ?? OfficeAlignment.Left);
             set => Write(() => ExcelDrawingShapeWriter.SetAlignment(ShapeNode, value));
         }
 

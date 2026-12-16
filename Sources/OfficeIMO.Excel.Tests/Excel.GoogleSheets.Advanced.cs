@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("COLUMN", chart.ChartType);
                 Assert.Equal("_OfficeIMO_ChartData", chart.DataSheetName);
                 Assert.Contains(batch.Requests.OfType<GoogleSheetsAddSheetRequest>(), request => request.SheetName == chart.DataSheetName && request.Hidden);
-                Assert.DoesNotContain(batch.Report.Notices, notice => notice.Code == "sheets-chart-unsupported");
+                Assert.DoesNotContain(batch.Report.Notices, notice => notice.Code == "unsupported-chart");
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }
@@ -212,7 +212,11 @@ namespace OfficeIMO.Tests
                 ExcelSheet sheet = document.AddSheet("Dashboard");
                 sheet.AddChart(OfficeChartType.Scatter, new OfficeChartData(
                         new[] { "1", "4" },
-                        new[] { new OfficeSeries("Points", new[] { 10D, 20D }, new[] { 1D, 4D }).WithRenderKind(OfficeChartType.Scatter) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Title = "Scatter" });
+                        new[] { new OfficeSeries("Points", new[] { 10D, 20D }) {
+                            XValues = new[] { 1D, 4D },
+                            ChartType = OfficeChartType.Scatter,
+                            AxisGroup = OfficeChartAxisGroup.Primary
+                        } }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Title = "Scatter" });
 
                 GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);
 
@@ -241,8 +245,16 @@ namespace OfficeIMO.Tests
                 sheet.AddChart(OfficeChartType.Scatter, new OfficeChartData(
                         new[] { "1", "4" },
                         new[] {
-                            new OfficeSeries("First", new[] { 10D, 20D }, new[] { 1D, 4D }).WithRenderKind(OfficeChartType.Scatter),
-                            new OfficeSeries("Second", new[] { 30D, 40D }, new[] { 2D, 8D }).WithRenderKind(OfficeChartType.Scatter),
+                            new OfficeSeries("First", new[] { 10D, 20D }) {
+                                XValues = new[] { 1D, 4D },
+                                ChartType = OfficeChartType.Scatter,
+                                AxisGroup = OfficeChartAxisGroup.Primary
+                            },
+                            new OfficeSeries("Second", new[] { 30D, 40D }) {
+                                XValues = new[] { 2D, 8D },
+                                ChartType = OfficeChartType.Scatter,
+                                AxisGroup = OfficeChartAxisGroup.Primary
+                            },
                         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Title = "Different domains" });
 
                 GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);

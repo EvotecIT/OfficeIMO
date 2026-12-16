@@ -97,7 +97,7 @@ public sealed partial class RtfLosslessEditor {
     private static IReadOnlyList<RtfNode> ParseFragment(string rtfFragment) {
         RtfSyntaxTree fragment = RtfSyntaxTree.Parse("{" + rtfFragment + "}");
         RtfDiagnostic? error = fragment.Diagnostics.FirstOrDefault(diagnostic =>
-            diagnostic.Severity == RtfDiagnosticSeverity.Error || diagnostic.Code == "RTF010" || diagnostic.Code == "RTF011");
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error || diagnostic.Code == "RTF010" || diagnostic.Code == "RTF011");
         if (error != null) throw new FormatException("Invalid RTF fragment: " + error.Message);
         return fragment.Root.Children;
     }

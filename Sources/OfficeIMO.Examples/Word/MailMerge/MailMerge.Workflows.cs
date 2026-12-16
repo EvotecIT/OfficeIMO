@@ -285,7 +285,7 @@ namespace OfficeIMO.Examples.Word {
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"PackageTitle\"" });
             document.AddParagraph("This workflow proves template markers in headers and footers through the same preflight and binding APIs used for body content.");
 
-            WordHeader header = document.PageSetup.GetHeader(WordHeaderFooterType.Default)
+            WordHeader header = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)
                 ?? throw new InvalidOperationException("The default header was not created.");
             header.AddParagraph("{{#ShowConfidentialHeader}}");
             header.AddParagraph("Client: ")
@@ -294,7 +294,7 @@ namespace OfficeIMO.Examples.Word {
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"PreparedDate\"" });
             header.AddParagraph("{{/ShowConfidentialHeader}}");
 
-            WordFooter footer = document.PageSetup.GetFooter(WordHeaderFooterType.Default)
+            WordFooter footer = document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)
                 ?? throw new InvalidOperationException("The default footer was not created.");
             footer.AddParagraph("{{#each Signers}}");
             footer.AddParagraph("Signer: ")

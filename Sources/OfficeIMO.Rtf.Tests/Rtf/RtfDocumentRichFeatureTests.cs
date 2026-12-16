@@ -23,7 +23,7 @@ public partial class RtfDocumentRichFeatureTests {
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
+        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains(@"{\info{\title RTF Contract}{\author OfficeIMO}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\stylesheet{\s1 Heading 1;}{\*\cs2\additive Hyperlink;}}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\listtable", rtf, StringComparison.Ordinal);

@@ -4,7 +4,7 @@ using OfficeIMO.Processes.Internal;
 namespace OfficeIMO.Ocr.Process;
 
 /// <summary>One direct executable invocation used by optional OCR providers.</summary>
-public sealed class OcrProcessCommand {
+internal sealed class OcrProcessCommand {
     /// <summary>Executable path or name resolved by the operating system.</summary>
     public string FileName { get; set; } = string.Empty;
 
@@ -28,7 +28,7 @@ public sealed class OcrProcessCommand {
 }
 
 /// <summary>Bounded output from one direct executable invocation.</summary>
-public sealed class OcrProcessResult {
+internal sealed class OcrProcessResult {
     /// <summary>Child process exit code.</summary>
     public int ExitCode { get; set; }
 
@@ -46,7 +46,7 @@ public sealed class OcrProcessResult {
 }
 
 /// <summary>Runs a configured executable directly with bounded output, timeout, and cancellation handling.</summary>
-public static class OcrProcessRunner {
+internal static class OcrProcessRunner {
     /// <summary>Runs one process command without invoking a command shell.</summary>
     public static async Task<OcrProcessResult> RunAsync(OcrProcessCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);

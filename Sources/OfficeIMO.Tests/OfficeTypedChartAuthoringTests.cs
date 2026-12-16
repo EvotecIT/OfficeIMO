@@ -24,24 +24,24 @@ public sealed class OfficeTypedChartAuthoringTests {
         switch (format) {
             case "Word":
                 using (var document = WordDocument.Create()) {
-                    if (named) document.AddChart(OfficeChartType.Column, OfficeChartData.From(rows,nameof(Trend.Week),nameof(Trend.Revenue)));
-                    else document.AddChart(OfficeChartType.Column, OfficeChartData.From(rows,row => row.Week,OfficeSeries.From(rows, row => row.Revenue)));
+                    if (named) document.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(rows,nameof(Trend.Week),nameof(Trend.Revenue)));
+                    else document.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(rows,row => row.Week,OfficeSeries.From(rows, row => row.Revenue)));
                     document.Save(output);
                 }
                 break;
             case "Excel":
                 using (var document = ExcelDocument.Create()) {
                     var sheet = document.AddSheet("Trend");
-                    if (named) sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, nameof(Trend.Week), nameof(Trend.Revenue)));
-                    else sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue)));
+                    if (named) sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(rows, nameof(Trend.Week), nameof(Trend.Revenue)));
+                    else sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue)));
                     document.Save(output);
                 }
                 break;
             default:
                 using (var document = PowerPointDocument.Create()) {
                     var slide = document.AddSlide();
-                    if (named) slide.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, nameof(Trend.Week), nameof(Trend.Revenue)));
-                    else slide.AddChart(OfficeChartType.Column, OfficeChartData.From(rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue)));
+                    if (named) slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(rows, nameof(Trend.Week), nameof(Trend.Revenue)));
+                    else slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(rows, row => row.Week, OfficeSeries.From(rows, row => row.Revenue)));
                     document.Save(output);
                 }
                 break;

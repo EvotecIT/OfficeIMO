@@ -78,7 +78,7 @@ public sealed class WordChartPointStylesTests {
             Assert.Empty(reopened.ValidateDocument());
             var options = new WordPdfExportOptions { IncludePageNumbers = false };
             byte[] pdf = reopened.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
-            Assert.DoesNotContain(options.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+            Assert.DoesNotContain(options.Warnings, warning => warning.Code == "unsupported-chart");
             var page = Assert.Single(PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
                 new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 1 }));
             Assert.True(OfficePngReader.TryDecode(page.Bytes!, out OfficeRasterImage? raster));

@@ -15,7 +15,7 @@ public sealed class PowerPointChartDataSourceIntegrityTests {
         using PowerPointDocument document = PowerPointDocument.Create();
         OfficeChartType kind = updatePath == 2 ? OfficeChartType.Scatter : OfficeChartType.Line;
         var data = new OfficeChartData(new[] { "1", "2" },
-            new[] { new OfficeSeries("Old", new[] { 3d, 4d }, new[] { 1d, 2d }) });
+            new[] { new OfficeSeries("Old", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } } });
         document.AddSlide().AddChart(kind, data);
         byte[] payload = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
         using var fixture = PowerPointPackageFixture.LoadEdited(document, package => {
@@ -44,7 +44,7 @@ public sealed class PowerPointChartDataSourceIntegrityTests {
     public void LegacyScatterUpdate_UsesSharedSchemaSafeSourceReplacement() {
         using PowerPointDocument document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Scatter, new OfficeChartData(new[] { "1", "2" },
-            new[] { new OfficeSeries("Old", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
+            new[] { new OfficeSeries("Old", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.ScatterChartSeries series = space.Descendants<C.ScatterChartSeries>().Single();
             series.AddChild(new C.SeriesText(new C.NumericValue { Text = "Literal title" }), true);

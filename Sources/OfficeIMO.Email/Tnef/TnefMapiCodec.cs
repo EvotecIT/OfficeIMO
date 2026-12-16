@@ -140,7 +140,7 @@ internal static class TnefMapiCodec {
                     string.Concat("TNEF named property 0x",
                         property.PropertyId.ToString("X4", CultureInfo.InvariantCulture),
                         " has no property-set descriptor and was not written."),
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
                 continue;
             }
             values.Add(property);
@@ -231,7 +231,7 @@ internal static class TnefMapiCodec {
     private static void ReportTruncated(MsgParserState state, string location) {
         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_MAPI_TRUNCATED",
             "A TNEF MAPI property array ended before its declared rows or values were complete.",
-            EmailDiagnosticSeverity.Error, location));
+            OfficeDiagnosticSeverity.Error, location));
     }
 
     private static MapiNamedProperty ReadNamedProperty(Cursor cursor) {
@@ -283,7 +283,7 @@ internal static class TnefMapiCodec {
                     string.Concat("String8 property 0x", property.PropertyId.ToString("X4", CultureInfo.InvariantCulture),
                         " contains characters that code page ", codePage.ToString(CultureInfo.InvariantCulture),
                         " cannot represent; replacement encoding was used."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 encoded.SetLength(0);
                 WriteEncodedProperty(encoded, property, codePage, useReplacementEncoding: true);
             }

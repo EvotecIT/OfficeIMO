@@ -6,23 +6,14 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Loads or writes the custom properties stored in a Word document.</summary>
-    public sealed class WordCustomProperties {
+    internal static class WordCustomProperties {
         private const int Properties = OfficeXmlNamespaces.CustomProperties;
         private const int Variant = OfficeXmlNamespaces.DocPropsVTypes;
         private const string FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}";
         private static readonly OfficeXmlChildOrder PropertyOrder = new(new[] { Properties }, new[] { "property" });
 
-        /// <summary>Initializes a new instance bound to the specified document.</summary>
-        /// <param name="document">The parent document.</param>
-        /// <param name="create">Whether to write the current custom properties.</param>
-        public WordCustomProperties(WordDocument document, bool? create = null) {
-            ArgumentNullException.ThrowIfNull(document);
-            if (create == true) Write(document);
-            else _ = document.CustomProperties;
-        }
-
-        internal static Dictionary<string, WordCustomProperty> Read(OfficeXmlNode root) {
-            var result = new Dictionary<string, WordCustomProperty>();
+        internal static Dictionary<string, OfficeCustomProperty> Read(OfficeXmlNode root) {
+            var result = new Dictionary<string, OfficeCustomProperty>();
             foreach (OfficeXmlNode property in root.Children(Properties, "property")) {
                 result.Add(property.Attribute("name")!, ReadValue(property));
             }
@@ -30,12 +21,12 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Write(WordDocument document) {
-            IDictionary<string, WordCustomProperty> properties = document.CustomProperties;
+            Dictionary<string, OfficeCustomProperty> properties = document.CustomPropertyValues;
             if (properties.Count == 0) return;
 
             // Convert all values before editing the package.
             var pending = new Dictionary<string, (string Token, string Text)>(properties.Count, StringComparer.Ordinal);
-            foreach (KeyValuePair<string, WordCustomProperty> property in properties) {
+            foreach (KeyValuePair<string, OfficeCustomProperty> property in properties) {
                 pending.Add(property.Key, WriteValue(property.Value));
             }
             OfficeXmlNode root = document.GetCustomPropertiesRoot(create: true);
@@ -123,56 +114,65 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private static WordCustomProperty ReadValue(OfficeXmlNode node) {
+        private static OfficeCustomProperty ReadValue(OfficeXmlNode node) {
             // Prefer these values in the same order for a property with more than one variant child.
-            if (node.ChildText(Variant, "i4") is string i4) return new WordCustomProperty(int.Parse(i4, CultureInfo.CurrentCulture));
-            if (node.ChildText(Variant, "filetime") is string fileTime) return new WordCustomProperty(DateTime.Parse(fileTime, CultureInfo.CurrentCulture).ToUniversalTime());
-            if (node.ChildText(Variant, "r4") is string r4) return new WordCustomProperty(ReadDouble(r4));
-            if (node.ChildText(Variant, "lpwstr") is string text) return new WordCustomProperty(text);
-            if (node.ChildText(Variant, "bool") is string boolean) return new WordCustomProperty(bool.Parse(boolean));
-            if (node.ChildText(Variant, "r8") is string r8) return new WordCustomProperty(ReadDouble(r8));
-            if (node.ChildText(Variant, "i8") is string i8) return new WordCustomProperty(long.Parse(i8, CultureInfo.CurrentCulture));
+            if (node.ChildText(Variant, "i4") is string i4) return new OfficeCustomProperty(int.Parse(i4, CultureInfo.CurrentCulture));
+            if (node.ChildText(Variant, "filetime") is string fileTime) return new OfficeCustomProperty(DateTime.Parse(fileTime, CultureInfo.CurrentCulture).ToUniversalTime());
+            if (node.ChildText(Variant, "r4") is string r4) return new OfficeCustomProperty(ReadDouble(r4));
+            if (node.ChildText(Variant, "lpwstr") is string text) return new OfficeCustomProperty(text);
+            if (node.ChildText(Variant, "bool") is string boolean) return new OfficeCustomProperty(bool.Parse(boolean));
+            if (node.ChildText(Variant, "r8") is string r8) return new OfficeCustomProperty(ReadDouble(r8));
+            if (node.ChildText(Variant, "i8") is string i8) return new OfficeCustomProperty(long.Parse(i8, CultureInfo.CurrentCulture));
+            if (node.ChildText(Variant, "decimal") is string exact) return OfficeCustomProperty.FromValue(decimal.Parse(exact, NumberStyles.Float, CultureInfo.InvariantCulture));
+            if (node.ChildText(Variant, "ui4") is string ui4) return OfficeCustomProperty.FromValue(uint.Parse(ui4, CultureInfo.InvariantCulture));
+            if (node.ChildText(Variant, "ui8") is string ui8) return OfficeCustomProperty.FromValue(ulong.Parse(ui8, CultureInfo.InvariantCulture));
             if ((node.ChildText(Variant, "blob") ?? node.ChildText(Variant, "oblob")) is string blob) {
-                return new WordCustomProperty(OfficeBase64.FromBase64String(blob));
+                return new OfficeCustomProperty(OfficeBase64.FromBase64String(blob));
             }
             if (node.Child(Variant, "vector") is { Exists: true } vector) {
-                return WordCustomProperty.FromVector(Encoding.UTF8.GetString(vector.OuterXml()));
+                return OfficeCustomProperty.FromVector(Encoding.UTF8.GetString(vector.OuterXml()));
             }
-            if (node.Child(Variant, "empty").Exists) return new WordCustomProperty(string.Empty);
-            if (node.ChildText(Variant, "date") is string date) return new WordCustomProperty(DateTime.Parse(date, CultureInfo.CurrentCulture).ToUniversalTime());
-            return new WordCustomProperty();
+            if (node.Child(Variant, "empty").Exists) return new OfficeCustomProperty(string.Empty);
+            if (node.ChildText(Variant, "date") is string date) return new OfficeCustomProperty(DateTime.Parse(date, CultureInfo.CurrentCulture).ToUniversalTime());
+            return new OfficeCustomProperty(string.Empty);
         }
 
         private static double ReadDouble(string text) =>
             OfficeRoundTripText.ParseDouble(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
 
-        private static (string Token, string Text) WriteValue(WordCustomProperty property) {
-            if (property.PropertyType == WordCustomPropertyType.Text && property.VectorMarkup is { } markup
-                && Equals(property.Value, markup)) return ("vector", markup);
+        private static (string Token, string Text) WriteValue(OfficeCustomProperty property) {
+            if (property.PropertyType == OfficeCustomPropertyType.Text && property.VectorMarkup is { } markup
+                && Equals(property.RawValue, markup)) return ("vector", markup);
 
-            object value = property.Value;
+            object value = property.RawValue;
             switch (property.PropertyType) {
-                case WordCustomPropertyType.Text:
+                case OfficeCustomPropertyType.Text:
                     return ("lpwstr", Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
-                case WordCustomPropertyType.Binary:
+                case OfficeCustomPropertyType.Binary:
                     byte[] bytes = value is byte[] binary
                         ? binary
                         : OfficeBase64.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
                     return ("blob", Convert.ToBase64String(bytes));
-                case WordCustomPropertyType.YesNo when value is bool boolean:
+                case OfficeCustomPropertyType.YesNo when value is bool boolean:
                     return ("bool", XmlConvert.ToString(boolean));
-                case WordCustomPropertyType.DateTime when value is DateTime date:
+                case OfficeCustomPropertyType.DateTime when value is DateTime date:
                     return ("filetime", date.ToString("s", CultureInfo.InvariantCulture) + "Z");
-                case WordCustomPropertyType.NumberInteger when value is int integer:
+                case OfficeCustomPropertyType.NumberInteger when value is int integer:
                     return ("i4", integer.ToString(CultureInfo.InvariantCulture));
-                case WordCustomPropertyType.NumberInteger when value is long integer:
+                case OfficeCustomPropertyType.NumberInteger when value is long integer:
                     return ("i8", integer.ToString(CultureInfo.InvariantCulture));
-                case WordCustomPropertyType.NumberDouble when value is double number:
+                case OfficeCustomPropertyType.NumberInteger when value is uint integer:
+                    return ("ui4", integer.ToString(CultureInfo.InvariantCulture));
+                case OfficeCustomPropertyType.NumberInteger when value is ulong integer:
+                    return ("ui8", integer.ToString(CultureInfo.InvariantCulture));
+                case OfficeCustomPropertyType.NumberDouble when value is double number:
                     return ("r4", OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture));
-                case WordCustomPropertyType.YesNo:
-                case WordCustomPropertyType.DateTime:
-                case WordCustomPropertyType.NumberInteger:
-                case WordCustomPropertyType.NumberDouble:
+                case OfficeCustomPropertyType.NumberDouble when value is decimal number:
+                    return ("decimal", number.ToString(CultureInfo.InvariantCulture));
+                case OfficeCustomPropertyType.YesNo:
+                case OfficeCustomPropertyType.DateTime:
+                case OfficeCustomPropertyType.NumberInteger:
+                case OfficeCustomPropertyType.NumberDouble:
                     throw new InvalidDataException("propertyValue of uknown ");
                 default:
                     return value switch {

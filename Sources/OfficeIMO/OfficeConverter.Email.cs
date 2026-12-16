@@ -74,8 +74,8 @@ public static partial class OfficeConverter {
 
     private static OfficeDiagnostic ToOfficeEmailDiagnostic(EmailDiagnostic diagnostic) => new(diagnostic.Code,
         diagnostic.Severity switch {
-            EmailDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-            EmailDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
             _ => OfficeDiagnosticSeverity.Information
         },
         string.IsNullOrWhiteSpace(diagnostic.Message) ? diagnostic.Code : diagnostic.Message,

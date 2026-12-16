@@ -90,7 +90,7 @@ public sealed class PublisherRunSegmentationWritingTests {
         var table = cells ? document.Pages[0].Tables.Single() : null;
         var story = cells ? document.TextStories.Single(s => s.Id == table!.StoryId) : document.TextStories[0];
         var before = cells ? table!.Cells[0].Paragraphs : story.Paragraphs;
-        var run = new OfficeRichTextRun(Text(before[0]), 12, OfficeColor.Black,
+        var run = new OfficeRichTextRun(Text(before[0]), OfficeLength.Points(12), OfficeColor.Black,
             fontFamily: "Arial", backgroundColor: OfficeColor.Yellow);
         var changed = Copy(before[0], new[] { run });
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, new[] { changed, before[3] });
@@ -124,7 +124,7 @@ public sealed class PublisherRunSegmentationWritingTests {
         r.Underline, r.FontFamily, r.Strikethrough, r.BackgroundColor, r.UnderlineStyle, r.StrikethroughStyle, r.Baseline, r.ParagraphIndent)
         { LinkUri = r.LinkUri, LinkDestinationName = r.LinkDestinationName };
     private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, IReadOnlyList<OfficeRichTextRun> runs) =>
-        new OfficeRichTextParagraph(runs, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+        new OfficeRichTextParagraph(runs, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
     private static byte[] Quill(byte[] source) {
         Assert.True(OfficeCompoundFileReader.TryRead(source, out OfficeCompoundFile? compound, out string? error), error);
         return compound!.Streams["Quill/QuillSub/CONTENTS"];

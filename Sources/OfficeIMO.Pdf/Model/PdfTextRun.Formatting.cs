@@ -11,19 +11,19 @@ public sealed partial class PdfTextRun {
 
     /// <summary>Adds a single underline to this run, or removes its underline.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetUnderline(bool underline = true) => SetUnderline(underline ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None);
+    internal PdfTextRun SetUnderline(bool underline = true) => SetUnderline(underline ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None);
 
-    /// <summary>Sets the underline pattern of this run. <see cref="OfficeIMO.Drawing.OfficeTextDecorationStyle.None"/> removes it.</summary>
+    /// <summary>Sets the underline pattern of this run. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> removes it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetUnderline(OfficeIMO.Drawing.OfficeTextDecorationStyle style) { ValidateUnderlineStyle(style, nameof(style)); UnderlineStyle = style; return this; }
+    internal PdfTextRun SetUnderline(OfficeIMO.OfficeTextDecorationStyle style) { ValidateUnderlineStyle(style, nameof(style)); UnderlineStyle = style; return this; }
 
     /// <summary>Adds a single strikethrough to this run, or removes its strikethrough.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetStrikethrough(bool strikethrough = true) => SetStrikethrough(strikethrough ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None);
+    internal PdfTextRun SetStrikethrough(bool strikethrough = true) => SetStrikethrough(strikethrough ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None);
 
-    /// <summary>Sets the strikethrough pattern of this run. <see cref="OfficeIMO.Drawing.OfficeTextDecorationStyle.None"/> removes it.</summary>
+    /// <summary>Sets the strikethrough pattern of this run. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> removes it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetStrikethrough(OfficeIMO.Drawing.OfficeTextDecorationStyle style) { ValidateStrikeStyle(style, nameof(style)); StrikeStyle = style; return this; }
+    internal PdfTextRun SetStrikethrough(OfficeIMO.OfficeTextDecorationStyle style) { ValidateStrikeStyle(style, nameof(style)); StrikeStyle = style; return this; }
 
     /// <summary>Sets the foreground colour of this run.</summary>
     [PowerForge.Fluent.FluentMutator]
@@ -94,14 +94,14 @@ public sealed partial class PdfTextRun {
         return this;
     }
 
-    internal static void ValidateUnderlineStyle(OfficeIMO.Drawing.OfficeTextDecorationStyle style, string parameterName) {
-        if (style < OfficeIMO.Drawing.OfficeTextDecorationStyle.None || style > OfficeIMO.Drawing.OfficeTextDecorationStyle.Words) {
+    internal static void ValidateUnderlineStyle(OfficeIMO.OfficeTextDecorationStyle style, string parameterName) {
+        if (style < OfficeIMO.OfficeTextDecorationStyle.None || style > OfficeIMO.OfficeTextDecorationStyle.Words) {
             throw new System.ArgumentOutOfRangeException(parameterName);
         }
     }
 
-    internal static void ValidateStrikeStyle(OfficeIMO.Drawing.OfficeTextDecorationStyle style, string parameterName) {
-        if (style < OfficeIMO.Drawing.OfficeTextDecorationStyle.None || style > OfficeIMO.Drawing.OfficeTextDecorationStyle.Wavy) {
+    internal static void ValidateStrikeStyle(OfficeIMO.OfficeTextDecorationStyle style, string parameterName) {
+        if (style < OfficeIMO.OfficeTextDecorationStyle.None || style > OfficeIMO.OfficeTextDecorationStyle.Wavy) {
             throw new System.ArgumentOutOfRangeException(parameterName);
         }
     }

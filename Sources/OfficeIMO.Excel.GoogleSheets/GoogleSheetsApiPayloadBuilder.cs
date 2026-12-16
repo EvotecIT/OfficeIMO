@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     case GoogleSheetsAddNamedRangeRequest namedRange:
                         if (!TryBuildNamedRangePayload(sheetIds, namedRange, out var namedRangePayload)) {
                             batch.Report.Add(
-                                OfficeIMO.GoogleWorkspace.TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "NamedRanges",
                                 $"Named range '{namedRange.Name}' could not be converted into a Google Sheets GridRange payload.");
                             continue;
@@ -236,7 +236,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     case GoogleSheetsSetBasicFilterRequest basicFilter:
                         if (!TryBuildGridRange(sheetIds, basicFilter.SheetName, basicFilter.A1Range, out var basicFilterRange)) {
                             batch.Report.Add(
-                                OfficeIMO.GoogleWorkspace.TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Filters",
                                 $"Basic filter range '{basicFilter.A1Range}' on sheet '{basicFilter.SheetName}' could not be converted into a Google Sheets GridRange payload.");
                             continue;
@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     case GoogleSheetsAddFilterViewRequest filterView:
                         if (!TryBuildGridRange(sheetIds, filterView.SheetName, filterView.A1Range, out var filterViewRange)) {
                             batch.Report.Add(
-                                OfficeIMO.GoogleWorkspace.TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Filters",
                                 $"Filter view range '{filterView.A1Range}' on sheet '{filterView.SheetName}' could not be converted into a Google Sheets GridRange payload.");
                             continue;
@@ -273,7 +273,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     case GoogleSheetsAddTableRequest table:
                         if (!TryBuildGridRange(sheetIds, table.SheetName, table.A1Range, out var tableRange)) {
                             batch.Report.Add(
-                                OfficeIMO.GoogleWorkspace.TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Tables",
                                 $"Table range '{table.A1Range}' on sheet '{table.SheetName}' could not be converted into a Google Sheets GridRange payload.");
                             continue;

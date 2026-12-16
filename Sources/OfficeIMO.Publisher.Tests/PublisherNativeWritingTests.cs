@@ -208,8 +208,8 @@ public sealed class PublisherNativeWritingTests {
                 document.ReplaceStoryParagraphs(document.TextStories[0].Id, new[] { new OfficeRichTextParagraph(new[] {
                     new OfficeRichTextRun(run.Text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily,
                         backgroundColor: OfficeColor.Yellow)
-                }, originalParagraph.Alignment, originalParagraph.LineHeight, originalParagraph.Margins,
-                    originalParagraph.Indent, originalParagraph.LineHeightFactor).WithTabStops(originalParagraph.TabStops) }); break;
+                }, originalParagraph.Alignment, originalParagraph.LineSpacing, originalParagraph.Margins,
+                    originalParagraph.Indent).WithTabStops(originalParagraph.TabStops) }); break;
             case "page": document.AddPage(); break;
             case "master": document.AddMasterPage("New master"); break;
             case "continuation": document.AddLinkedTextFrame(page.TextFrames[0].Id, page.Id, OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(200), OfficeLength.Points(60)); break;
@@ -291,7 +291,7 @@ public sealed class PublisherNativeWritingTests {
         OfficeRichTextRun run = Assert.Single(paragraph.Runs);
         document.ReplaceStoryParagraphs(story.Id, new[] { new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun(replacement, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily)
-        }, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops) });
+        }, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops) });
         if (moveFrame) {
             PublisherTextFrame frame = document.Pages[0].TextFrames[0];
             document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
@@ -371,14 +371,14 @@ public sealed class PublisherNativeWritingTests {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         PublisherDocument document = PublisherDocument.Load(source);
         OfficeRichTextRun original = document.TextStories[0].Paragraphs[0].Runs[0];
-        ReplaceRuns(document, new OfficeRichTextRun(original.Text, size, original.Color, bold, fontFamily: original.FontFamily));
+        ReplaceRuns(document, new OfficeRichTextRun(original.Text, OfficeLength.Points(size), original.Color, bold, fontFamily: original.FontFamily));
         PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         byte[] output = prepared.CopyBytes(); AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
         PublisherDocument reopened = PublisherDocument.Load(output);
         Assert.Equal("Publisher text\n", reopened.TextStories[0].Text);
         OfficeRichTextRun run = Assert.Single(reopened.TextStories[0].Paragraphs[0].Runs);
-        Assert.Equal((size, bold, "Arial"), (run.FontSize, run.Bold, run.FontFamily));
+        Assert.Equal((size, bold, "Arial"), (run.FontSize.ToPoints(), run.Bold, run.FontFamily));
         byte[] q = Compound(output).Streams["Quill/QuillSub/CONTENTS"];
         PublisherQuillStyleUse use = reopened.SourceStyleCatalog.Stories[0].Uses.First(item => item.Tag == "FDPC");
         var context = new PublisherParseContext(new PublisherLoadOptions(), CancellationToken.None);
@@ -393,24 +393,24 @@ public sealed class PublisherNativeWritingTests {
     public void Styled_story_text_and_formatting_survive_native_preparation_and_a_second_edit() {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         PublisherDocument document = PublisherDocument.Load(source);
-        ReplaceRuns(document, new OfficeRichTextRun("Plain 12 | ", 12, OfficeColor.Black, fontFamily: "Arial"),
-            new OfficeRichTextRun("Bold 18", 18, OfficeColor.Black, bold: true, fontFamily: "Arial"),
-            new OfficeRichTextRun(" | Plain 12", 12, OfficeColor.Black, fontFamily: "Arial"));
+        ReplaceRuns(document, new OfficeRichTextRun("Plain 12 | ", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial"),
+            new OfficeRichTextRun("Bold 18", OfficeLength.Points(18), OfficeColor.Black, bold: true, fontFamily: "Arial"),
+            new OfficeRichTextRun(" | Plain 12", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial"));
         PublisherNativePreparation first = document.PrepareNativeBytes(MaxBytes);
         Assert.True(first.IsPrepared, string.Join("; ", first.Diagnostics.Select(item => item.Message)));
         byte[] output = first.CopyBytes(); AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
         PublisherDocument reopened = PublisherDocument.Load(output);
         Assert.Equal("Plain 12 | Bold 18 | Plain 12\n", reopened.TextStories[0].Text);
-        Assert.Equal(new[] { 12D, 18D, 12D }, reopened.TextStories[0].Paragraphs[0].Runs.Select(run => run.FontSize));
+        Assert.Equal(new[] { 12D, 18D, 12D }, reopened.TextStories[0].Paragraphs[0].Runs.Select(run => run.FontSize.ToPoints()));
         Assert.Equal(new[] { false, true, false }, reopened.TextStories[0].Paragraphs[0].Runs.Select(run => run.Bold));
         ReplaceRuns(reopened, reopened.TextStories[0].Paragraphs[0].Runs[0],
-            new OfficeRichTextRun("Re-edited", 20, OfficeColor.Black, fontFamily: "Arial"), reopened.TextStories[0].Paragraphs[0].Runs[2]);
+            new OfficeRichTextRun("Re-edited", OfficeLength.Points(20), OfficeColor.Black, fontFamily: "Arial"), reopened.TextStories[0].Paragraphs[0].Runs[2]);
         PublisherNativePreparation second = reopened.PrepareNativeBytes(MaxBytes);
         Assert.True(second.IsPrepared, string.Join("; ", second.Diagnostics.Select(item => item.Message)));
         byte[] final = second.CopyBytes(); AssertPreservedStorage(output, final, "Quill/QuillSub/CONTENTS");
         PublisherTextStory story = PublisherDocument.Load(final).TextStories[0];
         Assert.Equal("Plain 12 | Re-edited | Plain 12\n", story.Text);
-        Assert.Equal((20D, false), (story.Paragraphs[0].Runs[1].FontSize, story.Paragraphs[0].Runs[1].Bold));
+        Assert.Equal((20D, false), (story.Paragraphs[0].Runs[1].FontSize.ToPoints(), story.Paragraphs[0].Runs[1].Bold));
         Assert.Equal(final, reopened.PrepareNativeBytes(MaxBytes).CopyBytes());
     }
 
@@ -418,12 +418,12 @@ public sealed class PublisherNativeWritingTests {
     public void Distinct_character_styles_allocate_an_additional_native_page_and_keep_each_run() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         ReplaceRuns(document, Enumerable.Range(0, 4).Select(index =>
-            new OfficeRichTextRun("Part " + index, 12 + index * 2, OfficeColor.Black, fontFamily: "Arial")).ToArray());
+            new OfficeRichTextRun("Part " + index, OfficeLength.Points(12 + index * 2), OfficeColor.Black, fontFamily: "Arial")).ToArray());
         PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared);
         PublisherDocument saved = PublisherDocument.Load(prepared.CopyBytes());
         Assert.Equal("Part 0Part 1Part 2Part 3\n", saved.TextStories[0].Text);
-        Assert.Equal(new[] { 12D, 14D, 16D, 18D }, saved.TextStories[0].Paragraphs[0].Runs.Select(run => run.FontSize));
+        Assert.Equal(new[] { 12D, 14D, 16D, 18D }, saved.TextStories[0].Paragraphs[0].Runs.Select(run => run.FontSize.ToPoints()));
         Assert.True(saved.SourceStyleCatalog.Stories[0].Uses.Where(use => use.Tag == "FDPC").Select(use => use.ChunkId).Distinct().Count() > 1);
     }
 
@@ -452,7 +452,7 @@ public sealed class PublisherNativeWritingTests {
         for (int index = 0; index < 3; index++) {
             OfficeRichTextRun run = Assert.Single(story.Paragraphs[index].Runs);
             Assert.Equal(text[index], run.Text);
-            Assert.Equal(sizes[index], run.FontSize);
+            Assert.Equal(sizes[index], run.FontSize.ToPoints());
             Assert.Equal(index == 1 && variant == "style", run.Bold);
             Assert.Equal("Arial", run.FontFamily);
         }
@@ -473,7 +473,7 @@ public sealed class PublisherNativeWritingTests {
         Assert.Equal(3, saved.TextStories[0].Paragraphs.Count);
         Assert.All(saved.TextStories[0].Paragraphs, paragraph => {
             OfficeRichTextRun run = Assert.Single(paragraph.Runs);
-            Assert.Equal(12, run.FontSize); Assert.False(run.Bold);
+            Assert.Equal(12, run.FontSize.ToPoints()); Assert.False(run.Bold);
         });
     }
 
@@ -484,17 +484,16 @@ public sealed class PublisherNativeWritingTests {
         document.ReplaceStoryParagraphs(story.Id, story.Paragraphs.Select(paragraph => {
             OfficeRichTextRun original = paragraph.Runs[0];
             return new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun("Plain ", 12, original.Color, fontFamily: original.FontFamily),
-                new OfficeRichTextRun("Bold", 18, original.Color, bold: true, fontFamily: original.FontFamily)
-            }, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent,
-                paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+                new OfficeRichTextRun("Plain ", OfficeLength.Points(12), original.Color, fontFamily: original.FontFamily),
+                new OfficeRichTextRun("Bold", OfficeLength.Points(18), original.Color, bold: true, fontFamily: original.FontFamily)
+            }, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
         }).ToArray());
         PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared);
         PublisherDocument saved = PublisherDocument.Load(prepared.CopyBytes());
         Assert.Equal("Plain Bold\nPlain Bold\nPlain Bold\n", saved.TextStories[0].Text);
         Assert.All(saved.TextStories[0].Paragraphs, paragraph => {
-            Assert.Equal(new[] { 12D, 18D }, paragraph.Runs.Select(run => run.FontSize));
+            Assert.Equal(new[] { 12D, 18D }, paragraph.Runs.Select(run => run.FontSize.ToPoints()));
             Assert.Equal(new[] { false, true }, paragraph.Runs.Select(run => run.Bold));
         });
     }
@@ -503,9 +502,9 @@ public sealed class PublisherNativeWritingTests {
         PublisherTextStory story = Assert.Single(document.TextStories);
         document.ReplaceStoryParagraphs(story.Id, story.Paragraphs.Select((paragraph, index) => {
             OfficeRichTextRun run = paragraph.Runs[0];
-            return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text[index], sizes[index], run.Color, bold[index],
-                run.Italic, run.Underline, run.FontFamily) }, paragraph.Alignment, paragraph.LineHeight,
-                paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+            return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text[index], OfficeLength.Points(sizes[index]), run.Color, bold[index],
+                run.Italic, run.Underline, run.FontFamily) }, paragraph.Alignment, paragraph.LineSpacing,
+                paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
         }).ToArray());
     }
 
@@ -513,11 +512,11 @@ public sealed class PublisherNativeWritingTests {
         PublisherTextStory story = Assert.Single(document.TextStories);
         OfficeRichTextParagraph original = Assert.Single(story.Paragraphs);
         document.ReplaceStoryParagraphs(story.Id, new[] { new OfficeRichTextParagraph(runs, original.Alignment,
-            original.LineHeight, original.Margins, original.Indent, original.LineHeightFactor).WithTabStops(original.TabStops) });
+            original.LineSpacing, original.Margins, original.Indent).WithTabStops(original.TabStops) });
     }
 
     private static IReadOnlyList<OfficeRichTextParagraph> Paragraphs(string text) =>
-        new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 12, OfficeColor.Black, fontFamily: "Arial") }) };
+        new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial") }) };
     private static byte[] PictureBytes() => File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/Image/native-image.png"));
     private static OfficeCompoundFile Compound(byte[] bytes) {
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error); return compound!;

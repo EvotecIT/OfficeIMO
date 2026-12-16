@@ -33,7 +33,7 @@ public sealed class LatexMacroDefinition {
 
 /// <summary>Diagnostic from explicit simple macro expansion.</summary>
 public sealed class LatexMacroExpansionDiagnostic {
-    internal LatexMacroExpansionDiagnostic(string code, LatexDiagnosticSeverity severity, string message, int offset) {
+    internal LatexMacroExpansionDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, int offset) {
         Code = code;
         Severity = severity;
         Message = message;
@@ -42,7 +42,7 @@ public sealed class LatexMacroExpansionDiagnostic {
     /// <summary>Stable code.</summary>
     public string Code { get; }
     /// <summary>Severity.</summary>
-    public LatexDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Message.</summary>
     public string Message { get; }
     /// <summary>Input offset.</summary>
@@ -160,7 +160,7 @@ public static class LatexSimpleMacroExpander {
                 continue;
             }
             if (!active.Add(name)) {
-                diagnostics.Add(new LatexMacroExpansionDiagnostic("LATEXMAC002", LatexDiagnosticSeverity.Error,
+                diagnostics.Add(new LatexMacroExpansionDiagnostic("LATEXMAC002", OfficeDiagnosticSeverity.Error,
                     "Cyclic simple macro invocation '" + name + "'.", invocation.StartOffset));
                 AppendBounded(output, invocation.Text, maximumOutputLength);
                 tokenIndex++;
@@ -185,7 +185,7 @@ public static class LatexSimpleMacroExpander {
                 arguments.Add(argument);
             }
             if (arguments.Count != definition.ParameterCount) {
-                diagnostics.Add(new LatexMacroExpansionDiagnostic("LATEXMAC001", LatexDiagnosticSeverity.Warning,
+                diagnostics.Add(new LatexMacroExpansionDiagnostic("LATEXMAC001", OfficeDiagnosticSeverity.Warning,
                     "Simple macro '" + name + "' did not receive the required arguments.", invocation.StartOffset));
                 AppendBounded(output, invocation.Text, maximumOutputLength);
                 active.Remove(name);

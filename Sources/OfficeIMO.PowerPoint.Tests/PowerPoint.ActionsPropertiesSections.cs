@@ -135,31 +135,30 @@ public class PowerPointActionsPropertiesSectionsTests {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             presentation.AddSlide();
-            presentation.CustomProperties["Client"] = "Contoso";
-            presentation.CustomProperties["Revision"] = 3;
-            presentation.CustomProperties["Budget"] = 1250.5D;
-            presentation.CustomProperties["Approved"] = true;
-            presentation.CustomProperties["Reviewed"] = stamp;
-            presentation.CustomProperties["Draft"] = "yes";
+            presentation.CustomProperties.Set("Client", new OfficeCustomProperty("Contoso"));
+            presentation.CustomProperties.Set("Revision", new OfficeCustomProperty(3));
+            presentation.CustomProperties.Set("Budget", new OfficeCustomProperty(1250.5D));
+            presentation.CustomProperties.Set("Approved", new OfficeCustomProperty(true));
+            presentation.CustomProperties.Set("Reviewed", new OfficeCustomProperty(stamp));
+            presentation.CustomProperties.Set("Draft", new OfficeCustomProperty("yes"));
             // Property text spells a character as _xHHHH_, so text that contains such a token itself is escaped.
-            presentation.CustomProperties["Code"] = "keep _x0041_";
-            Assert.Throws<ArgumentException>(() => presentation.CustomProperties["Bad"] = new object());
+            presentation.CustomProperties.Set("Code", new OfficeCustomProperty("keep _x0041_"));
             presentation.Save();
         }
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
-            PowerPointCustomProperties properties = reopened.CustomProperties;
+            OfficeCustomPropertyCollection properties = reopened.CustomProperties;
             Assert.Equal(7, properties.Count);
-            Assert.Equal("keep _x0041_", properties["Code"]);
-            Assert.Equal("Contoso", properties["client"]);
-            Assert.Equal(3, properties["Revision"]);
-            Assert.Equal(1250.5D, properties["Budget"]);
-            Assert.Equal(true, properties["Approved"]);
-            Assert.Equal(stamp, properties["Reviewed"]);
+            Assert.Equal("keep _x0041_", properties["Code"].Value);
+            Assert.Equal("Contoso", properties["client"].Value);
+            Assert.Equal(3, properties["Revision"].Value);
+            Assert.Equal(1250.5D, properties["Budget"].Value);
+            Assert.Equal(true, properties["Approved"].Value);
+            Assert.Equal(stamp, properties["Reviewed"].Value);
             Assert.True(properties.Remove("Draft"));
             Assert.False(properties.ContainsKey("Draft"));
-            properties["Revision"] = 4;
+            properties.Set("Revision", new OfficeCustomProperty(4));
             reopened.Save();
         }
 
@@ -180,14 +179,14 @@ public class PowerPointActionsPropertiesSectionsTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle);
 
-        presentation.CustomProperties["Client"] = "A & B";
+        presentation.CustomProperties.Set("Client", new OfficeCustomProperty("A & B"));
         Assert.Same(slide, presentation.Slides[0]);
         Assert.Equal(0, slide.Index);
         presentation.Slides[0].AddRotationAnimation(shape, 90);
 
-        Assert.Throws<ArgumentException>(() => presentation.CustomProperties["Client"] = "bad\u0000value");
-        Assert.Throws<ArgumentException>(() => presentation.CustomProperties["bad\u0000name"] = "value");
-        Assert.Equal("A & B", presentation.CustomProperties["Client"]);
+        Assert.Throws<ArgumentException>(() => presentation.CustomProperties.Set("Client", new OfficeCustomProperty("bad\u0000value")));
+        Assert.Throws<ArgumentException>(() => presentation.CustomProperties.Set("bad\u0000name", new OfficeCustomProperty("value")));
+        Assert.Equal("A & B", presentation.CustomProperties["Client"].Value);
         presentation.Save();
     }
 
@@ -204,15 +203,15 @@ public class PowerPointActionsPropertiesSectionsTests {
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
             Assert.Empty(reopened.CustomProperties);
-            reopened.CustomProperties["Client"] = "Contoso";
-            reopened.CustomProperties["Revision"] = 2;
+            reopened.CustomProperties.Set("Client", new OfficeCustomProperty("Contoso"));
+            reopened.CustomProperties.Set("Revision", new OfficeCustomProperty(2));
             Assert.Equal(2, reopened.CustomProperties.Count);
             reopened.Save();
         }
 
         stream.Position = 0;
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
-            Assert.Equal("Contoso", reopened.CustomProperties["Client"]);
+            Assert.Equal("Contoso", reopened.CustomProperties["Client"].Value);
         }
     }
 

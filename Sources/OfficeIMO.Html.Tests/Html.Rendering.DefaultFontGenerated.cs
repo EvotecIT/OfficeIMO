@@ -20,8 +20,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderText marker = Assert.Single(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>(), text => text.Text.StartsWith("1.", StringComparison.Ordinal));
 
-        Assert.True(rendered.Fonts.TryResolveFaceForText(marker.Text, marker.Font.FamilyName,
-            marker.FontDescriptor, marker.Font.Size, out OfficeFontFace? face));
+        Assert.True(rendered.Fonts.TryResolveFaceForText(marker.Text, marker.Font.FamilyName, out OfficeFontFace? face,
+            marker.FontDescriptor, marker.Font.Size));
         Assert.Equal(face!.Program.Measure(marker.Text, marker.Font.Size), marker.TextAdvanceWidth!.Value, 6);
         Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.FontMetricsEstimated
             && item.Source == marker.Source);
@@ -48,8 +48,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse("<img src='missing.png' alt='ALT'>"), options);
         HtmlRenderText alt = Assert.Single(rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>(), text => text.Text == "ALT");
-        Assert.True(rendered.Fonts.TryResolveFaceForText(alt.Text, alt.Font.FamilyName,
-            alt.FontDescriptor, alt.Font.Size, out OfficeFontFace? face));
+        Assert.True(rendered.Fonts.TryResolveFaceForText(alt.Text, alt.Font.FamilyName, out OfficeFontFace? face,
+            alt.FontDescriptor, alt.Font.Size));
         Assert.NotNull(face);
         Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.FontMetricsEstimated
             && item.Source == alt.Source);

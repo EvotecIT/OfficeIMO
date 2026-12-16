@@ -31,7 +31,7 @@ public partial class PdfRedactionApplierTests {
             "JavaScript" or "Launch" or "SubmitForm" or "ImportData" or "GoToR" or "GoToE" or "Rendition" or "URI" or "Unknown" or "Next" or "OutlineAction" or "CatalogAA" or "PageAA" or "PresentationNA" or "PresentationPA" or "SharedOutlineLink";
         if (refused) {
             Assert.False(plan.IsReviewable);
-            Assert.Contains(plan.Findings, static finding => finding.Severity == PdfDiagnosticSeverity.Error &&
+            Assert.Contains(plan.Findings, static finding => finding.Severity == OfficeDiagnosticSeverity.Error &&
                 finding.Code is "redaction-navigation-unsupported" or "redaction-search-destination-unsupported");
             if (variant is not "LegacyDestination" and not "NameTreeDestination" and not "OutlineDestination" and not "GoToDestination")
                 Assert.False(source.PlanMutation(PdfMutationOperation.Redact).CanExecute);

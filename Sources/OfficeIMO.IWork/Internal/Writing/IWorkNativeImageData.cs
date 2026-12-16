@@ -25,7 +25,7 @@ internal sealed class IWorkNativeImageData {
                 throw new ArgumentException("An image description supports at most 4096 UTF-16 code units.", nameof(accessibilityDescription));
         }
         PixelWidth = info.Width; PixelHeight = info.Height;
-        MediaType = info.MimeType; Extension = OfficeImageInfo.GetDefaultExtension(info.Format);
+        MediaType = info.ContentType; Extension = OfficeImageInfo.GetDefaultExtension(info.Format);
         AccessibilityDescription = accessibilityDescription;
         using var hash = SHA256.Create(); ContentHash = hash.ComputeHash(EncodedBytes);
         cancellationToken.ThrowIfCancellationRequested();

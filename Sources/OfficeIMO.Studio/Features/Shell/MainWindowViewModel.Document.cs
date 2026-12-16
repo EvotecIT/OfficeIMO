@@ -76,9 +76,9 @@ public sealed partial class MainWindowViewModel {
 
     public string DocumentVersionText => _workspace?.DocumentInfo?.EffectiveVersion is { Length: > 0 } version ? "PDF " + version : string.Empty;
 
-    public string DocumentCreatedText => FormatDate(_workspace?.Metadata?.CreationDate);
+    public string DocumentCreatedText => FormatDate(_workspace?.Metadata?.Created);
 
-    public string DocumentModifiedText => FormatDate(_workspace?.Metadata?.ModificationDate);
+    public string DocumentModifiedText => FormatDate(_workspace?.Metadata?.Modified);
 
     private static string FormatDate(DateTimeOffset? value) =>
         value is { } date ? date.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : string.Empty;

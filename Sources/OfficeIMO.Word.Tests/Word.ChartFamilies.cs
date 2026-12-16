@@ -104,7 +104,9 @@ public sealed class WordChartFamilyTests {
     [Fact]
     public void ThreeDimensionalPie_KeepsSliceOffsetsWhenItsDataChanges() {
         using WordDocument document = WordDocument.Create();
-        var series = new OfficeSeries("Share", Numbers(0, 0)).WithPointExplosions(new[] { 20, 0, 0 });
+        var series = new OfficeSeries("Share", Numbers(0, 0)) {
+            PointExplosions = new[] { 20, 0, 0 }
+        };
         document.AddChart(OfficeChartType.Pie3D, new OfficeChartData(Categories, new[] { series }));
 
         using WordDocument reopened = Reload(document);
@@ -245,7 +247,7 @@ public sealed class WordChartFamilyTests {
     public void ChartExChart_KeepsSeriesColorsAndRejectsAnUnwritableTitleBeforeChanging() {
         using WordDocument document = WordDocument.Create();
         var colored = new OfficeChartData(Categories, new[] {
-            new OfficeSeries("Sales", Numbers(0, 0), null, OfficeColor.FromRgb(0x2E, 0x8B, 0x57))
+            new OfficeSeries("Sales", Numbers(0, 0)) { Color = OfficeColor.FromRgb(0x2E, 0x8B, 0x57) }
         });
         Assert.Throws<ArgumentException>(() => document.AddChart(OfficeChartType.Funnel, colored,
             new WordChartOptions { Title = "Bad\u0001title" }));
@@ -364,7 +366,7 @@ public sealed class WordChartFamilyTests {
         using WordDocument document = WordDocument.Create();
         var data = new OfficeChartData(Categories, new[] {
             new OfficeSeries("Sales", Numbers(0, 0)),
-            new OfficeSeries("Plan", Numbers(1, 0), null, null, null, true, renderKind: OfficeChartType.Line)
+            new OfficeSeries("Plan", Numbers(1, 0)) { ShowMarkers = true, ChartType = OfficeChartType.Line }
         });
 
         Assert.Throws<NotSupportedException>(() => document.AddChart(OfficeChartType.Waterfall, data));

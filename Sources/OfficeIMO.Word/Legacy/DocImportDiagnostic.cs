@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Legacy {
         /// <param name="code">Stable diagnostic code.</param>
         /// <param name="severity">Diagnostic severity.</param>
         /// <param name="message">Human-readable diagnostic message.</param>
-        public DocImportDiagnostic(string code, DocDiagnosticSeverity severity, string message) {
+        public DocImportDiagnostic(string code, OfficeDiagnosticSeverity severity, string message) {
             Code = string.IsNullOrWhiteSpace(code) ? throw new ArgumentException("Diagnostic code is required.", nameof(code)) : code;
             Severity = severity;
             Message = message ?? throw new ArgumentNullException(nameof(message));
@@ -20,7 +20,7 @@ namespace OfficeIMO.Word.Legacy {
         public string Code { get; }
 
         /// <summary>Gets diagnostic severity.</summary>
-        public DocDiagnosticSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>Gets human-readable diagnostic text.</summary>
         public string Message { get; }

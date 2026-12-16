@@ -534,7 +534,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(14, result.ImportReport.DocumentPropertyCount);
             Assert.Equal("Legacy DOC Metadata Title", result.Document.Properties.Title);
             Assert.Equal("Legacy DOC metadata subject", result.Document.Properties.Subject);
-            Assert.Equal("OfficeIMO Legacy Import", result.Document.Properties.Creator);
+            Assert.Equal("OfficeIMO Legacy Import", result.Document.Properties.Author);
             Assert.Equal("doc, metadata, officeimo", result.Document.Properties.Keywords);
             Assert.Equal("OLE SummaryInformation comments", result.Document.Properties.Description);
             Assert.Equal("Legacy Category", result.Document.Properties.Category);
@@ -571,8 +571,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(result.HasDocument);
                 Assert.Empty(result.UnsupportedFeatures);
                 Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "doc-ole-custom-document-property-unsupported");
-                WordCustomProperty binaryProperty = result.Document.CustomProperties["BinaryPayload"];
-                Assert.Equal(WordCustomPropertyType.Binary, binaryProperty.PropertyType);
+                OfficeCustomProperty binaryProperty = result.Document.CustomProperties["BinaryPayload"];
+                Assert.Equal(OfficeCustomPropertyType.Binary, binaryProperty.PropertyType);
                 Assert.Equal(expectedPayload, binaryProperty.Binary);
 
                 result.Document.Save(docxPath);
@@ -583,15 +583,15 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (WordDocument reloadedDocx = WordDocument.Load(docxPath)) {
-                    WordCustomProperty reloadedProperty = reloadedDocx.CustomProperties["BinaryPayload"];
-                    Assert.Equal(WordCustomPropertyType.Binary, reloadedProperty.PropertyType);
+                    OfficeCustomProperty reloadedProperty = reloadedDocx.CustomProperties["BinaryPayload"];
+                    Assert.Equal(OfficeCustomPropertyType.Binary, reloadedProperty.PropertyType);
                     Assert.Equal(expectedPayload, reloadedProperty.Binary);
                 }
 
                 result.Document.Save(docPath);
                 using WordDocument reloadedDoc = WordDocument.Load(docPath);
-                WordCustomProperty nativeProperty = reloadedDoc.CustomProperties["BinaryPayload"];
-                Assert.Equal(WordCustomPropertyType.Binary, nativeProperty.PropertyType);
+                OfficeCustomProperty nativeProperty = reloadedDoc.CustomProperties["BinaryPayload"];
+                Assert.Equal(OfficeCustomPropertyType.Binary, nativeProperty.PropertyType);
                 Assert.Equal(expectedPayload, nativeProperty.Binary);
             } finally {
                 DeleteIfExists(docxPath);
@@ -1440,7 +1440,7 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasImportErrors);
             DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-worddocument-missing", diagnostic.Code);
-            Assert.Equal(DocDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         }
 
         [Fact]
@@ -1453,7 +1453,7 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasImportErrors);
             DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-fib-invalid", diagnostic.Code);
-            Assert.Equal(DocDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
             Assert.Contains("Unsupported Word FIB version 0x0065", diagnostic.Message);
             Assert.Equal(1, result.ImportReport.ErrorCount);
             Assert.Equal(1, result.ImportReport.DiagnosticsByCode["doc-fib-invalid"]);
@@ -1606,7 +1606,7 @@ namespace OfficeIMO.Tests {
             Assert.False(result.ImportReport.UnsupportedFeaturesByKind.ContainsKey(DocUnsupportedFeatureKind.FastSave));
             DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-quick-save-history-present", diagnostic.Code);
-            Assert.Equal(DocDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Contains("3 quick-save revision", diagnostic.Message);
             Assert.Equal(1, result.ImportReport.DiagnosticsByCode["doc-quick-save-history-present"]);
 
@@ -2516,8 +2516,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.HeaderFooter);
 
             WordSection section = Assert.Single(result.Document.Sections);
-            Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.Default));
-            Assert.NotNull(section.PageSetup.GetFooter(WordHeaderFooterType.Default));
+            Assert.NotNull(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+            Assert.NotNull(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             WordHeader defaultHeader = section.PageSetup.Header;
             WordFooter defaultFooter = section.PageSetup.Footer;
             Assert.Equal("Projected header", Assert.Single(defaultHeader.Paragraphs).Text);
@@ -2847,8 +2847,8 @@ namespace OfficeIMO.Tests {
             Assert.True(document.PageSetup.DifferentOddAndEvenPages);
             WordSection section = Assert.Single(document.Sections);
             Assert.True(section.PageSetup.DifferentOddAndEvenPages);
-            Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.Even));
-            Assert.NotNull(section.PageSetup.GetFooter(WordHeaderFooterType.Even));
+            Assert.NotNull(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+            Assert.NotNull(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
             Assert.Equal("Facing pages body", Assert.Single(section.Paragraphs).Text);
         }
 
@@ -3812,8 +3812,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Body with header footer", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
-                Assert.NotNull(reloadedSection.PageSetup.GetHeader(WordHeaderFooterType.Default));
-                Assert.NotNull(reloadedSection.PageSetup.GetFooter(WordHeaderFooterType.Default));
+                Assert.NotNull(reloadedSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+                Assert.NotNull(reloadedSection.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
                 Assert.Equal("Saved header", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs).Text);
                 Assert.Equal("Saved footer", Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs).Text);
             } finally {
@@ -5647,8 +5647,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Inherited header", Assert.Single(reloaded.Sections[0].PageSetup.Header.Paragraphs).Text);
                 Assert.Equal("Inherited footer", Assert.Single(reloaded.Sections[0].PageSetup.Footer.Paragraphs).Text);
 
-                IEnumerable<string> secondHeaderText = reloaded.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
-                IEnumerable<string> secondFooterText = reloaded.Sections[1].PageSetup.GetFooter(WordHeaderFooterType.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
+                IEnumerable<string> secondHeaderText = reloaded.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
+                IEnumerable<string> secondFooterText = reloaded.Sections[1].PageSetup.GetFooter(OfficeHeaderFooterKind.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
                 Assert.DoesNotContain("Inherited header", secondHeaderText);
                 Assert.DoesNotContain("Inherited footer", secondFooterText);
             } finally {
@@ -5750,7 +5750,7 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Metadata native DOC");
                     document.Properties.Title = "Native DOC Metadata Title";
                     document.Properties.Subject = "Native DOC metadata subject";
-                    document.Properties.Creator = "OfficeIMO Native DOC";
+                    document.Properties.Author = "OfficeIMO Native DOC";
                     document.Properties.Keywords = "doc, metadata, native";
                     document.Properties.Description = "Native DOC metadata comments";
                     document.Properties.Category = "Native Category";
@@ -5758,11 +5758,11 @@ namespace OfficeIMO.Tests {
                     document.Properties.Modified = modified;
                     document.ApplicationProperties.Company = "EvotecIT";
                     document.ApplicationProperties.Manager = "Native Manager";
-                    document.CustomProperties["ReleaseStatus"] = new WordCustomProperty("Ready");
-                    document.CustomProperties["Reviewed"] = new WordCustomProperty(true);
-                    document.CustomProperties["Ticket"] = new WordCustomProperty(2004);
-                    document.CustomProperties["Score"] = new WordCustomProperty(98.5d);
-                    document.CustomProperties["ReviewedAt"] = new WordCustomProperty(reviewedAt);
+                    document.CustomProperties.Set("ReleaseStatus", new OfficeCustomProperty("Ready"));
+                    document.CustomProperties.Set("Reviewed", new OfficeCustomProperty(true));
+                    document.CustomProperties.Set("Ticket", new OfficeCustomProperty(2004));
+                    document.CustomProperties.Set("Score", new OfficeCustomProperty(98.5d));
+                    document.CustomProperties.Set("ReviewedAt", new OfficeCustomProperty(reviewedAt));
 
                     document.Save(docPath);
                 }
@@ -5772,7 +5772,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Native DOC Metadata Title", reloaded.Properties.Title);
                 Assert.Equal("Native DOC metadata subject", reloaded.Properties.Subject);
-                Assert.Equal("OfficeIMO Native DOC", reloaded.Properties.Creator);
+                Assert.Equal("OfficeIMO Native DOC", reloaded.Properties.Author);
                 Assert.Equal("doc, metadata, native", reloaded.Properties.Keywords);
                 Assert.Equal("Native DOC metadata comments", reloaded.Properties.Description);
                 Assert.Equal("Native Category", reloaded.Properties.Category);
@@ -16797,6 +16797,11 @@ namespace OfficeIMO.Tests {
         private static void AssertSameInstant(DateTime expected, DateTime? actual) {
             Assert.NotNull(actual);
             Assert.Equal(expected.ToUniversalTime(), actual.Value.ToUniversalTime());
+        }
+
+        private static void AssertSameInstant(DateTime expected, DateTimeOffset? actual) {
+            Assert.NotNull(actual);
+            Assert.Equal(expected.ToUniversalTime(), actual.Value.UtcDateTime);
         }
 
         private static string NormalizeLegacyDocBaselineText(string text) {

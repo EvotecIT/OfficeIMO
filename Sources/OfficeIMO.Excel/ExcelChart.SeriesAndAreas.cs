@@ -235,7 +235,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Adds or replaces a trendline for a chart series by index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesTrendline(int seriesIndex, OfficeChartTrendlineType type,
+#pragma warning restore RS0026
             int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null,
             bool displayEquation = false, bool displayRSquared = false, OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
@@ -256,7 +258,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Adds or replaces a trendline for a chart series by name.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public ExcelChart SetSeriesTrendline(string seriesName, OfficeChartTrendlineType type,
+#pragma warning restore RS0026
             int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null,
             bool displayEquation = false, bool displayRSquared = false, OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
             bool ignoreCase = true) {

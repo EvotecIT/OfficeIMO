@@ -34,8 +34,8 @@ public class WordLegacyDocMalformedInputTests {
         using WordDocument document = WordDocument.Load(Fixture("doc-property-control-characters.doc.gz"));
 
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        WordBuiltinDocumentProperties properties = reloaded.Properties;
-        string?[] values = [properties.Creator, properties.Title, properties.Description, properties.Category,
+        OfficeDocumentProperties properties = reloaded.Properties;
+        string?[] values = [properties.Author, properties.Title, properties.Description, properties.Category,
             properties.Keywords, properties.Subject, properties.LastModifiedBy];
         Assert.Contains(values, value => value?.Contains('\uFFFD') == true);
     }

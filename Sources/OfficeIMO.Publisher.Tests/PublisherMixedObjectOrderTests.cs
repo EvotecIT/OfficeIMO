@@ -14,14 +14,14 @@ public sealed class PublisherMixedObjectOrderTests {
             PublisherPictureEditingFixture.Image(OfficeColor.Blue), OfficeLength.Points(108), OfficeLength.Points(144), OfficeLength.Points(96), OfficeLength.Points(96));
         var oldPage = document.Pages[0];
         PublisherTextFrame frame = document.AddTextFrame(pageId, OfficeLength.Points(72), OfficeLength.Points(144), OfficeLength.Points(288), OfficeLength.Points(108),
-            new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Overlapping text", 18, OfficeColor.Black) }) });
+            new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Overlapping text", OfficeLength.Points(18), OfficeColor.Black) }) });
         paint.FillColor = OfficeColor.Green;
         PublisherShape foreground = document.AddShape(pageId, paint, OfficeLength.Points(72), OfficeLength.Points(168));
         Assert.Equal(new[] { background.Id, picture.Id, frame.Id, foreground.Id }, Order(document.Pages[0]));
         Assert.Equal(new[] { background.Id, picture.Id }, Order(oldPage));
         document.SetPictureBounds(picture.Id, OfficeLength.Points(120), OfficeLength.Points(144), OfficeLength.Points(96), OfficeLength.Points(96));
         document.ReplaceStoryParagraphs(frame.StoryId, new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Changed text", 18, OfficeColor.Black) })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Changed text", OfficeLength.Points(18), OfficeColor.Black) })
         });
         Assert.Equal(new[] { background.Id, picture.Id, frame.Id, foreground.Id }, Order(document.Pages[0]));
         Assert.Equal(new[] { background.Id, picture.Id }, Order(oldPage));
@@ -109,7 +109,7 @@ public sealed class PublisherMixedObjectOrderTests {
         Assert.Equal(count, runs.Length);
         for (int index = 0; index < count; index++) {
             Assert.Equal(!paragraphs && index % 2 == 1, runs[index].Bold);
-            Assert.Equal(18, runs[index].FontSize);
+            Assert.Equal(18, runs[index].FontSize.ToPoints());
         }
         Assert.Equal(other, final.TextStories.Single(story => story.Id == 2).Text);
         Assert.Equal(image, Assert.Single(final.Images).GetBytes());
@@ -118,8 +118,8 @@ public sealed class PublisherMixedObjectOrderTests {
         OfficeRichTextParagraph[] Content(bool again) => paragraphs
             ? Enumerable.Range(0, count).Select(index => Replacement(original, index == 0 && again ? "B" : "A")).ToArray()
             : new[] { new OfficeRichTextParagraph(Enumerable.Range(0, count).Select(index => new OfficeRichTextRun(
-                index == 0 && again ? "B" : "A", 18, OfficeColor.Black, bold: index % 2 == 1, fontFamily: "Arial")).ToArray(),
-                original.Alignment, original.LineHeight, original.Margins, original.Indent, original.LineHeightFactor).WithTabStops(original.TabStops) };
+                index == 0 && again ? "B" : "A", OfficeLength.Points(18), OfficeColor.Black, bold: index % 2 == 1, fontFamily: "Arial")).ToArray(),
+                original.Alignment, original.LineSpacing, original.Margins, original.Indent).WithTabStops(original.TabStops) };
     }
 
     private static OfficeRichTextParagraph Replacement(OfficeRichTextParagraph paragraph, string text,
@@ -129,6 +129,6 @@ public sealed class PublisherMixedObjectOrderTests {
             new OfficeRichTextRun(text, run.FontSize, color ?? run.Color, run.Bold, run.Italic, run.Underline,
                 font ?? run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent)
-        }, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+        }, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
     }
 }

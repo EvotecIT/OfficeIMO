@@ -52,10 +52,10 @@ public sealed class JupyterPdfExportTests {
     public void UsesSuppliedOpenTypeMathFaceOnlyWhenRegularResolutionFindsMathMetrics(bool mathFaceIsRegular) {
         using JupyterDocument notebook = LoadNotebook("calculation", """{"text/latex":"\\frac{2}{2}"}""");
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FixtureMath.ttf"));
-        var fontFaces = new OfficeFontFaceCollection().Add("math", font, mathFaceIsRegular ? OfficeFontStyle.Regular : OfficeFontStyle.Bold);
+        var fontFaces = new OfficeFontFaceCollection().Add("math", font, OfficeFontFaceDescriptor.FromStyle(mathFaceIsRegular ? OfficeFontStyle.Regular : OfficeFontStyle.Bold));
         if (!mathFaceIsRegular) {
             byte[] plainFont = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "OpenSans-Bold.ttf"));
-            fontFaces.Add("math", plainFont, OfficeFontStyle.Regular);
+            fontFaces.Add("math", plainFont);
         }
         var profile = new OfficeRenderingProfile("notebook-portable-math", fontFaces);
         using var destination = new MemoryStream();

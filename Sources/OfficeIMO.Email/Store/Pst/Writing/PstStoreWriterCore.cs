@@ -321,7 +321,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
             _informationOmitted = true;
             ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
                 "The report reached its diagnostic limit, so some informational entries were left out.",
-                EmailStoreDiagnosticSeverity.Information));
+                OfficeDiagnosticSeverity.Information));
         }
         if (EmailStoreFidelityProjection.HasLoss(diagnostic) && !ReplaceInformation(diagnostic)) _diagnosticsTruncated = true;
     }

@@ -76,11 +76,11 @@ internal sealed partial class HtmlRenderStyleResolver {
             string boundary = string.Join("; ", boundaries);
             _diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.TextDecorationThicknessApproximated,
                 "Text decoration geometry is partially represented: " + boundary + ".",
-                HtmlDiagnosticSeverity.Warning, DescribeSource(element), boundary, OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, DescribeSource(element), boundary, OfficeConversionLossKind.Approximation);
         }
         if (overline && !style.VectorTextDecoration)
             _diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.TextDecorationLineUnsupported,
-                "Overline is omitted in this specialized text context.", HtmlDiagnosticSeverity.Warning,
+                "Overline is omitted in this specialized text context.", OfficeDiagnosticSeverity.Warning,
                 DescribeSource(element), "text-decoration-line=overline", OfficeConversionLossKind.Omission);
     }
 

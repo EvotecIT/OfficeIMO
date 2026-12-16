@@ -60,14 +60,14 @@ public sealed partial class EmailStoreSession {
                     exportDiagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
                         "The export manifest already exists and FileConflict is Fail.",
-                        EmailStoreDiagnosticSeverity.Warning, candidate));
+                        OfficeDiagnosticSeverity.Warning, candidate));
                 } else {
                     WriteExportManifest(candidate, root, entries, conflict == OfficeFileCommit.ConflictPolicy.Replace);
                     manifestPath = candidate;
                 }
             } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
                 exportDiagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_MANIFEST_FAILED",
-                    exception.Message, EmailStoreDiagnosticSeverity.Error, candidate));
+                    exception.Message, OfficeDiagnosticSeverity.Error, candidate));
             }
         }
         if (maildirItemsWithoutFlags.Count > 0) {
@@ -75,7 +75,7 @@ public sealed partial class EmailStoreSession {
             exportDiagnostics.Add(manifestPath != null
                 ? new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_MANIFEST_ONLY",
                     "The destination file system does not permit the Maildir ':2,' suffix, so read, flagged, answered and other message state is in the export manifest. OfficeIMO restores it from there; other Maildir programs show these messages as new.",
-                    EmailStoreDiagnosticSeverity.Information, root)
+                    OfficeDiagnosticSeverity.Information, root)
                 : MaildirFlagsNotWritten(root, "Messages affected: " + string.Join(", ", maildirItemsWithoutFlags.Take(20)) +
                     (maildirItemsWithoutFlags.Count > 20 ? " and " + (maildirItemsWithoutFlags.Count - 20).ToString(CultureInfo.InvariantCulture) + " more." : ".")));
         }
@@ -145,7 +145,7 @@ public sealed partial class EmailStoreSession {
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_EXPORT_FAILED", exception.Message,
-                EmailStoreDiagnosticSeverity.Error, "item/" + reference.Id));
+                OfficeDiagnosticSeverity.Error, "item/" + reference.Id));
         } finally {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);
         }
@@ -156,7 +156,7 @@ public sealed partial class EmailStoreSession {
         new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_FLAGS_NOT_WRITTEN",
             "The destination file system does not permit the Maildir ':2,' suffix and no export manifest was written, so read, flagged, answered and other message state is not in the output." +
             (messages == null ? string.Empty : " " + messages),
-            EmailStoreDiagnosticSeverity.Warning, location, "export-maildir", byteOffset: null, limitName: null,
+            OfficeDiagnosticSeverity.Warning, location, "export-maildir", byteOffset: null, limitName: null,
             actualValue: null, maximumValue: null, EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Confirmed,
             suggestedAction: "Write the manifest, or export to a file system that permits ':' in file names.");
 
@@ -230,7 +230,7 @@ public sealed partial class EmailStoreSession {
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_EXPORT_FAILED", exception.Message,
-                EmailStoreDiagnosticSeverity.Error, "item/" + reference.Id));
+                OfficeDiagnosticSeverity.Error, "item/" + reference.Id));
         } finally {
             if (temporaryPath != null) OfficeFileCommit.DeleteIfExists(temporaryPath);
         }

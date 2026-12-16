@@ -84,8 +84,9 @@ void RenderInventory(JsonElement entry) {
     var authored = Paginate(reference ?? database);
     var pages = Paginate(reopened ?? desktop);
     if (authored.Length != limit || pages.Length != limit) throw new InvalidDataException($"Changed page count in {name}.");
+    var svgOptions = new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point };
     for (int i = 0; i < limit; i++) {
-        if (OfficeDrawingSvgExporter.ToSvg(authored[i].CreateDrawing()) != OfficeDrawingSvgExporter.ToSvg(pages[i].CreateDrawing()))
+        if (!authored[i].CreateDrawing().ToImage(svgOptions).Bytes.AsSpan().SequenceEqual(pages[i].CreateDrawing().ToImage(svgOptions).Bytes))
             throw new InvalidDataException($"Changed report drawing after Access resave in {name} on page {i + 1}.");
     }
     if (rebound != null) {

@@ -6,7 +6,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeSeries? GetPointColoredSeries(OfficeChartSnapshot snapshot) {
         if (!snapshot.Layout.VaryColorsByPoint || snapshot.Data.Series.Count != 1) return null;
         OfficeSeries series = snapshot.Data.Series[0];
-        OfficeChartType kind = series.RenderKind ?? snapshot.ChartKind;
+        OfficeChartType kind = series.ChartType ?? snapshot.ChartType;
         return IsPieChart(kind) || IsDoughnutChart(kind) || IsAreaChart(kind) ? null : series;
     }
 
@@ -18,9 +18,17 @@ public static partial class OfficeChartDrawingRenderer {
             colors[i] = series.PointColors != null && i < series.PointColors.Count && series.PointColors[i].HasValue
                 ? series.PointColors[i]
                 : GetSeriesColor(snapshot.Style, i);
-        return new OfficeChartSnapshot(snapshot.Name, snapshot.Title, snapshot.ChartKind,
-            new OfficeChartData(snapshot.Data.Categories, new[] { series.WithPointColors(colors) }), snapshot.Width, snapshot.Height,
-            snapshot.Style, snapshot.Layout, snapshot.BubbleScalePercent, snapshot.BubbleSizeMode, snapshot.RadialLayout);
+        return new OfficeChartSnapshot(snapshot.ChartType, new OfficeChartData(snapshot.Data.Categories, new[] { series.WithPointColors(colors) })) {
+            Name = snapshot.Name,
+            Title = snapshot.Title,
+            Width = snapshot.Width,
+            Height = snapshot.Height,
+            Style = snapshot.Style,
+            Layout = snapshot.Layout,
+            BubbleScalePercent = snapshot.BubbleScalePercent,
+            BubbleSizeMode = snapshot.BubbleSizeMode,
+            RadialLayout = snapshot.RadialLayout
+        };
     }
 
     // One legend entry per category, painted like that category's point.
@@ -33,9 +41,15 @@ public static partial class OfficeChartDrawingRenderer {
             if (hidden?.Contains(i) == true) continue;
             OfficeColor color = GetPointStyle(series, i)?.FillColor ??
                 GetPointColor(series.PointColors, i, GetSeriesColor(snapshot.Style, i));
-            entries.Add(new OfficeSeries(snapshot.Data.Categories[i], new[] { 0D }, null, color, null,
-                series.ShowMarkers, showInLegend: true, connectLine: series.ConnectLine, markerSize: series.MarkerSize,
-                markerShape: series.MarkerShape, renderKind: series.RenderKind ?? snapshot.ChartKind));
+            entries.Add(new OfficeSeries(snapshot.Data.Categories[i], new[] { 0D }) {
+                Color = color,
+                ShowMarkers = series.ShowMarkers,
+                ShowInLegend = true,
+                ConnectLine = series.ConnectLine,
+                MarkerSize = series.MarkerSize,
+                MarkerShape = series.MarkerShape,
+                ChartType = series.ChartType ?? snapshot.ChartType
+            });
         }
         return entries;
     }

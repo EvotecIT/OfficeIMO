@@ -150,7 +150,7 @@ public sealed class IWorkConversionReport : OfficeConversionReport {
     public override bool HasLoss => FidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != global::OfficeIMO.OfficeConversionLossKind.None);
     /// <summary>Gets whether the parser or semantic projection reported an error diagnostic.</summary>
-    public bool HasErrors => NativeDiagnostics.Any(diagnostic => diagnostic.Severity == IWorkDiagnosticSeverity.Error);
+    public bool HasErrors => NativeDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     /// <summary>Gets whether editable output needed the partial-reconstruction policy, including known source or destination omissions.</summary>
     public bool IsPartialEditableReconstruction => ProjectionKind == IWorkProjectionKind.EditableReconstruction
         && NativeDiagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PARTIAL_EDITABLE_RECONSTRUCTION"
@@ -188,7 +188,7 @@ public sealed class IWorkConversionReport : OfficeConversionReport {
     public IWorkConversionReport RequireNoErrors() {
         if (HasErrors) {
             throw new InvalidOperationException("The iWork conversion reported errors: "
-                + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == IWorkDiagnosticSeverity.Error).Take(8)));
+                + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error).Take(8)));
         }
         return this;
     }

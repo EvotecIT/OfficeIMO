@@ -10,7 +10,7 @@ public sealed partial class XpsPage {
     /// </summary>
     internal bool TryDraw(OfficeDrawing drawing, long remaining, long maximumPixels, CancellationToken token) {
         if (remaining <= 0) return false;
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1, OfficeSvgSizeUnit.Pixel, null, null,
             remaining, token, maximumPixels, diagnostics);
         if (diagnostics.Count > 0) return false;

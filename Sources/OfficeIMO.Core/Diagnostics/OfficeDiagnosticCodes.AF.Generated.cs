@@ -358,10 +358,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string ExcelChartDataLabelPointOverridesApproximated = "excel-chart-data-label-point-overrides-approximated";
     /// <summary>Stable code: <c>excel-chart-gridline-style-approximation</c>.</summary>
     public const string ExcelChartGridlineStyleApproximation = "excel-chart-gridline-style-approximation";
-    /// <summary>Stable code: <c>excel-chart-kind-approximated</c>.</summary>
-    public const string ExcelChartKindApproximated = "excel-chart-kind-approximated";
-    /// <summary>Stable code: <c>excel-chart-kind-unsupported</c>.</summary>
-    public const string ExcelChartKindUnsupported = "excel-chart-kind-unsupported";
     /// <summary>Stable code: <c>excel-chart-secondary-axis-unsupported</c>.</summary>
     public const string ExcelChartSecondaryAxisUnsupported = "excel-chart-secondary-axis-unsupported";
     /// <summary>Stable code: <c>excel-chart-series-style-approximation</c>.</summary>

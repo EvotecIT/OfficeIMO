@@ -54,7 +54,7 @@ public sealed class InvoiceSourceEditingTests {
         byte[] bytes = Encode(xml); var source = InvoiceSourceDocument.Load(bytes);
         var result = InvoiceSourceEditor.Apply(source, new(number: "NEW-NUMBER", paymentReference: "NEW-PAYMENT"));
         Assert.False(result.Succeeded); Assert.Null(result.Document);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Location == "PaymentReference" && diagnostic.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Location == "PaymentReference" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal("INV-2026-001", source.Number); Assert.Equal(bytes, source.ToBytes());
     }
 

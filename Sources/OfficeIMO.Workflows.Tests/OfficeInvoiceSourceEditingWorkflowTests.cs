@@ -49,7 +49,7 @@ public sealed class OfficeInvoiceSourceEditingWorkflowTests {
         var result = await OfficeInvoiceBufferWorkflow.RunAsync(OfficeInvoiceWorkflowRequest.ForSourceEdit(Encoding.UTF8.GetBytes(document.ToString()), new(number: "EDITED")));
         Assert.True(result.Succeeded);
         Assert.False(result.ModelValidation!.IsValid);
-        Assert.Contains(result.Diagnostics, d => d.Location == "Seller" && d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, d => d.Location == "Seller" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.NotNull(result.ToOutputBytes());
     }
 

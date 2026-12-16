@@ -46,7 +46,7 @@ internal sealed class PublisherQuillStyles {
                 _context.Add("PUB_TEXT_COLOR_UNRESOLVED", "A native text color was approximated as black.", OfficeConversionLossKind.Approximation, "Quill/PL");
             }
         } else if (colorIndex.HasValue) _context.Add("PUB_TEXT_COLOR_UNRESOLVED", "A native text color index is unresolved; the text uses black.", OfficeConversionLossKind.Approximation, "Quill/PL");
-        return new OfficeRichTextRun(text, size, color, style.Bold ?? DefaultCharacter.Bold ?? false,
+        return new OfficeRichTextRun(text, OfficeLength.Points(size), color, style.Bold ?? DefaultCharacter.Bold ?? false,
             style.Italic ?? DefaultCharacter.Italic ?? false, fontFamily: family,
             strikethrough: style.Strikethrough ?? DefaultCharacter.Strikethrough ?? false,
             underlineStyle: style.UnderlineStyle ?? DefaultCharacter.UnderlineStyle ?? OfficeTextDecorationStyle.None,

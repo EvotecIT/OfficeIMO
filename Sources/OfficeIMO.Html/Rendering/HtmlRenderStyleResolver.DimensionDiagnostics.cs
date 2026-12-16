@@ -27,7 +27,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (details == null || !_reportedIntrinsicDimensions.Add(element)) return;
         _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported,
             "An intrinsic box-size value used auto sizing or omitted its minimum or maximum constraint.",
-            HtmlDiagnosticSeverity.Warning, DescribeSource(element), string.Join(";", details), OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, DescribeSource(element), string.Join(";", details), OfficeConversionLossKind.Approximation);
     }
 
 }

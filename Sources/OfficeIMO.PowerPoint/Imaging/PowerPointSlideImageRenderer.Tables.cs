@@ -22,16 +22,16 @@ namespace OfficeIMO.PowerPoint {
             }
             try {
                 drawing = new OfficeDrawing(width, height);
-                var diagnostics = new List<OfficeImageExportDiagnostic>();
+                var diagnostics = new List<OfficeDiagnostic>();
                 var mapping = new PowerPointShapeBoundsMapping(-left, -top,
                     1D, 1D);
                 OfficeXmlNode colorScheme = table.OwnerSlide == null
                     ? default
                     : GetSlideColorScheme(table.OwnerSlide);
                 AddTable(drawing, table, diagnostics, mapping, colorScheme);
-                OfficeImageExportDiagnostic? failure = diagnostics
+                OfficeDiagnostic? failure = diagnostics
                     .FirstOrDefault(diagnostic => diagnostic.Severity
-                        != OfficeImageExportDiagnosticSeverity.Info);
+                        != OfficeDiagnosticSeverity.Information);
                 if (failure != null || drawing.Elements.Count == 0) {
                     reason = failure?.Message
                         ?? "The table renderer produced no visible drawing content.";
@@ -102,11 +102,11 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeBorderSide ResolveTableCellBorderSide(OfficeXmlNode line, OfficeXmlNode colorScheme, OfficeBorderSide? fallback = null) {
             if (line.IsNone) {
-                return fallback ?? new OfficeBorderSide(OfficeColor.FromRgb(191, 191, 191), 0.5D);
+                return fallback ?? new OfficeBorderSide(OfficeColor.FromRgb(191, 191, 191), OfficeLength.Points(0.5D));
             }
 
             if (!line.Child(D, "noFill").IsNone) {
-                return new OfficeBorderSide(OfficeColor.FromRgba(0, 0, 0, 0), 0D);
+                return new OfficeBorderSide(OfficeColor.FromRgba(0, 0, 0, 0), OfficeLength.Points(0D));
             }
 
             int? lineWidth = line.Int32Attribute("w");
@@ -118,10 +118,10 @@ namespace OfficeIMO.PowerPoint {
             string? dash = line.Child(D, "prstDash").Attribute("val");
             // DrawingML's double-line width includes both strokes and the intervening gap.
             if (line.Attribute("cmpd") == "dbl") {
-                return new OfficeBorderSide(color, width / 3D, MapDash(dash),
-                    OfficeBorderLineKind.Double, 2D * width / 3D);
+                return new OfficeBorderSide(color, OfficeLength.Points(width / 3D), MapDash(dash),
+                    OfficeBorderLineKind.Double, OfficeLength.Points(2D * width / 3D));
             }
-            return new OfficeBorderSide(color, width, MapDash(dash));
+            return new OfficeBorderSide(color, OfficeLength.Points(width), MapDash(dash));
         }
 
         private static OfficeBorderSide? ResolveOptionalTableCellBorderSide(OfficeXmlNode line, OfficeXmlNode colorScheme) =>

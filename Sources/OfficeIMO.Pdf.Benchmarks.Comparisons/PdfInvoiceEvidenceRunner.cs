@@ -71,7 +71,7 @@ internal static class PdfInvoiceEvidenceRunner {
         using PdfDocument document = PdfDocument.Load(documentStream);
         IReadOnlyList<PdfPageRenderResult> rendered = document.Render.Pages(new PdfImageExportOptions {
             PageSelector = OfficePageSelector.Parse("1-2"),
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = 120D / 96D,
             MaxOutputs = 2,
             ContinueOnError = false

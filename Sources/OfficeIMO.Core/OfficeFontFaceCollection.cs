@@ -39,56 +39,19 @@ public sealed partial class OfficeFontFaceCollection {
     /// </summary>
     public IReadOnlyList<string> FallbackFamilies => _fallbackFamiliesView;
 
-    /// <summary>Adds or replaces one family/style face. Invalid or unsupported font bytes throw.</summary>
-    public OfficeFontFaceCollection Add(string familyName, byte[] data, OfficeFontStyle style = OfficeFontStyle.Regular) {
-        if (!TryAdd(familyName, data, style)) {
-            throw new ArgumentException("The supplied bytes are not a supported TrueType outline font container.", nameof(data));
-        }
-
-        return this;
-    }
-
-    /// <summary>Adds or replaces one numerically described family face. Invalid or unsupported font bytes throw.</summary>
-    public OfficeFontFaceCollection Add(string familyName, byte[] data, OfficeFontFaceDescriptor descriptor) {
-        if (!TryAdd(familyName, data, descriptor)) {
-            throw new ArgumentException("The supplied bytes are not a supported TrueType outline font container.", nameof(data));
-        }
-
-        return this;
-    }
-
-    /// <summary>Attempts to add or replace one family/style face without throwing for unsupported font data.</summary>
-    public bool TryAdd(string? familyName, byte[]? data, OfficeFontStyle style = OfficeFontStyle.Regular) {
-        return TryAdd(familyName, data, style, OfficeFontUnicodeRangeSet.All);
-    }
-
-    /// <summary>Attempts to add or replace one numerically described family face.</summary>
-    public bool TryAdd(string? familyName, byte[]? data, OfficeFontFaceDescriptor descriptor) {
-        return TryAdd(familyName, data, descriptor, OfficeFontUnicodeRangeSet.All);
-    }
-
-    /// <summary>
-    /// Adds or replaces one unicode-range-constrained family/style face.
-    /// A deterministic internal resource family is assigned when the range does not cover all Unicode scalars.
-    /// </summary>
-    public OfficeFontFaceCollection Add(
-        string familyName,
-        byte[] data,
-        OfficeFontStyle style,
-        OfficeFontUnicodeRangeSet unicodeRanges) {
-        if (!TryAdd(familyName, data, style, unicodeRanges)) {
-            throw new ArgumentException("The supplied bytes are not a supported TrueType outline font container.", nameof(data));
-        }
-
-        return this;
-    }
-
-    /// <summary>Adds or replaces one unicode-range-constrained, numerically described family face.</summary>
-    public OfficeFontFaceCollection Add(
-        string familyName,
-        byte[] data,
-        OfficeFontFaceDescriptor descriptor,
-        OfficeFontUnicodeRangeSet unicodeRanges) {
+    /// <summary>Adds or replaces one family face. Invalid or unsupported font bytes throw.</summary>
+    /// <remarks>
+    /// A face replaces a registered face with the same family and face attributes. A face with a numeric weight, stretch, or slant
+    /// beyond the bold and italic flags, or whose <paramref name="unicodeRanges"/> do not cover all Unicode scalars, is registered under
+    /// a deterministic internal resource family, so several such faces can share one family name. Use <see cref="OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle)"/> for bold and italic flags.
+    /// </remarks>
+    /// <param name="familyName">Family name used by text runs.</param>
+    /// <param name="data">Complete TrueType or OpenType font data.</param>
+    /// <param name="descriptor">Weight, stretch, and slant of the face; the default is the regular upright face.</param>
+    /// <param name="unicodeRanges">Characters the face is used for; null covers all Unicode scalars.</param>
+    /// <returns>This collection for fluent configuration.</returns>
+    public OfficeFontFaceCollection Add(string familyName, byte[] data, OfficeFontFaceDescriptor descriptor = default,
+        OfficeFontUnicodeRangeSet? unicodeRanges = null) {
         if (!TryAdd(familyName, data, descriptor, unicodeRanges)) {
             throw new ArgumentException("The supplied bytes are not a supported TrueType outline font container.", nameof(data));
         }
@@ -171,47 +134,33 @@ public sealed partial class OfficeFontFaceCollection {
         return this;
     }
 
-    /// <summary>
-    /// Attempts to add or replace one unicode-range-constrained family/style face.
-    /// A deterministic internal resource family is assigned when the range does not cover all Unicode scalars.
-    /// </summary>
+    /// <summary>Attempts to add or replace one family face without throwing for unsupported font data.</summary>
+    /// <remarks>Replacement and unicode-range rules are those of <see cref="Add(string, byte[], OfficeFontFaceDescriptor, OfficeFontUnicodeRangeSet)"/>.</remarks>
+    /// <param name="familyName">Family name used by text runs.</param>
+    /// <param name="data">Complete TrueType or OpenType font data.</param>
+    /// <param name="descriptor">Weight, stretch, and slant of the face; the default is the regular upright face.</param>
+    /// <param name="unicodeRanges">Characters the face is used for; null covers all Unicode scalars.</param>
+    /// <returns><see langword="true"/> when the face was added; <see langword="false"/> for a missing name or unsupported data.</returns>
     public bool TryAdd(
         string? familyName,
         byte[]? data,
-        OfficeFontStyle style,
-        OfficeFontUnicodeRangeSet? unicodeRanges) {
+        OfficeFontFaceDescriptor descriptor = default,
+        OfficeFontUnicodeRangeSet? unicodeRanges = null) {
         OfficeFontUnicodeRangeSet normalizedRanges = unicodeRanges ?? OfficeFontUnicodeRangeSet.All;
-        string? resourceFamilyName = normalizedRanges.IsAll || string.IsNullOrWhiteSpace(familyName)
+        OfficeFontStyle style = descriptor.ToStyle();
+        bool styleOnly = descriptor == OfficeFontFaceDescriptor.FromStyle(style);
+        // Regular, bold and italic faces covering all characters keep the family as their resource name.
+        string? resourceFamilyName = string.IsNullOrWhiteSpace(familyName)
             ? familyName
-            : CreateResourceFamilyName(familyName!.Trim(), style, normalizedRanges);
+            : styleOnly && normalizedRanges.IsAll
+                ? familyName!.Trim()
+                : styleOnly
+                    ? CreateResourceFamilyName(familyName!.Trim(), style, normalizedRanges)
+                    : CreateResourceFamilyName(familyName!.Trim(), descriptor, normalizedRanges);
         return TryAddCore(
             familyName,
             data,
             style,
-            OfficeFontFaceDescriptor.FromStyle(style),
-            normalizedRanges,
-            resourceFamilyName,
-            maximumDecodedBytes: null,
-            out _,
-            out _);
-    }
-
-    /// <summary>Attempts to add or replace one unicode-range-constrained, numerically described family face.</summary>
-    public bool TryAdd(
-        string? familyName,
-        byte[]? data,
-        OfficeFontFaceDescriptor descriptor,
-        OfficeFontUnicodeRangeSet? unicodeRanges) {
-        OfficeFontUnicodeRangeSet normalizedRanges = unicodeRanges ?? OfficeFontUnicodeRangeSet.All;
-        string? resourceFamilyName = string.IsNullOrWhiteSpace(familyName)
-            ? familyName
-            : descriptor == OfficeFontFaceDescriptor.Regular && normalizedRanges.IsAll
-                ? familyName!.Trim()
-                : CreateResourceFamilyName(familyName!.Trim(), descriptor, normalizedRanges);
-        return TryAddCore(
-            familyName,
-            data,
-            descriptor.ToStyle(),
             descriptor,
             normalizedRanges,
             resourceFamilyName,
@@ -274,11 +223,20 @@ public sealed partial class OfficeFontFaceCollection {
             applyDescriptorWeight);
     }
 
-    /// <summary>Adds independent copies of all faces from another collection.</summary>
-    public OfficeFontFaceCollection AddRange(OfficeFontFaceCollection? fonts) {
+    /// <summary>Adds independent copies of all faces and fallback families from another collection.</summary>
+    /// <param name="fonts">Faces to add; null adds nothing.</param>
+    /// <param name="collisions">
+    /// What happens to a registered face with the same family, resource family, and style. <see cref="OfficeFontCollisionPolicy.Replace"/>
+    /// (the default) replaces it in place. <see cref="OfficeFontCollisionPolicy.Keep"/> keeps it, and the added faces are considered
+    /// before existing fallback families while existing faces retain precedence.
+    /// </param>
+    /// <returns>This collection for fluent configuration.</returns>
+    public OfficeFontFaceCollection AddRange(OfficeFontFaceCollection? fonts, OfficeFontCollisionPolicy collisions = OfficeFontCollisionPolicy.Replace) {
         if (fonts == null || ReferenceEquals(fonts, this)) {
             return this;
         }
+        if (collisions == OfficeFontCollisionPolicy.Keep) return AddRangeKeepingExisting(fonts);
+        if (collisions != OfficeFontCollisionPolicy.Replace) throw new ArgumentOutOfRangeException(nameof(collisions));
         AddFaces(fonts.Faces);
         foreach (string fallbackFamily in fonts.FallbackFamilies) {
             bool exists = false;
@@ -312,16 +270,7 @@ public sealed partial class OfficeFontFaceCollection {
         }
     }
 
-    /// <summary>
-    /// Adds independent copies of faces from another collection without replacing faces already
-    /// registered under the same family, resource family, and style. Added faces are considered
-    /// before existing fallback families, while existing document-scoped faces retain precedence.
-    /// </summary>
-    public OfficeFontFaceCollection AddRangePreservingExisting(OfficeFontFaceCollection? fonts) {
-        if (fonts == null || ReferenceEquals(fonts, this)) {
-            return this;
-        }
-
+    private OfficeFontFaceCollection AddRangeKeepingExisting(OfficeFontFaceCollection fonts) {
         var additions = new List<OfficeFontFace>();
         foreach (OfficeFontFace face in fonts.Faces) {
             bool exists = _faces.Exists(existing =>
@@ -491,13 +440,8 @@ public sealed partial class OfficeFontFaceCollection {
         return plan;
     }
 
-    /// <summary>
-    /// Resolves the scoped face that covers the supplied text for the requested CSS/Office family
-    /// list and style. This uses the same unicode-range and fallback rules as measurement and
-    /// rendering, requesting weight 400 for regular text or 700 for bold text with the
-    /// corresponding upright or italic slant.
-    /// </summary>
-    public bool TryResolveFaceForText(
+    // Style lookups stay local to the supplied families: substitution diagnostics attribute the result to the family being probed.
+    internal bool TryResolveFaceForText(
         string? text,
         string? familyNames,
         OfficeFontStyle style,
@@ -506,10 +450,7 @@ public sealed partial class OfficeFontFaceCollection {
         return face != null;
     }
 
-    /// <summary>Resolves a face at the authored text size, selecting a built-in TrueType optical
-    /// axis automatically unless the variation resolver explicitly supplied opsz. Provider-owned
-    /// programs retain their provider-selected axes.</summary>
-    public bool TryResolveFaceForText(string? text, string? familyNames, OfficeFontStyle style,
+    internal bool TryResolveFaceForText(string? text, string? familyNames, OfficeFontStyle style,
         double fontSize, out OfficeFontFace? face) {
         ValidateOpticalFontSize(fontSize);
         if (!TryResolveFaceForText(text, familyNames, style, out face)) return false;
@@ -517,12 +458,24 @@ public sealed partial class OfficeFontFaceCollection {
         return true;
     }
 
-    /// <summary>Resolves numeric weight, stretch, and slant with automatic built-in TrueType optical sizing.</summary>
-    public bool TryResolveFaceForText(string? text, string? familyNames, OfficeFontFaceDescriptor descriptor,
-        double fontSize, out OfficeFontFace? face) {
-        ValidateOpticalFontSize(fontSize);
-        if (!TryResolveFaceForText(text, familyNames, descriptor, out face)) return false;
-        face = face!.ForOpticalSize(fontSize);
+    /// <summary>
+    /// Resolves the scoped face that covers the supplied text for a CSS/Office family list, matching numeric weight, stretch, and slant.
+    /// This uses the same unicode-range and fallback rules as measurement and rendering.
+    /// </summary>
+    /// <param name="text">Text the face must cover.</param>
+    /// <param name="familyNames">CSS/Office-style family list.</param>
+    /// <param name="face">The resolved face, or null.</param>
+    /// <param name="descriptor">Requested weight, stretch, and slant; the default is the regular upright face.</param>
+    /// <param name="fontSize">
+    /// Authored text size. When set, a built-in TrueType optical axis is selected automatically unless the variation resolver
+    /// explicitly supplied opsz; provider-owned programs retain their provider-selected axes.
+    /// </param>
+    /// <returns><see langword="true"/> when a registered face covers the text.</returns>
+    public bool TryResolveFaceForText(string? text, string? familyNames, out OfficeFontFace? face,
+        OfficeFontFaceDescriptor descriptor = default, double? fontSize = null) {
+        if (fontSize.HasValue) ValidateOpticalFontSize(fontSize.Value);
+        if (!TryResolveFaceForTextCore(text, familyNames, descriptor, out face)) return false;
+        if (fontSize.HasValue) face = face!.ForOpticalSize(fontSize.Value);
         return true;
     }
 
@@ -531,8 +484,7 @@ public sealed partial class OfficeFontFaceCollection {
             throw new ArgumentOutOfRangeException(nameof(size));
     }
 
-    /// <summary>Resolves a scoped face using numeric weight, stretch, and slant matching.</summary>
-    public bool TryResolveFaceForText(
+    private bool TryResolveFaceForTextCore(
         string? text,
         string? familyNames,
         OfficeFontFaceDescriptor descriptor,
@@ -589,7 +541,7 @@ public sealed partial class OfficeFontFaceCollection {
         double? fontSize, out OfficeFontStyle resolvedStyle) {
         resolvedStyle = OfficeFontStyle.Regular;
         OfficeFontFace? face = null;
-        if (!TryResolveFaceForText(text, familyNames, descriptor, out face)
+        if (!TryResolveFaceForTextCore(text, familyNames, descriptor, out face)
             && string.IsNullOrEmpty(text) && !string.IsNullOrWhiteSpace(familyNames)) {
             foreach (OfficeFontFace candidate in ResolveFallbackCandidates(familyNames!, descriptor)) {
                 face = candidate;

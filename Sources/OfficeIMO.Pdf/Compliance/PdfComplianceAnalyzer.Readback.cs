@@ -246,14 +246,14 @@ internal static partial class PdfComplianceAnalyzer {
 
         bool hasReconciledDates = info.Metadata.CreationDateIsProductionPrecise &&
             info.Metadata.ModificationDateIsProductionPrecise &&
-            info.Metadata.CreationDate.HasValue &&
-            info.Metadata.ModificationDate.HasValue &&
+            info.Metadata.Created.HasValue &&
+            info.Metadata.Modified.HasValue &&
             xmp?.CreationDate.HasValue == true &&
             xmp.ModificationDate.HasValue &&
             xmp.MetadataDate.HasValue &&
-            info.Metadata.CreationDate.Value <= info.Metadata.ModificationDate.Value &&
-            info.Metadata.CreationDate.Value.Equals(xmp.CreationDate.Value) &&
-            info.Metadata.ModificationDate.Value.Equals(xmp.ModificationDate.Value) &&
+            info.Metadata.Created.Value <= info.Metadata.Modified.Value &&
+            info.Metadata.Created.Value.Equals(xmp.CreationDate.Value) &&
+            info.Metadata.Modified.Value.Equals(xmp.ModificationDate.Value) &&
             xmp.ModificationDate.Value.Equals(xmp.MetadataDate.Value);
         Add(requirements, "readback-pdfx-production-dates", "Readback PDF/X production dates",
             hasReconciledDates,

@@ -4,7 +4,7 @@ public static partial class OfficeChartDrawingRenderer {
     private const string AreaPointStyleWarning = "Per-point area styles are not applied by the shared renderer; the series fill remains in use.";
 
     private static bool HasUnsupportedAreaPointStyles(OfficeChartSnapshot snapshot) => snapshot.Data.Series.Any(series =>
-        IsAreaChart(series.RenderKind ?? snapshot.ChartKind) && series.PointStyles?.Any(style => style != null &&
+        IsAreaChart(series.ChartType ?? snapshot.ChartType) && series.PointStyles?.Any(style => style != null &&
             (style.NoFill || style.FillColor.HasValue || style.Hatch.HasValue || style.OutlineColor.HasValue ||
                 style.OutlineWidth.HasValue || style.ShowOutline.HasValue || style.OutlineJoin.HasValue)) == true);
 

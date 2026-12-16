@@ -12,7 +12,7 @@ public sealed class OfficeImageSourcePolicy {
     /// <summary>Default for <see cref="MaxDataUriBytes"/>: 32 MiB.</summary>
     public static long DefaultMaxDataUriBytes => 32L * 1024L * 1024L;
 
-    private OfficeRemoteImageLoadOptions _remoteLoadOptions = new();
+    private OfficeRemoteLoadOptions _remoteLoadOptions = new();
 
     /// <summary>Reads images from local files. Off by default.</summary>
     public bool IncludeLocalFiles { get; set; }
@@ -39,7 +39,7 @@ public sealed class OfficeImageSourcePolicy {
     public Func<Uri, byte[]?>? Resolver { get; set; }
 
     /// <summary>Network, redirect and byte limits for remote images. Private network addresses are refused by default.</summary>
-    public OfficeRemoteImageLoadOptions RemoteLoadOptions {
+    public OfficeRemoteLoadOptions RemoteLoadOptions {
         get => _remoteLoadOptions;
         set => _remoteLoadOptions = value ?? throw new ArgumentNullException(nameof(value));
     }

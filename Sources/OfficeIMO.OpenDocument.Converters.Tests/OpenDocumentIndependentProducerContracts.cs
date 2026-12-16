@@ -147,7 +147,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
     public void ProducerOdsImagesRenderEverySheetAndCarryBridgeLoss(string fixture) {
         OdsDocument source = OdsDocument.Load(FixturePath(fixture));
 
-        IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult> images =
+        IReadOnlyList<OfficeIMO.OfficeImageExportResult> images =
             source.ToImages(new OfficeIMO.Excel.OpenDocument.OdsImageExportOptions());
 
         Assert.Equal(new[] { "Sheet1", "Sheet2", "DifferentTest", "Sheet3" }, images.Select(image => image.Name));

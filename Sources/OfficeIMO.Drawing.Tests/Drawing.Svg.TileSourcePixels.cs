@@ -35,7 +35,7 @@ public partial class DrawingSvgTileSourcePixelTests {
         }
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='60' height='26' viewBox='0 0 45 19.5'>"
             + "<rect width='45' height='19.5' fill='white'/>" + content + "</svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
 
         var control = new OfficeDrawing(60, 26);
@@ -45,9 +45,8 @@ public partial class DrawingSvgTileSourcePixelTests {
         control.AddShape(background, 0, 0);
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
-                control.AddClippedImageWithInterpolation(png, "image/png",
-                    new OfficeImageProjection(new OfficeImagePlacement(8 + column * 8, 8 + row * 4, 8, 4)),
-                    interpolate, 8, 8, OfficeClipPath.Rectangle(20, 10));
+                control.AddImage(png, "image/png",
+                    new OfficeImageProjection(new OfficeImagePlacement(8 + column * 8, 8 + row * 4, 8, 4)), new OfficeDrawingImageOptions { Interpolate = interpolate, ClipX = 8, ClipY = 8, ClipPath = OfficeClipPath.Rectangle(20, 10) });
             }
         }
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(imported!);

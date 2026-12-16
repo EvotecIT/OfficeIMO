@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
         public void FailedSave_KeepsSignaturesAndAPropertiesPartThatTookTheirRelationshipId() {
             // The origin gets the id the package hands out next once the origin is removed.
             using WordDocument document = WordDocument.Load(new MemoryStream(CreateSignedDocument(originTakesLastId: true)));
-            document.CustomProperties["Stage"] = new WordCustomProperty("Draft");
+            document.CustomProperties.Set("Stage", new OfficeCustomProperty("Draft"));
             var remove = new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures };
             Assert.Throws<IOException>(() => document.Save(new RejectingStream(new IOException("Full")), remove));
 

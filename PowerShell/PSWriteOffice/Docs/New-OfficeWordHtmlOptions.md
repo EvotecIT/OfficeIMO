@@ -11,7 +11,7 @@ Creates native Word-to-HTML options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
+New-OfficeWordHtmlOptions [-Font <string>] [-NoFontStyles] [-NoListStyles] [-IncludeParagraphClasses] [-IncludeRunClasses] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ExcludeFootnotes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -192,7 +192,7 @@ Accept wildcard characters: False
 Layout style of the built-in stylesheet; WordLike is the default.
 
 ```yaml
-Type: OfficeVisualThemeKind
+Type: OfficeHtmlStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report

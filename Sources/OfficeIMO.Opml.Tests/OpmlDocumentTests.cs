@@ -66,7 +66,7 @@ public sealed class OpmlDocumentTests {
             $"<opml version=\"{version}\"><head>{headContent}</head><body><outline text=\"Outline\"/></body></opml>");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == expectedCode && diagnostic.Severity == OpmlDiagnosticSeverity.Error);
+            diagnostic.Code == expectedCode && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class OpmlDocumentTests {
         OpmlValidationResult validation = OpmlDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "OPML013" &&
-            diagnostic.Severity == OpmlDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -111,7 +111,7 @@ public sealed class OpmlDocumentTests {
         OpmlValidationResult validation = OpmlDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "OPML014" &&
-            diagnostic.Severity == OpmlDiagnosticSeverity.Error && diagnostic.Path == path);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error && diagnostic.Path == path);
     }
 
     [Fact]
@@ -736,7 +736,7 @@ public sealed class OpmlDocumentTests {
         OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
-        Assert.Contains(converted.NativeDiagnostics, diagnostic => diagnostic.Code == code && diagnostic.Severity == OpmlDiagnosticSeverity.Error);
+        Assert.Contains(converted.NativeDiagnostics, diagnostic => diagnostic.Code == code && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -886,7 +886,7 @@ public sealed class OpmlDocumentTests {
     public void ExplicitErrorDiagnosticCannotSuppressFailureClassification() {
         var diagnostic = new OpmlDiagnostic(
             "OPML-TEST-ERROR",
-            OpmlDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "The source could not be converted.",
             "/opml/body",
             OfficeConversionLossKind.None);

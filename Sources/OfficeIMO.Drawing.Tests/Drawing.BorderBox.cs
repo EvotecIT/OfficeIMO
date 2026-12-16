@@ -16,10 +16,10 @@ public partial class DrawingTests {
             40,
             OfficeColor.FromRgb(250, 250, 250),
             new OfficeBorderBox(
-                new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), 2D),
-                new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), 1.5D, OfficeStrokeDashStyle.Dash),
-                new OfficeBorderSide(OfficeColor.FromRgb(22, 163, 74), 3D, OfficeStrokeDashStyle.Dot),
-                new OfficeBorderSide(OfficeColor.FromRgb(147, 51, 234), 2.5D, OfficeStrokeDashStyle.DashDot)));
+                new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), OfficeLength.Points(2D)),
+                new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), OfficeLength.Points(1.5D), OfficeStrokeDashStyle.Dash),
+                new OfficeBorderSide(OfficeColor.FromRgb(22, 163, 74), OfficeLength.Points(3D), OfficeStrokeDashStyle.Dot),
+                new OfficeBorderSide(OfficeColor.FromRgb(147, 51, 234), OfficeLength.Points(2.5D), OfficeStrokeDashStyle.DashDot)));
 
         List<OfficeDrawingShape> lines = EnumerateBorderBoxShapes(drawing)
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Line)
@@ -45,8 +45,8 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeBorderBoxRendererRendersDiagonalEdgesThroughSvgAndRaster() {
         var borders = new OfficeBorderBox(
-            diagonalDown: new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), 2D, OfficeStrokeDashStyle.DashDot),
-            diagonalUp: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), 2D, OfficeStrokeDashStyle.Dot));
+            diagonalDown: new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), OfficeLength.Points(2D), OfficeStrokeDashStyle.DashDot),
+            diagonalUp: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), OfficeLength.Points(2D), OfficeStrokeDashStyle.Dot));
         var builder = new StringBuilder();
         OfficeBorderBoxRenderer.AppendSvg(builder, 4D, 6D, 70D, 42D, borders);
 
@@ -67,7 +67,7 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeBorderBoxRendererRendersDoubleEdgesThroughSvgAndRaster() {
         var borders = new OfficeBorderBox(
-            left: new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), 2D, lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: 8D));
+            left: new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), OfficeLength.Points(2D), lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: OfficeLength.Points(8D)));
         var builder = new StringBuilder();
         OfficeBorderBoxRenderer.AppendSvg(builder, 20D, 10D, 50D, 36D, borders);
 
@@ -94,8 +94,8 @@ public partial class DrawingTests {
             30D,
             null,
             new OfficeBorderBox(
-                right: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), 1D),
-                bottom: new OfficeBorderSide(OfficeColor.FromRgb(22, 163, 74), 1D)));
+                right: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), OfficeLength.Points(1D)),
+                bottom: new OfficeBorderSide(OfficeColor.FromRgb(22, 163, 74), OfficeLength.Points(1D))));
 
         List<OfficeDrawingShape> lines = EnumerateBorderBoxShapes(drawing).ToList();
 
@@ -114,8 +114,8 @@ public partial class DrawingTests {
             30D,
             null,
             new OfficeBorderBox(
-                left: new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), 1D, lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: 8D),
-                top: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), 1D, lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: 8D)));
+                left: new OfficeBorderSide(OfficeColor.FromRgb(220, 38, 38), OfficeLength.Points(1D), lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: OfficeLength.Points(8D)),
+                top: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), OfficeLength.Points(1D), lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: OfficeLength.Points(8D))));
 
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, 1D, OfficeColor.White);
         Assert.Equal(OfficeColor.White, image.GetPixel(0, 15));
@@ -133,8 +133,8 @@ public partial class DrawingTests {
     [InlineData(10, 12, 3, 0, 6)]
     [InlineData(10, 12, 8, 8, 12)]
     public void OfficeDrawingBorderBoxCompositionPreservesTheChildViewportThroughSvgAndRaster(int offsetX, int offsetY, int inset, double separation, int innerStroke) {
-        var red = new OfficeBorderSide(OfficeColor.Red, 2D, lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: separation);
-        var blue = new OfficeBorderSide(OfficeColor.Blue, 2D, lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: separation);
+        var red = new OfficeBorderSide(OfficeColor.Red, OfficeLength.Points(2D), lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: OfficeLength.Points(separation));
+        var blue = new OfficeBorderSide(OfficeColor.Blue, OfficeLength.Points(2D), lineKind: OfficeBorderLineKind.Double, doubleLineSeparation: OfficeLength.Points(separation));
         var child = new OfficeDrawing(40D, 30D).AddBorderBox(
             inset, inset, 40D - (2D * inset), 30D - (2D * inset), null, new OfficeBorderBox(top: blue, right: red, bottom: blue, left: red));
         var drawing = new OfficeDrawing(80D, 70D).AddDrawing(child.Clone(), offsetX, offsetY);
@@ -187,8 +187,8 @@ public partial class DrawingTests {
             40D,
             null,
             new OfficeBorderBox(
-                top: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), 1D),
-                right: new OfficeBorderSide(OfficeColor.FromRgb(22, 163, 74), 1D)),
+                top: new OfficeBorderSide(OfficeColor.FromRgb(37, 99, 235), OfficeLength.Points(1D)),
+                right: new OfficeBorderSide(OfficeColor.FromRgb(22, 163, 74), OfficeLength.Points(1D))),
             transform);
 
         List<OfficeDrawingShape> lines = EnumerateBorderBoxShapes(drawing).ToList();

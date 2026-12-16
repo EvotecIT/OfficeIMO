@@ -307,14 +307,14 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.Contains(result.Value.Sections[0].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "First header");
-        Assert.NotNull(result.Value.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default));
+        Assert.NotNull(result.Value.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
         Assert.DoesNotContain(result.Value.Sections[1].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "First header");
         using var bytes = new MemoryStream();
         result.Value.Save(bytes);
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
-        Assert.NotNull(reopened.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default));
+        Assert.NotNull(reopened.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
         Assert.DoesNotContain(reopened.Sections[1].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "First header");
     }

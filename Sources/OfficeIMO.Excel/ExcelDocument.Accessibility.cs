@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
         private List<OfficeAccessibilityFinding> InspectAccessibilityFindings(ExcelAccessibilityOptions options) {
             var hits = new List<OfficeAccessibilityFinding>();
             if (options.RequireDocumentTitle && string.IsNullOrWhiteSpace(Properties.Title)) {
-                hits.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error,
+                hits.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error,
                     OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle, "The workbook does not define a title.", "Workbook"));
             }
 
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             string sheetName = sheet.Name;
 
-            void Add(OfficeAccessibilitySeverity severity, string code, string message, string? address,
+            void Add(OfficeDiagnosticSeverity severity, string code, string message, string? address,
                 uint? objectId = null, string? objectName = null, bool isHeuristic = false,
                 double? measuredValue = null, double? requiredValue = null) {
                 hits.Add(new OfficeAccessibilityFinding(severity, code, message,
@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode table = tablePart.Root;
                     if (table.IsNone || table.UInt32Attribute("headerRowCount") != 0U) continue;
                     string name = table.Attribute("displayName") ?? table.Attribute("name") ?? string.Empty;
-                    Add(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingTableHeader,
+                    Add(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingTableHeader,
                         "Table '" + name + "' has no header row, so its columns have no names for screen readers.",
                         table.Attribute("ref"), table.UInt32Attribute("id"), name);
                 }
@@ -121,7 +121,7 @@ namespace OfficeIMO.Excel {
 
             foreach (KeyValuePair<string, string?> link in hyperlinkCells) {
                 if (OfficeAccessibilityText.IsMeaningfulLinkLabel(link.Value)) continue;
-                Add(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
+                Add(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
                     string.IsNullOrWhiteSpace(link.Value)
                         ? "The hyperlink cell has no visible text."
                         : "The hyperlink text '" + link.Value!.Trim() + "' does not describe its destination.",
@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
                     string ratio = issue.Measured.ToString("0.##", CultureInfo.InvariantCulture);
                     string required = issue.Required.ToString("0.##", CultureInfo.InvariantCulture);
                     string cells = issue.CellCount == 1 ? "The cell" : issue.CellCount.ToString(CultureInfo.InvariantCulture) + " cells with this formatting";
-                    Add(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityLowContrast,
+                    Add(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityLowContrast,
                         cells + " have text contrast " + ratio + ":1 against the fill; the selected policy requires at least " + required + ":1.",
                         issue.FirstAddress, measuredValue: issue.Measured, requiredValue: issue.Required);
                 }
@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel {
             if (options.CheckBlankCellLayout) InspectBlankLayout(scan, Add);
         }
 
-        private delegate void AccessibilityAdd(OfficeAccessibilitySeverity severity, string code, string message, string? address,
+        private delegate void AccessibilityAdd(OfficeDiagnosticSeverity severity, string code, string message, string? address,
             uint? objectId = null, string? objectName = null, bool isHeuristic = false,
             double? measuredValue = null, double? requiredValue = null);
 
@@ -172,7 +172,7 @@ namespace OfficeIMO.Excel {
                     "grpSp" => "group",
                     _ => DescribeGraphicFrame(graphic.ContentDescendants(OfficeXmlNamespaces.DrawingML, "graphicData").FirstOrDefault().Attribute("uri"))
                 };
-                add(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
+                add(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                     "The " + kind + " is neither decorative nor described with alternative text.",
                     AnchorAddress(anchor), properties.UInt32Attribute("id"), properties.Attribute("name"));
             }
@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel {
                 string range = ExcelA1.CellReference(start, scan.MinColumn) + ":" + ExcelA1.CellReference(end, scan.MaxColumn);
                 string rows = start == end ? "Row " + start.ToString(CultureInfo.InvariantCulture)
                     : "Rows " + start.ToString(CultureInfo.InvariantCulture) + "-" + end.ToString(CultureInfo.InvariantCulture);
-                add(OfficeAccessibilitySeverity.Warning, OfficeDiagnosticCodes.AccessibilityBlankCellLayout,
+                add(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.AccessibilityBlankCellLayout,
                     rows + " are blank inside the data area; blank cells used for spacing make screen readers announce empty cells.",
                     range, isHeuristic: true);
             }
@@ -198,7 +198,7 @@ namespace OfficeIMO.Excel {
                 string last = ExcelA1.ColumnIndexToLetters(end);
                 string range = ExcelA1.CellReference(scan.MinRow, start) + ":" + ExcelA1.CellReference(scan.MaxRow, end);
                 string columns = start == end ? "Column " + first : "Columns " + first + "-" + last;
-                add(OfficeAccessibilitySeverity.Warning, OfficeDiagnosticCodes.AccessibilityBlankCellLayout,
+                add(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.AccessibilityBlankCellLayout,
                     columns + " are blank inside the data area; blank cells used for spacing make screen readers announce empty cells.",
                     range, isHeuristic: true);
             }

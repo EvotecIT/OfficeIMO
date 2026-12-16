@@ -1,18 +1,8 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Severity of a recurrence/iCalendar conversion issue.</summary>
-public enum OutlookRecurrenceIcsIssueSeverity {
-    /// <summary>Informational conversion evidence.</summary>
-    Information,
-    /// <summary>The conversion completed but could not be fully lossless.</summary>
-    Warning,
-    /// <summary>The requested conversion is not representable safely.</summary>
-    Error
-}
-
 /// <summary>One structured recurrence/iCalendar conversion issue.</summary>
 public sealed class OutlookRecurrenceIcsIssue {
-    internal OutlookRecurrenceIcsIssue(string code, string message, OutlookRecurrenceIcsIssueSeverity severity) {
+    internal OutlookRecurrenceIcsIssue(string code, string message, OfficeDiagnosticSeverity severity) {
         Code = code;
         Message = message;
         Severity = severity;
@@ -23,15 +13,15 @@ public sealed class OutlookRecurrenceIcsIssue {
     /// <summary>Human-readable explanation.</summary>
     public string Message { get; }
     /// <summary>Issue severity.</summary>
-    public OutlookRecurrenceIcsIssueSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Exact fidelity-loss category represented by this issue.</summary>
     public OfficeConversionLossKind LossKind { get; }
 
     private static OfficeConversionLossKind ResolveLossKind(
         string code,
-        OutlookRecurrenceIcsIssueSeverity severity) => severity switch {
-            OutlookRecurrenceIcsIssueSeverity.Information => OfficeConversionLossKind.None,
-            OutlookRecurrenceIcsIssueSeverity.Error => OfficeConversionLossKind.Failure,
+        OfficeDiagnosticSeverity severity) => severity switch {
+            OfficeDiagnosticSeverity.Information => OfficeConversionLossKind.None,
+            OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
             _ when code == "ICAL_EXCEPTION_EXTENSION_REQUIRED" || code == "ICAL_RRULE_PART_UNSUPPORTED" =>
                 OfficeConversionLossKind.Omission,
             _ => OfficeConversionLossKind.Approximation
@@ -52,7 +42,7 @@ public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRepor
     /// <summary>Conversion issues in discovery order.</summary>
     public IReadOnlyList<OutlookRecurrenceIcsIssue> Issues => _readOnlyIssues;
     /// <summary>Whether no error prevented a trustworthy result.</summary>
-    public bool Succeeded => _issues.All(issue => issue.Severity != OutlookRecurrenceIcsIssueSeverity.Error);
+    public bool Succeeded => _issues.All(issue => issue.Severity != OfficeDiagnosticSeverity.Error);
     /// <summary>Whether no warning or error indicates information loss.</summary>
     public bool IsLossless => !HasLoss;
     /// <summary>Category-preserving recurrence conversion evidence.</summary>
@@ -61,7 +51,7 @@ public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRepor
     /// <summary>Whether recurrence conversion approximated, omitted, or failed to preserve source content.</summary>
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
-    internal void Add(string code, string message, OutlookRecurrenceIcsIssueSeverity severity) {
+    internal void Add(string code, string message, OfficeDiagnosticSeverity severity) {
         var issue = new OutlookRecurrenceIcsIssue(code, message, severity);
         _issues.Add(issue);
         _fidelityDiagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(

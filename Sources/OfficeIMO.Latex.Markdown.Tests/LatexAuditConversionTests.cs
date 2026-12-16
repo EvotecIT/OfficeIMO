@@ -122,7 +122,7 @@ public sealed class LatexAuditConversionTests {
         markdown.Callout("theorem", text, "Theorem body");
         markdown.Add(definitions);
         var latex = markdown.ToLatex(null);
-        Assert.DoesNotContain(latex.Diagnostics, static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);
+        Assert.DoesNotContain(latex.Diagnostics, static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         var result = latex.ToMarkdown(null);
         Assert.Equal(text, Assert.Single(result.Blocks.OfType<CalloutBlock>()).Title);
         DefinitionListEntry entry = Assert.Single(Assert.Single(result.Blocks.OfType<DefinitionListBlock>()).Entries);

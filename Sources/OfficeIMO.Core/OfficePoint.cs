@@ -4,6 +4,10 @@ namespace OfficeIMO.Drawing;
 /// Dependency-free two-dimensional point used by shared drawing descriptors.
 /// Coordinates are expressed in the caller's layout unit.
 /// </summary>
+/// <remarks>
+/// This is a renderer primitive. Its numbers are unit-free values in the drawing's local path space, which the owning
+/// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
+/// </remarks>
 public struct OfficePoint : IEquatable<OfficePoint> {
     /// <summary>Horizontal coordinate.</summary>
     public double X { get; }

@@ -1,27 +1,13 @@
 namespace OfficeIMO.Markdown;
 
 /// <summary>
-/// Severity for native markdown projection diagnostics.
-/// </summary>
-public enum MarkdownNativeDiagnosticSeverity {
-    /// <summary>Informational diagnostic.</summary>
-    Info,
-
-    /// <summary>Warning diagnostic.</summary>
-    Warning,
-
-    /// <summary>Error diagnostic.</summary>
-    Error
-}
-
-/// <summary>
 /// Diagnostic emitted while building the native markdown projection.
 /// </summary>
 public sealed class MarkdownNativeDiagnostic {
     internal MarkdownNativeDiagnostic(
         string id,
         string message,
-        MarkdownNativeDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         MarkdownSourceSpan? sourceSpan = null,
         MarkdownNativeBlock? block = null,
         IReadOnlyList<MarkdownSourceSpan>? relatedSourceSpans = null) {
@@ -40,7 +26,7 @@ public sealed class MarkdownNativeDiagnostic {
     public string Message { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public MarkdownNativeDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Source span associated with the diagnostic when available.</summary>
     public MarkdownSourceSpan? SourceSpan { get; }
@@ -65,7 +51,7 @@ public sealed class MarkdownNativeDiagnostic {
         return new MarkdownNativeDiagnostic(
             "native-transform",
             message,
-            MarkdownNativeDiagnosticSeverity.Info,
+            OfficeDiagnosticSeverity.Information,
             sourceSpan,
             relatedSourceSpans: diagnostic.AffectedSourceSpans);
     }

@@ -234,6 +234,6 @@ public sealed class WordPdfLatinFontFallbackTests {
     private static WordParagraph AddStoryText(WordDocument document, string story) {
         if (story == "body") return document.AddParagraph("Fallback");
         document.AddParagraph("Body"); _ = document.PageSetup.Header;
-        return (story == "footer" ? (WordHeaderFooter)document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default)).AddParagraph("Fallback");
+        return (story == "footer" ? (WordHeaderFooter)document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).AddParagraph("Fallback");
     }
 }

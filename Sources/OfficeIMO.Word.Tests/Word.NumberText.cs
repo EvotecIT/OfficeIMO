@@ -17,7 +17,7 @@ public sealed class WordNumberTextTests {
         chart.AddCategories(new[] { "A" });
         chart.AddBar("Third", new[] { 1D / 3D }, OfficeColor.Blue);
         document.AddParagraph().AddShape(OfficeLength.Points(20D), OfficeLength.Points(10D), OfficeColor.Parse("#00A060")).Rotation = 100D / 3D;
-        document.CustomProperties.Add("Ratio", new WordCustomProperty(1D / 3D));
+        document.CustomProperties.Set("Ratio", new OfficeCustomProperty(1D / 3D));
 
         using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
 

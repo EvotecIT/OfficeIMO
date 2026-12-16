@@ -11,26 +11,23 @@ internal static class OfficeOpenXmlChartPlotSemantics {
     /// crossings and scales, and the value-axis display units.</summary>
     internal static OfficeChartLayout WithPlotSemantics(this OfficeChartLayout layout, OfficeXmlNode chart, bool includeDisplayUnits = true) {
         if (chart.IsNone) return layout;
-        layout = layout.WithBlankDisplay(ReadBlankDisplay(chart));
+        layout = layout with { BlankDisplay = ReadBlankDisplay(chart) };
         OfficeXmlNode overMaximum = chart.Child(NsC, "showDLblsOverMax");
-        layout = layout.WithDataLabelsOverMaximum(overMaximum.IsNone || overMaximum.BoolVal() != false);
+        layout = layout with { ShowDataLabelsOverMaximum = overMaximum.IsNone || overMaximum.BoolVal() != false };
         OfficeXmlNode plot = chart.Child(NsC, "plotArea");
-        layout = layout.WithManualLayouts(ReadManualLayout(plot), ReadManualLayout(chart.Child(NsC, "title")),
-            ReadManualLayout(chart.Child(NsC, "legend")));
-        layout = layout.WithVaryColorsByPoint(!GetPointColoredSeries(plot).IsNone);
+        layout = layout with { PlotAreaLayout = ReadManualLayout(plot), TitleLayout = ReadManualLayout(chart.Child(NsC, "title")), LegendLayout = ReadManualLayout(chart.Child(NsC, "legend")) };
+        layout = layout with { VaryColorsByPoint = !GetPointColoredSeries(plot).IsNone };
         if (!TryGetPhysicalAxes(plot, out OfficeXmlNode horizontal, out OfficeXmlNode vertical))
             return layout;
-        layout = layout.WithLogarithmicValueAxes(ReadLogBase(horizontal), ReadLogBase(vertical))
-            .WithReversedValueAxes(IsReversedValueAxis(horizontal), IsReversedValueAxis(vertical));
+        layout = (layout with { HorizontalAxisLogBase = ReadLogBase(horizontal), VerticalAxisLogBase = ReadLogBase(vertical) }) with { ReverseHorizontalValueAxis = IsReversedValueAxis(horizontal), ReverseVerticalValueAxis = IsReversedValueAxis(vertical) };
         // An axis's c:crosses or c:crossesAt places that axis on the perpendicular one: a category axis with
         // crosses="autoZero" runs along the value axis's zero line, and a value axis with crosses="max" sits after
         // the last category.
-        layout = layout.WithAxisCrossings(ReadCrossing(horizontal), ReadCrossesAt(horizontal),
-            ReadCrossing(vertical), ReadCrossesAt(vertical));
+        layout = layout with { HorizontalAxisCrossingPosition = ReadCrossing(horizontal), HorizontalAxisCrossesAt = ReadCrossesAt(horizontal), VerticalAxisCrossingPosition = ReadCrossing(vertical), VerticalAxisCrossesAt = ReadCrossesAt(vertical) };
         if (!includeDisplayUnits) return layout;
         (double? Divisor, string? Label) horizontalUnits = horizontal.IsChart("valAx") ? ReadDisplayUnits(horizontal) : default;
         (double? Divisor, string? Label) verticalUnits = vertical.IsChart("valAx") ? ReadDisplayUnits(vertical) : default;
-        return layout.WithAxisDisplayUnits(horizontalUnits.Divisor, horizontalUnits.Label, verticalUnits.Divisor, verticalUnits.Label);
+        return layout with { HorizontalAxisDisplayUnitDivisor = horizontalUnits.Divisor, HorizontalAxisDisplayUnitLabel = horizontalUnits.Label, VerticalAxisDisplayUnitDivisor = verticalUnits.Divisor, VerticalAxisDisplayUnitLabel = verticalUnits.Label };
     }
 
     /// <summary>The placeholder Office shows for an automatic title it cannot take from a series name, in English.</summary>

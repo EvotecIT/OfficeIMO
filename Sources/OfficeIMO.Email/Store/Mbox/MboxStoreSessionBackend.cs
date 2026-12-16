@@ -192,7 +192,7 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
             _diagnostics.Add(EmailStoreDiagnostic.CatalogOmission(
                 "EMAIL_MBOX_ENVELOPE_MISSING",
                 "The mailbox does not begin with an mbox From separator.",
-                severity: EmailStoreDiagnosticSeverity.Error, disposition: EmailDiagnosticDisposition.Stopped));
+                severity: OfficeDiagnosticSeverity.Error, disposition: EmailDiagnosticDisposition.Stopped));
             offset = stream.Length;
         }
         if (offset != stream.Length) {
@@ -216,11 +216,11 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreSessionBackend {
 
     private void AddDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            EmailStoreDiagnosticSeverity severity = diagnostic.Severity == EmailDiagnosticSeverity.Error
-                ? EmailStoreDiagnosticSeverity.Error
-                : diagnostic.Severity == EmailDiagnosticSeverity.Information
-                    ? EmailStoreDiagnosticSeverity.Information
-                    : EmailStoreDiagnosticSeverity.Warning;
+            OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
+                : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning;
             string location = diagnostic.Location == null
                 ? itemId
                 : string.Concat(itemId, "/", diagnostic.Location);

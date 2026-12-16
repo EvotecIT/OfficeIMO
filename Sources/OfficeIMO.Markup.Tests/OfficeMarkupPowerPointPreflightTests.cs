@@ -217,7 +217,7 @@ A deliberately long paragraph that cannot fit inside the very short slide used b
                             DetectMissingVisualAssets = false,
                             IncludeVisualSnapshotDiagnostics = false,
                             MinimumReadableFontSize = global::OfficeIMO.OfficeLength.Points(100D),
-                            FailureSeverity = PowerPointDeckPreflightSeverity.Warning
+                            FailureSeverity = OfficeDiagnosticSeverity.Warning
                         }
                     }));
 

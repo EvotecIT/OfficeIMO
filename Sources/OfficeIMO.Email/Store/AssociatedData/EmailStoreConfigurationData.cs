@@ -18,7 +18,7 @@ public sealed class EmailStoreConfigurationData {
             } catch (Exception exception) when (exception is InvalidDataException ||
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_XML_INVALID", exception.Message,
-                    EmailStoreDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             }
         }
         if (DictionaryBytes != null) {
@@ -27,7 +27,7 @@ public sealed class EmailStoreConfigurationData {
             } catch (Exception exception) when (exception is InvalidDataException ||
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_DICTIONARY_INVALID", exception.Message,
-                    EmailStoreDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             }
         }
         bool xmlFlag = (RoamingDatatypes.GetValueOrDefault() & 0x00000002) != 0;
@@ -35,7 +35,7 @@ public sealed class EmailStoreConfigurationData {
         if (XmlBytes != null != xmlFlag || DictionaryBytes != null != dictionaryFlag) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_FAI_ROAMING_FLAGS_MISMATCH",
                 "PidTagRoamingDatatypes does not match the roaming streams present on the associated message.",
-                EmailStoreDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
         }
     }
 

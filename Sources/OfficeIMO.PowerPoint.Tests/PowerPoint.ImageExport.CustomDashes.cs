@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(saved.ValidateWithSchema());
             var savedLine = Assert.Single(saved.Slides[0].Shapes);
             var paint = OfficeShape.Line(0, 0, 280, 0);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(paint, savedLine, diagnostics);
             Assert.Empty(diagnostics);
             if (source == "PresetOverride") Assert.Empty(paint.StrokeDashArray);

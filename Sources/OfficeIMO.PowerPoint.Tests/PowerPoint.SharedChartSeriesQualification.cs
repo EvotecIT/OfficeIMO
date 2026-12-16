@@ -107,7 +107,10 @@ public class PowerPointSharedChartSeriesQualificationTests {
     public void Snapshot_RejectsExplicitZeroWidthVisibleOutlines(OfficeChartType kind, bool marker) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var chart = presentation.AddSlide().AddChart(kind, new OfficeChartData(new[] { "1" }, new[] {
-            new OfficeSeries("Values", new[] { 2d }, kind == OfficeChartType.Scatter ? new[] { 1d } : null, OfficeColor.Parse("#123456")) }));
+            new OfficeSeries("Values", new[] { 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d } : null,
+                Color = OfficeColor.Parse("#123456")
+            } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var series = space.Descendants().OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(item => item.LocalName == "ser");
             if (marker) series.GetFirstChild<C.Marker>()!.AddChild(new C.ChartShapeProperties(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "123456" })) { Width = 0 }), true);
@@ -156,7 +159,7 @@ public class PowerPointSharedChartSeriesQualificationTests {
     public void Snapshot_IgnoresDormantMarkerOnlyLineDash(bool cap) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var chart = presentation.AddSlide().AddChart(OfficeChartType.Scatter, new OfficeChartData(new[] { "1" }, new[] {
-            new OfficeSeries("Values", new[] { 2d }, new[] { 1d }, null, null, true, connectLine: false) }));
+            new OfficeSeries("Values", new[] { 2d }) { XValues = new[] { 1d }, ShowMarkers = true, ConnectLine = false } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var series = space.Descendants<C.ScatterChartSeries>().Single();
             var properties = series.GetFirstChild<C.ChartShapeProperties>()!;
@@ -175,10 +178,16 @@ public class PowerPointSharedChartSeriesQualificationTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         bool mixed = kind == OfficeChartType.Line;
         var chart = presentation.AddSlide().AddChart(kind, new OfficeChartData(new[] { "1" }, new[] {
-            new OfficeSeries("First", new[] { 10d }, kind == OfficeChartType.Scatter ? new[] { 1d } : null,
-                color: null, pointColors: null, showMarkers: true, renderKind: mixed ? OfficeChartType.ColumnClustered : kind),
-            new OfficeSeries("Second", new[] { 20d }, kind == OfficeChartType.Scatter ? new[] { 2d } : null,
-                color: null, pointColors: null, showMarkers: true, renderKind: kind) }));
+            new OfficeSeries("First", new[] { 10d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d } : null,
+                ShowMarkers = true,
+                ChartType = mixed ? OfficeChartType.ColumnClustered : kind
+            },
+            new OfficeSeries("Second", new[] { 20d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 2d } : null,
+                ShowMarkers = true,
+                ChartType = kind
+            } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var native = space;
             var orders = native.Descendants<C.Order>().ToArray();

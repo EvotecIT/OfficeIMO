@@ -227,13 +227,13 @@ internal static partial class PdfRedactionPlanner {
             PdfRedactionPlan.ComputeSourceSha256(pdf), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout,
             searchPageNumbers: search.PageNumbers.ToArray(), entitySearch: search.EntitySearch);
         if ((plan.Preflight.Probe.HasOutlines || plan.Preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(document, search.CancellationToken))
-            return new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely.") };
+            return new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely.") };
         IReadOnlyList<PdfRedactionVerificationIssue> residue = PdfRedactionApplier.FindSearchResidue(pdf, plan, document.ReadOptions, search.CancellationToken);
         if (residue.Any(static issue => issue.Marker == "UndecodableStream"))
-            return new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, "redaction-search-undecodable-stream", "The PDF holds a stream that cannot be decoded, so searched text cannot be proven absent.") };
+            return new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-search-undecodable-stream", "The PDF holds a stream that cannot be decoded, so searched text cannot be proven absent.") };
         return residue.Count > 0
-            ? new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, "redaction-search-unplanned-residue", "The PDF holds searched text outside live search matches. No verified result can be returned.") }
-            : new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Info, "redaction-search-no-matches", "No content matched the requested redaction search criteria.") };
+            ? new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-search-unplanned-residue", "The PDF holds searched text outside live search matches. No verified result can be returned.") }
+            : new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Information, "redaction-search-no-matches", "No content matched the requested redaction search criteria.") };
     }
 
     private static string? MatchText(PdfLogicalTextBlock block, PdfRedactionSearchOptions search, Regex[] expressions, StringComparison comparison, PdfRedactionSearchWorkBudget workBudget) {

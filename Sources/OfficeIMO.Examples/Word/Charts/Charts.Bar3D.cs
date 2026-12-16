@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
             var bar3d = document.AddChart(OfficeChartType.Column3DClustered,
-                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }, null, Color.DarkOrange) }),
+                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }) { Color = Color.DarkOrange } }),
                 new OfficeChartOptions { Title = "Bar3D chart" });
             document.Save();
 

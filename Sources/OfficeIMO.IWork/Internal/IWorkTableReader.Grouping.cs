@@ -49,7 +49,7 @@ internal static partial class IWorkTableReader {
         }
         if (!ordinary) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_TABLE_GROUPING_UNSUPPORTED",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_TABLE_GROUPING_UNSUPPORTED",
                 "Active or unresolved category/pivot layouts can change displayed row order, summary rows and borders; base cell values remain recoverable.",
                 model.EntryPath, model.Identifier, global::OfficeIMO.OfficeConversionLossKind.Unassessed));
         }

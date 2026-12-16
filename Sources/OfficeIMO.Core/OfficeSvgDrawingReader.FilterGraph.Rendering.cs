@@ -116,7 +116,7 @@ public static partial class OfficeSvgDrawingReader {
     private static bool ContainsSvgFilterSemantics(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {
             if (element is OfficeDrawingText or OfficeDrawingRichText or OfficeDrawingLink) return true;
-            if (element is OfficeDrawingImage image && image.AlternativeText != null) return true;
+            if (element is OfficeDrawingImage image && image.AltText != null) return true;
             if (element is OfficeDrawingGroup group &&
                 (group.ActualText != null || ContainsSvgFilterSemantics(group.InnerDrawing))) return true;
             if (element is OfficeDrawingEffectGroup effect &&

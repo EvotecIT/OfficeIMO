@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTitle(title);
             if (picture != null) {
-                slide.AddImage(new MemoryStream(picture), OfficeIMO.Drawing.OfficeImageFormat.Png);
+                slide.AddImage(new MemoryStream(picture), OfficeIMO.OfficeImageFormat.Png);
             }
             return presentation.ToBytes();
         }

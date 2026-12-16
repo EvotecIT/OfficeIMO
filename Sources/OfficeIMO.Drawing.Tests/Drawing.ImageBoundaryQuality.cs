@@ -133,8 +133,8 @@ public sealed class DrawingImageBoundaryQualityTests {
     [InlineData(false, 0)]
     public void PublicDrawingRetainsThinImagesBetweenPixelCentres(bool interpolate, byte alpha) {
         byte[] encoded = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, EdgeColor));
-        var drawing = new OfficeDrawing(2D, 1D).AddImageWithInterpolation(encoded, "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, .4D, 1D)), interpolate);
+        var drawing = new OfficeDrawing(2D, 1D).AddImage(encoded, "image/png",
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, .4D, 1D)), new OfficeDrawingImageOptions { Interpolate = interpolate });
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);
         Assert.Equal(alpha == 0 ? OfficeColor.Transparent : OfficeColor.FromRgba(EdgeColor.R, EdgeColor.G, EdgeColor.B, alpha), image.GetPixel(0, 0));
         Assert.Equal(OfficeColor.Transparent, image.GetPixel(1, 0));

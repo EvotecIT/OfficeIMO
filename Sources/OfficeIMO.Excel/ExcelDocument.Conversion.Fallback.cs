@@ -86,26 +86,24 @@ public partial class ExcelDocument {
                 return null;
             }
 
-            IReadOnlyList<ExcelVisualFallbackSheet> sheets;
-            try {
-                var rendered = new List<ExcelVisualFallbackSheet>();
-                foreach (ExcelSheet sheet in document.Sheets) {
-                    OfficeImageExportResult image = sheet.ToImage(
-                        new ExcelImageExportOptions {
-                            Format = OfficeImageExportFormat.Png,
-                            BackgroundColor = OfficeColor.White,
-                            ConditionalFormattingDate = new DateTime(2000, 1, 1),
-                            HeaderFooterDateTime = new DateTime(2000, 1, 1),
-                            Policy = new OfficeImageExportPolicy {
-                                RequireNoOmissions = true,
-                                RequireNoFailures = true
-                            }
-                        });
-                    rendered.Add(new ExcelVisualFallbackSheet(sheet.Name, sheet.Hidden, image));
-                }
-                sheets = rendered.AsReadOnly();
-            } catch (OfficeImageExportPolicyException renderException) {
-                string codes = string.Join(", ", renderException.Diagnostics
+            var rendered = new List<ExcelVisualFallbackSheet>();
+            var rejected = new List<OfficeDiagnostic>();
+            foreach (ExcelSheet sheet in document.Sheets) {
+                OfficeImageExportResult image = sheet.ToImage(
+                    new ExcelImageExportOptions {
+                        Format = OfficeImageExportFormat.Png,
+                        BackgroundColor = OfficeColor.White,
+                        ConditionalFormattingDate = new DateTime(2000, 1, 1),
+                        HeaderFooterDateTime = new DateTime(2000, 1, 1)
+                    });
+                // A visual fallback is only acceptable when the renderer neither omitted nor failed to draw anything.
+                rejected.AddRange(image.Diagnostics.Where(item => item.Severity == OfficeDiagnosticSeverity.Error ||
+                    item.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure));
+                rendered.Add(new ExcelVisualFallbackSheet(sheet.Name, sheet.Hidden, image));
+            }
+            IReadOnlyList<ExcelVisualFallbackSheet> sheets = rendered.AsReadOnly();
+            if (rejected.Count > 0) {
+                string codes = string.Join(", ", rejected
                     .Select(item => item.Code)
                     .Distinct(StringComparer.Ordinal)
                     .Take(8));

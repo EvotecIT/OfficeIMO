@@ -165,7 +165,7 @@ internal static partial class JupyterDeepnoteImporter {
         string attachment = "deepnote-image" + OfficeImageInfo.GetDefaultExtension(info.Format);
         JupyterCell image = context.AddCell(JupyterCellKind.Markdown, "![Deepnote image](attachment:" + attachment + ")", sourceId: id);
         image.SetAttachment(attachment, new Dictionary<string, JsonElement>(StringComparer.Ordinal) {
-            [info.MimeType] = JupyterImportContext.JsonString(payload)
+            [info.ContentType] = JupyterImportContext.JsonString(payload)
         });
         return image;
     }

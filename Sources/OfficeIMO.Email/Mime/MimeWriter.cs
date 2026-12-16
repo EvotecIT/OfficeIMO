@@ -381,7 +381,7 @@ internal static partial class MimeWriter {
         if (!EmailRtfByteCodec.TryEncode(rtf, out byte[] rtfBytes)) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_RTF_CHARACTER_UNENCODABLE",
                 "The RTF source contains a character above U+00FF. Serialize it through OfficeIMO.Rtf so the character is represented by an RTF escape.",
-                EmailDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
         }
         WriteBase64(output, rtfBytes, state.Options.Base64LineLength);
     }
@@ -398,7 +398,7 @@ internal static partial class MimeWriter {
                 string.IsNullOrWhiteSpace(retainedBoundary)) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MULTIPART_ATTACHMENT_WRITTEN_OPAQUE",
                     "A retained multipart attachment was written as application/octet-stream because its boundary metadata is unavailable.",
-                    EmailDiagnosticSeverity.Warning, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
+                    OfficeDiagnosticSeverity.Warning, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
                 contentType = "application/octet-stream";
             }
         }
@@ -438,7 +438,7 @@ internal static partial class MimeWriter {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE",
                 string.Concat("Attachment ", index.ToString(CultureInfo.InvariantCulture),
                     " has a declared length but no retained content; an empty payload was written."),
-                EmailDiagnosticSeverity.Error, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
+                OfficeDiagnosticSeverity.Error, string.Concat("attachment[", index.ToString(CultureInfo.InvariantCulture), "]")));
         }
         if (contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase)) {
             if (!preservePartHeaders) WriteLine(output, "Content-Transfer-Encoding: 8bit");

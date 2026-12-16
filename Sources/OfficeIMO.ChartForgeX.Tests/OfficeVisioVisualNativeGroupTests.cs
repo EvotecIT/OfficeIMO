@@ -164,7 +164,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var result = envelope.ToOfficeVisio(options);
         Assert.Null(result.Page.GetShape("api").Parent);
         Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.GroupNotProjected &&
-            item.Feature == feature && item.Severity == OfficeVisioVisualDiagnosticSeverity.Warning);
+            item.Feature == feature && item.Severity == OfficeDiagnosticSeverity.Warning);
         options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.GroupNotProjected);
         Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
     }

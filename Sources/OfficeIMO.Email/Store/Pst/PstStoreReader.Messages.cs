@@ -132,7 +132,7 @@ internal sealed partial class PstStoreReader {
                 _diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_PST_RECIPIENT_TABLE",
                     exception.Message,
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     recipientLocation));
             }
         }
@@ -277,7 +277,7 @@ internal sealed partial class PstStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_EMBEDDED_DEPTH_LIMIT",
                 "An embedded message was preserved as an attachment but not projected because the configured depth limit was reached.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
             return;
         }
@@ -337,11 +337,11 @@ internal sealed partial class PstStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 diagnostic.Code,
                 diagnostic.Message,
-                diagnostic.Severity == EmailDiagnosticSeverity.Error
-                    ? EmailStoreDiagnosticSeverity.Error
-                    : diagnostic.Severity == EmailDiagnosticSeverity.Information
-                        ? EmailStoreDiagnosticSeverity.Information
-                        : EmailStoreDiagnosticSeverity.Warning,
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                 diagnostic.Location));
         }
     }
@@ -401,7 +401,7 @@ internal sealed partial class PstStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_PROPERTY_CONTEXT",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 location));
             return Array.Empty<MapiProperty>();
         }
@@ -435,7 +435,7 @@ internal sealed partial class PstStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_PROPERTY_CONTEXT",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 location));
             return Array.Empty<MapiProperty>();
         }

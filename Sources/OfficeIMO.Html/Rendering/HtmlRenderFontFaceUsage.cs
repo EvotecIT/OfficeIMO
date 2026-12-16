@@ -116,12 +116,12 @@ internal sealed class HtmlRenderFontFaceUsage {
         }
     }
 
-    private static bool CanAttribute(HtmlDiagnostic diagnostic) => diagnostic.Severity != HtmlDiagnosticSeverity.Error
+    private static bool CanAttribute(HtmlDiagnostic diagnostic) => diagnostic.Severity != OfficeDiagnosticSeverity.Error
         && diagnostic.Code is HtmlRenderDiagnosticCodes.FontFaceUnavailable or HtmlRenderDiagnosticCodes.FontFormatUnsupported
             or HtmlRenderDiagnosticCodes.FontDataUriInvalid or HtmlRenderDiagnosticCodes.ResourceContentTypeRejected or "FontResourceRejectedByPolicy";
 
     private static HtmlDiagnostic WithImpact(HtmlDiagnostic diagnostic, bool used) => diagnostic.WithImpact(
-        used ? HtmlDiagnosticSeverity.Warning : HtmlDiagnosticSeverity.Info,
+        used ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
         used ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None);
 
     private sealed class UnavailableFace {

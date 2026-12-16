@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 bmp,
                 "image/bmp",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "BMP marker");
+                new OfficeDrawingImageOptions { AltText = "BMP marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing);
 
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
                 bmp,
                 "image/bmp",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "BMP alpha marker");
+                new OfficeDrawingImageOptions { AltText = "BMP alpha marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
             OfficeColor blended = rendered.GetPixel(7, 5);
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" +
                 "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"#D7263D\"/>" +
                 "</svg>");
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var fallback = new OfficeRasterImageFallbackCodec(
                 diagnostics: diagnostics,
                 source: "SVG media");
@@ -230,7 +230,7 @@ namespace OfficeIMO.Tests {
                 svg,
                 "image/svg+xml",
                 new OfficeImageProjection(new OfficeImagePlacement(10, 10, 40, 30)),
-                "SVG marker");
+                new OfficeDrawingImageOptions { AltText = "SVG marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(
                 drawing,
@@ -248,7 +248,7 @@ namespace OfficeIMO.Tests {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" +
                 "<foreignObject x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
                 "</svg>");
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var fallback = new OfficeRasterImageFallbackCodec(
                 diagnostics: diagnostics,
                 source: "SVG media");
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
                 svg,
                 "image/svg+xml",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 4, 32, 32)),
-                "Unsupported SVG marker");
+                new OfficeDrawingImageOptions { AltText = "Unsupported SVG marker" });
 
             OfficeDrawingRasterRenderer.Render(
                 drawing,
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
                     ImageCodec = fallback
                 });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
             Assert.Equal(OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback, diagnostic.Code);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         }
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
                 bmp,
                 "image/bmp",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "BMP marker");
+                new OfficeDrawingImageOptions { AltText = "BMP marker" });
 
             string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
 
@@ -729,7 +729,7 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<OfficeTextLine> lines = OfficeTextLayoutEngine.WrapLines("A\tB", 10D, 100D, Measure);
             OfficeTextLine singleLine = OfficeTextLayoutEngine.TrimLineToWidth("A\tB", 10D, 100D, Measure, out bool clipped);
             OfficeRichTextBlockLayout rich = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("A\tB", 10D, OfficeColor.Black) },
+                new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10D), OfficeColor.Black) },
                 100D,
                 30D,
                 lineHeightFactor: 1.2D,
@@ -761,7 +761,7 @@ namespace OfficeIMO.Tests {
                 wrap: true,
                 paragraphIndent: hanging);
             OfficeRichTextBlockLayout rich = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("Alpha Beta Gamma", 1D, OfficeColor.Black) },
+                new[] { new OfficeRichTextRun("Alpha Beta Gamma", OfficeLength.Points(1D), OfficeColor.Black) },
                 8D,
                 50D,
                 1.2D,
@@ -970,7 +970,7 @@ namespace OfficeIMO.Tests {
                     90D,
                     new OfficeFontInfo("Aptos", 12D),
                     OfficeColor.Black,
-                    OfficeTextAlignment.Center,
+                    OfficeAlignment.Center,
                     verticalAlignment: OfficeTextVerticalAlignment.Top,
                     shrinkToFit: true,
                     stackedText: true);
@@ -1078,9 +1078,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void OfficeTextLayoutEngine_LayoutsRichTextRunsWithWrappingHardBreaksAndClipping() {
             double Measure(string? value, double size) => (value?.Length ?? 0) * size;
-            OfficeRichTextRun strong = new OfficeRichTextRun("Alpha ", 10D, OfficeColor.Red, bold: true);
-            OfficeRichTextRun accent = new OfficeRichTextRun("Beta Gamma", 10D, OfficeColor.Blue, italic: true);
-            OfficeRichTextRun hardBreak = new OfficeRichTextRun("A\r\nB", 10D, OfficeColor.Black);
+            OfficeRichTextRun strong = new OfficeRichTextRun("Alpha ", OfficeLength.Points(10D), OfficeColor.Red, bold: true);
+            OfficeRichTextRun accent = new OfficeRichTextRun("Beta Gamma", OfficeLength.Points(10D), OfficeColor.Blue, italic: true);
+            OfficeRichTextRun hardBreak = new OfficeRichTextRun("A\r\nB", OfficeLength.Points(10D), OfficeColor.Black);
 
             OfficeRichTextBlockLayout wrapped = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] { strong, accent },
@@ -1098,8 +1098,8 @@ namespace OfficeIMO.Tests {
                 wrap: false);
             OfficeRichTextBlockLayout shrink = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] {
-                    new OfficeRichTextRun("Wide", 10D, OfficeColor.Red, bold: true),
-                    new OfficeRichTextRun(" Text", 20D, OfficeColor.Blue, italic: true)
+                    new OfficeRichTextRun("Wide", OfficeLength.Points(10D), OfficeColor.Red, bold: true),
+                    new OfficeRichTextRun(" Text", OfficeLength.Points(20D), OfficeColor.Blue, italic: true)
                 },
                 70D,
                 30D,
@@ -1130,8 +1130,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void OfficeTextLayoutEngine_CanKeepOverflowingRichTextForCallerClipping() {
             double Measure(string? value, double size) => (value?.Length ?? 0) * size;
-            OfficeRichTextRun strong = new OfficeRichTextRun("Overflowing", 1D, OfficeColor.Red, bold: true);
-            OfficeRichTextRun accent = new OfficeRichTextRun(" rich", 1D, OfficeColor.Blue, italic: true);
+            OfficeRichTextRun strong = new OfficeRichTextRun("Overflowing", OfficeLength.Points(1D), OfficeColor.Red, bold: true);
+            OfficeRichTextRun accent = new OfficeRichTextRun(" rich", OfficeLength.Points(1D), OfficeColor.Blue, italic: true);
 
             OfficeRichTextBlockLayout ellipsis = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] { strong, accent },
@@ -1168,7 +1168,7 @@ namespace OfficeIMO.Tests {
             string smile = char.ConvertFromUtf32(0x1F600);
 
             OfficeRichTextBlockLayout wrapped = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("A" + smile + "B", 1D, OfficeColor.Red, bold: true) },
+                new[] { new OfficeRichTextRun("A" + smile + "B", OfficeLength.Points(1D), OfficeColor.Red, bold: true) },
                 2D,
                 10D,
                 lineHeightFactor: 1D,
@@ -1178,7 +1178,7 @@ namespace OfficeIMO.Tests {
                 minimumFontSize: 1D,
                 overflowBehavior: OfficeTextOverflowBehavior.Clip);
             OfficeRichTextBlockLayout ellipsis = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("A" + eAcute + smile + "BC", 1D, OfficeColor.Blue, italic: true) },
+                new[] { new OfficeRichTextRun("A" + eAcute + smile + "BC", OfficeLength.Points(1D), OfficeColor.Blue, italic: true) },
                 6D,
                 10D,
                 lineHeightFactor: 1D,
@@ -1203,8 +1203,8 @@ namespace OfficeIMO.Tests {
 
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] {
-                    new OfficeRichTextRun("AA", 2D, OfficeColor.Black, fontFamily: "Wide"),
-                    new OfficeRichTextRun("BB", 2D, OfficeColor.Black, fontFamily: "Narrow")
+                    new OfficeRichTextRun("AA", OfficeLength.Points(2D), OfficeColor.Black, fontFamily: "Wide"),
+                    new OfficeRichTextRun("BB", OfficeLength.Points(2D), OfficeColor.Black, fontFamily: "Narrow")
                 },
                 100D,
                 30D,
@@ -1224,8 +1224,8 @@ namespace OfficeIMO.Tests {
 
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] {
-                    new OfficeRichTextRun("Big ", 20D, OfficeColor.Black),
-                    new OfficeRichTextRun("small", 8D, OfficeColor.Blue)
+                    new OfficeRichTextRun("Big ", OfficeLength.Points(20D), OfficeColor.Black),
+                    new OfficeRichTextRun("small", OfficeLength.Points(8D), OfficeColor.Blue)
                 },
                 75D,
                 34D,
@@ -1253,7 +1253,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<OperationCanceledException>(() =>
                 OfficeTextLayoutEngine.LayoutRichTextBlock(
                     new[] {
-                        new OfficeRichTextRun("Large rich text", 12D, OfficeColor.Black)
+                        new OfficeRichTextRun("Large rich text", OfficeLength.Points(12D), OfficeColor.Black)
                     },
                     100D,
                     100D,
@@ -1272,7 +1272,7 @@ namespace OfficeIMO.Tests {
             string text = string.Join("\n", Enumerable.Repeat("A", 5_000));
 
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun(text, 1D, OfficeColor.Black) },
+                new[] { new OfficeRichTextRun(text, OfficeLength.Points(1D), OfficeColor.Black) },
                 10D,
                 100_000D,
                 lineHeightFactor: 1D,
@@ -1288,22 +1288,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void OfficeTextPlacement_ResolvesSharedHorizontalAndVerticalCoordinates() {
-            Assert.Equal(10D, OfficeTextPlacement.ResolveAnchorX(10D, 100D, OfficeTextAlignment.Left));
-            Assert.Equal(60D, OfficeTextPlacement.ResolveAnchorX(10D, 100D, OfficeTextAlignment.Center));
-            Assert.Equal(110D, OfficeTextPlacement.ResolveAnchorX(10D, 100D, OfficeTextAlignment.Right));
+            Assert.Equal(10D, OfficeTextPlacement.ResolveAnchorX(10D, 100D, OfficeAlignment.Left));
+            Assert.Equal(60D, OfficeTextPlacement.ResolveAnchorX(10D, 100D, OfficeAlignment.Center));
+            Assert.Equal(110D, OfficeTextPlacement.ResolveAnchorX(10D, 100D, OfficeAlignment.Right));
 
-            Assert.Equal(20D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, 100D, OfficeTextAlignment.Left));
-            Assert.Equal(70D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, 100D, OfficeTextAlignment.Center));
-            Assert.Equal(120D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, 100D, OfficeTextAlignment.Right));
-            Assert.Equal(70D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, double.PositiveInfinity, OfficeTextAlignment.Right));
+            Assert.Equal(20D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, 100D, OfficeAlignment.Left));
+            Assert.Equal(70D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, 100D, OfficeAlignment.Center));
+            Assert.Equal(120D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, 100D, OfficeAlignment.Right));
+            Assert.Equal(70D, OfficeTextPlacement.ResolveAnchorXFromCenter(70D, double.PositiveInfinity, OfficeAlignment.Right));
 
-            Assert.Equal(80D, OfficeTextPlacement.ResolveLeftFromAnchor(120D, 40D, OfficeTextAlignment.Right));
-            Assert.Equal(100D, OfficeTextPlacement.ResolveLeftFromAnchor(120D, 40D, OfficeTextAlignment.Center));
-            Assert.Equal(120D, OfficeTextPlacement.ResolveLeftFromAnchor(120D, 40D, OfficeTextAlignment.Left));
+            Assert.Equal(80D, OfficeTextPlacement.ResolveLeftFromAnchor(120D, 40D, OfficeAlignment.Right));
+            Assert.Equal(100D, OfficeTextPlacement.ResolveLeftFromAnchor(120D, 40D, OfficeAlignment.Center));
+            Assert.Equal(120D, OfficeTextPlacement.ResolveLeftFromAnchor(120D, 40D, OfficeAlignment.Left));
 
-            Assert.Equal(10D, OfficeTextPlacement.ResolveLineLeft(10D, 100D, 40D, OfficeTextAlignment.Left));
-            Assert.Equal(40D, OfficeTextPlacement.ResolveLineLeft(10D, 100D, 40D, OfficeTextAlignment.Center));
-            Assert.Equal(70D, OfficeTextPlacement.ResolveLineLeft(10D, 100D, 40D, OfficeTextAlignment.Right));
+            Assert.Equal(10D, OfficeTextPlacement.ResolveLineLeft(10D, 100D, 40D, OfficeAlignment.Left));
+            Assert.Equal(40D, OfficeTextPlacement.ResolveLineLeft(10D, 100D, 40D, OfficeAlignment.Center));
+            Assert.Equal(70D, OfficeTextPlacement.ResolveLineLeft(10D, 100D, 40D, OfficeAlignment.Right));
 
             Assert.Equal(10D, OfficeTextPlacement.ResolveTop(10D, 80D, 20D, OfficeTextVerticalAlignment.Top));
             Assert.Equal(40D, OfficeTextPlacement.ResolveTop(10D, 80D, 20D, OfficeTextVerticalAlignment.Center));
@@ -1335,7 +1335,7 @@ namespace OfficeIMO.Tests {
                 centerY: 50D,
                 width: 80D,
                 height: 40D,
-                OfficeTextAlignment.Right,
+                OfficeAlignment.Right,
                 OfficeTextVerticalAlignment.Bottom);
 
             Assert.Equal(60D, plan.Left);
@@ -1368,7 +1368,7 @@ namespace OfficeIMO.Tests {
                 width: 48D,
                 height: 30D,
                 Measure,
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 OfficeTextVerticalAlignment.Center,
                 lineHeightFactor: 1.2D,
                 minimumFontSize: 6D);
@@ -1392,7 +1392,7 @@ namespace OfficeIMO.Tests {
                 width: 44D,
                 height: 50D,
                 Measure,
-                OfficeTextAlignment.Right,
+                OfficeAlignment.Right,
                 OfficeTextVerticalAlignment.Bottom,
                 lineHeightFactor: 1.2D,
                 minimumFontSize: 6D,
@@ -1414,7 +1414,7 @@ namespace OfficeIMO.Tests {
                 width: 20D,
                 height: 30D,
                 Measure,
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 OfficeTextVerticalAlignment.Center);
 
             Assert.Equal(15D, stacked.AnchorX);
@@ -1992,7 +1992,7 @@ namespace OfficeIMO.Tests {
                 20,
                 new OfficeFontInfo("Aptos", 14D),
                 OfficeColor.Red,
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 rotationDegrees: 35D,
                 rotationCenterX: 48D,
                 rotationCenterY: 28D);
@@ -2014,7 +2014,7 @@ namespace OfficeIMO.Tests {
                 44,
                 new OfficeFontInfo("Aptos", 12D),
                 OfficeColor.Blue,
-                OfficeTextAlignment.Right,
+                OfficeAlignment.Right,
                 verticalAlignment: OfficeTextVerticalAlignment.Bottom);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);
@@ -2461,7 +2461,7 @@ namespace OfficeIMO.Tests {
             OfficeRasterImage target = new OfficeRasterImage(96, 96, OfficeColor.Transparent);
             OfficeRasterCanvas canvas = new OfficeRasterCanvas(target);
 
-            canvas.DrawTextLine("TEXT", 48, 40, 18, OfficeColor.Black, bold: true, italic: true, OfficeTextAlignment.Center, rotationDegrees: 90, rotationCenterX: 48, rotationCenterY: 48);
+            canvas.DrawTextLine("TEXT", 48, 40, 18, OfficeColor.Black, bold: true, italic: true, OfficeAlignment.Center, rotationDegrees: 90, rotationCenterX: 48, rotationCenterY: 48);
 
             var painted = Enumerable.Range(0, target.Width * target.Height)
                 .Where(index => target.GetPixel(index % target.Width, index / target.Width).A > 0)
@@ -2481,7 +2481,7 @@ namespace OfficeIMO.Tests {
             OfficeRasterImage image = new OfficeRasterImage(80, 54, OfficeColor.Transparent);
             OfficeRasterCanvas canvas = new OfficeRasterCanvas(image);
 
-            canvas.DrawText("O", 0, 0, 80, 54, OfficeColor.Black, 42, OfficeTextAlignment.Center, OfficeFontStyle.Regular);
+            canvas.DrawText("O", 0, 0, 80, 54, OfficeColor.Black, 42, OfficeAlignment.Center, OfficeFontStyle.Regular);
 
             var inked = Enumerable.Range(0, image.Width * image.Height)
                 .Where(index => image.GetPixel(index % image.Width, index / image.Width).A > 0)
@@ -2545,7 +2545,7 @@ namespace OfficeIMO.Tests {
                 width: 90D,
                 height: 48D,
                 color: OfficeColor.Black,
-                horizontalAlignment: OfficeTextAlignment.Right,
+                horizontalAlignment: OfficeAlignment.Right,
                 verticalAlignment: OfficeTextVerticalAlignment.Bottom,
                 bold: true,
                 underline: true);
@@ -2573,7 +2573,7 @@ namespace OfficeIMO.Tests {
                 width: 90D,
                 height: 36D,
                 canvas.MeasureText,
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 OfficeTextVerticalAlignment.Center,
                 lineHeightFactor: 1.2D,
                 minimumFontSize: 8D);
@@ -2608,7 +2608,7 @@ namespace OfficeIMO.Tests {
                 top: 10D,
                 width: 120D,
                 height: 44D,
-                horizontalAlignment: OfficeTextAlignment.Center,
+                horizontalAlignment: OfficeAlignment.Center,
                 verticalAlignment: OfficeTextVerticalAlignment.Center);
 
             var painted = Enumerable.Range(0, image.Width * image.Height)
@@ -2645,7 +2645,7 @@ namespace OfficeIMO.Tests {
                 height: 40D,
                 color: OfficeColor.FromRgba(1, 2, 3, 128),
                 fontFamily: "Aptos, Arial, sans-serif",
-                horizontalAlignment: OfficeTextAlignment.Center,
+                horizontalAlignment: OfficeAlignment.Center,
                 verticalAlignment: OfficeTextVerticalAlignment.Bottom,
                 bold: true,
                 italic: true,
@@ -2718,7 +2718,7 @@ namespace OfficeIMO.Tests {
                 height: 40D,
                 color: OfficeColor.Black,
                 fontFamily: "Aptos",
-                horizontalAlignment: OfficeTextAlignment.Justify);
+                horizontalAlignment: OfficeAlignment.Justify);
 
             string svg = builder.ToString();
             Assert.Contains("<text x=\"0\"", svg, StringComparison.Ordinal);
@@ -2753,7 +2753,7 @@ namespace OfficeIMO.Tests {
                 top: 0D,
                 width: 100D,
                 height: 40D,
-                horizontalAlignment: OfficeTextAlignment.Justify);
+                horizontalAlignment: OfficeAlignment.Justify);
 
             string svg = builder.ToString();
             Assert.Contains("<text x=\"0\" y=\"11.08\"", svg, StringComparison.Ordinal);
@@ -2780,7 +2780,7 @@ namespace OfficeIMO.Tests {
                 color: OfficeColor.FromRgba(1, 2, 3, 128),
                 fontFamily: "Aptos",
                 fontSize: 10D,
-                horizontalAlignment: OfficeTextAlignment.Center,
+                horizontalAlignment: OfficeAlignment.Center,
                 bold: true,
                 italic: true,
                 underline: true,
@@ -2854,7 +2854,7 @@ namespace OfficeIMO.Tests {
                 top: 0D,
                 width: 100D,
                 height: 50D,
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 OfficeTextVerticalAlignment.Bottom,
                 rotationDegrees: 15D,
                 rotationCenterX: 50D,
@@ -2903,7 +2903,7 @@ namespace OfficeIMO.Tests {
                     height: 40D,
                     color: OfficeColor.FromRgba(1, 2, 3, 128),
                     fontFamily: "Aptos, Arial, sans-serif",
-                    horizontalAlignment: OfficeTextAlignment.Center,
+                    horizontalAlignment: OfficeAlignment.Center,
                     verticalAlignment: OfficeTextVerticalAlignment.Bottom,
                     bold: true,
                     italic: true,
@@ -2949,7 +2949,7 @@ namespace OfficeIMO.Tests {
                 centerY: 25D,
                 width: 80D,
                 height: 30D,
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 OfficeTextVerticalAlignment.Center);
             var builder = new System.Text.StringBuilder();
             using (var writer = System.Xml.XmlWriter.Create(

@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 projectable = record.Payload.Length >= 12;
                 if (!projectable) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-feathdr11-short",
                         "The FeatHdr11 table-definition header is shorter than expected.",
                         sheetName: sheet.Name,
@@ -347,7 +347,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             string code,
             string message) {
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 code,
                 message,
                 sheetName: sheetName,

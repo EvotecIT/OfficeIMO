@@ -406,7 +406,7 @@ internal static partial class OfficeSvgImageRenderer {
         // WebP's alpha payload must pass the managed container policy even when
         // a trusted MIME label would otherwise allow embedding bytes directly.
         // This also prevents relabeling malformed WebP as PNG/JPEG to bypass it.
-        if ((OfficeWebpCodec.IsWebp(bytes) || OfficeImageInfo.FromMimeType(declaredContentType) == OfficeImageFormat.Webp) &&
+        if ((OfficeWebpCodec.IsWebp(bytes) || OfficeImageInfo.FromContentType(declaredContentType) == OfficeImageFormat.Webp) &&
             !OfficeRasterContainerInspector.TryInspect(bytes, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out _)) {
             return false;
         }
@@ -476,7 +476,7 @@ internal static partial class OfficeSvgImageRenderer {
             case OfficeImageFormat.Gif:
             case OfficeImageFormat.Svg:
             case OfficeImageFormat.Webp:
-                contentType = OfficeImageInfo.GetMimeType(format);
+                contentType = OfficeImageInfo.GetContentType(format);
                 return true;
             default:
                 contentType = string.Empty;
@@ -491,7 +491,7 @@ internal static partial class OfficeSvgImageRenderer {
     /// <param name="normalizedContentType">Canonical MIME content type when supported.</param>
     /// <returns><see langword="true" /> when the content type can be embedded as an SVG image href.</returns>
     public static bool TryGetEmbeddableContentType(string? contentType, out string normalizedContentType) {
-        OfficeImageFormat format = OfficeImageInfo.FromMimeType(contentType);
+        OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
         return TryGetEmbeddableContentType(format, out normalizedContentType);
     }
 
@@ -584,7 +584,7 @@ internal static partial class OfficeSvgImageRenderer {
     }
 
     private static string NormalizeContentType(string? contentType) {
-        return OfficeImageInfo.NormalizeMimeType(contentType);
+        return OfficeImageInfo.NormalizeContentType(contentType);
     }
 
     private static bool IsGenericContentType(string contentType) =>

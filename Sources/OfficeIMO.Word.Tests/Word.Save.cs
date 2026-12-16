@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create()) {
                 document.Properties.Title = "This is my title";
-                document.Properties.Creator = "Przemysław Kłys";
+                document.Properties.Author = "Przemysław Kłys";
                 document.Properties.Keywords = "word, docx, test";
 
                 Assert.Empty(document.Paragraphs);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
 
             using var document = WordDocument.Create(filePath1);
             document.Properties.Title = "This is my title";
-            document.Properties.Creator = "Przemysław Kłys";
+            document.Properties.Author = "Przemysław Kłys";
             document.Properties.Keywords = "word, docx, test";
 
             document.AddParagraph("This is my test");
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
         public void Test_SaveToStream() {
             using var document = WordDocument.Create();
             document.Properties.Title = "This is my title";
-            document.Properties.Creator = "Przemysław Kłys";
+            document.Properties.Author = "Przemysław Kłys";
             document.Properties.Keywords = "word, docx, test";
             document.AddParagraph("Hello world!");
 
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
             using var resultDoc = WordDocument.Load(outputStream);
 
             Assert.True(resultDoc.Properties.Title == "This is my title");
-            Assert.True(resultDoc.Properties.Creator == "Przemysław Kłys");
+            Assert.True(resultDoc.Properties.Author == "Przemysław Kłys");
             Assert.True(resultDoc.Properties.Keywords == "word, docx, test");
 
             var paragraph = Assert.Single(resultDoc.Paragraphs);
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
 
             using var document = WordDocument.Create();
             document.Properties.Title = "This is my title";
-            document.Properties.Creator = "Przemysław Kłys";
+            document.Properties.Author = "Przemysław Kłys";
             document.Properties.Keywords = "word, docx, test";
             document.AddParagraph("Hello world!");
 
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
 
             using (var resultDoc = WordDocument.Load(filePath)) {
                 Assert.True(resultDoc.Properties.Title == "This is my title");
-                Assert.True(resultDoc.Properties.Creator == "Przemysław Kłys");
+                Assert.True(resultDoc.Properties.Author == "Przemysław Kłys");
                 Assert.True(resultDoc.Properties.Keywords == "word, docx, test");
 
                 var paragraph = Assert.Single(resultDoc.Paragraphs);
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
 
             using (var resultDoc = WordDocument.Load(filePath)) {
                 Assert.True(resultDoc.Properties.Title == "This is my title");
-                Assert.True(resultDoc.Properties.Creator == "Przemysław Kłys");
+                Assert.True(resultDoc.Properties.Author == "Przemysław Kłys");
                 Assert.True(resultDoc.Properties.Keywords == "word, docx, test");
             }
         }

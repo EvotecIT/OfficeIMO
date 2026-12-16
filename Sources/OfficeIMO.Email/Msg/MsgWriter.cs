@@ -103,7 +103,7 @@ internal static partial class MsgWriter {
                     MsgBinary.CombinePath(objectStorage, "CONTENTS"), content));
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_OPAQUE_EMBEDDED_CONTENT_WRAPPED",
                     "Opaque embedded attachment bytes were retained in the MSG object storage because the payload could not be projected as a nested message.",
-                    EmailDiagnosticSeverity.Warning, objectStorage));
+                    OfficeDiagnosticSeverity.Warning, objectStorage));
             } else if (method == 6) {
                 WriteStructuredAttachment(attachment, content, objectStorage, streams, diagnostics);
             }
@@ -138,7 +138,7 @@ internal static partial class MsgWriter {
         streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(objectStorage, "CONTENTS"), retained));
         diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_OPAQUE_STRUCTURED_CONTENT_WRAPPED",
             "Opaque structured attachment bytes were retained in the MSG object storage because the original compound payload could not be expanded.",
-            EmailDiagnosticSeverity.Warning, objectStorage));
+            OfficeDiagnosticSeverity.Warning, objectStorage));
     }
 
     internal static MsgPropertyBuilder CreateMessageProperties(EmailDocument document,
@@ -190,7 +190,7 @@ internal static partial class MsgWriter {
             } else {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_RTF_CHARACTER_UNENCODABLE",
                     "The RTF source contains a character above U+00FF. Serialize it through OfficeIMO.Rtf so the character is represented by an RTF escape.",
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             }
         }
         properties.Set(MapiKnownProperties.PidTag.InternetMessageId,
@@ -332,12 +332,12 @@ internal static partial class MsgWriter {
             if (method == 5 && attachment.EmbeddedDocument == null && !hasRetainedObjectContent) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE",
                     "An embedded MSG attachment has no retained embedded document.",
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             } else if (method == 6 && attachment.StructuredStorageStreams.Count == 0 && attachment.Length > 0 &&
                 !hasRetainedObjectContent) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE",
                     "A structured MSG attachment has a declared length but no retained storage streams.",
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             }
         } else if (materializedContent != null || attachment.Content != null) {
             byte[] content = materializedContent ?? attachment.Content!;
@@ -355,7 +355,7 @@ internal static partial class MsgWriter {
             if (attachment.Length > 0) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE",
                     "An MSG attachment has a declared length but no retained content.",
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             }
         }
         return properties;
@@ -371,7 +371,7 @@ internal static partial class MsgWriter {
         if (MsgBinary.ReadUInt32(nested, 0) != TnefConstants.Signature) return null;
         diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_EMBEDDED_MESSAGE_REPROJECTED",
             "Opaque embedded TNEF content was projected while writing MSG storage.",
-            EmailDiagnosticSeverity.Warning, location));
+            OfficeDiagnosticSeverity.Warning, location));
         return TnefReader.Read(nested, EmailLoadOptions.Default, diagnostics, CancellationToken.None);
     }
 
@@ -444,7 +444,7 @@ internal static partial class MsgWriter {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_STRING8_ENCODING_INVALID",
                 string.Concat("Text could not be encoded with MAPI code page ",
                     codePage.ToString(CultureInfo.InvariantCulture), ": ", exception.Message),
-                EmailDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
             return Array.Empty<byte>();
         }
     }

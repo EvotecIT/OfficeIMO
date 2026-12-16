@@ -360,7 +360,7 @@ namespace OfficeIMO.Excel {
                     collector.Add(OfficeHiddenDataKind.CustomProperties, CustomPropertiesLocation, "Custom property '" + name + "'",
                         property.InnerText, () => {
                             property.Remove();
-                            RemoveCustomDocumentProperty(name);
+                            CustomPropertyStore.Remove(name);
                         });
                 }
                 if (collector.Removes(OfficeHiddenDataKind.CustomProperties) && custom.Children(cp, "property").ToList().Count == 0) {

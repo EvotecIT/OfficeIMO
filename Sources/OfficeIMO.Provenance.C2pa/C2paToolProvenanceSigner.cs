@@ -60,10 +60,12 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
     /// <inheritdoc />
     public OfficeProvenanceSigningResult Sign(
         OfficeProvenanceSigningRequest request,
-        OfficeProvenanceSigningOptions? options = null) {
+        OfficeProvenanceSigningOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         options ??= new OfficeProvenanceSigningOptions();
         Validate(options);
+        cancellationToken.ThrowIfCancellationRequested();
 
         string inputPath = Path.GetFullPath(request.InputPath);
         string outputPath = Path.GetFullPath(request.OutputPath);
@@ -83,12 +85,12 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
         if (!string.Equals(Path.GetExtension(inputPath), Path.GetExtension(outputPath), StringComparison.OrdinalIgnoreCase)) {
             throw new ArgumentException("The input and output extensions must match. Format conversion is not part of signing.", nameof(request));
         }
-        if (!options.ReplaceExistingOutput && File.Exists(outputPath)) {
+        if (options.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(outputPath)) {
             return Result(OfficeProvenanceSigningStatus.Rejected, "The destination already exists.", options);
         }
 
         string? creationType = ValidateIntent(request.Claim, parentPath);
-        OfficeProvenanceSigningResult? versionFailure = ProbeVersion(options, Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory());
+        OfficeProvenanceSigningResult? versionFailure = ProbeVersion(options, Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(), cancellationToken);
         if (versionFailure != null) return versionFailure;
 
         OfficeFileCommit.EnsureTargetDirectory(outputPath);
@@ -121,7 +123,7 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
                     arguments.AsReadOnly(),
                     Path.GetDirectoryName(inputPath) ?? Directory.GetCurrentDirectory(),
                     options.Timeout,
-                    options.MaxReportBytes));
+                    options.MaxReportBytes), cancellationToken);
             } catch (Win32Exception exception) {
                 return Result(OfficeProvenanceSigningStatus.ProviderUnavailable, exception.Message, options);
             } catch (TimeoutException exception) {
@@ -156,11 +158,12 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
                 return Result(OfficeProvenanceSigningStatus.Error, "c2patool output did not contain a structurally valid embedded C2PA manifest.", options, rawReport);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             try {
                 OfficeFileCommit.CommitTemporaryFileAtomically(
                     stagingPath,
                     outputPath,
-                    options.ReplaceExistingOutput
+                    options.FileConflict == OfficeFileConflictPolicy.Replace
                         ? OfficeFileCommit.ConflictPolicy.Replace
                         : OfficeFileCommit.ConflictPolicy.FailIfExists);
                 stagingPath = string.Empty;
@@ -248,7 +251,8 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
 
     private OfficeProvenanceSigningResult? ProbeVersion(
         OfficeProvenanceSigningOptions options,
-        string workingDirectory) {
+        string workingDirectory,
+        CancellationToken cancellationToken) {
         C2paToolProcessResult process;
         try {
             process = _runner.Run(new C2paToolProcessRequest(
@@ -256,7 +260,7 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
                 VersionArguments,
                 workingDirectory,
                 options.Timeout,
-                Math.Min(options.MaxReportBytes, 64L * 1024L)));
+                Math.Min(options.MaxReportBytes, 64L * 1024L)), cancellationToken);
         } catch (Win32Exception exception) {
             return Result(OfficeProvenanceSigningStatus.ProviderUnavailable, exception.Message, options);
         } catch (Exception exception) when (exception is TimeoutException or InvalidDataException or IOException or InvalidOperationException) {
@@ -351,5 +355,6 @@ public sealed class C2paToolProvenanceSigner : IOfficeProvenanceSigner {
         if (options.MaxReportBytes <= 0 || options.MaxReportBytes > int.MaxValue) {
             throw new ArgumentOutOfRangeException(nameof(options), "MaxReportBytes must be between one and Int32.MaxValue.");
         }
+        options.ValidateFileConflict();
     }
 }

@@ -38,7 +38,7 @@ public class JsonSchemaEdgeCaseTests {
 
         Assert.True(JsonData.DeepEquals(x, y));
         Assert.False(JsonSchema.Parse("{\"uniqueItems\":true}").IsValid(JsonData.CreateArray(new[] { x, JsonData.CreateNumber(0), y })));
-        JsonSchema schema = JsonSchema.Load(JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("const", x) }));
+        JsonSchema schema = JsonSchema.From(JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("const", x) }));
         JsonSchemaFinding finding = Assert.Single(schema.Validate(JsonData.CreateNumber(0)).Findings);
         Assert.True(finding.Message.Length < 200, finding.Message);
     }
@@ -52,7 +52,7 @@ public class JsonSchemaEdgeCaseTests {
         };
 
         foreach (JsonData constant in constants) {
-            JsonSchema schema = JsonSchema.Load(JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("const", constant) }));
+            JsonSchema schema = JsonSchema.From(JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("const", constant) }));
             JsonSchemaFinding finding = Assert.Single(schema.Validate(JsonData.CreateNumber(0)).Findings);
             Assert.True(finding.Message.Length < 200, finding.Message.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
@@ -74,7 +74,7 @@ public class JsonSchemaEdgeCaseTests {
     [InlineData("^(?:(?<x>a)|(?<x>b))\\k<x>$", "ba", false)]
     [InlineData("^(a)?\\1b$", "b", true)]
     public void PatternsFollowEcmaScriptSemantics(string pattern, string value, bool valid) {
-        JsonSchema schema = JsonSchema.Load(JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("pattern", JsonData.CreateString(pattern)) }));
+        JsonSchema schema = JsonSchema.From(JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("pattern", JsonData.CreateString(pattern)) }));
 
         Assert.Equal(valid, schema.IsValid(JsonData.CreateString(value)));
     }
@@ -138,7 +138,7 @@ public class JsonSchemaEdgeCaseTests {
             ReferenceResolver = uri => JsonData.Parse(uri == "https://example.test/a/child.json" ? "{\"type\":\"string\"}" : "{\"type\":\"number\"}")
         };
 
-        Assert.True(JsonSchema.Load(root, options).IsValid(JsonData.Parse("{\"v\":1}")));
+        Assert.True(JsonSchema.From(root, options).IsValid(JsonData.Parse("{\"v\":1}")));
     }
 
     [Theory]
@@ -148,7 +148,7 @@ public class JsonSchemaEdgeCaseTests {
     public void PatternsWithInvalidGroupNamesFailToLoad(string pattern) {
         JsonData schema = JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("pattern", JsonData.CreateString(pattern)) });
 
-        Assert.Throws<JsonSchemaException>(() => JsonSchema.Load(schema));
+        Assert.Throws<JsonSchemaException>(() => JsonSchema.From(schema));
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class JsonSchemaEdgeCaseTests {
     public void AstralCharactersInClassesFailToLoad(string pattern) {
         JsonData schema = JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("pattern", JsonData.CreateString(pattern)) });
 
-        Assert.Throws<JsonSchemaException>(() => JsonSchema.Load(schema));
+        Assert.Throws<JsonSchemaException>(() => JsonSchema.From(schema));
     }
 
     [Fact]

@@ -8,8 +8,8 @@ internal partial class WordToMarkdownConverter {
             message, OfficeConversionLossKind.Omission, location: location, format: "Word"));
 
     private static void ReportOmittedRunningContent(WordSection section, int index, WordMarkdownExportOptions options, CancellationToken token) {
-        Check(section.PageSetup.GetHeader(WordHeaderFooterType.Default), "Header/default"); Check(section.PageSetup.GetHeader(WordHeaderFooterType.First), "Header/first"); Check(section.PageSetup.GetHeader(WordHeaderFooterType.Even), "Header/even");
-        Check(section.PageSetup.GetFooter(WordHeaderFooterType.Default), "Footer/default"); Check(section.PageSetup.GetFooter(WordHeaderFooterType.First), "Footer/first"); Check(section.PageSetup.GetFooter(WordHeaderFooterType.Even), "Footer/even");
+        Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default), "Header/default"); Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.First), "Header/first"); Check(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even), "Header/even");
+        Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default), "Footer/default"); Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.First), "Footer/first"); Check(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even), "Footer/even");
         void Check(WordHeaderFooter? story, string slot) {
             OfficeXmlNode root = story?.Node() ?? default;
             if (root.IsNone) return;

@@ -17,15 +17,15 @@ namespace OfficeIMO.Examples.Word {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
                 paragraph.Alignment = WordParagraphAlignment.Center;
 
-                document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = DateTime.Today });
-                document.CustomProperties.Add("MyName", new WordCustomProperty("Some text"));
-                document.CustomProperties.Add("IsTodayGreatDay", new WordCustomProperty(true));
+                document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(DateTime.Today));
+                document.CustomProperties.Set("MyName", new OfficeCustomProperty("Some text"));
+                document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
                 Console.WriteLine("+ Custom properties: " + document.CustomProperties.Count);
                 Console.WriteLine("++ TestProperty: " + document.CustomProperties["TestProperty"].Value);
                 Console.WriteLine("++ MyName: " + document.CustomProperties["MyName"].Value);
                 Console.WriteLine("++ IsTodayGreatDay: " + document.CustomProperties["IsTodayGreatDay"].Value);
-                Console.WriteLine("++ Count: " + document.CustomProperties.Keys.Count());
+                Console.WriteLine("++ Count: " + document.CustomProperties.Count);
 
                 document.Save();
             }
@@ -36,9 +36,9 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("++ TestProperty: " + document.CustomProperties["TestProperty"].Value);
                 Console.WriteLine("++ MyName: " + document.CustomProperties["MyName"].Value);
                 Console.WriteLine("++ IsTodayGreatDay: " + document.CustomProperties["IsTodayGreatDay"].Value);
-                Console.WriteLine("++ Count: " + document.CustomProperties.Keys.GetEnumerator());
+                Console.WriteLine("++ Count: " + document.CustomProperties.Count);
 
-                document.CustomProperties["MyName"].Value = "Przemysław Kłys";
+                document.CustomProperties.Set("MyName", new OfficeCustomProperty("Przemysław Kłys"));
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

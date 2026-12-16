@@ -3,7 +3,7 @@ namespace OfficeIMO.PowerPoint.Legacy {
     /// <summary>Describes a finding produced while reading a PowerPoint 97-2003 binary presentation.</summary>
     public sealed class PptImportDiagnostic {
         /// <summary>Creates an import diagnostic.</summary>
-        public PptImportDiagnostic(string code, string message, PptDiagnosticSeverity severity,
+        public PptImportDiagnostic(string code, string message, OfficeDiagnosticSeverity severity,
             long? streamOffset = null) {
             Code = string.IsNullOrWhiteSpace(code) ? "ppt-unknown" : code;
             Message = message ?? string.Empty;
@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint.Legacy {
         public string Message { get; }
 
         /// <summary>Gets the diagnostic severity.</summary>
-        public PptDiagnosticSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>Gets the offset in the PowerPoint Document stream, when known.</summary>
         public long? StreamOffset { get; }

@@ -41,7 +41,7 @@ public sealed class MalformedEmailCorpusTests {
             switch (format) {
                 case "eml": case "msg": case "tnef":
                     using (EmailReadResult result = new EmailDocumentReader().ReadDocument(bytes, token))
-                        return result.Diagnostics.Any(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error)
+                        return result.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                             ? "diagnostic-or-rejection" : "bounded-result";
                 case "pst": case "ost":
                     using (var stream = new MemoryStream(bytes, false))

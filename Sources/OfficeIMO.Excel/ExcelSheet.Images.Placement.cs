@@ -244,7 +244,7 @@ namespace OfficeIMO.Excel {
 
         private static string ResolveImageContentType(string? declaredContentType, OfficeImageInfo detectedInfo) {
             if (detectedInfo.Format != OfficeImageFormat.Unknown) {
-                return detectedInfo.MimeType;
+                return detectedInfo.ContentType;
             }
 
             return string.IsNullOrWhiteSpace(declaredContentType) ? "application/octet-stream" : declaredContentType!;

@@ -87,7 +87,7 @@ public class DrawingRasterJpegXrTests {
     [InlineData(".hdp", "image/jxr")]
     public void FormatAliasesIdentifyTheSameManagedCodec(string extension, string mime) {
         Assert.Equal(OfficeImageFormat.JpegXr, OfficeImageReader.FromExtension(extension));
-        Assert.Equal(OfficeImageFormat.JpegXr, OfficeImageInfo.FromMimeType(mime));
+        Assert.Equal(OfficeImageFormat.JpegXr, OfficeImageInfo.FromContentType(mime));
         Assert.False(OfficeImageInfo.IsBrowserPreviewSafeContentType(mime));
     }
 

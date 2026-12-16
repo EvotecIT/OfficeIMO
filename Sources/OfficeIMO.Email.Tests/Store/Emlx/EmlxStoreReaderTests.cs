@@ -88,7 +88,7 @@ public sealed class EmlxStoreReaderTests {
         Assert.Equal("Keep me", Assert.Single(Assert.Single(result.Store.Folders).Items).Document.Subject);
         Assert.Contains(result.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_EMLX_METADATA_INVALID" &&
-            diagnostic.Severity == EmailStoreDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]

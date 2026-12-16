@@ -9,7 +9,7 @@ internal static class ManuscriptImportFixtures {
     internal static async Task<(Dictionary<string, EpubPublication> Imports, Dictionary<string, byte[]> Catalog)> CreateAsync() {
         using var word = WordDocument.Create();
         word.Properties.Title = "Word manuscript";
-        word.Properties.Creator = "OfficeIMO";
+        word.Properties.Author = "OfficeIMO";
         word.AddParagraph("Opening").Style(WordParagraphStyles.Heading1);
         word.AddParagraph("This chapter has a note.").AddFootNote("A note from the Word manuscript.");
         word.AddParagraph("Closing").Style(WordParagraphStyles.Heading1);

@@ -7,14 +7,47 @@ public sealed class OfficeRasterEncodingOptions {
     internal double ResolvedDpiX { get; private set; } = 96D;
     internal double ResolvedDpiY { get; private set; } = 96D;
 
+    private long _maxEncodedBytes = OfficeRasterGuards.MaxEncodedBytes;
+
+    /// <summary>
+    /// Maximum bytes <see cref="OfficeRasterImageEncoder"/> may produce; at least one byte, and 128 MiB by default.
+    /// The ceiling is enforced as bytes are written. Writing <see cref="Metadata"/> never exceeds 128 MiB.
+    /// Image exports use <see cref="OfficeOutputOptions.MaxOutputBytes"/> instead.
+    /// </summary>
+    public long MaxEncodedBytes {
+        get => _maxEncodedBytes;
+        set {
+            if (value < 1L) throw new ArgumentOutOfRangeException(nameof(MaxEncodedBytes), "The encoding ceiling must be at least one byte.");
+            _maxEncodedBytes = value;
+        }
+    }
+
+    /// <summary>
+    /// Primary-image metadata written by <see cref="OfficeRasterImageEncoder"/>, or null to write only density.
+    /// </summary>
+    /// <remarks>
+    /// JPEG, PNG, WebP, TIFF, BMP, and GIF carry the supported profile families; portable maps, TGA, and icons omit them.
+    /// A nullable <see cref="Resolution"/> takes precedence over the metadata density; otherwise the metadata supplies it, including
+    /// a unitless aspect ratio. TIFF page sets apply the metadata to the primary page only. No ICC color transform is applied to
+    /// pixels. Image exports write their own metadata and reject a value here.
+    /// </remarks>
+    public OfficeImageMetadata? Metadata { get; set; }
+
+    /// <summary>
+    /// Whether encoding throws when the output container has no carrier for a supplied <see cref="Metadata"/> profile family.
+    /// The default is false, which omits those families.
+    /// </summary>
+    /// <remarks>This checks profile families only; JPEG or lossy WebP pixel compression may still be lossy.</remarks>
+    public bool RequireMetadataPreservation { get; set; }
+
     /// <summary>Writes format-appropriate resolution metadata when supported.</summary>
     public bool WriteResolutionMetadata { get; set; } = true;
 
     /// <summary>
     /// Explicit native resolution override shared by raster encoders. Null retains the selected format's own settings.
     /// </summary>
-    /// <remarks>TIFF retains native units, including aspect ratio. Other plain encoders require physical resolution;
-    /// use EncodeWithMetadata to preserve a unitless ratio in PNG, JPEG, or GIF container metadata.</remarks>
+    /// <remarks>TIFF retains native units, including aspect ratio. Other encoders require physical resolution
+    /// unless <see cref="Metadata"/> is set, which preserves a unitless ratio in PNG, JPEG, or GIF container metadata.</remarks>
     public OfficeImageResolution? Resolution { get; set; }
 
     /// <summary>PNG encoding settings.</summary>
@@ -73,6 +106,9 @@ public sealed class OfficeRasterEncodingOptions {
         };
         clone.WriteResolutionMetadata = WriteResolutionMetadata;
         clone.Resolution = Resolution;
+        clone._maxEncodedBytes = _maxEncodedBytes;
+        clone.Metadata = Metadata?.Clone();
+        clone.RequireMetadataPreservation = RequireMetadataPreservation;
         clone.ResolvedDpiX = ResolvedDpiX;
         clone.ResolvedDpiY = ResolvedDpiY;
         return clone;
@@ -101,7 +137,7 @@ public sealed class OfficeRasterEncodingOptions {
         OfficeImageResolution? resolution = Resolution;
         if (resolution != null && resolution.Unit == OfficeImageResolutionUnit.AspectRatio &&
             format != OfficeImageExportFormat.Tiff && resolved.WriteResolutionMetadata) {
-            throw new ArgumentException("A unitless resolution override requires TIFF or the metadata-aware encoding operation.", nameof(Resolution));
+            throw new ArgumentException("A unitless resolution override requires TIFF or Metadata.", nameof(Resolution));
         }
         double dpiX;
         double dpiY;

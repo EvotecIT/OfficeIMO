@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint {
     /// Format-neutral visual snapshot for a PowerPoint slide.
     /// </summary>
     public sealed class PowerPointSlideVisualInfo {
-        internal PowerPointSlideVisualInfo(OfficeDrawing drawing, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        internal PowerPointSlideVisualInfo(OfficeDrawing drawing, IReadOnlyList<OfficeDiagnostic> diagnostics) {
             Drawing = drawing;
             Diagnostics = diagnostics;
         }
@@ -14,7 +14,7 @@ namespace OfficeIMO.PowerPoint {
         public OfficeDrawing Drawing { get; }
 
         /// <summary>Snapshot diagnostics for content that could not be represented in the shared drawing scene.</summary>
-        public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
         /// <summary>Native scene text geometry, measured by the shared Drawing layout.</summary>
         public IReadOnlyList<PowerPointTextSpanInfo> TextSpans => PowerPointSlideTextInspector.Read(Drawing);

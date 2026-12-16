@@ -25,7 +25,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_NOT_DETECTED",
                 "The document is not classified as clear-signed or opaque S/MIME content.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "message/protection"));
             return new EmailSmimeVerificationResult(
                 securityProvider.Name,
@@ -45,7 +45,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_PAYLOAD_MISSING",
                 "No retained CMS payload was available for S/MIME verification.",
-                EmailDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "message/protection"));
             return new EmailSmimeVerificationResult(securityProvider.Name,
                 document.Protection.Kind, null, null, null, diagnostics);
@@ -101,7 +101,7 @@ public static partial class EmailSmime {
         diagnostics.Add(new EmailDiagnostic(
             "EMAIL_SMIME_CANONICAL_LINE_ENDINGS_APPLIED",
             "The detached MIME entity used non-canonical line endings. Its signature validated after standard MIME CRLF canonicalization; SignedMimeEntity retains the original source bytes.",
-            EmailDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             "message/protection/signed-content"));
         return normalized;
     }
@@ -128,7 +128,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_ENVELOPE_NOT_DETECTED",
                 "The document is not classified as opaque S/MIME content.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "message/protection"));
             return new EmailSmimeDecryptionResult(securityProvider.Name,
                 document.Protection.Kind, null, null, null, diagnostics);
@@ -143,7 +143,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_PAYLOAD_MISSING",
                 "No retained CMS payload was available for S/MIME decryption.",
-                EmailDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "message/protection"));
             return new EmailSmimeDecryptionResult(securityProvider.Name,
                 document.Protection.Kind, null, null, null, diagnostics);
@@ -208,7 +208,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 EmailSmimeDiagnosticCodes.DecryptThenVerify,
                 "The outer S/MIME envelope was decrypted before the inner protected MIME entity was verified.",
-                EmailDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "message/protection"));
             verification = Verify(content, securityProvider, effectiveVerificationOptions, contentReaderOptions);
             order.Add(EmailSmimeProcessingStage.Verify);
@@ -221,7 +221,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 EmailSmimeDiagnosticCodes.InnerOpaqueNotSigned,
                 message,
-                EmailDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "message/protection/decrypted-content"));
         }
         return new EmailSmimeProcessingResult(securityProvider.Name, decryption, verification,
@@ -234,7 +234,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 EmailSmimeDiagnosticCodes.OfflinePolicy,
                 "Certificate downloads were disabled. Chain, revocation, and timestamp results reflect the supplied offline trust material and revocation policy.",
-                EmailDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "message/protection/trust"));
         }
         foreach (CmsSignerVerificationResult signer in result.Signers) {
@@ -243,7 +243,7 @@ public static partial class EmailSmime {
                 EmailSmimeDiagnosticCodes.SignerIdentity,
                 string.Concat("Signer subject: ", signer.Subject ?? "unknown", "; issuer: ",
                     signer.Issuer ?? "unknown", "; serial: ", signer.SerialNumber ?? "unknown", "."),
-                EmailDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 location));
             AddStatusDiagnostic(diagnostics, EmailSmimeDiagnosticCodes.ChainStatus,
                 "Certificate chain", signer.CertificateValidation.ChainStatus, location + "/chain");
@@ -256,11 +256,11 @@ public static partial class EmailSmime {
 
     private static void AddStatusDiagnostic(ICollection<EmailDiagnostic> diagnostics, string code,
         string label, SecurityValidationStatus status, string location) {
-        EmailDiagnosticSeverity severity = status == SecurityValidationStatus.Invalid
-            ? EmailDiagnosticSeverity.Error
+        OfficeDiagnosticSeverity severity = status == SecurityValidationStatus.Invalid
+            ? OfficeDiagnosticSeverity.Error
             : status == SecurityValidationStatus.Indeterminate
-                ? EmailDiagnosticSeverity.Warning
-                : EmailDiagnosticSeverity.Information;
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information;
         diagnostics.Add(new EmailDiagnostic(code,
             string.Concat(label, " status: ", status.ToString(), "."), severity, location));
     }
@@ -279,7 +279,7 @@ public static partial class EmailSmime {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_CONTENT_PARSE_FAILED",
                 "The protected MIME content was retained but could not be projected: " + exception.Message,
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
             return null;
         }

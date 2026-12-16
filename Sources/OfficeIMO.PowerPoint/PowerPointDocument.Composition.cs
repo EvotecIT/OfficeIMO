@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
             if (options.ValidatePlan) {
                 IReadOnlyList<PowerPointDeckPlanDiagnostic> diagnostics = resolvedPlan.ValidateSlides();
                 if (diagnostics.Any(diagnostic =>
-                        diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error)) {
+                        diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                     throw new PowerPointDeckPlanValidationException(diagnostics);
                 }
             }
@@ -36,10 +36,10 @@ namespace OfficeIMO.PowerPoint {
             var findings = new List<PowerPointDeckPreflightFinding>(preflight.Findings);
             for (int i = start; i < deck.Diagnostics.Count; i++) {
                 OfficeDiagnostic diagnostic = deck.Diagnostics[i];
-                PowerPointDeckPreflightSeverity severity = diagnostic.Severity switch {
-                    OfficeDiagnosticSeverity.Error => PowerPointDeckPreflightSeverity.Error,
-                    OfficeDiagnosticSeverity.Warning => PowerPointDeckPreflightSeverity.Warning,
-                    _ => PowerPointDeckPreflightSeverity.Info
+                OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 };
                 findings.Add(new PowerPointDeckPreflightFinding(severity, "Layout." + diagnostic.Code, diagnostic.Message,
                     Math.Min(deck.DiagnosticSlides[i], Math.Max(0, Slides.Count - 1))));

@@ -7,7 +7,7 @@ namespace OfficeIMO.Visio {
         /// Initializes a new visual quality issue.
         /// </summary>
         public VisioDiagramQualityIssue(
-            VisioDiagramQualityIssueSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string kind,
             string message,
             string? pageName = null,
@@ -26,7 +26,7 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Issue severity.</summary>
-        public VisioDiagramQualityIssueSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>Stable issue kind.</summary>
         public string Kind { get; }

@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
             using var source = WordDocument.Create();
             _ = source.PageSetup.Header;
-            source.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("Report header");
+            source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Report header");
             source.AddParagraph("Cover").AddImage(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32));
             source.AddParagraph("Cover note").AddFootNote("Cover footnote");
 
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
                     // Sections that inherit the report header in the source still show it.
                     foreach (WordDocument piece in new[] { coverDocument, findingsDocument, appendixDocument }) {
                         Assert.Single(piece.Sections);
-                        Assert.Contains("Report header", piece.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.Select(p => p.Text));
+                        Assert.Contains("Report header", piece.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.Select(p => p.Text));
                     }
                     Assert.Equal(OfficePageOrientation.Landscape, findingsDocument.Sections[0].PageSetup.Size.Orientation);
 

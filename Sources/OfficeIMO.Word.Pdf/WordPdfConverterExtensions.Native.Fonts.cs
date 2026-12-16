@@ -77,7 +77,7 @@ namespace OfficeIMO.Word.Pdf {
                 _report?.Add(new PdfCore.PdfConversionWarning("OfficeIMO.Word.Pdf",
                     "native-inline-control-background-static", "word:contentControl[" + fieldName + "]",
                     "The content control retains static text so its run background stays beneath surrounding paragraph text; it is not an editable PDF field.",
-                    severity: PdfCore.PdfConversionWarningSeverity.Warning,
+                    severity: OfficeDiagnosticSeverity.Warning,
                     lossKind: OfficeIMO.OfficeConversionLossKind.Omission));
 
             public void PreferPdfDefaultForDocumentDefaultFont() =>

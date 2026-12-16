@@ -97,7 +97,7 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
     /// <summary>True when every planned part was committed and semantically verified.</summary>
     public bool IsSuccessful => Parts.Count == Plan.Parts.Count &&
         Parts.All(part => part.IsVerified) &&
-        !NativeDiagnostics.Any(diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        !NativeDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Category-preserving aggregate and per-part split diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

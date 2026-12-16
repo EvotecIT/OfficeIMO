@@ -17,7 +17,7 @@ public sealed partial class DrawingSvgMixedRangeFontTests {
                 + "<defs><style>" + css + "</style><path id='p' d='" + path + "'/></defs>"
                 + "<text font-family='MixedFixture' font-size='30'><textPath href='#p' startOffset='10'>"
                 + content + "</textPath></text></svg>");
-            Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+            Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
             Assert.Equal(0, unsupported);
             return drawing!;
         }

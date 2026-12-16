@@ -229,10 +229,10 @@ public partial class WordDocument {
     private void CollectOwnedDocumentProperties(WordPackageModel model, OfficeHiddenDataCollector collector) {
         const OfficeHiddenDataKind kind = OfficeHiddenDataKind.DocumentProperties;
         const string core = "/docProps/core.xml";
-        WordBuiltinDocumentProperties properties = Properties;
-        if (!string.IsNullOrEmpty(properties.Creator)) collector.Add(kind, core, "Author", properties.Creator, () => properties.Creator = null);
+        OfficeDocumentProperties properties = Properties;
+        if (!string.IsNullOrEmpty(properties.Author)) collector.Add(kind, core, "Author", properties.Author, () => properties.Author = null);
         if (!string.IsNullOrEmpty(properties.LastModifiedBy)) collector.Add(kind, core, "Last modified by", properties.LastModifiedBy, () => properties.LastModifiedBy = null);
-        if (properties.LastPrinted is DateTime printed) collector.Add(kind, core, "Last printed", printed.ToString("u", CultureInfo.InvariantCulture), () => properties.LastPrinted = null);
+        if (properties.LastPrinted is DateTimeOffset printed) collector.Add(kind, core, "Last printed", printed.ToString("u", CultureInfo.InvariantCulture), () => properties.LastPrinted = null);
         if (!string.IsNullOrEmpty(properties.Revision)) collector.Add(kind, core, "Revision number", properties.Revision, () => properties.Revision = null);
 
         OfficeXmlNode root = model.ApplicationPropertiesRoot(create: false);
@@ -263,7 +263,7 @@ public partial class WordDocument {
             collector.Add(OfficeHiddenDataKind.CustomProperties, "/docProps/custom.xml", "Custom property '" + name + "'",
                 property.InnerText, () => {
                     property.Remove();
-                    CustomProperties.Remove(name);
+                    CustomPropertyValues.Remove(name);
                     model.MarkChanged();
                 });
         }

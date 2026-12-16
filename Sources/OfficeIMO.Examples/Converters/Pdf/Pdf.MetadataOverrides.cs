@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
             string pdfPath = Path.Combine(folderPath, "PdfWithMetadataOverrides.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Properties.Title = "Original Title";
-                document.Properties.Creator = "Original Author";
+                document.Properties.Author = "Original Author";
                 document.Properties.Subject = "Original Subject";
                 document.Properties.Keywords = "orig1, orig2";
                 document.AddParagraph("Test");

@@ -9,7 +9,7 @@ public sealed class DrawingNativeTextContextTests {
     private static OfficeRasterCanvas Metrics() => new(new OfficeRasterImage(1, 1), fonts:
         new OfficeFontFaceCollection().Add(Family, ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -120)));
     private static OfficeRichTextRun Run(string text, double threshold, OfficeColor color) =>
-        new OfficeRichTextRun(text, 20, color, fontFamily: Family).WithAutomaticPairKerningThreshold(threshold);
+        new OfficeRichTextRun(text, OfficeLength.Points(20), color, fontFamily: Family).WithAutomaticPairKerningThreshold(threshold);
 
     [Theory]
     [InlineData(false, 8, 20)]
@@ -92,7 +92,7 @@ public sealed class DrawingNativeTextContextTests {
     [InlineData(OfficeTextTabAlignment.Character, 70D)]
     public void Native_aligned_tab_fields_keep_multipart_word_sizes(OfficeTextTabAlignment alignment, double start) {
         var paragraph = new OfficeRichTextParagraph(new[] { Run("\tV", 0, OfficeColor.Red),
-            new OfficeRichTextRun("VA", 40, OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0),
+            new OfficeRichTextRun("VA", OfficeLength.Points(40), OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0),
             Run("V", 0, OfficeColor.Black) }) { UsesPublisherKerningContext = true }
             .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(100, alignment, "A") }));
         var line = Assert.Single(OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { paragraph }, 200, 100,
@@ -111,7 +111,7 @@ public sealed class DrawingNativeTextContextTests {
             50, 100, 1.2, canvas.CreateDrawingTextMetrics().RichTextMeasurement.ForPublisherContext(), wrap: true);
         Assert.Equal(2, layout.Lines.Count);
         var output = new System.Text.StringBuilder().AppendSvgRichTextBlock(layout, 0, 0, 50, 100,
-            horizontalAlignment: OfficeTextAlignment.Justify);
+            horizontalAlignment: OfficeAlignment.Justify);
         var svg = System.Xml.Linq.XDocument.Parse("<svg>" + output + "</svg>");
         Assert.Equal("AVAVAV", string.Concat(svg.Descendants().Select(element => (string?)element.Attribute("aria-label"))).Replace(" ", ""));
     }

@@ -330,7 +330,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         IOfficeRasterImageCodec? imageCodec,
         IOfficeTextShapingProvider? textShapingProvider,
         string? textShapingLanguage,
-        System.Collections.Generic.ICollection<OfficeImageExportDiagnostic>? diagnosticSink,
+        System.Collections.Generic.ICollection<OfficeDiagnostic>? diagnosticSink,
         string? diagnosticSource,
         OfficeRasterTransformedTextBudget transformedTextBudget,
         bool pdfRasterConventions,

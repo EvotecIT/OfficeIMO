@@ -77,7 +77,7 @@ public sealed class DrawingDevanagariShapingTests {
 
         Assert.NotNull(Shape(text, SansFont));
         Assert.Null(OfficeManagedTextShapingProvider.Instance.ShapeText(new OfficeTextShapingRequest(
-            text, Sans, malformed, false, SansUnitsPerEm, OfficeTextDirection.LeftToRight, null, settings)));
+            text, Sans, malformed, false, SansUnitsPerEm, OfficeTextDirection.LeftToRight, null, featureSettings: settings)));
     }
 
     private static ushort U16(byte[] data, int offset) =>

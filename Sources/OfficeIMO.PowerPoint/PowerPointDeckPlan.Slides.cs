@@ -77,7 +77,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private protected void AddDiagnostic(IList<PowerPointDeckPlanDiagnostic> diagnostics, int index,
-            PowerPointDeckPlanDiagnosticSeverity severity, string code, string message) {
+            OfficeDiagnosticSeverity severity, string code, string message) {
             diagnostics.Add(new PowerPointDeckPlanDiagnostic(index, Kind, Title, severity, code, message));
         }
 
@@ -252,13 +252,13 @@ namespace OfficeIMO.PowerPoint {
 
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Sections.Count > PowerPointDeckPlanLimits.MaxCaseStudySections) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "CaseStudy.TooManySections", "Case-study slides support up to " +
                                                   PowerPointDeckPlanLimits.MaxCaseStudySections +
                                                   " narrative sections.");
             }
             if (Metrics.Count > PowerPointDeckPlanLimits.MaxCaseStudyMetrics) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Warning,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Warning,
                     "CaseStudy.HiddenMetrics", "Case-study slides display up to " +
                                                PowerPointDeckPlanLimits.MaxCaseStudyMetrics +
                                                " metrics; extra metrics are ignored.");
@@ -334,11 +334,11 @@ namespace OfficeIMO.PowerPoint {
 
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Steps.Count > PowerPointDeckPlanLimits.MaxProcessSteps) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "Process.TooManySteps", "Process slides support up to " +
                                             PowerPointDeckPlanLimits.MaxProcessSteps + " steps.");
             } else if (Steps.Count > PowerPointDeckPlanLimits.DenseProcessSteps) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Warning,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Warning,
                     "Process.DenseSteps", "Process slides with more than " +
                                           PowerPointDeckPlanLimits.DenseProcessSteps +
                                           " steps are dense; consider splitting the flow.");
@@ -474,11 +474,11 @@ namespace OfficeIMO.PowerPoint {
 
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Logos.Count > PowerPointDeckPlanLimits.MaxLogoWallItems) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "LogoWall.TooManyItems", "Logo wall slides support up to " +
                                              PowerPointDeckPlanLimits.MaxLogoWallItems + " items.");
             } else if (Logos.Count > PowerPointDeckPlanLimits.DenseLogoWallItems) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Warning,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Warning,
                     "LogoWall.DenseItems", "Logo wall slides with more than " +
                                            PowerPointDeckPlanLimits.DenseLogoWallItems + " items become compact.");
             }
@@ -551,11 +551,11 @@ namespace OfficeIMO.PowerPoint {
 
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Locations.Count > PowerPointDeckPlanLimits.MaxCoverageLocations) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "Coverage.TooManyLocations", "Coverage slides support up to " +
                                                  PowerPointDeckPlanLimits.MaxCoverageLocations + " locations.");
             } else if (Locations.Count > PowerPointDeckPlanLimits.VisibleCoveragePins) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Warning,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Warning,
                     "Coverage.HiddenPins", "Coverage map variants show up to " +
                                            PowerPointDeckPlanLimits.VisibleCoveragePins +
                                            " pins; extra locations may appear only in text.");
@@ -564,7 +564,7 @@ namespace OfficeIMO.PowerPoint {
             for (int i = 0; i < Locations.Count; i++) {
                 PowerPointCoverageLocation location = Locations[i];
                 if (location.X < 0 || location.X > 1 || location.Y < 0 || location.Y > 1) {
-                    AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                    AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                         "Coverage.LocationOutOfBounds",
                         "Location '" + location.Name + "' must use X and Y values between 0 and 1.");
                 }
@@ -637,11 +637,11 @@ namespace OfficeIMO.PowerPoint {
 
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Sections.Count > PowerPointDeckPlanLimits.MaxCapabilitySections) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "Capability.TooManySections", "Capability slides support up to " +
                                                   PowerPointDeckPlanLimits.MaxCapabilitySections + " sections.");
             } else if (Sections.Count > PowerPointDeckPlanLimits.DenseCapabilitySections) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Warning,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Warning,
                     "Capability.DenseSections", "Capability slides with more than " +
                                                 PowerPointDeckPlanLimits.DenseCapabilitySections +
                                                 " sections are dense.");

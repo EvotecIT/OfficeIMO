@@ -33,33 +33,33 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeDrawing drawing = snapshot.Drawing;
 
         if (format == OfficeImageExportFormat.Svg) {
-            List<OfficeImageExportDiagnostic> diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             var fallbackCodec = new OfficeRasterImageFallbackCodec(options.ImageCodec, diagnostics, "PowerPoint slide");
             double scale = options.GetEffectiveScale(drawing.Width, drawing.Height);
             byte[] svg = encodingBudget == null
                 ? OfficeDrawingSvgExporter.ToSvgBytes(
                     drawing,
-                    scale,
-                    OfficeSvgSizeUnit.Pixel,
+                    options.GetSvgRootScale(scale),
+                    options.SvgSizeUnit,
                     fallbackCodec,
-                    resourceIdPrefix: null,
+                    resourceIdPrefix: options.SvgResourceIdPrefix,
                     maximumUtf8Bytes: options.MaxOutputBytes,
                     cancellationToken)
                 : encodingBudget.EncodeWithinRemainingBudget(
                     remaining => OfficeDrawingSvgExporter.ToSvgBytes(
                         drawing,
-                        scale,
-                        OfficeSvgSizeUnit.Pixel,
+                        options.GetSvgRootScale(scale),
+                        options.SvgSizeUnit,
                         fallbackCodec,
-                        resourceIdPrefix: null,
+                        resourceIdPrefix: options.SvgResourceIdPrefix,
                         maximumUtf8Bytes: remaining,
                         cancellationToken),
                     cancellationToken);
-            return options.EnsureAccepted(new OfficeImageExportResult(format, ScaledWidth(drawing, scale), ScaledHeight(drawing, scale), svg, "Slide", "PowerPoint slide", diagnostics));
+            return options.EnsureAccepted(new OfficeImageExportResult(format, options.GetSvgReportedDimension(drawing.Width * scale), options.GetSvgReportedDimension(drawing.Height * scale), svg, "Slide", "PowerPoint slide", diagnostics));
         }
 
         if (format.IsRaster()) {
-            List<OfficeImageExportDiagnostic> diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             const string source = "PowerPoint slide";
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
                 drawing.Width,
@@ -108,19 +108,13 @@ internal static partial class PowerPointSlideImageRenderer {
         return OfficeImageExportExecutionScope.Run(options, cancellationToken, token => {
             token.ThrowIfCancellationRequested();
             options.Validate();
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = CreateDrawing(slide, options, diagnostics, token, imageBudget);
             drawing.AppendFontDiagnostics(diagnostics, "PowerPoint slide");
             token.ThrowIfCancellationRequested();
             return new PowerPointSlideVisualInfo(drawing, diagnostics.AsReadOnly());
         });
     }
-
-    private static int ScaledWidth(OfficeDrawing drawing, double scale) =>
-        Math.Max(1, (int)Math.Ceiling(drawing.Width * scale));
-
-    private static int ScaledHeight(OfficeDrawing drawing, double scale) =>
-        Math.Max(1, (int)Math.Ceiling(drawing.Height * scale));
 
     private static int UnscaledWidth(OfficeDrawing drawing) =>
         Math.Max(1, (int)Math.Ceiling(drawing.Width));

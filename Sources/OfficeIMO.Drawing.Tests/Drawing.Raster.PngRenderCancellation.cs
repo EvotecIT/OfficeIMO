@@ -37,12 +37,12 @@ public sealed class DrawingRasterPngRenderCancellationTests {
             Assert.Single(diagnostics).Code);
     }
 
-    private sealed class CancellingDiagnostics : Collection<OfficeImageExportDiagnostic> {
+    private sealed class CancellingDiagnostics : Collection<OfficeDiagnostic> {
         private readonly CancellationTokenSource? _cancellation;
 
         internal CancellingDiagnostics(CancellationTokenSource? cancellation) => _cancellation = cancellation;
 
-        protected override void InsertItem(int index, OfficeImageExportDiagnostic item) {
+        protected override void InsertItem(int index, OfficeDiagnostic item) {
             base.InsertItem(index, item);
             // Hosts can abort a requested export when its fidelity policy rejects an omission.
             _cancellation?.Cancel();

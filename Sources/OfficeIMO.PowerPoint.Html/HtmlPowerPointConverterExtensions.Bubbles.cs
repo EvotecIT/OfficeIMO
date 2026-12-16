@@ -24,7 +24,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                 showInLegend: item.ShowInLegend,
                 markerOutlineColor: item.StrokeColor ?? item.Color,
                 markerOutlineWidth: item.StrokeWidth is double markerOutlineWidthPoints1148 ? global::OfficeIMO.OfficeLength.Points(markerOutlineWidthPoints1148) : (global::OfficeIMO.OfficeLength?)null,
-                showMarkerOutline: item.ShowStroke).WithPointStyles(item.PointStyles));
+                showMarkerOutline: item.ShowStroke) with { PointStyles = item.PointStyles });
         }
 
         if (series.Count == 0) {

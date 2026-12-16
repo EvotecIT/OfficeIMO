@@ -33,10 +33,10 @@ internal sealed class FailingSecurityProvider : IOfficeSecurityProvider {
         CertificateValidationPurpose purpose = CertificateValidationPurpose.DocumentSigning) =>
         _inner.ValidateCertificate(certificate, additionalCertificates, options, purpose);
     public Rfc3161TimestampVerificationResult VerifyTimestamp(byte[] encodedToken, byte[] timestampedData,
-        CertificateValidationOptions? certificateOptions = null, long maxEncodedBytes = 16L * 1024L * 1024L, int maxCertificates = 64) =>
+        CmsVerificationOptions? options = null) =>
         VerifyTimestampFailure != null
             ? throw VerifyTimestampFailure
-            : _inner.VerifyTimestamp(encodedToken, timestampedData, certificateOptions, maxEncodedBytes, maxCertificates);
+            : _inner.VerifyTimestamp(encodedToken, timestampedData, options);
     public byte[] CreateXmlSignature(XmlDigitalSignatureCreationRequest request) =>
         CreateXmlSignatureFailure != null ? throw CreateXmlSignatureFailure : _inner.CreateXmlSignature(request);
     public XmlDigitalSignatureVerificationResult VerifyXmlSignature(XmlDigitalSignatureVerificationRequest request) =>
@@ -44,6 +44,6 @@ internal sealed class FailingSecurityProvider : IOfficeSecurityProvider {
     public byte[] CanonicalizeXml(byte[] xml, string algorithm, string? inclusiveNamespacesPrefixList = null,
         long maxOutputBytes = 16L * 1024L * 1024L) =>
         _inner.CanonicalizeXml(xml, algorithm, inclusiveNamespacesPrefixList, maxOutputBytes);
-    public byte[] NormalizeAsn1Object(byte[] encoded, bool allowTrailingZeroPadding, long maxEncodedBytes) =>
-        _inner.NormalizeAsn1Object(encoded, allowTrailingZeroPadding, maxEncodedBytes);
+    public byte[] NormalizeAsn1Object(byte[] encoded, bool allowTrailingZeroPadding = false, CmsVerificationOptions? options = null) =>
+        _inner.NormalizeAsn1Object(encoded, allowTrailingZeroPadding, options);
 }

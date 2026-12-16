@@ -268,7 +268,7 @@ namespace OfficeIMO.Verification.PowerPoint {
         }
 
         private static bool HasVisibleOmittedContent(PowerPointDocument presentation, PowerPointSlide slide,
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+            IReadOnlyList<OfficeDiagnostic> diagnostics) {
             bool HasOmissionContaining(string text) => diagnostics.Any(
                 diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission
                     && diagnostic.Message.IndexOf(text,

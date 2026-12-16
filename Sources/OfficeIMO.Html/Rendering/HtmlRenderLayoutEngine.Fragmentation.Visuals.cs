@@ -242,7 +242,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     continue;
                 }
 
-                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.VisualFragmentUnsupported, "A visual crossing a forced page boundary could not be represented safely in the current fragment.", HtmlDiagnosticSeverity.Warning, visual.Source, visual.Kind.ToString());
+                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.VisualFragmentUnsupported, "A visual crossing a forced page boundary could not be represented safely in the current fragment.", OfficeDiagnosticSeverity.Warning, visual.Source, visual.Kind.ToString());
             } finally {
                 for (int index = firstFragment; index < fragment.Count; index++) {
                     visual.CopyStackingContextTo(fragment[index]);

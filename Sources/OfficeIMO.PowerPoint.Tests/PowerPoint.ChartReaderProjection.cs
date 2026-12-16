@@ -29,7 +29,7 @@ public sealed class PowerPointChartReaderProjectionTests {
     public void Snapshot_UsesNativeDefaultForExplicitMarkersWithoutSize(OfficeChartType kind) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d }, null, null, null, showMarkers: true) }));
+            new OfficeSeries("Values", new[] { 1d, 2d }) { ShowMarkers = true } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Marker marker = space
                 .Descendants<C.Marker>().First();
@@ -45,8 +45,8 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
+                new OfficeSeries("Columns", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
+                new OfficeSeries("Line", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.PlotArea plot = space
                 .GetFirstChild<C.Chart>()!.PlotArea!;
@@ -66,7 +66,9 @@ public sealed class PowerPointChartReaderProjectionTests {
     public void Snapshot_RejectsPictureMarkers(OfficeChartType kind) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(kind, new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) }));
+            new OfficeSeries("Values", new[] { 1d, 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var marker = space.Descendants<C.Marker>().Single();
             marker.Symbol!.Val = C.MarkerStyleValues.Picture;
@@ -113,8 +115,8 @@ public sealed class PowerPointChartReaderProjectionTests {
     public void MixedSnapshot_RejectsIncompatibleCategoryCachesWithoutDroppingSeries(bool differentLength) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
+            new OfficeSeries("Columns", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
+            new OfficeSeries("Line", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var series = space.Descendants<C.LineChartSeries>().Single();
             if (differentLength) {
@@ -132,10 +134,14 @@ public sealed class PowerPointChartReaderProjectionTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "North", "South" }, new[] {
-                new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true,
-                    renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true,
-                    renderKind: OfficeChartType.Line)
+                new OfficeSeries("Columns", new[] { 1d, 2d }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.ColumnClustered
+                },
+                new OfficeSeries("Line", new[] { 3d, 4d }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line
+                }
             }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.ChartSpace native = space;
@@ -173,7 +179,7 @@ public sealed class PowerPointChartReaderProjectionTests {
     public void Snapshot_KeepsExplicitMarkerFillWithAutomaticConnectingLine(bool markersVisible) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Line", new[] { 1d, 2d }, null, OfficeColor.Parse("#224466"), null, markersVisible) }));
+            new OfficeSeries("Line", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#224466"), ShowMarkers = markersVisible } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var series = space.Descendants<C.LineChartSeries>().Single();
             series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.Remove();
@@ -190,8 +196,8 @@ public sealed class PowerPointChartReaderProjectionTests {
     public void MixedSnapshot_ValidatesWholePlotBudgetBeforeReadingIndividualLayers() {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
+            new OfficeSeries("Columns", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
+            new OfficeSeries("Line", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             foreach (var cache in space.Descendants<C.NumberingCache>()) cache.PointCount!.Val = 60000;
         });

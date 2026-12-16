@@ -119,7 +119,7 @@ internal static class AsciiDocParser {
         if (!syntaxTree.IsLossless) {
             diagnostics.Add(new AsciiDocDiagnostic(
                 "ADOC900",
-                AsciiDocDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "The parser did not retain a contiguous representation of the complete source.",
                 root.Span));
         }
@@ -319,7 +319,7 @@ internal static class AsciiDocParser {
         if (!isTerminated) {
             diagnostics.Add(new AsciiDocDiagnostic(
                 "ADOC001",
-                AsciiDocDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "Delimited block '" + delimiter + "' is not terminated; source was preserved through end of input.",
                 source.CreateSpan(opening.Start, opening.ContentEnd)));
         }

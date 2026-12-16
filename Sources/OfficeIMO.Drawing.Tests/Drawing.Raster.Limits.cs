@@ -32,15 +32,15 @@ public sealed class DrawingRasterLimitTests {
 
     [Fact]
     public void FallbackCodecProducesVisibleContentAndStructuredDiagnostic() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var codec = new OfficeRasterImageFallbackCodec(diagnostics: diagnostics, source: "sample.svg");
 
         Assert.True(codec.TryDecode(new byte[] { 1, 2, 3 }, "image/svg+xml", out OfficeRasterImage? image));
         Assert.NotNull(image);
         Assert.NotEqual(OfficeColor.White, image!.GetPixel(0, 0));
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback, diagnostic.Code);
-        Assert.Equal("sample.svg", diagnostic.Source);
+        Assert.Equal("sample.svg", diagnostic.Location);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class DrawingRasterLimitTests {
     [InlineData(true)]
     [InlineData(false)]
     public void FallbackCodecHandlesMalformedAndIoFailuresFromApplicationCodecs(bool formatFailure) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         Exception failure = formatFailure
             ? new FormatException("Malformed external image.")
             : new IOException("External image source is unavailable.");
@@ -115,27 +115,27 @@ public sealed class DrawingRasterLimitTests {
 
         Assert.True(codec.TryDecode(new byte[] { 1 }, "image/custom", out OfficeRasterImage? image));
         Assert.NotNull(image);
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback, diagnostic.Code);
         Assert.Contains(failure.Message, diagnostic.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void FallbackCodecReportsSuccessfulCallerCodecUse() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var codec = new OfficeRasterImageFallbackCodec(new SolidCodec(), diagnostics, "external.img");
 
         Assert.True(codec.TryDecode(new byte[] { 1 }, "image/custom", out OfficeRasterImage? image));
         Assert.NotNull(image);
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec, diagnostic.Code);
-        Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Equal("external.img", diagnostic.Source);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+        Assert.Equal("external.img", diagnostic.Location);
     }
 
     [Fact]
     public void FallbackCodecHandlesOverflowFromApplicationCodec() {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var codec = new OfficeRasterImageFallbackCodec(
             new ThrowingCodec(new OverflowException("External dimensions overflowed.")),
             diagnostics,
@@ -143,7 +143,7 @@ public sealed class DrawingRasterLimitTests {
 
         Assert.True(codec.TryDecode(new byte[] { 1 }, "image/custom", out OfficeRasterImage? image));
         Assert.NotNull(image);
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback, diagnostic.Code);
         Assert.Contains("overflowed", diagnostic.Message, StringComparison.Ordinal);
     }
@@ -166,7 +166,7 @@ public sealed class DrawingRasterLimitTests {
         Assert.True(plan.Limit.PixelCount <= 1_000L);
         Assert.NotNull(plan.Diagnostic);
         Assert.Equal(OfficeImageExportDiagnosticCodes.RasterScaleReduced, plan.Diagnostic!.Code);
-        Assert.Equal("test surface", plan.Diagnostic.Source);
+        Assert.Equal("test surface", plan.Diagnostic.Location);
     }
 
     [Theory]

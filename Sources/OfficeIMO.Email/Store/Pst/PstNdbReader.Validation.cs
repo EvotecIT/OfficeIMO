@@ -379,13 +379,13 @@ internal sealed partial class PstNdbReader {
 
         private void AddPageDiagnostic(string code, string message, long offset) {
             _diagnostics.Add(new EmailStoreDiagnostic(
-                code, message, EmailStoreDiagnosticSeverity.Error,
+                code, message, OfficeDiagnosticSeverity.Error,
                 string.Concat("page/0x", offset.ToString("X", CultureInfo.InvariantCulture))));
         }
 
         private void AddBlockDiagnostic(string code, string message, string location) {
             _diagnostics.Add(new EmailStoreDiagnostic(
-                code, message, EmailStoreDiagnosticSeverity.Error, location));
+                code, message, OfficeDiagnosticSeverity.Error, location));
         }
     }
 }

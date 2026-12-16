@@ -458,8 +458,8 @@ namespace OfficeIMO.Tests {
             AssertSmartArtNativeLayoutContract(type, layout);
             OfficeImageExportResult png = reopened.Slides[0].ToImage();
             Assert.DoesNotContain(png.Diagnostics,
-                diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
-                    || (diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    || (diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                         && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted));
             Assert.True(OfficePngReader.TryDecode(png.Bytes,
                 out OfficeRasterImage? raster));
@@ -705,7 +705,7 @@ namespace OfficeIMO.Tests {
             control.AddSlide().AddTitle("Filtered thumbnail");
             withPicture.AddSlide().AddTitle("Filtered thumbnail");
             withPicture.Slides[0].AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(255, 0, 0)),
-                OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72),
+                OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72),
                 global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(120));
 
             var controlOptions = new PowerPointPdfExportOptions { PageLayout = layout };

@@ -92,10 +92,10 @@ public sealed class OpenDocumentImageExportContracts {
         OdtDocument source = OdtDocument.Create();
         source.AddTrackedParagraphInsertion("Unsupported change", "Reviewer");
         var options = new OdtImageExportOptions {
-            Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        Assert.Throws<OfficeImageExportPolicyException>(() =>
+        Assert.Throws<OfficeConversionException>(() =>
             source.ToImage(options));
     }
 

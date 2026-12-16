@@ -50,7 +50,7 @@ public sealed class DrawingSvgTextResourceLimitTests {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='4096' height='2048' "
             + (kind == "root" ? "viewBox='0 0 2048 2048'" : "") + ">" + content + "</svg>";
 
-        bool success = OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported);
+        bool success = OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported);
         if (kind == "root") Assert.False(success);
         else {
             Assert.True(success);

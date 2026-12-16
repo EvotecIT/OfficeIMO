@@ -44,7 +44,7 @@ internal static class WorkforceRota {
         document.Calculate();
 
         sheet.Range("A1:G11").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

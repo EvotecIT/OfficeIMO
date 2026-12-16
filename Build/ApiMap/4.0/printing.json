@@ -309,6 +309,31 @@
         "IPrintService"
       ],
       "replacement": "Implementations of the interface also provide `PreflightAsync` and `GetPrinterStatusAsync`."
+    },
+    {
+      "id": "print-request-from-open-pdf",
+      "title": "Print an open PDF with `ToPrintRequest()`; `PrintAsync(path)` is removed",
+      "action": "change",
+      "old": [
+        "PrintRequest.FromDocument",
+        "PrintServiceExtensions.PrintAsync(IPrintService, string, string, CancellationToken)"
+      ],
+      "new": [
+        "PdfPrintExtensions.ToPrintRequest",
+        "PrintRequest.FromFile",
+        "PrintServiceExtensions.PrintAsync"
+      ],
+      "replacement": "An open `PdfDocument` becomes a request with `document.ToPrintRequest(printerName)`, the same shape as the Word, Excel and PowerPoint extensions in `OfficeIMO.Workflows`. Print a file by building its request with `PrintRequest.FromFile` and passing it to `PrintAsync`.",
+      "renames": [
+        {
+          "old": "PrintRequest.FromDocument(document, printerName)",
+          "new": "document.ToPrintRequest(printerName)"
+        },
+        {
+          "old": "await printers.PrintAsync(path, printerName)",
+          "new": "await printers.PrintAsync(PrintRequest.FromFile(path, printerName))"
+        }
+      ]
     }
   ]
 }

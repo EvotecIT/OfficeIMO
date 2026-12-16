@@ -7,7 +7,7 @@ public sealed partial class IcsDocument {
             if (IsValidTokenValue(calendarScale)) continue;
             issues.Add(Issue("ICAL_CALSCALE_INVALID",
                 "CALSCALE must contain a non-empty iana-token value.",
-                ContentLineValidationSeverity.Error, calendar, calendarScale));
+                OfficeDiagnosticSeverity.Error, calendar, calendarScale));
         }
     }
 
@@ -17,7 +17,7 @@ public sealed partial class IcsDocument {
             if (IsValidTokenValue(method)) continue;
             issues.Add(Issue("ICAL_METHOD_INVALID",
                 "METHOD must contain a non-empty iana-token or x-name value.",
-                ContentLineValidationSeverity.Error, calendar, method));
+                OfficeDiagnosticSeverity.Error, calendar, method));
         }
     }
 
@@ -27,7 +27,7 @@ public sealed partial class IcsDocument {
             if (IsValidTokenValue(action)) continue;
             issues.Add(Issue("ICAL_ALARM_ACTION_INVALID",
                 "ACTION must contain a non-empty iana-token or x-name value.",
-                ContentLineValidationSeverity.Error, alarm, action));
+                OfficeDiagnosticSeverity.Error, alarm, action));
         }
     }
 
@@ -46,7 +46,7 @@ public sealed partial class IcsDocument {
             if (!hasForbiddenValueParameter && validInteger) continue;
             issues.Add(Issue("ICAL_SEQUENCE_INVALID",
                 "SEQUENCE must contain a non-negative integer and cannot declare VALUE.",
-                ContentLineValidationSeverity.Error, component, sequence));
+                OfficeDiagnosticSeverity.Error, component, sequence));
         }
     }
 
@@ -65,7 +65,7 @@ public sealed partial class IcsDocument {
             if (startIsDate != exceptionIsDate) {
                 issues.Add(Issue("ICAL_EXDATE_TYPE_MISMATCH",
                     "EXDATE must use the same DATE or DATE-TIME value type as DTSTART.",
-                    ContentLineValidationSeverity.Error, component, property));
+                    OfficeDiagnosticSeverity.Error, component, property));
                 return;
             }
             if (startIsDate) continue;
@@ -75,7 +75,7 @@ public sealed partial class IcsDocument {
             if (startIsFloating != exceptionIsFloating) {
                 issues.Add(Issue("ICAL_EXDATE_REPRESENTATION_MISMATCH",
                     "EXDATE must use floating local time if and only if DTSTART uses floating local time.",
-                    ContentLineValidationSeverity.Error, component, property));
+                    OfficeDiagnosticSeverity.Error, component, property));
                 return;
             }
         }
@@ -90,25 +90,25 @@ public sealed partial class IcsDocument {
         if (validStart && start.Kind != IcsTemporalValueKind.UtcDateTime) {
             issues.Add(Issue("ICAL_TEMPORAL_VALUE_UTC_REQUIRED",
                 "VFREEBUSY DTSTART must contain a UTC DATE-TIME value.",
-                ContentLineValidationSeverity.Error, component, startProperty));
+                OfficeDiagnosticSeverity.Error, component, startProperty));
         }
         if (validEnd && end.Kind != IcsTemporalValueKind.UtcDateTime) {
             issues.Add(Issue("ICAL_TEMPORAL_VALUE_UTC_REQUIRED",
                 "VFREEBUSY DTEND must contain a UTC DATE-TIME value.",
-                ContentLineValidationSeverity.Error, component, endProperty));
+                OfficeDiagnosticSeverity.Error, component, endProperty));
         }
         if (validStart && validEnd && start.Kind == IcsTemporalValueKind.UtcDateTime &&
             end.Kind == IcsTemporalValueKind.UtcDateTime && end.CompareClockTo(start) <= 0) {
             issues.Add(Issue("ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID",
                 "VFREEBUSY DTEND must be later than DTSTART.",
-                ContentLineValidationSeverity.Error, component, endProperty));
+                OfficeDiagnosticSeverity.Error, component, endProperty));
         }
 
         foreach (ContentLineProperty freeBusy in component.GetProperties("FREEBUSY")) {
             if (ValidateFreeBusyValues(freeBusy)) continue;
             issues.Add(Issue("ICAL_FREEBUSY_PERIOD_INVALID",
                 "FREEBUSY must contain one or more valid UTC PERIOD values.",
-                ContentLineValidationSeverity.Error, component, freeBusy));
+                OfficeDiagnosticSeverity.Error, component, freeBusy));
         }
     }
 
@@ -155,20 +155,20 @@ public sealed partial class IcsDocument {
         if (startIsDate != recurrenceIsDate) {
             issues.Add(Issue("ICAL_RECURRENCE_ID_TYPE_MISMATCH",
                 "RECURRENCE-ID must use the same DATE or DATE-TIME value type as DTSTART.",
-                ContentLineValidationSeverity.Error, component, recurrenceProperty));
+                OfficeDiagnosticSeverity.Error, component, recurrenceProperty));
             return;
         }
         if (start.Kind != recurrence.Kind) {
             issues.Add(Issue("ICAL_RECURRENCE_ID_REPRESENTATION_MISMATCH",
                 "RECURRENCE-ID must use the same floating, UTC, or zoned representation as DTSTART.",
-                ContentLineValidationSeverity.Error, component, recurrenceProperty));
+                OfficeDiagnosticSeverity.Error, component, recurrenceProperty));
             return;
         }
         if (start.Kind == IcsTemporalValueKind.ZonedDateTime &&
             !string.Equals(start.TimeZoneId, recurrence.TimeZoneId, StringComparison.Ordinal)) {
             issues.Add(Issue("ICAL_RECURRENCE_ID_TIMEZONE_MISMATCH",
                 "A zoned RECURRENCE-ID must use the same TZID as DTSTART.",
-                ContentLineValidationSeverity.Error, component, recurrenceProperty));
+                OfficeDiagnosticSeverity.Error, component, recurrenceProperty));
         }
     }
 
@@ -182,7 +182,7 @@ public sealed partial class IcsDocument {
             return;
         issues.Add(Issue("ICAL_RECURRENCE_ID_RANGE_INVALID",
             "RECURRENCE-ID RANGE must occur at most once with the value THISANDFUTURE.",
-            ContentLineValidationSeverity.Error, component, recurrenceProperty));
+            OfficeDiagnosticSeverity.Error, component, recurrenceProperty));
     }
 
     private static void ValidateTimeZoneObservanceTimes(ContentLineComponent component,
@@ -192,13 +192,13 @@ public sealed partial class IcsDocument {
             start.Kind != IcsTemporalValueKind.FloatingDateTime) {
             issues.Add(Issue("ICAL_TIMEZONE_OBSERVANCE_START_INVALID",
                 "STANDARD and DAYLIGHT DTSTART must contain a floating local DATE-TIME value.",
-                ContentLineValidationSeverity.Error, component, startProperty));
+                OfficeDiagnosticSeverity.Error, component, startProperty));
         }
         foreach (ContentLineProperty recurrenceDate in component.GetProperties("RDATE")) {
             if (ValidateObservanceRecurrenceDates(recurrenceDate)) continue;
             issues.Add(Issue("ICAL_TIMEZONE_OBSERVANCE_RDATE_INVALID",
                 "STANDARD and DAYLIGHT RDATE must contain floating local DATE-TIME values.",
-                ContentLineValidationSeverity.Error, component, recurrenceDate));
+                OfficeDiagnosticSeverity.Error, component, recurrenceDate));
         }
     }
 

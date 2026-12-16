@@ -58,10 +58,10 @@ internal sealed partial class BibliographyReferenceResolver {
             _cancellationToken.ThrowIfCancellationRequested();
             string key = _items[index].Key;
             if (string.IsNullOrWhiteSpace(key)) {
-                Diagnose("BIBREF001", BibliographyDiagnosticSeverity.Error, "Record has no usable citation key.", index);
+                Diagnose("BIBREF001", OfficeDiagnosticSeverity.Error, "Record has no usable citation key.", index);
             } else if (keys.ContainsKey(key)) {
                 ambiguous.Add(key);
-                Diagnose("BIBREF002", BibliographyDiagnosticSeverity.Error, "Duplicate citation key '" + key + "'; references to it are ambiguous.", index);
+                Diagnose("BIBREF002", OfficeDiagnosticSeverity.Error, "Duplicate citation key '" + key + "'; references to it are ambiguous.", index);
             } else keys.Add(key, index);
         }
         for (int index = 0; index < _items.Count; index++) {
@@ -83,7 +83,7 @@ internal sealed partial class BibliographyReferenceResolver {
         }
         if (reference == null) return;
         if (duplicate) {
-            Diagnose("BIBREF006", BibliographyDiagnosticSeverity.Error, "Repeated '" + relation + "' fields have ambiguous precedence and were not resolved.", itemIndex, relation);
+            Diagnose("BIBREF006", OfficeDiagnosticSeverity.Error, "Repeated '" + relation + "' fields have ambiguous precedence and were not resolved.", itemIndex, relation);
             return;
         }
         string value = reference.Value;
@@ -96,13 +96,13 @@ internal sealed partial class BibliographyReferenceResolver {
             string key = value.Substring(start, position - start).Trim();
             start = position + 1;
             if (key.Length == 0) {
-                Diagnose("BIBREF006", BibliographyDiagnosticSeverity.Warning, "Empty '" + relation + "' reference was not resolved.", itemIndex, relation);
+                Diagnose("BIBREF006", OfficeDiagnosticSeverity.Warning, "Empty '" + relation + "' reference was not resolved.", itemIndex, relation);
             } else if (ambiguous.Contains(key)) {
-                Diagnose("BIBREF002", BibliographyDiagnosticSeverity.Error, "Reference to duplicate citation key '" + key + "' was not resolved.", itemIndex, relation);
+                Diagnose("BIBREF002", OfficeDiagnosticSeverity.Error, "Reference to duplicate citation key '" + key + "' was not resolved.", itemIndex, relation);
             } else if (!keys.TryGetValue(key, out int parentIndex)) {
-                Diagnose("BIBREF003", BibliographyDiagnosticSeverity.Warning, "Referenced key '" + key + "' was not found.", itemIndex, relation);
+                Diagnose("BIBREF003", OfficeDiagnosticSeverity.Warning, "Referenced key '" + key + "' was not found.", itemIndex, relation);
             } else if (multiple && !IsDataContainer(_items[parentIndex])) {
-                Diagnose("BIBREF007", BibliographyDiagnosticSeverity.Warning, "Xdata reference '" + key + "' does not identify an @xdata container.", itemIndex, relation);
+                Diagnose("BIBREF007", OfficeDiagnosticSeverity.Warning, "Xdata reference '" + key + "' does not identify an @xdata container.", itemIndex, relation);
             } else {
                 _references[itemIndex].Add(new Reference(itemIndex, parentIndex, relation));
             }
@@ -138,12 +138,12 @@ internal sealed partial class BibliographyReferenceResolver {
                 depth[index] = Math.Max(depth[index], depth[reference.Parent] + 1);
                 if (failed[reference.Parent]) {
                     failed[index] = true;
-                    Diagnose("BIBREF008", BibliographyDiagnosticSeverity.Error, "Parent '" + _items[reference.Parent].Key + "' could not be resolved within the configured limits.", index, reference.Relation);
+                    Diagnose("BIBREF008", OfficeDiagnosticSeverity.Error, "Parent '" + _items[reference.Parent].Key + "' could not be resolved within the configured limits.", index, reference.Relation);
                 }
             }
             if (!failed[index] && depth[index] > _options.MaxDepth) {
                 failed[index] = true;
-                Diagnose("BIBREF005", BibliographyDiagnosticSeverity.Error, "Reference chain exceeds MaxDepth; this record retains its original values.", index);
+                Diagnose("BIBREF005", OfficeDiagnosticSeverity.Error, "Reference chain exceeds MaxDepth; this record retains its original values.", index);
             }
             if (!failed[index]) foreach (Reference reference in _references[index]) Merge(reference);
             complete[index] = true;
@@ -154,12 +154,12 @@ internal sealed partial class BibliographyReferenceResolver {
         }
         for (int index = 0; index < _items.Count; index++) {
             _cancellationToken.ThrowIfCancellationRequested();
-            if (!complete[index]) Diagnose("BIBREF004", BibliographyDiagnosticSeverity.Error,
+            if (!complete[index]) Diagnose("BIBREF004", OfficeDiagnosticSeverity.Error,
                 "Record participates in or depends on a reference cycle; it retains its original values.", index);
         }
     }
 
-    private void Diagnose(string code, BibliographyDiagnosticSeverity severity, string message, int itemIndex, string? field = null) {
+    private void Diagnose(string code, OfficeDiagnosticSeverity severity, string message, int itemIndex, string? field = null) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (_diagnostics.Count >= _options.MaxDiagnostics) throw new InvalidOperationException("Bibliography reference resolution exceeds its diagnostic limit.");
         _diagnostics.Add(new BibliographyDiagnostic(code, severity, message, itemKey: _items[itemIndex].Key, field: field));

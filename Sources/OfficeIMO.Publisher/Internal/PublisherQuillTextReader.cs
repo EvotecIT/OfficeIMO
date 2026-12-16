@@ -121,10 +121,10 @@ internal sealed class PublisherQuillTextReader {
                 + (label?.Run.Text.Length ?? 0) + (paragraphs.Count == 0 ? 0 : 1));
             if (projectedCharacters > 100000) throw new InvalidDataException("Publisher story exceeds the shared drawing text limit, including list labels.");
             OfficeRichTextParagraph projected = label == null
-                ? new OfficeRichTextParagraph(runs, paragraph.Alignment ?? OfficeTextAlignment.Left, paragraph.LineHeight,
-                    paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
-                : new OfficeRichTextParagraph(runs, label, paragraph.Alignment ?? OfficeTextAlignment.Left, paragraph.LineHeight,
-                    paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor);
+                ? new OfficeRichTextParagraph(runs, paragraph.Alignment ?? OfficeAlignment.Left, paragraph.LineSpacing,
+                    paragraph.Margins, paragraph.Indent)
+                : new OfficeRichTextParagraph(runs, label, paragraph.Alignment ?? OfficeAlignment.Left, paragraph.LineSpacing,
+                    paragraph.Margins, paragraph.Indent);
             if (label != null && ++runCount > 4096) throw new InvalidDataException("Publisher story exceeds the shared rich text run limit, including list labels.");
             projected.SuppressAutomaticHyphenation = paragraph.HyphenationSuppressionUnassessed ? null : paragraph.SuppressAutomaticHyphenation ?? false;
             paragraphs.Add(projected.WithTabStops(paragraph.CreateTabStops(tabInterval)));
@@ -142,7 +142,7 @@ internal sealed class PublisherQuillTextReader {
             throw new InvalidDataException("Invalid Publisher list-label Unicode scalar.");
         string native = char.ConvertFromUtf32((int)bullet);
         OfficeRichTextRun label = styles.Run(native, new PublisherCharacterStyle {
-            Font = paragraph.LabelFont, Size = paragraph.LabelSize > 0 ? paragraph.LabelSize : text.FontSize, Color = null
+            Font = paragraph.LabelFont, Size = paragraph.LabelSize > 0 ? paragraph.LabelSize : text.FontSize.ToPoints(), Color = null
         }, paragraph);
         (string marker, bool useTextFont) = OfficeTextListMarkerNormalizer.Normalize(native, label.FontFamily);
         label = new OfficeRichTextRun(marker, label.FontSize, text.Color, fontFamily: useTextFont ? text.FontFamily : label.FontFamily) { AutomaticPairKerningThreshold = useTextFont ? text.AutomaticPairKerningThreshold : label.AutomaticPairKerningThreshold, LanguageId = useTextFont ? text.LanguageId : label.LanguageId };

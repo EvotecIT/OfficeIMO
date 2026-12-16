@@ -26,8 +26,8 @@ internal static class CandidateFrameLayout {
             string text = index is 3 or 4 ? "Short native body." : string.Concat(Enumerable.Repeat("One two three four five six seven eight nine ten. ", 12)).TrimEnd();
             PublisherTextFrame frame = document.AddTextFrame(document.Pages[index / 3].Id,
                 OfficeLength.Points(54), OfficeLength.Points(54 + index % 3 * 228), OfficeLength.Points(504), OfficeLength.Points(180), new[] { new OfficeRichTextParagraph(new[] {
-                    new OfficeRichTextRun(text, 12, OfficeColor.Black, fontFamily: "Arial").WithLanguageId(languageId)
-                }, lineHeight: 18) });
+                    new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial").WithLanguageId(languageId)
+                }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18))) });
             document.SetTextFrameLayout(frame.Id, edited ? 2 : layout.Columns, OfficeLength.Points(edited ? 14 : layout.Gap),
                 edited ? new OfficeTextPadding(9, 3, 15, 6) : layout.Padding,
                 edited ? OfficeTextVerticalAlignment.Bottom : layout.Alignment);

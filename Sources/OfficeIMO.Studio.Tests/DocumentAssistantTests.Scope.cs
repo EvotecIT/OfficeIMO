@@ -33,7 +33,7 @@ public sealed partial class DocumentAssistantTests {
             Assert.Equal(selectedPage, Assert.Single(prepared.Pages));
             Assert.All(prepared.Evidence, item => Assert.Equal(selectedPage, item.Page));
             Assert.Contains(prepared.Evidence, item => item.Text.Contains($"Source page {selectedPage}."));
-            Assert.Equal(File.ReadAllBytes(path).Length, prepared.SourceByteLength);
+            Assert.Equal(File.ReadAllBytes(path).LongLength, prepared.SourceLength);
             return true;
         }, CancellationToken.None);
     }

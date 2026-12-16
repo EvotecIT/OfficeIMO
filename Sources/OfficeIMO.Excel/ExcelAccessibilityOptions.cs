@@ -59,8 +59,8 @@ namespace OfficeIMO.Excel {
                 RequireDocumentTitle = profile == OfficeAccessibilityPolicyProfile.Strict
             };
 
-        internal OfficeAccessibilitySeverity Structural =>
-            Profile == OfficeAccessibilityPolicyProfile.Strict ? OfficeAccessibilitySeverity.Error : OfficeAccessibilitySeverity.Warning;
+        internal OfficeDiagnosticSeverity Structural =>
+            Profile == OfficeAccessibilityPolicyProfile.Strict ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning;
 
         private static double ValidateContrast(double value, string name) {
             if (double.IsNaN(value) || double.IsInfinity(value) || value < 1D || value > 21D) {

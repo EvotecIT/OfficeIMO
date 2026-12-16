@@ -294,7 +294,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-image-skipped",
                         "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                         "PDF image content was not imported because ImageImport is None.",
-                        PdfCore.PdfConversionWarningSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["ImageCount"] = visibleImageCount.ToString(CultureInfo.InvariantCulture)
@@ -311,7 +311,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-form-widget-placeholder",
                         "Page " + widget.PageNumber.ToString(CultureInfo.InvariantCulture) + "/FormWidget",
                         "PDF form widget is represented as a Word content control holding its value; PDF field actions, calculations and appearance streams are not carried over.",
-                        PdfCore.PdfConversionWarningSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         OfficeConversionLossKind.Approximation,
                         new Dictionary<string, string> {
                             ["FieldName"] = widget.FieldName ?? string.Empty,
@@ -324,7 +324,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-form-widget-skipped",
                     "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/FormWidget",
                     "PDF form widgets were not imported because IncludeFormFieldPlaceholders is false.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["FormWidgetCount"] = page.FormWidgets.Count.ToString(CultureInfo.InvariantCulture)
@@ -351,7 +351,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-uri-link-skipped",
                         "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                         "PDF URI link annotations were not imported because ImportUriLinks is false.",
-                        PdfCore.PdfConversionWarningSeverity.Information,
+                        OfficeDiagnosticSeverity.Information,
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["LinkCount"] = uriLinkCount.ToString(CultureInfo.InvariantCulture)
@@ -364,7 +364,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-internal-link-skipped",
                         "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                         "PDF internal link annotations were not imported because ImportInternalLinks is false.",
-                        PdfCore.PdfConversionWarningSeverity.Information,
+                        OfficeDiagnosticSeverity.Information,
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["LinkCount"] = internalLinkCount.ToString(CultureInfo.InvariantCulture)
@@ -492,7 +492,7 @@ namespace OfficeIMO.Pdf.Word {
                 "pdf-uri-link-skipped-unsafe",
                 "Page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                 "PDF URI link annotation was kept inert because it is not an absolute URI with an allowed Word hyperlink scheme.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     ["Uri"] = link.Uri ?? string.Empty
@@ -505,7 +505,7 @@ namespace OfficeIMO.Pdf.Word {
                 "pdf-internal-link-not-reconstructed",
                 "Page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                 "PDF internal link annotation could not be resolved to an imported Word bookmark.",
-                PdfCore.PdfConversionWarningSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     ["DestinationName"] = link.DestinationName ?? string.Empty,
@@ -771,7 +771,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-uri-link-reconstructed",
                     "Page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                     "PDF URI link annotation was reconstructed as an editable Word hyperlink.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     new Dictionary<string, string> {
                         ["Uri"] = link.Uri ?? string.Empty,
                         ["Text"] = text
@@ -784,7 +784,7 @@ namespace OfficeIMO.Pdf.Word {
                 "pdf-internal-link-reconstructed",
                 "Page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) + "/LinkAnnotation",
                 "PDF internal link annotation was reconstructed as an editable Word bookmark hyperlink.",
-                PdfCore.PdfConversionWarningSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 new Dictionary<string, string> {
                     ["Anchor"] = target.Anchor!,
                     ["Text"] = text,
@@ -880,7 +880,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-table-truncated",
                     "Page " + extraction.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Table " + (extraction.TableIndex + 1).ToString(CultureInfo.InvariantCulture),
                     "PDF table rows were truncated by MaxTableRows.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["ImportedRowCount"] = data.Rows.Count.ToString(CultureInfo.InvariantCulture),

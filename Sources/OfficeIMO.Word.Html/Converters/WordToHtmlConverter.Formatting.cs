@@ -99,7 +99,7 @@ namespace OfficeIMO.Word.Html {
                     "OfficeIMO.Word.Html",
                     code,
                     message,
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     source,
                     null,
                     OfficeConversionLossKind.Approximation);

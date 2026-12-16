@@ -14,7 +14,7 @@ public enum OfficeTextParagraphLabelFollowedBy {
 /// <remarks>Render-time layout omits an entire label that exceeds the content rectangle's right edge or right margin,
 /// marks the layout as clipped, and preserves the logical text and body insets.</remarks>
 public sealed class OfficeTextParagraphLabel {
-    private OfficeTextParagraphLabel(OfficeRichTextRun run, double position, OfficeTextAlignment alignment,
+    private OfficeTextParagraphLabel(OfficeRichTextRun run, double position, OfficeAlignment alignment,
         double? minimumWidth, double minimumDistance, OfficeTextParagraphLabelFollowedBy followedBy, double? textPosition) {
         ArgumentNullException.ThrowIfNull(run);
         if (run.Text.Length == 0 || run.Text.Length > 4096 || run.Text.IndexOfAny(new[] { '\r', '\n', '\t' }) >= 0)
@@ -22,7 +22,7 @@ public sealed class OfficeTextParagraphLabel {
         Validate(position, nameof(position)); Validate(minimumDistance, nameof(minimumDistance));
         if (minimumWidth.HasValue) Validate(minimumWidth.Value, nameof(minimumWidth));
         if (textPosition.HasValue) Validate(textPosition.Value, nameof(textPosition));
-        if (alignment is not (OfficeTextAlignment.Left or OfficeTextAlignment.Center or OfficeTextAlignment.Right)) throw new ArgumentOutOfRangeException(nameof(alignment));
+        if (alignment is not (OfficeAlignment.Left or OfficeAlignment.Center or OfficeAlignment.Right)) throw new ArgumentOutOfRangeException(nameof(alignment));
         if (!Enum.IsDefined(typeof(OfficeTextParagraphLabelFollowedBy), followedBy)) throw new ArgumentOutOfRangeException(nameof(followedBy));
         Run = OfficeRichTextParagraph.CopyRun(run); Position = position; Alignment = alignment;
         MinimumWidth = minimumWidth; MinimumDistance = minimumDistance; FollowedBy = followedBy; TextPosition = textPosition;
@@ -30,7 +30,7 @@ public sealed class OfficeTextParagraphLabel {
 
     /// <summary>Places a label inside a minimum-width box. A wider label expands the box.</summary>
     public static OfficeTextParagraphLabel InBox(OfficeRichTextRun run, double position, double minimumWidth,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left, double minimumDistance = 0) =>
+        OfficeAlignment alignment = OfficeAlignment.Left, double minimumDistance = 0) =>
         new OfficeTextParagraphLabel(run, position, alignment, minimumWidth, minimumDistance, OfficeTextParagraphLabelFollowedBy.Position, position + minimumWidth);
 
     /// <summary>Aligns a label at an absolute position inside the text frame's content rectangle.</summary>
@@ -40,7 +40,7 @@ public sealed class OfficeTextParagraphLabel {
     /// <param name="followedBy">Whether text uses a declared position, a space or no separator.</param>
     /// <param name="textPosition">Optional first-line text position for Position mode.</param>
     public static OfficeTextParagraphLabel AtPosition(OfficeRichTextRun run, double position,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left, OfficeTextParagraphLabelFollowedBy followedBy = OfficeTextParagraphLabelFollowedBy.Position,
+        OfficeAlignment alignment = OfficeAlignment.Left, OfficeTextParagraphLabelFollowedBy followedBy = OfficeTextParagraphLabelFollowedBy.Position,
         double? textPosition = null) => new OfficeTextParagraphLabel(run, position, alignment, null, 0, followedBy, textPosition);
 
     /// <summary>Snapshot of the label's styled text.</summary>
@@ -48,7 +48,7 @@ public sealed class OfficeTextParagraphLabel {
     /// <summary>Position relative to the frame's content rectangle, before scaling.</summary>
     public double Position { get; }
     /// <summary>Alignment inside the box or at the anchor.</summary>
-    public OfficeTextAlignment Alignment { get; }
+    public OfficeAlignment Alignment { get; }
     /// <summary>Minimum label box width, or null for point alignment.</summary>
     public double? MinimumWidth { get; }
     /// <summary>Minimum distance between the label and the first text line.</summary>

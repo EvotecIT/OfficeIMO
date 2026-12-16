@@ -113,7 +113,7 @@ internal sealed class TnefStreamingParser {
             if (storedChecksum != checksum) {
                 _diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_CHECKSUM_MISMATCH",
                     string.Concat("Attribute 0x", TnefConstants.AttachData.ToString("X8", CultureInfo.InvariantCulture),
-                        " has an invalid checksum."), EmailDiagnosticSeverity.Warning, "tnef"));
+                        " has an invalid checksum."), OfficeDiagnosticSeverity.Warning, "tnef"));
             }
 
             IEmailContentSource? source = path == null ? null : _workspace.RegisterContent(
@@ -139,7 +139,7 @@ internal sealed class TnefStreamingParser {
             if (external.AttachmentIndex < 0 || external.AttachmentIndex >= document.Attachments.Count) {
                 _diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_STREAMING_ATTACHMENT_MAP_FAILED",
                     "A streamed TNEF attachment could not be mapped back to the projected document.",
-                    EmailDiagnosticSeverity.Error, "tnef"));
+                    OfficeDiagnosticSeverity.Error, "tnef"));
                 continue;
             }
             EmailAttachment attachment = document.Attachments[external.AttachmentIndex];

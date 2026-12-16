@@ -15,10 +15,15 @@ public sealed class PowerPointChartAxisBindingsTests {
     public void CategoryGroups_FollowLayerReferencesWhenPrimaryAxisMovesOrXmlOrderChanges(bool top, bool reverseAxes) {
         using var document = PowerPointDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, false,
-                renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, false, renderKind: OfficeChartType.Line,
-                axisGroup: OfficeChartAxisGroup.Secondary) });
+            new OfficeSeries("Columns", new[] { 1d, 2d }) {
+                ShowMarkers = false,
+                ChartType = OfficeChartType.ColumnClustered
+            },
+            new OfficeSeries("Line", new[] { 3d, 4d }) {
+                ShowMarkers = false,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } });
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, data);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -54,8 +59,8 @@ public sealed class PowerPointChartAxisBindingsTests {
     public void MixedSnapshot_RepositionedSoleValueAxisRemainsPrimaryAndCanUpdate(bool top) {
         using var document = PowerPointDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Columns", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Line", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.Line) });
+            new OfficeSeries("Columns", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
+            new OfficeSeries("Line", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } });
         var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, data);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -94,7 +99,7 @@ public sealed class PowerPointChartAxisBindingsTests {
     public void ScatterUpdates_RejectConflictingLayerAxesBeforeNativeOrWorkbookMutation(bool shared) {
         using var document = PowerPointDocument.Create();
         var data = new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("First", new[] { 1d, 2d }, new[] { 1d, 2d }), new OfficeSeries("Second", new[] { 3d, 4d }, new[] { 1d, 2d }) });
+            new OfficeSeries("First", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } }, new OfficeSeries("Second", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } } });
         var chart = document.AddSlide().AddChart(OfficeChartType.Scatter, data);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -133,9 +138,9 @@ public sealed class PowerPointChartAxisBindingsTests {
     public void ScatterUpdates_ReserveASeriesForEachRemainingLayer(bool shared) {
         using var document = PowerPointDocument.Create();
         var original = new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("First", new[] { 1d, 2d }, new[] { 1d, 2d }),
-            new OfficeSeries("Second", new[] { 3d, 4d }, new[] { 1d, 2d }),
-            new OfficeSeries("Third", new[] { 5d, 6d }, new[] { 1d, 2d }) });
+            new OfficeSeries("First", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } },
+            new OfficeSeries("Second", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } },
+            new OfficeSeries("Third", new[] { 5d, 6d }) { XValues = new[] { 1d, 2d } } });
         var chart = document.AddSlide().AddChart(OfficeChartType.Scatter, original);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -146,8 +151,8 @@ public sealed class PowerPointChartAxisBindingsTests {
             plot.InsertAfter(second, first);
         });
         var replacement = new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("Updated first", new[] { 7d, 8d }, new[] { 1d, 2d }),
-            new OfficeSeries("Updated second", new[] { 9d, 10d }, new[] { 1d, 2d }) });
+            new OfficeSeries("Updated first", new[] { 7d, 8d }) { XValues = new[] { 1d, 2d } },
+            new OfficeSeries("Updated second", new[] { 9d, 10d }) { XValues = new[] { 1d, 2d } } });
         if (shared) chart.UpdateData(replacement);
         else chart.UpdateData(new PowerPointScatterChartData(replacement.Series.Select(series =>
             new PowerPointScatterChartSeries(series.Name, series.XValues!, series.Values))));

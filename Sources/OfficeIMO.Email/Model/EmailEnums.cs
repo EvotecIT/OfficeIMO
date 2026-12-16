@@ -76,12 +76,3 @@ public enum EmailMessagePriority {
     Urgent = 1
 }
 
-/// <summary>Severity assigned to a structured email diagnostic.</summary>
-public enum EmailDiagnosticSeverity {
-    /// <summary>Informational observation.</summary>
-    Information = 0,
-    /// <summary>Recoverable compatibility or fidelity warning.</summary>
-    Warning = 1,
-    /// <summary>Content could not be interpreted completely.</summary>
-    Error = 2
-}

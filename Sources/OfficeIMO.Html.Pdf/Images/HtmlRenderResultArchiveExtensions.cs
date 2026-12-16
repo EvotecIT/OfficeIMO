@@ -45,12 +45,12 @@ public static class HtmlRenderResultArchiveExtensions {
         string extension = format.GetFileExtension();
         var artifacts = new List<ArchiveArtifact>(images.Count);
         var pages = new List<HtmlRenderArchivePage>(images.Count);
-        var sourceDiagnostics = new HashSet<(OfficeImageExportDiagnosticSeverity, string, string, string?, OfficeConversionLossKind)>(
+        var sourceDiagnostics = new HashSet<(OfficeDiagnosticSeverity, string, string, string?, OfficeConversionLossKind)>(
             result.Diagnostics.Select(diagnostic => (
                 diagnostic.Severity switch {
-                    HtmlDiagnosticSeverity.Error => OfficeImageExportDiagnosticSeverity.Error,
-                    HtmlDiagnosticSeverity.Warning => OfficeImageExportDiagnosticSeverity.Warning,
-                    _ => OfficeImageExportDiagnosticSeverity.Info
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 },
                 diagnostic.Code, diagnostic.Message,
                 (string?)(diagnostic.Source == null ? "html-render"
@@ -69,7 +69,7 @@ public static class HtmlRenderResultArchiveExtensions {
                 entryName,
                 sha256,
                 image.Diagnostics.Where(diagnostic => !sourceDiagnostics.Contains((
-                    diagnostic.Severity, diagnostic.Code, diagnostic.Message, diagnostic.Source, diagnostic.LossKind)))));
+                    diagnostic.Severity, diagnostic.Code, diagnostic.Message, diagnostic.Location, diagnostic.LossKind)))));
         }
 
         var manifest = new HtmlRenderArchiveManifest(result, format, pages);

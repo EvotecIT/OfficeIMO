@@ -34,7 +34,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
             var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.Equal(expected, text.TextAreaAlignment); Assert.Equal(!rectangle, text.WrapText);
             Assert.Equal("Before\nA\t123,45\nAfter", text.PlainText);
-            Assert.Equal(OfficeTextAlignment.Right, Assert.Single(text.Paragraphs).Alignment);
+            Assert.Equal(OfficeAlignment.Right, Assert.Single(text.Paragraphs).Alignment);
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
             Assert.Equal(rectangle, result.Report.Mappings.Any(m => m.Feature.EndsWith(":text-area-wrapping", StringComparison.Ordinal)));
             Assert.Equal(before, loaded.GetXml("content.xml").ToString());

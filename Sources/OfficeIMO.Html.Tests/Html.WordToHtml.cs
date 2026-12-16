@@ -706,8 +706,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(roundTrip.Paragraphs, paragraph => string.Equals(paragraph.Text, "Footer text", StringComparison.Ordinal));
 
             var roundTripSection = roundTrip.Sections[0];
-            Assert.NotNull(roundTripSection.PageSetup.GetHeader(WordHeaderFooterType.Default));
-            Assert.NotNull(roundTripSection.PageSetup.GetFooter(WordHeaderFooterType.Default));
+            Assert.NotNull(roundTripSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+            Assert.NotNull(roundTripSection.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             var header = roundTripSection.PageSetup.Header;
             var footer = roundTripSection.PageSetup.Footer;
             Assert.Contains(header.Paragraphs, paragraph => string.Equals(paragraph.Text, "Header text", StringComparison.Ordinal));
@@ -727,9 +727,9 @@ namespace OfficeIMO.Tests {
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             Assert.True(roundTrip.Sections.Count >= 2);
-            Assert.DoesNotContain(roundTrip.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)?.Paragraphs ?? new List<WordParagraph>(),
+            Assert.DoesNotContain(roundTrip.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)?.Paragraphs ?? new List<WordParagraph>(),
                 paragraph => string.Equals(paragraph.Text, "Second header", StringComparison.Ordinal));
-            var header = Assert.IsAssignableFrom<WordHeader>(roundTrip.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default));
+            var header = Assert.IsAssignableFrom<WordHeader>(roundTrip.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
             Assert.Contains(header.Paragraphs, paragraph => string.Equals(paragraph.Text, "Second header", StringComparison.Ordinal));
         }
 
@@ -737,7 +737,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ImageAndMetadata() {
             using var doc = WordDocument.Create();
             doc.Properties.Title = "With Image";
-            doc.Properties.Creator = "Tester";
+            doc.Properties.Author = "Tester";
 
             string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
             var paragraph = doc.AddParagraph();
@@ -911,7 +911,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Premium review");
 
-            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeHtmlStyle.Report);
             string html = doc.ToHtml(options);
 
             Assert.Contains("class=\"officeimo-html officeimo-word-html\"", html, StringComparison.OrdinalIgnoreCase);
@@ -1416,7 +1416,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_AdditionalHeadElements() {
             using var doc = WordDocument.Create();
-            doc.Properties.Creator = "Tester";
+            doc.Properties.Author = "Tester";
             doc.AddParagraph("Content");
 
             var options = new WordHtmlExportOptions();
@@ -1434,10 +1434,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_CustomProperties_ExportAsTypedMetaWhenEnabled() {
             using var doc = WordDocument.Create();
-            doc.CustomProperties["ReviewStatus"] = new WordCustomProperty("Approved");
-            doc.CustomProperties["IsFinal"] = new WordCustomProperty(true);
-            doc.CustomProperties["Score"] = new WordCustomProperty(6.15);
-            doc.CustomProperties["ReviewedAt"] = new WordCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5));
+            doc.CustomProperties.Set("ReviewStatus", new OfficeCustomProperty("Approved"));
+            doc.CustomProperties.Set("IsFinal", new OfficeCustomProperty(true));
+            doc.CustomProperties.Set("Score", new OfficeCustomProperty(6.15));
+            doc.CustomProperties.Set("ReviewedAt", new OfficeCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5)));
 
             string defaultHtml = doc.ToHtml();
             Assert.DoesNotContain("word:custom:ReviewStatus", defaultHtml, StringComparison.OrdinalIgnoreCase);
@@ -1462,10 +1462,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_CustomProperties_RoundTripTypedMetaWhenEnabled() {
             using var doc = WordDocument.Create();
-            doc.CustomProperties["ReviewStatus"] = new WordCustomProperty("Approved");
-            doc.CustomProperties["IsFinal"] = new WordCustomProperty(true);
-            doc.CustomProperties["Score"] = new WordCustomProperty(6.15);
-            doc.CustomProperties["ReviewedAt"] = new WordCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5));
+            doc.CustomProperties.Set("ReviewStatus", new OfficeCustomProperty("Approved"));
+            doc.CustomProperties.Set("IsFinal", new OfficeCustomProperty(true));
+            doc.CustomProperties.Set("Score", new OfficeCustomProperty(6.15));
+            doc.CustomProperties.Set("ReviewedAt", new OfficeCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5)));
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeCustomProperties = true });
 
@@ -1481,7 +1481,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_BuiltinMetadata_RoundTrips() {
             using var doc = WordDocument.Create();
             doc.Properties.Title = "Round Trip Title";
-            doc.Properties.Creator = "Ada";
+            doc.Properties.Author = "Ada";
             doc.Properties.Description = "Round trip description";
             doc.Properties.Keywords = "alpha,beta";
             doc.Properties.Subject = "Metadata subject";
@@ -1492,7 +1492,7 @@ namespace OfficeIMO.Tests {
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             Assert.Equal("Round Trip Title", roundTrip.Properties.Title);
-            Assert.Equal("Ada", roundTrip.Properties.Creator);
+            Assert.Equal("Ada", roundTrip.Properties.Author);
             Assert.Equal("Round trip description", roundTrip.Properties.Description);
             Assert.Equal("alpha,beta", roundTrip.Properties.Keywords);
             Assert.Equal("Metadata subject", roundTrip.Properties.Subject);
@@ -1655,7 +1655,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_SectionMetadata_ShellLetsSectionsShrinkInPrintAndOnNarrowScreens() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Only section");
-            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeHtmlStyle.Report);
             options.IncludeSectionMetadata = true;
 
             var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(doc.ToHtml(options));
@@ -1676,7 +1676,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_SectionMetadata_ShellHidesPageBordersOnNarrowScreens() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Only section");
-            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeHtmlStyle.Report);
             options.IncludeSectionMetadata = true;
 
             var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(doc.ToHtml(options));

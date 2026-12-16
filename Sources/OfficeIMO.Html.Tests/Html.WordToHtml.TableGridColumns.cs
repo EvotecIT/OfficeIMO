@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                 Row(Cell("A") + Cell("B"), "<w:gridAfter w:val=\"1\"/><w:wAfter w:w=\"15\" w:type=\"dxa\"/>") +
                 Row(Cell("C") + Cell("D", span: 2)));
 
-            string html = document.ToHtml(new WordHtmlExportOptions { Style = OfficeVisualThemeKind.Report });
+            string html = document.ToHtml(new WordHtmlExportOptions { Style = OfficeHtmlStyle.Report });
 
             Assert.Contains("padding: 9px 11px", html, StringComparison.Ordinal);
             IElement blank = ExportTableRows(html)[0].Children.Last();

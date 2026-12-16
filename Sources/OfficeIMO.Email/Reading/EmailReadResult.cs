@@ -24,7 +24,7 @@ public sealed class EmailReadResult : IDisposable {
     public bool HasErrors {
         get {
             foreach (EmailDiagnostic diagnostic in Diagnostics) {
-                if (diagnostic.Severity == EmailDiagnosticSeverity.Error) return true;
+                if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) return true;
             }
             return false;
         }

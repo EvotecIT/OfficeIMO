@@ -554,7 +554,6 @@ namespace OfficeIMO.Excel {
         }
 
         private void ReinitializePackageBoundHelpers() {
-            CustomProperties.SetChangeHandler(MarkCustomDocumentPropertiesChanged);
             LoadCustomDocumentProperties();
         }
 

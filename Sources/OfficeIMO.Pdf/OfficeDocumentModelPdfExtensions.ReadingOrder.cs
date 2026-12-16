@@ -35,7 +35,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         if (omittedPageNames) {
             report.Add(new PdfConversionWarning(ConverterName, "model-source-page-labels-omitted", source.Format + "/document",
                 "Automatic physical-page headings are omitted in continuous flow to preserve the source's explicit logical reading order.",
-                PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission));
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
         }
         return ComposeContent(document, blocks, tables, assets, links, forms, options, rasterDecodeOptions,
             allowRelativeUriLinks, report, source.Format + "/document", token);

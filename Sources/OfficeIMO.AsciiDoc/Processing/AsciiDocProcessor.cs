@@ -73,7 +73,7 @@ public static class AsciiDocProcessor {
                     }
                     if (string.Equals(directive.Name, "endif", StringComparison.Ordinal)) {
                         if (conditions.Count == 0) {
-                            Report("ADOCPROC005", AsciiDocDiagnosticSeverity.Error, "Unexpected endif directive.", sourceName, lineNumber);
+                            Report("ADOCPROC005", OfficeDiagnosticSeverity.Error, "Unexpected endif directive.", sourceName, lineNumber);
                         } else {
                             conditions.Pop();
                             active = conditions.Count == 0 || conditions.All(static condition => condition);
@@ -101,7 +101,7 @@ public static class AsciiDocProcessor {
             }
 
             if (conditions.Count > 0) {
-                Report("ADOCPROC006", AsciiDocDiagnosticSeverity.Error, "Conditional directive is not terminated by endif.", sourceName, lines.Count == 0 ? 1 : lines[lines.Count - 1].OriginalSpan.Start.Line);
+                Report("ADOCPROC006", OfficeDiagnosticSeverity.Error, "Conditional directive is not terminated by endif.", sourceName, lines.Count == 0 ? 1 : lines[lines.Count - 1].OriginalSpan.Start.Line);
             }
             if (addedSource && sourceName != null) _activeSources.Remove(sourceName);
             return output.Build();
@@ -163,7 +163,7 @@ public static class AsciiDocProcessor {
                 }
                 return Compare(string.Compare(left, right, StringComparison.Ordinal), operation);
             }
-            Report("ADOCPROC007", AsciiDocDiagnosticSeverity.Error, "Unsupported ifeval expression.", sourceName, lineNumber);
+            Report("ADOCPROC007", OfficeDiagnosticSeverity.Error, "Unsupported ifeval expression.", sourceName, lineNumber);
             return false;
         }
 
@@ -179,12 +179,12 @@ public static class AsciiDocProcessor {
                 string.Equals(elementAttributes.GetNamedValue("opts"), "optional", StringComparison.OrdinalIgnoreCase);
             string target = Substitute(directive.Target, sourceName, lineNumber);
             if (_options.IncludeResolver == null) {
-                if (!optional) Report("ADOCPROC001", AsciiDocDiagnosticSeverity.Warning, "Include resolution is disabled.", sourceName, lineNumber);
+                if (!optional) Report("ADOCPROC001", OfficeDiagnosticSeverity.Warning, "Include resolution is disabled.", sourceName, lineNumber);
                 Append(output, line.Text);
                 return;
             }
             if (includeDepth >= _options.MaxIncludeDepth || _includeCount >= _options.MaxIncludeCount) {
-                Report("ADOCPROC002", AsciiDocDiagnosticSeverity.Error, "Include limit exceeded.", sourceName, lineNumber);
+                Report("ADOCPROC002", OfficeDiagnosticSeverity.Error, "Include limit exceeded.", sourceName, lineNumber);
                 Append(output, line.Text);
                 return;
             }
@@ -194,13 +194,13 @@ public static class AsciiDocProcessor {
             AsciiDocIncludeResult? resolved = _options.IncludeResolver.Resolve(request);
             if (resolved == null) {
                 if (!optional) {
-                    Report("ADOCPROC003", AsciiDocDiagnosticSeverity.Warning, "Include target was unavailable or denied: " + target, sourceName, lineNumber);
+                    Report("ADOCPROC003", OfficeDiagnosticSeverity.Warning, "Include target was unavailable or denied: " + target, sourceName, lineNumber);
                     Append(output, line.Text);
                 }
                 return;
             }
             if (resolved.SourceName != null && _activeSources.Contains(resolved.SourceName)) {
-                Report("ADOCPROC004", AsciiDocDiagnosticSeverity.Error, "Include cycle detected: " + resolved.SourceName, sourceName, lineNumber);
+                Report("ADOCPROC004", OfficeDiagnosticSeverity.Error, "Include cycle detected: " + resolved.SourceName, sourceName, lineNumber);
                 Append(output, line.Text);
                 return;
             }
@@ -227,7 +227,7 @@ public static class AsciiDocProcessor {
             int lineNumber) {
             _extensionInvocations++;
             if (_extensionInvocations > _options.MaxExtensionInvocations) {
-                Report("ADOCPROC008", AsciiDocDiagnosticSeverity.Error, "Extension invocation limit exceeded.", sourceName, lineNumber);
+                Report("ADOCPROC008", OfficeDiagnosticSeverity.Error, "Extension invocation limit exceeded.", sourceName, lineNumber);
                 Append(output, line.Text);
                 return;
             }
@@ -266,7 +266,7 @@ public static class AsciiDocProcessor {
             output.Append(value, exact);
         }
 
-        private void Report(string code, AsciiDocDiagnosticSeverity severity, string message, string? sourceName, int line) =>
+        private void Report(string code, OfficeDiagnosticSeverity severity, string message, string? sourceName, int line) =>
             _diagnostics.Add(new AsciiDocProcessingDiagnostic(code, severity, message, sourceName, line));
 
         private static bool IsConditional(string name) =>

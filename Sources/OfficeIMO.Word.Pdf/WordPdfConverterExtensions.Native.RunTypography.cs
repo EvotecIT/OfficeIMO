@@ -179,8 +179,8 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;
-            builder.RunDefaults.UnderlineStyle = global::OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
-            builder.RunDefaults.StrikeStyle = global::OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+            builder.RunDefaults.UnderlineStyle = global::OfficeIMO.OfficeTextDecorationStyle.None;
+            builder.RunDefaults.StrikeStyle = global::OfficeIMO.OfficeTextDecorationStyle.None;
             builder.RunDefaults.Baseline = PdfCore.PdfTextBaseline.Normal;
             builder.RunDefaults.Color = null;
             builder.RunDefaults.FontSize = null;

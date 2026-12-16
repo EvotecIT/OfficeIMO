@@ -25,7 +25,7 @@ public sealed class RtfConversionReport : OfficeConversionReport {
 
     /// <summary>Adds a conversion diagnostic.</summary>
     public RtfConversionDiagnostic Add(
-        RtfConversionSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string code,
         string message,
         RtfConversionAction action,
@@ -58,11 +58,11 @@ public sealed class RtfConversionReport : OfficeConversionReport {
     public void AddReadDiagnostics(IEnumerable<RtfDiagnostic>? diagnostics, string? sourcePath = null) {
         if (diagnostics == null) return;
         foreach (RtfDiagnostic diagnostic in diagnostics) {
-            RtfConversionSeverity severity = diagnostic.Severity == RtfDiagnosticSeverity.Error
-                ? RtfConversionSeverity.Error
-                : diagnostic.Severity == RtfDiagnosticSeverity.Warning
-                    ? RtfConversionSeverity.Warning
-                    : RtfConversionSeverity.Information;
+            OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
+                : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information;
             RtfConversionAction action = GetReadAction(diagnostic);
             Add(severity, diagnostic.Code, diagnostic.Message, action, sourcePath, detail: diagnostic.Position.ToString(CultureInfo.InvariantCulture));
         }
@@ -72,7 +72,7 @@ public sealed class RtfConversionReport : OfficeConversionReport {
     protected override OfficeConversionException CreateLossException() => new RtfConversionLossException(this);
 
     private static OfficeConversionLossKind GetLossKind(RtfConversionDiagnostic diagnostic) =>
-        diagnostic.Severity == RtfConversionSeverity.Error || diagnostic.Action == RtfConversionAction.Blocked
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error || diagnostic.Action == RtfConversionAction.Blocked
             ? OfficeConversionLossKind.Failure
             : diagnostic.Action == RtfConversionAction.Omitted
                 ? OfficeConversionLossKind.Omission
@@ -81,14 +81,14 @@ public sealed class RtfConversionReport : OfficeConversionReport {
                     : OfficeConversionLossKind.None;
 
     private static RtfConversionAction GetReadAction(RtfDiagnostic diagnostic) {
-        if (diagnostic.Severity == RtfDiagnosticSeverity.Error ||
+        if (diagnostic.Severity == OfficeDiagnosticSeverity.Error ||
             diagnostic.Code is "RTF105" or "RTF106" or "RTF107") {
             return RtfConversionAction.Blocked;
         }
         return diagnostic.Code switch {
             "RTF002" or "RTF012" or "RTF103" => RtfConversionAction.Flattened,
             "RTF010" or "RTF011" or "RTF014" or "RTF101" or "RTF102" => RtfConversionAction.Omitted,
-            _ => diagnostic.Severity == RtfDiagnosticSeverity.Warning
+            _ => diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                 ? RtfConversionAction.Flattened
                 : RtfConversionAction.Preserved
         };

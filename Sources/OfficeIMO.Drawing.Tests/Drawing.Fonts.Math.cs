@@ -30,8 +30,7 @@ public sealed partial class DrawingTests {
         // do not charge a speculative CFF copy before reaching the TrueType route.
         int exactBudget = bytes;
         if (!firstFace!.Program.IsOpenTypeCff
-            && OfficeTrueTypeFont.TryLoadFontFamily("math", out string? sourcePath) != null
-            && sourcePath != null) {
+            && OfficeTrueTypeFont.TryLoadFontFamily("math")?.SourcePath is string sourcePath) {
             exactBudget = Math.Max(bytes, checked((int)new System.IO.FileInfo(sourcePath).Length));
         }
         var exact = new OfficeFontFaceCollection();

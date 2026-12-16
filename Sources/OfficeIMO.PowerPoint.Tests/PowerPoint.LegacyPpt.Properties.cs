@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             presentation.AddSlide();
             presentation.Properties.Title = "Binary metadata";
             presentation.Properties.Subject = "OLE property sets";
-            presentation.Properties.Creator = "OfficeIMO";
+            presentation.Properties.Author = "OfficeIMO";
             presentation.Properties.Keywords = "ppt,metadata";
             presentation.Properties.Description = "Round trip";
             presentation.Properties.Category = "Testing";
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("OLE property sets",
                 reopened.Properties.Subject);
             Assert.Equal("OfficeIMO",
-                reopened.Properties.Creator);
+                reopened.Properties.Author);
             Assert.Equal("ppt,metadata",
                 reopened.Properties.Keywords);
             Assert.Equal("Round trip",
@@ -211,7 +211,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
                 created.AddSlide();
-                created.Properties.Creator = "a|b";
+                created.Properties.Author = "a|b";
                 created.Properties.Title = "c";
                 sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                imported.Properties.Creator = "a";
+                imported.Properties.Author = "a";
                 imported.Properties.Title = "b|c";
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             using var reopenedInput = new MemoryStream(savedBytes);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(reopenedInput);
-            Assert.Equal("a", reopened.Properties.Creator);
+            Assert.Equal("a", reopened.Properties.Author);
             Assert.Equal("b|c", reopened.Properties.Title);
         }
 

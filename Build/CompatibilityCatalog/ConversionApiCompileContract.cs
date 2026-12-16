@@ -83,9 +83,9 @@ internal static class ConversionApiCompileContract {
         _ = DjVuDocument.Load(stream).SaveAsPdf(stream, new DjVuPdfExportOptions());
         WordHtmlExportOptions wordOptions = WordHtmlExportOptions.CreateDocumentRoundTripProfile();
         wordOptions.DocumentOutput = output.Clone();
-        ExcelHtmlExportOptions excelOptions = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
+        ExcelHtmlExportOptions excelOptions = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report };
         excelOptions.DocumentOutput = output.Clone();
-        PowerPointHtmlExportOptions powerPointOptions = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
+        PowerPointHtmlExportOptions powerPointOptions = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report };
         powerPointOptions.DocumentOutput = output.Clone();
         RtfHtmlExportOptions rtfOptions = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
         rtfOptions.DocumentOutput = output.Clone();

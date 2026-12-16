@@ -51,9 +51,14 @@ public sealed class DrawingFontSnapshotTemplateTests {
         byte[] data = FontData(cff);
         int retainedBytes = checked(data.Length * (cff ? 3 : 2));
         string[] texts = { "A", "B", "AB", "BA" };
-        OfficeFontFace[] references = Enumerable.Range(0, texts.Length).Select(index =>
-            Assert.Single(new OfficeFontFaceCollection().Add("Alias " + index, data,
-                OfficeFontFaceDescriptor.FromStyle(index % 2 == 0 ? OfficeFontStyle.Regular : OfficeFontStyle.Bold)).Faces)).ToArray();
+        OfficeFontFace[] references = Enumerable.Range(0, texts.Length).Select(index => {
+            // Snapshot admission mirrors bounded descriptor admission, which names styled resources by descriptor.
+            var reference = new OfficeFontFaceCollection();
+            Assert.True(reference.TryAddBounded("Alias " + index, data,
+                OfficeFontFaceDescriptor.FromStyle(index % 2 == 0 ? OfficeFontStyle.Regular : OfficeFontStyle.Bold),
+                OfficeFontUnicodeRangeSet.All, int.MaxValue, out _, out string? error), error);
+            return Assert.Single(reference.Faces);
+        }).ToArray();
         var ready = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var start = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         int waiting = 0;

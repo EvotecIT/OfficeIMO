@@ -85,7 +85,7 @@ internal static partial class PdfTextEditor {
         var diagnostics = new List<PdfDiagnosticFinding>();
         var diagnosticKeys = new HashSet<(int Page, string Code, string Message)>();
         void Block(int page, string code, string message) {
-            if (diagnosticKeys.Add((page, code, message))) diagnostics.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, code, message, pageNumber: page));
+            if (diagnosticKeys.Add((page, code, message))) diagnostics.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, code, message, pageNumber: page));
         }
         var areas = new List<PdfRedactionArea>();
         var rectangleAreas = new List<PdfRedactionArea>();
@@ -371,7 +371,7 @@ internal static partial class PdfTextEditor {
         }
 
         void Block(int page, string code, string message) {
-            if (diagnosticKeys.Add((page, code, message))) diagnostics.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, code, message, pageNumber: page));
+            if (diagnosticKeys.Add((page, code, message))) diagnostics.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, code, message, pageNumber: page));
         }
     }
 

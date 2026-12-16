@@ -20,7 +20,7 @@ public static partial class WordHtmlConverterExtensions {
                 "OfficeIMO.Word.Html",
                 HtmlConversionDiagnosticCodes.ContentApproximated,
                 "An ARIA table with unsupported row or cell structure remains in document flow rather than becoming an editable Word table.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "role=table",
                 "unsupported ARIA table structure",
                 OfficeConversionLossKind.Approximation));

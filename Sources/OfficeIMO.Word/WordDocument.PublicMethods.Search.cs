@@ -32,21 +32,23 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Finds literal text in the body, body tables, all section headers and footers, and ordinary footnotes and endnotes.
+        /// Finds text in the body, body tables, all section headers and footers, and ordinary footnotes and endnotes.
         /// </summary>
-        /// <param name="text">Text to find.</param>
+        /// <param name="text">Text to find, or a regular expression when <see cref="OfficeTextSearchOptions.MatchMode"/> asks for one.</param>
         /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case, inside or across words.</param>
         /// <returns>The paragraphs containing matches, grouped by document part, and the total match count.</returns>
         /// <remarks>
         /// A match may span runs within a paragraph. Without <see cref="OfficeTextSearchOptions.WholeWords"/>, a match may
         /// also continue into the next paragraph of the same part; its result entry is the paragraph where it starts.
         /// With <see cref="OfficeTextSearchOptions.WholeWords"/>, each match lies within one paragraph.
+        /// A regular-expression match always lies within one paragraph.
         /// A shared header or footer is searched once under its first referenced role.
         /// </remarks>
         public WordSearchResult Find(string text, OfficeTextSearchOptions? options = null) => FindInScope(text, options, null);
 
         internal WordSearchResult FindInScope(string text, OfficeTextSearchOptions? options, WordSection? section) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            if (OfficeTextSearch.IsRegularExpression(options)) return FindInScope(OfficeTextSearch.CreateRegex(text, options, options!.WholeWords), section);
             var result = new WordSearchResult(() => FindTextRanges(text, options, section));
             StringComparison comparison = OfficeTextSearch.GetComparison(options);
             bool wholeWords = options?.WholeWords == true;
@@ -77,10 +79,10 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Replaces literal text in the body, body tables, all section headers and footers, and ordinary footnotes and endnotes.
+        /// Replaces text in the body, body tables, all section headers and footers, and ordinary footnotes and endnotes.
         /// </summary>
-        /// <param name="text">Text to find.</param>
-        /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
+        /// <param name="text">Text to find, or a regular expression when <see cref="OfficeTextSearchOptions.MatchMode"/> asks for one.</param>
+        /// <param name="replacement">Replacement text; <c>null</c> removes each match. In regular-expression mode it may refer to groups, such as <c>$1</c>.</param>
         /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case, inside or across words,
         /// in document text only. Pass <see cref="WordTextSearchOptions"/> to also replace hyperlink properties.</param>
         /// <returns>The number of replaced matches, including matches in the selected hyperlink properties.</returns>
@@ -88,6 +90,7 @@ namespace OfficeIMO.Word {
         /// A match may span runs within a paragraph.
         /// Without <see cref="OfficeTextSearchOptions.WholeWords"/>, a match continuing into the next paragraph joins
         /// those paragraphs. With <see cref="OfficeTextSearchOptions.WholeWords"/>, each match lies within one paragraph.
+        /// A regular-expression match lies within one paragraph and follows <see cref="ReplaceAll(Regex, string)"/>.
         /// Hyperlink display text is document text; addresses, anchors and screen tips are replaced only when
         /// <see cref="WordTextSearchOptions"/> selects them.
         /// </remarks>
@@ -98,17 +101,19 @@ namespace OfficeIMO.Word {
             StringComparison comparison = OfficeTextSearch.GetComparison(options);
             bool wholeWords = options?.WholeWords == true;
             int count = 0;
-            if (wholeWords || !TryFindAndReplaceInSimpleTextNodes(text, replacement, comparison, out count)) {
+            if (OfficeTextSearch.IsRegularExpression(options)) {
+                count = ReplaceAll(OfficeTextSearch.CreateRegex(text, options, wholeWords), replacement ?? string.Empty);
+            } else if (wholeWords || !TryFindAndReplaceInSimpleTextNodes(text, replacement, comparison, out count)) {
                 count = 0;
                 ForEachSearchScope((paragraphs, _) => ReplaceText(paragraphs, text, replacement, ref count, true, comparison, wholeWords), null);
             }
             if (options is WordTextSearchOptions word && (word.IncludeHyperlinkAddresses || word.IncludeHyperlinkAnchors || word.IncludeHyperlinkTooltips)) {
-                count += ReplaceInHyperlinks(text, replacement ?? string.Empty, word, comparison, wholeWords);
+                count += ReplaceInHyperlinks(text, replacement ?? string.Empty, word);
             }
             return count;
         }
 
-        private int ReplaceInHyperlinks(string text, string replacement, WordTextSearchOptions options, StringComparison comparison, bool wholeWords) {
+        private int ReplaceInHyperlinks(string text, string replacement, WordTextSearchOptions options) {
             int count = 0;
             // Every story the text search covers, so a header, footer, note or nested-table link follows a renamed bookmark too.
             var paragraphs = new HashSet<OfficeXmlNode>();
@@ -121,17 +126,17 @@ namespace OfficeIMO.Word {
             foreach (WordHyperlink hyperlink in hyperlinks) {
                 if (options.IncludeHyperlinkAnchors && hyperlink.Anchor is { } anchor) {
                     int found = 0;
-                    string updated = OfficeTextSearch.Replace(anchor, text, replacement, comparison, wholeWords, ref found);
+                    string updated = OfficeTextSearch.Replace(anchor, text, replacement, options, ref found);
                     if (found > 0) { hyperlink.Anchor = updated; count += found; }
                 }
                 if (options.IncludeHyperlinkTooltips && hyperlink.Tooltip is { } tooltip) {
                     int found = 0;
-                    string updated = OfficeTextSearch.Replace(tooltip, text, replacement, comparison, wholeWords, ref found);
+                    string updated = OfficeTextSearch.Replace(tooltip, text, replacement, options, ref found);
                     if (found > 0) { hyperlink.Tooltip = updated; count += found; }
                 }
                 if (options.IncludeHyperlinkAddresses && hyperlink.Uri is { } uri) {
                     int found = 0;
-                    string updated = OfficeTextSearch.Replace(uri.OriginalString, text, replacement, comparison, wholeWords, ref found);
+                    string updated = OfficeTextSearch.Replace(uri.OriginalString, text, replacement, options, ref found);
                     // A replacement that no longer forms a URI would break the relationship, so that address keeps its target.
                     if (found > 0 && Uri.TryCreate(updated, UriKind.RelativeOrAbsolute, out Uri? target)) { hyperlink.Uri = target; count += found; }
                 }
@@ -140,7 +145,7 @@ namespace OfficeIMO.Word {
                 foreach (WordBookmark bookmark in Bookmarks) {
                     if (bookmark.Name is not { } name) continue;
                     int found = 0;
-                    string updated = OfficeTextSearch.Replace(name, text, replacement, comparison, wholeWords, ref found);
+                    string updated = OfficeTextSearch.Replace(name, text, replacement, options, ref found);
                     if (found > 0) { bookmark.Name = updated; count += found; }
                 }
             }
@@ -243,7 +248,7 @@ namespace OfficeIMO.Word {
             (main?.FirstPart(partType)?.Root ?? default).WElements(noteName).Where(WordNoteResolver.IsOrdinary);
 
         /// <summary>
-        /// Replaces literal text within the supplied paragraphs, such as the paragraphs of one table cell.
+        /// Replaces text within the supplied paragraphs, such as the paragraphs of one table cell.
         /// </summary>
         /// <param name="paragraphs">Paragraphs to search, in document order.</param>
         /// <param name="text">Text to find.</param>
@@ -256,6 +261,29 @@ namespace OfficeIMO.Word {
 #pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(paragraphs);
             int count = 0;
+            if (OfficeTextSearch.IsRegularExpression(options)) {
+                Regex pattern = OfficeTextSearch.CreateRegex(text, options, options!.WholeWords);
+                string evaluated = replacement ?? string.Empty;
+                // Run handles of one paragraph share its text, so each paragraph is matched once across all of its runs.
+                var matches = new List<(WordRange Range, Match Match)>();
+                var seen = new HashSet<OfficeXmlNode>();
+                foreach (WordParagraph? paragraph in paragraphs) {
+                    if (paragraph == null) continue;
+                    OfficeXmlNode node = paragraph.ParagraphNode;
+                    if (node.IsNone || !seen.Add(node)) continue;
+                    WordTextMap map = WordTextMap.Build(node);
+                    foreach (Match match in pattern.Matches(map.Text)) {
+                        if (match.Length == 0) continue;
+                        matches.Add((new WordRange(paragraph._document, node, match.Index, node, match.Index + match.Length), match));
+                    }
+                }
+                foreach (var (range, _) in matches) range.ValidateReplace();
+                // Replacing from the end keeps the offsets of earlier matches in the same paragraph unchanged.
+                for (int index = matches.Count - 1; index >= 0; index--) {
+                    matches[index].Range.Replace(matches[index].Match.Result(evaluated));
+                }
+                return matches.Count;
+            }
             ReplaceText(paragraphs, text, replacement, ref count, true, OfficeTextSearch.GetComparison(options), options?.WholeWords == true);
             return count;
         }

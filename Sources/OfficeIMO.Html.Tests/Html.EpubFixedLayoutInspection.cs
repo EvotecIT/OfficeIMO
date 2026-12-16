@@ -57,7 +57,7 @@ public sealed class EpubFixedLayoutInspectionTests {
         if (clipped) {
             var diagnostic = Assert.Single(inspection.ClippingDiagnostics, d => d.Code == HtmlRenderDiagnosticCodes.ClippedElementBounds);
             Assert.Equal("div#frame", diagnostic.Source);
-            Assert.Equal(HtmlDiagnosticSeverity.Info, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
         }
         if (unmeasured) Assert.True(inspection.HasRenderingWarnings);
     }

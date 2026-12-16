@@ -275,7 +275,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Drawing.OfficeImageExportResult`
+- `OfficeIMO.OfficeImageExportResult`
 
 ## RELATED LINKS
 

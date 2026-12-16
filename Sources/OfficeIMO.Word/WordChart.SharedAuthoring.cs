@@ -26,6 +26,27 @@ public partial class WordChart {
         }
     }
 
+    // Applies the shared chart accessibility options to the drawing's wp:docPr: alternative text and title, or the
+    // Office decorative flag that assistive technology and accessibility checks read.
+    internal void ApplyAccessibility(OfficeChartOptions? options, OfficeChartType chartKind, OfficeChartData data) {
+        OfficeXmlNode properties = DrawingProperties;
+        if (options == null || properties.IsNone) return;
+        if (options.Decorative) {
+            properties.SetAttribute("descr", null);
+            properties.SetAttribute("title", null);
+            OfficeXmlNode list = properties.Child(NsA, "extLst");
+            if (list.IsNone) list = properties.Append(properties.CreateElement(NsA, "extLst"));
+            OfficeXmlNode extension = list.Append(list.CreateElement(NsA, "ext"));
+            extension.SetAttribute("uri", "{C183D7F6-B498-43B3-948B-1728B52AA6E4}");
+            extension.Append(extension.CreateElement("http://schemas.microsoft.com/office/drawing/2017/decorative", "decorative", "adec"))
+                .SetAttribute("val", "1");
+            return;
+        }
+        string? alternativeText = OfficeChartAccessibility.ResolveAltText(options, chartKind, data);
+        if (alternativeText != null) properties.SetAttribute("descr", alternativeText);
+        if (!string.IsNullOrWhiteSpace(options.AltTextTitle)) properties.SetAttribute("title", options.AltTextTitle);
+    }
+
     /// <summary>
     /// Initializes or updates an editable native chart and its embedded worksheet from shared chart data.
     /// Existing chart and drawing titles, dimensions, and accessibility text are preserved.

@@ -9,7 +9,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         long maximumRasterPixels,
         System.Threading.CancellationToken cancellationToken,
         string? diagnosticSource = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null) {
+        ICollection<OfficeDiagnostic>? diagnosticSink = null) {
         if (drawingImage.Opacity <= 0D) return;
         OfficeImageProjection projection = drawingImage.Projection.Scale(scale);
         if (!canvas.IntersectsVisibleSurface(projection.CreateUnitSquareTransform(), 1D, 1D,
@@ -98,7 +98,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         IOfficeRasterImageCodec? imageCodec,
         IOfficeTextShapingProvider? textShapingProvider,
         string? textShapingLanguage,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink,
+        ICollection<OfficeDiagnostic>? diagnosticSink,
         string? diagnosticSource,
         OfficeRasterTransformedTextBudget transformedTextBudget,
         OfficeRasterImageCache? imageCache,
@@ -156,8 +156,8 @@ internal static partial class OfficeDrawingRasterRenderer {
             if (decodeInfo != null && decodeInfo.UsedCallerCodec && imageCodec is OfficeRasterImageFallbackCodec successfulFallback)
                 successfulFallback.AddCallerCodecDiagnostic(contentType);
             if (decodeInfo != null && (decodeInfo.AnimationDiscarded || decodeInfo.FramesOrPagesDiscarded)) {
-                diagnosticSink?.Add(new OfficeImageExportDiagnostic(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                diagnosticSink?.Add(OfficeImageExportDiagnostics.Create(
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
                     decodeInfo.Diagnostic ?? "The selected static image does not retain animation or other frames/pages.",
                     diagnosticSource, OfficeConversionLossKind.Omission));
@@ -177,7 +177,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         // Only a decode attempt reaches this point, and it always reports its outcome.
         OfficeRasterDecodeInfo failure = decodeInfo!;
         if (failure.CodecUnavailableReason != OfficeRasterCodecUnavailableReason.None) {
-            diagnosticSink?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Error,
+            diagnosticSink?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Error,
                 global::OfficeIMO.OfficeDiagnosticCodes.ImageCodecUnavailable,
                 failure.CodecUnavailableReason + ": " + failure.Diagnostic, diagnosticSource));
             if (imageCodec is RequiredImageCodec) throw new OfficeRasterDecodeException(failure);
@@ -202,7 +202,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 requireManagedFrame: true, validateMetadata: true);
         if (identifiedManagedRaster && !callerDecodedJpeg ||
             OfficeImageReader.HasWebpSignature(bytes) || OfficeImageReader.HasAvifSignature(bytes, cancellationToken) ||
-            OfficeImageReader.MayContainHeic(bytes, cancellationToken) || OfficeImageInfo.FromMimeType(contentType) == OfficeImageFormat.Heic ||
+            OfficeImageReader.MayContainHeic(bytes, cancellationToken) || OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Heic ||
             !callerCodecInputWithinLimit) {
             AddImageDecodeOmission(diagnosticSink, diagnosticSource,
                 failure.Diagnostic ?? "The embedded image could not be decoded within the configured limits.");
@@ -283,14 +283,14 @@ internal static partial class OfficeDrawingRasterRenderer {
     }
 
     private static void AddImageDecodeOmission(
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source, string message) =>
-        diagnostics?.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        ICollection<OfficeDiagnostic>? diagnostics, string? source, string message) =>
+        diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted,
             message, source, OfficeConversionLossKind.Omission));
 
     private static bool IsSvg(byte[] bytes, string? contentType) =>
-        OfficeImageInfo.FromMimeType(contentType) == OfficeImageFormat.Svg ||
+        OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Svg ||
         (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo info) &&
          info.Format == OfficeImageFormat.Svg);
 

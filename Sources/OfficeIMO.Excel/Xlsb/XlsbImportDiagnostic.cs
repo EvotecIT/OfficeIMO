@@ -1,19 +1,9 @@
 namespace OfficeIMO.Excel.Xlsb {
-    /// <summary>Identifies the severity of an XLSB import finding.</summary>
-    public enum XlsbImportDiagnosticSeverity {
-        /// <summary>Informational import or preservation finding.</summary>
-        Information,
-        /// <summary>Content was preserved but was not fully projected.</summary>
-        Warning,
-        /// <summary>The workbook could not be imported safely.</summary>
-        Error
-    }
-
     /// <summary>Describes one structured XLSB import finding.</summary>
     public sealed class XlsbImportDiagnostic {
         internal XlsbImportDiagnostic(
             string code,
-            XlsbImportDiagnosticSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string message,
             string? partName = null,
             int? recordType = null,
@@ -30,7 +20,7 @@ namespace OfficeIMO.Excel.Xlsb {
         public string Code { get; }
 
         /// <summary>Gets the finding severity.</summary>
-        public XlsbImportDiagnosticSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>Gets the human-readable finding description.</summary>
         public string Message { get; }

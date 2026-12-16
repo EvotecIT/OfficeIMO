@@ -153,6 +153,9 @@
 *REMOVED*static OfficeIMO.Project.ProjectCustomFieldValueFluent.DurationFormat(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, int? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 *REMOVED*static OfficeIMO.Project.ProjectCustomFieldValueFluent.ValueGuid(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, string? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 *REMOVED*static OfficeIMO.Project.ProjectDocument.Create() -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.CaptureSourcePackageSecurity(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, bool value = true) -> OfficeIMO.Project.ProjectLoadOptions!
+*REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.PackageSecurity(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, OfficeIMO.OfficePackageSecurityOptions? value) -> OfficeIMO.Project.ProjectLoadOptions!
+*REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.PackageSecurity(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, System.Action<OfficeIMO.OfficePackageSecurityOptions!>! configure) -> OfficeIMO.Project.ProjectLoadOptions!
 *REMOVED*static OfficeIMO.Project.ProjectLookupValueFluent.Guid(this OfficeIMO.Project.ProjectLookupValue! projectLookupValue, string? value) -> OfficeIMO.Project.ProjectLookupValue!
 *REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.Alias(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, string? value) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
 *REMOVED*static OfficeIMO.Project.ProjectOutlineCodeDefinitionFluent.AllLevelsRequired(this OfficeIMO.Project.ProjectOutlineCodeDefinition! projectOutlineCodeDefinition, bool? value = true) -> OfficeIMO.Project.ProjectOutlineCodeDefinition!
@@ -599,6 +602,7 @@ static OfficeIMO.Project.ProjectCustomFieldValueFluent.DurationFormat(this Offic
 static OfficeIMO.Project.ProjectCustomFieldValueFluent.ValueGuid(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, System.Guid? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 static OfficeIMO.Project.ProjectDocument.Create(OfficeIMO.Project.ProjectCreateOptions? options = null) -> OfficeIMO.Project.ProjectDocument!
 static OfficeIMO.Project.ProjectLoadOptions.UntrustedDefaults.get -> OfficeIMO.Project.ProjectLoadOptions!
+static OfficeIMO.Project.ProjectLoadOptionsFluent.Configure(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, System.Action<OfficeIMO.Project.ProjectLoadOptions!>! configure) -> OfficeIMO.Project.ProjectLoadOptions!
 static OfficeIMO.Project.ProjectLoadOptionsFluent.SourceName(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, string? value) -> OfficeIMO.Project.ProjectLoadOptions!
 static OfficeIMO.Project.ProjectLookupMaskFluent.Length(this OfficeIMO.Project.ProjectLookupMask! projectLookupMask, int? value) -> OfficeIMO.Project.ProjectLookupMask!
 static OfficeIMO.Project.ProjectLookupMaskFluent.Level(this OfficeIMO.Project.ProjectLookupMask! projectLookupMask, int? value) -> OfficeIMO.Project.ProjectLookupMask!

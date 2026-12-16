@@ -85,7 +85,7 @@ public sealed class PdfConversionReport : OfficeConversionReport {
     }
 
     /// <summary>True when at least one error-severity warning was recorded.</summary>
-    public bool HasErrors => Warnings.Any(static warning => warning.Severity == PdfConversionWarningSeverity.Error);
+    public bool HasErrors => Warnings.Any(static warning => warning.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>True when conversion reported an approximation, omission, failure, or unassessed fidelity.</summary>
     public override bool HasLoss => Warnings.Any(static warning => warning.LossKind != OfficeConversionLossKind.None);
@@ -107,7 +107,7 @@ public sealed class PdfConversionReport : OfficeConversionReport {
             if (lossWarnings.Length == 0) {
                 return PdfConversionFidelityStatus.Faithful;
             }
-            if (lossWarnings.Any(static warning => warning.Severity == PdfConversionWarningSeverity.Error ||
+            if (lossWarnings.Any(static warning => warning.Severity == OfficeDiagnosticSeverity.Error ||
                 warning.LossKind == OfficeConversionLossKind.Omission || warning.LossKind == OfficeConversionLossKind.Failure)) {
                 return PdfConversionFidelityStatus.Degraded;
             }
@@ -143,7 +143,7 @@ public sealed class PdfConversionReport : OfficeConversionReport {
     /// </summary>
     public PdfConversionReport RequireNoErrorWarnings() {
         PdfConversionWarning[] errors = Warnings
-            .Where(static warning => warning.Severity == PdfConversionWarningSeverity.Error)
+            .Where(static warning => warning.Severity == OfficeDiagnosticSeverity.Error)
             .ToArray();
         if (errors.Length > 0) {
             throw new InvalidOperationException(CreateFailureMessage("PDF conversion produced error warnings.", errors));

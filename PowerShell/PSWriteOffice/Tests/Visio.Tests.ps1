@@ -41,13 +41,13 @@ Describe 'Visio cmdlets' {
         $document | Save-OfficeVisio -Path $path | Out-Null
 
         Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath |
-            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult' }
+            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult' }
         $svg = Get-Content -Path $svgPath -Raw
         $svg | Should -Match '<svg'
         $svg | Should -Match 'SVG smoke'
 
         Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageOptions -Content ConnectorLabels, StencilArtwork) |
-            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult' }
+            ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult' }
         $bytes = [System.IO.File]::ReadAllBytes($pngPath)
         $bytes.Length | Should -BeGreaterThan 8
         $bytes[0] | Should -Be 137
@@ -64,9 +64,9 @@ Describe 'Visio cmdlets' {
 
         $svgBasePath = Join-Path $TestDrive 'extensionless-svg'
         $pngBasePath = Join-Path $TestDrive 'extensionless-png'
-        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgBasePath).SavedPath |
+        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgBasePath).OutputPath |
             Should -Be ($svgBasePath + '.svg')
-        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngBasePath).SavedPath |
+        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngBasePath).OutputPath |
             Should -Be ($pngBasePath + '.png')
     }
 
@@ -108,8 +108,8 @@ Describe 'Visio cmdlets' {
         $results = @(Export-OfficeDocumentImage -Path $path -OutputDirectory $output -Format Svg)
         $results | Should -HaveCount 2
         $results | ForEach-Object {
-            $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult'
-            Test-Path -LiteralPath $_.SavedPath | Should -BeTrue
+            $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
+            Test-Path -LiteralPath $_.OutputPath | Should -BeTrue
         }
 
         $movedPath = Join-Path $TestDrive 'generic-export-moved.vsdx'

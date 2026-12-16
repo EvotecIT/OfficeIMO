@@ -34,7 +34,7 @@ public partial class DrawingTests {
         XElement text = Assert.Single(document.Descendants(SvgNamespace + "text"));
         Assert.Equal("Label", text.Value);
         Assert.Equal("30", (string?)text.Attribute("x")?.Value.Split(' ')[0]);
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
         Assert.NotNull(drawing);
     }
 
@@ -128,7 +128,7 @@ public partial class DrawingTests {
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
         Assert.Equal(2, document.Descendants(SvgNamespace + "g").Count(group => group.Attribute("clip-path") != null));
         Assert.DoesNotContain(document.Descendants(SvgNamespace + "clipPath"), clip => clip.Attribute("clip-path") != null);
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
         Assert.NotNull(drawing);
     }
 
@@ -145,7 +145,7 @@ public partial class DrawingTests {
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
         XElement path = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "path"));
         Assert.Equal("M10 20L50 20", (string?)path.Attribute("d"));
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out _, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out _));
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public partial class DrawingTests {
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(svg));
         Assert.DoesNotContain(document.Descendants(SvgNamespace + "text"), text => text.Attribute("text-decoration") != null);
         Assert.Equal(2, document.Descendants(SvgNamespace + "rect").Count());
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
         Assert.NotNull(drawing);
     }
 
@@ -315,7 +315,7 @@ public partial class DrawingTests {
         Assert.Equal("matrix(0 1 -1 0 90 10)", (string?)image.Attribute("transform"));
         Assert.Equal("20", (string?)image.Attribute("width"));
         Assert.Equal("10", (string?)image.Attribute("height"));
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
     }
@@ -335,7 +335,7 @@ public partial class DrawingTests {
         XElement image = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "image"));
         Assert.Equal("1200", (string?)image.Attribute("width"));
         Assert.Equal("matrix(0 1 -1 0 1290 10)", (string?)image.Attribute("transform"));
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
     }
@@ -403,7 +403,7 @@ public partial class DrawingTests {
 
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, records), out byte[] svg));
         Assert.DoesNotContain("data:image", Encoding.UTF8.GetString(svg));
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
         Assert.NotNull(drawing);
     }
 
@@ -503,7 +503,7 @@ public partial class DrawingTests {
         XElement image = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "image"));
         Assert.Equal("svg", image.Parent?.Name.LocalName);
         Assert.Equal(65, image.Ancestors().Count());            // root, 63 clip groups, the crop viewport
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
     }

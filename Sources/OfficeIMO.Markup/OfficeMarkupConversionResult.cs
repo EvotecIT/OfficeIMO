@@ -17,7 +17,7 @@ public sealed class OfficeMarkupConversionException : OfficeConversionException 
 
     private static string BuildMessage(IReadOnlyList<OfficeMarkupDiagnostic>? diagnostics) {
         OfficeMarkupDiagnostic? first = diagnostics?.FirstOrDefault(static diagnostic =>
-            diagnostic.Severity != OfficeMarkupDiagnosticSeverity.Info);
+            diagnostic.Severity != OfficeDiagnosticSeverity.Information);
         return first == null
             ? "OfficeIMO Markup conversion failed."
             : "OfficeIMO Markup conversion failed: " + first.Message;
@@ -50,7 +50,7 @@ public sealed class OfficeMarkupConversionReport : OfficeConversionReport {
 
     /// <summary>Whether conversion completed without an error diagnostic.</summary>
     public bool Succeeded => !_diagnostics.Any(static diagnostic =>
-        diagnostic.Severity == OfficeMarkupDiagnosticSeverity.Error);
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Whether conversion approximated, omitted, or failed any source content.</summary>
     public override bool HasLoss => _diagnostics.Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);

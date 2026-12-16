@@ -25,17 +25,17 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static void CopyPowerPointMetadata(PowerPointDocument source,
         OdpPresentation target, OdfConversionReport report) {
-        PowerPointBuiltinDocumentProperties properties = source.Properties;
+        OfficeDocumentProperties properties = source.Properties;
         target.Properties.Title = properties.Title;
         target.Properties.Subject = properties.Subject;
         target.Properties.Description = properties.Description;
-        target.Properties.Creator = properties.Creator;
+        target.Properties.Creator = properties.Author;
         target.Properties.LastModifiedBy = properties.LastModifiedBy;
         target.Properties.Language = source.ReadBuiltinProperty(OfficeXmlNamespaces.DublinCore, "language");
         if (properties.Created.HasValue)
-            target.Properties.CreationDate = AsUtc(properties.Created.Value);
+            target.Properties.CreationDate = properties.Created.Value.ToUniversalTime();
         if (properties.Modified.HasValue)
-            target.Properties.ModifiedDate = AsUtc(properties.Modified.Value);
+            target.Properties.ModifiedDate = properties.Modified.Value.ToUniversalTime();
 
         int unsupported = CountNonempty(properties.Keywords, properties.Category,
             properties.Revision, properties.Version);
@@ -61,11 +61,11 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Properties.Title = source.Properties.Title;
         target.Properties.Subject = source.Properties.Subject;
         target.Properties.Description = source.Properties.Description;
-        target.Properties.Creator = source.Properties.Creator;
+        target.Properties.Author = source.Properties.Creator;
         target.Properties.LastModifiedBy = source.Properties.LastModifiedBy;
         target.WriteBuiltinProperty(OfficeXmlNamespaces.DublinCore, "language", source.Properties.Language);
-        target.Properties.Created = source.Properties.CreationDate?.UtcDateTime;
-        target.Properties.Modified = source.Properties.ModifiedDate?.UtcDateTime;
+        target.Properties.Created = source.Properties.CreationDate?.ToUniversalTime();
+        target.Properties.Modified = source.Properties.ModifiedDate?.ToUniversalTime();
 
         var mapped = new HashSet<System.Xml.Linq.XName> {
             OdfNamespaces.Dc + "title", OdfNamespaces.Dc + "subject",
@@ -83,10 +83,6 @@ public static partial class PowerPointOdpConverterExtensions {
             "ODF keywords, custom properties, and other metadata outside the shared core fields were not transferred to PowerPoint.");
     }
 
-    private static DateTimeOffset AsUtc(DateTime value) => new(
-        value.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
-            : value.ToUniversalTime());
 
     private static int CountNonempty(params string?[] values) =>
         values.Count(value => !string.IsNullOrWhiteSpace(value));

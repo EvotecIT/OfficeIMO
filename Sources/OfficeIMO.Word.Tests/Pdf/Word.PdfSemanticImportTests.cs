@@ -188,7 +188,7 @@ public partial class Word {
         Assert.Contains(conversion.Report.Warnings, warning => warning.Code == "pdf-outline-hierarchy-not-reconstructed");
         Assert.Contains(conversion.Report.Warnings, warning =>
             warning.Code == "pdf-vector-graphics-reconstructed-semantically" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning &&
+            warning.Severity == OfficeDiagnosticSeverity.Warning &&
             warning.Details.TryGetValue("UnrepresentedVectorPrimitiveCount", out string? count) &&
             int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) > 0);
         Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "pdf-link-annotation-not-reconstructed");
@@ -258,7 +258,7 @@ public partial class Word {
 
         Assert.Contains(conversion.Report.Warnings, warning =>
             warning.Code == "pdf-vector-graphics-reconstructed-semantically" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning &&
+            warning.Severity == OfficeDiagnosticSeverity.Warning &&
             warning.Details.TryGetValue("UnrepresentedVectorPrimitiveCount", out string? count) &&
             int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) > 0);
         Assert.True(conversion.HasLoss);
@@ -286,7 +286,7 @@ public partial class Word {
 
         Assert.Contains(conversion.Report.Warnings, warning =>
             warning.Code == "pdf-vector-graphics-reconstructed-semantically" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Information &&
+            warning.Severity == OfficeDiagnosticSeverity.Information &&
             warning.Details.TryGetValue("UnrepresentedVectorPrimitiveCount", out string? count) &&
             count == "0");
     }
@@ -316,7 +316,7 @@ public partial class Word {
         PdfCore.PdfConversionWarning warning = Assert.Single(conversion.Report.Warnings, warning =>
             warning.Code == "pdf-vector-graphics-reconstructed-semantically");
         Assert.Equal("0", warning.Details["UnrepresentedVectorPrimitiveCount"]);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
     }
 
     [Fact]
@@ -345,7 +345,7 @@ public partial class Word {
 
         Assert.Contains(conversion.Report.Warnings, warning =>
             warning.Code == "pdf-vector-graphics-reconstructed-semantically" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning &&
+            warning.Severity == OfficeDiagnosticSeverity.Warning &&
             warning.Details.TryGetValue("UnrepresentedVectorPrimitiveCount", out string? count) &&
             int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) > 0);
         Assert.True(conversion.HasLoss);
@@ -378,7 +378,7 @@ public partial class Word {
 
         Assert.Contains(conversion.Report.Warnings, warning =>
             warning.Code == "pdf-vector-graphics-reconstructed-semantically" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning &&
+            warning.Severity == OfficeDiagnosticSeverity.Warning &&
             warning.Details.TryGetValue("UnrepresentedVectorPrimitiveCount", out string? count) &&
             int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) > 0);
         Assert.True(conversion.HasLoss);

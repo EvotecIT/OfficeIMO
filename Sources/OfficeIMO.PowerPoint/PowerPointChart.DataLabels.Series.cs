@@ -7,7 +7,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Configures data labels for a single series by index.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointChart SetSeriesDataLabels(int seriesIndex, bool showValue = true, bool showCategoryName = false,
+#pragma warning restore RS0026
             bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
@@ -31,7 +33,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Configures data labels for a single series by name.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public PowerPointChart SetSeriesDataLabels(string seriesName, bool showValue = true, bool showCategoryName = false,
+#pragma warning restore RS0026
             bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false,
             bool ignoreCase = true) {

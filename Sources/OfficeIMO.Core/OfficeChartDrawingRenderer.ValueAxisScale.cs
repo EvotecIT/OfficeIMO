@@ -7,7 +7,7 @@ public static partial class OfficeChartDrawingRenderer {
     // through its own settings; radar and radial axes stay linear.
     private static OfficeChartSnapshot ApplyValueAxisScales(OfficeChartSnapshot snapshot) {
         OfficeChartLayout layout = snapshot.Layout;
-        OfficeChartType kind = snapshot.ChartKind;
+        OfficeChartType kind = snapshot.ChartType;
         if (IsPieChart(kind) || IsDoughnutChart(kind) || IsRadarChart(kind) || kind == OfficeChartType.Funnel) return snapshot;
         bool horizontalBars = IsBarChart(kind);
         bool scatter = IsScatterChart(kind);
@@ -63,15 +63,23 @@ public static partial class OfficeChartDrawingRenderer {
         if (transformSecondary) {
             OfficeChartLayout restated = RestateAxis(secondaryScale!, valueOnHorizontal,
                 GetScaledValues(snapshot, series, secondaryScale!, valueOnHorizontal, secondaryToPlot!, OfficeChartAxisGroup.Secondary));
-            plottingLayout = plottingLayout.WithSecondaryValueAxis(valueOnHorizontal
+            plottingLayout = plottingLayout with { SecondaryValueAxis = valueOnHorizontal
                 ? layout.SecondaryValueAxis!.WithPlottingScale(restated.HorizontalAxisMinimum, restated.HorizontalAxisMaximum,
                     restated.HorizontalAxisMajorUnit, restated.HorizontalAxisMinorUnit)
                 : layout.SecondaryValueAxis!.WithPlottingScale(restated.VerticalAxisMinimum, restated.VerticalAxisMaximum,
-                    restated.VerticalAxisMajorUnit, restated.VerticalAxisMinorUnit));
+                    restated.VerticalAxisMajorUnit, restated.VerticalAxisMinorUnit) };
         }
-        return new OfficeChartSnapshot(snapshot.Name, snapshot.Title, kind, new OfficeChartData(snapshot.Data.Categories, series),
-            snapshot.Width, snapshot.Height, snapshot.Style, plottingLayout, snapshot.BubbleScalePercent, snapshot.BubbleSizeMode,
-            snapshot.RadialLayout);
+        return new OfficeChartSnapshot(kind, new OfficeChartData(snapshot.Data.Categories, series)) {
+            Name = snapshot.Name,
+            Title = snapshot.Title,
+            Width = snapshot.Width,
+            Height = snapshot.Height,
+            Style = snapshot.Style,
+            Layout = plottingLayout,
+            BubbleScalePercent = snapshot.BubbleScalePercent,
+            BubbleSizeMode = snapshot.BubbleSizeMode,
+            RadialLayout = snapshot.RadialLayout
+        };
     }
 
     // The scaled values of one axis group, with stacked series restacked on a logarithmic axis; they set its bounds.
@@ -93,13 +101,20 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeChartLayout? GetSecondaryScaleLayout(OfficeChartLayout layout, bool horizontal) {
         OfficeChartValueAxisLayout? axis = layout.SecondaryValueAxis;
         if (axis == null || (!axis.LogBase.HasValue && !axis.IsReversed)) return null;
-        return new OfficeChartLayout(
-                horizontalAxisMinimum: horizontal ? axis.Minimum : null, horizontalAxisMaximum: horizontal ? axis.Maximum : null,
-                verticalAxisMinimum: horizontal ? null : axis.Minimum, verticalAxisMaximum: horizontal ? null : axis.Maximum,
-                horizontalAxisMajorUnit: horizontal ? axis.MajorUnit : null, verticalAxisMajorUnit: horizontal ? null : axis.MajorUnit,
-                horizontalAxisMinorUnit: horizontal ? axis.MinorUnit : null, verticalAxisMinorUnit: horizontal ? null : axis.MinorUnit)
-            .WithLogarithmicValueAxes(horizontal ? axis.LogBase : null, horizontal ? null : axis.LogBase)
-            .WithReversedValueAxes(horizontal && axis.IsReversed, !horizontal && axis.IsReversed);
+        return new OfficeChartLayout() {
+            HorizontalAxisMinimum = horizontal ? axis.Minimum : null,
+            HorizontalAxisMaximum = horizontal ? axis.Maximum : null,
+            HorizontalAxisMajorUnit = horizontal ? axis.MajorUnit : null,
+            HorizontalAxisMinorUnit = horizontal ? axis.MinorUnit : null,
+            VerticalAxisMinimum = horizontal ? null : axis.Minimum,
+            VerticalAxisMaximum = horizontal ? null : axis.Maximum,
+            VerticalAxisMajorUnit = horizontal ? null : axis.MajorUnit,
+            VerticalAxisMinorUnit = horizontal ? null : axis.MinorUnit,
+            HorizontalAxisLogBase = horizontal ? axis.LogBase : null,
+            VerticalAxisLogBase = horizontal ? null : axis.LogBase,
+            ReverseHorizontalValueAxis = horizontal && axis.IsReversed,
+            ReverseVerticalValueAxis = !horizontal && axis.IsReversed
+        };
     }
 
     // The transform from source to plotted values for a series' value axis.

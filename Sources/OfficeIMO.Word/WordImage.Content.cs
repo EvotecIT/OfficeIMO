@@ -221,7 +221,7 @@ namespace OfficeIMO.Word {
                 embeddedStream.Position = 0;
                 string relationship = document._ownedModel is { } model
                     ? StoreOwnedImage(model, owner.PartName, embeddedStream, format, "/media/")
-                    : owner.AddImagePart(OfficeImageInfo.GetMimeType(format), embeddedStream);
+                    : owner.AddImagePart(OfficeImageInfo.GetContentType(format), embeddedStream);
                 return new WordImageLocation {
                     RelationshipId = relationship,
                     Width = width.Value,
@@ -238,7 +238,7 @@ namespace OfficeIMO.Word {
             string path = model.Package.FreePartName(directory + "image", extension);
 
             byte[] image = OfficeStreamReader.ReadRemainingBytes(content);
-            string contentType = OfficeImageInfo.GetMimeType(format);
+            string contentType = OfficeImageInfo.GetContentType(format);
             model.Package.AddDefaultContentType(extension.Substring(1), contentType);
             model.Package.CreateBinaryPart(path,
                 model.Package.GetContentType(path) == contentType ? null : contentType, image);

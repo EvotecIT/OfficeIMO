@@ -48,16 +48,6 @@ public enum IWorkVisualCoverage {
     FullDocument
 }
 
-/// <summary>Severity of an iWork read or projection diagnostic.</summary>
-public enum IWorkDiagnosticSeverity {
-    /// <summary>Informational recovery detail.</summary>
-    Information,
-    /// <summary>Recoverable limitation or possible fidelity loss.</summary>
-    Warning,
-    /// <summary>Failure that prevents the requested projection.</summary>
-    Error
-}
-
 /// <summary>Typed value recovered from a Numbers table cell.</summary>
 public enum IWorkCellKind {
     /// <summary>An empty cell.</summary>

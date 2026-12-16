@@ -46,6 +46,6 @@ internal static class CandidateNewsletter {
     }
 
     private static OfficeRichTextParagraph[] Paragraphs(string text, double size, bool bold) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, bold, fontFamily: "Arial") }, lineHeight: size + 4)
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, bold, fontFamily: "Arial") }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(size + 4)))
     };
 }

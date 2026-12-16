@@ -13,7 +13,7 @@ public sealed class DrawingSvgTransformedImageTests {
         string content = "<g transform='translate(60 0) scale(5)'>" + image + "</g>";
         if (pattern) content = "<defs><pattern id='p' patternUnits='userSpaceOnUse' width='40' height='40'>" + content + "</pattern></defs><path d='M0,0H80V40H0Z' fill='url(#p)'/>";
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='40'>" + content + "</svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.True(OfficeRasterImageDecoder.TryDecode(drawing!.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes, out var raster));
         Assert.Equal(OfficeColor.Red, raster!.GetPixel(15, 10));

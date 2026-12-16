@@ -36,7 +36,7 @@ public class InvoiceWorkspaceTests {
             var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, relative);
             bool started = false;
             await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(Encoding.UTF8.GetBytes("invoice"), Encoding.UTF8.GetBytes("rules"), false,
-                new Dictionary<string, InvoiceDiagnosticSeverity>(), CancellationToken.None, ruleProcessStarted: () => started = true));
+                new Dictionary<string, OfficeDiagnosticSeverity>(), CancellationToken.None, ruleProcessStarted: () => started = true));
             Assert.True(started);
         } finally { Directory.Delete(directory, recursive: true); }
     }
@@ -53,7 +53,7 @@ public class InvoiceWorkspaceTests {
             var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, executable);
             bool started = false;
             await Assert.ThrowsAsync<InvalidOperationException>(() => runner.RunAsync(Encoding.UTF8.GetBytes("invoice"), Encoding.UTF8.GetBytes("rules"), compile,
-                new Dictionary<string, InvoiceDiagnosticSeverity>(), CancellationToken.None, ruleProcessStarted: () => started = true));
+                new Dictionary<string, OfficeDiagnosticSeverity>(), CancellationToken.None, ruleProcessStarted: () => started = true));
             Assert.Equal(!compile, started);
         } finally { Directory.Delete(probe, recursive: true); }
     }
@@ -87,7 +87,7 @@ public class InvoiceWorkspaceTests {
         try {
             var runner = new SaxonInvoiceRulesRunner(Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR")!, executable, TimeSpan.FromSeconds(orphan ? 2 : 5));
             running = runner.RunAsync(Encoding.UTF8.GetBytes("private invoice"), Encoding.UTF8.GetBytes("rules"), false,
-                new Dictionary<string, InvoiceDiagnosticSeverity>(), cancellation.Token);
+                new Dictionary<string, OfficeDiagnosticSeverity>(), cancellation.Token);
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             while (!File.Exists(executable + ".workspace")) {
                 if (running.IsCompleted) await running;

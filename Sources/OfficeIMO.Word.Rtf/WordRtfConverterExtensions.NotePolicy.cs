@@ -22,20 +22,20 @@ public static partial class WordRtfConverterExtensions {
             RtfNoteProjection projection = RtfNoteProjection.Resolve(source, section);
             if (projection.FootnotesAreEndnotes && notes.Any(note => note.Kind == RtfNoteKind.Footnote) &&
                 notes.Any(note => note.Kind == RtfNoteKind.Endnote)) {
-                report.Add(RtfConversionSeverity.Warning, "RtfWordNoteGroupsFlattened",
+                report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordNoteGroupsFlattened",
                     "Legacy ordinary notes and explicit endnotes share one Word endnote group. The legacy ordinary-note settings are retained; independent group placement and numbering are not preserved.",
                     RtfConversionAction.Flattened, feature: "NoteGroups");
             }
             if (notes.Any(note => projection.ProjectKind(note.Kind) == RtfNoteKind.Endnote)) {
                 positions.Add(projection.Settings.EndnotePlacement ?? RtfEndnotePlacement.DocumentEnd);
                 if (projection.Settings.EndnoteRestart == RtfNoteNumberRestart.EachPage) {
-                    report.Add(RtfConversionSeverity.Warning, "RtfWordEndnoteRestartFlattened",
+                    report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordEndnoteRestartFlattened",
                         "Word endnotes do not support restarting at each page; the page restart declaration is omitted.",
                         RtfConversionAction.Omitted, feature: "EndnoteRestart");
                 }
             }
         }
-        if (positions.Count > 1) report.Add(RtfConversionSeverity.Warning, "RtfWordEndnotePlacementFlattened",
+        if (positions.Count > 1) report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordEndnotePlacementFlattened",
             "Independent section endnote placements cannot be represented by Word's document-wide endnote placement. The last applied section placement is retained.",
             RtfConversionAction.Flattened, feature: "EndnotePlacement", count: positions.Count);
     }

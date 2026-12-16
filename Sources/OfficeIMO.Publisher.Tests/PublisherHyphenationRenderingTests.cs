@@ -22,7 +22,7 @@ public sealed class PublisherHyphenationRenderingTests {
         string text = string.Concat(paragraphs[0].Runs.Select(r => r.Text));
         uint expectedLanguage = cells ? 1036U : 1033U;
         var requested = paragraphs.Select(p => new OfficeRichTextParagraph(p.Runs.Select(r => r.WithLanguageId(null)).ToArray(),
-            p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops)).ToArray();
+            p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops)).ToArray();
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, cell!.RowIndex, cell.ColumnIndex, requested);
         else document.ReplaceStoryParagraphs(storyId, requested);
         Assert.All(requested.SelectMany(p => p.Runs), r => Assert.Null(r.LanguageId));
@@ -43,8 +43,8 @@ public sealed class PublisherHyphenationRenderingTests {
         uint id = Assert.Single(document.Pages[0].TextFrames).StoryId;
         PublisherTextStory story = document.TextStories.Single(s => s.Id == id);
         document.ReplaceStoryParagraphs(id, story.Paragraphs.Select(p => new OfficeRichTextParagraph(
-            p.Runs.Select(run => run.WithLanguageId(language)).ToArray(), p.Alignment, p.LineHeight, p.Margins,
-            p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops)).ToArray());
+            p.Runs.Select(run => run.WithLanguageId(language)).ToArray(), p.Alignment, p.LineSpacing, p.Margins,
+            p.Indent).WithTabStops(p.TabStops)).ToArray());
         Assert.All(document.TextStories.Single(s => s.Id == id).Paragraphs.SelectMany(p => p.Runs),
             run => Assert.Equal(language, run.LanguageId));
         Assert.Equal(hyphenates, DisplayText(document).Contains("cre-"));

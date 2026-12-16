@@ -550,7 +550,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 between += even;
                 return;
             default:
-                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "An unsupported justify-content value used flex-start.", HtmlDiagnosticSeverity.Warning, source, "justify-content=" + value);
+                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "An unsupported justify-content value used flex-start.", OfficeDiagnosticSeverity.Warning, source, "justify-content=" + value);
                 return;
         }
     }
@@ -578,11 +578,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void ReportUnsupportedFlexValue(IElement element, string detail) {
-        _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "A flex property value used a deterministic fallback.", HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), detail);
+        _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "A flex property value used a deterministic fallback.", OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), detail);
     }
 
     private void ReportUnsupportedFlexValue(FlexItem item, string detail) {
-        _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "A flex property value used a deterministic fallback.", HtmlDiagnosticSeverity.Warning, item.Source, detail);
+        _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "A flex property value used a deterministic fallback.", OfficeDiagnosticSeverity.Warning, item.Source, detail);
     }
 
     private sealed class FlexItem {

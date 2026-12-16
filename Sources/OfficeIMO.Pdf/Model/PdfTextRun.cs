@@ -9,12 +9,12 @@ public sealed partial class PdfTextRun {
     /// <summary>True when bold style is applied.</summary>
     public bool Bold { get; private set; }
     /// <summary>True when underline is applied.</summary>
-    public bool Underline => UnderlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+    public bool Underline => UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None;
     /// <summary>Underline pattern rendered by the PDF writer.</summary>
-    public OfficeIMO.Drawing.OfficeTextDecorationStyle UnderlineStyle { get; private set; }
-    internal bool Strike => StrikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+    public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle { get; private set; }
+    internal bool Strike => StrikeStyle != OfficeIMO.OfficeTextDecorationStyle.None;
     /// <summary>Strikethrough pattern rendered by the PDF writer.</summary>
-    public OfficeIMO.Drawing.OfficeTextDecorationStyle StrikeStyle { get; private set; }
+    public OfficeIMO.OfficeTextDecorationStyle StrikeStyle { get; private set; }
     /// <summary>Optional underline and strikethrough color. Null uses the run foreground color.</summary>
     public global::OfficeIMO.OfficeColor? DecorationColor => _colors?.Decoration;
     /// <summary>True when italic style is applied.</summary>
@@ -120,7 +120,7 @@ public sealed partial class PdfTextRun {
     internal OfficeIMO.Drawing.OfficeTextDirection TextDirection { get; private set; }
 
     /// <summary>Create a new run with the specified styles and tab alignment.</summary>
-    public PdfTextRun(string text, bool bold = false, bool underline = false, global::OfficeIMO.OfficeColor? color = null, bool italic = false, bool strike = false, global::OfficeIMO.OfficeLength? fontSize = null, PdfStandardFont? standardFont = null, string? linkUri = null, string? linkContents = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, string? linkDestinationName = null, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left, global::OfficeIMO.OfficeColor? backgroundColor = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeTextDecorationStyle underlineStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None, OfficeIMO.Drawing.OfficeTextDecorationStyle strikeStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None, global::OfficeIMO.OfficeColor? decorationColor = null) {
+    public PdfTextRun(string text, bool bold = false, bool underline = false, global::OfficeIMO.OfficeColor? color = null, bool italic = false, bool strike = false, global::OfficeIMO.OfficeLength? fontSize = null, PdfStandardFont? standardFont = null, string? linkUri = null, string? linkContents = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, string? linkDestinationName = null, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left, global::OfficeIMO.OfficeColor? backgroundColor = null, string? fontFamily = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikeStyle = OfficeIMO.OfficeTextDecorationStyle.None, global::OfficeIMO.OfficeColor? decorationColor = null) {
         Guard.NotNull(text, nameof(text));
         Guard.TextBaseline(baseline, nameof(baseline));
         Guard.TabLeaderStyle(tabLeader, nameof(tabLeader));
@@ -165,13 +165,13 @@ public sealed partial class PdfTextRun {
 
         Text = text;
         Bold = bold;
-        UnderlineStyle = underlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
+        UnderlineStyle = underlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
             ? underlineStyle
-            : underline ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+            : underline ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None;
         Italic = italic;
-        StrikeStyle = strikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
+        StrikeStyle = strikeStyle != OfficeIMO.OfficeTextDecorationStyle.None
             ? strikeStyle
-            : strike ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+            : strike ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None;
         _colors = RunColors.Create(color, backgroundColor, decorationColor);
         FontSize = fontSize;
         StandardFont = standardFont;
@@ -196,8 +196,8 @@ public sealed partial class PdfTextRun {
             fontSize: metricStyle?.FontSize, standardFont: metricStyle?.StandardFont,
             baseline: metricStyle?.Baseline ?? PdfTextBaseline.Normal,
             backgroundColor: metricStyle?.BackgroundColor, fontFamily: metricStyle?.FontFamily,
-            underlineStyle: metricStyle?.UnderlineStyle ?? OfficeIMO.Drawing.OfficeTextDecorationStyle.None,
-            strikeStyle: metricStyle?.StrikeStyle ?? OfficeIMO.Drawing.OfficeTextDecorationStyle.None,
+            underlineStyle: metricStyle?.UnderlineStyle ?? OfficeIMO.OfficeTextDecorationStyle.None,
+            strikeStyle: metricStyle?.StrikeStyle ?? OfficeIMO.OfficeTextDecorationStyle.None,
             decorationColor: metricStyle?.DecorationColor) {
         metricStyle?.CopyRunFormattingTo(this);
         InlineElement = inlineElement ?? throw new ArgumentNullException(nameof(inlineElement));
@@ -293,7 +293,7 @@ public sealed partial class PdfTextRun {
     /// <param name="fontFamily">Optional registered embedded family name. <paramref name="standardFont"/> remains its fallback.</param>
     /// <param name="underlineStyle">Optional underline pattern.</param>
     /// <param name="strikeStyle">Optional strikethrough pattern.</param>
-    public static PdfTextRun Link(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeTextDecorationStyle underlineStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None, OfficeIMO.Drawing.OfficeTextDecorationStyle strikeStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None) {
+    public static PdfTextRun Link(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikeStyle = OfficeIMO.OfficeTextDecorationStyle.None) {
         Guard.UriAction(uri, nameof(uri));
         return new PdfTextRun(text, bold: false, underline: underline, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, linkUri: uri, linkContents: contents, baseline: baseline, backgroundColor: backgroundColor, fontFamily: fontFamily, underlineStyle: underlineStyle, strikeStyle: strikeStyle);
     }
@@ -310,7 +310,7 @@ public sealed partial class PdfTextRun {
     /// <param name="fontFamily">Optional registered embedded family name. <paramref name="standardFont"/> remains its fallback.</param>
     /// <param name="underlineStyle">Optional underline pattern.</param>
     /// <param name="strikeStyle">Optional strikethrough pattern.</param>
-    public static PdfTextRun LinkToBookmark(string text, string bookmarkName, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeTextDecorationStyle underlineStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None, OfficeIMO.Drawing.OfficeTextDecorationStyle strikeStyle = OfficeIMO.Drawing.OfficeTextDecorationStyle.None) {
+    public static PdfTextRun LinkToBookmark(string text, string bookmarkName, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null, PdfTextBaseline baseline = PdfTextBaseline.Normal, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikeStyle = OfficeIMO.OfficeTextDecorationStyle.None) {
         Guard.NotNullOrWhiteSpace(bookmarkName, nameof(bookmarkName));
         return new PdfTextRun(text, bold: false, underline: underline, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, linkContents: contents, baseline: baseline, linkDestinationName: bookmarkName, backgroundColor: backgroundColor, fontFamily: fontFamily, underlineStyle: underlineStyle, strikeStyle: strikeStyle);
     }

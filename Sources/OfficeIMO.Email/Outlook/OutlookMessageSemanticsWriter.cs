@@ -77,7 +77,7 @@ internal static class OutlookMessageSemanticsWriter {
         diagnostics.Add(new EmailDiagnostic(
             "EMAIL_MSG_VOTING_OPTIONS_INVALID",
             string.Concat("The Outlook voting options could not be serialized: ", error),
-            EmailDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             string.Concat(location, "/voting")));
     }
 }

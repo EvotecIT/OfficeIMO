@@ -222,7 +222,7 @@ public sealed class OutlookInteropTests {
 
             using EmailReadResult read = new EmailDocumentReader().ReadDocument(path);
             Assert.Equal(kinds[index], read.Document.OutlookItemKind);
-            Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(read.Document.MapiProperties, property =>
                 string.Equals(property.Name?.Name, "OfficeIMOInterop", StringComparison.OrdinalIgnoreCase) &&
                 Equals(property.Value, "Outlook named evidence " + index));

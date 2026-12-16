@@ -111,7 +111,14 @@ public static partial class MarkdownPdfConverterExtensions {
             }
         }
 
-        return new OfficeSeries(draft.Name, values, xValues, draft.Color, pointColors, showMarkers: draft.ShowMarkers, showInLegend: true, connectLine: draft.ConnectLine);
+        return new OfficeSeries(draft.Name, values) {
+            XValues = xValues,
+            Color = draft.Color,
+            PointColors = pointColors,
+            ShowMarkers = draft.ShowMarkers,
+            ShowInLegend = true,
+            ConnectLine = draft.ConnectLine
+        };
     }
 
     private static bool HasCategoryLabels(IReadOnlyList<string?>? categoryLabels) {
@@ -343,7 +350,14 @@ public static partial class MarkdownPdfConverterExtensions {
                 NormalizePointColorLength(pointColors, labelCount);
             }
 
-            normalized.Add(new OfficeSeries(item.Name, values, xValues, item.Color, pointColors, item.ShowMarkers, item.ShowInLegend, item.ConnectLine));
+            normalized.Add(new OfficeSeries(item.Name, values) {
+                XValues = xValues,
+                Color = item.Color,
+                PointColors = pointColors,
+                ShowMarkers = item.ShowMarkers,
+                ShowInLegend = item.ShowInLegend,
+                ConnectLine = item.ConnectLine
+            });
         }
 
         return normalized;

@@ -55,12 +55,12 @@ public sealed class PublisherNativeTests {
         PublisherDocument document = PublisherDocument.Load(Fixture("Sample_2010.pub"));
         OfficeRichTextRun bold = document.TextStories.Single(story => story.Id == 3).Paragraphs[0].Runs[0];
         Assert.Equal("Arial", bold.FontFamily);
-        Assert.Equal(20, bold.FontSize);
+        Assert.Equal(20, bold.FontSize.ToPoints());
         Assert.True(bold.Bold);
         Assert.True(bold.Italic);
         OfficeRichTextRun normal = document.TextStories.Single(story => story.Id == 1).Paragraphs[0].Runs[0];
         Assert.Equal("Times New Roman", normal.FontFamily);
-        Assert.Equal(10, normal.FontSize);
+        Assert.Equal(10, normal.FontSize.ToPoints());
         Assert.False(normal.Bold);
         Assert.False(normal.Italic);
         PublisherTextFrame frame = document.Pages[0].TextFrames.Single(item => item.Id == 293);

@@ -135,7 +135,7 @@ internal static partial class OfficeTextLayoutEngine {
 
         private static bool SameContext(OfficeRichTextSegment segment, OfficeRichTextRun run) => segment.Text.Length != 0
             && SimpleStyle(run) && segment.Baseline == OfficeTextBaseline.Normal && !segment.Underline
-            && !segment.Strikethrough && !segment.BackgroundColor.HasValue && segment.FontSize == run.FontSize
+            && !segment.Strikethrough && !segment.BackgroundColor.HasValue && segment.FontSize == run.FontSizePoints
             && segment.Bold == run.Bold && segment.Italic == run.Italic && segment.LanguageId == run.LanguageId
             && string.Equals(segment.FontFamily, run.FontFamily, StringComparison.Ordinal);
 

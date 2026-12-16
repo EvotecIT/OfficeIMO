@@ -46,7 +46,7 @@ public partial class DrawingSvgFontImportTests {
         OfficeDrawing Read(string family) {
             string css = FontFace(family, font);
             byte[] svg = SvgFontImportDocument(css, "<text x='8' y='28' font-family='\"" + family + "\"'>Wiii</text>");
-            Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+            Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
             Assert.Equal(0, unsupported);
             return drawing!;
         }

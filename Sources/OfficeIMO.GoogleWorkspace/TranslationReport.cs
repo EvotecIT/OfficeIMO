@@ -39,9 +39,9 @@ namespace OfficeIMO.GoogleWorkspace {
         /// <summary>Gets the notices in the order in which translators recorded them.</summary>
         public IReadOnlyList<TranslationNotice> Notices => _readOnlyNotices;
         /// <summary>Gets whether the report contains at least one warning or error.</summary>
-        public bool HasWarnings => _notices.Any(n => n.Severity >= TranslationSeverity.Warning);
+        public bool HasWarnings => _notices.Any(n => n.Severity >= OfficeDiagnosticSeverity.Warning);
         /// <summary>Gets whether the report contains at least one error.</summary>
-        public bool HasErrors => _notices.Any(n => n.Severity >= TranslationSeverity.Error);
+        public bool HasErrors => _notices.Any(n => n.Severity >= OfficeDiagnosticSeverity.Error);
 
         /// <summary>Gets immutable, category-preserving diagnostics for this translation stage.</summary>
         protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
@@ -69,7 +69,7 @@ namespace OfficeIMO.GoogleWorkspace {
         /// <param name="count">Number of equivalent occurrences represented by the notice; values below one become one.</param>
         /// <param name="targetId">Optional remote target identifier.</param>
         public void Add(
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message,
             string path = "",
@@ -99,7 +99,7 @@ namespace OfficeIMO.GoogleWorkspace {
         /// <param name="count">Number of equivalent occurrences represented by the notice.</param>
         /// <param name="targetId">Optional remote target identifier.</param>
         public void AddUnique(
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message,
             string path = "",
@@ -125,7 +125,7 @@ namespace OfficeIMO.GoogleWorkspace {
         public TranslationReport CreateReadOnlySnapshot() => new TranslationReport(_notices, true);
 
         private static OfficeConversionLossKind ResolveLossKind(TranslationNotice notice) {
-            if (notice.Action == TranslationAction.Fail || notice.Severity == TranslationSeverity.Error) {
+            if (notice.Action == TranslationAction.Fail || notice.Severity == OfficeDiagnosticSeverity.Error) {
                 return OfficeConversionLossKind.Failure;
             }
             if (notice.Action == TranslationAction.Skip) return OfficeConversionLossKind.Omission;
@@ -133,7 +133,7 @@ namespace OfficeIMO.GoogleWorkspace {
                 return OfficeConversionLossKind.Approximation;
             }
             if (notice.Action == TranslationAction.Preserve) return OfficeConversionLossKind.None;
-            return notice.Severity == TranslationSeverity.Warning
+            return notice.Severity == OfficeDiagnosticSeverity.Warning
                 ? OfficeConversionLossKind.Approximation
                 : OfficeConversionLossKind.None;
         }
@@ -159,7 +159,7 @@ namespace OfficeIMO.GoogleWorkspace {
         public TranslationNotice(
             string path,
             string feature,
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string message,
             string code,
             TranslationAction action,
@@ -182,7 +182,7 @@ namespace OfficeIMO.GoogleWorkspace {
         /// <summary>Gets the source feature described by the notice.</summary>
         public string Feature { get; }
         /// <summary>Gets the impact of the notice.</summary>
-        public TranslationSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
         /// <summary>Gets the human-readable explanation.</summary>
         public string Message { get; }
         /// <summary>Gets the target action selected for the feature.</summary>
@@ -193,15 +193,4 @@ namespace OfficeIMO.GoogleWorkspace {
         public string? TargetId { get; }
     }
 
-    /// <summary>
-    /// Severity levels for translation notices.
-    /// </summary>
-    public enum TranslationSeverity {
-        /// <summary>Informational notice that does not indicate fidelity loss.</summary>
-        Info = 0,
-        /// <summary>Notice about potential fidelity loss or an operator decision.</summary>
-        Warning = 1,
-        /// <summary>Notice describing a condition that normally blocks the operation.</summary>
-        Error = 2,
-    }
 }

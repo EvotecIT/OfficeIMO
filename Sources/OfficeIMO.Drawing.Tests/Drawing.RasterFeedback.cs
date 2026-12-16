@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             string viewBox = horizontal ? "0 0 1000 100" : "0 0 100 1000";
             string svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='{viewBox}' preserveAspectRatio='none'>"
                 + "<g fill='none' stroke='black' stroke-width='20'>" + geometry + "</g></svg>";
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int loss));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int loss));
             Assert.Equal(0, loss);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'><defs>"
                 + "<filter id='edge' filterUnits='userSpaceOnUse' x='0' y='0' width='12' height='10'>" + primitive + "</filter></defs>"
                 + "<rect x='2' y='2' width='4' height='4' fill='black' filter='url(#edge)'/></svg>";
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int loss));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int loss));
             Assert.Equal(0, loss);
 
             OfficeDrawing translated = new OfficeDrawing(10D, 10D).AddEffectDrawing(drawing!, OfficeTransform.Translate(-6D, 0D));

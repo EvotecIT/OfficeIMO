@@ -24,7 +24,7 @@ public sealed class AsciiDocAttributeSubstitutionOptions {
 
 /// <summary>Diagnostic emitted during explicit AsciiDoc evaluation.</summary>
 internal sealed class AsciiDocEvaluationDiagnostic {
-    internal AsciiDocEvaluationDiagnostic(string code, AsciiDocDiagnosticSeverity severity, string message, int offset) {
+    internal AsciiDocEvaluationDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, int offset) {
         Code = code;
         Severity = severity;
         Message = message;
@@ -35,7 +35,7 @@ internal sealed class AsciiDocEvaluationDiagnostic {
     public string Code { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public AsciiDocDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Human-readable message.</summary>
     public string Message { get; }
@@ -85,7 +85,7 @@ internal static class AsciiDocAttributeSubstitutor {
         int depth,
         int baseOffset) {
         if (depth > options.MaxDepth) {
-            diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL003", AsciiDocDiagnosticSeverity.Error,
+            diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL003", OfficeDiagnosticSeverity.Error,
                 "Attribute expansion exceeded MaxDepth.", baseOffset));
             return value;
         }
@@ -119,7 +119,7 @@ internal static class AsciiDocAttributeSubstitutor {
                 continue;
             }
             if (!active.Add(name)) {
-                diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL002", AsciiDocDiagnosticSeverity.Error,
+                diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL002", OfficeDiagnosticSeverity.Error,
                     "Cyclic document attribute reference '" + name + "'.", baseOffset + index));
                 output.Append(value, index, close - index + 1);
                 index = close + 1;
@@ -146,9 +146,9 @@ internal static class AsciiDocAttributeSubstitutor {
         if (options.UndefinedAttributeBehavior != AsciiDocUndefinedAttributeBehavior.Drop) {
             output.Append(input, start, close - start + 1);
         }
-        AsciiDocDiagnosticSeverity severity = options.UndefinedAttributeBehavior == AsciiDocUndefinedAttributeBehavior.Error
-            ? AsciiDocDiagnosticSeverity.Error
-            : AsciiDocDiagnosticSeverity.Warning;
+        OfficeDiagnosticSeverity severity = options.UndefinedAttributeBehavior == AsciiDocUndefinedAttributeBehavior.Error
+            ? OfficeDiagnosticSeverity.Error
+            : OfficeDiagnosticSeverity.Warning;
         diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL001", severity,
             "Document attribute '" + name + "' is not set.", baseOffset + start));
     }

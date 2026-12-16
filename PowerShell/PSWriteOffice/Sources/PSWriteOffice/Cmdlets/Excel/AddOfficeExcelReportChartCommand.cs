@@ -43,6 +43,7 @@ public sealed class AddOfficeExcelReportChartCommand : PSCmdlet {
 
     /// <summary>Shared chart family. Bubble requires the separate native bubble-data contract.</summary>
     [Parameter(ParameterSetName = "Default")]
+    [OfficeChartTypeTransformation]
     public OfficeChartType? Type { get; set; }
 
     /// <summary>Dashboard appearance preset from the native Excel chart owner.</summary>

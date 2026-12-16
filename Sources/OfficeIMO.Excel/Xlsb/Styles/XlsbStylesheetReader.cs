@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                         if (fill.GradientStopCount > 0) {
                             workbook.AddDiagnostic(new XlsbImportDiagnostic(
                                 "xlsb-style-gradient-preserved",
-                                XlsbImportDiagnosticSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Preserved an XLSB gradient fill whose stop collection is not yet projected into the editable Open XML style model.",
                                 partName,
                                 record.Type,
@@ -534,7 +534,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
                 try {
                     XlsbDifferentialFormatCodec.Read(format, record.Data, type => _workbook.AddDiagnostic(new XlsbImportDiagnostic(
                         "xlsb-dxf-property-not-projected",
-                        XlsbImportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"A differential format property of type 0x{type:X2} has no SpreadsheetML equivalent and is not projected.",
                         _partName,
                         record.Type,

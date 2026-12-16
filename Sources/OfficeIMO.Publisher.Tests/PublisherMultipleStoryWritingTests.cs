@@ -47,7 +47,7 @@ public sealed class PublisherMultipleStoryWritingTests {
         PublisherTextStory saved = Assert.Single(PublisherDocument.Load(savedBytes).TextStories);
         Assert.Equal(string.Join("\n", text) + "\n", saved.Text);
         Assert.Equal(96, saved.Paragraphs.Count);
-        Assert.All(saved.Paragraphs, paragraph => { Assert.Equal(18, paragraph.Runs[0].FontSize); Assert.True(paragraph.Runs[0].Bold); });
+        Assert.All(saved.Paragraphs, paragraph => { Assert.Equal(18, paragraph.Runs[0].FontSize.ToPoints()); Assert.True(paragraph.Runs[0].Bold); });
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 })).LimitName);
     }
@@ -78,7 +78,7 @@ public sealed class PublisherMultipleStoryWritingTests {
         byte[] bytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(bytes);
         Assert.Equal(source.Text, reopened.TextStories[0].Text);
-        Assert.Equal(Enumerable.Range(12, 96).Select(size => (double)size), reopened.TextStories[0].Paragraphs.Select(paragraph => paragraph.Runs[0].FontSize));
+        Assert.Equal(Enumerable.Range(12, 96).Select(size => (double)size), reopened.TextStories[0].Paragraphs.Select(paragraph => paragraph.Runs[0].FontSize.ToPoints()));
         Assert.All(reopened.TextStories[0].Paragraphs, paragraph => Assert.True(paragraph.Runs[0].Bold));
         Assert.True(reopened.Pages[0].TextFrames[0].HasOverflow);
     }
@@ -88,9 +88,9 @@ public sealed class PublisherMultipleStoryWritingTests {
 
     private static OfficeRichTextParagraph ReplaceParagraph(OfficeRichTextParagraph paragraph, string text, double size, bool bold) {
             OfficeRichTextRun run = Assert.Single(paragraph.Runs);
-            return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, run.Color, bold,
+            return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), run.Color, bold,
                 run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
-                run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) }, paragraph.Alignment, paragraph.LineHeight,
-                paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+                run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) }, paragraph.Alignment, paragraph.LineSpacing,
+                paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
     }
 }

@@ -25,7 +25,7 @@ public class DrawingTextTypographyTests {
     public void StackedRichTextFitUsesRenderedScriptSize() {
         var run = new OfficeRichTextRun(
             "W",
-            20D,
+            OfficeLength.Points(20D),
             OfficeColor.Black,
             baseline: OfficeTextBaseline.Superscript);
 
@@ -232,7 +232,7 @@ public class DrawingTextTypographyTests {
 
     [Fact]
     public void TextLayout_PreservesClippingStateForBoundedRichTextInput() {
-        var runs = new[] { new OfficeRichTextRun(new string('A', 100_001), 1D, OfficeColor.Black) };
+        var runs = new[] { new OfficeRichTextRun(new string('A', 100_001), OfficeLength.Points(1D), OfficeColor.Black) };
 
         OfficeRichTextBlockLayout horizontal = OfficeTextLayoutEngine.LayoutRichTextBlock(
             runs,
@@ -274,7 +274,7 @@ public class DrawingTextTypographyTests {
             static (value, size) => (value?.Length ?? 0) * size,
             shrinkToFit: false);
         OfficeRichTextBlockLayout rich = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(
-            new[] { new OfficeRichTextRun(text, 1D, OfficeColor.Black) },
+            new[] { new OfficeRichTextRun(text, OfficeLength.Points(1D), OfficeColor.Black) },
             maxWidth: 2,
             maxHeight: 5_000,
             lineHeightFactor: 1,

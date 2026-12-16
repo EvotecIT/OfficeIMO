@@ -121,8 +121,19 @@ public sealed class OfficeProvenanceSigningOptions {
     public long MaxReportBytes { get; set; } = 8L * 1024L * 1024L;
     /// <summary>Whether provider output is retained in the result. Defaults to false.</summary>
     public bool IncludeRawReport { get; set; }
-    /// <summary>Whether an existing destination may be atomically replaced. Defaults to true.</summary>
-    public bool ReplaceExistingOutput { get; set; } = true;
+    /// <summary>
+    /// What signing does when the destination already exists. Defaults to <see cref="OfficeFileConflictPolicy.Replace"/>,
+    /// which replaces it atomically. <see cref="OfficeFileConflictPolicy.Rename"/> is not supported, because the
+    /// signed output path is fixed by the request.
+    /// </summary>
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
+
+    internal void ValidateFileConflict() {
+        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), FileConflict)) throw new ArgumentOutOfRangeException(nameof(FileConflict));
+        if (FileConflict == OfficeFileConflictPolicy.Rename) {
+            throw new ArgumentException("Signing writes to the requested output path, so FileConflict must be Replace or Fail.", nameof(FileConflict));
+        }
+    }
 }
 
 /// <summary>Describes the normalized result of provider-backed signing.</summary>
@@ -177,9 +188,13 @@ public interface IOfficeProvenanceSigner {
     /// <summary>Gets the signing provider name.</summary>
     string Name { get; }
     /// <summary>Signs an asset and atomically commits the requested output.</summary>
+    /// <param name="request">The asset, destination and claim to sign.</param>
+    /// <param name="options">Optional provider limits and destination conflict handling.</param>
+    /// <param name="cancellationToken">Cancels the signing operation.</param>
     OfficeProvenanceSigningResult Sign(
         OfficeProvenanceSigningRequest request,
-        OfficeProvenanceSigningOptions? options = null);
+        OfficeProvenanceSigningOptions? options = null,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Maps normalized source declarations to current IPTC Digital Source Type URIs.</summary>

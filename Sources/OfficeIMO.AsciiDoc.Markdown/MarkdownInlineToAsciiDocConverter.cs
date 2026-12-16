@@ -105,7 +105,7 @@ internal static class MarkdownInlineToAsciiDocConverter {
         string message) {
         diagnostics.Add(new MarkdownAsciiDocConversionDiagnostic(
             code,
-            AsciiDocMarkdownDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             AsciiDocMarkdownConversionOutcome.Simplified,
             feature,
             message,

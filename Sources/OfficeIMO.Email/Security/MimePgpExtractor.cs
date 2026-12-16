@@ -66,7 +66,7 @@ internal static class MimePgpExtractor {
         if (source == null) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_SOURCE_MISSING",
                 "The PGP/MIME entity needs the original MIME bytes; only EML sources retain them.",
-                EmailDiagnosticSeverity.Error, "message/protection"));
+                OfficeDiagnosticSeverity.Error, "message/protection"));
             return false;
         }
 
@@ -80,7 +80,7 @@ internal static class MimePgpExtractor {
             protocol.IndexOf(expectedProtocol, StringComparison.OrdinalIgnoreCase) < 0 || boundary == null) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_ENTITY_INVALID",
                 "The message is not a " + expectedType + " entity with an application/" + expectedProtocol + " protocol and boundary.",
-                EmailDiagnosticSeverity.Error, "message/protection"));
+                OfficeDiagnosticSeverity.Error, "message/protection"));
             return false;
         }
 
@@ -89,7 +89,7 @@ internal static class MimePgpExtractor {
         if (parts.Count != 2) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_MULTIPART_INVALID",
                 "An RFC 3156 " + expectedType + " entity must contain exactly two parts.",
-                EmailDiagnosticSeverity.Error, "message/protection"));
+                OfficeDiagnosticSeverity.Error, "message/protection"));
             return false;
         }
 

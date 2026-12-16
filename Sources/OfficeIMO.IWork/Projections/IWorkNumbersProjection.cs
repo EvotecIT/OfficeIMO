@@ -99,7 +99,7 @@ internal static partial class IWorkNumbersReader {
         IWorkObjectIndex index = source.Index;
         IWorkArchiveRecord? document = index.UniqueOfType(DocumentArchive, out bool duplicateDocument);
         if (document == null) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 duplicateDocument ? "IWORK_NUMBERS_DOCUMENT_DUPLICATE" : "IWORK_NUMBERS_DOCUMENT_MISSING",
                 duplicateDocument
                     ? "More than one Numbers document root was found; editable reconstruction is unavailable."
@@ -119,7 +119,7 @@ internal static partial class IWorkNumbersReader {
             documentMessage = index.Message(document);
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             references.Declarations.Record(document, "$", null);
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_NUMBERS_DOCUMENT_MALFORMED",
                 "The Numbers document root is malformed; editable reconstruction is unavailable.",
                 document.EntryPath, document.Identifier));
@@ -137,7 +137,7 @@ internal static partial class IWorkNumbersReader {
         }
         if (unresolvedSheetCount > 0) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_NUMBERS_SHEET_UNSUPPORTED",
                 "The Numbers document references a missing sheet; editable reconstruction is incomplete.",
                 document.EntryPath, document.Identifier));
@@ -148,7 +148,7 @@ internal static partial class IWorkNumbersReader {
             if (!projectedSheetIdentifiers.Add(sheetRecord.Identifier)) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_DUPLICATE_SHEET")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_NUMBERS_DUPLICATE_SHEET",
                         "The Numbers document references the same sheet more than once; editable reconstruction is incomplete.",
                         document.EntryPath, document.Identifier));
@@ -158,7 +158,7 @@ internal static partial class IWorkNumbersReader {
             if (sheetRecord.MessageType != SheetArchive) {
                 omittedUnits.Add(new IWorkObjectIdentity(sheetRecord));
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_NUMBERS_SHEET_TYPE_UNSUPPORTED",
                     "The Numbers document references an object that is not a supported sheet; editable reconstruction is incomplete.",
                     sheetRecord.EntryPath, sheetRecord.Identifier));
@@ -172,7 +172,7 @@ internal static partial class IWorkNumbersReader {
                 when (!IWorkProtobuf.IsLimitException(exception)) {
                 references.Declarations.Record(sheetRecord, "$", null);
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_NUMBERS_SHEET_MALFORMED",
                     "A Numbers sheet is malformed; editable reconstruction is incomplete.",
                     sheetRecord.EntryPath, sheetRecord.Identifier));
@@ -188,7 +188,7 @@ internal static partial class IWorkNumbersReader {
                 sheetRecord, sheetMessage, 2, out int unresolvedDrawableCount);
             if (unresolvedDrawableCount > 0) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_NUMBERS_DRAWABLE_UNSUPPORTED",
                     "A Numbers sheet references a missing drawable; editable reconstruction is incomplete.",
                     sheetRecord.EntryPath, sheetRecord.Identifier));
@@ -197,7 +197,7 @@ internal static partial class IWorkNumbersReader {
                 if (!projectedDrawableIdentifiers.Add(drawable.Identifier)) {
                     supportsEditableReconstruction = false;
                     if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_DUPLICATE_DRAWABLE")) {
-                        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_NUMBERS_DUPLICATE_DRAWABLE",
                             "The Numbers document references the same drawable more than once; editable reconstruction is incomplete.",
                             sheetRecord.EntryPath, sheetRecord.Identifier));
@@ -254,7 +254,7 @@ internal static partial class IWorkNumbersReader {
                         if (!textComplete) {
                             supportsEditableReconstruction = false;
                             if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_TEXT_STORAGE_UNSUPPORTED")) {
-                                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                                     "IWORK_NUMBERS_TEXT_STORAGE_UNSUPPORTED",
                                     "A Numbers text storage contains an invalid UTF-8 run; editable reconstruction is incomplete.",
                                     storage.EntryPath, storage.Identifier));
@@ -266,7 +266,7 @@ internal static partial class IWorkNumbersReader {
                                 supportsEditableReconstruction = false;
                                 if (!diagnostics.Any(diagnostic =>
                                         diagnostic.Code == "IWORK_NUMBERS_TEXT_METADATA_UNSUPPORTED")) {
-                                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                                         "IWORK_NUMBERS_TEXT_METADATA_UNSUPPORTED",
                                         "A Numbers text shape contains malformed or unsupported drawable metadata; editable reconstruction is incomplete.",
                                         drawable.EntryPath, drawable.Identifier));
@@ -280,7 +280,7 @@ internal static partial class IWorkNumbersReader {
                         } else if (!textComplete) omittedUnits.Add(new IWorkObjectIdentity(storage));
                     } else {
                         supportsEditableReconstruction = false;
-                        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_NUMBERS_TEXT_STORAGE_UNSUPPORTED",
                             "A Numbers text shape does not reference supported text storage; editable reconstruction is incomplete.",
                             drawable.EntryPath, drawable.Identifier));
@@ -289,7 +289,7 @@ internal static partial class IWorkNumbersReader {
                     omittedUnits.Add(new IWorkObjectIdentity(drawable));
                     supportsEditableReconstruction = false;
                     if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_DRAWABLE_UNSUPPORTED")) {
-                        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_NUMBERS_DRAWABLE_UNSUPPORTED",
                             "A Numbers sheet contains an unsupported drawable; editable reconstruction is incomplete.",
                             drawable.EntryPath, drawable.Identifier));
@@ -310,7 +310,7 @@ internal static partial class IWorkNumbersReader {
         if (sheets.Count == 0) {
             supportsEditableReconstruction = false;
             if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_SHEET_MISSING")) {
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_NUMBERS_SHEET_MISSING",
                     "No supported Numbers sheet was resolved; editable reconstruction is unavailable.",
                     document.EntryPath, document.Identifier));
@@ -324,7 +324,7 @@ internal static partial class IWorkNumbersReader {
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_TEXT_UNSUPPORTED")) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_NUMBERS_TEXT_UNSUPPORTED",
             "Numbers text metadata contains invalid Unicode content; editable reconstruction is incomplete.",
             record.EntryPath, record.Identifier));

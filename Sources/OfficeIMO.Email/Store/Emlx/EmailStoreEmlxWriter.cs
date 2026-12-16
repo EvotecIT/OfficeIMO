@@ -88,7 +88,7 @@ public sealed class EmailStoreEmlxWriter {
 
     private EmlxArtifact Stage(EmailDocument document) {
         byte[] metadata = PrepareMetadata(document, out List<EmailDiagnostic> diagnostics, out bool addSeparator);
-        if (diagnostics.Any(item => item.Severity == EmailDiagnosticSeverity.Error)) return Blocked(document, diagnostics);
+        if (diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error)) return Blocked(document, diagnostics);
         FileStream message = OfficeTemporaryFile.Create("OfficeIMO.Email.Emlx.", ".eml", FileOptions.SequentialScan, out _);
         try {
             EmailSaveReport result = CreateMessageWriter(metadata.Length, addSeparator).Write(document, message);
@@ -104,7 +104,7 @@ public sealed class EmailStoreEmlxWriter {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] metadata = PrepareMetadata(document, out List<EmailDiagnostic> diagnostics, out bool addSeparator);
         cancellationToken.ThrowIfCancellationRequested();
-        if (diagnostics.Any(item => item.Severity == EmailDiagnosticSeverity.Error)) return Blocked(document, diagnostics);
+        if (diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error)) return Blocked(document, diagnostics);
         FileStream message = OfficeTemporaryFile.Create("OfficeIMO.Email.Emlx.", ".eml",
             FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
         try {
@@ -166,7 +166,7 @@ public sealed class EmailStoreEmlxWriter {
                 opaque && _options.IncludeMetadata
                     ? "The original opaque metadata trailer is retained without reconciling edited message fields or flags."
                     : "The source Apple Mail metadata trailer is omitted by the writer policy.",
-                _options.LossPolicy == OfficeLossPolicy.Fail ? EmailDiagnosticSeverity.Error : EmailDiagnosticSeverity.Warning,
+                _options.LossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                 "Emlx:Metadata", opaque && _options.IncludeMetadata ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission));
             if (_options.LossPolicy == OfficeLossPolicy.Fail) return Array.Empty<byte>();
         }

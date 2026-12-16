@@ -31,7 +31,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                 if (!sectionsNoticeAdded && snapshot.Sections.Count > 1) {
                     report.Add(
-                        TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "Sections",
                         "Multiple Word sections are preserved as distinct scopes in the neutral Google Docs batch, and paragraph-led sections can now be translated into native Google Docs section breaks.");
                     sectionsNoticeAdded = true;
@@ -40,7 +40,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 if ((section.HeaderCount > 0 || section.FooterCount > 0 || section.DifferentFirstPage || section.DifferentOddAndEvenPages)
                     && section.Index > 0) {
                     report.Add(
-                        TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "HeadersAndFooters",
                         "Word section header/footer metadata is preserved in the snapshot. Default segments are created natively; first-page and even-page segments remain explicit fidelity diagnostics because their Google Docs IDs are read-only.");
                 }
@@ -61,7 +61,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!listNoticeAdded && paragraph.IsListItem) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "Lists",
                                 "Word list semantics now flow into the neutral Google Docs batch with ordered-vs-bulleted classification, which gives the execution layer enough information to emit native Google Docs list requests.");
                             listNoticeAdded = true;
@@ -71,14 +71,14 @@ namespace OfficeIMO.Word.GoogleDocs {
                             && elementIndex == 0
                             && !string.IsNullOrWhiteSpace(section.SectionBreakType)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "SectionBreaks",
                                 "Word section breaks that start with a paragraph can now be emitted as native Google Docs insertSectionBreak requests.");
                         }
 
                         if (!styleNoticeAdded && HasFormatting(paragraph)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "TextStyles",
                                 "Paragraph and run formatting are preserved in the neutral Google Docs batch so a later execution layer can translate them to updateParagraphStyle and updateTextStyle requests.");
                             styleNoticeAdded = true;
@@ -86,7 +86,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!capsNoticeAdded && paragraph.Runs.Any(run => string.Equals(run.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase))) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "TextStyles",
                                 "Word all-caps styling is materialized by uppercasing the affected run text because Google Docs has no all-caps text-style field.",
                                 code: "DOCS.TEXT.ALL_CAPS_FLATTENED",
@@ -96,7 +96,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!lineSpacingNoticeAdded && paragraph.LineSpacingValue.HasValue && !CanMapLineSpacing(paragraph)) {
                             report.Add(
-                                TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "ParagraphStyles",
                                 "Some Word line spacing rules still do not have a dependable Google Docs approximation. Unsupported rules remain a dedicated follow-up slice.");
                             lineSpacingNoticeAdded = true;
@@ -106,14 +106,14 @@ namespace OfficeIMO.Word.GoogleDocs {
                             && CanMapLineSpacing(paragraph)
                             && paragraph.LineSpacing?.Rule != WordLineSpacingRule.Auto) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "ParagraphStyles",
                                 "Word Exact and AtLeast line spacing are now exported as Google Docs lineSpacing approximations based on the Word line-height value.");
                         }
 
                         if (!tabStopNoticeAdded && paragraph.TabStops.Count > 0) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "ParagraphStyles",
                                 paragraph.TabStops.Any(tabStop => !string.IsNullOrWhiteSpace(tabStop.Leader) && !string.Equals(tabStop.Leader, "None", StringComparison.OrdinalIgnoreCase))
                                     ? "Word tab stops are emitted natively and tab leaders are materialized as leader characters because Google Docs has no leader-style property."
@@ -127,7 +127,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!imageNoticeAdded && paragraph.Runs.Any(run => run.InlineImage != null)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "InlineImages",
                                 "Inline Word images are preserved in the neutral Google Docs batch and can now be materialized as native Google Docs inline images through the exporter pipeline.");
                             imageNoticeAdded = true;
@@ -135,7 +135,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!footnoteNoticeAdded && paragraph.Runs.Any(run => run.Footnote != null)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "Footnotes",
                                 "Word footnotes are preserved in the neutral Google Docs batch and can now be emitted as native Google Docs footnotes for body paragraphs.");
                             footnoteNoticeAdded = true;
@@ -143,7 +143,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!bookmarkNoticeAdded && (!string.IsNullOrWhiteSpace(paragraph.BookmarkName) || paragraph.Runs.Any(run => !string.IsNullOrWhiteSpace(run.HyperlinkAnchor)))) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "Bookmarks",
                                 "Word paragraph bookmarks are preserved in the neutral Google Docs batch and can now be emitted as native Google Docs named ranges in body flow, header/footer segments, footnotes, and replayed table cells. Internal anchor links remain preserved for a dedicated follow-up linking slice.");
                             bookmarkNoticeAdded = true;
@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!sectionLayoutNoticeAdded && elementIndex == 0 && HasSectionLayout(section)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "Sections",
                                 "Word section page size and supported margins are now preserved in the neutral Google Docs batch so the exporter can emit native updateSectionStyle requests.");
                             sectionLayoutNoticeAdded = true;
@@ -170,14 +170,14 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (startsNewSectionBefore) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "SectionBreaks",
                                 "Word section breaks that start with a table can now be emitted as native Google Docs insertSectionBreak requests before the leading table block.");
                         }
 
                         if (!tableNoticeAdded) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "Tables",
                                 "Word table structure is now compiled into a neutral Google Docs table model, which gives the export path a real foundation beyond planning-only analysis.");
                             tableNoticeAdded = true;
@@ -185,7 +185,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!tableMergeNoticeAdded && (table.HasHorizontalMerges || table.HasVerticalMerges)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "TableMerges",
                                 "Merged Word table cells are preserved in the neutral Google Docs batch and can now be replayed through native Google Docs mergeTableCells requests.");
                             tableMergeNoticeAdded = true;
@@ -202,7 +202,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (!sectionLayoutNoticeAdded && elementIndex == 0 && HasSectionLayout(section)) {
                             report.Add(
-                                TranslationSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "Sections",
                                 "Word section page size and supported margins are now preserved in the neutral Google Docs batch so the exporter can emit native updateSectionStyle requests.");
                             sectionLayoutNoticeAdded = true;
@@ -279,7 +279,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 renderedPages[pageIndex].Image.Description =
                     $"Rendered page {pageIndex + 1} of {pageCount} for Word content without a native Google Docs representation.";
             }
-            batch.Report.Add(TranslationSeverity.Warning, "RasterFallback", $"Inserted {pageCount} renderer-owned PNG fallback page(s) for unsupported Word content.",
+            batch.Report.Add(OfficeDiagnosticSeverity.Warning, "RasterFallback", $"Inserted {pageCount} renderer-owned PNG fallback page(s) for unsupported Word content.",
                 code: "DOCS.FALLBACK.RENDERED_PAGES", action: TranslationAction.Rasterize, count: pageCount);
         }
 
@@ -334,14 +334,14 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             if (source.TableCount > 0 && string.Equals(source.Variant, "default", StringComparison.OrdinalIgnoreCase)) {
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "HeadersAndFooters",
                     $"A {source.Kind} {source.Variant} segment contains {source.TableCount} table block(s); the Google Docs exporter now replays simple header/footer tables using the same staged insertion and cell-fill path as body tables.");
             }
 
             if (!string.Equals(source.Variant, "default", StringComparison.OrdinalIgnoreCase)) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "HeadersAndFooters",
                     $"Skipped the {source.Variant} {source.Kind} in section {sectionIndex + 1} because the Google Docs API only creates DEFAULT header/footer segments; first-page and even-page segment IDs are read-only.",
                     path: $"section/{sectionIndex + 1}/{source.Variant}-{source.Kind}",

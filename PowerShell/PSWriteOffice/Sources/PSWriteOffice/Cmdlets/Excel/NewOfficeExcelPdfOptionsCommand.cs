@@ -135,8 +135,8 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
         if (WorksheetLayout.HasValue) options.WorksheetLayout = WorksheetLayout.Value;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(WorksheetFeatures))) options.WorksheetFeatures = WorksheetFeatures;
 
-        if (ChartStyle != null) options.ChartStyle = ChartStyle;
-        if (ChartLayout != null) options.ChartLayout = ChartLayout;
+        if (ChartStyle != null) options.ChartRendering.Style = ChartStyle;
+        if (ChartLayout != null) options.ChartRendering.Layout = ChartLayout;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         SetBoundSwitch(nameof(IncludeSheetHeadings), IncludeSheetHeadings, value => options.IncludeSheetHeadings = value);
         if (HeaderRowCount.HasValue) options.HeaderRowCount = HeaderRowCount.Value;

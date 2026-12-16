@@ -78,7 +78,7 @@ public static class EmailContactConsolidation {
                 card.Properties.Add(property);
             }
         }
-        ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == ContentLineValidationSeverity.Error);
+        ContentLineValidationIssue? invalid = document.Validate().FirstOrDefault(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         if (invalid != null) throw new InvalidOperationException("Selected contact fields are invalid: " + invalid.Code + ".");
         document.ToBytes(new ContentLineSaveOptions { MaxOutputBytes = review.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
@@ -95,7 +95,7 @@ public static class EmailContactConsolidation {
             var decoding = new List<EmailDiagnostic>();
             string value = VCardCodec.ReadTextValue(property, decoding, source.SourceId + "/identity");
             diagnostics.AddRange(decoding);
-            if (decoding.Any(diagnostic => diagnostic.Severity != EmailDiagnosticSeverity.Information)) continue;
+            if (decoding.Any(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)) continue;
             var address = new EmailAddress(value);
             OutlookContactEmailAddress? typed = slots.FirstOrDefault(slot => slot.Address == value && !string.IsNullOrWhiteSpace(slot.AddressType));
             address.AddressType = typed?.AddressType;
@@ -113,7 +113,7 @@ public static class EmailContactConsolidation {
             } catch (ArgumentException) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_CONTACT_IDENTITY_INVALID",
                     "The retained field has no valid directory identity; its original value remains available for review.",
-                    EmailDiagnosticSeverity.Information, source.SourceId + "/identity"));
+                    OfficeDiagnosticSeverity.Information, source.SourceId + "/identity"));
                 continue;
             }
             if (result.Candidate?.IsAuthoritativeAddress == true && !result.Candidate.IsDistributionList && result.IndexIsComplete) {
@@ -122,7 +122,7 @@ public static class EmailContactConsolidation {
             } else if (result.Status == OfflineAddressBookIdentityResolutionStatus.Ambiguous || !result.IndexIsComplete) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_CONTACT_IDENTITY_UNRESOLVED",
                     "The offline identity is ambiguous or the directory index is incomplete; no directory match was used.",
-                    EmailDiagnosticSeverity.Warning, source.SourceId + "/identity"));
+                    OfficeDiagnosticSeverity.Warning, source.SourceId + "/identity"));
             }
         }
     }

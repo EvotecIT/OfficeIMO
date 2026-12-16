@@ -22,16 +22,16 @@ internal sealed class WordHeaderFooterResolutionSnapshot {
             foreach (OfficeXmlNode reference in section.SectionNode.Children()) {
                 string? type = reference.Attribute(W, "type");
                 if (type is not ("default" or "first" or "even")) continue;
-                var kind = type == "first" ? WordHeaderFooterType.First : type == "even" ? WordHeaderFooterType.Even : WordHeaderFooterType.Default;
+                var kind = type == "first" ? OfficeHeaderFooterKind.First : type == "even" ? OfficeHeaderFooterKind.Even : OfficeHeaderFooterKind.Default;
                 if (reference.Is(W, "headerReference")) {
                     WordHeader? header = section.PageSetup.GetHeader(kind);
-                    if (kind == WordHeaderFooterType.First) firstHeader = header;
-                    else if (kind == WordHeaderFooterType.Even) evenHeader = header;
+                    if (kind == OfficeHeaderFooterKind.First) firstHeader = header;
+                    else if (kind == OfficeHeaderFooterKind.Even) evenHeader = header;
                     else defaultHeader = header;
                 } else if (reference.Is(W, "footerReference")) {
                     WordFooter? footer = section.PageSetup.GetFooter(kind);
-                    if (kind == WordHeaderFooterType.First) firstFooter = footer;
-                    else if (kind == WordHeaderFooterType.Even) evenFooter = footer;
+                    if (kind == OfficeHeaderFooterKind.First) firstFooter = footer;
+                    else if (kind == OfficeHeaderFooterKind.Even) evenFooter = footer;
                     else defaultFooter = footer;
                 }
             }
@@ -66,10 +66,10 @@ internal sealed class WordHeaderFooterResolutionSnapshot {
             _defaultFooter = defaultFooter; _firstFooter = firstFooter; _evenFooter = evenFooter;
         }
 
-        internal WordHeader? Header(WordHeaderFooterType kind) => kind == WordHeaderFooterType.First ? _firstHeader
-            : kind == WordHeaderFooterType.Even ? _evenHeader : _defaultHeader;
-        internal WordFooter? Footer(WordHeaderFooterType kind) => kind == WordHeaderFooterType.First ? _firstFooter
-            : kind == WordHeaderFooterType.Even ? _evenFooter : _defaultFooter;
+        internal WordHeader? Header(OfficeHeaderFooterKind kind) => kind == OfficeHeaderFooterKind.First ? _firstHeader
+            : kind == OfficeHeaderFooterKind.Even ? _evenHeader : _defaultHeader;
+        internal WordFooter? Footer(OfficeHeaderFooterKind kind) => kind == OfficeHeaderFooterKind.First ? _firstFooter
+            : kind == OfficeHeaderFooterKind.Even ? _evenFooter : _defaultFooter;
     }
 
     private sealed class Scope : IDisposable {

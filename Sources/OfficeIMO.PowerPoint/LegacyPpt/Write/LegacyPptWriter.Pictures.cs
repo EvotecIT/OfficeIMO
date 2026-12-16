@@ -242,8 +242,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
             try {
-                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot,
-                    useMinimumCanvas: false);
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
                 return TryRasterizeStaticVisual(drawing, "chart",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException

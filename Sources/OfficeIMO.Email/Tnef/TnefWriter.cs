@@ -169,7 +169,7 @@ internal static class TnefWriter {
             diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_STRING8_CHARACTER_UNENCODABLE",
                 string.Concat("Text contains characters that code page ", codePage.ToString(CultureInfo.InvariantCulture),
                     " cannot represent; replacement encoding was used."),
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             bytes = MsgValueWriter.EncodeString8WithReplacement(string.Concat(value, "\0"), codePage);
         }
         WriteAttribute(output, level, tag, bytes);

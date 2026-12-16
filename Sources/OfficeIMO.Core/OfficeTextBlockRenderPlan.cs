@@ -10,7 +10,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double top,
         double width,
         double height,
-        OfficeTextAlignment horizontalAlignment,
+        OfficeAlignment horizontalAlignment,
         OfficeTextVerticalAlignment verticalAlignment) {
         Layout = layout ?? throw new ArgumentNullException(nameof(layout));
         Width = NormalizePositive(width, Math.Max(layout.Width, 1D));
@@ -48,7 +48,7 @@ internal sealed class OfficeTextBlockRenderPlan {
     public double Height { get; }
 
     /// <summary>Horizontal alignment inside the available rectangle.</summary>
-    public OfficeTextAlignment HorizontalAlignment { get; }
+    public OfficeAlignment HorizontalAlignment { get; }
 
     /// <summary>Vertical alignment inside the available rectangle.</summary>
     public OfficeTextVerticalAlignment VerticalAlignment { get; }
@@ -71,7 +71,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double centerY,
         double width,
         double height,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Left,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Left,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top) =>
         CreateFromRectangle(
             layout,
@@ -91,7 +91,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double top,
         double width,
         double height,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Left,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Left,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top) =>
         new(layout, left, top, width, height, horizontalAlignment, verticalAlignment);
 
@@ -106,7 +106,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double width,
         double height,
         Func<string?, double, double> measure,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Left,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Left,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         double lineHeightFactor = 1.2D,
         double minimumFontSize = 5D) {
@@ -150,7 +150,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double width,
         double height,
         Func<string?, double, double> measure,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Left,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Left,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         double lineHeightFactor = 1.2D,
         double minimumFontSize = 5D,
@@ -200,7 +200,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double width,
         double height,
         Func<string?, double, double> measure,
-        OfficeTextAlignment horizontalAlignment,
+        OfficeAlignment horizontalAlignment,
         OfficeTextVerticalAlignment verticalAlignment,
         double lineHeightFactor,
         double minimumFontSize,
@@ -238,7 +238,7 @@ internal sealed class OfficeTextBlockRenderPlan {
         double width,
         double height,
         Func<string?, double, double> measure,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Center,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Center,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         double lineHeightFactor = 1.2D,
         double minimumFontSize = 5D,

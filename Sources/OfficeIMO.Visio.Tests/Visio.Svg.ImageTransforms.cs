@@ -40,7 +40,7 @@ public sealed class VisioSvgImageTransformTests {
             writer.WriteEndElement();
         }
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg.ToString()), null, null, null, null, null,
             diagnostics, "transformed-image.svg", default, out OfficeRasterImage? image));
@@ -57,7 +57,7 @@ public sealed class VisioSvgImageTransformTests {
     [InlineData(false)]
     public void ShearedImagePreservesSourceQuadrantsAndParallelogramBounds(bool horizontal) {
         string svg = CreateImageSvg(horizontal ? "skewX(45)" : "skewY(45)");
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         OfficeRasterImage actual = Rasterize(svg, diagnostics);
         (int X, int Y)[] samples = horizontal
             ? new[] { (60, 30), (80, 30), (80, 50), (100, 50) }
@@ -76,7 +76,7 @@ public sealed class VisioSvgImageTransformTests {
     [Fact]
     public void DegenerateImageTransformReportsLossWithoutPaintingItsBoundingRectangle() {
         string svg = CreateImageSvg("matrix(1 1 1 1 0 0)", whiteBackground: true);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         OfficeRasterImage actual = Rasterize(svg, diagnostics);
 
         Assert.Equal(OfficeColor.White, actual.GetPixel(60, 60));
@@ -93,7 +93,7 @@ public sealed class VisioSvgImageTransformTests {
                "' preserveAspectRatio='none' href='" + href + "'/></svg>";
     }
 
-    private static OfficeRasterImage Rasterize(string svg, List<OfficeImageExportDiagnostic> diagnostics) {
+    private static OfficeRasterImage Rasterize(string svg, List<OfficeDiagnostic> diagnostics) {
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
             diagnostics, "affine-image.svg", default, out OfficeRasterImage? image));
