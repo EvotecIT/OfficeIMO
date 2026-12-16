@@ -15,18 +15,18 @@ public static class PowerPointVisualPlacementExtensions {
         OfficeLength top = default) {
         ArgumentNullException.ThrowIfNull(slide);
         ArgumentNullException.ThrowIfNull(conversion);
-        using var stream = new MemoryStream(conversion.GetPlacementBytes(), writable: false);
+        using var stream = new MemoryStream(conversion.PlacementBytes, writable: false);
         PowerPointImage picture = slide.AddImage(
             stream,
             left,
             top,
             conversion.Width,
             conversion.Height);
-        if (conversion.IsDecorative) {
+        if (conversion.Decorative) {
             picture.Decorative = true;
         } else {
-            picture.AltTextTitle = ResolveTitle(conversion);
-            picture.AltText = conversion.AlternativeText;
+            picture.AltTextTitle = conversion.AltTextTitle;
+            picture.AltText = conversion.AltText;
         }
         return picture;
     }

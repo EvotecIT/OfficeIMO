@@ -148,7 +148,7 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
             Width = Width, Height = Height, ScalePercent = Scale,
             OffsetX = OffsetX, OffsetY = OffsetY, EndOffsetX = EndOffsetX, EndOffsetY = EndOffsetY,
             Name = Name, AltTextTitle = Decorative ? null : Title ?? visual?.Title,
-            AltText = Decorative ? null : AltText ?? visual?.AlternativeText,
+            AltText = Decorative ? null : AltText ?? visual?.AltText,
             LockAspectRatio = !NoLockAspectRatio, Placement = Placement, Rotation = Rotation
         };
         ExcelImage image;
@@ -158,13 +158,13 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
                 options.Width ??= visual.Width * ((Scale ?? 100) / 100D);
                 options.Height ??= visual.Height * ((Scale ?? 100) / 100D);
             }
-            image = sheet.AddImage(Address, visual.GetPlacementBytes(), options);
+            image = sheet.AddImage(Address, visual.PlacementBytes, options);
         } else if (url != null) {
             image = await sheet.AddImageAsync(Address, url, options, CancelToken).ConfigureAwait(false);
         } else {
             image = sheet.AddImage(Address, path!, options);
         }
-        if (Decorative || visual?.IsDecorative == true && AltText == null && Title == null) image.Decorative();
+        if (Decorative || visual?.Decorative == true && AltText == null && Title == null) image.Decorative();
         if (PassThru) WriteObject(image);
     }
 

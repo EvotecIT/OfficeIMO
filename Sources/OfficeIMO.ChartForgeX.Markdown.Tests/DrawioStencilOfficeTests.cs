@@ -25,7 +25,7 @@ public sealed class DrawioStencilOfficeTests {
               <mxGeometry relative="1"/></mxCell>
             </root></mxGraphModel>
             """).Pages[0].Render(options);
-        var conversion = result.Topology.ToInterchangeEnvelope().ToOfficeVisio(
+        var conversion = result.Topology.ToInterchangeEnvelope().ToVisio(
             new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         var reopened = VisioDocument.Load(new MemoryStream(conversion.Document.ToBytes()));
         var page = Assert.Single(reopened.Pages);

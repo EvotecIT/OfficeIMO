@@ -17,22 +17,23 @@ public static class ExcelVisualPlacementExtensions {
         OfficeLength offsetY = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(conversion);
-        ExcelImage image = sheet.AddImage(row, column, conversion.GetPlacementBytes(), new OfficeIMO.Excel.ExcelImageOptions {
+        ExcelImage image = sheet.AddImage(row, column, conversion.PlacementBytes, new OfficeIMO.Excel.ExcelImageOptions {
             Width = conversion.Width,
             Height = conversion.Height,
             OffsetX = offsetX,
             OffsetY = offsetY,
             Name = null,
-            AltText = conversion.AlternativeText,
+            AltText = conversion.AltText,
             LockAspectRatio = true
         });
-        if (!conversion.IsDecorative) image.AltTextTitle = ResolveTitle(conversion);
+        if (conversion.Decorative) image.Decorative = true;
+        else image.AltTextTitle = conversion.AltTextTitle;
         return image;
     }
 
     /// <summary>Inserts a visual anchored to a worksheet cell.</summary>
     public static ExcelImage AddVisualArtifact(this ExcelSheet sheet, int row, int column, VisualArtifact artifact,
-        OfficeVisualConversionOptions? options = null, OfficeLength offsetX = default, OfficeLength offsetY = default) =>
+        OfficeLength offsetX = default, OfficeLength offsetY = default, OfficeVisualConversionOptions? options = null) =>
         Place(artifact, options, conversion => sheet.AddVisualArtifact(row, column, conversion, offsetX, offsetY));
 
     /// <summary>Inserts a visual proportionally inside an authored worksheet range.</summary>

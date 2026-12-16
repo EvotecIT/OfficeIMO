@@ -27,7 +27,7 @@ internal static class DocumentDelivery {
         DeliveryEvidence.SaveJson(Path.Combine(output, "visual-conversions.json"), specimens.Select(item => {
             var conversion = item.Convert(450D);
             return new { item.Name, item.ModeName, conversion.Id, conversion.Width, conversion.Height,
-                conversion.AlternativeText, conversion.PlacementMediaType, conversion.Report };
+                conversion.AltText, conversion.PlacementContentType, conversion.Report };
         }));
     }
 
@@ -93,7 +93,7 @@ internal static class DocumentDelivery {
                 if (index > 0) content.PageBreak();
                 var specimen = specimens[index];
                 content.H1(Heading(specimen));
-                content.AddVisualArtifact(specimen.Artifact, spacingBefore: 12D, spacingAfter: 18D);
+                content.VisualArtifact(specimen.Artifact, spacingBefore: OfficeLength.Points(12D), spacingAfter: OfficeLength.Points(18D));
                 content.Paragraph(specimen.Caption);
             }
         }), options).Save(path);
@@ -102,8 +102,9 @@ internal static class DocumentDelivery {
     private static void WriteVisio(string output, IReadOnlyList<VisualSpecimen> specimens) {
         var diagrams = specimens.Where(item => item.EditableDiagram).ToArray();
         // Auto keeps prepared topology bounds and routes; flow pages use native Visio layout and report LayoutRecomputed.
-        var book = diagrams.Select(item => item.Artifact.ToInterchangeEnvelope()).ToOfficeVisioBook(
-            new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Auto, PixelsPerInch = 96D });
+        var book = diagrams.Select(item => item.Artifact.ToInterchangeEnvelope()).ToVisioBook(new OfficeVisioVisualBookOptions {
+            PageOptions = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Auto, Dpi = 96D }
+        });
         book.Document.Save(Path.Combine(output, "service-delivery.vsdx"));
         DeliveryEvidence.SaveJson(Path.Combine(output, "native-visio-fidelity.json"), book.Pages.Select((page, index) => new {
             diagrams[index].Name, page.Report, page.Page.Width, page.Page.Height,

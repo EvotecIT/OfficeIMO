@@ -26,21 +26,21 @@ public sealed partial class OfficeVisualIntegrationTests {
 
         OfficeVisualConversionResult result = artifact.ToOfficeVisual(options);
 
-        Assert.True(result.GetSvgBytes().Length > 100);
-        Assert.True(result.GetPlacementBytes().Length > 100);
+        Assert.True(result.SvgBytes.Length > 100);
+        Assert.True(result.PlacementBytes.Length > 100);
         Assert.True(result.Width.ToPoints() == 360D);
         Assert.True(result.Height.ToPoints() > 0D);
-        Assert.Equal("Quarterly service health across API and worker tiers.", result.AlternativeText);
+        Assert.Equal("Quarterly service health across API and worker tiers.", result.AltText);
         Assert.Equal(result.Drawing.Width, result.Width.ToPoints(), 3);
         Assert.Equal(result.Drawing.Height, result.Height.ToPoints(), 3);
         Assert.Single(result.Regions);
         Assert.Equal("https://example.test/api", result.Regions[0].Href);
         Assert.NotNull(result.Regions[0].Width);
         Assert.True(result.Report.IsVector || result.Report.UnsupportedSvgFeatureCount > 0);
-        Assert.Equal(OfficeVisualMediaFormat.Svg, result.PlacementFormat);
+        Assert.Equal(OfficeImageFormat.Svg, result.PlacementFormat);
         OfficeConversionReport common = result.Report;
         OfficeDiagnostic regionDiagnostic = Assert.Single(common.Diagnostics,
-            diagnostic => diagnostic.Code == "VISUAL_REGION_LINKS_NOT_PROJECTED");
+            diagnostic => diagnostic.Code == OfficeDiagnosticCodes.VisualRegionLinksNotProjected);
         Assert.Equal(OfficeConversionLossKind.Omission, regionDiagnostic.LossKind);
         Assert.Equal("regions", regionDiagnostic.Location);
         Assert.True(common.HasLoss);
@@ -54,24 +54,24 @@ public sealed partial class OfficeVisualIntegrationTests {
         });
 
         if (result.Report.UsedRasterFallback) {
-            Assert.Equal(OfficeVisualMediaFormat.Png, result.PlacementFormat);
-            byte[] payload = result.GetPlacementBytes();
+            Assert.Equal(OfficeImageFormat.Png, result.PlacementFormat);
+            byte[] payload = result.PlacementBytes;
             Assert.Equal(0x89, payload[0]);
             Assert.Equal((byte)'P', payload[1]);
-            Assert.Equal(SvgRasterizer.ToPng(result.GetSvgBytes()), payload);
+            Assert.Equal(SvgRasterizer.ToPng(result.SvgBytes), payload);
         } else {
-            Assert.Equal(OfficeVisualMediaFormat.Svg, result.PlacementFormat);
-            Assert.Contains("<svg", System.Text.Encoding.UTF8.GetString(result.GetPlacementBytes()));
+            Assert.Equal(OfficeImageFormat.Svg, result.PlacementFormat);
+            Assert.Contains("<svg", System.Text.Encoding.UTF8.GetString(result.PlacementBytes));
         }
     }
 
     [Fact]
     public void PortableSvgSourceSupportsCrossProcessAndPowerShellExchange() {
-        byte[] svg = CreateArtifact().ToOfficeVisual().GetSvgBytes();
+        byte[] svg = CreateArtifact().ToOfficeVisual().SvgBytes;
         var source = new OfficeVisualSource(svg) {
             Id = "portable-health",
             Title = "Portable Health",
-            AlternativeText = "Portable service health visual."
+            AltText = "Portable service health visual."
         };
 
         OfficeVisualConversionResult result = source.ToOfficeVisual(new OfficeVisualConversionOptions {
@@ -82,20 +82,20 @@ public sealed partial class OfficeVisualIntegrationTests {
         Assert.Null(result.Artifact);
         Assert.Equal("portable-health", result.Id);
         Assert.Equal("Portable Health", result.Title);
-        Assert.Equal("Portable service health visual.", result.AlternativeText);
+        Assert.Equal("Portable service health visual.", result.AltText);
         Assert.Equal(280D, result.Width.ToPoints());
-        Assert.True(result.GetPlacementBytes().Length > 100);
+        Assert.True(result.PlacementBytes.Length > 100);
 
         var titledSource = new OfficeVisualSource(svg) { Id = "fallback-id", Title = "Accessible fallback title" };
         OfficeVisualConversionResult titledResult = titledSource.ToOfficeVisual();
-        Assert.Equal("Accessible fallback title", titledResult.AlternativeText);
+        Assert.Equal("Accessible fallback title", titledResult.AltText);
 
         var markupSource = new OfficeVisualSource(System.Text.Encoding.UTF8.GetString(svg));
-        Assert.Equal(svg, markupSource.GetSvgBytes());
+        Assert.Equal(svg, markupSource.SvgBytes);
 
         const string declaredUtf16 = "<?xml version=\"1.0\" encoding=\"utf-16\"?><svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'><rect width='20' height='10'/></svg>";
         var declaredMarkupSource = new OfficeVisualSource(declaredUtf16);
-        string normalizedMarkup = Encoding.UTF8.GetString(declaredMarkupSource.GetSvgBytes());
+        string normalizedMarkup = Encoding.UTF8.GetString(declaredMarkupSource.SvgBytes);
         Assert.DoesNotContain("encoding=", normalizedMarkup, StringComparison.OrdinalIgnoreCase);
         Assert.True(declaredMarkupSource.ToOfficeVisual().Report.IsVector);
 
@@ -121,10 +121,10 @@ public sealed partial class OfficeVisualIntegrationTests {
 
         Assert.True(result.Report.IsVector);
         Assert.False(result.Report.UsedRasterFallback);
-        Assert.Equal(OfficeVisualMediaFormat.Svg, result.PlacementFormat);
+        Assert.Equal(OfficeImageFormat.Svg, result.PlacementFormat);
         Assert.Equal(result.Drawing.Width, result.Width.ToPoints(), 6);
         Assert.Equal(result.Drawing.Height, result.Height.ToPoints(), 6);
-        Assert.Equal(7.5D, result.Regions[0].Left!.Value, 6);
+        Assert.Equal(7.5D, result.Regions[0].Left!.Value.ToPoints(), 6);
 
         OfficeVisualConversionResult widthOnly = artifact.ToOfficeVisual(new OfficeVisualConversionOptions {
             Width = OfficeLength.Points(300D),
@@ -172,9 +172,9 @@ public sealed partial class OfficeVisualIntegrationTests {
             new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded });
 
         Assert.True(result.Report.UsedRasterFallback);
-        Assert.Equal(OfficeVisualMediaFormat.Png, result.PlacementFormat);
+        Assert.Equal(OfficeImageFormat.Png, result.PlacementFormat);
         OfficeDiagnostic diagnostic = Assert.Single(result.Report.Diagnostics);
-        Assert.Equal("SVG_RASTER_FALLBACK", diagnostic.Code);
+        Assert.Equal(OfficeDiagnosticCodes.SvgRasterFallback, diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
     }
@@ -190,8 +190,8 @@ public sealed partial class OfficeVisualIntegrationTests {
             });
 
         Assert.True(result.Report.UsedRasterFallback);
-        Assert.Equal(OfficeVisualMediaFormat.Png, result.PlacementFormat);
-        var bytes = result.GetPlacementBytes();
+        Assert.Equal(OfficeImageFormat.Png, result.PlacementFormat);
+        var bytes = result.PlacementBytes;
         var pixels = RasterImageDecoder.Decode(bytes);
         Assert.Equal(16, pixels.Width);
         Assert.Equal(8, pixels.Height);
@@ -333,8 +333,8 @@ public sealed partial class OfficeVisualIntegrationTests {
             .ToBytes();
         string content = Encoding.ASCII.GetString(pdf);
 
-        Assert.True(visual.IsDecorative);
-        Assert.Empty(visual.AlternativeText);
+        Assert.True(visual.Decorative);
+        Assert.Empty(visual.AltText);
         Assert.Contains("/Artifact", content, StringComparison.Ordinal);
         Assert.DoesNotContain("/Figure << /Alt", content, StringComparison.Ordinal);
     }
@@ -422,7 +422,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         const string blendedSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'><rect width='120' height='80' fill='#ffffff'/><g style='mix-blend-mode:multiply'><rect x='10' y='10' width='70' height='50' fill='#ef4444'/><rect x='40' y='20' width='70' height='50' fill='#2563eb'/></g></svg>";
         const string maskedSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'><defs><mask id='fade' maskUnits='userSpaceOnUse' x='0' y='0' width='120' height='80'><rect width='60' height='80' fill='white'/></mask></defs><rect width='120' height='80' fill='#2563eb' mask='url(#fade)'/></svg>";
         foreach (string svg in new[] { blendedSvg, maskedSvg }) {
-            var source = new OfficeVisualSource(svg) { AlternativeText = "Effect-group visual" };
+            var source = new OfficeVisualSource(svg) { AltText = "Effect-group visual" };
             OfficeVisualConversionResult preserved = source.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.PreserveVector });
             Assert.Contains(preserved.Drawing.Elements, element => element is OfficeDrawingEffectGroup);
             OfficeRasterImage expected = OfficeDrawingRasterRenderer.Render(preserved.Drawing, scale: 96D / 72D);
@@ -441,19 +441,19 @@ public sealed partial class OfficeVisualIntegrationTests {
         }
 
         var requiredSource = new OfficeVisualSource(blendedSvg);
-        OfficeVisualConversionResult required = requiredSource.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.RequireVector });
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Create(_ => { }).AddVisualArtifact(required));
+        OfficeVisualConversionResult required = requiredSource.ToOfficeVisual(new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.PreserveVector, LossPolicy = OfficeLossPolicy.Fail });
+        Assert.Throws<OfficeConversionException>(() => PdfDocument.Create(_ => { }).AddVisualArtifact(required));
     }
 
     [Fact]
     public void SymbolUseGroupsRemainVectorAndCanBeWrittenToPdfBytes() {
         const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"80\" viewBox=\"0 0 120 80\"><defs><symbol id=\"badge\" viewBox=\"0 0 40 30\"><rect width=\"40\" height=\"30\" rx=\"4\" fill=\"#2563eb\"/><text x=\"20\" y=\"19\" text-anchor=\"middle\" fill=\"white\">OK</text></symbol></defs><use href=\"#badge\" x=\"20\" y=\"15\" width=\"80\" height=\"50\"/></svg>";
         var source = new OfficeVisualSource(svg) {
-            AlternativeText = "Reusable status badge"
+            AltText = "Reusable status badge"
         };
 
         OfficeVisualConversionResult visual = source.ToOfficeVisual(new OfficeVisualConversionOptions {
-            SvgPolicy = OfficeVisualSvgPolicy.RequireVector
+            SvgPolicy = OfficeVisualSvgPolicy.PreserveVector, LossPolicy = OfficeLossPolicy.Fail
         });
 
         Assert.Contains(
@@ -468,7 +468,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void ConversionOptionsRejectInvalidSizingAndSvgLimits() {
         Assert.Throws<ArgumentException>(() => new OfficeVisualConversionOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }.Validate());
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { PointsPerPixel = 0D }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { Dpi = 0D }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { Width = OfficeLength.Zero }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgElements = 0 }.Validate());
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgViewportDimension = 0D }.Validate());

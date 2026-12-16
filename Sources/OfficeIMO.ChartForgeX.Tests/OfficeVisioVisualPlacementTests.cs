@@ -20,9 +20,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Edges.Clear();
         var node = envelope.Nodes[0];
         node.Ports.Clear(); node.X = 10; node.Y = 200; node.Width = 60; node.Height = 80;
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100 });
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected);
-        Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100, RequireLossless = true }));
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100 });
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.TitleNotProjected);
+        Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100, LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -32,17 +32,17 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var envelope = PlacementEnvelope();
         envelope.Title = "Services";
         envelope.Groups.Add(new VisualArtifactInterchangeGroup { Id = "empty", Label = "Empty", Kind = "TopologyGroup", Role = VisualArtifactInterchangeGroupRole.TopologyGroup, Topology = new VisualArtifactInterchangeTopologyGroup() });
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100, LayoutMode = mode });
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.GroupNotProjected);
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100, LayoutMode = mode });
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.GroupNotProjected);
         Assert.Equal(2, result.Page.Shapes.Single(item => item.Id == "api").PinX.ToInches(), 6);
     }
 
     [Fact]
     public void PreparedBoundsAndNamedAttachmentsSurviveSaveAndLoad() {
         var envelope = PlacementEnvelope();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100 });
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100 });
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
         void Check(VisioPage page) {
             Assert.Equal(10, page.Width.ToInches(), 6);
             Assert.Equal(8, page.Height.ToInches(), 6);
@@ -70,7 +70,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     public void PreservedDiagonalRouteStaysStraightWithLosslessPolicy() {
         var envelope = PlacementEnvelope();
         envelope.Edges[0].Topology!.Waypoints.Clear();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100, RequireLossless = true });
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100, LossPolicy = OfficeLossPolicy.Fail });
         void Check(VisioPage page) {
             var connector = Assert.Single(page.Connectors);
             Assert.Equal(ConnectorKind.Straight, connector.Kind);
@@ -95,33 +95,33 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     public void PreservedTitleUsesClearHeaderSpaceOrReportsOmission() {
         var envelope = PlacementEnvelope();
         envelope.Title = "Services";
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100 });
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100 });
         var title = result.Page.Shapes.Single(shape => shape.Text == "Services");
         var node = result.Page.Shapes.Single(shape => shape.Id == "api");
         Assert.True(title.PinY.ToInches() - title.Height.ToInches() / 2 > node.PinY.ToInches() + node.Height.ToInches() / 2);
         envelope.Nodes[0].Y = 0;
-        var crowded = envelope.ToOfficeVisio();
+        var crowded = envelope.ToVisio();
         Assert.DoesNotContain(crowded.Page.Shapes, shape => shape.Text == "Services");
-        Assert.Contains(crowded.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.TitleNotProjected);
-        Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(new OfficeVisioVisualOptions { RequireLossless = true }));
+        Assert.Contains(crowded.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.TitleNotProjected);
+        Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(new OfficeVisioVisualOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
     public void ExplicitReflowAndFidelityPolicyAreHonored() {
         var envelope = PlacementEnvelope();
-        var reflow = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
-        Assert.Contains(reflow.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        var reflow = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
+        Assert.Contains(reflow.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
         var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow };
-        options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
-        var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
-        Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        var error = Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(options));
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
         envelope.Nodes[0].Width = null;
-        Assert.Throws<NotSupportedException>(() => envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
+        Assert.Throws<NotSupportedException>(() => envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
     }
 
     [Fact]
     public void PreserveRejectsSequenceInsteadOfSilentlyReflowing() {
-        Assert.Throws<NotSupportedException>(() => SequenceEnvelope("sequence").ToOfficeVisio(
+        Assert.Throws<NotSupportedException>(() => SequenceEnvelope("sequence").ToVisio(
             new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
     }
 
@@ -129,7 +129,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     public void BookPreservesInputOrderAndDistinctPagesThroughSave() {
         var first = PlacementEnvelope(); var second = PlacementEnvelope();
         first.Title = second.Title = "Services";
-        var book = new[] { first, second }.ToOfficeVisioBook();
+        var book = new[] { first, second }.ToVisioBook();
         Assert.Equal(new[] { "Services", "Services (2)" }, book.Document.Pages.Select(page => page.Name));
         Assert.All(book.Pages, page => Assert.Same(book.Document, page.Document));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -149,7 +149,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             new OfficeVisioVisualBookLink(1, "api", 2, "database", "api-database-b")
         };
 
-        OfficeVisioVisualBookResult book = new[] { first, second }.ToOfficeVisioBookWithNavigation(links);
+        OfficeVisioVisualBookResult book = new[] { first, second }.ToVisioBookWithLinks(links);
 
         Assert.Equal(4, book.RequestedNavigationCount);
         Assert.Equal(2, book.CoalescedNavigationCount);
@@ -199,7 +199,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             MaxNavigationLinksPerEntity = 2
         };
 
-        OfficeVisioVisualBookResult book = pages.ToOfficeVisioBookWithNavigation(links, bookOptions);
+        OfficeVisioVisualBookResult book = pages.ToVisioBookWithLinks(links, bookOptions);
 
         Assert.Equal(3, book.RequestedNavigationCount);
         Assert.Equal(2, book.Navigations.Count);
@@ -217,14 +217,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             .Select(index => new OfficeVisioVisualBookLink(1, "api", 2, "database", "edge-" + index))
             .ToArray();
 
-        Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(links,
+        Assert.Throws<ArgumentException>(() => pages.ToVisioBookWithLinks(links,
             new OfficeVisioVisualBookOptions { MaxRequestedLinks = 2 }));
-        Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(links,
+        Assert.Throws<ArgumentException>(() => pages.ToVisioBookWithLinks(links,
             new OfficeVisioVisualBookOptions { MaxRelationshipIdsPerNavigation = 2 }));
-        Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(links,
+        Assert.Throws<ArgumentException>(() => pages.ToVisioBookWithLinks(links,
             new OfficeVisioVisualBookOptions { MaxRelationshipIdCharactersPerNavigation = 10 }));
 
-        OfficeVisioVisualBookResult book = pages.ToOfficeVisioBookWithNavigation(links);
+        OfficeVisioVisualBookResult book = pages.ToVisioBookWithLinks(links);
         Assert.Equal(new[] { "edge-0", "edge-1", "edge-2" },
             Assert.Single(book.Navigations, navigation => !navigation.IsReturnLink).RelationshipIds);
     }
@@ -242,7 +242,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         }
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new[] { PlacementEnvelope(), PlacementEnvelope() }.ToOfficeVisioBookWithNavigation(
+            new[] { PlacementEnvelope(), PlacementEnvelope() }.ToVisioBookWithLinks(
                 Array.Empty<OfficeVisioVisualBookLink>(), options));
         Assert.Equal(expectedParameter, exception.ParamName);
     }
@@ -255,7 +255,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         first.Edges[0].SourceId = "bounded-node-id";
         var second = PlacementEnvelope();
 
-        OfficeVisioVisualBookResult book = new[] { first, second }.ToOfficeVisioBookWithNavigation(new[] {
+        OfficeVisioVisualBookResult book = new[] { first, second }.ToVisioBookWithLinks(new[] {
             new OfficeVisioVisualBookLink(1, "original-node-id", 2, "database")
         }, options: new OfficeVisioVisualOptions { IncludeShapeData = false });
 
@@ -275,7 +275,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             new OfficeVisioVisualBookLink(1, "original-node-id", 2, "database", "original")
         };
 
-        OfficeVisioVisualBookResult book = new[] { first, second }.ToOfficeVisioBookWithNavigation(
+        OfficeVisioVisualBookResult book = new[] { first, second }.ToVisioBookWithLinks(
             links,
             new OfficeVisioVisualBookOptions { IncludeReturnLinks = false, MaxNavigationLinksPerEntity = 1 },
             new OfficeVisioVisualOptions { IncludeShapeData = false });
@@ -299,7 +299,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var second = PlacementEnvelope();
 
         ArgumentException exception = Assert.Throws<ArgumentException>(() =>
-            new[] { first, second }.ToOfficeVisioBookWithNavigation(new[] {
+            new[] { first, second }.ToVisioBookWithLinks(new[] {
                 new OfficeVisioVisualBookLink(1, "original-node-id", 2, "database")
             }));
 
@@ -309,24 +309,24 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     [Fact]
     public void BookRejectsOutOfRangePagesAndUnprojectedEntities() {
         var pages = new[] { PlacementEnvelope(), PlacementEnvelope() };
-        Assert.Throws<ArgumentOutOfRangeException>(() => pages.ToOfficeVisioBookWithNavigation(new[] {
+        Assert.Throws<ArgumentOutOfRangeException>(() => pages.ToVisioBookWithLinks(new[] {
             new OfficeVisioVisualBookLink(1, "api", 3, "database")
         }));
-        Assert.Throws<ArgumentException>(() => pages.ToOfficeVisioBookWithNavigation(new[] {
+        Assert.Throws<ArgumentException>(() => pages.ToVisioBookWithLinks(new[] {
             new OfficeVisioVisualBookLink(1, "missing", 2, "database")
         }));
-        Assert.Equal(2, pages.ToOfficeVisioBook((OfficeVisioVisualOptions?)null).Pages.Count);
+        Assert.Equal(2, pages.ToVisioBook(null).Pages.Count);
     }
 
     [Fact]
     public void PreservedOverflowIsReportedAndCanBeRejected() {
         var envelope = PlacementEnvelope();
         envelope.Nodes[0].X = -10;
-        var result = envelope.ToOfficeVisio();
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.GeometryOutsidePage && item.EntityId == "api");
+        var result = envelope.ToVisio();
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.GeometryOutsidePage && item.EntityId() == "api");
         var options = new OfficeVisioVisualOptions();
-        options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.GeometryOutsidePage);
-        Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(options));
     }
 
     [Fact]
@@ -336,12 +336,12 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.TargetId = "api";
         edge.TargetPortId = "out";
         edge.Topology!.Waypoints.Clear();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100 });
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100 });
         var connector = Assert.Single(result.Page.Connectors);
         Assert.Equal(.75, connector.FromConnectionPoint!.Y, 6);
         Assert.Equal(.75, connector.ToConnectionPoint!.Y, 6);
         Assert.True(connector.Waypoints.Count >= 3);
-        Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(new OfficeVisioVisualOptions { RequireLossless = true }));
+        Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(new OfficeVisioVisualOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -352,14 +352,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             theme.Light.Foreground = ChartColor.FromHex("#14243A");
         });
         var envelope = chart.ToVisualArtifact().ToInterchangeEnvelope();
-        var result = envelope.ToOfficeVisio();
+        var result = envelope.ToVisio();
         var shape = result.Page.Shapes.Single(item => item.Id == "a");
         Assert.Equal(OfficeIMO.OfficeColor.FromRgb(240, 244, 250), shape.FillColor);
         Assert.Equal(OfficeIMO.OfficeColor.FromRgb(20, 36, 58), shape.TextStyle!.Color);
         Assert.Equal("Arial", shape.TextStyle.FontFamily);
         var custom = VisioStyleTheme.Technical();
         custom.PageBackgroundColor = OfficeIMO.OfficeColor.FromRgb(245, 248, 252);
-        var overridden = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { NativeTheme = custom });
+        var overridden = envelope.ToVisio(new OfficeVisioVisualOptions { NativeTheme = custom });
         Assert.Equal(custom.Primary.FillColor, overridden.Page.Shapes.Single(item => item.Id == "a").FillColor);
         Assert.Equal(custom.PageBackgroundColor, overridden.Page.Shapes[0].FillColor);
     }
@@ -380,5 +380,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.Topology.Waypoints.Add(new VisualArtifactInterchangePoint { X = 400, Y = 450 });
         envelope.Edges.Add(edge);
         return envelope;
+    }
+}
+
+internal static class VisioBookTestExtensions {
+    /// <summary>Puts the links and page options on the book options, as callers of <c>ToVisioBook</c> do.</summary>
+    internal static OfficeVisioVisualBookResult ToVisioBookWithLinks(this IEnumerable<VisualArtifactInterchangeEnvelope> envelopes,
+        IEnumerable<OfficeVisioVisualBookLink> links, OfficeVisioVisualBookOptions? bookOptions = null, OfficeVisioVisualOptions? options = null) {
+        bookOptions ??= new OfficeVisioVisualBookOptions();
+        bookOptions.Links = links.ToList();
+        bookOptions.PageOptions = options;
+        return envelopes.ToVisioBook(bookOptions);
     }
 }

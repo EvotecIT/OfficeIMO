@@ -29,13 +29,13 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
             Routing = TopologyEdgeRouting.ObstacleAvoidingOrthogonal });
         VisualArtifact artifact = chart.Prepare(Context).ToArtifact("topology", VisualArtifactKind.Topology);
 
-        OfficeVisioVisualConversionResult result = artifact.ToOfficeVisio(
+        OfficeVisioVisualConversionResult result = artifact.ToVisio(
             new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
 
         Assert.Equal(VisualArtifactInterchangeFamily.Topology, result.Report.SemanticFamily);
         Assert.Equal(OfficeVisioVisualProjectionKind.Graph, result.Report.Projection);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
-        AssertLoss(result, OfficeVisioVisualDiagnosticCode.ArtworkNotProjected, "api");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
+        AssertLoss(result, OfficeDiagnosticCodes.ArtworkNotProjected, "api");
         VisioPage page = SaveAndReload(result);
         VisioShape api = page.Shapes.Single(shape => shape.Id == "api");
         Assert.Equal("Service", api.GetShapeDataValue("CFX.TopologyNodeKind"));
@@ -57,12 +57,12 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
             .AddConnector("submit", "review", "Request").AddConnector("review", "deploy", "Approved")
             .Prepare(Context).ToArtifact("flow", VisualArtifactKind.Flow);
 
-        OfficeVisioVisualConversionResult result = artifact.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = artifact.ToVisio();
 
         Assert.Equal(VisualArtifactInterchangeFamily.Flow, result.Report.SemanticFamily);
         Assert.Equal(OfficeVisioVisualProjectionKind.FlowGraph, result.Report.Projection);
-        AssertLoss(result, OfficeVisioVisualDiagnosticCode.LayoutRecomputed, "flow");
-        Assert.Throws<NotSupportedException>(() => artifact.ToOfficeVisio(
+        AssertLoss(result, OfficeDiagnosticCodes.LayoutRecomputed, "flow");
+        Assert.Throws<NotSupportedException>(() => artifact.ToVisio(
             new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
         VisioPage page = SaveAndReload(result);
         Assert.Equal("Start", page.Shapes.Single(shape => shape.Id == "submit").GetShapeDataValue("CFX.FlowStepKind"));
@@ -82,11 +82,11 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
             .AddMessage("client", "api", "Create order").AddMessage("api", "client", "Created")
             .Prepare(Context).ToArtifact("sequence", VisualArtifactKind.Sequence);
 
-        OfficeVisioVisualConversionResult result = artifact.ToOfficeVisio();
+        OfficeVisioVisualConversionResult result = artifact.ToVisio();
 
         Assert.Equal(VisualArtifactInterchangeFamily.Sequence, result.Report.SemanticFamily);
         Assert.Equal(OfficeVisioVisualProjectionKind.Sequence, result.Report.Projection);
-        AssertLoss(result, OfficeVisioVisualDiagnosticCode.LayoutRecomputed, "sequence");
+        AssertLoss(result, OfficeDiagnosticCodes.LayoutRecomputed, "sequence");
         VisioPage page = SaveAndReload(result);
         Assert.Contains(page.Shapes, shape => shape.GetShapeDataValue("CFX.Id") == "client" &&
             shape.GetShapeDataValue("CFX.SequenceParticipantOrder") == "0");
@@ -103,19 +103,19 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
         VisualArtifact table = TableArtifact.Create("table").AddColumn("name", "Name").AddRow("api", "API").ToVisualArtifact();
 
         foreach (VisualArtifact artifact in new[] { chart, table }) {
-            Assert.Throws<NotSupportedException>(() => artifact.ToOfficeVisio());
+            Assert.Throws<NotSupportedException>(() => artifact.ToVisio());
             OfficeVisualConversionResult picture = artifact.ToOfficeVisual();
-            Assert.NotEmpty(picture.GetPlacementBytes());
+            Assert.NotEmpty(picture.PlacementBytes);
         }
     }
 
-    private static void AssertLoss(OfficeVisioVisualConversionResult result, OfficeVisioVisualDiagnosticCode code, string entityId) {
+    private static void AssertLoss(OfficeVisioVisualConversionResult result, string code, string entityId) {
         Assert.True(result.Report.AllProjectedObjectsEditable);
         Assert.True(result.Report.HasLoss);
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == code && item.EntityId == entityId &&
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == code && item.EntityId() == entityId &&
             item.Severity == OfficeDiagnosticSeverity.Warning);
-        Assert.Throws<OfficeVisioVisualFidelityException>(() => result.Envelope.ToOfficeVisio(
-            new OfficeVisioVisualOptions { RequireLossless = true }));
+        Assert.Throws<OfficeConversionException>(() => result.Envelope.ToVisio(
+            new OfficeVisioVisualOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     private static VisioPage SaveAndReload(OfficeVisioVisualConversionResult result) {

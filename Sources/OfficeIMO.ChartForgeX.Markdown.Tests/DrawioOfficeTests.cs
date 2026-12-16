@@ -28,7 +28,8 @@ public sealed class DrawioOfficeTests {
         var rendered = ParseFixture().Pages.Single(page => page.Id == "review").Render();
         var placement = rendered.Artifact.ToOfficeVisual(new OfficeVisualConversionOptions {
             Width = OfficeLength.Points(360),
-            SvgPolicy = OfficeVisualSvgPolicy.RequireVector
+            SvgPolicy = OfficeVisualSvgPolicy.PreserveVector,
+            LossPolicy = OfficeLossPolicy.Fail
         });
         Assert.True(placement.Report.IsVector);
         Assert.False(placement.Report.UsedRasterFallback);
@@ -114,7 +115,7 @@ public sealed class DrawioOfficeTests {
         Assert.Empty(reopenedPdf.Images.Extract());
 
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
-        reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(DrawioMarkdownImageFormat.Png));
+        reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(OfficeImageExportFormat.Png));
         using var word = MarkdownDocument.Parse(selected, reader).ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
         var png = Assert.Single(word.Images);
         Assert.Equal("image/png", png.ContentType);
@@ -176,13 +177,13 @@ public sealed class DrawioOfficeTests {
         var envelope = rendered.Topology.ToInterchangeEnvelope();
         var route = Assert.Single(envelope.Edges).ResolvedRoute;
         const double pixelsPerInch = 96;
-        var visio = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
-            PixelsPerInch = pixelsPerInch,
+        var visio = envelope.ToVisio(new OfficeVisioVisualOptions {
+            Dpi = pixelsPerInch,
             PageName = "Review steps",
             LayoutMode = OfficeVisioVisualLayoutMode.Preserve
         });
         Assert.True(visio.Report.AllProjectedObjectsEditable);
-        Assert.DoesNotContain(visio.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        Assert.DoesNotContain(visio.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
 
         string file = Path.Combine(Path.GetTempPath(), "OfficeIMO-drawio-" + Guid.NewGuid().ToString("N") + ".vsdx");
         try {

@@ -16,10 +16,10 @@ dotnet add package OfficeIMO.Pdf.ChartForgeX
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.ChartForgeX;
 
-content.AddVisualArtifact(artifact, spacingAfter: 12);
+content.VisualArtifact(artifact, spacingAfter: OfficeLength.Points(12));
 document.AddVisualArtifact(artifact);
 ```
 
 PDF constrains oversized drawings to their actual flow width, including padded containers and columns, without enlarging smaller visuals. Supply a `PdfDrawingStyle` to explicitly choose placement behavior; set `ConstrainToContentWidth = true` to retain automatic fitting with custom styling.
 
-The visual is embedded as a PNG when SVG import is incomplete, or when the drawing uses a non-normal blend mode or a soft mask. This placement step happens after the conversion report is created. Choose `OfficeVisualSvgPolicy.RequireVector` to reject either fallback.
+The visual is embedded as a PNG when SVG import is incomplete, or when the drawing uses a non-normal blend mode or a soft mask. This placement step happens after the conversion report is created. Set `LossPolicy = OfficeLossPolicy.Fail` on the conversion options to reject either fallback with an `OfficeConversionException`.

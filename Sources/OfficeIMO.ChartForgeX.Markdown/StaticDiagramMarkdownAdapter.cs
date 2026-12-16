@@ -13,6 +13,13 @@ internal delegate VisualArtifact? DiagramFenceRenderer(
     MarkdownSourceSpan? contentSpan, Action<MarkupDiagnostic>? diagnostic);
 
 internal sealed class StaticDiagramMarkdownAdapter(string language, DiagramFenceRenderer render) {
+    /// <summary>Whether a requested image format is embedded as PNG. Only SVG and PNG are supported.</summary>
+    internal static bool UsePng(OfficeImageExportFormat format) => format switch {
+        OfficeImageExportFormat.Svg => false,
+        OfficeImageExportFormat.Png => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(format), format, "Diagram fences are embedded as SVG or PNG.")
+    };
+
     internal MarkdownDocument Materialize(MarkdownDocument document, bool usePng, Action<MarkupDiagnostic>? diagnostic) {
         ArgumentNullException.ThrowIfNull(document);
         return document.Rewrite(new ImageRewriter(this, usePng, diagnostic));

@@ -52,7 +52,7 @@ public sealed class OfficeVisualPdfConversionTests {
         using PdfDocument document = PdfDocument.Create();
 
         Assert.Throws<InvalidOperationException>(() => document.AddVisualArtifact(artifact,
-            new() { OnReport = _ => throw new InvalidOperationException() }));
+            options: new() { OnReport = _ => throw new InvalidOperationException() }));
 
         Assert.NotEmpty(document.ToBytes());
     }

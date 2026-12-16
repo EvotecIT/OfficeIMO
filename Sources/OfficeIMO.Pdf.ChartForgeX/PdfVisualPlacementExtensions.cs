@@ -7,26 +7,20 @@ namespace OfficeIMO.Pdf.ChartForgeX;
 /// <summary>Places converted ChartForgeX artifacts in PDF documents.</summary>
 public static class PdfVisualPlacementExtensions {
     /// <summary>Adds a converted ChartForgeX artifact to PDF flow content through the OfficeDrawing composition path.</summary>
-    public static PdfContentBuilder AddVisualArtifact(
+    public static PdfContentBuilder VisualArtifact(
         this PdfContentBuilder content,
         OfficeVisualConversionResult conversion,
-        OfficeAlignment? align = null,
-        double? spacingBefore = null,
-        double? spacingAfter = null,
+        OfficeAlignment? alignment = null,
+        OfficeLength? spacingBefore = null,
+        OfficeLength? spacingAfter = null,
         PdfDrawingStyle? style = null,
         string? linkUri = null,
         string? linkContents = null) {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(conversion);
-        PdfDrawingStyle effectiveStyle = ResolvePdfDrawingStyle(style, conversion.AlternativeText, conversion.IsDecorative);
-        content.Item(item => item.Drawing(
-            OfficeVisualPdfDrawingResolver.Resolve(conversion),
-            align,
-            ToLength(spacingBefore),
-            ToLength(spacingAfter),
-            effectiveStyle,
-            linkUri,
-            linkContents));
+        PdfDrawingStyle effectiveStyle = ResolvePdfDrawingStyle(style, conversion.AltText, conversion.Decorative);
+        OfficeIMO.Drawing.OfficeDrawing drawing = OfficeVisualPdfDrawingResolver.Resolve(conversion);
+        content.Item(item => item.Drawing(drawing, alignment, spacingBefore, spacingAfter, effectiveStyle, linkUri, linkContents));
         return content;
     }
 
@@ -34,49 +28,44 @@ public static class PdfVisualPlacementExtensions {
     public static PdfDocument AddVisualArtifact(
         this PdfDocument document,
         OfficeVisualConversionResult conversion,
-        OfficeAlignment? align = null,
-        double? spacingBefore = null,
-        double? spacingAfter = null,
+        OfficeAlignment? alignment = null,
+        OfficeLength? spacingBefore = null,
+        OfficeLength? spacingAfter = null,
         PdfDrawingStyle? style = null,
         string? linkUri = null,
         string? linkContents = null) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(conversion);
-        PdfDrawingStyle effectiveStyle = ResolvePdfDrawingStyle(style, conversion.AlternativeText, conversion.IsDecorative);
-        return document.Compose(compose => compose.Content(item => item.Drawing(
-            OfficeVisualPdfDrawingResolver.Resolve(conversion),
-            align,
-            ToLength(spacingBefore),
-            ToLength(spacingAfter),
-            effectiveStyle,
-            linkUri,
-            linkContents)));
+        PdfDrawingStyle effectiveStyle = ResolvePdfDrawingStyle(style, conversion.AltText, conversion.Decorative);
+        OfficeIMO.Drawing.OfficeDrawing drawing = OfficeVisualPdfDrawingResolver.Resolve(conversion);
+        return document.Compose(compose => compose.Content(item => item.Drawing(drawing, alignment, spacingBefore, spacingAfter,
+            effectiveStyle, linkUri, linkContents)));
     }
 
     /// <summary>Adds a visual to PDF flow, with proportional width constrained to the actual content frame by default.</summary>
-    public static PdfContentBuilder AddVisualArtifact(this PdfContentBuilder content, VisualArtifact artifact,
-        OfficeVisualConversionOptions? options = null, OfficeAlignment? align = null, double? spacingBefore = null,
-        double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) =>
+    public static PdfContentBuilder VisualArtifact(this PdfContentBuilder content, VisualArtifact artifact,
+        OfficeAlignment? alignment = null, OfficeLength? spacingBefore = null, OfficeLength? spacingAfter = null,
+        PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null,
+        OfficeVisualConversionOptions? options = null) =>
         Place(artifact, options, conversion =>
-            content.AddVisualArtifact(conversion, align, spacingBefore, spacingAfter, style, linkUri, linkContents));
+            content.VisualArtifact(conversion, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));
 
     /// <summary>Adds a visual to an existing PDF document's flow.</summary>
     public static PdfDocument AddVisualArtifact(this PdfDocument document, VisualArtifact artifact,
-        OfficeVisualConversionOptions? options = null, OfficeAlignment? align = null, double? spacingBefore = null,
-        double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) =>
+        OfficeAlignment? alignment = null, OfficeLength? spacingBefore = null, OfficeLength? spacingAfter = null,
+        PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null,
+        OfficeVisualConversionOptions? options = null) =>
         Place(artifact, options, conversion =>
-            document.AddVisualArtifact(conversion, align, spacingBefore, spacingAfter, style, linkUri, linkContents));
+            document.AddVisualArtifact(conversion, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));
 
-    private static OfficeLength? ToLength(double? points) => points is double value ? OfficeLength.Points(value) : null;
-
-    private static PdfDrawingStyle ResolvePdfDrawingStyle(PdfDrawingStyle? style, string alternativeText, bool isDecorative) {
-        PdfDrawingStyle effective = style?.Clone() ?? new PdfDrawingStyle { Decorative = isDecorative, ConstrainToContentWidth = true };
-        if (isDecorative) {
+    private static PdfDrawingStyle ResolvePdfDrawingStyle(PdfDrawingStyle? style, string altText, bool decorative) {
+        PdfDrawingStyle effective = style?.Clone() ?? new PdfDrawingStyle { Decorative = decorative, ConstrainToContentWidth = true };
+        if (decorative) {
             effective.Decorative = true;
             effective.AltText = null;
         }
         if (!effective.Decorative && string.IsNullOrWhiteSpace(effective.AltText)) {
-            effective.AltText = alternativeText;
+            effective.AltText = altText;
         }
 
         return effective;

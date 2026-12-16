@@ -33,7 +33,7 @@ public sealed class MermaidDocumentTests {
         var failed = fences.Single(block => block.Content == "not-a-diagram");
         var diagnostics = new List<MarkupDiagnostic>();
 
-        MermaidMarkdownAdapter.Materialize(document, diagnostics.Add);
+        MermaidMarkdownAdapter.Materialize(document, diagnostic: diagnostics.Add);
 
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
         Assert.Equal("Request approval", image.Caption);
@@ -48,7 +48,7 @@ public sealed class MermaidDocumentTests {
     public void WordAndPdfEmbedTheRenderedImageAndPreserveCaption() {
         var document = MarkdownDocument.Parse("# Report\n\n" + Fence);
         document.DescendantObjectsOfType<CodeBlock>().Single().Caption = "Request approval";
-        MermaidMarkdownAdapter.Materialize(document, MermaidMarkdownImageFormat.Png);
+        MermaidMarkdownAdapter.Materialize(document, OfficeImageExportFormat.Png);
         var image = Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
         var png = Convert.FromBase64String(image.Path.Substring(image.Path.IndexOf(',') + 1));
 
@@ -83,7 +83,7 @@ public sealed class MermaidDocumentTests {
             "```mermaid\nsequenceDiagram\nAlice->>Bob: Request\nloop Retry\nBob-->>Alice: Response\n```";
         var diagnostics = new List<MarkupDiagnostic>();
         var document = MarkdownDocument.Parse(source);
-        MermaidMarkdownAdapter.Materialize(document, MermaidMarkdownImageFormat.Png, diagnostics.Add);
+        MermaidMarkdownAdapter.Materialize(document, OfficeImageExportFormat.Png, diagnostics.Add);
 
         var error = Assert.Single(diagnostics, item => item.Severity == VisualDiagnosticSeverity.Error);
         Assert.Equal(16, error.Line);

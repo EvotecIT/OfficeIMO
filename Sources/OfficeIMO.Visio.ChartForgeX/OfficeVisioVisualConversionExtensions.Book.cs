@@ -10,45 +10,21 @@ namespace OfficeIMO.Visio.ChartForgeX;
 public static partial class OfficeVisioVisualConversionExtensions {
     /// <summary>
     /// Projects a sequence of semantic envelopes into one editable multi-page Visio document.
-    /// Input order becomes page order; every page retains its own fidelity report.
-    /// </summary>
-    public static OfficeVisioVisualBookResult ToOfficeVisioBook(
-        this IEnumerable<VisualArtifactInterchangeEnvelope> envelopes, OfficeVisioVisualOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        return CreateOfficeVisioBook(envelopes, Array.Empty<OfficeVisioVisualBookLink>(), new OfficeVisioVisualBookOptions(), options, cancellationToken);
-    }
-
-    /// <summary>
-    /// Projects semantic envelopes into one editable multi-page Visio document and adds bounded,
+    /// Input order becomes page order; every page retains its own fidelity report. Links on the options add bounded,
     /// reciprocal navigation for relationships that cross page boundaries.
     /// </summary>
-    public static OfficeVisioVisualBookResult ToOfficeVisioBookWithNavigation(
+    /// <exception cref="OfficeConversionException">The page options use <see cref="OfficeLossPolicy.Fail"/> and a page lost fidelity.</exception>
+    public static OfficeVisioVisualBookResult ToVisioBook(
         this IEnumerable<VisualArtifactInterchangeEnvelope> envelopes,
-        IEnumerable<OfficeVisioVisualBookLink> links,
-        OfficeVisioVisualBookOptions? bookOptions = null,
-        OfficeVisioVisualOptions? options = null,
+        OfficeVisioVisualBookOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(links);
-        return CreateOfficeVisioBook(envelopes, links, bookOptions ?? new OfficeVisioVisualBookOptions(), options, cancellationToken);
-    }
-
-    private static OfficeVisioVisualBookResult CreateOfficeVisioBook(
-        IEnumerable<VisualArtifactInterchangeEnvelope> envelopes,
-        IEnumerable<OfficeVisioVisualBookLink> links,
-        OfficeVisioVisualBookOptions bookOptions,
-        OfficeVisioVisualOptions? options,
-        CancellationToken cancellationToken) {
+        OfficeVisioVisualBookOptions bookOptions = options ?? new OfficeVisioVisualBookOptions();
         ArgumentNullException.ThrowIfNull(envelopes);
         cancellationToken.ThrowIfCancellationRequested();
         bookOptions.Validate();
-        options ??= new OfficeVisioVisualOptions();
+        OfficeVisioVisualOptions pageOptions = OfficeVisioVisualOptions.Snapshot(bookOptions.PageOptions);
         var source = envelopes.ToList();
-        var requestedLinks = new List<OfficeVisioVisualBookLink>();
-        foreach (OfficeVisioVisualBookLink link in links) {
-            if (requestedLinks.Count >= bookOptions.MaxRequestedLinks)
-                throw new ArgumentException("The book exceeds MaxRequestedLinks.", nameof(links));
-            requestedLinks.Add(link);
-        }
+        var requestedLinks = bookOptions.Links.ToList();
         if (source.Count == 0) throw new ArgumentException("At least one page is required.", nameof(envelopes));
         foreach (var envelope in source) {
             if (envelope == null) throw new ArgumentException("Pages cannot contain a null envelope.", nameof(envelopes));
@@ -60,11 +36,11 @@ public static partial class OfficeVisioVisualConversionExtensions {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var envelope in source) {
             cancellationToken.ThrowIfCancellationRequested();
-            string baseName = string.IsNullOrWhiteSpace(envelope.Title) ? options.PageName : envelope.Title;
+            string baseName = string.IsNullOrWhiteSpace(envelope.Title) ? pageOptions.PageName : envelope.Title;
             string name = baseName;
             int suffix = 2;
             while (!names.Add(name)) name = baseName + " (" + suffix++ + ")";
-            OfficeVisioVisualConversionResult page = ProjectPage(envelope, document, options.ForPage(name));
+            OfficeVisioVisualConversionResult page = ProjectPage(envelope, document, pageOptions.ForPage(name));
             pages.Add(page);
             projections.Add(new BookPageProjection(envelope, page));
         }

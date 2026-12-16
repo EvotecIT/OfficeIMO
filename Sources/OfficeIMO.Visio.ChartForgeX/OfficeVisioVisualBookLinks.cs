@@ -45,8 +45,19 @@ public sealed class OfficeVisioVisualBookLink {
     public string? ReturnDescription { get; set; }
 }
 
-/// <summary>Controls bounded cross-page navigation in a native Visio book.</summary>
+/// <summary>Configures a native Visio book: the options for every page and bounded cross-page navigation.</summary>
 public sealed class OfficeVisioVisualBookOptions {
+    private IList<OfficeVisioVisualBookLink> _links = new List<OfficeVisioVisualBookLink>();
+
+    /// <summary>Gets or sets the projection options applied to every page. Null uses the defaults; each page takes its name from its envelope title.</summary>
+    public OfficeVisioVisualOptions? PageOptions { get; set; }
+
+    /// <summary>Gets or sets the cross-page links to add as navigation. Empty by default.</summary>
+    public IList<OfficeVisioVisualBookLink> Links {
+        get => _links;
+        set => _links = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     /// <summary>Gets or sets the maximum distinct page links attached to one entity. The default is 12.</summary>
     public int MaxNavigationLinksPerEntity { get; set; } = 12;
 
@@ -75,6 +86,8 @@ public sealed class OfficeVisioVisualBookOptions {
             throw new ArgumentOutOfRangeException(nameof(MaxRelationshipIdsPerNavigation), "The relationship identifier count limit must be positive.");
         if (MaxRelationshipIdCharactersPerNavigation < 1)
             throw new ArgumentOutOfRangeException(nameof(MaxRelationshipIdCharactersPerNavigation), "The relationship identifier character limit must be positive.");
+        if (Links.Count > MaxRequestedLinks)
+            throw new ArgumentException("The book exceeds MaxRequestedLinks.", nameof(Links));
     }
 }
 

@@ -117,7 +117,7 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
         {
             Id = ResolvePortableText(input, "OfficeVisualId", Id),
             Title = ResolvePortableText(input, "OfficeVisualTitle", Title),
-            AlternativeText = ResolvePortableText(input, "OfficeVisualAlternativeText", VisualAlternativeText)
+            AltText = ResolvePortableText(input, "OfficeVisualAlternativeText", VisualAlternativeText)
         };
         return source.ToOfficeVisual(CreateOptions(nativePlacement));
     }
@@ -172,7 +172,7 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
         {
             Id = string.IsNullOrWhiteSpace(Id) ? Path.GetFileNameWithoutExtension(fullPath) : Id!,
             Title = Title ?? string.Empty,
-            AlternativeText = VisualAlternativeText ?? string.Empty
+            AltText = VisualAlternativeText ?? string.Empty
         };
         return source.ToOfficeVisual(CreateOptions(nativePlacement));
     }
@@ -182,7 +182,7 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
         var options = new OfficeVisualConversionOptions
         {
             SvgPolicy = SvgPolicy,
-            PointsPerPixel = PointsPerPixel,
+            Dpi = PointsPerPixel > 0D ? 72D / PointsPerPixel : 0D,
             Width = nativePlacement ? null : Width,
             Height = nativePlacement ? null : Height
         };

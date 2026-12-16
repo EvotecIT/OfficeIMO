@@ -12,7 +12,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             .ToDictionary(edge => edge.Id, edge => edge.ResolvedLabelBounds!.Value);
         foreach (var connector in page.Connectors) {
             if (string.IsNullOrWhiteSpace(connector.Label) || !edges.TryGetValue(connector.Id, out var bounds)) continue;
-            double ppi = options.PixelsPerInch;
+            double ppi = options.Dpi;
             connector.LabelPlacement = VisioConnectorLabelPlacement.At(
                 (bounds.X + bounds.Width / 2) / ppi,
                 (envelope.Height!.Value - bounds.Y - bounds.Height / 2) / ppi,
