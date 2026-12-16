@@ -28,6 +28,7 @@ public class HtmlWordToHtmlSvgPictures {
         Assert.Equal("Company logo", image.GetAttribute("alt"));
         Assert.Equal("40", image.GetAttribute("width"));
         Assert.Equal("30", image.GetAttribute("height"));
+        Assert.Contains("aspect-ratio:40/30", image.GetAttribute("style"), StringComparison.Ordinal);
         Assert.Equal(svg, DecodeSvgDataUri(image.GetAttribute("src")!));
     }
 
@@ -43,6 +44,25 @@ public class HtmlWordToHtmlSvgPictures {
 
         Assert.Null(page.GetElementById("a"));
         Assert.Equal(new[] { svg, svg }, page.QuerySelectorAll("img").Select(image => DecodeSvgDataUri(image.GetAttribute("src")!)));
+    }
+
+    [Fact]
+    public void ReplacingAPngWithSvgSavesAnSvgFile() {
+        using var document = WordDocument.Create();
+        document.AddParagraph().AddImage(Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png"));
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(SvgOpen + "><rect width='10' height='10'/></svg>"));
+        Assert.Single(document.Images).ReplaceImage(stream, "replacement.svg");
+        string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            document.SaveAsHtml(Path.Combine(folder, "page.html"), new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Files });
+            var page = new HtmlParser().ParseDocument(File.ReadAllText(Path.Combine(folder, "page.html")));
+            string source = Assert.Single(page.QuerySelectorAll("img")).GetAttribute("src")!;
+            Assert.Equal("page.assets/image1.svg", source);
+            Assert.Equal(stream.ToArray(), File.ReadAllBytes(Path.Combine(folder, source)));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static void AddSvg(WordDocument document, string svg, string altText) {

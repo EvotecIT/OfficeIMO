@@ -123,6 +123,10 @@ namespace OfficeIMO.Word.Html {
             string WriteImageFile(WordImage image) {
                 string name = image.FileName ?? string.Empty;
                 string extension = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+                OfficeImageFormat format = OfficeImageInfo.FromContentType(image.ContentType);
+                if (format != OfficeImageFormat.Unknown && format != OfficeImageReader.FromExtension(name)) {
+                    extension = OfficeImageInfo.GetDefaultExtension(format).TrimStart('.');
+                }
                 if (extension.Length == 0 || !extension.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9')) extension = "png";
                 byte[] bytes = ReadEmbeddedImageBytes(image, name);
                 if (IsMetafileImage(image) && TryConvertMetafile(bytes, out byte[] svg)) {
@@ -549,6 +553,14 @@ namespace OfficeIMO.Word.Html {
                         }
                         if (imgObj.Height is { } displayHeight) {
                             SetOutputAttribute(img, "height", ((int)Math.Round(displayHeight.ToPixels())).ToString(CultureInfo.InvariantCulture), "Image:height");
+                        }
+                        // The responsive stylesheet sets height:auto. Keep the Word frame ratio even
+                        // when the SVG has different intrinsic dimensions.
+                        if (OfficeImageInfo.FromContentType(imgObj.ContentType) == OfficeImageFormat.Svg &&
+                            imgObj.Width is { } svgWidth && imgObj.Height is { } svgHeight &&
+                            svgWidth.ToPixels() > 0 && svgHeight.ToPixels() > 0) {
+                            SetOutputAttribute(htmlDoc, img, "style", "aspect-ratio:" + FormatImageEffectNumber(svgWidth.ToPixels()) +
+                                "/" + FormatImageEffectNumber(svgHeight.ToPixels()), "Image:aspectRatio");
                         }
                         if (!string.IsNullOrEmpty(imgObj.AltText)) {
                             SetOutputAttribute(img, "alt", imgObj.AltText!, "Image:alt");

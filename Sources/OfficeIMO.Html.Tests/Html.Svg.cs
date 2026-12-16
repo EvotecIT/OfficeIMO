@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         public void HtmlToWord_InlineSvg_RoundTrip() {
             const string screenCss = ".shape{fill:blue}p{color:red}";
             const string printCss = ".shape{fill:green}";
-            string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
+            string svg = "<svg width='10' height='10'>" +
                 "<style media='screen'>" + screenCss + "</style><g><style media='print'>" + printCss +
                 "</style><rect class='shape' width='10' height='10'/></g></svg>";
             string html = $"<style>@layer report{{p{{color:#123456}}}}</style><p>Outside SVG</p><p>{svg}</p>";
