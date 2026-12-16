@@ -119,4 +119,21 @@ Describe 'RTF cmdlets' {
         $script:counts | Should -Be @(1)
         (Open-OfficeRtf -Path $path).Paragraphs[0].ToPlainText() | Should -Be 'Status: Approved'
     }
+
+    It 'links a paragraph to a bookmark and returns the paragraph it added' {
+        $document = New-OfficeRtf
+        try {
+            $paragraph = Add-OfficeRtfParagraph -Document $document -Text 'See the summary' -Bold -LinkBookmark 'summary' -PassThru
+            $paragraph | Should -BeOfType OfficeIMO.Rtf.RtfParagraph
+            [object]::ReferenceEquals($paragraph, $document.Paragraphs[-1]) | Should -BeTrue
+            $path = Join-Path $TestDrive 'bookmark-link.rtf'
+            Save-OfficeRtf -Document $document -Path $path
+            $rtf = [IO.File]::ReadAllText($path)
+            $rtf | Should -Match 'HYPERLINK \\\\l "summary"'
+            $rtf | Should -Match '\\b\b'
+            (Open-OfficeRtf -Path $path).Paragraphs[0].ToPlainText() | Should -Be 'See the summary'
+        } finally { $document.Dispose() }
+
+        { Add-OfficeRtfParagraph -Document (New-OfficeRtf) -Text x -Link 'docs/readme.md' } | Should -Throw '*absolute URL*'
+    }
 }

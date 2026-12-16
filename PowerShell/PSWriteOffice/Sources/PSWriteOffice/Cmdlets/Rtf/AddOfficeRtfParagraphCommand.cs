@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// Add-OfficeRtfParagraph -Document $rtf -Text 'Maintenance completed.'
 /// Save-OfficeRtf -Document $rtf -Path .\Notes\Maintenance.rtf</code></example>
 [Cmdlet("Add", "OfficeRtfParagraph", DefaultParameterSetName = "Context")]
-[OutputType(typeof(RtfDocument))]
+[OutputType(typeof(RtfParagraph))]
 [Alias("RtfParagraph") ]
 public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
     /// <summary>Text for this operation.</summary>
@@ -39,13 +39,15 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
     /// <summary>Opaque RGB text color, including CSS names and theme roles.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Hyperlink target written as a native RTF field.</summary>
-    [Parameter] public Uri? Link { get; set; }
+    /// <summary>Absolute URL the paragraph text links to, written as a native RTF HYPERLINK field.</summary>
+    [Parameter, ValidateNotNullOrEmpty] public string? Link { get; set; }
+    /// <summary>Bookmark in this document the paragraph text links to, written as a HYPERLINK \l field.</summary>
+    [Parameter, ValidateNotNullOrEmpty] public string? LinkBookmark { get; set; }
     /// <summary>Alignment for this operation.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>PassThru for this operation.</summary>
+    /// <summary>Return the paragraph this command added.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter PassThru { get; set; }
@@ -60,15 +62,32 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
             throw new PSArgumentOutOfRangeException(nameof(Size), Size, "Font size is outside the native RTF range.");
         OfficeColor? color = Color?.Resolve(OfficeTheme.Default);
         if (color.HasValue && color.Value.A != 255) throw new PSArgumentException("RTF text color requires an opaque RGB color.", nameof(Color));
+        if (Link != null && LinkBookmark != null) throw new PSArgumentException("Specify either -Link or -LinkBookmark, not both.");
+        Uri? link = null;
+        if (Link != null && (!Uri.TryCreate(Link, UriKind.Absolute, out link) || link.IsFile))
+            throw new PSArgumentException("Link must be an absolute URL. Use -LinkBookmark for a place in this document.", nameof(Link));
+        if (LinkBookmark != null && LinkBookmark.IndexOfAny(new[] { '"', '\\' }) >= 0)
+            throw new PSArgumentException("A bookmark name cannot contain quotes or backslashes.", nameof(LinkBookmark));
         int? fontId = Font == null ? null : document.AddFont(Font);
-        var paragraph = document.AddParagraph(Text!);
+        RtfParagraph paragraph;
+        IReadOnlyList<RtfRun> runs;
+        if (LinkBookmark == null) {
+            paragraph = document.AddParagraph(Text!);
+            runs = paragraph.Runs;
+        } else {
+            paragraph = document.AddParagraph();
+            RtfField field = paragraph.AddField("HYPERLINK \\l \"" + LinkBookmark + "\"");
+            field.GetOrCreateHyperlinkField().SubAddress = LinkBookmark;
+            field.Result.AddText(Text!);
+            runs = field.Result.Runs;
+        }
         if (Alignment.HasValue) paragraph.Alignment = Alignment.Value switch {
             OfficeAlignment.Center => OfficeAlignment.Center,
             OfficeAlignment.Right or OfficeAlignment.End => OfficeAlignment.Right,
             OfficeAlignment.Justify => OfficeAlignment.Justify,
             _ => OfficeAlignment.Left
         };
-        foreach (var run in paragraph.Runs) {
+        foreach (var run in runs) {
             if (BoundSwitch(nameof(Bold)) is bool bold) run.Bold = bold;
             if (BoundSwitch(nameof(Italic)) is bool italic) run.Italic = italic;
             if (BoundSwitch(nameof(Strikethrough)) is bool strike) run.Strikethrough = strike;
@@ -76,8 +95,8 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
             if (fontId.HasValue) run.FontId = fontId.Value;
             if (Size.HasValue) run.FontSize = Size.Value;
             if (color.HasValue) run.ForegroundColor = color.Value;
-            if (Link != null) run.Hyperlink = Link;
+            if (link != null) run.Hyperlink = link;
         }
-        if (PassThru) WriteObject(document);
+        if (PassThru) WriteObject(paragraph);
     }
 }
