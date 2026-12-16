@@ -1192,6 +1192,11 @@ namespace OfficeIMO.Word.Html {
             bool lastCodeCheckInTableCell = false;
             bool lastCodeCheckResult = false;
             WordParagraph? lastNonPlainParagraph = null;
+            // The spacing the page's paragraph rule gives a p, when the page has the rule.
+            (int Before, int After)? pageParagraphSpacing = null;
+            if (options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                pageParagraphSpacing = DefaultParagraphSpacing(document);
+            }
 
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
                 if (ReferenceEquals(para, lastCodeCheck) && inTableCell == lastCodeCheckInTableCell) return lastCodeCheckResult;
@@ -1314,6 +1319,10 @@ namespace OfficeIMO.Word.Html {
                 // Contextual spacing can come from the default paragraph style or the document defaults.
                 if (options.IncludeParagraphSpacingStyles &&
                     (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
+                    return false;
+                }
+                // A table style can give a paragraph other spacing than the page's paragraph rule.
+                if (pageParagraphSpacing is { } pageSpacing && ParagraphSpacing(para) != pageSpacing) {
                     return false;
                 }
 
@@ -1468,19 +1477,27 @@ namespace OfficeIMO.Word.Html {
                     pStyles.Add("margin-bottom:0");
                 }
                 if (options.IncludeParagraphSpacingStyles) {
+                    // Spacing the paragraph inherits from its style, a table style or the document defaults is written
+                    // where it differs from what the page's paragraph rule gives a p.
+                    (int Before, int After) spacing = ParagraphSpacing(para);
+                    (int Before, int After)? pageSpacing = null;
+                    if (element.LocalName == "p" && pageParagraphSpacing.HasValue) {
+                        // The page gives a paragraph in a list item, such as a note's, no margin.
+                        pageSpacing = parent.LocalName == "li" ? (0, 0) : pageParagraphSpacing;
+                    }
                     // The zero also overrides the page's own paragraph margins, as Word drops the spacing.
                     if (groupPart != BorderGroupPart.First) {
                         if (SuppressesContextualSpacing(para, before: true)) {
                             pStyles.Add("margin-top:0");
-                        } else if (para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
-                            pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                        } else if (WritesSpacing(para.LineSpacingBefore, spacing.Before, pageSpacing?.Before)) {
+                            pStyles.Add($"margin-top:{SpacingCss(spacing.Before)}");
                         }
                     }
                     if (groupPart != BorderGroupPart.Last) {
                         if (SuppressesContextualSpacing(para, before: false)) {
                             pStyles.Add("margin-bottom:0");
-                        } else if (para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
-                            pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                        } else if (WritesSpacing(para.LineSpacingAfter, spacing.After, pageSpacing?.After)) {
+                            pStyles.Add($"margin-bottom:{SpacingCss(spacing.After)}");
                         }
                     }
                     if (para.LineSpacing is WordLineSpacing lineSpacing) {
@@ -1603,16 +1620,23 @@ namespace OfficeIMO.Word.Html {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }
                 // The group's outer spacing is its first and last paragraph's, which contextual spacing drops next to the same style.
+                // A group is a div, which the page gives no margin of its own.
+                int groupBefore = 0;
+                int groupAfter = 0;
+                if (options.IncludeParagraphSpacingStyles) {
+                    groupBefore = ParagraphSpacing(first).Before;
+                    groupAfter = ParagraphSpacing(last).After;
+                }
                 if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(first, before: true)) {
                     groupStyles.Add("margin-top:0");
-                } else if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
-                    groupStyles.Add($"margin-top:{FormatTwips(checked((int)before.ToTwips()))}");
+                } else if (groupBefore != 0) {
+                    groupStyles.Add($"margin-top:{SpacingCss(groupBefore)}");
                 }
                 if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(last, before: false)) {
                     groupStyles.Add("margin-bottom:0");
-                } else if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
-                    groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
-                } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                } else if (groupAfter != 0) {
+                    groupStyles.Add($"margin-bottom:{SpacingCss(groupAfter)}");
+                } else if (!options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                     // The shell gives paragraphs this spacing; it falls below the box.
                     groupStyles.Add("margin-bottom:var(--office-paragraph-after)");
                 }

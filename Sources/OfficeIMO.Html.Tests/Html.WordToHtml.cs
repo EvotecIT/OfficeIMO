@@ -527,9 +527,10 @@ namespace OfficeIMO.Tests {
             string html = doc.ToHtml();
 
             Assert.Contains("<tbody><tr><td", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<p>Body</p>", html, StringComparison.OrdinalIgnoreCase);
+            // A table style can space its paragraphs, so the cell text is matched without the paragraph tag.
+            Assert.Contains(">Body</p>", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<tfoot><tr><td", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<p>Total</p>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(">Total</p>", html, StringComparison.OrdinalIgnoreCase);
             Assert.True(html.IndexOf("<tbody>", StringComparison.OrdinalIgnoreCase) < html.IndexOf("<tfoot>", StringComparison.OrdinalIgnoreCase));
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
