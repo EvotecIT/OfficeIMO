@@ -1,7 +1,5 @@
 using System.Management.Automation;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
-#endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -13,9 +11,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Check a job by printer and identifier.</summary>
 /// <code>Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePrintJob", DefaultParameterSetName = "Default")]
-#if !FRAMEWORK
 [OutputType(typeof(PrintJobStatus))]
-#endif
 public sealed class GetOfficePrintJobCommand : OfficePrinterCommandBase {
     /// <summary>The printer queue name or IPP URI from the receipt.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]

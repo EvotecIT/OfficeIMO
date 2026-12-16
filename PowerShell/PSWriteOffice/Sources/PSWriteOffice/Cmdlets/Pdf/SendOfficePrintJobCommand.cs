@@ -2,8 +2,8 @@ using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
+#if !FRAMEWORK
 using OfficeIMO.Workflows;
 #endif
 using PSWriteOffice.Services.Pdf;
@@ -27,9 +27,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Print odd pages four to a sheet in grayscale.</summary>
 /// <code>Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</code></example>
 [Cmdlet(VerbsCommunications.Send, "OfficePrintJob", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
-#if !FRAMEWORK
 [OutputType(typeof(PrintSubmission))]
-#endif
 public sealed class SendOfficePrintJobCommand : OfficePrintCommandBase {
     /// <inheritdoc />
     protected override bool ValidateOnly => false;
@@ -45,9 +43,7 @@ public sealed class SendOfficePrintJobCommand : OfficePrintCommandBase {
 ///   <para>Checks whether the selected printer can produce two grayscale copies.</para>
 /// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficePrintJob", DefaultParameterSetName = "Path")]
-#if !FRAMEWORK
 [OutputType(typeof(PrintPreflight))]
-#endif
 public sealed class TestOfficePrintJobCommand : OfficePrintCommandBase {
     /// <inheritdoc />
     protected override bool ValidateOnly => true;

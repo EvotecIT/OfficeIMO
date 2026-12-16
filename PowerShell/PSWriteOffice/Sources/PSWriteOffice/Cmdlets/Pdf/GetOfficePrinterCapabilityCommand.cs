@@ -1,7 +1,5 @@
 using System.Management.Automation;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
-#endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -19,9 +17,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <para>Checks each printer before routing a two-sided job.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePrinterCapability", DefaultParameterSetName = "Default")]
-#if !FRAMEWORK
 [OutputType(typeof(PrinterCapabilities))]
-#endif
 public sealed class GetOfficePrinterCapabilityCommand : OfficePrinterCommandBase {
     /// <summary>Printer queue name or IPP printer URI.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]

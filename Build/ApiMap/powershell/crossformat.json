@@ -8,12 +8,6 @@
       "status": "new",
       "synopsis": "Converts one file, a set of files or a folder between document formats, writing one OfficeConversionReport per file as each finishes.",
       "outputType": "OfficeIMO.OfficeConversionReport, OfficeIMO.OfficeBatchItemReport, OfficeIMO.OfficeBatchPlan, System.IO.FileInfo, System.String",
-      "outputTypes": [
-        "OfficeConversionReport",
-        "OfficeBatchPlan",
-        "string",
-        "System.IO.FileInfo"
-      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -1362,22 +1356,6 @@
       "status": "new",
       "synopsis": "Reads text, Markdown, chunks, tables, visuals, assets and structure from any supported document for search and AI ingestion.",
       "outputType": "OfficeIMO.Reader.OfficeDocumentReadResult, System.String, OfficeIMO.Reader.OfficeDocumentPageText, OfficeIMO.Reader.OfficeDocumentPageMarkdown, OfficeIMO.Reader.ReaderChunk, OfficeIMO.Reader.ReaderChunkHierarchyResult, OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult, OfficeIMO.Reader.ReaderTable, OfficeIMO.Reader.ReaderTableExportBundle, OfficeIMO.Reader.ReaderVisual, OfficeIMO.Reader.ReaderVisualExportBundle, OfficeIMO.Reader.OfficeDocumentAsset, OfficeIMO.Reader.ReaderIngestResult, OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview",
-      "outputTypes": [
-        "OfficeDocumentReadResult",
-        "string",
-        "OfficeDocumentPageText",
-        "OfficeDocumentPageMarkdown",
-        "ReaderChunk",
-        "ReaderChunkHierarchyResult",
-        "OfficeDocumentStructuredExtractionResult",
-        "ReaderTable",
-        "ReaderTableExportBundle",
-        "ReaderVisual",
-        "ReaderVisualExportBundle",
-        "OfficeDocumentAsset",
-        "ReaderIngestResult",
-        "PdfSearchableOcrReview"
-      ],
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2787,13 +2765,6 @@
       "status": "existing",
       "synopsis": "Lists what OfficeIMO can read, convert and protect for each format, including each conversion route's fidelity and limits.",
       "outputType": "OfficeIMO.Reader.ReaderHandlerCapability, OfficeIMO.Reader.ReaderCapabilityManifest, OfficeIMO.OfficeConversionCapability, OfficeIMO.Security.OfficeProtectionCapability, System.String",
-      "outputTypes": [
-        "ReaderHandlerCapability",
-        "ReaderCapabilityManifest",
-        "OfficeConversionCapability",
-        "OfficeProtectionCapability",
-        "string"
-      ],
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -2945,9 +2916,6 @@
       "status": "new",
       "synopsis": "Renders pages, slides, sheets, ranges, charts or diagram pages to PNG, JPEG or SVG files.",
       "outputType": "OfficeImageExportResult",
-      "outputTypes": [
-        "OfficeImageExportResult"
-      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -5254,9 +5222,6 @@
       "status": "new",
       "synopsis": "Renders pages, slides, sheets, ranges, charts or diagram pages to PNG, JPEG or SVG image objects without writing files.",
       "outputType": "OfficeIMO.OfficeImageExportResult",
-      "outputTypes": [
-        "OfficeImage"
-      ],
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -6194,11 +6159,6 @@
       "status": "new",
       "synopsis": "Writes a document's images and embedded files, tables (CSV, Markdown, JSON) or visuals to a folder.",
       "outputType": "OfficeIMO.Reader.OfficeDocumentMaterializedAsset, OfficeIMO.Reader.ReaderTableMaterializedExport, OfficeIMO.Reader.ReaderVisualMaterializedExport",
-      "outputTypes": [
-        "OfficeDocumentMaterializedAsset",
-        "ReaderTableMaterializedExport",
-        "ReaderVisualMaterializedExport"
-      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -6482,10 +6442,6 @@
       "status": "new",
       "synopsis": "Validates a document's structure, schema, package security, accessibility or compliance without changing it.",
       "outputType": "OfficeIMO.OfficeValidationReport, System.Boolean, System.String",
-      "outputTypes": [
-        "OfficeValidationReport",
-        "bool"
-      ],
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -7671,13 +7627,6 @@
       "status": "new",
       "synopsis": "Combines several documents of the same format into one, in order.",
       "outputType": "System.IO.FileInfo, OfficeIMO.Word.WordDocument, OfficeIMO.Excel.ExcelDocument, OfficeIMO.Pdf.PdfMergeReport, OfficeIMO.OfficeEditReport",
-      "outputTypes": [
-        "System.IO.FileInfo",
-        "OfficeIMO.Word.WordDocument",
-        "OfficeIMO.Excel.ExcelDocument",
-        "OfficeIMO.Pdf.PdfMergeReport",
-        "OfficeIMO.Yaml.YamlMergeReport"
-      ],
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -9172,10 +9121,6 @@
       "status": "new",
       "synopsis": "Summarizes an archive or verifies its members.",
       "outputType": "System.Management.Automation.PSObject, OfficeIMO.Archives.ArchiveMemberVerification",
-      "outputTypes": [
-        "PSObject",
-        "ArchiveMemberVerification"
-      ],
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -9283,11 +9228,6 @@
       "status": "new",
       "synopsis": "Reads one archive member as text, bytes or a file.",
       "outputType": "System.String, System.Byte[]",
-      "outputTypes": [
-        "String",
-        "Byte[]",
-        "FileInfo"
-      ],
       "parameterSets": [
         {
           "name": "Text",
@@ -9805,10 +9745,6 @@
       "status": "new",
       "synopsis": "Compresses a string, bytes or a file into one gzip, Zstandard, xz or other stream.",
       "outputType": "System.Byte[], System.IO.FileInfo",
-      "outputTypes": [
-        "Byte[]",
-        "FileInfo"
-      ],
       "parameterSets": [
         {
           "name": "Data",
@@ -9932,11 +9868,6 @@
       "status": "new",
       "synopsis": "Decompresses one gzip, Zstandard, xz or other stream.",
       "outputType": "System.Byte[], System.String, System.IO.FileInfo",
-      "outputTypes": [
-        "Byte[]",
-        "String",
-        "FileInfo"
-      ],
       "parameterSets": [
         {
           "name": "Data",
@@ -10428,13 +10359,8 @@
       "name": "Get-OfficePrinter",
       "alias": null,
       "status": "existing",
-      "synopsis": "Lists printers, or the paper sources or current state of one printer, for printing documents.",
+      "synopsis": "Lists system printer queues or reports the current state of one queue.",
       "outputType": "OfficeIMO.Printing.PrinterInfo, OfficeIMO.Printing.PrinterStatus",
-      "outputTypes": [
-        "PrinterInfo",
-        "PrinterPaperSource",
-        "PrinterStatus"
-      ],
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -11636,9 +11562,6 @@
       "status": "new",
       "synopsis": "Creates a Google Workspace session from a service account for Google Docs and Sheets exports.",
       "outputType": "OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession",
-      "outputTypes": [
-        "OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession"
-      ],
       "shouldProcess": false,
       "parameterSets": [
         {

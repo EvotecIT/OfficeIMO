@@ -1,7 +1,5 @@
 using System.Management.Automation;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
-#endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -15,9 +13,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <para>Shows the job selected for cancellation without stopping it.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Stop, "OfficePrintJob", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium, DefaultParameterSetName = "Default")]
-#if !FRAMEWORK
 [OutputType(typeof(PrintJobStatus))]
-#endif
 public sealed class StopOfficePrintJobCommand : OfficePrinterCommandBase {
     /// <summary>The printer queue name or IPP URI from the receipt.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]

@@ -1,7 +1,5 @@
 using System.Management.Automation;
-#if !FRAMEWORK
 using OfficeIMO.Printing;
-#endif
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -14,9 +12,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Get-OfficePrinter -Name 'Office printer' -Status
 /// Get-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePrinter", DefaultParameterSetName = "Printer")]
-#if !FRAMEWORK
 [OutputType(typeof(PrinterInfo), typeof(PrinterStatus))]
-#endif
 public sealed class GetOfficePrinterCommand : OfficePrinterCommandBase {
     /// <summary>Printer name patterns for the printer list; Status takes one exact printer name or IPP printer URI, without wildcards.</summary>
     [Parameter(Position = 0, ParameterSetName = "Printer")]
