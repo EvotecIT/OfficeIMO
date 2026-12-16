@@ -1152,7 +1152,7 @@ namespace OfficeIMO.Word.Html {
                     if (level < minLevel || level > maxLevel) continue;
                     OfficeXmlNode headingElement = headingParagraph.Node();
                     if (!listedHeadings.Add(headingElement)) continue;
-                    string text = string.Concat(headingElement.ModelDescendants("t").Select(item => item.InnerText)).Trim();
+                    string text = VisibleText(htmlDoc, headingParagraph.GetRuns(), options).Trim();
                     if (text.Length == 0) continue;
 
                     while (stack.Count > 1 && stack[stack.Count - 1].Level > level) stack.RemoveAt(stack.Count - 1);
@@ -1266,6 +1266,12 @@ namespace OfficeIMO.Word.Html {
 
             // One code block from consecutive code paragraphs, a line each. Commented text stays preformatted and
             // is marked like the comment's text in other paragraphs.
+            bool OmitHiddenCodeLine(WordParagraph line) {
+                if (!IsHiddenParagraph(htmlDoc, line, options)) return false;
+                ReportHiddenTextOmitted(htmlDoc, document, options);
+                return true;
+            }
+
             void SetCodeBlockText(IElement code, IReadOnlyList<WordParagraph> paragraphs) {
                 if (!paragraphs.Any(HasCommentRange)) {
                     SetCollapsedCodeText(htmlDoc, code, paragraphs.Select(GetCodeParagraphText).ToList());
@@ -1993,6 +1999,8 @@ namespace OfficeIMO.Word.Html {
                                     }
                                     elementIndex++;
                                 }
+                                codeParagraphs.RemoveAll(OmitHiddenCodeLine);
+                                if (codeParagraphs.Count == 0) continue;
                                 var pre = CreateOutputElement(htmlDoc, "pre");
                                 var code = CreateOutputElement(htmlDoc, "code");
                                 SetCodeBlockText(code, codeParagraphs);
@@ -2577,8 +2585,10 @@ namespace OfficeIMO.Word.Html {
                                     processedParagraphs.Add(nextPara);
                                     idx++;
                                 }
+                                codeParagraphs.RemoveAll(OmitHiddenCodeLine);
+                                if (codeParagraphs.Count == 0) continue;
                                 var pre = CreateOutputElement(htmlDoc, "pre");
-                                ApplyBookmarkId(pre, paragraph);
+                                ApplyBookmarkId(pre, codeParagraphs[0]);
                                 var code = CreateOutputElement(htmlDoc, "code");
                                 SetCodeBlockText(code, codeParagraphs);
                                 pre.AppendChild(code);

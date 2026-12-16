@@ -156,6 +156,72 @@ public class HtmlWordToHtmlHiddenText {
         Assert.Single(result.Report.Diagnostics, item => item.Code == "word-hidden-text-omitted");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CodeOmitsOnlyLinesWhoseMarkAndTextAreHidden(bool inCell) {
+        using var document = WordDocument.Create();
+        var cell = inCell ? document.AddTable(1, 1).Rows[0].Cells[0] : null;
+        WordParagraph AddLine(string text) {
+            var line = cell == null ? document.AddParagraph(text) : cell.AddParagraph().AddText(text);
+            line.SetStyleId("Code");
+            return line;
+        }
+        AddLine("A");
+        var hidden = AddLine("Omitted");
+        hidden.Hidden = true;
+        HideMark(hidden);
+        AddLine("Blank").Hidden = true;
+        AddLine("C");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.Equal("A\n\nC", Assert.Single(html.QuerySelectorAll("pre code")).TextContent);
+    }
+
+    [Fact]
+    public void VisibleDrawingSurvivesAHiddenParagraphMark() {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph();
+        var shape = paragraph.AddShapeDrawing(WordShapeType.Ellipse, OfficeLength.Points(80), OfficeLength.Points(40));
+        shape.FillColor = OfficeColor.Parse("#00AA00");
+        HideMark(paragraph);
+        Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("img"));
+    }
+
+    [Fact]
+    public void NavigationAndTitleUseTheVisibleHeadingText() {
+        using var document = WordDocument.Create();
+        document.AddTableOfContent();
+        var heading = document.AddParagraph("Private");
+        heading.Style = WordParagraphStyles.Heading1;
+        heading.Hidden = true;
+        heading.AddText("Public").Hidden = false;
+        var omitted = document.AddParagraph("Removed");
+        omitted.Style = WordParagraphStyles.Heading1;
+        omitted.Hidden = true;
+        HideMark(omitted);
+
+        string output = document.ToHtml();
+        var html = new HtmlParser().ParseDocument(output);
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Removed", output, StringComparison.Ordinal);
+        Assert.Equal("Public", Assert.Single(html.QuerySelectorAll("nav.toc a")).TextContent);
+        Assert.Equal("Public", html.Title);
+    }
+
+    [Fact]
+    public void CommentBodiesFilterHiddenRunsBeforeFlattening() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Body").AddComment("Author", "A", "Feedback");
+        var comment = Assert.Single(document.Comments);
+        comment.Paragraphs.Last().AddText("Private").Hidden = true;
+
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeComments = true });
+        Assert.Contains("Feedback", result.RequireValue(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Private", result.RequireValue(), StringComparison.Ordinal);
+        Assert.Single(result.Report.Diagnostics, item => item.Code == "word-hidden-text-omitted");
+    }
+
     private static void HideMark(WordParagraph paragraph) {
         var paragraphProperties = paragraph.Node().WChild("pPr");
         if (paragraphProperties.IsNone) {

@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Html {
             var titleText = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title)
                 ? options.DocumentOutput.Title!
                 : !string.IsNullOrEmpty(props?.Title) ? props!.Title!
-                : GetFirstHeadingText(document) ?? options.DocumentOutput.TitleFallback ?? "Document";
+                : GetFirstHeadingText(htmlDoc, document, options) ?? options.DocumentOutput.TitleFallback ?? "Document";
             SetMetadataText(htmlDoc, title, titleText, "DocumentMetadata:title");
             head.AppendChild(title);
 

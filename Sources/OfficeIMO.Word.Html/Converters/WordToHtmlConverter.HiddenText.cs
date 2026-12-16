@@ -46,11 +46,21 @@ namespace OfficeIMO.Word.Html {
             if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
             foreach (WordParagraph run in paragraph.GetRuns()) {
                 if (options.IncludeComments && run.RunNode().WChild("commentReference").Exists) return false;
-                bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || run.IsCheckBox ||
+                bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || HasGraphicContent(run) || run.IsCheckBox ||
                     run.IsDropDownList || run.IsComboBox || run.IsDatePicker || run.FootNote != null || run.EndNote != null;
                 if (hasContent && !IsHiddenRun(htmlDoc, run)) return false;
             }
             return true;
+        }
+
+        // A navigation label, title or comment is plain text, but still follows the visible runs.
+        private static string VisibleText(IDocument htmlDoc, IEnumerable<WordParagraph> runs, WordHtmlExportOptions options) {
+            var text = new System.Text.StringBuilder();
+            foreach (WordParagraph run in runs) {
+                if (!IsHiddenRun(htmlDoc, run)) text.Append(run.Text);
+                else ReportHiddenTextOmitted(htmlDoc, run._document, options);
+            }
+            return text.ToString();
         }
 
         private static bool IsHiddenParagraphMark(IDocument htmlDoc, WordParagraph paragraph) {
