@@ -25,7 +25,7 @@ public sealed class PdfAppendTests {
         var options = new PdfMergeOptions { OnReport = _ => cancellation.Cancel() };
 
         Assert.Throws<OperationCanceledException>(() => first.Append(second, options, cancellation.Token));
-        Assert.Equal(1, first.Pages.Count);
+        Assert.Single(first.Pages);
     }
 
     [Fact]
@@ -61,6 +61,6 @@ public sealed class PdfAppendTests {
         first.Append(Array.Empty<PdfDocument>());
         Assert.Equal(4, first.Pages.Count);
         Assert.Equal(2, second.Pages.Count);
-        Assert.Equal(1, third.Pages.Count);
+        Assert.Single(third.Pages);
     }
 }
