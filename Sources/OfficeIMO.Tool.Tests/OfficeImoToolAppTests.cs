@@ -286,10 +286,8 @@ public sealed class OfficeImoToolAppTests {
         Assert.Equal(string.Empty, error.ToString());
     }
 
-    [Theory]
-    [InlineData("read")]
-    [InlineData("extract")]
-    public async Task TopLevelExtractionAliasesUseTheReaderPipeline(string command) {
+    [Fact]
+    public async Task TopLevelReadShortcutUsesTheReaderPipeline() {
         string directory = Path.Combine(
             Path.GetTempPath(),
             "OfficeIMO.Tool.Tests",
@@ -303,7 +301,7 @@ public sealed class OfficeImoToolAppTests {
 
         try {
             int exitCode = await OfficeImoToolApp.RunAsync(
-                [command, path, "--format", "markdown"],
+                ["read", path, "--target", "markdown"],
                 input,
                 output,
                 error);

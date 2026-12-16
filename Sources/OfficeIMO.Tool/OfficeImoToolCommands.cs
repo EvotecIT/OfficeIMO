@@ -104,7 +104,6 @@ internal static class OfficeImoToolCommands {
             Title = "Read",
             Summary = "Extract one document as Markdown or JSON; a shortcut for 'reader read'.",
             Synopsis = "<path|-> [options]",
-            Aliases = ["extract"],
             ShortcutFor = "reader read",
             InputFormats = ReaderCommand.SupportedExtensions,
             OutputFormats = static () => ["md", "json"],
@@ -159,7 +158,7 @@ internal static class OfficeImoToolCommands {
                 ["capabilities"] = "List the formats the reader handles."
             },
             KeyOptions = [
-                new("--format", "Output format: markdown or json."),
+                new("--target", "Document format: markdown or json."),
                 new("--output", "Write to a file, or to a directory for folder extraction."),
                 new("--assets", "Directory for extracted images."),
                 new("--name", "Source name used to choose a handler when reading standard input."),
@@ -220,8 +219,7 @@ internal static class OfficeImoToolCommands {
                 ["convert"] = "Convert between workbook, CSV, TSV and data formats."
             },
             KeyOptions = [
-                new("--sheet", "Worksheet to read by name."),
-                new("--sheet-index", "Worksheet to read by position, starting at 1."),
+                new("--sheet", "Worksheet to read by name, or by position starting at 1 when no sheet has that name."),
                 new("--delimiter", "Delimiter of delimited input."),
                 new("--output-delimiter", "Delimiter of delimited output."),
                 new("--no-header", "Treat the first row as data.")

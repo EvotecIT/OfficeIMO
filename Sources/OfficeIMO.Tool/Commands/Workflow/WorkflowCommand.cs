@@ -13,7 +13,7 @@ Usage:
              [--expected-pages <selection>] [--actual-pages <selection>] [--force]
              [--password-env <name>] [--comparison-password-env <name>] [--format json|text]
   officeimo workflow optimize-images <input.docx|input.doc>... [--analyze]
-             [--output <file> | --output-directory <folder>] [--output-format docx|doc|pdf]
+             [--output <file> | --output-directory <folder>] [--target docx|doc|pdf]
              [--mode downsample|recompress|both] [--dpi <36-1200>] [--quality <1-100>] [--force]
              [--format json|text]
   officeimo workflow export-pages <input.pdf> --output-directory <folder> [--pages <selection>]

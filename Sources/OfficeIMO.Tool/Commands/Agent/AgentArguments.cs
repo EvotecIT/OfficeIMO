@@ -133,7 +133,7 @@ internal sealed class AgentArguments {
                 case "-o":
                     parsed.OutputPath = Next(args, ref index, token);
                     break;
-                case "--format":
+                case "--target":
                     parsed.Format = Next(args, ref index, token);
                     break;
                 case "--extension":

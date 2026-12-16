@@ -21,7 +21,7 @@ public sealed partial class AgentIWorkConversionTests {
         File.WriteAllText(output, "keep existing");
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
-        var arguments = new List<string> { "convert", files.Input, "--output", output, "--format", "docx" };
+        var arguments = new List<string> { "convert", files.Input, "--output", output, "--target", "docx" };
         if (overwrite) arguments.Add("--force");
         int exit = await AgentCommand.RunAsync(arguments.ToArray(), stdout, stderr);
         using var response = System.Text.Json.JsonDocument.Parse(stdout.ToString());

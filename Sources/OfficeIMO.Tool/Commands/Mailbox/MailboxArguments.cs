@@ -33,12 +33,8 @@ internal sealed record MailboxArguments(MailboxOperation Operation, string? Sour
             string option = args[index];
             if (!seen.Add(option)) throw new ArgumentException("Duplicate mailbox option: " + option);
             switch (option) {
-                case "--loss-policy":
-                    lossPolicy = ReadValue(args, ref index) switch {
-                        "fail" => OfficeLossPolicy.Fail,
-                        "report" => OfficeLossPolicy.Report,
-                        _ => throw new ArgumentException("Choose mailbox loss policy: fail or report.")
-                    };
+                case "--allow-loss":
+                    lossPolicy = OfficeLossPolicy.Report;
                     break;
                 case "--max-items":
                     maxItems = ReadPositiveCount(ReadValue(args, ref index), option);

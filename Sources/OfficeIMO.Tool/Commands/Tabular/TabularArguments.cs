@@ -13,8 +13,8 @@ internal sealed class TabularArguments {
     internal TabularCommandKind Command { get; private init; }
     internal string InputPath { get; private init; } = string.Empty;
     internal string? OutputPath { get; private init; }
-    internal string? SheetName { get; private init; }
-    internal int? SheetIndex { get; private init; }
+    /// <summary>The worksheet to read: a name, or a position counted from 1 when no sheet has that name.</summary>
+    internal string? Sheet { get; private init; }
     internal char? InputDelimiter { get; private init; }
     internal char? OutputDelimiter { get; private init; }
     internal bool HasHeaderRow { get; private init; } = true;
@@ -34,8 +34,7 @@ internal sealed class TabularArguments {
         };
         string? inputPath = null;
         string? outputPath = null;
-        string? sheetName = null;
-        int? sheetIndex = null;
+        string? sheet = null;
         char? inputDelimiter = null;
         char? outputDelimiter = null;
         bool hasHeaderRow = true;
@@ -46,14 +45,7 @@ internal sealed class TabularArguments {
             if (IsHelp(token)) return new TabularArguments { Command = TabularCommandKind.Help };
             switch (token) {
                 case "--sheet":
-                    sheetName = NextValue(args, ref index, token);
-                    break;
-                case "--sheet-index":
-                    string indexText = NextValue(args, ref index, token);
-                    if (!int.TryParse(indexText, out int parsedIndex) || parsedIndex < 1) {
-                        throw new TabularUsageException("--sheet-index requires a sheet number; the first sheet is 1.");
-                    }
-                    sheetIndex = parsedIndex;
+                    sheet = NextValue(args, ref index, token);
                     break;
                 case "--delimiter":
                     inputDelimiter = ParseDelimiter(NextValue(args, ref index, token, allowWhitespace: true), token);
@@ -81,9 +73,6 @@ internal sealed class TabularArguments {
         if (string.IsNullOrWhiteSpace(inputPath)) {
             throw new TabularUsageException(command.ToString().ToLowerInvariant() + " requires an input path.");
         }
-        if (sheetName != null && sheetIndex.HasValue) {
-            throw new TabularUsageException("--sheet and --sheet-index cannot be combined.");
-        }
         if (command == TabularCommandKind.Convert && string.IsNullOrWhiteSpace(outputPath)) {
             throw new TabularUsageException("convert requires an output path.");
         }
@@ -91,7 +80,7 @@ internal sealed class TabularArguments {
             throw new TabularUsageException(command.ToString().ToLowerInvariant() + " accepts only one input path.");
         }
         if (command == TabularCommandKind.Sheets &&
-            (sheetName != null || sheetIndex.HasValue || inputDelimiter.HasValue ||
+            (sheet != null || inputDelimiter.HasValue ||
              outputDelimiter.HasValue || !hasHeaderRow || force)) {
             throw new TabularUsageException("sheets does not accept selection, delimiter, header, or overwrite options.");
         }
@@ -103,8 +92,7 @@ internal sealed class TabularArguments {
             Command = command,
             InputPath = Path.GetFullPath(inputPath),
             OutputPath = outputPath == null ? null : Path.GetFullPath(outputPath),
-            SheetName = sheetName,
-            SheetIndex = sheetIndex,
+            Sheet = sheet,
             InputDelimiter = inputDelimiter,
             OutputDelimiter = outputDelimiter,
             HasHeaderRow = hasHeaderRow,
