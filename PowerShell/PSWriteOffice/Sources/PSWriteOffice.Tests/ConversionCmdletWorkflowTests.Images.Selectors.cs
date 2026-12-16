@@ -94,10 +94,10 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("outputPath", outputPath); runspace.SessionStateProxy.SetVariable("invalidPath", invalidPath);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
-                $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageExportOptions -ShowGridlines:$false) -ErrorAction Stop
+                $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageExportOptions -ShowGridlines:$false -AllowLoss) -ErrorAction Stop
                 $book | Export-OfficeDocumentImage -Sheet Dashboard -Chart Revenue -OutputPath $outputPath -Dpi 144 -ErrorAction Stop
                 # A sheet selector in the options limits the chart search like -Sheet; Other has no Revenue chart.
-                $selected = New-OfficeExcelImageExportOptions
+                $selected = New-OfficeExcelImageExportOptions -AllowLoss
                 $selected.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('Dashboard')
                 $book | ConvertTo-OfficeDocumentImage -Chart Revenue -Format Svg -Options $selected -ErrorAction Stop
                 $refused = $false
@@ -111,6 +111,11 @@ public sealed partial class ConversionCmdletWorkflowTests {
             var range = Assert.IsType<OfficeImageExportResult>(result[0].BaseObject);
             var actualChart = Assert.IsType<OfficeImageExportResult>(result[1].BaseObject);
             var selectedChart = Assert.IsType<OfficeImageExportResult>(result[2].BaseObject);
+            // The runner may substitute the workbook font. All other losses still fail this comparison.
+            foreach (var image in new[] { range, actualChart, selectedChart }) {
+                Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None &&
+                    !(diagnostic.LossKind == OfficeConversionLossKind.Approximation && diagnostic.Code == OfficeDiagnosticCodes.FontFamilySubstitution));
+            }
             Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes, selectedChart.Bytes);
             Assert.Equal(sheet.ToImage(new ExcelImageExportOptions {
                 Format = OfficeImageExportFormat.Svg, Scope = ExcelImageExportScope.Range, Range = "A1:B3", Gridlines = null }).Bytes, range.Bytes);

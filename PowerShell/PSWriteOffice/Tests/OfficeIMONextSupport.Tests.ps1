@@ -413,10 +413,14 @@ Describe 'Expanded OfficeIMO support' {
             }
         }
 
-        $batchOptions = New-OfficeWordImageExportOptions
+        $batchOptions = New-OfficeWordImageExportOptions -AllowLoss
         $batchFolder = Join-Path $TestDrive 'word-pages'
         $batch = @(Export-OfficeDocumentImage -Path $wordPath -Page '1-2' -OutputDirectory $batchFolder -Format Svg -Options $batchOptions)
         $batch | Should -HaveCount 2
+        # The default document font varies across runners.
+        @($batch | ForEach-Object { $_.Diagnostics } | Where-Object {
+            $_.LossKind -ne 'None' -and ($_.LossKind -ne 'Approximation' -or $_.Code -ne [OfficeIMO.OfficeDiagnosticCodes]::FontFamilySubstitution)
+        }) | Should -HaveCount 0
         $batch[0].SequenceIndex | Should -Be 0
         $batch[1].SequenceIndex | Should -Be 1
         $batch[0].SequenceCount | Should -Be 2

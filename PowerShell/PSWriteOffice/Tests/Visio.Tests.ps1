@@ -346,7 +346,12 @@ Describe 'Visio cmdlets' {
 
         Push-Location $TestDrive
         try {
-            Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageExportOptions -FontPath '.\Fonts\test-font.ttf') | Out-Null
+            $options = New-OfficeVisioImageExportOptions -FontPath '.\Fonts\test-font.ttf' -AllowLoss
+            $options.Fonts.FallbackFamilies | Should -Contain 'test-font'
+            $image = Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options $options
+            @($image.Diagnostics | Where-Object {
+                $_.LossKind -ne 'None' -and ($_.LossKind -ne 'Approximation' -or $_.Code -ne [OfficeIMO.OfficeDiagnosticCodes]::FontFamilySubstitution)
+            }) | Should -HaveCount 0
         } finally {
             Pop-Location
         }
