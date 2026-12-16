@@ -685,7 +685,7 @@
       "id": "jupyter-markdown-conversion",
       "title": "Jupyter Markdown conversion",
       "action": "behavior",
-      "replacement": "`officeimo convert lab.ipynb lab.md` uses the notebook export route and includes\nsupported saved outputs and embedded images. Use\n`officeimo read lab.ipynb --format markdown --output lab.md` for the previous\nReader projection, or pass `--assets` to extract assets separately."
+      "replacement": "`officeimo convert lab.ipynb lab.md` uses the notebook export route and includes\nsupported saved outputs and embedded images. Use\n`officeimo read lab.ipynb --target markdown --output lab.md` for the previous\nReader projection, or pass `--assets` to extract assets separately."
     },
     {
       "id": "epub-image-options",

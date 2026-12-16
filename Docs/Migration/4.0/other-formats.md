@@ -240,7 +240,7 @@ Pass the clock as a delegate: `new KsefClient(utcNow: () => testNow)` instead of
 
 `officeimo convert lab.ipynb lab.md` uses the notebook export route and includes
 supported saved outputs and embedded images. Use
-`officeimo read lab.ipynb --format markdown --output lab.md` for the previous
+`officeimo read lab.ipynb --target markdown --output lab.md` for the previous
 Reader projection, or pass `--assets` to extract assets separately.
 
 ## EPUB image options
