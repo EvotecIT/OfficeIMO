@@ -1214,9 +1214,17 @@ namespace OfficeIMO.Word.Html {
             bool lastCodeCheckResult = false;
             WordParagraph? lastNonPlainParagraph = null;
 
-            // The export-wide font replaces the document's fonts, other than a run's own, so lines are measured in it.
+            // The export-wide font replaces the document's fonts, so lines are measured in the font the page shows. With
+            // inline fonts a run keeps only its own direct font; without them the body's font shows wherever a written
+            // style class doesn't name another.
             string? exportFont = string.IsNullOrWhiteSpace(options.FontFamily) ? null : options.FontFamily;
-            double ParagraphSingleLineRatio(WordParagraph para) => WordLineHeight.GetParagraphSingleLineRatio(para, exportFont);
+            double ParagraphSingleLineRatio(WordParagraph para) {
+                if (exportFont == null) return WordLineHeight.GetParagraphSingleLineRatio(para);
+                if (options.IncludeFontStyles) return WordLineHeight.GetParagraphSingleLineRatio(para, run => run?.FontFamily ?? exportFont);
+                string? paragraphFont = options.IncludeParagraphClasses ? OwnStyleFont(para.StyleId, "paragraph") ?? exportFont : exportFont;
+                return WordLineHeight.GetParagraphSingleLineRatio(para, run =>
+                    (run != null && options.IncludeRunClasses ? OwnStyleFont(run.CharacterStyleId, "character") : null) ?? paragraphFont);
+            }
 
             // Word's single line follows a paragraph's own font, so a paragraph in a font whose line is taller or
             // shorter than the body's writes its own line height, even with the page's line spacing.

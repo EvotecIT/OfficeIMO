@@ -55,24 +55,17 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// The single line height of the paragraph's tallest font, as Word sizes a line from its tallest characters,
-        /// or of the paragraph mark's font when the paragraph has no runs. With an <paramref name="exportFont"/>, text
-        /// is measured in the font it is exported in: its own direct font, otherwise that one.
+        /// or of the paragraph mark's font when the paragraph has no runs. With <paramref name="exportedFont"/>, text is
+        /// measured in the font it is exported in: the function gets each run, or null for the paragraph mark.
         /// </summary>
-        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph, string? exportFont = null) {
+        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph, Func<WordParagraph?, string?>? exportedFont = null) {
             double? tallest = null;
             // Only the font is resolved: every paragraph is measured, so the rest of the formatting would cost for nothing.
             foreach (WordParagraph run in paragraph.GetRuns()) {
-                double ratio = GetSingleLineRatio(ExportedFont(run, exportFont));
+                double ratio = GetSingleLineRatio(exportedFont != null ? exportedFont(run) : WordEffectiveFormatting.ResolveFontFamily(run));
                 if (tallest is not { } current || ratio > current) tallest = ratio;
             }
-            return tallest ?? GetSingleLineRatio(exportFont ?? WordEffectiveFormatting.ResolveFontFamily(paragraph));
-        }
-
-        private static string? ExportedFont(WordParagraph run, string? exportFont) {
-            if (exportFont == null) {
-                return WordEffectiveFormatting.ResolveFontFamily(run);
-            }
-            return run.FontFamily ?? exportFont;
+            return tallest ?? GetSingleLineRatio(exportedFont != null ? exportedFont(null) : WordEffectiveFormatting.ResolveFontFamily(paragraph));
         }
 
         /// <summary>The CSS <c>line-height</c> number for Word's <paramref name="multiple"/> line spacing in a line of <paramref name="singleLineRatio"/>.</summary>

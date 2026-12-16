@@ -108,6 +108,41 @@ public partial class HtmlWordToHtml {
         Assert.Contains("line-height:1.1499", InlineStyle(FindParagraph(html, "Roman")), StringComparison.Ordinal);
     }
 
+    // Without inline fonts, a style class that names a font still shows it over the export font, so lines are measured in it.
+    [Fact]
+    public void WordToHtml_LineSpacing_FollowsTheStyleClassFonts() {
+        var input = new MemoryStream();
+        using (WordprocessingDocument package = WordprocessingDocument.Create(input, WordprocessingDocumentType.Document, true)) {
+            MainDocumentPart main = package.AddMainDocumentPart();
+            main.Document = new Document(new Body(
+                new Paragraph(new Run(new Text("Plain"))),
+                new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = "RomanText" }), new Run(new Text("Roman paragraph"))),
+                new Paragraph(new Run(new RunProperties(new RunStyle { Val = "RomanChar" }), new Text("Roman run")))));
+            RunFonts Roman() => new() { Ascii = "Times New Roman", HighAnsi = "Times New Roman" };
+            main.AddNewPart<StyleDefinitionsPart>().Styles = new Styles(
+                new DocDefaults(
+                    new RunPropertiesDefault(new RunPropertiesBaseStyle(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" })),
+                    new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines { After = "120" }))),
+                new Style(new StyleName { Val = "Normal" }) { Type = StyleValues.Paragraph, StyleId = "Normal", Default = true },
+                new Style(new StyleName { Val = "Roman Text" }, new BasedOn { Val = "Normal" }, new StyleRunProperties(Roman())) { Type = StyleValues.Paragraph, StyleId = "RomanText" },
+                new Style(new StyleName { Val = "Roman Char" }, new StyleRunProperties(Roman())) { Type = StyleValues.Character, StyleId = "RomanChar" });
+        }
+        input.Position = 0;
+        using WordDocument document = WordDocument.Load(input);
+
+        string output = document.ToHtml(new WordHtmlExportOptions {
+            FontFamily = "Calibri",
+            IncludeFontStyles = false,
+            IncludeParagraphClasses = true,
+            IncludeRunClasses = true
+        });
+
+        var html = new HtmlParser().ParseDocument(output);
+        Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "Plain")), StringComparison.Ordinal);
+        Assert.Contains("line-height:1.1499", InlineStyle(FindParagraph(html, "Roman paragraph")), StringComparison.Ordinal);
+        Assert.Contains("line-height:1.1499", InlineStyle(FindParagraph(html, "Roman run")), StringComparison.Ordinal);
+    }
+
     // Word spaces a note's paragraphs as any other, so one without paragraph properties is spaced as one that only
     // aligns its text, though the first is written without them.
     [Fact]
