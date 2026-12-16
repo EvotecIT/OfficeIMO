@@ -19,18 +19,18 @@ public sealed partial class OneNoteSection {
     /// <param name="path">The section file to read.</param>
     /// <param name="options">Load settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Checked before reading and between reading the revision store and building the model.</param>
-    public static OneNoteSection Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OneNoteSection Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OneNote, options?.OnReport, () => {
         var section = OneNoteSectionReader.Read(path, options, cancellationToken);
         section.FilePath = Path.GetFullPath(path);
         return section;
-    }
+    }, static value => value.Diagnostics.Select(d => d.ToOfficeDiagnostic()));
 
     /// <summary>Loads a native section from a caller-owned seekable stream, without a path association.</summary>
     /// <param name="stream">A readable, seekable stream. It is not disposed.</param>
     /// <param name="options">Load settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Checked before reading and between reading the revision store and building the model.</param>
     public static OneNoteSection Load(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OneNoteSectionReader.Read(stream, options, cancellationToken);
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OneNote, options?.OnReport, () => OneNoteSectionReader.Read(stream, options, cancellationToken), static value => value.Diagnostics.Select(d => d.ToOfficeDiagnostic()));
 
     /// <summary>Loads a native section on a worker thread and associates its filesystem path for subsequent saves.</summary>
     public static Task<OneNoteSection> LoadAsync(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) =>

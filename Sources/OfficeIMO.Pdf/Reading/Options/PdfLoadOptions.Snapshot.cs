@@ -19,6 +19,7 @@ public sealed partial class PdfLoadOptions {
     private PdfLoadOptions Copy(PdfReadLimits limits, string? passwordOverride, PdfPermissionPolicy? permissionPolicyOverride,
         bool? includeImagesOverride, bool? includeFormWidgetsOverride, bool includeInput) {
         return new PdfLoadOptions {
+            OnReport = includeInput ? OnReport : null,
             ParsingMode = ParsingMode,
             Profile = Profile,
             IncludeImages = includeImagesOverride ?? IncludeImages,

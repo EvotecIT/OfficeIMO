@@ -2,6 +2,9 @@ namespace OfficeIMO.Adf;
 
 /// <summary>Options for <see cref="AdfDocument.Parse(string, AdfLoadOptions?, CancellationToken)"/>: the input, graph and text limits.</summary>
 public sealed class AdfLoadOptions : AdfProcessingOptions {
+    /// <summary>Receives the report when parsing completes.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public new AdfLoadOptions Clone() => (AdfLoadOptions)base.Clone();
 }

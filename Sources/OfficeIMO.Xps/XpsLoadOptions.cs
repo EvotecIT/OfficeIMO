@@ -2,12 +2,15 @@ namespace OfficeIMO.Xps;
 
 /// <summary>Options applied when loading XPS and OpenXPS packages. The defaults are bounded for untrusted input.</summary>
 public sealed class XpsLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum compressed input bytes (default 128 MiB). Must be positive.</summary>
     public long MaxInputBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Resource budgets applied before materializing package parts and page XML.</summary>
     public XpsReadLimits Limits { get; set; } = new XpsReadLimits();
     /// <summary>Returns an independent, validated copy of these options.</summary>
-    public XpsLoadOptions Clone() => new XpsLoadOptions { MaxInputBytes = SnapshotMaxInputBytes(), Limits = SnapshotLimits() };
+    public XpsLoadOptions Clone() => new XpsLoadOptions { OnReport = OnReport, MaxInputBytes = SnapshotMaxInputBytes(), Limits = SnapshotLimits() };
     internal XpsReadLimits SnapshotLimits() => (Limits ?? throw new ArgumentNullException(nameof(Limits))).Snapshot();
     internal long SnapshotMaxInputBytes() => MaxInputBytes > 0 ? MaxInputBytes
         : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), "The XPS input limit must be positive.");

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Rtf.Diagnostics;
 
 namespace OfficeIMO.Rtf.Syntax;
@@ -52,7 +53,8 @@ public sealed class RtfSyntaxTree {
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed while tokenizing and parsing.</param>
     public static RtfSyntaxTree Parse(string text, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        RtfSyntaxParser.Parse(text, options, cancellationToken);
+        OfficeReportDelivery.LoadValue("RTF", options?.OnReport, () => RtfSyntaxParser.Parse(text, options, cancellationToken),
+            static tree => tree.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>
     /// Serializes the original syntax tree without semantic normalization.

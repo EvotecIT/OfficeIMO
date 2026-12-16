@@ -2582,3 +2582,6 @@ OfficeIMO.Pdf.PdfPageCanvas.Outline(string! title, int level, OfficeIMO.OfficeLe
 *REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeatures(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, params string![]! features) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
 OfficeIMO.Pdf.PdfParagraph.BaseDirection.set -> void
 static OfficeIMO.Pdf.PdfParagraphFluent.BaseDirection(this OfficeIMO.Pdf.PdfParagraph! pdfParagraph, OfficeIMO.Drawing.OfficeTextDirection value) -> OfficeIMO.Pdf.PdfParagraph!
+OfficeIMO.Pdf.PdfLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Pdf.PdfLoadOptions.OnReport.set -> void
+static OfficeIMO.Pdf.PdfLoadOptionsFluent.Configure(this OfficeIMO.Pdf.PdfLoadOptions! pdfLoadOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.PdfLoadOptions!

@@ -86,22 +86,22 @@ public sealed partial class VCardDocument {
     /// <param name="text">The vCard text.</param>
     /// <param name="options">Limits, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the parse.</param>
-    public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("vCard", options?.OnReport, () => {
         cancellationToken.ThrowIfCancellationRequested();
         return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false));
-    }
+    });
 
     /// <summary>Loads a vCard stream from memory.</summary>
     /// <param name="bytes">The encoded vCard bytes.</param>
     /// <param name="options">Limits and the source encoding, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static VCardDocument Load(ReadOnlyMemory<byte> bytes, ContentLineLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("vCard", options?.OnReport, () => {
         cancellationToken.ThrowIfCancellationRequested();
         return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(EmailBytes.AsArray(bytes), (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false)));
-    }
+    });
 
     /// <summary>Loads a vCard file.</summary>
     public static VCardDocument Load(string path, ContentLineLoadOptions? options = null,

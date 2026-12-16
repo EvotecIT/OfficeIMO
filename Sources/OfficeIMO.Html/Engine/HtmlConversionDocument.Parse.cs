@@ -1,18 +1,23 @@
+using OfficeIMO.Core.Internal;
 using AngleSharp.Html.Dom;
 
 namespace OfficeIMO.Html;
 
 public sealed partial class HtmlConversionDocument {
+    private static IEnumerable<OfficeDiagnostic> LoadDiagnostics(HtmlConversionDocument document) =>
+        document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, lossKind: d.LossKind));
+
     /// <summary>
     /// Parses HTML and builds a shared conversion document with logical, style, resource, and normalized-output evidence.
     /// </summary>
     /// <param name="text">HTML source text.</param>
     /// <param name="options">Parsing and trust options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels parsing.</param>
-    public static HtmlConversionDocument Parse(string text, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static HtmlConversionDocument Parse(string text, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("HTML", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
 
         HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
+        resolved.OnReport = null;
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         HtmlConversionInputGuard.ValidateSource(text, resolved.Limits);
@@ -40,15 +45,16 @@ public sealed partial class HtmlConversionDocument {
         Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, resolved.BaseUri);
         cancellationToken.ThrowIfCancellationRequested();
         return new HtmlConversionDocument(text, document, resolved, baseUri, sourceSnapshot);
-    }
+    }, LoadDiagnostics);
 
     /// <summary>Creates a conversion snapshot from an owned tree without reparsing its serialized markup.</summary>
     /// <param name="document">Owned tree to capture. It is copied; later edits to it do not change the snapshot.</param>
     /// <param name="options">Trust and limit options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels validation, cloning, projection and serialization.</param>
-    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("HTML", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(document);
         HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
+        resolved.OnReport = null;
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         Dom.HtmlDocument snapshot = HtmlConversionInputGuard.CaptureOwnedTree(document, resolved.Limits, cancellationToken);
@@ -58,7 +64,7 @@ public sealed partial class HtmlConversionDocument {
         Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(native, resolved.BaseUri);
         cancellationToken.ThrowIfCancellationRequested();
         return new HtmlConversionDocument(source, native, resolved, baseUri, snapshot);
-    }
+    }, LoadDiagnostics);
 
     /// <summary>Edits an independent source snapshot and retains this conversion's trust, resource and fidelity options.</summary>
     public HtmlConversionDocument Edit(Action<Dom.HtmlDocument> edit) {

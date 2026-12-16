@@ -37,7 +37,7 @@ public static partial class RdlReport {
 
     /// <summary>Loads an RDL or RDLC report from the current stream position and leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
-    public static ReportDocument Load(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ReportDocument Load(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Rdl", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= new RdlReportLoadOptions();
         options.Validate();
@@ -46,7 +46,7 @@ public static partial class RdlReport {
         XDocument document = ReadDocument(buffer, cancellationToken, options.MaxXmlCharacters);
         cancellationToken.ThrowIfCancellationRequested();
         return new RdlReader(document, cancellationToken).Read();
-    }
+    });
 
     /// <summary>Asynchronously reads and loads an RDL or RDLC file.</summary>
     /// <exception cref="ReportException">The file is not well-formed, or it uses a report feature the engine does not support.</exception>

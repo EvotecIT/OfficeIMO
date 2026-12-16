@@ -20,6 +20,9 @@ public sealed class OpmlCreateOptions {
 /// <summary>Controls parsing resource limits.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OpmlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum encoded input size. Defaults to 16 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16L * 1024L * 1024L;
     /// <summary>Maximum XML character count. Defaults to 16 million.</summary>

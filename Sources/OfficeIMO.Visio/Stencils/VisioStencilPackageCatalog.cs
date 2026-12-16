@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
@@ -23,7 +24,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <param name="path">Path to a Visio package.</param>
         /// <param name="options">Load options.</param>
         /// <param name="cancellationToken">Cancels the load between masters.</param>
-        public static VisioStencilCatalog Load(string path, VisioStencilPackageLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static VisioStencilCatalog Load(string path, VisioStencilPackageLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Visio", options?.OnReport, () => {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             cancellationToken.ThrowIfCancellationRequested();
             if (!File.Exists(path)) throw new FileNotFoundException("Visio package was not found.", path);
@@ -120,7 +121,7 @@ namespace OfficeIMO.Visio.Stencils {
             }
 
             return builder.Build();
-        }
+        });
 
         /// <summary>
         /// Loads multiple Visio packages into one catalog. Each shape retains its source package path so
@@ -130,7 +131,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <param name="packagePaths">Package paths to load.</param>
         /// <param name="options">Load options applied to every package.</param>
         /// <param name="cancellationToken">Cancels the load between packages and masters.</param>
-        public static VisioStencilCatalog LoadMany(IEnumerable<string> packagePaths, VisioStencilPackageLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static VisioStencilCatalog LoadMany(IEnumerable<string> packagePaths, VisioStencilPackageLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Visio", options?.OnReport, () => {
             ArgumentNullException.ThrowIfNull(packagePaths);
 
             options ??= new VisioStencilPackageLoadOptions();
@@ -144,7 +145,7 @@ namespace OfficeIMO.Visio.Stencils {
             }
 
             return builder.Build();
-        }
+        });
 
         /// <summary>
         /// Loads all supported Visio package files from a directory into one catalog.

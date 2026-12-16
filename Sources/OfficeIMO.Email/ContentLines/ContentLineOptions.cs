@@ -2,6 +2,9 @@ namespace OfficeIMO.Email;
 
 /// <summary>Limits and decoding settings shared by the iCalendar and vCard readers.</summary>
 public sealed class ContentLineLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal static ContentLineLoadOptions Defaults { get; } = new ContentLineLoadOptions();
 
     /// <summary>Maximum source bytes accepted. Defaults to 16 MiB.</summary>

@@ -26,24 +26,26 @@ public abstract partial class OdfDocument {
     /// <param name="path">An ODT, ODS, ODP or ODG package, a template, or a flat .fodt, .fods, .fodp or .fodg file. The content decides which.</param>
     /// <param name="options">Load limits and password, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    public static OdfDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+    public static OdfDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return CreateForPackage(package, fullPath);
-    });
+    }, LoadDiagnostics);
 
     /// <summary>Loads an OpenDocument package or flat XML stream and returns its native document type.</summary>
     /// <param name="stream">A readable stream holding a package or flat XML. The content decides which.</param>
     /// <param name="options">Load limits and password, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {
         return CreateForPackage(OdfPackage.Load(stream, options, cancellationToken), null);
-    });
+    }, LoadDiagnostics);
 
     /// <summary>Asynchronously loads an OpenDocument package or flat XML file from a path.</summary>
     public static Task<OdfDocument> LoadAsync(
         string path,
         OdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, () => LoadPathAsync(path, options, cancellationToken), LoadDiagnostics);
+
+    internal static async Task<OdfDocument> LoadPathAsync(string path, OdfLoadOptions? options, CancellationToken cancellationToken) {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException($"OpenDocument file '{fullPath}' does not exist.", fullPath);
@@ -56,16 +58,19 @@ public abstract partial class OdfDocument {
             useAsync: true);
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return CreateForPackage(package, fullPath);
-    });
+    }
 
     /// <summary>Asynchronously loads an OpenDocument package or flat XML document from a caller-owned stream.</summary>
     public static Task<OdfDocument> LoadAsync(
         Stream stream,
         OdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return CreateForPackage(package, null);
-    });
+    }, LoadDiagnostics);
+
+    internal static IEnumerable<OfficeDiagnostic> LoadDiagnostics(OdfDocument document) =>
+        document.Diagnostics.Select(d => new OfficeDiagnostic(d.Id, d.Severity, d.Message, d.PartPath));
 
     /// <summary>Document kind.</summary>
     public OdfDocumentKind Kind => Package.Kind;

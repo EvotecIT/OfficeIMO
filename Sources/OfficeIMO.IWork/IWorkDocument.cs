@@ -95,23 +95,23 @@ public sealed partial class IWorkDocument {
     /// <param name="path">A Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
+    public static IWorkDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.IWork, options?.OnReport, () => {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(path, resolved, cancellationToken);
         var document = Create(package, resolved.ExpectedKind ?? KindFromExtension(Path.GetExtension(path)), resolved, resolved.ExpectedKind, cancellationToken);
         document.FilePath = package.SourceDirectoryPath == null ? Path.GetFullPath(path) : null;
         return document;
-    });
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, d.EntryPath, lossKind: d.LossKind)));
 
     /// <summary>Opens a ZIP-based iWork package from a stream, which stays open.</summary>
     /// <param name="stream">A readable Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
+    public static IWorkDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.IWork, options?.OnReport, () => {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(stream, resolved, cancellationToken);
         return Create(package, resolved.ExpectedKind, resolved, resolved.ExpectedKind, cancellationToken);
-    });
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, d.EntryPath, lossKind: d.LossKind)));
 
     /// <summary>Opens the bytes of a ZIP-based iWork package.</summary>
     /// <param name="bytes">A Pages, Numbers or Keynote package.</param>

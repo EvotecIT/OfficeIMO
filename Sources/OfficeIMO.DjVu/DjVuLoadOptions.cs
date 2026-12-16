@@ -2,6 +2,9 @@ namespace OfficeIMO.DjVu;
 
 /// <summary>Limits applied to the owned source, document structure and expanded codec data.</summary>
 public sealed class DjVuLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum aggregate input bytes, including explicitly resolved components (default 256 MiB, at most 2 GiB).</summary>
     public long MaxInputBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum number of component files in the document.</summary>

@@ -47,6 +47,7 @@ public sealed class EpubManuscriptOptions : OfficeOutputOptions {
         IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, MaxResourceBytes = MaxResourceBytes,
         MaxTotalResourceBytes = MaxTotalResourceBytes, MaxResourceCount = MaxResourceCount,
         RetentionLimits = RetentionLimits == null ? null! : new EpubPublicationLoadOptions {
+            OnReport = RetentionLimits.OnReport,
             MaxInputBytes = RetentionLimits.MaxInputBytes, MaxExpandedBytes = RetentionLimits.MaxExpandedBytes,
             MaxEntryBytes = RetentionLimits.MaxEntryBytes, MaxMetadataBytes = RetentionLimits.MaxMetadataBytes, MaxEntries = RetentionLimits.MaxEntries
         }

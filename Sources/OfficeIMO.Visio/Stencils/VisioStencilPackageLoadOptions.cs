@@ -4,6 +4,9 @@ namespace OfficeIMO.Visio.Stencils {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilPackageLoadOptions {
+        /// <summary>Receives the report once for the completed catalog.</summary>
+        public Action<OfficeConversionReport>? OnReport { get; set; }
+
         /// <summary>
         /// Gets or sets the catalog display name. Defaults to the package file name.
         /// </summary>

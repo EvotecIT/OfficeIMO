@@ -6,6 +6,9 @@ namespace OfficeIMO.Invoicing;
 /// Those ceilings are fixed; only the input size can be lowered.
 /// </remarks>
 public sealed class InvoiceLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>The largest invoice XML the readers accept: 16 MiB.</summary>
     internal const long MaxInputBytesCeiling = OfficeIMO.Internal.Invoicing.InvoiceProfileDeclaration.MaxXmlBytes;
 

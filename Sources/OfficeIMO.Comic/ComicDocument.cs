@@ -40,11 +40,12 @@ public sealed class ComicDocument : IDisposable {
     /// are restored.</summary>
     /// <exception cref="OfficeInvalidFileException">The volumes are not a complete supported RAR5 comic or exceed a reader limit.</exception>
     public static ComicDocument LoadRar5Volumes(IReadOnlyList<Stream> volumes, ComicLoadOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(volumes);
-        return new ComicDocument(ComicReader.ReadRar5Volumes(volumes, options?.SourceName ?? "comic.cbr",
-            options?.MaxInputBytes ?? MaxInputBytes, cancellationToken));
-    }
+        CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Comic, options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(volumes);
+            return new ComicDocument(ComicReader.ReadRar5Volumes(volumes, options?.SourceName ?? "comic.cbr",
+                options?.MaxInputBytes ?? MaxInputBytes, cancellationToken));
+        });
 
     /// <summary>Converts the comic into a writable fixed-layout EPUB publication, one page per image.</summary>
     /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the pages and metadata the publication could not keep.</remarks>
@@ -88,9 +89,10 @@ public sealed class ComicDocument : IDisposable {
     public void Dispose() {
     }
 
-    private static ComicDocument Read(Stream stream, string sourceName, ComicLoadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(stream);
-        return new ComicDocument(ComicReader.Read(stream, sourceName, options?.MaxInputBytes ?? MaxInputBytes, options?.Password,
-            cancellationToken));
-    }
+    private static ComicDocument Read(Stream stream, string sourceName, ComicLoadOptions? options, CancellationToken cancellationToken) =>
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Comic, options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            return new ComicDocument(ComicReader.Read(stream, sourceName, options?.MaxInputBytes ?? MaxInputBytes, options?.Password,
+                cancellationToken));
+        });
 }

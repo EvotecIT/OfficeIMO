@@ -2,6 +2,9 @@ namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Settings for loading RDL and RDLC files.</summary>
 public sealed class RdlReportLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>New settings with lower size limits for files from outside sources. Change them freely.</summary>
     public static RdlReportLoadOptions UntrustedDefaults => new() { MaxInputBytes = 4L * 1024 * 1024, MaxXmlCharacters = 1_000_000 };
 

@@ -144,37 +144,37 @@ public sealed partial class MhtmlDocument {
 
     /// <summary>Loads an MHTML archive from a file.</summary>
     public static MhtmlDocument Load(string path, MhtmlLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml, () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mhtml, options?.OnReport, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocument(path, cancellationToken);
         return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
-    });
+    }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
     public static MhtmlDocument Load(Stream stream, MhtmlLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml, () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mhtml, options?.OnReport, () => {
         EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocument(stream, cancellationToken);
         return new MhtmlDocument(result, null, options?.HtmlOptions);
-    });
+    }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Asynchronously loads an MHTML archive from a file.</summary>
     public static Task<MhtmlDocument> LoadAsync(string path, MhtmlLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Mhtml, async () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Mhtml, options?.OnReport, async () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
-    });
+    }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
     public static Task<MhtmlDocument> LoadAsync(Stream stream, MhtmlLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Mhtml, async () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Mhtml, options?.OnReport, async () => {
         EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, null, options?.HtmlOptions);
-    });
+    }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
 
     /// <summary>Creates a resolver that serves only resources embedded in this archive.</summary>
     public HtmlRenderResourceResolver CreateResourceResolver() => ResolveResourceAsync;

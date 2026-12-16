@@ -5,6 +5,9 @@ namespace OfficeIMO.Mhtml;
 
 /// <summary>Settings for loading an MHTML archive: the bounded MIME reader and the HTML parse of the root document.</summary>
 public sealed class MhtmlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     private EmailLoadOptions _mimeOptions = new EmailLoadOptions();
     private HtmlLoadOptions _htmlOptions = new HtmlLoadOptions();
 
@@ -21,5 +24,5 @@ public sealed class MhtmlLoadOptions {
     }
 
     /// <summary>Creates an independent copy, including the HTML settings.</summary>
-    public MhtmlLoadOptions Clone() => new MhtmlLoadOptions { MimeOptions = MimeOptions.Clone(), HtmlOptions = HtmlOptions.Clone() };
+    public MhtmlLoadOptions Clone() => new MhtmlLoadOptions { OnReport = OnReport, MimeOptions = MimeOptions.Clone(), HtmlOptions = HtmlOptions.Clone() };
 }

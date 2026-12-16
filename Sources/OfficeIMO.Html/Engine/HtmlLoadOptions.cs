@@ -5,6 +5,9 @@ namespace OfficeIMO.Html;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Inert parser supplying the document contract. The current provider is retained by default.</summary>
     public Dom.IHtmlParserProvider ParserProvider { get; set; } = HtmlDocumentEngine.Default.ParserProvider;
     /// <summary>Charset labels used when loading source HTML bytes. Explicit encodings override sniffing.
@@ -110,6 +113,7 @@ public sealed class HtmlLoadOptions {
     public HtmlLoadOptions Clone() {
         HtmlNormalizationOptions normalization = NormalizationOptions ?? new HtmlNormalizationOptions();
         var clone = new HtmlLoadOptions {
+            OnReport = OnReport,
             ParserProvider = ParserProvider,
             EncodingProvider = EncodingProvider,
             Encoding = Encoding,

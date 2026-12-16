@@ -2,7 +2,9 @@ using OfficeIMO.AsciiDoc;
 using OfficeIMO.Csv;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Jupyter;
 using OfficeIMO.Latex;
+using OfficeIMO.OpenDocument;
 using OfficeIMO.Markdown;
 using OfficeIMO.Opml;
 using OfficeIMO.Pdf;
@@ -17,6 +19,66 @@ namespace OfficeIMO.Tests;
 
 /// <summary>When a conversion hands its report to <see cref="OfficeOutputOptions.OnReport"/>.</summary>
 public sealed class OfficeReportDeliveryTests {
+    [Fact]
+    public void TextParsingPassesTheInputWarningAndItsLocationToTheCaller() {
+        var reports = new List<OfficeConversionReport>();
+        var options = new YamlLoadOptions { DuplicateKeys = YamlDuplicateKeyPolicy.LastWins, OnReport = reports.Add };
+        var document = YamlDocument.Parse("a: 1\na: 2\n", options);
+        Assert.Equal("2", document.Root!.AsMapping()["a"].AsString());
+        var warning = Assert.Single(Assert.Single(reports).Diagnostics);
+        Assert.Equal(OfficeDiagnosticCodes.YamlDuplicateKey, warning.Code);
+        Assert.Equal("2:1", warning.Location);
+    }
+
+    [Fact]
+    public async Task SeekablePdfReportsOnceAndLeavesTheCallerStreamOpenOnCallbackFailure() {
+        using var pdf = PdfDocument.Create(builder => builder.Content(content => content.Paragraph("Text")));
+        using var stream = new MemoryStream(pdf.ToBytes());
+        var reports = new List<OfficeConversionReport>();
+        var options = new PdfLoadOptions { InputMode = PdfInputMode.Seekable, OnReport = reports.Add };
+        using (await PdfDocument.LoadAsync(stream, options)) {
+            Assert.False(Assert.Single(reports).HasLoss);
+        }
+
+        stream.Position = 0;
+        var error = new InvalidDataException("Rejected by the caller");
+        options.OnReport = _ => throw error;
+        Assert.Same(error, Assert.Throws<InvalidDataException>(() => PdfDocument.Load(stream, options)));
+        Assert.True(stream.CanRead);
+    }
+
+    [Fact]
+    public async Task TypedOpenDocumentReportsOnlyAfterCheckingTheDocumentKind() {
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".odt");
+        try {
+            using var source = OdtDocument.Create();
+            source.AddParagraph("Text");
+            source.Save(path);
+            var reports = new List<OfficeConversionReport>();
+            var options = new OdfLoadOptions { OnReport = reports.Add };
+            await Assert.ThrowsAsync<OfficeInvalidFileException>(() => OdsDocument.LoadAsync(path, options));
+            Assert.Empty(reports);
+            using var document = await OdtDocument.LoadAsync(path, options);
+            Assert.Equal("Text", document.Paragraphs[0].Text);
+            Assert.False(Assert.Single(reports).HasLoss);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task CancelledNotebookReadsDoNotReportCompletion() {
+        using var source = JupyterDocument.Create();
+        using var stream = new MemoryStream(source.ToBytes());
+        var reports = new List<OfficeConversionReport>();
+        var options = new JupyterLoadOptions { OnReport = reports.Add };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => JupyterDocument.LoadAsync(stream, options, new CancellationToken(true)));
+        Assert.Empty(reports);
+        stream.Position = 0;
+        using var notebook = await JupyterDocument.LoadAsync(stream, options);
+        Assert.Equal(notebook.Diagnostics.Select(d => d.Code), Assert.Single(reports).Diagnostics.Select(d => d.Code));
+    }
+
     [Fact]
     public async Task OnlyCallsThatReturnTheValueAloneDeliverTheReport() {
         using WordDocument document = WordDocument.Create();

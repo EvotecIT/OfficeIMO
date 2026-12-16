@@ -40,26 +40,26 @@ public sealed class DjVuDocument {
     public long SourceLengthBytes { get; }
 
     /// <summary>Loads and copies a DjVu file from memory, applying aggregate document limits; a byte array converts implicitly.</summary>
-    public static DjVuDocument Load(ReadOnlyMemory<byte> bytes, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
+    public static DjVuDocument Load(ReadOnlyMemory<byte> bytes, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DjVu, options?.OnReport, () => {
         var snapshot = (options ?? new DjVuLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         CheckSource(bytes.Length, snapshot);
         return new DjVuDocument(bytes.ToArray(), snapshot, cancellationToken);
-    });
+    }, static document => document.BookmarkDiagnostic is { } message ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) } : Array.Empty<OfficeDiagnostic>());
 
     /// <summary>Loads from the current position of a readable stream, including non-seekable streams. Leaves the stream open.</summary>
-    public static DjVuDocument Load(Stream stream, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
+    public static DjVuDocument Load(Stream stream, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DjVu, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("DjVu input stream must be readable.", nameof(stream));
         return LoadSnapshot(stream, options, cancellationToken, useFileLength: false);
-    });
+    }, static document => document.BookmarkDiagnostic is { } message ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) } : Array.Empty<OfficeDiagnostic>());
 
     /// <summary>Loads a file and closes its handle before returning. Component IDs never trigger implicit file access.</summary>
-    public static DjVuDocument Load(string path, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
+    public static DjVuDocument Load(string path, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DjVu, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(path);
         using var stream = File.OpenRead(path);
         return LoadSnapshot(stream, options, cancellationToken, useFileLength: true);
-    });
+    }, static document => document.BookmarkDiagnostic is { } message ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) } : Array.Empty<OfficeDiagnostic>());
 
     private static DjVuDocument LoadSnapshot(Stream stream, DjVuLoadOptions? options, CancellationToken cancellationToken,
         bool useFileLength) {

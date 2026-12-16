@@ -136,7 +136,7 @@ public sealed partial class RtfDocument {
 
     private static RtfDocument ParseCore(string rtf, RtfLoadOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(rtf);
-        RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf, options, cancellationToken);
+        RtfSyntaxTree tree = RtfSyntaxParser.Parse(rtf, options, cancellationToken);
         return RtfSemanticReader.Read(tree, options, cancellationToken);
     }
 

@@ -6,6 +6,9 @@ namespace OfficeIMO.Toml;
 /// as it is not modified while they run.
 /// </summary>
 public sealed class TomlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     private readonly TomlReaderOptions _reader;
 
     /// <summary>Creates options with the default limits.</summary>

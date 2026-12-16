@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Base class for a source-backed AsciiDoc inline node.</summary>
@@ -47,7 +48,10 @@ public sealed class AsciiDocInlineSequence {
     }
 
     /// <summary>Parses standalone AsciiDoc inline source without interpreting it as block syntax.</summary>
-    public static AsciiDocInlineSequence Parse(string text, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    public static AsciiDocInlineSequence Parse(string text, AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadValue("AsciiDoc", options?.OnReport, () => ParseCore(text, options, cancellationToken));
+
+    internal static AsciiDocInlineSequence ParseCore(string text, AsciiDocLoadOptions? options, System.Threading.CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new AsciiDocLoadOptions();
         AsciiDocParser.ValidateOptions(text, options);

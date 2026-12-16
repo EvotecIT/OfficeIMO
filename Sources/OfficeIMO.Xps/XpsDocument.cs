@@ -44,7 +44,7 @@ public sealed partial class XpsDocument {
         return result;
     }
     /// <summary>Loads from a file without retaining handles.</summary>
-    public static XpsDocument Load(string path, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Xps, () => {
+    public static XpsDocument Load(string path, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Xps, options?.OnReport, () => {
         string fullPath = Path.GetFullPath(path);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new XpsLoadOptions();
@@ -69,7 +69,7 @@ public sealed partial class XpsDocument {
         return Load(stream, options, cancellationToken);
     }
     /// <summary>Reads from the current position to EOF. The caller's stream remains open; non-seekable streams are supported.</summary>
-    public static XpsDocument Load(Stream stream, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Xps, () => {
+    public static XpsDocument Load(Stream stream, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Xps, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= new XpsLoadOptions();
         long maxInputBytes = options.SnapshotMaxInputBytes();

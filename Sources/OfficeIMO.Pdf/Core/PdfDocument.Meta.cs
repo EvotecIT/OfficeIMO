@@ -119,16 +119,18 @@ public sealed partial class PdfDocument : IDisposable {
     /// <param name="options">Optional password, parsing mode, and read limits.</param>
     /// <param name="cancellationToken">Cancels the initial read.</param>
     /// <remarks>The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.</remarks>
-    public static PdfDocument Load(ReadOnlyMemory<byte> bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
+    public static PdfDocument Load(ReadOnlyMemory<byte> bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         RejectInputWindow(options);
         return new PdfDocument(PdfDocumentSource.FromBorrowedMemory(bytes, options), cancellationToken);
-    }));
+    });
 
     /// <summary>
     /// Loads an existing PDF from bytes and snapshots the caller-owned input once.
     /// </summary>
-    internal static PdfDocument LoadSnapshot(byte[] pdf, PdfLoadOptions? loadOptions = null) =>
-        new PdfDocument(PdfDocumentSource.FromCallerBytes(pdf, loadOptions));
+    internal static PdfDocument LoadSnapshot(byte[] pdf, PdfLoadOptions? loadOptions = null,
+        Action<OfficeConversionReport>? onReport = null) =>
+        OfficeReportDelivery.LoadValue(OfficeLimitOwners.Pdf, onReport, () =>
+            new PdfDocument(PdfDocumentSource.FromCallerBytes(pdf, loadOptions)));
 
     /// <summary>
     /// Opens a byte buffer owned by a trusted OfficeIMO adapter without making another snapshot.
@@ -164,12 +166,12 @@ public sealed partial class PdfDocument : IDisposable {
     /// as they are needed; it protects the file against writes where the system allows that, and falls back to a
     /// bounded snapshot otherwise.
     /// </remarks>
-    public static PdfDocument Load(string path, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
+    public static PdfDocument Load(string path, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         PdfDocumentSource source = IsSeekable(options, allowWindow: false)
             ? PdfDocumentSource.FromSeekablePath(path, options, cancellationToken)
             : PdfDocumentSource.FromPath(path, options, cancellationToken);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-    }));
+    });
 
     /// <summary>Loads a PDF from a readable stream.</summary>
     /// <param name="stream">The stream that holds the PDF.</param>
@@ -185,12 +187,12 @@ public sealed partial class PdfDocument : IDisposable {
     /// as needed later. Keep the stream open and unchanged until the document is disposed; each operation preserves
     /// its position, and the caller still owns the stream. Use a separate stream for concurrent caller I/O.
     /// </remarks>
-    public static PdfDocument Load(Stream stream, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => OfficeInvalidFile.Read(OfficeLimitOwners.Pdf, () => {
+    public static PdfDocument Load(Stream stream, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Pdf, options?.OnReport, () => {
         PdfDocumentSource source = IsSeekable(options, allowWindow: true)
             ? PdfDocumentSource.FromSeekableStream(stream, options!.InputLength, options, cancellationToken)
             : PdfDocumentSource.FromStream(stream, options, cancellationToken);
         return new PdfDocument(source, cancellationToken);
-    }));
+    });
 #pragma warning restore RS0026, RS0027
 
     /// <summary>Loads a PDF file asynchronously.</summary>
@@ -201,11 +203,10 @@ public sealed partial class PdfDocument : IDisposable {
     public static Task<PdfDocument> LoadAsync(
         string path,
         PdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Pdf, async () => {
-        if (IsSeekable(options, allowWindow: false)) return Load(path, options, cancellationToken);
-        PdfDocumentSource source = await PdfDocumentSource
-            .FromPathAsync(path, options, cancellationToken)
-            .ConfigureAwait(false);
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Pdf, options?.OnReport, async () => {
+        PdfDocumentSource source = IsSeekable(options, allowWindow: false)
+            ? PdfDocumentSource.FromSeekablePath(path, options, cancellationToken)
+            : await PdfDocumentSource.FromPathAsync(path, options, cancellationToken).ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
     });
 
@@ -217,11 +218,10 @@ public sealed partial class PdfDocument : IDisposable {
     public static Task<PdfDocument> LoadAsync(
         Stream stream,
         PdfLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Pdf, async () => {
-        if (IsSeekable(options, allowWindow: true)) return Load(stream, options, cancellationToken);
-        PdfDocumentSource source = await PdfDocumentSource
-            .FromStreamAsync(stream, options, cancellationToken)
-            .ConfigureAwait(false);
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Pdf, options?.OnReport, async () => {
+        PdfDocumentSource source = IsSeekable(options, allowWindow: true)
+            ? PdfDocumentSource.FromSeekableStream(stream, options!.InputLength, options, cancellationToken)
+            : await PdfDocumentSource.FromStreamAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken);
     });
 

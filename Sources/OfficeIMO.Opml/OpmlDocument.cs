@@ -65,7 +65,7 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Parses OPML text with secure, bounded XML settings.</summary>
-    public static OpmlDocument Parse(string text, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OpmlDocument Parse(string text, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Opml", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new OpmlLoadOptions();
         options.Validate();
@@ -77,7 +77,7 @@ public sealed partial class OpmlDocument {
         XDocument xml = ParseXml(new StringReader(text), options, cancellationToken);
         ValidateShapeAndLimits(xml, options, cancellationToken);
         return new OpmlDocument(xml, null, text);
-    }
+    });
 
     /// <summary>Loads an OPML file.</summary>
     public static OpmlDocument Load(string path, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -90,7 +90,7 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Loads OPML from a caller-owned stream without changing a seekable stream's position.</summary>
-    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Opml, () => {
+    public static OpmlDocument Load(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Opml, options?.OnReport, () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
@@ -98,7 +98,7 @@ public sealed partial class OpmlDocument {
     });
 
     /// <summary>Loads OPML asynchronously from a caller-owned stream.</summary>
-    public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Opml, async () => {
+    public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Opml, options?.OnReport, async () => {
         options ??= new OpmlLoadOptions();
         options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);

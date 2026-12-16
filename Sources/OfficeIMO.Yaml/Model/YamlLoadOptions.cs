@@ -21,6 +21,9 @@ public enum YamlDuplicateKeyPolicy : byte {
 /// <see cref="Strict"/>) and bound resource use for untrusted input. An instance can be shared by loads on several threads as long as it is not modified while they run.
 /// </summary>
 public sealed class YamlLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     private readonly YamlReaderOptions _reader = new YamlReaderOptions { MaxInputBytes = DefaultMaxInputBytes };
 
     /// <summary>Gets the default options. The returned instance is shared and must not be modified.</summary>
@@ -40,6 +43,7 @@ public sealed class YamlLoadOptions {
 
     /// <summary>Returns a copy, so a caller's options can be adjusted without changing them.</summary>
     internal YamlLoadOptions Clone() => new YamlLoadOptions {
+        OnReport = OnReport,
         Schema = Schema,
         Strict = Strict,
         Dialect = Dialect,

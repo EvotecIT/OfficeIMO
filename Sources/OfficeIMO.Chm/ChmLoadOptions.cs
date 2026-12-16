@@ -4,6 +4,9 @@ namespace OfficeIMO.Chm;
 
 /// <summary>Finite budgets and inert HTML services for loading a compiled help book.</summary>
 public sealed class ChmLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum source archive bytes. Seekable input is read from the beginning and its position restored.</summary>
     public long MaxInputBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Maximum expanded compressed section bytes, before allocation or decoding.</summary>

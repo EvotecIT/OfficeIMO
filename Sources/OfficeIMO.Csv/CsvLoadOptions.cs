@@ -13,6 +13,9 @@ namespace OfficeIMO.Csv;
 /// </summary>
 public sealed class CsvLoadOptions
 {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>
     /// Gets or sets an explicit schema: typed columns for a data reader, and the validation schema of a loaded document.
     /// </summary>

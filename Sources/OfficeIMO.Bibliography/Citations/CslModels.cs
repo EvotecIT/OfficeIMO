@@ -10,6 +10,9 @@ public enum CslOutputFormat {
 
 /// <summary>Local data and resource limits for loading a CSL style.</summary>
 public sealed class CslStyleLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum characters in each style XML document.</summary>
     public int MaxCharacters { get; set; } = 4 * 1024 * 1024;
     /// <summary>Maximum XML and macro nesting depth.</summary>

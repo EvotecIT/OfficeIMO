@@ -35,6 +35,9 @@ public sealed class EpubPublicationCreateOptions {
 /// <summary>Bounds the complete package retained for editing, independently of chapter extraction.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EpubPublicationLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum compressed input bytes.</summary>
     public long MaxInputBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Maximum total expanded bytes retained, including unknown entries and current selected package XML.</summary>

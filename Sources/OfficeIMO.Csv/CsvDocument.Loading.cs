@@ -29,12 +29,12 @@ public sealed partial class CsvDocument
     }
 
     /// <summary>Applies the schema options to a loaded document.</summary>
-    private static CsvDocument Finish(CsvDocument document, CsvLoadOptions? options)
-    {
-        if (options?.Schema is { } schema) document._schema = schema;
-        else if (options is { InferSchema: true }) document.EnsureInferredSchema(options.SchemaSampleRows);
-        return document;
-    }
+    private static CsvDocument Finish(CsvDocument document, CsvLoadOptions? options) =>
+        OfficeReportDelivery.LoadValue("CSV", options?.OnReport, () => {
+            if (options?.Schema is { } schema) document._schema = schema;
+            else if (options is { InferSchema: true }) document.EnsureInferredSchema(options.SchemaSampleRows);
+            return document;
+        });
 
     private static CsvDocument LoadFromPath(string path, CsvParsingSettings fileOptions)
     {

@@ -26,7 +26,7 @@ public sealed partial class OneNoteNotebook {
     /// <param name="path">A <c>.onepkg</c> file, a <c>.onetoc2</c> file, or a folder holding one root table of contents.</param>
     /// <param name="options">Load settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Checked before reading.</param>
-    public static OneNoteNotebook Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OneNoteNotebook Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OneNote, options?.OnReport, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         string fullPath = Path.GetFullPath(path);
@@ -34,7 +34,7 @@ public sealed partial class OneNoteNotebook {
         OneNoteNotebook notebook = OneNotePackageReader.Read(fullPath, options);
         notebook.FilePath = fullPath;
         return notebook;
-    }
+    }, static value => value.Diagnostics.Select(d => d.ToOfficeDiagnostic()));
 
     /// <summary>
     /// Loads a notebook from a caller-owned seekable stream holding a <c>.onepkg</c> package or a root <c>.onetoc2</c>.
@@ -43,7 +43,7 @@ public sealed partial class OneNoteNotebook {
     /// <param name="stream">A readable, seekable stream. It is not disposed.</param>
     /// <param name="options">Load settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Checked before reading.</param>
-    public static OneNoteNotebook Load(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OneNoteNotebook Load(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OneNote, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead || !stream.CanSeek) throw new ArgumentException("The OneNote notebook stream must be readable and seekable.", nameof(stream));
         cancellationToken.ThrowIfCancellationRequested();
@@ -51,7 +51,7 @@ public sealed partial class OneNoteNotebook {
         return IsPackageStream(stream)
             ? OneNotePackageReader.Read(stream, sourceName ?? "notebook.onepkg", options)
             : OneNoteNotebookReader.Read(stream, sourceName ?? OneNoteNotebookReader.ConventionalTocName, options);
-    }
+    }, static value => value.Diagnostics.Select(d => d.ToOfficeDiagnostic()));
 
     /// <summary>Loads a notebook on a worker thread. See <see cref="Load(string, OneNoteLoadOptions?, CancellationToken)"/>.</summary>
     public static Task<OneNoteNotebook> LoadAsync(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) =>

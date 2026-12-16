@@ -5,6 +5,9 @@ namespace OfficeIMO.Publisher;
 /// <summary>Resource bounds for loading, editing and projecting a Publisher publication. In-memory creation uses the same bounds for its model and projection.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PublisherLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Returns fresh bounded settings for untrusted publications using the existing supported import and projection limits.</summary>
     public static PublisherLoadOptions UntrustedDefaults => new PublisherLoadOptions();
     /// <summary>Source text, record, object, and compound-stream limits. MaxItems bounds image-store entries, parsed and projected gradient stops, table tracks and cells, and native table utility paint records. MaxTextCharacters also bounds copied table text and edited or projected labels.</summary>
@@ -30,6 +33,7 @@ public sealed class PublisherLoadOptions {
 
     /// <summary>Copies these options without checking them; loading checks them. Application image codecs and font providers remain shared.</summary>
     public PublisherLoadOptions Clone() => new PublisherLoadOptions {
+        OnReport = OnReport,
         Limits = Limits?.Clone()!, MaxInputBytes = MaxInputBytes, MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
         MaxImageBytes = MaxImageBytes, MaxTotalImageBytes = MaxTotalImageBytes,
         ImageCodec = ImageCodec, Fonts = Fonts?.Clone(), MaxRasterPixels = MaxRasterPixels,

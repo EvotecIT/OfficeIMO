@@ -5,6 +5,9 @@ namespace OfficeIMO.Epub;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EpubLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum compressed EPUB package size read from a file or stream.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 

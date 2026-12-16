@@ -6,6 +6,9 @@ namespace OfficeIMO.Pdf;
 /// Options for controlling PDF reading/decoding behavior.
 /// </summary>
 public sealed partial class PdfLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Creates default read settings with an independent limits graph.</summary>
     internal static PdfLoadOptions Default => new PdfLoadOptions();
 

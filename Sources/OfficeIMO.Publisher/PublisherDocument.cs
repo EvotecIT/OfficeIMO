@@ -39,7 +39,7 @@ public sealed partial class PublisherDocument : IDisposable {
         return document;
     }
     /// <summary>Loads bounded native publication bytes. Unsupported generations and malformed records are rejected.</summary>
-    public static PublisherDocument Load(ReadOnlyMemory<byte> source, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Publisher, () => {
+    public static PublisherDocument Load(ReadOnlyMemory<byte> source, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Publisher, options?.OnReport, () => {
         byte[] bytes = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(source, out ArraySegment<byte> segment)
             && segment.Offset == 0 && segment.Count == segment.Array!.Length ? segment.Array : source.ToArray();
         PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();

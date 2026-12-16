@@ -21,7 +21,7 @@ public static partial class CrystalReport {
 
     /// <summary>Loads a Crystal Reports file from the current stream position and leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
-    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Crystal", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new CrystalReportLoadOptions();
@@ -31,7 +31,7 @@ public static partial class CrystalReport {
                 options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
         });
-    }
+    });
 
     /// <summary>Asynchronously reads and loads a Crystal Reports file.</summary>
     /// <exception cref="ReportException">The file is not a supported report, or it is encrypted and no format key was supplied.</exception>

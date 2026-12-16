@@ -233,7 +233,7 @@ public sealed class AsciiDocTableCell {
     public AsciiDocInlineSequence? GetInlines(System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (Style == 'a' || Style == 'l' || Style == 'm') return null;
-        return _inlines ??= AsciiDocInlineSequence.Parse(Value, _bodyOptions, cancellationToken);
+        return _inlines ??= AsciiDocInlineSequence.ParseCore(Value, _bodyOptions, cancellationToken);
     }
 
     /// <summary>Typed editable child blocks for an AsciiDoc-style PSV cell; null for other cell styles.</summary>

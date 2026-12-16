@@ -50,7 +50,7 @@ public sealed partial class ChmDocument {
         return Load(stream, options, cancellationToken);
     }
     /// <summary>Loads caller-owned input. Seekable input is rewound and its original position restored; forward-only input is read from its current position.</summary>
-    public static ChmDocument Load(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Chm, () => {
+    public static ChmDocument Load(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Chm, options?.OnReport, () => {
         ChmLoadOptions configured = Configure(options);
         byte[] bytes;
         try { bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, configured.MaxInputBytes); }
@@ -58,14 +58,14 @@ public sealed partial class ChmDocument {
             throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.", exception);
         }
         return ChmArchiveReader.Read(bytes, configured, cancellationToken);
-    });
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, OfficeDiagnosticSeverity.Warning, d.Message, d.Path)));
     /// <summary>Loads an independent snapshot of the supplied archive bytes.</summary>
-    public static ChmDocument Load(ReadOnlyMemory<byte> bytes, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Chm, () => {
+    public static ChmDocument Load(ReadOnlyMemory<byte> bytes, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Chm, options?.OnReport, () => {
         ChmLoadOptions configured = Configure(options);
         cancellationToken.ThrowIfCancellationRequested();
         if (bytes.Length > configured.MaxInputBytes) throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.");
         return ChmArchiveReader.Read(bytes.ToArray(), configured, cancellationToken);
-    });
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, OfficeDiagnosticSeverity.Warning, d.Message, d.Path)));
     /// <summary>Asynchronously snapshots a file and parses it with cooperative cancellation.</summary>
     public static async Task<ChmDocument> LoadAsync(string path, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -73,7 +73,7 @@ public sealed partial class ChmDocument {
         return await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
     }
     /// <summary>Asynchronously snapshots caller-owned input; parsing and LZX decoding observe the same cancellation token.</summary>
-    public static Task<ChmDocument> LoadAsync(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Chm, async () => {
+    public static Task<ChmDocument> LoadAsync(Stream stream, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Chm, options?.OnReport, async () => {
         ChmLoadOptions configured = Configure(options);
         byte[] bytes;
         try { bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, configured.MaxInputBytes).ConfigureAwait(false); }
@@ -81,7 +81,7 @@ public sealed partial class ChmDocument {
             throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.", exception);
         }
         return ChmArchiveReader.Read(bytes, configured, cancellationToken);
-    });
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, OfficeDiagnosticSeverity.Warning, d.Message, d.Path)));
 
     /// <summary>ITSF container version.</summary>
     public uint Version { get; }

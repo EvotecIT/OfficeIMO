@@ -8,11 +8,11 @@ namespace OfficeIMO.Epub;
 public sealed partial class EpubDocument {
     /// <summary>Loads an EPUB document from a file.</summary>
     public static EpubDocument Load(string path, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => EpubReader.Read(path, options, cancellationToken));
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Epub, options?.OnReport, () => EpubReader.Read(path, options, cancellationToken), static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, d.Path)));
 
     /// <summary>Loads an EPUB document from a caller-owned stream.</summary>
     public static EpubDocument Load(Stream stream, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => EpubReader.Read(stream, options, cancellationToken));
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Epub, options?.OnReport, () => EpubReader.Read(stream, options, cancellationToken), static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, d.Path)));
 
     /// <summary>Asynchronously loads an EPUB document from a file.</summary>
     public static async Task<EpubDocument> LoadAsync(
@@ -34,9 +34,9 @@ public sealed partial class EpubDocument {
     public static Task<EpubDocument> LoadAsync(
         Stream stream,
         EpubLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Epub, async () => {
+        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Epub, options?.OnReport, async () => {
         return await EpubReader.ReadAsync(stream, options, cancellationToken).ConfigureAwait(false);
-    });
+    }, static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, d.Path)));
 
     /// <summary>
     /// Best-effort document title.

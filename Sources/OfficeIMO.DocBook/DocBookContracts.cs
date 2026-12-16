@@ -142,6 +142,9 @@ public sealed class DocBookCreateOptions {
 
 /// <summary>Controls secure DocBook parsing limits.</summary>
 public sealed class DocBookLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Maximum encoded input size. Defaults to 32 MiB.</summary>
     public long MaxInputBytes { get; set; } = 32L * 1024L * 1024L;
     /// <summary>Maximum XML characters.</summary>

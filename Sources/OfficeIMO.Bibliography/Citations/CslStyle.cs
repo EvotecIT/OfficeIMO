@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -70,7 +71,7 @@ public sealed class CslStyle {
     }
 
     /// <summary>Parses bounded CSL XML, prohibits external entities, resolves local parent styles, and rejects recursive macros.</summary>
-    public static CslStyle Parse(string xml, CslStyleLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static CslStyle Parse(string xml, CslStyleLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("CSL", options?.OnReport, () => {
         options ??= new CslStyleLoadOptions();
         if (options.MaxCharacters < 1 || options.MaxNestingDepth < 1 || options.MaxNestingDepth > 256)
             throw new ArgumentOutOfRangeException(nameof(options), "CSL limits must be positive and nesting depth cannot exceed 256.");
@@ -92,7 +93,7 @@ public sealed class CslStyle {
             xml = options.IndependentStyleResolver?.Invoke(parent) ?? throw new InvalidDataException("Supply IndependentStyleResolver for CSL parent '" + parent + "'.");
         }
         throw new InvalidDataException("CSL parent resolution exceeds MaxNestingDepth.");
-    }
+    });
 
     internal static XElement ReadXml(string xml, int maximumCharacters, int maximumDepth, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(xml);

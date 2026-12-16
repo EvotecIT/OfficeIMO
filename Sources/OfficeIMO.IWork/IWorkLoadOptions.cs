@@ -3,6 +3,9 @@ namespace OfficeIMO.IWork;
 /// <summary>Bounds and preservation preferences applied while reading an iWork source.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class IWorkLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>
     /// Gets or sets the application the package must belong to, or <see langword="null"/> (the default) to detect it.
     /// Loading a document of another application throws.

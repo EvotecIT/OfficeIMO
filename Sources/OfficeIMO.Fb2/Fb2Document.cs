@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Xml.Linq;
 using OfficeIMO.Epub;
 
@@ -35,9 +36,10 @@ public sealed class Fb2Document {
     public EpubPublication ToEpub(EpubConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         EpubConversionOptions.Run(options, () => Fb2Reader.Project(_root, SourceName, cancellationToken));
 
-    private static Fb2Document Read(Stream stream, string sourceName, Fb2LoadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(stream);
-        long maxInputBytes = options?.MaxInputBytes ?? MaxInputBytes;
-        return new Fb2Document(Fb2Reader.ReadRoot(stream, sourceName, maxInputBytes, cancellationToken), sourceName);
-    }
+    private static Fb2Document Read(Stream stream, string sourceName, Fb2LoadOptions? options, CancellationToken cancellationToken) =>
+        OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Fb2, options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            long maxInputBytes = options?.MaxInputBytes ?? MaxInputBytes;
+            return new Fb2Document(Fb2Reader.ReadRoot(stream, sourceName, maxInputBytes, cancellationToken), sourceName);
+        });
 }

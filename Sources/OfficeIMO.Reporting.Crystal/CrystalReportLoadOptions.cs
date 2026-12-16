@@ -5,6 +5,9 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Settings for loading Crystal Reports files.</summary>
 public sealed class CrystalReportLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     private byte[]? _formatKey;
 
     /// <summary>New settings with lower limits for files from outside sources. Change them freely.</summary>
@@ -58,6 +61,7 @@ public sealed class CrystalReportLoadOptions {
 
     /// <summary>Creates an independent copy of these settings, including <see cref="Limits"/>.</summary>
     public CrystalReportLoadOptions Clone() => new() {
+        OnReport = OnReport,
         FormatKey = _formatKey, UseSavedData = UseSavedData, MaxInputBytes = MaxInputBytes, Limits = Limits?.Clone(), DefaultMargin = DefaultMargin,
         DefaultPaperSize = DefaultPaperSize, SubstitutePrinterFonts = SubstitutePrinterFonts
     };

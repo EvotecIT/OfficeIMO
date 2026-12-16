@@ -5,6 +5,9 @@ namespace OfficeIMO.OneNote;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OneNoteLoadOptions {
+    /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     /// <summary>Default maximum input size: 512 MiB.</summary>
     public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;
 

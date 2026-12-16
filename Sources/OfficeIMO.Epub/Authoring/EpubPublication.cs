@@ -106,7 +106,7 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Loads all bounded entries for editing without conflating retained package content with extracted chapters.</summary>
-    public static EpubPublication Load(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Epub, () => {
+    public static EpubPublication Load(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Epub, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         EpubPublicationLoadOptions effective = SnapshotLoadOptions(options);
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, effective.MaxInputBytes);
@@ -122,7 +122,7 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Asynchronously loads a caller-owned stream for editing.</summary>
-    public static Task<EpubPublication> LoadAsync(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Epub, async () => {
+    public static Task<EpubPublication> LoadAsync(Stream stream, EpubPublicationLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Epub, options?.OnReport, async () => {
         ArgumentNullException.ThrowIfNull(stream);
         EpubPublicationLoadOptions effective = SnapshotLoadOptions(options);
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, effective.MaxInputBytes).ConfigureAwait(false);

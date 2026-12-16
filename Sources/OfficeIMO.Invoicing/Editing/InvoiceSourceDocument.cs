@@ -39,29 +39,29 @@ public sealed class InvoiceSourceDocument {
     /// <param name="bytes">Invoice XML; a byte array converts implicitly.</param>
     /// <param name="options">Input limits, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    public static InvoiceSourceDocument Load(ReadOnlyMemory<byte> bytes, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static InvoiceSourceDocument Load(ReadOnlyMemory<byte> bytes, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Invoice", options?.OnReport, () => {
         byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(bytes);
         cancellationToken.ThrowIfCancellationRequested();
-        return new(InvoicePreservedXml.Load(captured), null);
-    }
+        return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), null);
+    });
 
     /// <summary>Loads invoice XML from the stream's current position to its end. Consumes at most the input limit plus one byte and leaves the stream open.</summary>
     /// <param name="stream">Readable source stream.</param>
     /// <param name="options">Input limits, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    public static InvoiceSourceDocument Load(Stream stream, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static InvoiceSourceDocument Load(Stream stream, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Invoice", options?.OnReport, () => {
         byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(stream, cancellationToken);
-        return new(InvoicePreservedXml.Load(captured), null);
-    }
+        return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), null);
+    });
 
     /// <summary>Loads a file under the same limits. The file becomes the document's <see cref="FilePath"/>.</summary>
     /// <param name="path">Source file path.</param>
     /// <param name="options">Input limits, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
-    public static InvoiceSourceDocument Load(string path, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static InvoiceSourceDocument Load(string path, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("Invoice", options?.OnReport, () => {
         byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(path, cancellationToken);
-        return new(InvoicePreservedXml.Load(captured), Path.GetFullPath(path));
-    }
+        return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), Path.GetFullPath(path));
+    });
 
     /// <summary>
     /// Returns a copy with the requested fields replaced; this document does not change. Replaces only existing, unique plaintext fields and

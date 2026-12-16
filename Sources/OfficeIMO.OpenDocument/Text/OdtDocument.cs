@@ -15,25 +15,25 @@ public sealed partial class OdtDocument : OdfDocument {
     public static OdtDocument Create(string path) => (OdtDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Text);
 
     /// <summary>Loads an ODT package or flat .fodt document from a path.</summary>
-    public new static OdtDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+    public new static OdtDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return new OdtDocument(package, fullPath);
-    });
+    }, LoadDiagnostics);
 
     /// <summary>Loads an ODT package or flat ODT XML from a stream.</summary>
-    public new static OdtDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdtDocument(OdfPackage.Load(stream, options, cancellationToken), null));
+    public new static OdtDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => new OdtDocument(OdfPackage.Load(stream, options, cancellationToken), null), LoadDiagnostics);
 
     /// <summary>Asynchronously loads an ODT document from a path.</summary>
-    public new static Task<OdtDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
-        OdfDocument document = await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false);
+    public new static Task<OdtDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => {
+        OdfDocument document = await LoadPathAsync(path, options, cancellationToken).ConfigureAwait(false);
         return document as OdtDocument ?? throw new InvalidDataException("Package is not an OpenDocument Text document.");
-    });
+    }, LoadDiagnostics);
 
     /// <summary>Asynchronously loads an ODT document from a caller-owned stream.</summary>
-    public new static Task<OdtDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
+    public new static Task<OdtDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.OpenDocument, options?.OnReport, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
         return new OdtDocument(package, null);
-    });
+    }, LoadDiagnostics);
 
     internal XElement TextBody => GetBody(OdfNamespaces.Office + "text");
 

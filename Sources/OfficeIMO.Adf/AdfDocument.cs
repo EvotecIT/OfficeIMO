@@ -51,8 +51,11 @@ public sealed partial class AdfDocument {
     /// <param name="text">The ADF JSON text.</param>
     /// <param name="options">Input, graph and text limits, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed at ADF traversal boundaries.</param>
-    public static AdfDocument Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        AdfJsonSerializer.Parse(text, AdfProcessingOptions.Snapshot(options, cancellationToken));
+    public static AdfDocument Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        AdfDocument document = AdfJsonSerializer.Parse(text, AdfProcessingOptions.Snapshot(options, cancellationToken));
+        options?.OnReport?.Invoke(new AdfConversionReport(Array.Empty<AdfConversionDiagnostic>()));
+        return document;
+    }
 
     /// <summary>Serializes this document to ADF JSON without performing structural validation.</summary>
     /// <remarks>Default graph limits are 64 levels and 100,000 nodes and marks. Null values and ancestor cycles are rejected.</remarks>

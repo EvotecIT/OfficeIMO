@@ -30,3 +30,5 @@ static OfficeIMO.Toml.TomlDocument.Load(System.ReadOnlyMemory<byte> bytes, Offic
 static OfficeIMO.Toml.TomlDocument.Parse(string! text, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
 *REMOVED*OfficeIMO.Toml.TomlLoadOptions.MaxInputBytes.get -> long?
 OfficeIMO.Toml.TomlLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Toml.TomlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Toml.TomlLoadOptions.OnReport.set -> void

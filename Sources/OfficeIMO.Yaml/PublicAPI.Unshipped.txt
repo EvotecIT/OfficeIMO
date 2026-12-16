@@ -66,3 +66,5 @@ OfficeIMO.Yaml.YamlSaveOptions.QuoteStyle.set -> void
 static OfficeIMO.Yaml.YamlDocument.Parse(string! text, OfficeIMO.Yaml.YamlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
 *REMOVED*OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long?
 OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Yaml.YamlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Yaml.YamlLoadOptions.OnReport.set -> void

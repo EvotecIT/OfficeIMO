@@ -9,3 +9,5 @@ OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputBytes.set -> void
 OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxXmlCharacters.get -> long
 OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxXmlCharacters.set -> void
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.OnReport.set -> void

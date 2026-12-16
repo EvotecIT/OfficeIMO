@@ -79,7 +79,7 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Parses DocBook text using secure, bounded XML settings.</summary>
-    public static DocBookDocument Parse(string text, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static DocBookDocument Parse(string text, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("DocBook", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new DocBookLoadOptions(); options.Validate();
         if (text.Length > options.MaxXmlCharacters) throw new InvalidDataException("DocBook input exceeds MaxXmlCharacters.");
@@ -90,7 +90,7 @@ public sealed partial class DocBookDocument {
         cancellationToken.ThrowIfCancellationRequested();
         DocBookProfile profile = DetectAndValidateShape(xml, options, cancellationToken);
         return new DocBookDocument(xml, profile, null, text);
-    }
+    });
 
     /// <summary>Loads a DocBook file.</summary>
     public static DocBookDocument Load(string path, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -101,13 +101,13 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Loads DocBook from a caller-owned stream while preserving seekable position.</summary>
-    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DocBook, () => {
+    public static DocBookDocument Load(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DocBook, options?.OnReport, () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         return ParseOwnedBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
     });
 
     /// <summary>Loads DocBook asynchronously from a caller-owned stream.</summary>
-    public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.DocBook, async () => {
+    public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.DocBook, options?.OnReport, async () => {
         options ??= new DocBookLoadOptions(); options.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
