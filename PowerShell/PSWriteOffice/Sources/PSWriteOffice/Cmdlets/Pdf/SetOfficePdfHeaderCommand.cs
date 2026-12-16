@@ -27,12 +27,9 @@ public sealed class SetOfficePdfHeaderCommand : PSCmdlet {
     /// <summary>Text size; bare numbers mean points.</summary>
     [Parameter(ParameterSetName = "Text"), Parameter(ParameterSetName = "Content"), OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Configure the first page variant.</summary>
+    /// <summary>Pages the header appears on: Default (every page without its own variant), First or Even.</summary>
     [Parameter(ParameterSetName = "Text"), Parameter(ParameterSetName = "Content")]
-    public SwitchParameter FirstPage { get; set; }
-    /// <summary>Configure the even page variant.</summary>
-    [Parameter(ParameterSetName = "Text"), Parameter(ParameterSetName = "Content")]
-    public SwitchParameter EvenPage { get; set; }
+    public OfficeHeaderFooterKind Type { get; set; } = OfficeHeaderFooterKind.Default;
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var runs = new PdfRunningTextContent();
@@ -41,19 +38,20 @@ public sealed class SetOfficePdfHeaderCommand : PSCmdlet {
         }
         var compose = Compose?.GetNewClosure();
         string text = Text;
+        OfficeHeaderFooterKind kind = Type;
         PdfDslContext.Require(this).ConfigurePage(page => page.Header(builder => {
             if (compose != null) { compose.Invoke(builder); return; }
             builder.Alignment(Alignment);
             if (Size.HasValue) builder.FontSize(Size.Value);
             if (Content == null) {
-                if (FirstPage) builder.FirstPageText(text);
-                if (EvenPage) builder.EvenPagesText(text);
-                if (!FirstPage && !EvenPage) builder.Text(text);
+                if (kind == OfficeHeaderFooterKind.First) builder.FirstPageText(text);
+                else if (kind == OfficeHeaderFooterKind.Even) builder.EvenPagesText(text);
+                else builder.Text(text);
             } else {
                 System.Action<PdfHeaderTextBuilder> add = runs.Apply;
-                if (FirstPage) builder.FirstPageText(add);
-                if (EvenPage) builder.EvenPagesText(add);
-                if (!FirstPage && !EvenPage) builder.Text(add);
+                if (kind == OfficeHeaderFooterKind.First) builder.FirstPageText(add);
+                else if (kind == OfficeHeaderFooterKind.Even) builder.EvenPagesText(add);
+                else builder.Text(add);
             }
         }));
     }

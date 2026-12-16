@@ -38,7 +38,7 @@ public sealed class AddOfficePdfWatermarkCommand : PSCmdlet
     [Parameter]
     public double? Opacity { get; set; }
 
-    /// <summary>Watermark rotation angle in degrees, counterclockwise. Defaults to -35.</summary>
+    /// <summary>Clockwise rotation in degrees, as in PdfWatermarkOptions.RotationDegrees. Defaults to -35, rising from left to right.</summary>
     [Parameter]
     public double? Rotation { get; set; }
 
@@ -51,7 +51,8 @@ public sealed class AddOfficePdfWatermarkCommand : PSCmdlet
     /// <inheritdoc />
     protected override void ProcessRecord()
     {
-        var watermark = new PdfWatermarkOptions { Text = Text, RotationDegrees = -(Rotation ?? -35D) };
+        var watermark = new PdfWatermarkOptions { Text = Text };
+        if (Rotation.HasValue) watermark.RotationDegrees = Rotation.Value;
         if (Size.HasValue) watermark.FontSize = Size.Value;
         if (Color.HasValue) watermark.Color = Color.Value;
         if (Opacity.HasValue) watermark.Opacity = Opacity.Value;

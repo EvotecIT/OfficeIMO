@@ -119,7 +119,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             if (Height is { } height) watermark.Height = height;
         }
         watermark.BehindContent = true;
-        watermark.RotationDegrees = -Rotation;
+        watermark.RotationDegrees = Rotation;
         watermark.Opacity = Opacity;
         watermark.TargetPages = Page;
         watermark.Color = Color ?? OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
