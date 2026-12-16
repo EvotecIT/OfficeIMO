@@ -26,6 +26,8 @@ public sealed class OfficeDocumentHiddenDataTests {
             OfficeHiddenDataReport removed = OfficeDocument.RemoveHiddenData(input, output);
             Assert.Contains(removed.Findings, finding => finding.Kind == expected && finding.Outcome == OfficeHiddenDataOutcome.Removed);
             Assert.Equal(original, File.ReadAllBytes(input));
+            Assert.Equal((input, output), (removed.Path, removed.OutputPath));
+            Assert.Throws<IOException>(() => OfficeDocument.RemoveHiddenData(input, output, fileConflict: OfficeFileConflictPolicy.Fail));
 
             using var stream = File.OpenRead(output);
             OfficeHiddenDataReport after = OfficeDocument.Inspect(stream, output, new OfficeInspectOptions { IncludeContent = false, IncludeHiddenData = true }).HiddenData!;

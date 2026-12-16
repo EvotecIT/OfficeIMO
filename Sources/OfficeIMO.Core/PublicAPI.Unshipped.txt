@@ -3379,3 +3379,6 @@ OfficeIMO.OfficeConversionReport.WithOutputPath(string! path) -> OfficeIMO.Offic
 static OfficeIMO.OfficeFile.ToSafeFileName(string! name, int maxLength = 120) -> string!
 OfficeIMO.OfficePackageSecurityOptions.Clone() -> OfficeIMO.OfficePackageSecurityOptions!
 OfficeIMO.OfficeChartImageExportOptions.OfficeChartImageExportOptions(OfficeIMO.OfficeImageExportOptions! shared) -> void
+static OfficeIMO.OfficeImageReader.KnownExtensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeHiddenDataReport.OutputPath.get -> string?
+OfficeIMO.OfficeHiddenDataReport.Path.get -> string?

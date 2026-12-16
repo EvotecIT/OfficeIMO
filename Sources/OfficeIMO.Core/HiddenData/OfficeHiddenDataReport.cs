@@ -60,6 +60,12 @@ public sealed class OfficeHiddenDataReport {
         Findings = new ReadOnlyCollection<OfficeHiddenDataFinding>(findings);
     }
 
+    /// <summary>The inspected file, when the report comes from a file; null for bytes.</summary>
+    public string? Path { get; internal set; }
+
+    /// <summary>The cleaned copy that removal wrote, when it wrote a file; null for an inspection or for bytes.</summary>
+    public string? OutputPath { get; internal set; }
+
     /// <summary>The inspected format, such as <c>Word</c> or <c>ODT</c>.</summary>
     public string Format { get; }
 
