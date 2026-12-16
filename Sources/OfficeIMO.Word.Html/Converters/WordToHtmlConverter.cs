@@ -2348,9 +2348,9 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
                 // Finish the previous footer with its own numbering before starting this section's header.
-                noteMarks.Labels.BeginSection(section);
+                noteMarks.Labels = noteMarks.Labels.ForSection(section);
                 if (startsPage) {
-                    if (options.IncludeSectionMetadata) pageLabels = noteMarks.Labels.ForDeferredFooter();
+                    if (options.IncludeSectionMetadata) pageLabels = noteMarks.Labels;
                     AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }
                 // The body of a section set in columns flows through its own multi-column box, so its

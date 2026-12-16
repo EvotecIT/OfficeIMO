@@ -23,6 +23,21 @@ public class HtmlWordToHtmlNoteMarks {
     }
 
     [Fact]
+    public void NestedEndnoteUsesTheSectionOfTheParentReference() {
+        using var document = WordDocument.Create();
+        document.Sections[0].AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
+        var parent = document.AddParagraph("Anchor").AddFootNote("Outer");
+        parent.Paragraphs![1].AddEndNote("Nested");
+        var second = document.AddSection();
+        second.AddEndnoteProperties(WordNumberFormat.LowerRoman, restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 7);
+        document.AddParagraph("Later");
+
+        var html = Parse(document);
+        Assert.Equal("C", Assert.Single(html.QuerySelectorAll("section.footnotes sup > a")).TextContent);
+        Assert.Equal("list-style-type:'C. '", Assert.Single(html.QuerySelectorAll("section.endnotes li")).GetAttribute("style"));
+    }
+
+    [Fact]
     public void FootnotesFollowTheSectionFormatAndStart() {
         using var document = WordDocument.Create();
         document.Sections[0].AddFootnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);

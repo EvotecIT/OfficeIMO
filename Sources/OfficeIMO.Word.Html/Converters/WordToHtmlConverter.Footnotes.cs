@@ -5,8 +5,7 @@ namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         /// <summary>The labels Word shows for the notes of one conversion, by note id.</summary>
         private sealed class NoteMarks {
-            private readonly Dictionary<long, string> footnoteLabels = new();
-            private readonly Dictionary<long, string> endnoteLabels = new();
+            private readonly Dictionary<(bool Endnote, long Id), (string Label, WordNoteLabels Section)> marks = new();
 
             internal NoteMarks(WordDocument document) => Labels = new WordNoteLabels(document);
 
@@ -16,18 +15,21 @@ namespace OfficeIMO.Word.Html {
             /// The label of a note, numbered at its first reference. A custom mark replaces the number and
             /// takes none; an empty one keeps a number so the reference stays a usable link.
             /// </summary>
-            internal string Assign(bool endnote, long id, OfficeXmlNode reference, Func<OfficeXmlNode, bool>? visible) {
-                Dictionary<long, string> labels = endnote ? endnoteLabels : footnoteLabels;
-                if (labels.TryGetValue(id, out string? existing)) return existing;
+            internal string Assign(bool endnote, long id, OfficeXmlNode reference, Func<OfficeXmlNode, bool>? visible,
+                WordNoteLabels? section = null) {
+                if (marks.TryGetValue((endnote, id), out var existing)) return existing.Label;
+                section ??= Labels;
                 string? custom = reference.Exists && WordNoteLabels.HasCustomMark(reference) ? WordNoteLabels.CustomMarkText(reference, visible) : null;
-                string label = string.IsNullOrEmpty(custom) ? Labels.Next(endnote) : custom!;
-                labels[id] = label;
+                string label = string.IsNullOrEmpty(custom) ? section.Next(endnote) : custom!;
+                marks[(endnote, id)] = (label, section);
                 return label;
             }
 
+            internal WordNoteLabels SectionFor(bool endnote, long id) => marks[(endnote, id)].Section;
+
             internal string Label(bool endnote, long id, int number) =>
-                (endnote ? endnoteLabels : footnoteLabels).TryGetValue(id, out string? label)
-                    ? label
+                marks.TryGetValue((endnote, id), out var mark)
+                    ? mark.Label
                     : number.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
@@ -201,13 +203,17 @@ namespace OfficeIMO.Word.Html {
             int footIndex = 0, endIndex = 0;
             while (footIndex < footnotes.Count || endIndex < endnotes.Count) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (footIndex < footnotes.Count)
-                    Scan(footnotes[footIndex++].Note.Paragraphs?.Skip(1));
-                if (endIndex < endnotes.Count)
-                    Scan(endnotes[endIndex++].Note.Paragraphs?.Skip(1));
+                if (footIndex < footnotes.Count) {
+                    var note = footnotes[footIndex++].Note;
+                    Scan(note.Paragraphs?.Skip(1), noteMarks.SectionFor(false, note.ReferenceId ?? 0));
+                }
+                if (endIndex < endnotes.Count) {
+                    var note = endnotes[endIndex++].Note;
+                    Scan(note.Paragraphs?.Skip(1), noteMarks.SectionFor(true, note.ReferenceId ?? 0));
+                }
             }
 
-            void Scan(IEnumerable<WordParagraph>? paragraphs) {
+            void Scan(IEnumerable<WordParagraph>? paragraphs, WordNoteLabels section) {
                 foreach (WordParagraph paragraph in (paragraphs ?? Enumerable.Empty<WordParagraph>())
                     .Distinct(ParagraphElementComparer.Instance)) {
                     foreach (WordParagraph run in paragraph.GetRuns()) {
@@ -224,7 +230,7 @@ namespace OfficeIMO.Word.Html {
                                 var note = run.FootNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (footnoteMap.ContainsKey(id)) continue;
-                                noteMarks.Assign(false, id, reference, visible);
+                                noteMarks.Assign(false, id, reference, visible, section);
                                 int number = footnotes.Count + 1;
                                 footnoteMap.Add(id, number);
                                 footnotes.Add((number, note));
@@ -235,7 +241,7 @@ namespace OfficeIMO.Word.Html {
                                 var note = run.EndNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (endnoteMap.ContainsKey(id)) continue;
-                                noteMarks.Assign(true, id, reference, visible);
+                                noteMarks.Assign(true, id, reference, visible, section);
                                 int number = endnotes.Count + 1;
                                 endnoteMap.Add(id, number);
                                 endnotes.Add((number, note));

@@ -23,7 +23,13 @@ internal sealed class WordNoteLabels {
     private int footnoteStart = 1;
     private int endnoteStart = 1;
 
-    internal WordNoteLabels ForDeferredFooter() => (WordNoteLabels)MemberwiseClone();
+    // Keep the previous section's format and counters available to its footer and nested notes.
+    internal WordNoteLabels ForSection(WordSection section) {
+        var next = (WordNoteLabels)MemberwiseClone();
+        next.BeginSection(section);
+        return next;
+    }
+
     private string footnoteFormat = "decimal";
     private string endnoteFormat = "lowerRoman";
     private bool footnotePageRestart;
@@ -111,8 +117,13 @@ internal sealed class WordNoteLabels {
         if (format == "chicago") {
             if (number == 0) return string.Empty;
             int repeats = (number - 1) / ChicagoSymbols.Length + 1;
+            // The PDF budget is an average per note. Below the width of a possible decimal
+            // fallback, even short expansions can consume space needed by later ordinals.
+            // In that case keep a symbol only when it costs no more than its own decimal label.
+            const int maximumDecimalWidth = 11; // Int32 start (including sign), followed by up to Int32.MaxValue notes.
             if (repeats > MaximumChicagoRepeat ||
-                (repeats > maxChicagoLength && repeats > number.ToString(System.Globalization.CultureInfo.InvariantCulture).Length))
+                ((maxChicagoLength < maximumDecimalWidth || repeats > maxChicagoLength) &&
+                    repeats > number.ToString(System.Globalization.CultureInfo.InvariantCulture).Length))
                 return DecimalFallback(number);
             return Chicago(number);
         }

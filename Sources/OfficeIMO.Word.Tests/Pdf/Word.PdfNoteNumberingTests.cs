@@ -39,6 +39,20 @@ public sealed class WordPdfNoteNumberingTests {
     }
 
     [Fact]
+    public void ChicagoExpansionLeavesRoomForLaterDecimalFallbacks() {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].AddEndnoteProperties(WordNumberFormat.Chicago);
+        var labels = new WordNoteLabels(source);
+        labels.BeginSection(source.Sections[0]);
+        const int count = 22_218;
+        int length = 0;
+        for (int i = 0; i < count; i++) {
+            length += labels.Next(endnote: true, maxChicagoLength: 100_000 / count).Length;
+        }
+        Assert.InRange(length, 1, 100_000);
+    }
+
+    [Fact]
     public void ImportedNoteLabelsRejectExcessiveCumulativeExpansion() {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].AddFootnoteProperties(WordNumberFormat.LowerLetter,
