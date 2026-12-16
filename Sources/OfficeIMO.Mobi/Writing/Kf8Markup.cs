@@ -213,8 +213,7 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
         }
 
         void PushChildren(IElement parent, int depth) {
-            for (int i = parent.Children.Length - 1; i >= 0; i--) {
-                IElement child = parent.Children[i];
+            for (IElement? child = parent.LastElementChild; child != null; child = child.PreviousElementSibling) {
                 // The Kindle HTML parser inserts row and column groups that XHTML can omit.
                 int implied = (parent.LocalName, child.LocalName) switch {
                     ("table", "tr" or "col") => 1,

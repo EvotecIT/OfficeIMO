@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Jupyter.Word"
+  ],
+  "description": "Synchronous conversions accept streams that support only synchronous reads or writes, including notebook exports to Word and Markdown exports to PowerPoint."
+}

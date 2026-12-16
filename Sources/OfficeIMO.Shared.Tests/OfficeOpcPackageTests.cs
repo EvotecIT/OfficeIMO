@@ -20,8 +20,8 @@ public sealed class OfficeOpcPackageTests {
         try {
             XmlException error = Assert.Throws<XmlException>(() => package.OpenXml("/part.xml", out content));
             Assert.Contains("not valid UTF-16", error.Message);
-#if NET8_0_OR_GREATER
-            // Rent on the same thread from the same bucket, immediately after the failed handoff.
+#if NET8_0_OR_GREATER && !OFFICEIMO_NETSTANDARD_COMPATIBILITY
+            // Only modern Core builds pool arrays. Rent from the same bucket after the failed handoff.
             reclaimed = OfficePooledBytes.Rent(truncatedUtf16.Length);
             Assert.Same(rented, reclaimed.Array);
 #endif

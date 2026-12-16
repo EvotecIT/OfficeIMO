@@ -65,8 +65,8 @@ namespace OfficeIMO.Word.Html {
             // Source HTML supplies table styling and header semantics independently of Word authoring defaults.
             wordTable.RepeatHeaderRow = false;
             wordTable.ConditionalFormattingFirstRow = tableElem.Head?.Rows.Length > 0 ||
-                (tableElem.Rows.Length > 0 && tableElem.Rows[0].Cells.Any(sourceCell =>
-                    sourceCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)));
+                tableElem.Rows.FirstOrDefault()?.Cells.Any(sourceCell =>
+                    sourceCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)) == true;
             wordTable.SetLayoutSection(section);
             if (tableElem.ParentElement?.TagName.Equals("li", StringComparison.OrdinalIgnoreCase) == true) {
                 WrapListItemTableForRoundTrip(wordTable);
