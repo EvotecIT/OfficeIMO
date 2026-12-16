@@ -24,6 +24,8 @@ The [API design](officeimo.api-design.md) defines the shared lengths, colors, th
 - [ ] M7 Scale: qualify streaming export and parallel or resumable batches on matched workloads, with retained correctness and memory evidence.
 - [ ] M8 Documentation: extend the getting-started guides and executable examples with enum choices, output properties and representative results for each format. Keep package quick starts, command help, `about_` topics and website pages aligned with those examples.
 - [ ] M9 Console experience: optional ConsoleMonster integration.
+- [ ] PowerPoint slide composition entry point: a public builder that composes a slide from semantic blocks (text bodies, tables, figures, columns, footers) with rollback, so the PowerShell DSL stops using the engine's internal layout materialization and `OfficeIMO.PowerPoint` no longer grants PSWriteOffice access to its internals.
+- [ ] Cross-format protection, merge and table planning in the engines: `Protect-OfficeDocument`, `Merge-OfficeDocument` and the table cell planner run their per-format dispatch in PSWriteOffice. Move them behind one public entry point each in the `OfficeIMO` front door and Core, so the CLI, MCP and Studio can share them.
 
 ## Notebook formats
 
