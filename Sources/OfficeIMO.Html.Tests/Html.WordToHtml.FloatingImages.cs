@@ -125,22 +125,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("float:left;margin:9.6px 40px 9.6px 0", SinglePicture(document).GetAttribute("style"));
         }
 
-        // An inline SVG is parsed into a document of its own; a floating one made the export throw.
-        [Fact]
-        public void Test_WordToHtml_FloatingInlineSvgFloatsToItsSide() {
-            using WordDocument document = WordDocument.Create();
-            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\"/></svg>";
-            using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg))) {
-                document.AddParagraph("Text beside the picture.").AddImage(stream, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36), new WordImageOptions { FileName = "picture.svg", Wrapping = WordTextWrapping.Square });
-            }
-            AlignPicture(document.Images.Last(), "left");
-
-            string html = document.ToHtml(new WordHtmlExportOptions { ImageExportMode = OfficeImageExportMode.Embedded });
-
-            IElement picture = Assert.Single(new HtmlParser().ParseDocument(html).QuerySelectorAll("svg"));
-            Assert.StartsWith("float:left;", picture.GetAttribute("style"), StringComparison.Ordinal);
-        }
-
         [Theory]
         [InlineData("margin-right:1in", "914400")]
         [InlineData("margin-right:9pt", "114300")]

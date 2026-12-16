@@ -1506,7 +1506,15 @@ namespace OfficeIMO.Word.Html {
             var paragraph = currentParagraph ?? (headerFooter != null ? headerFooter.AddParagraph() : section.AddParagraph());
             long reservedBytes = 0;
             try {
-                var svgByteCount = Encoding.UTF8.GetByteCount(svg.OuterHtml);
+                // HTML supplies the namespace implicitly, but the standalone Word image needs it in the XML.
+                string markup = svg.OuterHtml;
+                if (!svg.HasAttribute("xmlns")) {
+                    markup = markup.Insert(4, " xmlns=\"http://www.w3.org/2000/svg\"");
+                }
+                if (!svg.HasAttribute("xmlns:xlink") && markup.IndexOf("xlink:", StringComparison.Ordinal) >= 0) {
+                    markup = markup.Insert(4, " xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
+                }
+                var svgByteCount = Encoding.UTF8.GetByteCount(markup);
                 if (options.MaxImageBytes.HasValue && svgByteCount > options.MaxImageBytes.Value) {
                     AddDiagnostic(options, "image-resource-too-large", "Inline SVG exceeded the configured byte limit and was skipped.", "svg");
                     return false;
@@ -1516,7 +1524,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 reservedBytes = svgByteCount;
 
-                SvgHelper.AddSvg(paragraph, svg.OuterHtml, width, height, string.Empty);
+                SvgHelper.AddSvg(paragraph, markup, width, height, string.Empty);
                 reservedBytes = 0;
                 return true;
             } catch (Exception ex) {

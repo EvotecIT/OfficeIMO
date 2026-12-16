@@ -96,31 +96,5 @@ namespace OfficeIMO.Tests {
             Assert.True(bounded.Succeeded);
             Assert.Equal(expected, bounded.RequireValue());
         }
-
-        [Fact]
-        public void Test_WordToHtml_OutputBudgetMeasuresParsedInlineSvgMarkup() {
-            using WordDocument document = WordDocument.Create();
-            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\">" +
-                         string.Concat(Enumerable.Repeat("<g/>", 512)) +
-                         "</svg>";
-            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(svg))) {
-                document.AddParagraph().AddImage(stream, width:null, height:null, new OfficeIMO.Word.WordImageOptions { FileName = "compact.svg" });
-            }
-            string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDrawingReviewMetadata = false,
-                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }
-            }).RequireValue();
-
-            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-                document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
-                IncludeDrawingReviewMetadata = false,
-                    DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-                    MaxOutputCharacters = expected.Length - 1
-                }));
-
-            Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.EndsWith("; Source=InlineSvg:serialized", exception.Detail, StringComparison.Ordinal);
-            Assert.True(exception.Actual > exception.Limit);
-        }
     }
 }

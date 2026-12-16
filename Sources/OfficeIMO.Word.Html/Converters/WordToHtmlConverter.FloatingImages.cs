@@ -27,7 +27,6 @@ namespace OfficeIMO.Word.Html {
             List<string>? styles = GetFloatingLayoutStyles(anchor, wrap, image.Width?.ToEmus() ?? 0D, image.OccurrenceNode, document);
             if (styles == null) return;
 
-            // Inline SVG markup is parsed into its own document, so the output document is passed explicitly.
             string? ownStyle = element.GetAttribute("style");
             string layout = string.Join(";", styles);
             SetOutputAttribute(owner, element, "style",
