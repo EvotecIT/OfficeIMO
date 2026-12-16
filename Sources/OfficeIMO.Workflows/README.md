@@ -47,12 +47,16 @@ The [Workflows guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/off
 
 ## Export a report
 
-`OfficeReportExport` saves a Crystal `.rpt`, RDL or RDLC file as PDF, XLSX, DOCX, HTML, RTF, CSV, JSON or XML. The destination's extension selects the format:
+`OfficeConverter` saves a Crystal `.rpt`, RDL or RDLC file as PDF, XLSX, DOCX, HTML, RTF, CSV, JSON or XML once `OfficeWorkflow.RegisterConversions()` has run. The destination's extension selects the format, and `OfficeReportExportOptions` carries the rows:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Workflows;
 
-var result = await OfficeReportExport.ExportAsync("RegionalSales.rdlc", "Sales.pdf", new OfficeReportExportOptions { DataPath = "sales.json" });
+OfficeWorkflow.RegisterConversions();
+var result = await OfficeConverter.ConvertAsync("RegionalSales.rdlc", "Sales.pdf", new OfficeConversionOptions {
+    RouteOptions = new OfficeReportExportOptions { DataPath = "sales.json" }
+});
 Console.WriteLine(result.HasLoss);
 ```
 
@@ -65,6 +69,8 @@ The JSON file holds one array of rows per dataset, with the report's own field n
 ```
 
 Write numbers with a decimal point and dates as `2026-01-31` or `2026-01-31T18:30:00`. A date keeps the time as written, whatever its offset. Set `Data` to pass rows from code, and `Parameters` for report parameters. For a Crystal report, `Crystal.UseSavedData` uses the rows stored in the file and `Crystal.FormatKey` decrypts it; [the Crystal README](../OfficeIMO.Reporting.Crystal/README.md#the-format-key) explains the key. No query ever runs.
+
+To preview a report or save it several times, load it with `CrystalReport.Load` or `RdlReport.Load` and attach the same rows with `report.WithData(options.ReadData(report))`.
 
 `OfficeReportInspection.Inspect` checks which outputs a report supports without running it:
 

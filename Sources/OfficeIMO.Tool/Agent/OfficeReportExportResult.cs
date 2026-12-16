@@ -5,15 +5,29 @@ namespace OfficeIMO.Tool.Agent;
 
 /// <summary>A finished report export, without rows, parameter values or page content.</summary>
 internal sealed record OfficeReportExportResult(string Format, int? PageCount, long LengthBytes, IReadOnlyList<string> Differences) {
-    internal static async Task<OfficeReportExportResult> ExportAsync(string input, string output, OfficeReportExportOptions options,
+    /// <summary>The output formats of the registered report routes, without a leading dot.</summary>
+    internal static IReadOnlyList<string> OutputFormats { get; } = OfficeConversionCapabilityCatalog.FindBySourceExtension(".rdl")
+        .Where(route => route.Id.StartsWith("report-", StringComparison.Ordinal))
+        .Select(route => route.TargetExtension.TrimStart('.')).ToArray();
+
+    internal static async Task<OfficeReportExportResult> ExportAsync(string input, string output, OfficeConversionOptions options,
         CancellationToken token) {
-        if (!OfficeReportExport.SupportsOutput(output)) throw new NotSupportedException("Choose a destination ending in ." +
-            string.Join(", .", OfficeReportExport.OutputFormats) + ".");
-        ReportDocument report = OfficeReportExport.Load(input, options, token);
-        OfficeConversionReport saved = await OfficeReportExport.SaveAsync(report, output, options, token).ConfigureAwait(false);
+        if (!OutputFormats.Contains(Path.GetExtension(output).TrimStart('.').ToLowerInvariant(), StringComparer.Ordinal))
+            throw new NotSupportedException("Choose a destination ending in ." + string.Join(", .", OutputFormats) + ".");
+        OfficeWorkflow.RegisterConversions();
+        OfficeConversionReport saved;
+        try {
+            saved = await OfficeConverter.ConvertAsync(input, output, options, token).ConfigureAwait(false);
+        } catch (OfficeConversionException error) when (error.InnerException is IOException or UnauthorizedAccessException) {
+            // Publication failures keep their own type, so the exit code and message stay those of a write failure.
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error.InnerException).Throw();
+            throw;
+        }
         string format = Path.GetExtension(saved.OutputPath!).TrimStart('.').ToLowerInvariant();
-        bool paginated = format == "pdf" || format == "xlsx" && options.ExcelLayout == OfficeIMO.Reporting.Excel.ReportExcelLayout.Pages;
-        return new(format, paginated ? report.CountPages(cancellationToken: token) : null, new FileInfo(saved.OutputPath!).Length,
+        bool paginated = format == "pdf" || format == "xlsx" &&
+            (options.RouteOptions as OfficeReportExportOptions)?.ExcelLayout == OfficeIMO.Reporting.Excel.ReportExcelLayout.Pages;
+        // Paginated outputs count the pages they wrote.
+        return new(format, paginated ? (int)saved.ItemsWritten : null, new FileInfo(saved.OutputPath!).Length,
             saved.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal).ToArray());
     }
 

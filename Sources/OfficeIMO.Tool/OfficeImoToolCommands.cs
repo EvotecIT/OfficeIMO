@@ -454,7 +454,7 @@ internal static class OfficeImoToolCommands {
                 new("--force", "Replace an existing output.")
             ],
             InputFormats = static () => ["rpt", "rdl", "rdlc"],
-            OutputFormats = static () => OfficeIMO.Workflows.OfficeReportExport.OutputFormats,
+            OutputFormats = static () => OfficeIMO.Tool.Agent.OfficeReportExportResult.OutputFormats,
             ResultFormats = ["json"]
         },
         new() {

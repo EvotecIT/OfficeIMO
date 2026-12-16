@@ -11,6 +11,7 @@ public static partial class OfficeWorkflow {
             OfficeConverter.Register(new BuiltinWorkflowRoute(route.Id));
         foreach (string id in PairRouteIds) OfficeConverter.Register(new PairRoute(id));
         foreach (IOfficeConversionRoute route in ImportedEbookRoutes) OfficeConverter.Register(route);
+        foreach (IOfficeConversionRoute route in ReportRoutes) OfficeConverter.Register(route);
         return true;
     }
 

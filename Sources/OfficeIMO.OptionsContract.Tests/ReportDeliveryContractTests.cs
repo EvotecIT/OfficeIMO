@@ -32,8 +32,7 @@ public sealed class ReportDeliveryContractTests {
     private static bool ReturnsAPlainValue(MethodInfo method) {
         Type result = method.ReturnType;
         if (result.IsGenericType && result.GetGenericTypeDefinition() == typeof(Task<>)) result = result.GetGenericArguments()[0];
-        // The report export options of that Load apply to the exports made from the report it returns.
-        return method.DeclaringType!.Name != "OfficeReportExport" && ConversionName.IsMatch(method.Name) && !typeof(Delegate).IsAssignableFrom(method.DeclaringType) && !method.IsAbstract
+        return ConversionName.IsMatch(method.Name) && !typeof(Delegate).IsAssignableFrom(method.DeclaringType) && !method.IsAbstract
             && !method.IsSpecialName && !CarriesAReport(result) && !TakesOutput(result)
             && (method.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)) || ConfiguredByConstructor(method));
     }

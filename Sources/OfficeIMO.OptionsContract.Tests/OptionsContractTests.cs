@@ -35,7 +35,9 @@ public sealed class OptionsContractTests {
         "OfficeIMO.DjVu.DjVuRenderOptions",
         // Limits for projecting a document to and from the shared in-memory model; nothing is written.
         "OfficeIMO.DocBook.DocBookConversionOptions",
-        "OfficeIMO.Opml.OpmlConversionOptions"
+        "OfficeIMO.Opml.OpmlConversionOptions",
+        // Route settings passed through OfficeConversionOptions.RouteOptions, which owns the output policy.
+        "OfficeIMO.Workflows.OfficeReportExportOptions"
     };
 
     // Values whose absence means "off" rather than a settings group with defaults: encryption needs a password, so there is

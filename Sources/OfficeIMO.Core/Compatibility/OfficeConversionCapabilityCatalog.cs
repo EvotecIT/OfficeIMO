@@ -624,6 +624,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         AddEmailRoutes(routes);
         AddBibliographyRoutes(routes);
         AddIWorkRoutes(routes);
+        AddReportRoutes(routes);
         AddImageRoutes(routes, "docx", "DOCX", OfficeConversionInputKind.File, new[] { ".docx" }, "OfficeIMO.Word.Pdf", "WordDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })");
         AddImageRoutes(routes, "xlsx", "XLSX", OfficeConversionInputKind.File, new[] { ".xlsx" }, "OfficeIMO.Excel", "ExcelDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })");
         AddImageRoutes(routes, "pptx", "PPTX", OfficeConversionInputKind.File, new[] { ".pptx" }, "OfficeIMO.PowerPoint", "PowerPointDocument.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })");
@@ -725,6 +726,39 @@ public static partial class OfficeConversionCapabilityCatalog {
             "OfficeIMO.Workflows.IWork", "IWorkWorkflow.CreateRunner().RunAsync(request)",
             "Create a PDF when all supported source content can be reconstructed. Review reported font, layout, and rendering approximations.",
             OfficeConversionFidelityKind.FixedLayout, "OfficeWorkflowResult"));
+    }
+
+    private static void AddReportRoutes(ICollection<OfficeConversionCapability> routes) {
+        foreach (var (target, label, fidelity, formatting, contract) in new[] {
+            ("pdf", "PDF", OfficeConversionFidelityKind.FixedLayout, OfficeConversionTextFormattingKind.FixedLayoutAppearance,
+                "Places the report's fonts, sizes, colors and emphasis on fixed PDF pages. Layout differences are listed in the report."),
+            ("xlsx", "XLSX", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.GeneratedReport,
+                "The Data layout writes typed rows as worksheet tables. The Pages layout places report text in cells with its font, size and emphasis."),
+            ("docx", "DOCX", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.SemanticEquivalent,
+                "Writes report text as editable paragraphs and tables with its font, size, color and emphasis. Page positions become document flow."),
+            ("html", "HTML", OfficeConversionFidelityKind.FixedLayout, OfficeConversionTextFormattingKind.SemanticEquivalent,
+                "The Pages layout keeps page size and positions and lets the browser draw the text. The Responsive layout writes document flow with the report's text styling."),
+            ("rtf", "RTF", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.SemanticEquivalent,
+                "Writes report text as editable paragraphs and tables with its font, size, color and emphasis. Page positions become document flow."),
+            ("csv", "CSV", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.DataOnly,
+                "Writes the rows of one dataset. CSV has no font or layout model."),
+            ("json", "JSON", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.DataOnly,
+                "Writes the report's rows and parameter values. JSON has no font or layout model."),
+            ("xml", "XML", OfficeConversionFidelityKind.Semantic, OfficeConversionTextFormattingKind.DataOnly,
+                "Writes the report's rows and parameter values. XML has no font or layout model.")
+        }) {
+            routes.Add(new OfficeConversionCapability(
+                "report-" + target, "Report definition", label, OfficeConversionInputKind.File,
+                new[] { ".rpt", ".rdl", ".rdlc" }, "." + target, "OfficeIMO.Workflows",
+                "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+                "Export a local Crystal Reports, RDL or RDLC file with supplied or saved rows. No query runs and no server is contacted.",
+                fidelity, "OfficeConversionReport",
+                browserAvailable: false, agentDiscoverable: false,
+                supportLevel: OfficeConversionSupportLevel.Targeted,
+                supportEvidence: "OfficeIMO.Reporting.Tests cover Crystal and RDL definitions, data binding, parameters and every output; Workflows and host tests convert through the registered route.",
+                knownLimitations: "Rows come from a JSON file, caller objects or the rows saved in a Crystal report. Queries, data sources and subreport connections are not run. Encrypted Crystal reports need the caller's format key. See OfficeIMO.Reporting/SUPPORT.md.",
+                textFormatting: formatting, textFormattingContract: contract));
+        }
     }
 
     private static void AddImageRoutes(

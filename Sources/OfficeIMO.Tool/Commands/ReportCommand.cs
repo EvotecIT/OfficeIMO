@@ -39,8 +39,9 @@ internal static class ReportCommand {
             bool export = args[0] == "export";
             if (export && args.Length < 3) return await UsageAsync().ConfigureAwait(false);
             if (!OfficeReportInspection.Supports(input)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
-            if (!TryReadOptions(args.AsSpan(export ? 3 : 2), export, out var options, out string? keyFile))
+            if (!TryReadOptions(args.AsSpan(export ? 3 : 2), export, out var conversion, out string? keyFile))
                 return await UsageAsync().ConfigureAwait(false);
+            var options = (OfficeReportExportOptions)conversion.RouteOptions!;
             if (!File.Exists(input)) throw new FileNotFoundException("The report file was not found.");
             if (options.DataPath != null && !File.Exists(options.DataPath)) throw new FileNotFoundException("The data file was not found.");
             if (keyFile != null) {
@@ -53,7 +54,7 @@ internal static class ReportCommand {
                 return (int)OfficeImoToolExitCode.Success;
             }
             destination = args[2];
-            var result = await OfficeReportExportResult.ExportAsync(input, destination, options, token).ConfigureAwait(false);
+            var result = await OfficeReportExportResult.ExportAsync(input, destination, conversion, token).ConfigureAwait(false);
             await output.WriteLineAsync(AgentJson.Serialize(result)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Success;
         } catch (OperationCanceledException) {
@@ -81,16 +82,17 @@ internal static class ReportCommand {
         }
     }
 
-    private static bool TryReadOptions(ReadOnlySpan<string> args, bool export, out OfficeReportExportOptions options, out string? keyFile) {
-        options = new OfficeReportExportOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+    private static bool TryReadOptions(ReadOnlySpan<string> args, bool export, out OfficeConversionOptions conversion, out string? keyFile) {
+        var options = new OfficeReportExportOptions();
+        conversion = new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Fail, RouteOptions = options };
         keyFile = null;
         var parameters = new Dictionary<string, object?>(StringComparer.Ordinal);
         for (int index = 0; index < args.Length; index++) {
             string name = args[index];
             if (!export && name != "--format-key-file") return false;
             if (name == "--saved-data") { options.Crystal.UseSavedData = true; continue; }
-            if (name == "--require-no-loss") { options.LossPolicy = OfficeLossPolicy.Fail; continue; }
-            if (name == "--force") { options.FileConflict = OfficeFileConflictPolicy.Replace; continue; }
+            if (name == "--require-no-loss") { conversion.LossPolicy = OfficeLossPolicy.Fail; continue; }
+            if (name == "--force") { conversion.FileConflict = OfficeFileConflictPolicy.Replace; continue; }
             if (++index >= args.Length) return false;
             string value = args[index];
             switch (name) {

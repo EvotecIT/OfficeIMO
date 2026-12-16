@@ -4,6 +4,8 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using OfficeIMO.Internal;
 using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Rdl;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Studio.Infrastructure;
@@ -33,6 +35,7 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     private readonly Button _next;
     private readonly List<Button> _save = [];
     private ReportDocument? _report;
+    private string? _dataPath;
     private int _pageCount;
     private int _page;
     private bool _disposed;
@@ -103,12 +106,16 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var options = OfficeReportExportOptions.UntrustedDefaults;
         options.DataPath = path;
         var (report, pages) = await Task.Run(() => {
-            var loaded = OfficeReportExport.Load(_definition, options, token);
+            var loaded = string.Equals(System.IO.Path.GetExtension(_definition), ".rpt", StringComparison.OrdinalIgnoreCase)
+                ? CrystalReport.Load(_definition, options.Crystal, token)
+                : RdlReport.Load(_definition, RdlReportLoadOptions.UntrustedDefaults, token);
+            loaded = loaded.WithData(options.ReadData(loaded, token));
             return (loaded, loaded.CountPages(cancellationToken: token));
         }, token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
         await ShowAsync(1, token, report).ConfigureAwait(true);
         _pageCount = pages;
+        _dataPath = path;
     }
 
     private async Task ShowAsync(int page, CancellationToken token, ReportDocument? replacement = null) {
@@ -137,7 +144,6 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     }
 
     private async Task SaveAsync(string extension, CancellationToken token) {
-        var snapshot = _report!;
         string? file = await _dialogs.PickSaveFileAsync(_localizer.Get("Export.Title"),
             System.IO.Path.GetFileNameWithoutExtension(_definition) + "." + extension,
             new StudioFileType(extension.ToUpperInvariant(), [extension]), token).ConfigureAwait(true);
@@ -145,10 +151,15 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
             throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
-        var options = new OfficeReportExportOptions {
-            ExcelLayout = ReportExcelLayout.Pages, FileConflict = OfficeFileConflictPolicy.Rename, PublicationGuard = _publicationGuard
+        // The converter loads the definition and the previewed data file again, and checks the guard before publishing.
+        var report = OfficeReportExportOptions.UntrustedDefaults;
+        report.DataPath = _dataPath;
+        report.ExcelLayout = ReportExcelLayout.Pages;
+        var options = new OfficeConversionOptions {
+            RouteOptions = report, FileConflict = OfficeFileConflictPolicy.Rename, PublicationGuard = _publicationGuard
         };
-        var saved = await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, options, token), token).ConfigureAwait(true);
+        OfficeWorkflow.RegisterConversions();
+        var saved = await Task.Run(() => OfficeConverter.ConvertAsync(_definition, path, options, token), token).ConfigureAwait(true);
         if (_disposed) return;
         _status.Text = System.IO.Path.GetFileName(saved.OutputPath);
         if (saved.Diagnostics.Count != 0) {
@@ -159,6 +170,7 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
 
     private void ClearPreview() {
         _report = null;
+        _dataPath = null;
         _page = _pageCount = 0;
         (_image.Source as Bitmap)?.Dispose();
         _image.Source = null;

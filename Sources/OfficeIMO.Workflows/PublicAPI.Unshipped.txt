@@ -459,3 +459,15 @@ static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.ReaderOptions(this OfficeI
 *REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteNotebookLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.OneNoteNotebookReaderOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 *REMOVED*static OfficeIMO.Workflows.BookProject.FromImport(OfficeIMO.Epub.EpubManuscriptResult! result) -> OfficeIMO.Workflows.BookProject!
 static OfficeIMO.Workflows.BookProject.FromImport(OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!, OfficeIMO.Epub.EpubManuscriptReport!>! result) -> OfficeIMO.Workflows.BookProject!
+*REMOVED*OfficeIMO.Workflows.OfficeReportExport
+*REMOVED*OfficeIMO.Workflows.OfficeReportExportOptions.PublicationGuard.get -> OfficeIMO.IOfficePublicationGuard?
+*REMOVED*OfficeIMO.Workflows.OfficeReportExportOptions.PublicationGuard.set -> void
+*REMOVED*static OfficeIMO.Workflows.OfficeReportExport.ExportAsync(string! reportPath, string! destination, OfficeIMO.Workflows.OfficeReportExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*static OfficeIMO.Workflows.OfficeReportExport.Load(string! path, OfficeIMO.Workflows.OfficeReportExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDocument!
+*REMOVED*static OfficeIMO.Workflows.OfficeReportExport.OutputFormats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*static OfficeIMO.Workflows.OfficeReportExport.SaveAsync(OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Workflows.OfficeReportExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*static OfficeIMO.Workflows.OfficeReportExport.SupportsOutput(string! path) -> bool
+OfficeIMO.Workflows.OfficeReportExportOptions.Culture.get -> System.Globalization.CultureInfo?
+OfficeIMO.Workflows.OfficeReportExportOptions.Culture.set -> void
+OfficeIMO.Workflows.OfficeReportExportOptions.ReadData(OfficeIMO.Reporting.ReportDocument! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportData!
+OfficeIMO.Workflows.OfficeReportExportOptions.Snapshot() -> OfficeIMO.IOfficeConversionRouteOptions!
