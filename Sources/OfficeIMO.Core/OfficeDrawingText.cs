@@ -232,6 +232,19 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
     /// <summary>Explicit text-flow direction, including top-to-bottom shaped text.</summary>
     public OfficeTextDirection TextDirection { get; }
 
+    /// <summary>
+    /// The alignment with <see cref="OfficeAlignment.Start"/> and <see cref="OfficeAlignment.End"/> resolved to the edge the
+    /// text's base direction puts them on; other values are unchanged.
+    /// </summary>
+    internal OfficeAlignment DirectionalAlignment {
+        get {
+            if (Alignment is not (OfficeAlignment.Start or OfficeAlignment.End)) return Alignment;
+            OfficeTextDirection direction = PreservesPaintedGlyphs ? OfficeTextDirection.LeftToRight : TextDirection;
+            if (direction == OfficeTextDirection.Auto) direction = OfficeTextElements.ResolveBaseDirection(RasterText);
+            return OfficeAlignmentResolver.ToPhysical(Alignment, direction == OfficeTextDirection.RightToLeft);
+        }
+    }
+
     /// <summary>Whether renderers should mirror the text frame horizontally around the rotation center.</summary>
     public bool FlipHorizontal { get; }
 

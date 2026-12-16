@@ -65,7 +65,12 @@ internal static class OfficeChartImageExporter {
         OfficeImageExportOptions options, List<OfficeDiagnostic> diagnostics, string? name, string source,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+        // The image is the chart's own size; style and layout overrides still apply.
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions {
+            ExpandToMinimumCanvas = false,
+            Style = options.ChartRendering.Style,
+            Layout = options.ChartRendering.Layout
+        }, diagnostics);
         drawing.Fonts.AddRange(options.Fonts);
         drawing.AppendFontDiagnostics(diagnostics, source);
 

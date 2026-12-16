@@ -155,6 +155,34 @@ public sealed class ExcelChartExplodedSlicesTests {
         Assert.NotEqual(expanded, source);
     }
 
+    [Fact]
+    public void ChartImageAppliesTheStyleOverride() {
+        using var document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Values", new[] { 3d, 5d })
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        var red = OfficeColor.FromRgb(255, 0, 0);
+
+        OfficeImageExportResult plain = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png });
+        OfficeImageExportResult styled = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Png,
+            ChartRendering = { Style = new OfficeChartStyle { BackgroundColor = red } }
+        });
+
+        Assert.Equal(0, CountPixels(plain.Bytes, red));
+        Assert.True(CountPixels(styled.Bytes, red) > 0);
+    }
+
+    private static int CountPixels(byte[] png, OfficeColor color) {
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image));
+        byte[] pixels = image!.GetPixels();
+        int count = 0;
+        for (int offset = 0; offset < pixels.Length; offset += 4) {
+            if (pixels[offset] == color.R && pixels[offset + 1] == color.G && pixels[offset + 2] == color.B) count++;
+        }
+        return count;
+    }
+
     // Page and form content only, so document IDs and timestamps do not decide the comparison.
     private static string PdfTestText(byte[] pdf) {
         var (objects, _) = OfficeIMO.Pdf.PdfSyntax.ParseObjects(pdf);

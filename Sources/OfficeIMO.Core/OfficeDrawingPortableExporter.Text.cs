@@ -39,7 +39,7 @@ public static partial class OfficeDrawingPortableExporter {
             if (text.TextAdvanceWidth.HasValue && Math.Abs(text.TextAdvanceWidth.Value - advance) > 0.000001)
                 Fail("DRAWING_TEXT_ADVANCE_UNSUPPORTED", "A source run with a forced advance cannot be preserved by the portable text profile.", location);
             double x = text.X;
-            OfficeAlignment alignment = OfficeAlignmentResolver.ToPhysical(text.Alignment);
+            OfficeAlignment alignment = OfficeAlignmentResolver.ToPhysical(text.DirectionalAlignment);
             if (alignment == OfficeAlignment.Center) x += (text.Width - advance) / 2;
             else if (alignment == OfficeAlignment.Right) x += text.Width - advance;
             else if (alignment != OfficeAlignment.Left) Fail("DRAWING_TEXT_LAYOUT_UNSUPPORTED", "Unknown text alignment.", location);
