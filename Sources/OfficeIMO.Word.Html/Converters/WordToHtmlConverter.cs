@@ -2478,17 +2478,6 @@ namespace OfficeIMO.Word.Html {
                             dropCapOwner = null;
                             AppendParagraph(sectionParent, unplacedDropCap);
                         }
-                        // The letters move only into a paragraph that writes text, and only from a frame
-                        // that needs neither a bookmark target nor block-level text box placement.
-                        if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) &&
-                            !paragraph.Node().ModelDescendants("txbxContent").Any() && nextDistinctIndex < elements.Count &&
-                            elements[nextDistinctIndex] is WordParagraph droppedInto &&
-                            !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
-                            !string.IsNullOrWhiteSpace(droppedInto.Text)) {
-                            pendingDropCap = paragraph;
-                            dropCapOwner = droppedInto;
-                            continue;
-                        }
                         if (IsCaptionParagraph(paragraph) && HasFigureCaptionMarker(paragraph, before: true) &&
                             nextDistinctIndex < elements.Count && elements[nextDistinctIndex] is WordParagraph figureContentParagraph) {
                             CloseLists();
@@ -2515,6 +2504,17 @@ namespace OfficeIMO.Word.Html {
                             sectionParent.AppendChild(figure);
                             processedParagraphs.Add(trailingFigureCaption);
                             idx = nextDistinctIndex;
+                            continue;
+                        }
+                        // The letters move only into a paragraph that writes text, and only from a frame
+                        // that needs neither a bookmark target nor block-level text box placement.
+                        if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) &&
+                            !paragraph.Node().ModelDescendants("txbxContent").Any() && nextDistinctIndex < elements.Count &&
+                            elements[nextDistinctIndex] is WordParagraph droppedInto &&
+                            !IsCaptionParagraph(droppedInto) && !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
+                            !string.IsNullOrWhiteSpace(droppedInto.Text)) {
+                            pendingDropCap = paragraph;
+                            dropCapOwner = droppedInto;
                             continue;
                         }
                         if (TryAppendPlainParagraph(sectionParent, paragraph)) {

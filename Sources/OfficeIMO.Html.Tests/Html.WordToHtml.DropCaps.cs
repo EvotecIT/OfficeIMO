@@ -1,4 +1,5 @@
 using AngleSharp.Html.Parser;
+using OfficeIMO.Html;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using OfficeIMO.Word.OpenXml;
@@ -120,8 +121,21 @@ public class HtmlWordToHtmlDropCaps {
         Assert.Empty(body.QuerySelectorAll(".word-drop-cap"));
     }
 
-    private static WordParagraph AddDropCap(WordDocument document, string kind, string letter) {
-        WordParagraph dropCap = document.AddParagraph(letter);
+    [Fact]
+    public void FramedFigureContentStaysSeparateFromItsCaption() {
+        using var document = HtmlConversionDocument.Parse("<figure><p>A</p><figcaption>Letter</figcaption></figure>")
+            .ToWord(new HtmlWordExportOptions());
+        SetFrame(document.Paragraphs.First(p => p.Text == "A"), "drop");
+
+        var figure = Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("figure"));
+        Assert.Equal("A", figure.QuerySelector("p")!.TextContent.Trim());
+        Assert.Equal("Letter", figure.QuerySelector("figcaption")!.TextContent.Trim());
+    }
+
+    private static WordParagraph AddDropCap(WordDocument document, string kind, string letter) =>
+        SetFrame(document.AddParagraph(letter), kind);
+
+    private static WordParagraph SetFrame(WordParagraph dropCap, string kind) {
         dropCap.LineSpacingBefore = OfficeLength.Zero;
         var paragraphProperties = dropCap.Node().WChild("pPr");
         var frame = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "framePr"));
