@@ -2381,7 +2381,6 @@ namespace OfficeIMO.Word.Html {
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentSection = section;
-                noteMarks.Labels.BeginSection(section);
                 IElement sectionContainer = body;
                 bool startsPage = true;
                 if (options.IncludeSectionMetadata) {
@@ -2400,6 +2399,8 @@ namespace OfficeIMO.Word.Html {
                         pageBox!.AppendChild(sectionContainer);
                     }
                 }
+                // Finish the previous footer with its own numbering before starting this section's header.
+                noteMarks.Labels.BeginSection(section);
                 if (startsPage) {
                     AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }

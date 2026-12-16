@@ -117,5 +117,24 @@ public class HtmlWordToHtmlNoteMarks {
         Assert.Equal("list-style-type:'*\\A ;color:red; '", html.QuerySelector("section.footnotes li")!.GetAttribute("style"));
     }
 
+    [Fact]
+    public void FooterEndnoteUsesTheSectionItCloses() {
+        using var document = WordDocument.Create();
+        WordSection first = document.Sections[0];
+        first.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
+        first.AddParagraph("First");
+        first.PageSetup.Footer.AddParagraph("Footer").AddEndNote("Footer note");
+        WordSection second = document.AddSection();
+        second.AddEndnoteProperties(WordNumberFormat.LowerRoman, restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 7);
+        second.PageSetup.Footer.AddParagraph("Other footer");
+        second.AddParagraph("Second").AddEndNote("Body note");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions {
+            IncludeSectionMetadata = true, IncludeHeadersAndFooters = true
+        }));
+
+        Assert.Equal(new[] { "C", "vii" }, html.QuerySelectorAll("sup > a").Select(a => a.TextContent));
+    }
+
     private static IDocument Parse(WordDocument document) => new HtmlParser().ParseDocument(document.ToHtml());
 }
