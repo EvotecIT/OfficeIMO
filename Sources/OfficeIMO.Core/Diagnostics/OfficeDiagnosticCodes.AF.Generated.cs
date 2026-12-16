@@ -46,6 +46,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string AccessibilityMissingSlideTitle = "accessibility-missing-slide-title";
     /// <summary>Stable code: <c>accessibility-missing-table-header</c>.</summary>
     public const string AccessibilityMissingTableHeader = "accessibility-missing-table-header";
+    /// <summary>Stable code: <c>accessibility-not-projected</c>.</summary>
+    public const string AccessibilityNotProjected = "accessibility-not-projected";
     /// <summary>Stable code: <c>accessibility-table-missing-header</c>.</summary>
     public const string AccessibilityTableMissingHeader = "accessibility-table-missing-header";
     /// <summary>Stable code: <c>accessibility-unclear-link-label</c>.</summary>
@@ -58,6 +60,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string AcroFormAppendOnly = "acro-form-append-only";
     /// <summary>Stable code: <c>acro-form-xfa-detected</c>.</summary>
     public const string AcroFormXfaDetected = "acro-form-xfa-detected";
+    /// <summary>Stable code: <c>activation-not-projected</c>.</summary>
+    public const string ActivationNotProjected = "activation-not-projected";
     /// <summary>Stable code: <c>active-content-detected</c>.</summary>
     public const string ActiveContentDetected = "active-content-detected";
     /// <summary>Stable code: <c>ambiguous-label</c>.</summary>
@@ -84,10 +88,14 @@ public static partial class OfficeDiagnosticCodes {
     public const string AmiproStyleMissing = "amipro-style-missing";
     /// <summary>Stable code: <c>anchored-image-page-bounds-clipped</c>.</summary>
     public const string AnchoredImagePageBoundsClipped = "anchored-image-page-bounds-clipped";
+    /// <summary>Stable code: <c>annotation-not-projected</c>.</summary>
+    public const string AnnotationNotProjected = "annotation-not-projected";
     /// <summary>Stable code: <c>array-joined</c>.</summary>
     public const string ArrayJoined = "array-joined";
     /// <summary>Stable code: <c>artifact-creation-failed</c>.</summary>
     public const string ArtifactCreationFailed = "artifact-creation-failed";
+    /// <summary>Stable code: <c>artwork-not-projected</c>.</summary>
+    public const string ArtworkNotProjected = "artwork-not-projected";
     /// <summary>Stable code: <c>asset-broken-image-relationship</c>.</summary>
     public const string AssetBrokenImageRelationship = "asset-broken-image-relationship";
     /// <summary>Stable code: <c>asset-missing-image-part</c>.</summary>
@@ -96,6 +104,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string BaselinePercentApproximation = "baseline-percent-approximation";
     /// <summary>Stable code: <c>bookmark-position-projected</c>.</summary>
     public const string BookmarkPositionProjected = "bookmark-position-projected";
+    /// <summary>Stable code: <c>branch-divider-not-projected</c>.</summary>
+    public const string BranchDividerNotProjected = "branch-divider-not-projected";
     /// <summary>Stable code: <c>broken-destination</c>.</summary>
     public const string BrokenDestination = "broken-destination";
     /// <summary>Stable code: <c>broken-named-destination</c>.</summary>
@@ -150,6 +160,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string CmsSignatureInvalid = "cms-signature-invalid";
     /// <summary>Stable code: <c>cms-signer-missing</c>.</summary>
     public const string CmsSignerMissing = "cms-signer-missing";
+    /// <summary>Stable code: <c>color-not-projected</c>.</summary>
+    public const string ColorNotProjected = "color-not-projected";
     /// <summary>Stable code: <c>comments-omitted</c>.</summary>
     public const string CommentsOmitted = "comments-omitted";
     /// <summary>Stable code: <c>content-approximated</c>.</summary>
@@ -190,8 +202,14 @@ public static partial class OfficeDiagnosticCodes {
     public const string DatetimeOffsetDropped = "datetime-offset-dropped";
     /// <summary>Stable code: <c>datetime-precision</c>.</summary>
     public const string DatetimePrecision = "datetime-precision";
+    /// <summary>Stable code: <c>detail-field-renamed</c>.</summary>
+    public const string DetailFieldRenamed = "detail-field-renamed";
+    /// <summary>Stable code: <c>details-not-rendered</c>.</summary>
+    public const string DetailsNotRendered = "details-not-rendered";
     /// <summary>Stable code: <c>diagnostics-truncated</c>.</summary>
     public const string DiagnosticsTruncated = "diagnostics-truncated";
+    /// <summary>Stable code: <c>direction-normalized</c>.</summary>
+    public const string DirectionNormalized = "direction-normalized";
     /// <summary>Stable code: <c>doc-activex-controls-present</c>.</summary>
     public const string DocActivexControlsPresent = "doc-activex-controls-present";
     /// <summary>Stable code: <c>doc-binary-data-stream-present</c>.</summary>
@@ -294,6 +312,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string DuplicateObjectIdentifier = "duplicate-object-identifier";
     /// <summary>Stable code: <c>duplicate-stream</c>.</summary>
     public const string DuplicateStream = "duplicate-stream";
+    /// <summary>Stable code: <c>edge-presentation-normalized</c>.</summary>
+    public const string EdgePresentationNormalized = "edge-presentation-normalized";
     /// <summary>Stable code: <c>embedded-image-limit</c>.</summary>
     public const string EmbeddedImageLimit = "embedded-image-limit";
     /// <summary>Stable code: <c>embedded-objects-omitted</c>.</summary>
@@ -306,6 +326,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string EncryptionDetected = "encryption-detected";
     /// <summary>Stable code: <c>endnotes-omitted</c>.</summary>
     public const string EndnotesOmitted = "endnotes-omitted";
+    /// <summary>Stable code: <c>endpoint-labels-not-rendered</c>.</summary>
+    public const string EndpointLabelsNotRendered = "endpoint-labels-not-rendered";
     /// <summary>Stable code: <c>excel-binary-writer-cell-raster-fallback</c>.</summary>
     public const string ExcelBinaryWriterCellRasterFallback = "excel-binary-writer-cell-raster-fallback";
     /// <summary>Stable code: <c>excel-binary-writer-unsupported</c>.</summary>
@@ -494,6 +516,10 @@ public static partial class OfficeDiagnosticCodes {
     public const string ExistingPackageSignaturesWillBeInvalidated = "existing-package-signatures-will-be-invalidated";
     /// <summary>Stable code: <c>existing-widget</c>.</summary>
     public const string ExistingWidget = "existing-widget";
+    /// <summary>Stable code: <c>extension-key-renamed</c>.</summary>
+    public const string ExtensionKeyRenamed = "extension-key-renamed";
+    /// <summary>Stable code: <c>extensions-not-projected</c>.</summary>
+    public const string ExtensionsNotProjected = "extensions-not-projected";
     /// <summary>Stable code: <c>external-signed-info-reference</c>.</summary>
     public const string ExternalSignedInfoReference = "external-signed-info-reference";
     /// <summary>Stable code: <c>field-instructions-flattened</c>.</summary>
