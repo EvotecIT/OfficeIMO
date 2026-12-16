@@ -19,10 +19,10 @@ internal static partial class OfficeMergeDispatch {
         if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)) return OfficeMergeFamily.Pdf;
         if (IsYaml(extension)) return OfficeMergeFamily.Yaml;
         if (IsToml(extension)) return OfficeMergeFamily.Toml;
-        if (WordFormatCatalog.TryGetByExtension(extension, out var word) && word!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeMergeFamily.Word;
-        if (ExcelFormatCatalog.TryGetByExtension(extension, out var excel) && excel!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeMergeFamily.Excel;
+        switch (OfficeFormatSelection.OpenXmlFamily(extension)) {
+            case OfficeDocumentFormat.Word: return OfficeMergeFamily.Word;
+            case OfficeDocumentFormat.Excel: return OfficeMergeFamily.Excel;
+        }
         throw new NotSupportedException("Native merge supports PDF, Open XML Word/Excel packages, YAML and TOML only. Unsupported format: " + extension);
     }
 

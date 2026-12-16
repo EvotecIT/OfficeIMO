@@ -1281,7 +1281,7 @@ For `officeimo_convert`, use `format: "epub"` and pass `epubProfile` as
 you can also set `epubGrayscale: true`.
 
 ```powershell
-Convert-OfficeDocument -LiteralPath ./source.epub -OutputPath ./reader.kepub.epub -EpubReaderProfile Kobo
+Convert-OfficeDocument -LiteralPath ./source.epub -OutputPath ./reader.kepub.epub -Options @{ ReaderProfile = 'Kobo' }
 $book = Open-OfficeEpub -LiteralPath ./source.epub
 $book | Save-OfficeEpub -Path ./kindle.epub -ReaderProfile SendToKindle -ReportVariable report
 $report.ReaderPreflight.Checks

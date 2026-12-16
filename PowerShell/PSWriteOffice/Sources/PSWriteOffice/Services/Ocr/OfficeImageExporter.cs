@@ -1,6 +1,5 @@
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.Excel;
-using OfficeIMO.Core.Internal;
 using System.Text;
 using OfficeIMO;
 using OfficeIMO.Csv;
@@ -55,7 +54,8 @@ internal static class OfficeImageExporter
         if (captured.PublicationGuard is IOfficeStagingGuard staging) await staging.EnsureStagingDirectoryAllowedAsync(directory, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(directory);
         if (captured.PublicationGuard is IOfficeStagingGuard created) await created.EnsureStagingDirectoryAllowedAsync(directory, cancellationToken).ConfigureAwait(false);
-        string temporaryPath = OfficeFileOutput.CreateTemporaryPath(directory, Path.GetFileName(outputPath));
+        // The temporary file keeps the output extension, which the format writers check.
+        string temporaryPath = Path.Combine(directory, "." + Path.GetFileNameWithoutExtension(outputPath) + "." + Guid.NewGuid().ToString("N") + Path.GetExtension(outputPath));
         OfficeConversionReport? report = null;
         try {
             cancellationToken.ThrowIfCancellationRequested();
@@ -79,10 +79,13 @@ internal static class OfficeImageExporter
             var scope = extension == ".xlsx" || extension == ".csv" ? PdfLogicalTableAnalysis.AnalyzeExtractionScope(document) : null;
             var evidence = new OfficeImageConversionResult(outputPath, review, report, scope);
             if (captured.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
-            if (new FileInfo(temporaryPath).Length > captured.MaxOutputBytes)
-                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The OCR conversion output exceeds MaxOutputBytes.");
-            string published = await OfficeFilePublisher.PublishAsync(temporaryPath, Path.GetFullPath(outputPath),
-                captured.FileConflict, captured.PublicationGuard, cancellationToken).ConfigureAwait(false);
+            long length = new FileInfo(temporaryPath).Length;
+            if (length > captured.MaxOutputBytes) throw OutputLimit(captured.MaxOutputBytes, length);
+            string destination = Path.GetFullPath(outputPath);
+            if (captured.PublicationGuard != null && !await captured.PublicationGuard.CanPublishAsync(destination, false, cancellationToken).ConfigureAwait(false))
+                throw new UnauthorizedAccessException("The host does not allow publishing to " + destination);
+            cancellationToken.ThrowIfCancellationRequested();
+            string published = OfficeFile.Publish(temporaryPath, destination, captured.FileConflict);
             return new OfficeImageConversionResult(published, review, report?.WithOutputPath(published), scope);
         } finally { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
     }
@@ -105,7 +108,10 @@ internal static class OfficeImageExporter
             case ".txt": text = review.Ocr.Text; break;
             case ".md": text = document.ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeImagePlaceholders = false, ImageExportMode = PdfLogicalMarkdownImageExportMode.None }); break;
             case ".json": text = document.ExportStructured(PdfStructuredExportFormat.Json); break;
-            case ".html": text = review.Ocr.ToHtml(captured.PdfHtml ?? new PdfHtmlExportOptions { ImageExportMode = OfficeImageExportMode.None }, out projection, token); break;
+            case ".html":
+                (text, projection) = review.Ocr.ToHtmlAsync(captured.PdfHtml ?? new PdfHtmlExportOptions { ImageExportMode = OfficeImageExportMode.None }, token)
+                    .GetAwaiter().GetResult();
+                break;
             default:
                 if (document.Tables.Count != 1) throw new InvalidOperationException("CSV requires exactly one detected table. Use Excel or JSON to preserve multiple tables.");
                 using (var writer = new StringWriter(System.Globalization.CultureInfo.InvariantCulture)) {
@@ -119,9 +125,13 @@ internal static class OfficeImageExporter
         report = new OfficeConversionReport("OCR review", extension, itemsWritten: review.Ocr.Pages.Count,
             diagnostics: OfficeImageConversionResult.DiagnosticsFor(review, projection, scope));
         if (captured.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
-        if (Encoding.UTF8.GetByteCount(text) > captured.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The OCR conversion output exceeds MaxOutputBytes.");
+        long bytes = Encoding.UTF8.GetByteCount(text);
+        if (bytes > captured.MaxOutputBytes) throw OutputLimit(captured.MaxOutputBytes, bytes);
         return text;
     }
+
+    private static OfficeLimitExceededException OutputLimit(long limit, long actual) =>
+        new(OfficeLimitOwners.Output, nameof(OfficeConversionOptions.MaxOutputBytes), limit, actual, "The OCR conversion output exceeds MaxOutputBytes.");
 
     private static void WriteCsv(TextWriter writer, PdfLogicalTable table, CsvSaveOptions? options, CancellationToken token) {
         var settings = options?.Clone() ?? new CsvSaveOptions { FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape };

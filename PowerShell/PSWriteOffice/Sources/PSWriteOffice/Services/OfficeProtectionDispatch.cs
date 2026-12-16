@@ -14,12 +14,11 @@ internal enum OfficeProtectionFamily { Word, Excel, PowerPoint, Pdf }
 internal static class OfficeProtectionDispatch {
     internal static OfficeProtectionFamily Family(string extension) {
         if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)) return OfficeProtectionFamily.Pdf;
-        if (WordFormatCatalog.TryGetByExtension(extension, out var word) && word!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeProtectionFamily.Word;
-        if (ExcelFormatCatalog.TryGetByExtension(extension, out var excel) && excel!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeProtectionFamily.Excel;
-        if (PowerPointFormatCatalog.TryGetByExtension(extension, out var presentation) && presentation!.Encoding == OfficeFormatEncoding.OpenXml)
-            return OfficeProtectionFamily.PowerPoint;
+        switch (OfficeFormatSelection.OpenXmlFamily(extension)) {
+            case OfficeDocumentFormat.Word: return OfficeProtectionFamily.Word;
+            case OfficeDocumentFormat.Excel: return OfficeProtectionFamily.Excel;
+            case OfficeDocumentFormat.PowerPoint: return OfficeProtectionFamily.PowerPoint;
+        }
         throw new NotSupportedException("Protection supports PDF and native Open XML Word, Excel and PowerPoint packages. Unsupported format: " + extension);
     }
 
@@ -145,7 +144,7 @@ internal static class OfficeProtectionDispatch {
                 var encryption = options.Pdf!;
                 foreach (var restriction in restrictions) encryption.AllowedPermissions &= ~Permission(restriction);
                 // Encryption edits a copy, so the live document stays usable and the caller owns the protected replacement.
-                PdfDocument protectedPdf = PdfDocument.LoadSnapshot(pdf.GetBytesForOperation(), pdf.ReadOptions);
+                PdfDocument protectedPdf = PdfDocument.Load(pdf.ToBytes());
                 try {
                     // The native owner requires a full rewrite and proves non-security structure preservation.
                     var result = protectedPdf.Security.Encrypt(encryption);

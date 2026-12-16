@@ -39,7 +39,7 @@ public sealed class SavedConversionJobOutcomeTests {
             runspace.SessionStateProxy.SetVariable("report", report);
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
-            shell.AddScript("$continued = $false; $caught = $null; try { Test-RecordedJobOutcome -Report $report -SummaryVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_ }");
+            shell.AddScript("$continued = $false; $caught = $null; try { Test-RecordedJobOutcome -Report $report -ReportVariable summary -ErrorAction Stop; $continued = $true } catch { $caught = $_ }");
             Assert.Empty(shell.Invoke());
             Assert.False((bool)runspace.SessionStateProxy.GetVariable("continued"));
             var caught = Assert.IsType<ErrorRecord>(runspace.SessionStateProxy.GetVariable("caught"));
@@ -66,9 +66,9 @@ public sealed class RecordedJobOutcomeCommand : AsyncPSCmdlet {
     [Parameter(Mandatory = true)]
     public OfficeBatchReport Report { get; set; } = null!;
     [Parameter]
-    public string? SummaryVariable { get; set; }
+    public string? ReportVariable { get; set; }
     protected override Task ProcessRecordAsync() {
-        OfficeWorkflowCommandUtilities.WriteSavedJobOutcome(this, Report.Summary, Report, SummaryVariable, false, false);
+        OfficeWorkflowCommandUtilities.WriteSavedJobOutcome(this, Report.Summary, Report, ReportVariable, false, false);
         return Task.CompletedTask;
     }
 }

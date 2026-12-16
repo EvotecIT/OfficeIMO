@@ -75,7 +75,7 @@ public sealed class DocumentPdfCmdletTests {
     }
 
     private static OfficeBatchSummary InvokeSummary(PowerShell shell, Runspace runspace) {
-        shell.AddParameter("SummaryVariable", "summary");
+        shell.AddParameter("ReportVariable", "summary");
         shell.Invoke();
         Assert.False(shell.HadErrors, string.Join("\n", shell.Streams.Error));
         return Assert.IsType<OfficeBatchSummary>(runspace.SessionStateProxy.GetVariable("summary"));
@@ -190,7 +190,7 @@ public sealed class DocumentPdfCmdletTests {
             using var runspace = RunspaceFactory.CreateRunspace(state); runspace.Open();
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddCommand("Convert-OfficeDocument").AddParameter("To", "Pdf").AddParameter("OutputDirectory", Path.Combine(root, "output"))
-                .AddParameter("ThrottleLimit", 4).AddParameter("SummaryVariable", "summary");
+                .AddParameter("ThrottleLimit", 4).AddParameter("ReportVariable", "summary");
             if (explicitPaths) {
                 shell.AddParameter("Path", paths);
             } else {
@@ -257,7 +257,7 @@ public sealed class DocumentPdfCmdletTests {
             runspace.SessionStateProxy.SetVariable("textSettings", new PdfTextImportOptions {
                 PdfOptions = new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(14) }
             });
-            shell.AddScript("$htmlSettings = New-OfficeHtmlPdfOptions -Margin 12 -NoInteractiveFormControls; Get-ChildItem -LiteralPath $source -File | Convert-OfficeDocument -OutputDirectory $destination -To Pdf -Options $textSettings,$htmlSettings -SummaryVariable summary");
+            shell.AddScript("$htmlSettings = New-OfficeHtmlPdfOptions -Margin 12 -NoInteractiveFormControls; Get-ChildItem -LiteralPath $source -File | Convert-OfficeDocument -OutputDirectory $destination -To Pdf -Options $textSettings,$htmlSettings -ReportVariable summary");
             var results = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join("\n", shell.Streams.Error));
             Assert.Equal(3, results.Count);

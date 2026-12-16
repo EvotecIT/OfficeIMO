@@ -36,7 +36,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         options.TargetName = outputPath == null ? "output" + target.Extension : System.IO.Path.GetFileName(outputPath);
         if (source.Path != null) options.ResourceDirectory = System.IO.Path.GetDirectoryName(source.Path);
         if (outputPath != null && !AutoRename) {
-            if (_liveInput != null) throw new PSArgumentException(OfficeOutputClaims.Conflict(_liveInput, source.Name, outputPath,
+            if (_liveInput != null) throw new PSArgumentException(OfficeOutputNameClaims.Conflict(_liveInput, source.Name, outputPath,
                 "Use AutoRename to number them, or give each document its own OutputPath."));
             _liveInput = source.Name;
         }

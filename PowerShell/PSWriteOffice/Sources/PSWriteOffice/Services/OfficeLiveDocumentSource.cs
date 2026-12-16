@@ -3,6 +3,7 @@ using System.Text;
 using OfficeIMO.Epub;
 using OfficeIMO.Excel;
 using OfficeIMO.Html;
+using OfficeIMO.Jupyter;
 using OfficeIMO.Markdown;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
@@ -47,8 +48,9 @@ internal sealed class OfficeLiveDocumentSource {
             VisioDocument visio => new(".vsdx", visio.FilePath, _ => visio.ToBytes()),
             RtfDocument rtf => new(".rtf", null, _ => rtf.ToBytes()),
             OdfDocument odf => new(OdfExtension(odf.Kind), odf.FilePath, _ => odf.ToBytes()),
+            JupyterDocument notebook => new(".ipynb", notebook.FilePath, token => notebook.ToBytes(cancellationToken: token)),
             EpubPublication epub => new(".epub", null, token => epub.ToBytes(new EpubSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Fail }, token)),
-            _ => throw new PSArgumentException("Document requires a live Word, Excel, PowerPoint, PDF, Markdown, HTML, Visio, RTF, OpenDocument or EPUB document.", nameof(value))
+            _ => throw new PSArgumentException("Document requires a live Word, Excel, PowerPoint, PDF, Markdown, HTML, Visio, RTF, OpenDocument, EPUB or Jupyter document.", nameof(value))
         };
     }
 
