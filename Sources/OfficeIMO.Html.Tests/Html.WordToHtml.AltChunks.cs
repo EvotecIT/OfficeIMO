@@ -73,9 +73,113 @@ public class HtmlWordToHtmlAltChunks {
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-alt-chunk-not-converted");
     }
 
+    [Fact]
+    public void HtmlChunkIsReadInTheCharacterSetItDeclares() {
+        byte[] chunk = System.Text.Encoding.ASCII.GetBytes("<html><head><meta charset=\"windows-1252\"></head><body><p>Caf\u0001</p></body></html>");
+        chunk[Array.IndexOf(chunk, (byte)1)] = 0xE9;
+        using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.Html, chunk);
+
+        IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(document.ToHtml()));
+
+        Assert.Equal("Caf\u00E9", Assert.Single(chunkElement.QuerySelectorAll("p")).TextContent);
+    }
+
+    [Fact]
+    public void HtmlChunkDropsStyleAndSvgValuesThatLoadDisallowedUrls() {
+        const string chunk = "<p id=\"a\" style=\"background-image:url(file:///private/a.png)\">A</p><p id=\"b\" style=\"color:blue\">B</p>" +
+            "<svg><rect id=\"r\" fill=\"url(file:///private/a.svg#g)\" stroke=\"url('https://example.com/p.svg#s')\"/></svg>";
+        using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+
+        IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(result.RequireValue()));
+        IElement[] paragraphs = chunkElement.QuerySelectorAll("p").ToArray();
+        IElement rect = Assert.Single(chunkElement.QuerySelectorAll("rect"));
+
+        Assert.Null(paragraphs[0].GetAttribute("style"));
+        Assert.Equal("color:blue", paragraphs[1].GetAttribute("style"));
+        Assert.Null(rect.GetAttribute("fill"));
+        Assert.Equal("url('https://example.com/p.svg#s')", rect.GetAttribute("stroke"));
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-alt-chunk-active-content-removed");
+    }
+
+    [Fact]
+    public void LocalUrlReferencesFollowTheChunksScopedIds() {
+        const string chunk = "<svg><defs><linearGradient id=\"g\"></linearGradient><filter id=\"f\"></filter></defs>" +
+            "<rect fill=\"url(#g)\" style=\"filter:url('#f')\" stroke=\"url(#elsewhere)\"/></svg>";
+        using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
+
+        IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(document.ToHtml()));
+        IElement rect = Assert.Single(chunkElement.QuerySelectorAll("rect"));
+        string gradientId = Assert.Single(chunkElement.QuerySelectorAll("linearGradient")).GetAttribute("id")!;
+        string filterId = Assert.Single(chunkElement.QuerySelectorAll("filter")).GetAttribute("id")!;
+
+        Assert.NotEqual("g", gradientId);
+        Assert.Equal("url(#" + gradientId + ")", rect.GetAttribute("fill"));
+        Assert.Equal("filter:url('#" + filterId + "')", rect.GetAttribute("style"));
+        Assert.Equal("url(#elsewhere)", rect.GetAttribute("stroke"));
+    }
+
+    [Fact]
+    public void SvgPictureInAWordChunkIsWrittenWithoutItsScriptsOrHandlers() {
+        byte[] inner = CreateWordWithSvg("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" onload=\"alert(1)\">" +
+            "<script>alert(2)</script><a href=\"javascript:alert(3)\"><rect width=\"4\" height=\"4\" fill=\"red\" onclick=\"alert(4)\"/></a></svg>");
+        using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, inner);
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+
+        IElement chunkElement = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(result.RequireValue()));
+        IElement svg = Assert.Single(chunkElement.QuerySelectorAll("svg"));
+        IElement rect = Assert.Single(svg.QuerySelectorAll("rect"));
+
+        Assert.Null(svg.GetAttribute("onload"));
+        Assert.Empty(svg.QuerySelectorAll("script"));
+        Assert.Null(Assert.Single(svg.QuerySelectorAll("a")).GetAttribute("href"));
+        Assert.Null(rect.GetAttribute("onclick"));
+        Assert.Equal("red", rect.GetAttribute("fill"));
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-svg-active-content-removed");
+    }
+
+    [Fact]
+    public void WordChunkImagesCountTowardThePagesAggregateImageLimit() {
+        const string picture = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><rect width=\"4\" height=\"4\"/></svg>";
+        long pictureBytes = System.Text.Encoding.UTF8.GetByteCount(picture);
+        using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, CreateWordWithSvg(picture));
+        using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(picture))) {
+            document.AddParagraph().AddImage(stream, "outer.svg", OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4));
+        }
+
+        Assert.Equal(2, new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = pictureBytes * 2 }))
+            .QuerySelectorAll("svg").Length);
+        var error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
+            document.ToHtml(new WordHtmlExportOptions { MaxTotalEmbeddedImageBytes = (pictureBytes * 2) - 1 }));
+        Assert.Equal("word-image-total-size-limit-exceeded", error.Code);
+    }
+
+    // The output limit counts what a chunk writes once, and nothing for a chunk that is left out.
+    [Theory]
+    [InlineData("rtf")]
+    [InlineData("text")]
+    public void ChunksUseOnlyTheOutputCapacityTheyWrite(string format) {
+        using WordDocument document = format == "rtf"
+            ? CreateWithChunk(AlternativeFormatImportPartType.Rtf, System.Text.Encoding.ASCII.GetBytes(@"{\rtf1\ansi Rich text\par}"), count: 300)
+            : CreateWithChunk(AlternativeFormatImportPartType.TextPlain, System.Text.Encoding.UTF8.GetBytes("x" + new string('\n', 300) + "y"));
+        int length = document.ToHtml().Length;
+
+        Assert.Equal(length, document.ToHtml(new WordHtmlExportOptions { MaxOutputCharacters = length }).Length);
+    }
+
+    private static byte[] CreateWordWithSvg(string svg) {
+        using WordDocument innerDocument = WordDocument.Create();
+        using (var picture = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(svg))) {
+            innerDocument.AddParagraph().AddImage(picture, "picture.svg", OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4));
+        }
+        using var stream = new MemoryStream();
+        innerDocument.Save(stream);
+        return stream.ToArray();
+    }
+
     // A document of "Before" and "After" with the chunk between them, written through the Open XML SDK
     // so the chunk's bytes are exactly what the test gives.
-    private static WordDocument CreateWithChunk(PartTypeInfo partType, byte[] content) {
+    private static WordDocument CreateWithChunk(PartTypeInfo partType, byte[] content, int count = 1) {
         var stream = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
             source.AddParagraph("Before");
@@ -87,7 +191,7 @@ public class HtmlWordToHtmlAltChunks {
             AlternativeFormatImportPart part = main.AddAlternativeFormatImportPart(partType);
             using (var data = new MemoryStream(content)) part.FeedData(data);
             Paragraph before = main.Document!.Body!.Elements<Paragraph>().First();
-            before.InsertAfterSelf(new AltChunk { Id = main.GetIdOfPart(part) });
+            for (int index = 0; index < count; index++) before.InsertAfterSelf(new AltChunk { Id = main.GetIdOfPart(part) });
         }
         stream.Position = 0;
         return WordDocument.Load(stream);

@@ -14,36 +14,14 @@ namespace OfficeIMO.Word.Html {
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IDocument, AltChunkState> AltChunkStates =
             new System.Runtime.CompilerServices.ConditionalWeakTable<IDocument, AltChunkState>();
 
-        // Elements that run code, load other pages or style the whole page. An imported chunk keeps its
-        // content, not its scripts or its stylesheet.
-        private static readonly HashSet<string> AltChunkActiveElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "script", "noscript", "template", "iframe", "frame", "frameset", "object", "embed", "applet", "portal",
-            "animate", "animatemotion", "animatetransform", "set", "handler", "listener"
-        };
-
-        private static readonly HashSet<string> AltChunkStyleElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "style", "link"
-        };
-
-        private static readonly HashSet<string> AltChunkDocumentElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "head", "title", "meta", "base"
-        };
-
-        private static readonly HashSet<string> AltChunkUrlAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "href", "src", "action", "formaction", "background", "poster", "cite", "data", "codebase", "dynsrc", "lowsrc", "ping"
-        };
-
-        private static readonly HashSet<string> AltChunkDroppedAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "srcset", "imagesrcset", "srcdoc"
-        };
-
         private static readonly HashSet<string> AltChunkIdReferenceAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "for", "headers", "aria-describedby", "aria-labelledby", "aria-controls", "aria-owns", "aria-details", "list", "form"
         };
 
-        private static readonly string[] AltChunkUnsafeStyleTokens = {
-            "expression(", "javascript:", "vbscript:", "-moz-binding", "behavior:"
-        };
+        // A local url(#id) reference in an inline style or an SVG presentation attribute (fill, filter, clip-path, mask).
+        private static readonly System.Text.RegularExpressions.Regex AltChunkLocalUrlReference = new System.Text.RegularExpressions.Regex(
+            "url\\(\\s*(?<quote>['\"]?)#(?<id>[^'\")\\s]+)\\k<quote>\\s*\\)",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
         private sealed class AltChunkState {
             internal int Count;
@@ -54,45 +32,58 @@ namespace OfficeIMO.Word.Html {
         /// HTML is parsed into the page without its scripts or stylesheet, plain text becomes one paragraph a
         /// line, and a Word document is converted with the same options. Other formats are reported.
         /// </summary>
-        private IElement? CreateAltChunkElement(IDocument htmlDoc, WordEmbeddedDocument chunk, WordHtmlExportOptions options, CancellationToken cancellationToken) {
+        private IElement? CreateAltChunkElement(IDocument htmlDoc, WordEmbeddedDocument chunk, WordHtmlExportOptions options,
+            ref long embeddedImageBytes, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            string contentType = (chunk.ContentType ?? string.Empty).Trim();
             int chunkNumber = ++AltChunkStates.GetOrCreateValue(htmlDoc).Count;
-            string idPrefix = "word-chunk-" + chunkNumber.ToString(CultureInfo.InvariantCulture) + "-";
-            IElement wrapper = CreateOutputElement(htmlDoc, "div");
-            SetOutputAttribute(htmlDoc, wrapper, "class", "word-alt-chunk", "AltChunk");
+            long remainingBefore = GetRemainingOutputCharacters(htmlDoc);
+            IElement? wrapper = BuildAltChunkElement(htmlDoc, chunk, options, chunkNumber, ref embeddedImageBytes, cancellationToken);
+            // What the chunk reserved while it was built is replaced by the measured size of what is written, and
+            // released when nothing is.
+            ReleaseOutputCharacters(htmlDoc, remainingBefore - GetRemainingOutputCharacters(htmlDoc));
+            if (wrapper == null) return null;
 
-            bool converted;
+            ScopeAltChunkIds(wrapper, "word-chunk-" + chunkNumber.ToString(CultureInfo.InvariantCulture) + "-");
+            using var countingWriter = new CountingHtmlWriter();
+            wrapper.ToHtml(countingWriter, HtmlMarkupFormatter.Instance);
+            ReserveOutputCharacters(htmlDoc, countingWriter.CharacterCount,
+                "An embedded document cannot fit within the configured HTML output-character limit.", "AltChunk");
+            return wrapper;
+        }
+
+        private IElement? BuildAltChunkElement(IDocument htmlDoc, WordEmbeddedDocument chunk, WordHtmlExportOptions options, int chunkNumber,
+            ref long embeddedImageBytes, CancellationToken cancellationToken) {
+            string contentType = (chunk.ContentType ?? string.Empty).Trim();
+            // The wrapper is counted with the rest of the chunk once it is written, so a chunk left out costs nothing.
+            IElement wrapper = htmlDoc.CreateElement("div");
+            wrapper.SetAttribute("class", "word-alt-chunk");
             try {
                 if (contentType.Equals("text/html", StringComparison.OrdinalIgnoreCase)
                     || contentType.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase)) {
-                    AppendAltChunkHtml(htmlDoc, wrapper, ReadAltChunkText(chunk), options, trusted: false);
-                    converted = true;
-                } else if (contentType.Equals("text/plain", StringComparison.OrdinalIgnoreCase)) {
-                    AppendAltChunkText(htmlDoc, wrapper, ReadAltChunkText(chunk));
-                    converted = true;
-                } else if (contentType.StartsWith(WordChunkContentTypePrefix, StringComparison.OrdinalIgnoreCase)) {
-                    converted = AppendAltChunkWordDocument(htmlDoc, wrapper, chunk, options, chunkNumber, cancellationToken);
-                } else {
-                    AddExportDiagnostic(options, "word-alt-chunk-not-converted",
-                        "An embedded document of type '" + contentType + "' was left out: only HTML, plain text and Word chunks are converted.",
-                        OfficeConversionLossKind.Omission);
-                    return null;
+                    // Word reads the chunk's own charset declaration, so a chunk saved in a legacy code page keeps its letters.
+                    using var stream = new MemoryStream(chunk.ToBytes(), writable: false);
+                    AppendAltChunkHtml(htmlDoc, wrapper, HtmlTextIO.Read(stream), options);
+                    return wrapper;
                 }
+                if (contentType.Equals("text/plain", StringComparison.OrdinalIgnoreCase)) {
+                    AppendAltChunkText(htmlDoc, wrapper, ReadAltChunkText(chunk));
+                    return wrapper;
+                }
+                if (contentType.StartsWith(WordChunkContentTypePrefix, StringComparison.OrdinalIgnoreCase)) {
+                    return AppendAltChunkWordDocument(htmlDoc, wrapper, chunk, options, chunkNumber, ref embeddedImageBytes, cancellationToken)
+                        ? wrapper
+                        : null;
+                }
+                AddExportDiagnostic(options, "word-alt-chunk-not-converted",
+                    "An embedded document of type '" + contentType + "' was left out: only HTML, plain text and Word chunks are converted.",
+                    OfficeConversionLossKind.Omission);
+                return null;
             } catch (Exception exception) when (exception is not OperationCanceledException && exception is not OfficeLimitExceededException) {
                 AddExportDiagnostic(options, "word-alt-chunk-unreadable",
                     "An embedded document of type '" + contentType + "' could not be read and was left out: " + exception.Message,
                     OfficeConversionLossKind.Omission);
                 return null;
             }
-            if (!converted) return null;
-
-            ScopeAltChunkIds(wrapper, idPrefix);
-            using var countingWriter = new CountingHtmlWriter();
-            wrapper.ToHtml(countingWriter, HtmlMarkupFormatter.Instance);
-            ReserveOutputCharacters(htmlDoc, countingWriter.CharacterCount,
-                "An embedded document cannot fit within the configured HTML output-character limit.", "AltChunk");
-            return wrapper;
         }
 
         private static string ReadAltChunkText(WordEmbeddedDocument chunk) {
@@ -112,17 +103,21 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static void AppendAltChunkHtml(IDocument htmlDoc, IElement wrapper, string html, WordHtmlExportOptions options, bool trusted) {
+        private static void AppendAltChunkHtml(IDocument htmlDoc, IElement wrapper, string html, WordHtmlExportOptions options) {
+            AppendAltChunkMarkup(htmlDoc, wrapper, html);
+            SanitizeAltChunk(wrapper, options);
+        }
+
+        private static void AppendAltChunkMarkup(IDocument htmlDoc, IElement wrapper, string html) {
             INodeList nodes = FragmentParser(htmlDoc).ParseFragment(html, wrapper);
             foreach (INode node in nodes.ToArray()) {
                 htmlDoc.Adopt(node);
                 wrapper.AppendChild(node);
             }
-            if (!trusted) SanitizeAltChunk(wrapper, options);
         }
 
         private bool AppendAltChunkWordDocument(IDocument htmlDoc, IElement wrapper, WordEmbeddedDocument chunk, WordHtmlExportOptions options,
-            int chunkNumber, CancellationToken cancellationToken) {
+            int chunkNumber, ref long embeddedImageBytes, CancellationToken cancellationToken) {
             if (options.AltChunkDepth >= MaxAltChunkDepth) {
                 AddExportDiagnostic(options, "word-alt-chunk-not-converted",
                     "An embedded Word document nested more than " + MaxAltChunkDepth.ToString(CultureInfo.InvariantCulture) + " levels deep was left out.",
@@ -140,9 +135,13 @@ namespace OfficeIMO.Word.Html {
             chunkOptions.IncludeSectionMetadata = false;
             chunkOptions.IncludeCustomProperties = false;
             chunkOptions.ImageFileNamePrefix = options.ImageFileNamePrefix + "-chunk" + chunkNumber.ToString(CultureInfo.InvariantCulture) + "-";
+            // The chunk's images count toward the one aggregate image limit of the page they are written into.
+            chunkOptions.EmbeddedImageBytes = embeddedImageBytes;
             string html = new WordToHtmlConverter().Convert(chunkDocument, chunkOptions, cancellationToken);
+            embeddedImageBytes = chunkOptions.EmbeddedImageBytes;
             options.ConversionReport.AddRange(chunkOptions.ConversionReport);
-            AppendAltChunkHtml(htmlDoc, wrapper, html, options, trusted: true);
+            // The nested conversion already removed active content from the markup its document supplies.
+            AppendAltChunkMarkup(htmlDoc, wrapper, html);
             return true;
         }
 
@@ -151,34 +150,7 @@ namespace OfficeIMO.Word.Html {
         /// reports what was removed.
         /// </summary>
         private static void SanitizeAltChunk(IElement wrapper, WordHtmlExportOptions options) {
-            bool removedActiveContent = false;
-            bool removedStyles = false;
-            foreach (IElement element in wrapper.QuerySelectorAll("*").ToArray()) {
-                if (element.Parent == null) continue;
-                string name = element.LocalName;
-                if (AltChunkActiveElements.Contains(name)) {
-                    element.Remove();
-                    removedActiveContent = true;
-                    continue;
-                }
-                if (AltChunkStyleElements.Contains(name)) {
-                    element.Remove();
-                    removedStyles = true;
-                    continue;
-                }
-                if (AltChunkDocumentElements.Contains(name)) {
-                    element.Remove();
-                    continue;
-                }
-
-                foreach (IAttr attribute in element.Attributes.ToArray()) {
-                    if (IsUnsafeAltChunkAttribute(attribute)) {
-                        element.RemoveAttribute(attribute.NamespaceUri, attribute.LocalName);
-                        removedActiveContent = true;
-                    }
-                }
-            }
-
+            (bool removedActiveContent, bool removedStyles) = RemoveActiveContent(wrapper, includeRoot: false, keepStyleSheets: false);
             if (removedActiveContent) {
                 AddExportDiagnostic(options, "word-alt-chunk-active-content-removed",
                     "An embedded HTML document's scripts, frames, embedded objects, event handlers or unsafe links were left out.",
@@ -189,20 +161,6 @@ namespace OfficeIMO.Word.Html {
                     "An embedded HTML document's style sheets were left out, so its content keeps only its inline styles.",
                     OfficeConversionLossKind.Approximation);
             }
-        }
-
-        private static bool IsUnsafeAltChunkAttribute(IAttr attribute) {
-            string name = attribute.LocalName;
-            if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase)) return true;
-            if (AltChunkDroppedAttributes.Contains(name)) return true;
-            string value = attribute.Value ?? string.Empty;
-            if (name.Equals("style", StringComparison.OrdinalIgnoreCase)) {
-                return AltChunkUnsafeStyleTokens.Any(_ => value.IndexOf(_, StringComparison.OrdinalIgnoreCase) >= 0);
-            }
-            if (!AltChunkUrlAttributes.Contains(name)) return false;
-            if (value.Trim().Length == 0) return false;
-            HtmlUrlPolicy policy = name.Equals("href", StringComparison.OrdinalIgnoreCase) ? ExportLinkPolicy : ExportImageSourcePolicy;
-            return !HtmlUrlPolicyEvaluator.IsAllowed(value, policy);
         }
 
         /// <summary>
@@ -226,6 +184,11 @@ namespace OfficeIMO.Word.Html {
                         if (value.StartsWith("#", StringComparison.Ordinal) && ids.Contains(value.Substring(1))) {
                             element.SetAttribute(attribute.NamespaceUri, attribute.Name, "#" + prefix + value.Substring(1));
                         }
+                    } else if (value.IndexOf("url(", StringComparison.OrdinalIgnoreCase) >= 0) {
+                        string scoped = AltChunkLocalUrlReference.Replace(value, match => ids.Contains(match.Groups["id"].Value)
+                            ? "url(" + match.Groups["quote"].Value + "#" + prefix + match.Groups["id"].Value + match.Groups["quote"].Value + ")"
+                            : match.Value);
+                        if (scoped != value) element.SetAttribute(attribute.NamespaceUri, attribute.Name, scoped);
                     } else if (AltChunkIdReferenceAttributes.Contains(attribute.LocalName)) {
                         string[] references = value.Split(new[] { ' ', '\t', '\r', '\n', '\f' }, StringSplitOptions.RemoveEmptyEntries);
                         if (references.Any(_ => ids.Contains(_))) {

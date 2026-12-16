@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Html"],
+  "pr": 4563,
+  "description": "Word to HTML no longer writes an SVG picture's scripts, event handlers, animations or unsafe links into the page when it writes the picture inline. `word-svg-active-content-removed` reports what was left out."
+}

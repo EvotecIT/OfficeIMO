@@ -248,6 +248,12 @@ namespace OfficeIMO.Word.Html {
         /// <summary>How many embedded Word documents (<c>w:altChunk</c>) enclose the one being converted. Not copied by <see cref="Clone"/>.</summary>
         internal int AltChunkDepth { get; set; }
 
+        /// <summary>
+        /// Image bytes already embedded in the page when an embedded Word document is converted into it, and the total once
+        /// it is. Not copied by <see cref="Clone"/>.
+        /// </summary>
+        internal long EmbeddedImageBytes { get; set; }
+
         /// <summary>Creates an independent copy.</summary>
         public WordHtmlExportOptions Clone() => (WordHtmlExportOptions)CloneCore();
 

@@ -77,7 +77,7 @@ namespace OfficeIMO.Word.Html {
             cancellationToken.ThrowIfCancellationRequested();
             var htmlDoc = new HtmlParser(new HtmlParserOptions(), BrowsingContext.New(OutputConfiguration))
                 .ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
-            long embeddedImageBytes = 0;
+            long embeddedImageBytes = options.EmbeddedImageBytes;
             var reportedTableBorderLosses = new HashSet<string>(StringComparer.Ordinal);
             // Each read resolves the styles part again; paragraphs and runs ask for these many times.
             string? documentFontFamily = document.Settings.FontFamily;
@@ -548,6 +548,11 @@ namespace OfficeIMO.Word.Html {
                                 var fragment = FragmentParser(htmlDoc).ParseFragment(svgXml, body);
                                 var svgElement = fragment.OfType<IElement>().FirstOrDefault();
                                 if (svgElement != null) {
+                                    if (RemoveActiveContent(svgElement, includeRoot: true, keepStyleSheets: true).RemovedActiveContent) {
+                                        AddExportDiagnostic(options, "word-svg-active-content-removed",
+                                            "An SVG picture's scripts, event handlers or unsafe links were left out.",
+                                            OfficeConversionLossKind.Omission);
+                                    }
                                     ReleaseOutputCharacters(htmlDoc, svgBytes.LongLength);
                                     ReserveOutputCharacters(
                                         htmlDoc,
@@ -2570,7 +2575,7 @@ namespace OfficeIMO.Word.Html {
                     } else if (element is WordEmbeddedDocument embeddedDocument) {
                         CloseLists();
                         activeDefinitionList = null;
-                        if (CreateAltChunkElement(htmlDoc, embeddedDocument, options, cancellationToken) is { } chunkElement) {
+                        if (CreateAltChunkElement(htmlDoc, embeddedDocument, options, ref embeddedImageBytes, cancellationToken) is { } chunkElement) {
                             sectionParent.AppendChild(chunkElement);
                         }
                     } else if (element is WordTable table) {
@@ -2648,6 +2653,7 @@ namespace OfficeIMO.Word.Html {
                 }
             }
             OutputConstructionBudgets.Remove(htmlDoc);
+            options.EmbeddedImageBytes = embeddedImageBytes;
             return outputWriter.ToString();
         }
 
