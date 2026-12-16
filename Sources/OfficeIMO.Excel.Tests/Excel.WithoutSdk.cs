@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
                 File.WriteAllBytes(template, CreateWorkbook());
                 string output = Path.Combine(folder, "output.xlsx");
                 using (var document = ExcelDocument.Create(output, new ExcelCreateOptions { Template = template })) {
-                    ExcelSheet added = document.GetOrCreateSheet("Added", ExcelSheetNameValidationMode.Sanitize);
+                    ExcelSheet added = document.GetOrAddSheet("Added");
                     added.Cell(1, 1).Value(100);
                     Assert.True(document.HasWorksheets);
                     document.Save(output);

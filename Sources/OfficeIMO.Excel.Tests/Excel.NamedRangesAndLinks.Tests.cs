@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LinkCellsToInternalSheets_EscapesSpacesAndQuotes() {
+        public void LinkCells_EscapesSpacesAndQuotes() {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
                 var main = doc.AddSheet("Main");
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
                 main.Cell(2, 1).Value("Summary Sheet");
                 main.Cell(3, 1).Value("Quote's Sheet");
 
-                main.LinkCellsToInternalSheets("A2:A3", text => text, targetA1: "B2", display: null, styled: false);
+                Assert.Equal(2, main.LinkCells("A2:A3", ExcelLinkTarget.Sheet(targetCell: "B2"), style: false));
 
                 var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
@@ -216,7 +216,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LinkCellsToInternalSheets_ResolvesSanitizedExistingSheetNames() {
+        public void LinkCells_ResolvesSanitizedExistingSheetNames() {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
                 var main = doc.AddSheet("Main");
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
                 main.Cell(1, 1).Value("Name");
                 main.Cell(2, 1).Value("Summary??");
 
-                main.LinkCellsToInternalSheets("A2:A2", text => text, targetA1: "B2", display: null, styled: false);
+                Assert.Equal(1, main.LinkCells("A2:A2", ExcelLinkTarget.Sheet(targetCell: "B2"), style: false));
 
                 var wsPart = main.SdkWorksheetPart();
                 var links = wsPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();

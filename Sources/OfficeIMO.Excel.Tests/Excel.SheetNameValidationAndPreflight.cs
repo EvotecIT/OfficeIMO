@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
                 var created = doc.AddSheet("Data??");
-                var resolved = doc.GetOrCreateSheet("Data??", ExcelSheetNameValidationMode.Sanitize);
+                var resolved = doc.GetOrAddSheet("Data??");
 
                 Assert.Single(doc.Sheets);
                 Assert.Equal(created.Name, resolved.Name);

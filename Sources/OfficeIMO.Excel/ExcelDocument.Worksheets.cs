@@ -7,6 +7,22 @@ namespace OfficeIMO.Excel {
 
 
         /// <summary>
+        /// Returns the worksheet with this name, or adds it when the workbook has none.
+        /// </summary>
+        /// <param name="name">Requested worksheet name. Under <see cref="ExcelSheetNameValidationMode.Sanitize"/> an existing
+        /// sheet also matches the name <see cref="AddSheet(string, ExcelSheetNameValidationMode)"/> would give it.</param>
+        /// <param name="validationMode">How to validate the name of an added worksheet.</param>
+        /// <returns>The existing or added worksheet.</returns>
+        public ExcelSheet GetOrAddSheet(string name, ExcelSheetNameValidationMode validationMode = ExcelSheetNameValidationMode.Sanitize) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            IReadOnlyList<ExcelSheet> sheets = Sheets;
+            ExcelSheet? existing = validationMode == ExcelSheetNameValidationMode.Sanitize
+                ? SheetNameLookup.FindByRequestedName(sheets, name)
+                : sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase));
+            return existing ?? AddSheet(name, validationMode);
+        }
+
+        /// <summary>
         /// Adds a worksheet to the document.
         /// </summary>
         /// <param name="name">Worksheet name.</param>
