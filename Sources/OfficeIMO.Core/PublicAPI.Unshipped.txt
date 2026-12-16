@@ -1803,8 +1803,6 @@ OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.set -> void
-OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.get -> long
-OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxItems.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxItems.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.get -> int

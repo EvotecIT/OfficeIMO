@@ -2888,3 +2888,6 @@ static OfficeIMO.Word.WordWatermarkOptionsFluent.Scale(this OfficeIMO.Word.WordW
 static OfficeIMO.Word.WordWatermarkOptionsFluent.Text(this OfficeIMO.Word.WordWatermarkOptions! wordWatermarkOptions, string? value) -> OfficeIMO.Word.WordWatermarkOptions!
 static OfficeIMO.Word.WordWatermarkOptionsFluent.VerticalOffset(this OfficeIMO.Word.WordWatermarkOptions! wordWatermarkOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWatermarkOptions!
 static OfficeIMO.Word.WordWatermarkOptionsFluent.Width(this OfficeIMO.Word.WordWatermarkOptions! wordWatermarkOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWatermarkOptions!
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.MaxInputBytes.get -> long
+OfficeIMO.Word.Legacy.WordProcessorImportOptions.MaxInputBytes.set -> void
+static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.MaxInputBytes(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, long value) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!

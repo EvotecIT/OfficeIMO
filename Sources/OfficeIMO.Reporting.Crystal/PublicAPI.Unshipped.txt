@@ -3,3 +3,5 @@
 *REMOVED*OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits?
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultPaperSize.get -> OfficeIMO.OfficePageSize?
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits?
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.MaxInputBytes.set -> void

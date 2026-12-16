@@ -2710,19 +2710,6 @@ static OfficeIMO.Excel.ExcelChartFluent.ValueAxisScale(this OfficeIMO.Excel.Exce
 static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTickLabelPosition(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartAxisTickLabelPosition position, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTitleTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
-static OfficeIMO.Excel.ExcelConnectorOptionsFluent.DashStyle(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Excel.ExcelConnectorOptions!
-static OfficeIMO.Excel.ExcelConnectorOptionsFluent.Description(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, string? value) -> OfficeIMO.Excel.ExcelConnectorOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.AltText(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.AltTextTitle(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.CachedData(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeChartData? value) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Decorative(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Funnel(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelFunnelChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Histogram(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelHistogramChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeDataSummary(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotFormatId(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, uint value) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotTableName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Waterfall(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelWaterfallChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.AltText<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.AltTextTitle<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.CachedData<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeChartData? value) -> TSelf!
@@ -3015,3 +3002,6 @@ OfficeIMO.Excel.ExcelComment.Text.set -> void
 OfficeIMO.Excel.ExcelAccessibilityOptions.RequireAltText.get -> bool
 OfficeIMO.Excel.ExcelAccessibilityOptions.RequireAltText.set -> void
 static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.RequireAltText(this OfficeIMO.Excel.ExcelAccessibilityOptions! excelAccessibilityOptions, bool value = true) -> OfficeIMO.Excel.ExcelAccessibilityOptions!
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.MaxInputBytes.get -> long
+OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.MaxInputBytes.set -> void
+static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, long value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
