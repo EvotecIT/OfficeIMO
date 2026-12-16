@@ -18,7 +18,7 @@ page.DirectContent.Add(new OneNoteEmbeddedFile {
     MediaType = "text/plain",
     Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
 });
-section.Pages.Add(page);
+section.AddPage(page);
 
 using var sectionStream = new MemoryStream();
 section.Save(sectionStream);

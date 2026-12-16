@@ -26,7 +26,7 @@ internal static class PackedMhtmlContract {
         using var pdfInput = new MemoryStream(pdf);
         using var inspected = PdfDocument.Load(pdfInput);
         if (!inspected.ExtractText().Contains("Packed archive") ||
-            inspected.ExtractImages().Count(image => image.IsImageFile) != 1)
+            inspected.Images.Extract().Count(image => image.IsImageFile) != 1)
             throw new InvalidOperationException("Packed MHTML PDF lost text or its embedded image.");
     }
 }

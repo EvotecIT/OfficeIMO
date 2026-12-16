@@ -60,7 +60,7 @@ if (args.Length == 2) {
     byte[] pdf = result.Value.ToBytes();
     using var pdfInput = new MemoryStream(pdf);
     using var inspected = PdfDocument.Load(pdfInput);
-    if (!inspected.HasTaggedContent ||
+    if (!inspected.Inspect().HasTaggedContent ||
         inspected.ExtractText().IndexOf("JavaScript capture passed", StringComparison.Ordinal) < 0)
         throw new InvalidOperationException("Browser capture did not retain its executed JavaScript and tagged PDF structure.");
     File.WriteAllBytes(args[1], pdf);
