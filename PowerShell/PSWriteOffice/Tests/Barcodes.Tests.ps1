@@ -13,7 +13,7 @@ Describe 'QR codes and barcodes' {
         New-OfficeWord -Path $path {
             WordParagraph 'Scan for the agenda:'
             WordBarcode 'https://evotec.xyz/events'
-            WordParagraph { WordBarcode 'ORD-2026-0042' -Type Code128 -Width 6cm -AlternativeText 'Order number' }
+            WordParagraph { WordBarcode 'ORD-2026-0042' -Type Code128 -Width 6cm -AltText 'Order number' }
         } | Out-Null
 
         $document = [OfficeIMO.Word.WordDocument]::Load($path)

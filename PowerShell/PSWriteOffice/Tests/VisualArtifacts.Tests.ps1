@@ -119,7 +119,7 @@ Describe 'ChartForgeX visual artifacts' {
     }
 
     It 'converts once and reports the selected placement payload' {
-        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -SvgPolicy RasterizeWhenNeeded -Id service-health -Title 'Service Health' -AlternativeText 'Health of API and worker services.'
+        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -SvgPolicy RasterizeWhenNeeded -Id service-health -Title 'Service Health' -AltText 'Health of API and worker services.'
 
         $visual.GetType().FullName | Should -Be 'OfficeIMO.ChartForgeX.OfficeVisualConversionResult'
         $visual.Width.ToPoints() | Should -Be 300
@@ -201,7 +201,7 @@ Describe 'ChartForgeX visual artifacts' {
         $converted.Page.Connectors.Id | Should -Contain 'api-db'
         ($converted.Page.Shapes | Where-Object Id -EQ 'api').GetShapeDataValue('Extension.Owner') | Should -Be 'Platform'
 
-        $natural = $portable | ConvertTo-OfficeVisioVisual -UseNaturalPageSize -PixelsPerInch 100
+        $natural = $portable | ConvertTo-OfficeVisioVisual -UseNaturalPageSize -Dpi 100
         $natural.Page.Width | Should -BeGreaterThan $converted.Page.Width
     }
 
@@ -314,7 +314,7 @@ Describe 'ChartForgeX visual artifacts' {
     }
 
     It 'places one converted visual in Word, Excel, and PowerPoint' {
-        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AlternativeText 'Health of API and worker services.'
+        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AltText 'Health of API and worker services.'
         $wordPath = Join-Path $TestDrive 'visual.docx'
         $excelPath = Join-Path $TestDrive 'visual.xlsx'
         $powerPointPath = Join-Path $TestDrive 'visual.pptx'
@@ -337,7 +337,7 @@ Describe 'ChartForgeX visual artifacts' {
     }
 
     It 'places one converted visual through both PDF composition paths' {
-        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AlternativeText 'Health of API and worker services.'
+        $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -AltText 'Health of API and worker services.'
         $dslPath = Join-Path $TestDrive 'visual-dsl.pdf'
         $documentPath = Join-Path $TestDrive 'visual-document.pdf'
 

@@ -47,7 +47,7 @@ public abstract class OfficeBarcodeCommandBase : PSCmdlet {
 
     /// <summary>Accessible description; defaults to the symbology and the encoded text.</summary>
     [Parameter]
-    public string? AlternativeText { get; set; }
+    public string? AltText { get; set; }
 
     /// <summary>Applies the bound parameters to the adapter options.</summary>
     protected void Configure(OfficeBarcodeOptions options) {
@@ -58,6 +58,6 @@ public abstract class OfficeBarcodeCommandBase : PSCmdlet {
         if (BackgroundColor.HasValue) options.BackgroundColor = BackgroundColor.Value;
         if (ErrorCorrection.HasValue) options.ErrorCorrection = ErrorCorrection;
         if (NoHumanReadableText) options.HumanReadableText = false;
-        if (AlternativeText != null) options.AltText = AlternativeText;
+        if (AltText != null) options.AltText = AltText;
     }
 }

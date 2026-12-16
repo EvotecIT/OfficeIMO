@@ -13,7 +13,7 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Text")]
     [Parameter(ValueFromPipeline = true, ParameterSetName = "ImagePath")]
-    [Parameter(ValueFromPipeline = true, ParameterSetName = "ImageUrl")]
+    [Parameter(ValueFromPipeline = true, ParameterSetName = "ImageUri")]
     public ExcelDocument? Document { get; set; }
     /// <summary>Worksheet name, one-based position or native worksheet.</summary>
     [Parameter, OfficeSheetTransformation]
@@ -36,16 +36,16 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "ImagePath"), ValidateNotNullOrEmpty]
     public string? ImagePath { get; set; }
     /// <summary>HTTP or HTTPS image URL; existing native remote-image policy applies.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = "ImageUrl"), ValidateNotNull]
-    public Uri? ImageUrl { get; set; }
+    [Parameter(Mandatory = true, ParameterSetName = "ImageUri"), ValidateNotNull]
+    public Uri? ImageUri { get; set; }
     /// <summary>Image section; defaults to Right.</summary>
-    [Parameter(ParameterSetName = "ImagePath"), Parameter(ParameterSetName = "ImageUrl")]
+    [Parameter(ParameterSetName = "ImagePath"), Parameter(ParameterSetName = "ImageUri")]
     public ExcelHeaderFooterPosition ImagePosition { get; set; } = ExcelHeaderFooterPosition.Right;
     /// <summary>Physical image width; a bare number means points.</summary>
-    [Parameter(ParameterSetName = "ImagePath"), Parameter(ParameterSetName = "ImageUrl"), OfficeLengthTransformation]
+    [Parameter(ParameterSetName = "ImagePath"), Parameter(ParameterSetName = "ImageUri"), OfficeLengthTransformation]
     public OfficeLength? ImageWidth { get; set; }
     /// <summary>Physical image height; a bare number means points.</summary>
-    [Parameter(ParameterSetName = "ImagePath"), Parameter(ParameterSetName = "ImageUrl"), OfficeLengthTransformation]
+    [Parameter(ParameterSetName = "ImagePath"), Parameter(ParameterSetName = "ImageUri"), OfficeLengthTransformation]
     public OfficeLength? ImageHeight { get; set; }
     /// <summary>Emit the updated caller-owned worksheet.</summary>
     [Parameter] public SwitchParameter PassThru { get; set; }
@@ -59,7 +59,7 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
         if (!Enum.IsDefined(typeof(ExcelHeaderFooterPosition), ImagePosition))
             throw new PSArgumentException("ImagePosition must be Left, Center or Right.");
         ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
-        Uri? url = ImageUrl;
+        Uri? url = ImageUri;
         if (url != null) ExcelImageUrlPolicy.RequireWebUrl(url.ToString());
         byte[]? bytes = null;
         if (ImagePath != null) {
