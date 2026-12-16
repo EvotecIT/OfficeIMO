@@ -11,6 +11,22 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph -Text 'Appendix reference' { Add-OfficeWordEndnote -Text 'Full calculation appears in the appendix.' }</code>
 ///   <para>Creates an endnote reference on the current paragraph.</para>
 /// </example>
+/// <example>
+///   <summary>Reference standards in a security policy.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Policies\Remote-Access.docx {
+///     WordHeading 'Remote access policy'
+///     WordParagraph {
+///         WordText 'All remote sessions require multi-factor authentication.'
+///         WordEndnote 'ISO/IEC 27001:2022, control 8.5.'
+///     }
+///     WordParagraph {
+///         WordText 'Session logs are kept for 400 days.'
+///         WordEndnote 'Records retention schedule RR-12.'
+///     }
+/// }</code>
+///   <para>Keeps the policy text clean by moving each standard reference to the endnotes.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordEndnote", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
 [Alias("WordEndnote") ]

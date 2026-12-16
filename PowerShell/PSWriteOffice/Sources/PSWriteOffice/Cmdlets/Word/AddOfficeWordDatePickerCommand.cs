@@ -11,6 +11,18 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordDatePicker -Date (Get-Date) -Alias 'DueDate' }</code>
 ///   <para>Creates a date picker control with an initial value.</para>
 /// </example>
+/// <example>
+///   <summary>Ask for a start date.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Forms\Onboarding.docx {
+///     WordHeading 'New starter'
+///     WordParagraph {
+///         WordText 'Start date: '
+///         WordDatePicker -Date (Get-Date).AddDays(14) -Alias 'Start date' -Tag StartDate
+///     }
+/// }</code>
+///   <para>Labels a tagged date picker on an onboarding form so the chosen date can be read back.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordDatePicker", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordDatePicker))]
 [Alias("WordDatePicker") ]

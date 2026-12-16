@@ -13,6 +13,16 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#C00000'</code>
 ///   <para>Applies bold red styling to the supplied paragraph or scoped run.</para>
 /// </example>
+/// <example>
+///   <summary>Highlight placeholders before review.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$doc = Open-OfficeWord -Path .\Proposals\Managed-Backup.docx
+/// Get-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |
+///     Set-OfficeWordText -BackgroundColor Yellow -Bold
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Finds TBD and TODO markers and highlights them in yellow so reviewers see what is unfinished; a colour from the Word highlight palette becomes a highlight.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordText", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
 public sealed class SetOfficeWordTextCommand : OfficeCmdlet

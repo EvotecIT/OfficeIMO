@@ -10,6 +10,15 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Read the capabilities of a queue and of an IPP printer.</summary><prefix>PS&gt; </prefix>
 /// <code>Get-OfficePrinterCapability -Name 'Office printer'
 /// Get-OfficePrinterCapability -Name 'ipp://printer.local/ipp/print'</code></example>
+/// <example>
+///   <summary>Compare duplex support.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>'Finance-HP', 'Reception' | ForEach-Object {
+///     $printer = Get-OfficePrinterCapability -Name $_
+///     [pscustomobject]@{ Printer = $_; Duplex = $printer.SupportsDuplex }
+/// }</code>
+///   <para>Checks each printer before routing a two-sided job.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePrinterCapability", DefaultParameterSetName = "Default")]
 #if !FRAMEWORK
 [OutputType(typeof(PrinterCapabilities))]

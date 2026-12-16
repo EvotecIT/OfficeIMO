@@ -16494,6 +16494,11 @@
           "title": "Label products with QR codes",
           "description": "Places a QR code next to a product name.",
           "code": "New-OfficeExcel -Path .\\Catalog.xlsx {\n    ExcelSheet 'Products' {\n        Set-OfficeExcelCell -Address A2 -Value 'Contoso Router X2'\n        ExcelBarcode 'https://contoso.example/x2' -Address B2 -Width 2cm\n    }\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficeExcel -Path ./Label.xlsx { ExcelSheet 'Stock' { ExcelBarcode 'A-153' -Address B2 } }"
         }
       ]
     },
@@ -18789,7 +18794,7 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "hint": "New-OfficeExcelImageExportOptions replaces New-OfficeExcelImageOptions.",
+      "hint": "Use New-OfficeExcelImageExportOptions.",
       "reason": "The options configure image export, like the engine type they create."
     },
     {
@@ -18805,7 +18810,7 @@
         "MaxRasterPixels": "MaxRasterPixelCount",
         "MaxTotalRasterPixels": "MaxTotalRasterPixelCount"
       },
-      "hint": "ConvertTo-OfficeDocumentImage -Path .\\Book.xlsx -Sheet Data, Summary -Options (New-OfficeExcelImageOptions -UseWorksheetPrintAreas)",
+      "hint": "ConvertTo-OfficeDocumentImage -Path .\\Book.xlsx -Sheet Data, Summary -Options (New-OfficeExcelImageExportOptions -Scope PrintArea)",
       "reason": "One options command for Excel image export covers whole sheets, ranges and charts. Workbook images returned in memory come from ConvertTo-OfficeDocumentImage; Export-OfficeDocumentImage writes files."
     },
     {

@@ -7,6 +7,16 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <summary>Appends a paragraph to an AsciiDoc document. Text that would start another block, such as a heading marker, stays paragraph text.</summary>
 /// <example><summary>Add a paragraph with inline markup.</summary>
 /// <code>New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocParagraph 'Run *Install-Module* first.' }</code></example>
+/// <example>
+///   <summary>Write a review summary.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeAsciiDoc -Path ./review.adoc {
+///     AsciiDocHeading 'Release review' -Level 2
+///     AsciiDocParagraph 'The build passed.'
+///     AsciiDocParagraph 'The operations team will review the rollout date.'
+/// }</code>
+///   <para>Writes two paragraphs under the review heading.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeAsciiDocParagraph", DefaultParameterSetName = "Context")]
 [Alias("AsciiDocParagraph")]
 [OutputType(typeof(void), typeof(AsciiDocBlock))]

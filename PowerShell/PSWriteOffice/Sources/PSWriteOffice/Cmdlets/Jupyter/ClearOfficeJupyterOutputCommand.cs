@@ -9,6 +9,19 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// $notebook | Get-OfficeJupyterCell -Kind Code | Clear-OfficeJupyterOutput -ExecutionCount
 /// $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb
 /// </code></example>
+/// <example>
+///   <summary>Reset saved results and the execution count.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
+/// try {
+///     $cell = $notebook | Get-OfficeJupyterCell -Index 1
+///     $cell | Clear-OfficeJupyterOutput -ExecutionCount
+///     $notebook | Save-OfficeJupyter ./clean.ipynb
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Clean a code cell and save a separate notebook.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Clear, "OfficeJupyterOutput", SupportsShouldProcess = true)]
 [OutputType(typeof(JupyterCell))]
 public sealed class ClearOfficeJupyterOutputCommand : PSCmdlet {

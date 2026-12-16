@@ -11,6 +11,13 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <code>$options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 /// Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $options</code>
 /// </example>
+/// <example>
+///   <summary>Bound a large spreadsheet import.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeOdsExcelOptions -MaxRows 200000 -MaxColumns 200
+/// Convert-OfficeDocument -Path .\Archive\Ledger.ods -OutputPath .\Finance\Ledger.xlsx -Options $options</code>
+///   <para>Limits the rows and columns read from each ODS file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeOdsExcelOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdsExcelExportOptions))]
 public sealed class NewOfficeOdsExcelOptionsCommand : PSCmdlet {

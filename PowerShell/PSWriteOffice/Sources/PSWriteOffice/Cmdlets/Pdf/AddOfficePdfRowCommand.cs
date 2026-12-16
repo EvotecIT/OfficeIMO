@@ -15,6 +15,35 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///         PdfColumn { PdfParagraph 'Right column' }
 ///     }
 /// }</code></example>
+/// <example>
+///   <summary>Show a KPI strip.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$services = @(
+///     [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }
+///     [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }
+///     [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }
+///     [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }
+/// )
+/// New-OfficePdf -Path .\Reports\Ops-Dashboard.pdf {
+///     PdfHeading 'Operations dashboard'
+///     PdfRow -Gap 12pt -ColumnSeparatorColor TextMuted -KeepWithNext {
+///         PdfColumn {
+///             PdfHeading '99.6%' -Level 2
+///             PdfParagraph 'Average availability'
+///         }
+///         PdfColumn {
+///             PdfHeading '7' -Level 2
+///             PdfParagraph 'Incidents'
+///         }
+///         PdfColumn {
+///             PdfHeading '1' -Level 2 -Color Danger
+///             PdfParagraph 'Service at risk'
+///         }
+///     }
+///     PdfTable -InputObject $services
+/// }</code>
+///   <para>Builds three KPI columns separated by thin lines and keeps the row with the table that follows.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfRow", DefaultParameterSetName = "Context")]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfRow") ]

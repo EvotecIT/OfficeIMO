@@ -16,6 +16,20 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Adds two shapes and registers keys for later connector commands.</para>
 /// </example>
+/// <example>
+///   <summary>Draw a deployment pipeline.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$stages = 'Build', 'Test', 'Staging', 'Production'
+/// New-OfficeVisio -Path .\Diagrams\Pipeline.vsdx -Width 11in -Height 8.5in {
+///     for ($i = 0; $i -lt $stages.Count; $i++) {
+///         VisioShape -Key $stages[$i] -Text $stages[$i] -Left "$(0.5 + $i * 2.5)in" -Top 3in -Width 2in -Height 1in
+///     }
+///     for ($i = 1; $i -lt $stages.Count; $i++) {
+///         VisioConnector -From $stages[$i - 1] -To $stages[$i]
+///     }
+/// }</code>
+///   <para>Places one keyed box per stage from left to right on a landscape page and connects each stage to the next.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioShape", DefaultParameterSetName = "Page")]
 [OutputType(typeof(VisioShape))]
 [Alias("VisioShape")]

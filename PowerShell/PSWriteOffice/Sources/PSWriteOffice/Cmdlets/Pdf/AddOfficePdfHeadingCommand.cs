@@ -17,6 +17,23 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   }</code>
 ///   <para>Adds report headings before body content.</para>
 /// </example>
+/// <example>
+///   <summary>Structure a runbook with linked sections.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Runbooks\SQL-Failover.pdf -CreateOutlineFromHeadings {
+///     PdfHeading 'SQL failover runbook'
+///     PdfParagraph {
+///         PdfText 'If the secondary does not come online in 10 minutes, follow '
+///         PdfText 'Escalation' -LinkBookmark 'escalation'
+///         PdfText '.'
+///     }
+///     PdfHeading 'Preparation' -Level 2
+///     PdfParagraph 'Confirm the availability group is synchronized.'
+///     PdfHeading 'Escalation' -Level 2 -Bookmark 'escalation'
+///     PdfParagraph 'Page the on-call DBA through the incident bridge.'
+/// }</code>
+///   <para>Uses heading levels for the outline and a bookmark so text earlier in the document can link to the escalation section.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfHeading", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfHeading") ]

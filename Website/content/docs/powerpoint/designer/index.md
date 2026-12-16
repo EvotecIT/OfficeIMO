@@ -194,11 +194,11 @@ PowerPointDeckPlan plan = new PowerPointDeckPlan()
             new PowerPointCardContent("Speed", new[] { "Devices ready in one day" }),
             new PowerPointCardContent("Control", new[] { "One policy baseline" })
         }, layout.Primary);
-        composer.AddVisualFrame(layout.Visual, PowerPointVisualFrameVariant.ProofBoard);
+        composer.AddVisualFrame(layout.Visual);
         composer.AddMetricStrip(new[] {
             new PowerPointMetric("98%", "compliant"),
             new PowerPointMetric("4h", "setup time")
-        }, layout.Metrics, PowerPointMetricStripVariant.SeparatedTiles);
+        }, layout.Metrics);
     }, "why-this-approach");
 
 using PowerPointDocument presentation = PowerPointDocument.Create("custom.pptx");

@@ -18,6 +18,16 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code>
 ///   <para>Adds a text watermark while generating the PDF.</para>
 /// </example>
+/// <example>
+///   <summary>Watermark a review copy.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
+///     PdfWatermark 'REVIEW COPY' -Size 64pt -Opacity 0.1 -Rotation -35 -Color TextMuted
+///     PdfHeading 'Remote work policy'
+///     PdfParagraph 'Version 3, for review by the works council.'
+/// }</code>
+///   <para>Adds a large, faint, rotated watermark to a policy that is still under review.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfWatermark", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(void))]
 [Alias("PdfWatermark") ]

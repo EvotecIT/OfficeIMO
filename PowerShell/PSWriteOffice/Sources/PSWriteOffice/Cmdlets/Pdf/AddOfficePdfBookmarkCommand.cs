@@ -16,6 +16,27 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   }</code>
 ///   <para>Creates an internal link target inside the generated PDF.</para>
 /// </example>
+/// <example>
+///   <summary>Link a contents list to sections.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$sections = 'Scope', 'Findings', 'Recommendations'
+/// New-OfficePdf -Path .\Audit\Security-Audit.pdf {
+///     PdfHeading 'Security audit 2026'
+///     PdfList {
+///         foreach ($section in $sections) {
+///             PdfListItem {
+///                 PdfText $section -LinkBookmark $section.ToLower()
+///             }
+///         }
+///     }
+///     foreach ($section in $sections) {
+///         PdfPageBreak
+///         PdfBookmark $section.ToLower()
+///         PdfHeading $section
+///     }
+/// }</code>
+///   <para>Builds a small contents list whose entries jump to bookmarks placed before each section.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfBookmark", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfBookmark") ]

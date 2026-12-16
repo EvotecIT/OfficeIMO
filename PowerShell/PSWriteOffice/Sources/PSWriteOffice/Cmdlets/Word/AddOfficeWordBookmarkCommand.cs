@@ -11,6 +11,30 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }</code>
 ///   <para>Creates a bookmark named <c>Intro</c> on the paragraph.</para>
 /// </example>
+/// <example>
+///   <summary>Link a summary to bookmarked sections.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$services = 'Email', 'VPN', 'File shares'
+///
+/// New-OfficeWord -Path .\Reports\Service-Review.docx {
+///     WordHeading 'Service review'
+///     WordList {
+///         foreach ($service in $services) {
+///             WordListItem {
+///                 WordText $service -LinkBookmark ($service -replace '\s', '')
+///             }
+///         }
+///     }
+///     foreach ($service in $services) {
+///         WordHeading -Level 2 {
+///             WordText $service
+///             WordBookmark ($service -replace '\s', '')
+///         }
+///         WordParagraph "Availability and incidents for $service."
+///     }
+/// }</code>
+///   <para>Bookmarks each service heading and links to it from the summary list.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordBookmark", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordBookmark))]
 [Alias("WordBookmark") ]

@@ -7,6 +7,17 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <summary>Appends a section heading to an AsciiDoc document.</summary>
 /// <example><summary>Add a heading inside a content block.</summary>
 /// <code>New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocHeading 'Install' -Level 2 }</code></example>
+/// <example>
+///   <summary>Organize a runbook.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeAsciiDoc -Path ./runbook.adoc {
+///     foreach ($phase in 'Prepare', 'Deploy', 'Verify') {
+///         AsciiDocHeading $phase -Level 2
+///         AsciiDocParagraph "Record the results of $phase here."
+///     }
+/// }</code>
+///   <para>Starts each deployment phase with a heading at the same level.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeAsciiDocHeading", DefaultParameterSetName = "Context")]
 [Alias("AsciiDocHeading")]
 [OutputType(typeof(void), typeof(AsciiDocBlock))]

@@ -15,6 +15,22 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///         PdfColumn { PdfPanel 'All checks passed.' }
 ///     }
 /// }</code></example>
+/// <example>
+///   <summary>Fix a logo column and chart the rest.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$tickets = Import-Csv -Path .\Data\Tickets-By-Team.csv
+/// New-OfficePdf -Path .\Reports\Service-Desk.pdf {
+///     PdfRow -Gap 12pt {
+///         PdfColumn -Width 4cm {
+///             PdfImage -Path .\Branding\Logo.png -Width 3.5cm
+///         }
+///         PdfColumn {
+///             PdfChart -InputObject $tickets -Category Team -Value Open, Closed -Type Column -Title 'Tickets by team'
+///         }
+///     }
+/// }</code>
+///   <para>A fixed-width column for the logo, and a chart filling the remaining width.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfColumn", DefaultParameterSetName = "Weight")]
 [OutputType(typeof(void))]
 [Alias("PdfColumn") ]

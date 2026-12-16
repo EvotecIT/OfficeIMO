@@ -18,6 +18,18 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends a fenced code block with a language identifier.</para>
 /// </example>
+/// <example>
+///   <summary>Document a scheduled task.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeMarkdown -Path .\Docs\Log-Cleanup.md {
+///     MarkdownHeading 'Log cleanup task'
+///     MarkdownParagraph 'The scheduled task runs this script every night at 02:00.'
+///     MarkdownCode -Language powershell -Text (Get-Content -Path .\Scripts\Remove-OldLogs.ps1 -Raw)
+///     MarkdownHeading 'Configuration' -Level 2
+///     MarkdownCode -Language json -Text (Get-Content -Path .\Scripts\cleanup.json -Raw)
+/// }</code>
+///   <para>Embeds the script and its configuration file in a runbook page.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownCode", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownCode") ]

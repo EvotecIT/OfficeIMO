@@ -11,6 +11,13 @@ namespace PSWriteOffice.Cmdlets.Html;
 ///   <code>$options = New-OfficeHtmlLoadOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
 /// Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $options</code>
 /// </example>
+/// <example>
+///   <summary>Convert saved web pages to Word.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$html = New-OfficeHtmlLoadOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted
+/// Get-ChildItem -Path .\SavedPages -Filter *.html | Convert-OfficeDocument -To Word -OutputDirectory .\Policies -Options $html</code>
+///   <para>Uses the document profile and resolves relative links against the original site.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlLoadOptions))]
 public sealed class NewOfficeHtmlLoadOptionsCommand : OfficeCmdlet {
@@ -31,7 +38,7 @@ public sealed class NewOfficeHtmlLoadOptionsCommand : OfficeCmdlet {
         if (Profile.HasValue) options.Profile = Profile.Value;
         if (Trust.HasValue) options.Trust = Trust.Value;
         if (!string.IsNullOrWhiteSpace(BaseUri)) options.BaseUri = HtmlOptionsCommandUtilities.NormalizeBaseUri(SessionState, BaseUri!);
-        if (BoundSwitch(nameof(NoBodyContentsOnly)) is bool noBody) options.UseBodyContentsOnly = !noBody;
+        if (BoundSwitch(nameof(NoBodyContentsOnly)) is bool noBody) options.BodyContentsOnly = !noBody;
         if (BoundSwitch(nameof(NoNormalizedHtml)) is bool noNormalized) options.IncludeNormalizedHtml = !noNormalized;
         WriteObject(options);
     }

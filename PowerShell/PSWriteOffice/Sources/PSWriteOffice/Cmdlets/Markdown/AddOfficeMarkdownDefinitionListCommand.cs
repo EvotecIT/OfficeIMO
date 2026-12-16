@@ -12,6 +12,20 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <code>MarkdownDefinitionList -Definition @{ SLA = 'Service level agreement'; SLO = 'Service level objective' }</code>
 ///   <para>Appends a definition list built from the provided pairs.</para>
 /// </example>
+/// <example>
+///   <summary>Write a glossary in a fixed order.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$terms = [ordered]@{
+///     SLA = 'Service level agreement: the availability we commit to customers.'
+///     SLO = 'Service level objective: the internal target that protects the SLA.'
+///     MTTR = 'Mean time to restore: the average time from incident start to recovery.'
+/// }
+/// New-OfficeMarkdown -Path .\Docs\Glossary.md {
+///     MarkdownHeading 'Glossary'
+///     MarkdownDefinitionList -Definition $terms
+/// }</code>
+///   <para>An ordered dictionary keeps the terms in the order they are written.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownDefinitionList", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownDefinitionList") ]

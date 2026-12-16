@@ -15,6 +15,18 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends a quote block to the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>Quote the best survey comments.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$comments = Import-OfficeCsv -Path .\Data\Survey.csv | Where-Object { [int]$_.Score -ge 9 } | Select-Object -First 3
+/// New-OfficeMarkdown -Path .\Reports\Customer-Voice.md {
+///     MarkdownHeading 'What customers said'
+///     foreach ($comment in $comments) {
+///         MarkdownQuote "$($comment.Comment) ($($comment.Company))"
+///     }
+/// }</code>
+///   <para>Adds the top three comments from a customer survey as quotes.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownQuote", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownQuote") ]

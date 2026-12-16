@@ -8,6 +8,14 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example><summary>Apply an explicit stylesheet while keeping document-linked stylesheets disabled.</summary>
 /// <code>$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -PreformattedTextAsTable
 /// Convert-OfficeDocument -Path ./Report.html -To Word -OutputPath ./Report.docx -Options $options</code></example>
+/// <example>
+///   <summary>Turn intranet pages into Word documents.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeHtmlWordOptions -BasePath .\Site -StylesheetPath .\Site\css\brand.css -IncludeListStyles -ContinueNumbering
+/// Get-ChildItem -Path .\Site\Policies -Filter *.html |
+///     Convert-OfficeDocument -To Word -OutputDirectory .\Docs\Policies -Options $options</code>
+///   <para>Applies the site stylesheet, resolves relative images from the site folder and keeps list numbering across lists.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlWordOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlWordExportOptions))]
 public sealed class NewOfficeHtmlWordOptionsCommand : OfficeCmdlet {

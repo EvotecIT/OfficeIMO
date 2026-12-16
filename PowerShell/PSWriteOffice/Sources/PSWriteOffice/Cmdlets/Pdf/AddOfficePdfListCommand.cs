@@ -16,6 +16,15 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///         PdfListItem 'Schedule the review'
 ///     }
 /// }</code></example>
+/// <example>
+///   <summary>List items from strings.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Reports\Patch-Window.pdf {
+///     PdfHeading 'Patch window steps'
+///     PdfList -Numbered -Items 'Drain node 1', 'Patch and reboot', 'Return node to the pool', 'Repeat for node 2'
+/// }</code>
+///   <para>-Items is the one-line form for plain items.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfList", DefaultParameterSetName = "Context")]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfList") ]

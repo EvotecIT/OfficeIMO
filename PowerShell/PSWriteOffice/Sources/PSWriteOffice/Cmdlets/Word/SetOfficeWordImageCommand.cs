@@ -16,6 +16,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// $doc | Save-OfficeWord -Path .\Report-Images.docx</code>
 ///   <para>Gets OfficeIMO image objects from an open document, applies thin image metadata and layout updates, and saves the document.</para>
 /// </example>
+/// <example>
+///   <summary>Fix missing alternative text.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
+/// Get-OfficeWordImage -Document $doc |
+///     Where-Object { -not $_.AltText } |
+///     Set-OfficeWordImage -Width 14cm -AltText 'Screenshot of the setup step'
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Gives every image without a description a placeholder text and a consistent width for accessibility review.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordImage", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordImage))]
 public sealed class SetOfficeWordImageCommand : PSCmdlet

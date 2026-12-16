@@ -6,6 +6,13 @@ namespace PSWriteOffice.Cmdlets.IWork;
 
 /// <summary>Creates native IWorkLoadOptions settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeIWorkLoadOptions</code></example>
+/// <example>
+///   <summary>Open untrusted Keynote files lean.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxInputBytes 52428800 -MaxProjectedImageBytes 20971520
+/// Get-ChildItem -Path .\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }</code>
+///   <para>Lower the package limits and drop source records for files from email.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeIWorkLoadOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OfficeIMO.IWork.IWorkLoadOptions))]
 public sealed class NewOfficeIWorkLoadOptionsCommand : OfficeCmdlet {

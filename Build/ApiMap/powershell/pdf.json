@@ -18701,6 +18701,11 @@
           "title": "Add a payment QR code",
           "description": "Adds a right-aligned QR code under an invoice note.",
           "code": "New-OfficePdf -Path .\\Invoice.pdf {\n    PdfParagraph 'Pay online:'\n    PdfBarcode 'https://pay.example.com/inv/2026-0042' -Alignment Right\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficePdf -Path ./Label.pdf { PdfBarcode 'A-153' }"
         }
       ]
     }
@@ -19757,7 +19762,7 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "hint": "New-OfficePdfImageExportOptions replaces New-OfficePdfImageOptions."
+      "hint": "Use New-OfficePdfImageExportOptions."
     },
     {
       "old": "New-OfficePdfSignature",
@@ -20135,7 +20140,7 @@
         "FilePath": "Path"
       },
       "reason": "Document properties use one name across formats.",
-      "hint": "Set-OfficePdfDocumentProperty replaces Set-OfficePdfMetadata."
+      "hint": "Use Set-OfficePdfDocumentProperty."
     },
     {
       "old": "PdfMetadata",
@@ -20143,7 +20148,7 @@
       "action": "rename",
       "new": "Set-OfficePdfDocumentProperty",
       "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
-      "hint": "Set-OfficePdfMetadata -Title 'Service review' -Author 'IT Operations'"
+      "hint": "Set-OfficePdfDocumentProperty -Title 'Service review' -Author 'IT Operations'"
     },
     {
       "old": "Set-OfficePdfPage",

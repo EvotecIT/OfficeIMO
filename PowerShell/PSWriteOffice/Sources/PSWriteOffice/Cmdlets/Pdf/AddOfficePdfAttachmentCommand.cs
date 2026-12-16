@@ -16,6 +16,24 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code>
 ///   <para>Embeds a supporting JSON file in the generated PDF.</para>
 /// </example>
+/// <example>
+///   <summary>Ship the source data with a report.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$sales = @(
+///     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
+///     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
+///     [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }
+///     [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }
+/// )
+/// $dataPath = '.\Reports\Q3-Sales.json'
+/// $sales | ConvertTo-Json | Set-Content -Path $dataPath
+/// New-OfficePdf -Path .\Reports\Q3-Sales.pdf {
+///     PdfHeading 'Q3 sales'
+///     PdfTable -InputObject $sales
+///     PdfAttachment $dataPath -Name 'q3-sales.json' -MimeType 'application/json' -Relationship Source -Description 'Data used for the tables in this report.'
+/// }</code>
+///   <para>Exports the data behind a report to JSON and embeds it as the source file, so readers can audit the numbers.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfAttachment", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfAttachment") ]

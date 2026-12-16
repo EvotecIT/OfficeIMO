@@ -13,6 +13,23 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
 ///     }
 /// }</code></example>
+/// <example>
+///   <summary>Add a named callout over a chart.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$trend = Import-OfficeExcel -Path .\Reports\FY2026-Monthly.xlsx -Sheet 'Summary'
+/// New-OfficePowerPoint -Path .\Reports\Revenue-Trend.pptx {
+///     PowerPointSlide -Title 'Revenue trend' {
+///         PowerPointChart -InputObject $trend -Category Month -Value Revenue -Type Line
+///         PowerPointTextBox -Name 'Callout' -Left 18cm -Top 5cm -Width 8cm -Height 2.5cm {
+///             PowerPointParagraph {
+///                 PowerPointText 'Record month: ' -Bold
+///                 PowerPointText 'March, after the spring campaign'
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Places a styled callout over the chart and names it, so a later script can find and update it.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointTextBox", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointTextBox))]
 [Alias("PowerPointTextBox") ]

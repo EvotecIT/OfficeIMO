@@ -13,6 +13,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///     Save-OfficeWord -Path .\Report-NoToc.docx</code>
 ///   <para>Removes the TOC from an OfficeIMO document object and saves the changed document to a new file.</para>
 /// </example>
+/// <example>
+///   <summary>Strip the contents before publishing to the wiki.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Copy-Item -Path .\Guides\IT-Handbook.docx -Destination .\Wiki\IT-Handbook.docx
+/// $doc = Open-OfficeWord -Path .\Wiki\IT-Handbook.docx
+/// $doc | Remove-OfficeWordTableOfContents
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc
+/// Convert-OfficeDocument -Path .\Wiki\IT-Handbook.docx -To Markdown -OutputPath .\Wiki\it-handbook.md</code>
+///   <para>Removes the table of contents from a copy of the handbook and converts it to Markdown, where the wiki builds its own navigation.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeWordTableOfContents", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordDocument))]
 public sealed class RemoveOfficeWordTableOfContentsCommand : PSCmdlet

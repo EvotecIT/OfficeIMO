@@ -16,6 +16,16 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends an image block with accessibility text and optional presentation metadata.</para>
 /// </example>
+/// <example>
+///   <summary>Embed a chart rendered from a workbook.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Export-OfficeDocumentImage -Path .\Reports\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\Reports\revenue.png
+/// New-OfficeMarkdown -Path .\Reports\Q3-Sales.md {
+///     MarkdownHeading 'Q3 sales'
+///     MarkdownImage .\revenue.png -Alt 'Revenue by region' -Title 'Q3 revenue' -Width 600px
+/// }</code>
+///   <para>Renders the revenue chart from the Q3 workbook to PNG and references it in the report at 600 pixels wide.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownImage", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownImage") ]

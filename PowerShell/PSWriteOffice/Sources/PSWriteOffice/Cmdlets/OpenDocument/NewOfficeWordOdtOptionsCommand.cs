@@ -11,6 +11,14 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <code>$options = New-OfficeWordOdtOptions -NoImages -NoHeadersAndFooters
 /// Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $options</code>
 /// </example>
+/// <example>
+///   <summary>Archive reports as OpenDocument.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeWordOdtOptions -FailOnLoss
+/// Get-ChildItem -Path .\Reports\2025 -Filter *.docx |
+///     Convert-OfficeDocument -To OpenDocument -OutputDirectory .\Archive\2025 -Options $options</code>
+///   <para>Converts a folder of reports to .odt and fails a file on any loss, so the records archive only holds faithful copies.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordOdtOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordOdtExportOptions))]
 public sealed class NewOfficeWordOdtOptionsCommand : PSCmdlet {

@@ -9,6 +9,13 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Lists the image resources of a PDF. Use Export-OfficePdfImage to write them to files.</summary>
 /// <example><summary>List the images on the first two pages.</summary>
 /// <code>Get-OfficePdfImage -Path ./report.pdf -Page 1-2</code></example>
+/// <example>
+///   <summary>Extract product photos.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-OfficePdfImage -Path .\Marketing\Catalog-2026.pdf -Page '3-18' | Measure-Object
+/// Export-OfficePdfImage -Path .\Marketing\Catalog-2026.pdf -Page '3-18' -OutputDirectory .\Marketing\Photos -BaseName 'catalog-2026'</code>
+///   <para>Counts the images on the catalog pages, then saves them to a folder with a common file name prefix.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfImage", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfExtractedImage))]
 public sealed class GetOfficePdfImageCommand : PSCmdlet {

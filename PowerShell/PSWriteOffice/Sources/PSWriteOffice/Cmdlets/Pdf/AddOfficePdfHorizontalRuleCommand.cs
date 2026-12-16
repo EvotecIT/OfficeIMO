@@ -17,6 +17,17 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   }</code>
 ///   <para>Adds a visual divider between generated PDF sections.</para>
 /// </example>
+/// <example>
+///   <summary>Separate a signature block.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Reports\Change-Approval.pdf {
+///     PdfHeading 'Change approval'
+///     PdfParagraph 'The change board approved CHG0042 for the 8 November window.'
+///     PdfHorizontalRule -StrokeWidth 1.5pt -StrokeColor Accent1 -SpacingBefore 24pt -SpacingAfter 6pt
+///     PdfParagraph 'Approved by: Change advisory board'
+/// }</code>
+///   <para>Adds a thicker rule with extra space above it to set off the approval area at the end of a report.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfHorizontalRule", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfHorizontalRule") ]

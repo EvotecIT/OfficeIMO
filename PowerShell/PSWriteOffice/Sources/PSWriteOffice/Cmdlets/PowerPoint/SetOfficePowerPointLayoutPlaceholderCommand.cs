@@ -12,6 +12,25 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// Numbers mean points; text margins use one, two or four values in CSS order.</para>
 /// <example><summary>Adjust a template title area and style.</summary>
 /// <code>Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and Content' -Type Title -Left 2cm -Width 24cm -TextMargin 6pt,8pt -Size 32pt -Bold</code></example>
+/// <example>
+///   <summary>Adjust a template layout's title area.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
+/// $title = @{
+///     Document       = $deck
+///     TemplateLayout = 'Title and Content'
+///     Type           = 'Title'
+///     X              = '2cm'
+///     Y              = '1cm'
+///     Width          = '29.9cm'
+///     Height         = '2.5cm'
+///     TextMargin     = '6pt', '8pt'
+/// }
+/// Set-OfficePowerPointLayoutPlaceholder @title
+/// Save-OfficePowerPoint -Document $deck
+/// Close-OfficePowerPoint -Document $deck</code>
+///   <para>Moves and resizes the title placeholder of a named layout and sets its text margins, so every slide using that layout follows.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointLayoutPlaceholder", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointTextBox))]
 public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocumentCmdlet<PowerPointDocument> {

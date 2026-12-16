@@ -15,6 +15,14 @@ namespace PSWriteOffice.Cmdlets.IWork;
 /// $source.ReadNumbers().Sheets | Select-Object Name</code>
 ///   <para>Returns OfficeIMO's bounded, loss-aware source model.</para>
 /// </example>
+/// <example>
+///   <summary>List sheets and convert to Excel.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
+/// $source.ReadNumbers().Sheets | Select-Object Name
+/// Convert-OfficeDocument -Path .\Finance\Quarterly.numbers -To Excel -OutputPath .\Finance\Quarterly.xlsx</code>
+///   <para>Shows the sheet names of a Numbers file, then converts it to .xlsx.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeIWork", DefaultParameterSetName = "Path")]
 [OutputType(typeof(IWorkDocument))]
 public sealed class OpenOfficeIWorkCommand : PSCmdlet

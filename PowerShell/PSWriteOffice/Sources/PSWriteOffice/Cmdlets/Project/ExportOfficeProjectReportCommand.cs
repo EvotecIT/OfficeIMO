@@ -15,6 +15,16 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// $view | Export-OfficeProjectReport -Path ./delivery.pdf
 /// $view | Export-OfficeProjectReport -Path ./delivery.docx</code>
 /// </example>
+/// <example>
+///   <summary>Send the schedule in several formats.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+/// $view = Get-OfficeProjectView -Document $project -Kind Gantt
+/// foreach ($file in 'Gantt.pdf', 'Gantt.xlsx', 'Gantt.pptx') {
+///     Export-OfficeProjectReport -View $view -Path (Join-Path .\Reports $file) -NoClobber -PassThru
+/// }</code>
+///   <para>Writes the same Gantt view as PDF, Excel and PowerPoint without replacing existing reports.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficeProjectReport", SupportsShouldProcess = true, DefaultParameterSetName = "View")]
 [OutputType(typeof(FileInfo))]
 public sealed class ExportOfficeProjectReportCommand : PSCmdlet {

@@ -11,6 +11,18 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordDropDownList -Items 'Low','Medium','High' -Alias 'Priority' }</code>
 ///   <para>Creates a dropdown list control with the supplied items.</para>
 /// </example>
+/// <example>
+///   <summary>Capture a change risk rating.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Forms\Change-Request.docx {
+///     WordHeading 'Change request'
+///     WordParagraph {
+///         WordText 'Risk: '
+///         WordDropDownList -Items 'Low', 'Medium', 'High', 'Emergency' -Alias 'Risk' -Tag Risk
+///     }
+/// }</code>
+///   <para>Adds a tagged risk drop-down to a change request form.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordDropDownList", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordDropDownList))]
 [Alias("WordDropDownList") ]

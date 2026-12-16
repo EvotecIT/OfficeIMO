@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 /// <code>$section = Open-OfficeOneNote -Path .\Operations.one
 /// $section.Pages | Select-Object Title
 /// $section | Close-OfficeOneNote</code></example>
+/// <example>
+///   <summary>Close the selected section.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Close-OfficeOneNote -Section $section</code>
+///   <para>Closes the object returned by Open-OfficeOneNote.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeOneNote", DefaultParameterSetName = "Section", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeOneNoteCommand : OfficeCmdlet {

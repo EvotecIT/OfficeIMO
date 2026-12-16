@@ -11,6 +11,26 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordContentControl -Text 'Client' -Alias 'ClientName' }</code>
 ///   <para>Creates a content control with the specified text.</para>
 /// </example>
+/// <example>
+///   <summary>Build an access request form.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Forms\Access-Request.docx {
+///     WordHeading 'Access request'
+///     WordParagraph {
+///         WordText 'Employee: '
+///         WordContentControl -Text 'Full name' -Alias 'Employee' -Tag EmployeeName
+///     }
+///     WordParagraph {
+///         WordText 'System: '
+///         WordContentControl -Text 'System or share' -Alias 'System' -Tag System
+///     }
+///     WordParagraph {
+///         WordText 'Business reason: '
+///         WordContentControl -Text 'Why access is needed' -Alias 'Reason' -Tag Reason
+///     }
+/// }</code>
+///   <para>Labels each field and tags the controls so answers can be read back with Get-OfficeWordContentControl.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordContentControl", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordStructuredDocumentTag))]
 [Alias("WordContentControl") ]

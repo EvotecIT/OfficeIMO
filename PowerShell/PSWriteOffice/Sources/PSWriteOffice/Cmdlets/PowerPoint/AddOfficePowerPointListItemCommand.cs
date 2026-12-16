@@ -10,6 +10,26 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a native paragraph to the enclosing list, optionally using styled runs.</summary>
 /// <example><summary>Write an emphasized list item.</summary>
 /// <code>PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPointText ': review weekly' } }</code></example>
+/// <example>
+///   <summary>Show sub-items and highlighted owners.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
+/// New-OfficePowerPoint -Path .\Projects\Northwind-Plan.pptx {
+///     PowerPointSlide -Title 'Northwind plan' -Subtitle 'Workstreams and owners'
+///     PowerPointSlide -Title 'Workstreams' {
+///         PowerPointList {
+///             foreach ($workstream in $workstreams) {
+///                 PowerPointListItem $workstream.Name
+///                 PowerPointListItem -Level 2 {
+///                     PowerPointText 'Owner: '
+///                     PowerPointText $workstream.Owner -Bold
+///                 }
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Builds a two-level list of workstreams from data, with each owner in bold.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointListItem", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointParagraph))]
 [Alias("PowerPointListItem") ]

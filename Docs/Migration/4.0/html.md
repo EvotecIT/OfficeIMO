@@ -385,3 +385,7 @@ The constructor parameters are `altText` as well.
 ## `HtmlDocument` is created by the parser
 
 Parse HTML to get a document; the constructor was used only by the parser.
+
+## Selecting the HTML body
+
+Use `BodyContentsOnly` for loading and normalization as well as Markdown export. It still defaults to `true`. Set it to `false` to include the document root.

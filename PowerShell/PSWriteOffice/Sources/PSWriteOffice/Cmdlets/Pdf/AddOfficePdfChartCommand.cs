@@ -18,6 +18,22 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// New-OfficePdf -Path .\Sales.pdf {
 ///     PdfChart -InputObject $sales -Category Region -Value Q3 -Title 'Q3 revenue by region (USD m)'
 /// }</code></example>
+/// <example>
+///   <summary>Compare quarters under the numbers.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$sales = @(
+///     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
+///     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
+///     [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }
+///     [pscustomobject]@{ Region = 'West'; Q1 = 1.65; Q2 = 1.79; Q3 = 1.88 }
+/// )
+/// New-OfficePdf -Path .\Reports\Q3-Sales.pdf -Theme Boardroom {
+///     PdfHeading 'Revenue by region'
+///     PdfTable -InputObject $sales
+///     PdfChart -InputObject $sales -Category Region -Value Q1, Q2, Q3 -Type Line -Title 'Quarterly trend (USD m)' -Height 7cm -AltText 'Revenue rises in every region except East in Q2.'
+/// }</code>
+///   <para>Follows the table with a multi-series line chart of the same data, sized and described for screen readers.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfChart", DefaultParameterSetName = "Context")]
 [Alias("PdfChart") ]
 [OutputType(typeof(PdfDocument))]

@@ -11,6 +11,13 @@ namespace PSWriteOffice.Cmdlets.Visio;
 
 /// <summary>Loads a stencil catalog (built-in, from .vssx/.vsdx packages or installed Visio); inside a diagram block it also registers it.</summary>
 /// <example><summary>Use the native OfficeVisioStencilCatalog command.</summary><code>$network = Import-OfficeVisioStencilCatalog -BuiltIn Network</code></example>
+/// <example>
+///   <summary>Load company stencils from files.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$brand = Import-OfficeVisioStencilCatalog -Path .\Stencils\*.vssx -CatalogName 'Company shapes' -Category Company
+/// Find-OfficeVisioStencil -Catalog $brand -Query server</code>
+///   <para>Reads the masters from a folder of .vssx packages into one named catalog.</para>
+/// </example>
 [Cmdlet("Import", "OfficeVisioStencilCatalog", DefaultParameterSetName = "BuiltIn")]
 [OutputType(typeof(VisioStencilCatalog))]
 public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {

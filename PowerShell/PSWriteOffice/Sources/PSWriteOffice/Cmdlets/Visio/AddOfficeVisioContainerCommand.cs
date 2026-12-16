@@ -18,6 +18,20 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Creates a native Visio container around previously keyed shapes.</para>
 /// </example>
+/// <example>
+///   <summary>Show network zones.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeVisio -Path .\Diagrams\Zones.vsdx {
+///     VisioShape -Key proxy -Text 'Reverse proxy' -Left 1in -Top 1.5in
+///     VisioShape -Key waf -Text 'WAF' -Left 1in -Top 3in
+///     VisioShape -Key app -Text 'App servers' -Left 4.5in -Top 1.5in
+///     VisioShape -Key sql -Text 'SQL cluster' -Left 4.5in -Top 3in
+///     VisioContainer -Key dmz -Text 'DMZ' -ShapeId proxy, waf
+///     VisioContainer -Key internal -Text 'Internal network' -ShapeId app, sql -Margin 0.3in
+///     VisioConnector -From proxy -To app
+/// }</code>
+///   <para>Puts the shapes of each zone into their own container and connects across zones.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioContainer", DefaultParameterSetName = "Page")]
 [OutputType(typeof(VisioShape))]
 [Alias("VisioContainer") ]

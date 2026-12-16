@@ -10,6 +10,13 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>$filter = New-OfficeWordRevisionFilter -Author 'Alex' -InTable
 /// Resolve-OfficeWordRevision -Path .\Review.docx -Action Accept -Filter $filter</code>
 /// </example>
+/// <example>
+///   <summary>Accept a week of body-text insertions.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$filter = New-OfficeWordRevisionFilter -RevisionType Insertion -LocationKind Body -NotInTable -DateFrom (Get-Date -Year 2026 -Month 10 -Day 19) -DateTo (Get-Date -Year 2026 -Month 10 -Day 25)
+/// Resolve-OfficeWordRevision -Path .\Drafts\Handbook.docx -OutputPath .\Drafts\Handbook-Week43.docx -Action Accept -Filter $filter</code>
+///   <para>Matches insertions in the body, outside tables, made in one week, and accepts only those.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordRevisionFilter", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordRevisionFilter))]
 public sealed class NewOfficeWordRevisionFilterCommand : PSCmdlet {

@@ -8,6 +8,13 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <summary>Close a mailbox after reading it.</summary>
 ///   <code>$mailbox | Close-OfficeEmailMailbox</code>
 /// </example>
+/// <example>
+///   <summary>Close the file even if inspection fails.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox
+/// try { $mailbox.Messages.Count } finally { Close-OfficeEmailMailbox -Document $mailbox }</code>
+///   <para>Releases the open file in the finally block.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeEmailMailbox")]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeEmailMailboxCommand : PSCmdlet {

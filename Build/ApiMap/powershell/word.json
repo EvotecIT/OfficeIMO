@@ -9616,6 +9616,11 @@
           "title": "Add a QR code",
           "description": "Puts a QR code that opens the agenda under a short paragraph.",
           "code": "New-OfficeWord -Path .\\Flyer.docx {\n    WordParagraph 'Scan for the event agenda:'\n    WordBarcode 'https://evotec.xyz/events'\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficeWord -Path ./Label.docx { WordBarcode 'A-153' }"
         }
       ]
     }
@@ -10362,7 +10367,7 @@
         "Scale": "Export-OfficeDocumentImage -Scale"
       },
       "reason": "The options configure image export, like the engine type they create.",
-      "hint": "New-OfficeWordImageExportOptions replaces New-OfficeWordImageOptions."
+      "hint": "Use New-OfficeWordImageExportOptions."
     },
     {
       "old": "New-OfficeWordOpenDocumentOptions",

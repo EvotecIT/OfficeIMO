@@ -12,6 +12,17 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentTextBox -Text 'Approved' -Left 18cm -Top 12cm -Width 6cm -Height 2cm</code>
 /// </example>
+/// <example>
+///   <summary>Lay out a title and a summary.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeOpenDocument -Path .\Decks\Results.odp {
+///     OpenDocumentSlide 'Results' {
+///         OpenDocumentTextBox 'Q3 results' -Left 2cm -Top 1.5cm -Width 22cm -Height 3cm -Name Title
+///         OpenDocumentTextBox 'Revenue grew 12% and churn fell to 2.1%.' -Left 2cm -Top 6cm -Width 22cm -Height 8cm -Name Summary
+///     }
+/// }</code>
+///   <para>Positions two text boxes with lengths in centimeters.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeOpenDocumentTextBox", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdpTextBox))]
 [Alias("OpenDocumentTextBox") ]

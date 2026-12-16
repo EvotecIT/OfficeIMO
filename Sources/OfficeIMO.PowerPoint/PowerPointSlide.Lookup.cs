@@ -59,13 +59,13 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
-        /// <param name="options">Comparison settings and scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
+        /// <param name="options">Comparison settings. Use <see cref="PowerPointTextSearchOptions"/> to change the table and notes scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>
         ///     In textboxes and table cells, a match can span adjacent runs within one paragraph, and the replacement
         ///     takes the formatting of the run where the match starts. Speaker notes are matched and replaced as plain text.
         /// </remarks>
-        public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
+        public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
             int count = 0;
 
@@ -73,7 +73,7 @@ namespace OfficeIMO.PowerPoint {
                 count += textBox.ReplaceAll(text, replacement, options);
             }
 
-            if (options?.IncludeTables ?? true) {
+            if (options is not PowerPointTextSearchOptions { IncludeTables: false }) {
                 foreach (PowerPointTable table in Tables) {
                     for (int r = 0; r < table.RowCount; r++) {
                         for (int c = 0; c < table.ColumnCount; c++) {
@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            if (options?.IncludeNotes == true && !PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
+            if (options is PowerPointTextSearchOptions { IncludeNotes: true } && !PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
                 string notesText = Notes.Text ?? string.Empty;
                 int occurrences = 0;
                 string updated = OfficeTextSearch.Replace(notesText, text, replacement, options, ref occurrences);

@@ -7,6 +7,28 @@ using PSWriteOffice.Services.PowerPoint;
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Adds a quotation and attribution to the current designed slide.</summary>
+/// <example>
+///   <summary>Add a customer quote.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>PowerPointSlide {
+///     PowerPointQuote 'The new intake form cut our wait time in half.' 'Anna Nowak, East depot'
+/// }</code>
+///   <para>A slide with only a quote gets the Quote layout.</para>
+/// </example>
+/// <example>
+///   <summary>Close a review with feedback.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$comments = Import-OfficeExcel -Path .\Survey\Results.xlsx -Sheet 'Comments'
+/// $best = $comments | Sort-Object -Property Rating -Descending | Select-Object -First 1
+/// New-OfficePowerPoint -Path .\Survey\Review.pptx -Author 'Service desk' -Date (Get-Date) {
+///     PowerPointSlide -Title 'Service desk survey' -Subtitle 'October 2026'
+///     PowerPointSlide {
+///         PowerPointQuote $best.Comment "$($best.Name), $($best.Site)"
+///     }
+///     PowerPointSlide -Title 'Thank you'
+/// }</code>
+///   <para>Puts the top-rated survey comment on its own slide before the closing slide.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointQuote", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 [Alias("PowerPointQuote") ]

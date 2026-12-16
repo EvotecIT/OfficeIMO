@@ -68,7 +68,7 @@ public sealed partial class HtmlConversionDocument {
         FallbackBaseUri = _options.BaseUri;
         _adapterDocument = new Lazy<IHtmlDocument>(BuildAdapterDocument, LazyThreadSafetyMode.ExecutionAndPublication);
         _logicalDocument = new Lazy<HtmlLogicalDocument>(
-            () => AnalyzeSource(source => HtmlLogicalDocumentBuilder.FromDocument(source, _options.UseBodyContentsOnly)),
+            () => AnalyzeSource(source => HtmlLogicalDocumentBuilder.FromDocument(source, _options.BodyContentsOnly)),
             LazyThreadSafetyMode.ExecutionAndPublication);
         _semanticDocument = new Lazy<HtmlSemanticDocument>(
             () => AnalyzeSource(() => HtmlSemanticDocumentBuilder.FromDocument(

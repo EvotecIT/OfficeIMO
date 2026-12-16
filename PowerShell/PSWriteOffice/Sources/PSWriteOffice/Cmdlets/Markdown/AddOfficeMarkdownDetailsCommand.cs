@@ -11,6 +11,21 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <code>MarkdownDetails -Summary 'Implementation notes' { MarkdownParagraph -Text 'Hidden by default.' }</code>
 ///   <para>Appends a details/summary block with nested Markdown content.</para>
 /// </example>
+/// <example>
+///   <summary>Collapse the output of failed jobs.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$jobs = Get-Content -Path .\Data\nightly-jobs.json -Raw | ConvertFrom-Json
+/// New-OfficeMarkdown -Path .\Reports\Nightly-Jobs.md -Force {
+///     MarkdownHeading 'Nightly jobs'
+///     MarkdownTable -InputObject ($jobs | Select-Object Name, Status, Duration)
+///     foreach ($job in $jobs | Where-Object Status -eq 'Failed') {
+///         MarkdownDetails "$($job.Name) error output" -Open {
+///             MarkdownCode -Language text -Text $job.Output
+///         }
+///     }
+/// }</code>
+///   <para>Lists all nightly jobs, then adds an expanded details block with the error output of each failed job.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownDetails", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownDetails") ]

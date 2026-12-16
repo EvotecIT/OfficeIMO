@@ -15,6 +15,16 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///     Set-OfficePowerPointShapeLayout -Alignment Top</code>
 ///   <para>Uses OfficeIMO.PowerPoint to align all matching shapes to the top edge of their selection bounds.</para>
 /// </example>
+/// <example>
+///   <summary>Space shapes evenly across the slide.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$deck = Open-OfficePowerPoint -Path .\Reports\Status-Board.pptx
+/// Get-OfficePowerPointShape -Document $deck -Slide 1 -Kind AutoShape |
+///     Set-OfficePowerPointShapeLayout -Distribute Horizontal -CrossAxisAlignment Middle -ToSlide -Margin 2cm
+/// Save-OfficePowerPoint -Document $deck
+/// Close-OfficePowerPoint -Document $deck</code>
+///   <para>Distributes the named status shapes horizontally with equal spacing and centers them vertically.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointShapeLayout", DefaultParameterSetName = ParameterSetAlignment)]
 [OutputType(typeof(PowerPointShape))]
 public sealed class SetOfficePowerPointShapeLayoutCommand : PSCmdlet

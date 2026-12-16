@@ -15,6 +15,15 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///   <code>$topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .\Topology.vsdx</code>
 ///   <para>Creates native Visio shapes, containers, connectors, Shape Data, and hyperlinks from the portable CFX semantics.</para>
 /// </example>
+/// <example>
+///   <summary>Export every artifact in a folder.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Artifacts -Filter *.cfx.json | ForEach-Object {
+///     $target = Join-Path .\Diagrams ($_.Name -replace '\.cfx\.json$', '.vsdx')
+///     Get-Content -LiteralPath $_.FullName -Raw | Export-OfficeVisioVisual -Path $target -NoShapeData -NoClobber -PassThru
+/// }</code>
+///   <para>Writes one editable diagram per artifact without shape data, keeping files that already exist.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficeVisioVisual", SupportsShouldProcess = true, DefaultParameterSetName = "InputObject")]
 [OutputType(typeof(OfficeVisioVisualConversionResult), typeof(FileInfo))]
 public sealed class ExportOfficeVisioVisualCommand : OfficeVisioVisualCommandBase {

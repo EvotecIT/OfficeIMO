@@ -16,6 +16,18 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///     }
 ///     PdfParagraph 'Body text.'
 /// }</code></example>
+/// <example>
+///   <summary>Style the number in a branded footer.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
+///     Set-OfficePdfFooter -Alignment Right {
+///         PdfText 'Confidential - Northwind Traders - ' -Color TextMuted
+///         PdfPageNumber -IncludeTotal -Separator ' / ' -Bold
+///     }
+///     PdfHeading 'Pricing 2027'
+/// }</code>
+///   <para>Combines a confidentiality label with a bold page number and a slash separator, aligned right.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfPageNumber", DefaultParameterSetName = "Context")]
 [OutputType(typeof(void))]
 [Alias("PdfPageNumber") ]

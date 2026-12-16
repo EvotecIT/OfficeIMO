@@ -9,6 +9,13 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Show paragraph regions and reading order without word or line boxes.</summary>
 /// <code>$options = New-OfficePdfLayoutOverlayOptions -NoWords -NoLines -RegionColor '#FF00FF'
 /// Export-OfficePdfLayoutOverlay -Path ./Report.pdf -OutputPath ./Order.svg -Options $options</code></example>
+/// <example>
+///   <summary>Use high-contrast colors.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficePdfLayoutOverlayOptions -RegionColor '#FF00FF' -LineColor Black
+/// Export-OfficePdfLayoutOverlay -Path .\Reports\Brochure.pdf -OutputPath .\Debug\Brochure.png -Options $options</code>
+///   <para>Draw regions in a color that stands out on a blue-themed report.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfLayoutOverlayOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfLayoutDebugOverlayOptions))]
 public sealed class NewOfficePdfLayoutOverlayOptionsCommand : OfficeCmdlet {

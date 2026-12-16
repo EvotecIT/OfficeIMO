@@ -502,7 +502,7 @@ Each item below comes with the exact code location in the review notes.
 - **HTML.** `HtmlLoadOptions.NormalizationOptions` shrinks to the
   four switches that are actually read. HTML importers stop repeating base URI,
   URL policies and limits that the source `HtmlConversionDocument` already owns.
-  The HTML reader adapter stops overriding `Encoding`, `UseBodyContentsOnly`
+  The HTML reader adapter stops overriding `Encoding`, `BodyContentsOnly`
   and `IncludeNormalizedHtml`. Word HTML resolves the document theme through the
   shared shell, as Excel and PowerPoint do. `OfficeDiffHtmlOptions` and
   OneNote's visual HTML use the shared document group instead of writing their

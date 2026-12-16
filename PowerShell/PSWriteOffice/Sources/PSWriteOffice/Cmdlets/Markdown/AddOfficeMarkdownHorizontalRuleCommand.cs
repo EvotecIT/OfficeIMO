@@ -16,6 +16,20 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends a horizontal rule between sections of the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>Divide a per-server report.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$servers = Import-OfficeCsv -Path .\Data\Servers.csv
+/// New-OfficeMarkdown -Path .\Reports\Servers.md {
+///     MarkdownHeading 'Server inventory'
+///     foreach ($server in $servers) {
+///         MarkdownHeading $server.Name -Level 2
+///         MarkdownTable -InputObject $server -View Transpose
+///         MarkdownHorizontalRule
+///     }
+/// }</code>
+///   <para>Puts a rule between the sections for each server.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownHorizontalRule", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownHorizontalRule") ]

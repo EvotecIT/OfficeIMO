@@ -1,0 +1,19 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Tool",
+    "OfficeIMO.Email",
+    "PSWriteOffice"
+  ],
+  "description": "Use BodyContentsOnly for HTML input, a single set of PDF canvas methods and shared text search options in PowerPoint. PowerShell text updates return replacement counts. File commands check destinations before writing and respect WhatIf.",
+  "breaking": [
+    "pswriteoffice/host-commands",
+    "html/body-contents",
+    "pdf/canvas-overloads",
+    "powerpoint/composition-and-text-search"
+  ]
+}

@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Delete the contact with key 12 in the open document.</summary>
 ///   <code>$table | Remove-OfficeAccessRow -Key 12</code>
 /// </example>
+/// <example>
+///   <summary>Edit a loaded table.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$table | Remove-OfficeAccessRow -Key 42 -PassThru</code>
+///   <para>Removes a row identified by its integer primary key.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeAccessRow")]
 [OutputType(typeof(AccessTable))]
 public sealed class RemoveOfficeAccessRowCommand : OfficeCmdlet {

@@ -8,6 +8,15 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Bound an imported form data set.</summary>
 /// <code>$options = New-OfficePdfFormFillOptions -MaxFields 100 -MaxValueCharacters 10000
 /// Import-OfficePdfXfdf -Path ./Form.pdf -XfdfPath ./Values.xfdf -OutputPath ./Filled.pdf -Options $options</code></example>
+/// <example>
+///   <summary>Fill a batch of forms from XFDF.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficePdfFormFillOptions -KeepNeedAppearances
+/// Get-ChildItem -Path .\Inbox -Filter *.xfdf | ForEach-Object {
+///     Import-OfficePdfXfdf -Path .\Forms\Claim.pdf -XfdfPath $_.FullName -OutputPath ".\Filled\$($_.BaseName).pdf" -Options $options
+/// }</code>
+///   <para>Let viewers rebuild the field appearances of every filled form.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfFormFillOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfFormFillerOptions))]
 public sealed class NewOfficePdfFormFillOptionsCommand : OfficeCmdlet {

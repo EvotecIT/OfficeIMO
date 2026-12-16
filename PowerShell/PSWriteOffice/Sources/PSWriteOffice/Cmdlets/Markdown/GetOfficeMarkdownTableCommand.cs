@@ -12,6 +12,14 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <code>Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject</code>
 ///   <para>Returns table rows as PowerShell objects using the Markdown header row as property names.</para>
 /// </example>
+/// <example>
+///   <summary>Turn a wiki inventory into a workbook.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+///     Where-Object Environment -eq 'Production' |
+///     Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers</code>
+///   <para>Reads the server table maintained in Markdown and exports the production rows to Excel.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeMarkdownTable", DefaultParameterSetName = "Document")]
 [OutputType(typeof(TableBlock), typeof(PSObject))]
 public sealed class GetOfficeMarkdownTableCommand : PSCmdlet {

@@ -13,6 +13,16 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// }</code>
 ///   <para>Creates a native OfficeIMO Word text box and applies sizing/positioning through OfficeIMO's text-box API.</para>
 /// </example>
+/// <example>
+///   <summary>Add a key-figure call-out beside the text.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Reports\Annual-IT-Review.docx {
+///     WordHeading 'Annual IT review'
+///     WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Top 1cm
+///     WordParagraph 'This year the team completed the data centre move, retired 140 legacy servers and moved email to the cloud.'
+/// }</code>
+///   <para>Positions a right-aligned call-out that the body text wraps around.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTextBox", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTextBox))]
 [Alias("WordTextBox") ]

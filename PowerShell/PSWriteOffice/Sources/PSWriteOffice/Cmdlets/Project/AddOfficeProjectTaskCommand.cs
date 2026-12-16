@@ -12,6 +12,24 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Adds a task or summary with a duration expressed in working days.</summary>
 ///   <code>$project | Add-OfficeProjectTask -Name Design -DurationDays 3 -PassThru</code>
 /// </example>
+/// <example>
+///   <summary>Build phases with summary tasks.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$phases = [ordered]@{
+///     Discovery = @{ 'Stakeholder interviews' = 4; 'Requirements sign-off' = 1 }
+///     Delivery = @{ 'Build' = 15; 'User acceptance testing' = 5 }
+/// }
+/// New-OfficeProject -Path .\Plans\Website.mpp -Name 'Website redesign' -StartDate '2026-11-09' {
+///     foreach ($phase in $phases.Keys) {
+///         $summary = Add-OfficeProjectTask $phase -Summary -PassThru
+///         foreach ($task in $phases[$phase].GetEnumerator()) {
+///             Add-OfficeProjectTask $task.Key -DurationDays $task.Value -Parent $summary
+///         }
+///     }
+///     Add-OfficeProjectTask 'Go live' -DurationDays 0
+/// }</code>
+///   <para>Adds a summary task per phase with child tasks and a milestone at the end.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeProjectTask", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectTask))]
 [Alias("ProjectTask") ]

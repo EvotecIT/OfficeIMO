@@ -19,6 +19,19 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///   Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 60 -Top 140 -Width 420 -Height 200</code>
 ///   <para>Creates a table with headers and two data rows.</para>
 /// </example>
+/// <example>
+///   <summary>Show patch compliance per server.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$patches = Import-Csv -Path .\Data\Patch-Compliance.csv
+/// New-OfficePowerPoint -Path .\Reports\Patch-Compliance.pptx {
+///     PowerPointSlide -Title 'Patch compliance' -Subtitle 'October maintenance window'
+///     PowerPointSlide -Title 'Servers missing updates' {
+///         PowerPointTable -InputObject ($patches | Where-Object Missing -gt 0) -Property Server, Role, Missing, LastPatched
+///         Set-OfficePowerPointNotes 'Domain controllers are patched first in the next window.'
+///     }
+/// }</code>
+///   <para>Imports patch results and shows selected columns; a long table splits across slides with the header repeated.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointTable", DefaultParameterSetName = ParameterSetInputObject)]
 [OutputType(typeof(PowerPointTable))]
 [Alias("PowerPointTable") ]

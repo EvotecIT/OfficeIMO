@@ -12,6 +12,15 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <example><summary>Use the native OfficeRtfParagraph command.</summary><code>$rtf = New-OfficeRtf
 /// Add-OfficeRtfParagraph -Document $rtf -Text 'Maintenance completed.'
 /// Save-OfficeRtf -Document $rtf -Path .\Notes\Maintenance.rtf</code></example>
+/// <example>
+///   <summary>Append a sign-off to an existing letter.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$letter = Open-OfficeRtf -Path .\Letters\Renewal.rtf
+/// $letter | Add-OfficeRtfParagraph -Text 'Kind regards,'
+/// $letter | Add-OfficeRtfParagraph -Text 'Service Desk' -Bold
+/// Save-OfficeRtf -Document $letter</code>
+///   <para>Open the letter, add closing lines and save it back.</para>
+/// </example>
 [Cmdlet("Add", "OfficeRtfParagraph", DefaultParameterSetName = "Context")]
 [OutputType(typeof(RtfParagraph))]
 [Alias("RtfParagraph") ]

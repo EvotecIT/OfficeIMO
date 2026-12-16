@@ -7,6 +7,17 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Inspect the first output from the second cell.</summary><code>
 /// $notebook | Get-OfficeJupyterCell -Index 2 | Get-OfficeJupyterOutput -Index 1
 /// </code></example>
+/// <example>
+///   <summary>Read all outputs on code cells.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
+/// try {
+///     $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Inspect results previously stored in the notebook.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeJupyterOutput")]
 [OutputType(typeof(JupyterOutput))]
 public sealed class GetOfficeJupyterOutputCommand : PSCmdlet {

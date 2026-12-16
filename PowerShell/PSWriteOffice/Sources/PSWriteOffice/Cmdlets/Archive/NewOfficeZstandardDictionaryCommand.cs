@@ -15,6 +15,12 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -OutputPath ./records.dict
 /// $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -OutputPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
 /// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.restored.json -ZstandardDictionary ./records.dict</code></example>
+/// <example>
+///   <summary>Train and save a dictionary.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -OutputPath ./records.dict -Force</code>
+///   <para>Saves a 64 KB dictionary that zstd -D and the compression cmdlets read.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeZstandardDictionary")]
 [OutputType(typeof(ZstandardDictionary))]
 public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {

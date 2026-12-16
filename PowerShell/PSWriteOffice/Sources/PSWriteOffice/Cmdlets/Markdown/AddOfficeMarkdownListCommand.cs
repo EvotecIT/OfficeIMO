@@ -17,6 +17,22 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends bullet and ordered lists to the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>List failed services and the next steps.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
+/// New-OfficeMarkdown -Path .\Reports\Service-Check.md {
+///     MarkdownHeading 'Automatic services that are not running'
+///     MarkdownList -Items $failed.DisplayName
+///     MarkdownHeading 'Next steps' -Level 2
+///     MarkdownList -Numbered {
+///         MarkdownListItem 'Check the System event log for each service'
+///         MarkdownListItem 'Restart the service and confirm it stays running'
+///         MarkdownListItem 'Open a ticket if it stops again'
+///     }
+/// }</code>
+///   <para>Adds a bulleted list from Get-Service and a numbered list built from list items.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownList", DefaultParameterSetName = "Items")]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownList") ]

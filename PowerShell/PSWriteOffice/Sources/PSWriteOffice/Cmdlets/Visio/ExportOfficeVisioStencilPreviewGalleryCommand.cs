@@ -14,6 +14,21 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// $gallery | Select-Object PackagePath, IndexPath, BrowserRenderableCount, ThumbnailCount</code>
 ///   <para>Extracts preview artwork from package-backed masters and writes preview files plus an HTML index.</para>
 /// </example>
+/// <example>
+///   <summary>Publish previews for all company stencils.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Stencils -Filter *.vssx | ForEach-Object {
+///     $gallery = @{
+///         LiteralPath = $_.FullName
+///         OutputDirectory = Join-Path .\StencilPreview $_.BaseName
+///         Title = "$($_.BaseName) stencils"
+///         ThumbnailWidth = 240
+///         ThumbnailHeight = 180
+///     }
+///     Export-OfficeVisioStencilPreviewGallery @gallery -PassThru
+/// }</code>
+///   <para>Builds one titled gallery per package with larger thumbnails for the design team.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficeVisioStencilPreviewGallery", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(VisioStencilPreviewGallery))]
 public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet

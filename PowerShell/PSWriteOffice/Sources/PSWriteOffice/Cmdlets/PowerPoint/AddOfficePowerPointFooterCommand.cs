@@ -14,6 +14,22 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///     PowerPointFooter -Alignment Right { PowerPointSlideNumber -IncludeTotal }
 ///     PowerPointSlide -Title 'Service review'
 /// }</code></example>
+/// <example>
+///   <summary>Combine deck and slide footers.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePowerPoint -Path .\Reports\Security-Review.pptx -Theme Boardroom {
+///     PowerPointFooter 'Contoso | Confidential' -Alignment Left
+///     PowerPointFooter -Alignment Right {
+///         PowerPointSlideNumber
+///     }
+///     PowerPointSlide -Title 'Security review' -Subtitle 'Q3 2026'
+///     PowerPointSlide -Title 'External audit findings' {
+///         PowerPointTable -InputObject $findings -Property Finding, Severity, Owner
+///         PowerPointFooter 'Source: external audit report, September 2026'
+///     }
+/// }</code>
+///   <para>Puts the classification on the left and the slide number on the right of every slide, and gives one slide its own footer.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointFooter", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 [Alias("PowerPointFooter") ]

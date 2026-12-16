@@ -8,6 +8,18 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Append a PowerShell cell and return it for further editing.</summary><code>
 /// $cell = $notebook | Add-OfficeJupyterCell -Kind Code -Language PowerShell -Source 'Get-Date' -PassThru
 /// </code></example>
+/// <example>
+///   <summary>Add a PowerShell code cell.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = New-OfficeJupyter ./lab.ipynb
+/// try {
+///     $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell
+///     $notebook | Save-OfficeJupyter
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Record source in a new notebook and save it.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeJupyterCell")]
 [Alias("JupyterCell")]
 [OutputType(typeof(JupyterCell))]

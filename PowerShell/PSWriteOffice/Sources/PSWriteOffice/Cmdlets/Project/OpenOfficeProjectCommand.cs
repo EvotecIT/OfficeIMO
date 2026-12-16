@@ -11,6 +11,14 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Loads a project without calculating or executing its content.</summary>
 ///   <code>Open-OfficeProject -Path ./delivery.mpp -ReadOnly</code>
 /// </example>
+/// <example>
+///   <summary>Add a task to an existing plan.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Open-OfficeProject -Path .\Plans\Office-Move.mpp {
+///     Add-OfficeProjectTask 'Post-move review' -DurationDays 1
+/// }</code>
+///   <para>Adds a review task and saves the project when the block ends.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeProject", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(ProjectDocument))]
 public sealed class OpenOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocument> {

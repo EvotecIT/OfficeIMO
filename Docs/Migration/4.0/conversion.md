@@ -353,3 +353,7 @@ var runner = IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);
 ## Batch reports and definitions load with a token and save with a conflict policy
 
 `OfficeBatchReport.Save` takes the same `fileConflict` argument as `OfficeBatchOptions.Save`: `Fail`, the default, keeps an existing file and `Replace` replaces it atomically. Both `Load` methods take an optional cancellation token. Existing calls compile unchanged.
+
+## `OfficeDocument.RemoveHiddenData` takes the file conflict policy
+
+The file-to-file overload has an optional `fileConflict` parameter, `OfficeFileConflictPolicy.Replace` by default, so source code compiles unchanged. Recompile code built against 3.x. Pass `OfficeFileConflictPolicy.Fail` to keep an existing output file.

@@ -10,6 +10,21 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Writes a smaller or sanitized copy of a PDF.</summary>
 /// <example><summary>Use the native OfficePdf command.</summary><code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</code></example>
+/// <example>
+///   <summary>Shrink an archive folder.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
+/// Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
+///     $output = Join-Path -Path .\Archive\Optimized -ChildPath $_.Name
+///     $null = Optimize-OfficePdf -LiteralPath $_.FullName -OutputPath $output -NoClobber
+///     [pscustomobject]@{
+///         File     = $_.Name
+///         BeforeKB = [math]::Round($_.Length / 1KB)
+///         AfterKB  = [math]::Round((Get-Item -LiteralPath $output).Length / 1KB)
+///     }
+/// }</code>
+///   <para>Optimizes every PDF in a folder into a separate output folder and lists the savings per file.</para>
+/// </example>
 [Cmdlet("Optimize", "OfficePdf", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(object))]
 public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {

@@ -18,6 +18,18 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Adds a routed connector between shapes registered in the current DSL scope.</para>
 /// </example>
+/// <example>
+///   <summary>Draw an integration with right-angle routing.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeVisio -Path .\Diagrams\Integration.vsdx {
+///     VisioShape -Key crm -Text 'CRM' -Left 0.5in -Top 1in
+///     VisioShape -Key bus -Text 'Service bus' -Left 3.25in -Top 3in
+///     VisioShape -Key erp -Text 'ERP' -Left 6in -Top 1in
+///     VisioConnector -From crm -To bus -Kind Elbow -FromSide Bottom -ToSide Left -Label 'Customer events' -EndArrow Triangle
+///     VisioConnector -From bus -To erp -Kind Elbow -FromSide Right -ToSide Bottom -Label 'Orders' -EndArrow Triangle
+/// }</code>
+///   <para>Connects shapes side to side with right-angle connectors, labels and arrowheads.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioConnector", DefaultParameterSetName = "Page")]
 [OutputType(typeof(VisioConnector))]
 [Alias("VisioConnector") ]

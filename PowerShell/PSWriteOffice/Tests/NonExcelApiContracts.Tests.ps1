@@ -115,7 +115,7 @@ Describe 'NonExcel source and rich content contracts' {
     It 'accepts the shared loss policy for Word Excel and PowerPoint' {
         foreach ($policy in 'Report', 'Fail') {
             foreach ($command in 'New-OfficeWordOdtOptions', 'New-OfficeOdtWordOptions', 'New-OfficeExcelOdsOptions', 'New-OfficeOdsExcelOptions', 'New-OfficePowerPointOdpOptions', 'New-OfficeOdpPowerPointOptions') {
-                (& $command -LossPolicy $policy).LossPolicy.ToString() | Should -Be $policy
+                (& $command -FailOnLoss:($policy -eq 'Fail')).LossPolicy.ToString() | Should -Be $policy
             }
         }
     }

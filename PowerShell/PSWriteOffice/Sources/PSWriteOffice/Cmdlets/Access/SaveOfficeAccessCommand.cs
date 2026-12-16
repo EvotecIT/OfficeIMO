@@ -10,6 +10,12 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Writes a qualified native database with strict loss protection.</summary>
 ///   <code>$database | Save-OfficeAccess -Path ./contacts.accdb</code>
 /// </example>
+/// <example>
+///   <summary>Save a legacy .mdb copy.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Save-OfficeAccess -Document $database -Path .\Export\Contacts.mdb -AllowLoss -PassThru</code>
+///   <para>Writes the same model as an Access 2003 database for an older line-of-business tool.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeAccess", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo), typeof(AccessOperationReport))]
 public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {

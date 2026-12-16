@@ -18,6 +18,22 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// }</code>
 ///   <para>Creates a navigable report outline and marks the TOC for refresh when the document opens.</para>
 /// </example>
+/// <example>
+///   <summary>Open a handbook with a cover page and contents.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
+///
+/// New-OfficeWord -Path .\Guides\IT-Handbook.docx {
+///     WordCoverPage -Template Element -Abstract 'Everything a new starter needs from IT.'
+///     WordTableOfContents
+///     foreach ($chapter in $chapters) {
+///         WordHeading $chapter
+///         WordParagraph "Guidance for $($chapter.ToLower())."
+///     }
+///     Update-OfficeWordField
+/// }</code>
+///   <para>Builds a cover page, a contents page and the chapters, then refreshes field results before saving.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTableOfContents", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTableOfContents))]
 [Alias("WordTableOfContents") ]

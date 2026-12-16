@@ -150,7 +150,7 @@ OfficeLength width = geometry.Width;
 
 ## iWork conversion
 
-`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return the `WordDocument`, `ExcelDocument` or `PowerPointDocument`, like every other conversion. The `IWorkConversionReport` goes to `OnReport` on the options; `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` return `OfficeConversionResult<T>` with the document and the report. `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult` are removed: read the typed projection with `source.ReadPages()`, `ReadNumbers()` or `ReadKeynote()`, keep the source you loaded, and call `RequireCompleteEditableReconstruction()` or `ThrowIfLoss()` on the report. `NumbersWorksheetMapping` moves to the `OfficeIMO.IWork` namespace and the worksheet mappings are on `IWorkConversionReport.WorksheetMappings`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` and return the report.
+`IWorkDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return the `WordDocument`, `ExcelDocument` or `PowerPointDocument`, like every other conversion. The `IWorkConversionReport` goes to `OnReport` on the options; `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` return `OfficeConversionResult<T>` with the document and the report. `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult` are removed: read the typed projection with `source.ReadPages()`, `ReadNumbers()` or `ReadKeynote()`, keep the source you loaded, and call `RequireCompleteEditableReconstruction()` or `ThrowIfLoss()` on the report. `NumbersWorksheetMapping` moves to the `OfficeIMO.IWork` namespace and the worksheet mappings are on `IWorkConversionReport.WorksheetMappings`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` and return the report.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ OfficeLength width = geometry.Width;
 | `ToPowerPointResult(options)` | `ToPowerPoint(options)` | Returns the `PowerPointDocument`; the report goes to `OnReport`. |
 | `ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)` | `using WordDocument document = source.ToWord(options);` | Set `options.OnReport` to receive the report. Excel and PowerPoint follow the same pattern. |
 | `result.Projection` | `source.ReadPages() / ReadNumbers() / ReadKeynote()` |  |
-| `result.Source` | `the IWorkSourceDocument you loaded` |  |
+| `result.Source` | `the IWorkDocument you loaded` |  |
 | `result.RequireCompleteEditableReconstruction()` | `report.RequireCompleteEditableReconstruction()` |  |
 | `NumbersToExcelResult.WorksheetMappings` | `IWorkConversionReport.WorksheetMappings` |  |
 | `OfficeIMO.Excel.IWork.NumbersWorksheetMapping` | `OfficeIMO.IWork.NumbersWorksheetMapping` |  |
@@ -184,17 +184,17 @@ On `EpubPublication`, the `Set...` forms drop the prefix and return the publicat
 
 ## OneNote lengths
 
-OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.
+OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNoteImageExportOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.
 
 | Before | After |
 | --- | --- |
 | `OneNoteImage.WidthHalfInches` | `OneNoteImage.Width` |
 | `OneNoteImage.HeightHalfInches` | `OneNoteImage.Height` |
-| `OneNotePageRenderingOptions.MaxImageDimensionPoints` | `OneNotePageRenderingOptions.MaxImageDimension` |
-| `OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints` | `OneNotePageRenderingOptions.DefaultMaxImageDimension` |
-| `OneNotePageRenderingOptions.AutomaticPageWidthPoints` | `OneNotePageRenderingOptions.AutomaticPageWidth` |
-| `OneNotePageRenderingOptions.AutomaticPageHeightPoints` | `OneNotePageRenderingOptions.AutomaticPageHeight` |
-| `OneNotePageRenderingOptions.AutomaticPagePaddingPoints` | `OneNotePageRenderingOptions.AutomaticPagePadding` |
+| `OneNotePageRenderingOptions.MaxImageDimensionPoints` | `OneNoteImageExportOptions.MaxImageDimension` |
+| `OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints` | `OneNoteImageExportOptions.DefaultMaxImageDimension` |
+| `OneNotePageRenderingOptions.AutomaticPageWidthPoints` | `OneNoteImageExportOptions.AutomaticPageWidth` |
+| `OneNotePageRenderingOptions.AutomaticPageHeightPoints` | `OneNoteImageExportOptions.AutomaticPageHeight` |
+| `OneNotePageRenderingOptions.AutomaticPagePaddingPoints` | `OneNoteImageExportOptions.AutomaticPagePadding` |
 
 ```csharp
 // Before
@@ -260,7 +260,7 @@ FB2, Mobipocket and Kindle books and comic archives load like every other docume
 
 ## OneNote page image options
 
-- `OneNotePageBatchRenderingOptions` → `OneNotePageRenderingOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.
+- `OneNotePageBatchRenderingOptions` → `OneNoteImageExportOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.
 - `IncludeTitle`, `Images`, `Ink`, `Math` and `AttachmentPlaceholders` → `Content`, a `OneNotePageContent` flags value; `MaximumImageDimensionPoints` → `MaxImageDimensionPoints`.
 - `Math.Scale` other than 1 throws; use the image `Scale`. More pages than `MaxOutputs` without a selector throws.
 

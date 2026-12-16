@@ -136,7 +136,7 @@ public static partial class EmailImageExportExtensions {
                 BaseUri = render.BaseUri,
                 UrlPolicy = render.UrlPolicy.Clone(),
                 ResourceUrlPolicy = render.GetResourceUrlPolicy().Clone(),
-                UseBodyContentsOnly = false
+                BodyContentsOnly = false
             });
         return new EmailMessageHtml(document, bodyProjection.Diagnostics);
     }

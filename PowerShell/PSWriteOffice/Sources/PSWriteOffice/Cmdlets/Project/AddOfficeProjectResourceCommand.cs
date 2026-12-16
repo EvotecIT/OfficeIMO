@@ -11,6 +11,17 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Adds a work resource with an optional standard rate.</summary>
 ///   <code>$project | Add-OfficeProjectResource -Name Engineer -StandardRate 125 -PassThru</code>
 /// </example>
+/// <example>
+///   <summary>Add the team with rates.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$team = Import-OfficeCsv -Path .\Data\Team.csv
+/// New-OfficeProject -Path .\Plans\Migration.mpp -Name 'Mail migration' {
+///     foreach ($member in $team) {
+///         Add-OfficeProjectResource $member.Name -StandardRate ([decimal]$member.HourlyRate)
+///     }
+/// }</code>
+///   <para>Adds one resource per team member with an hourly standard rate from a CSV.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeProjectResource", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectResource))]
 [Alias("ProjectResource") ]

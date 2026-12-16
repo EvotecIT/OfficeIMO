@@ -12,6 +12,20 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText 'Line 1'; Add-OfficeWordBreak; Add-OfficeWordText 'Line 2' }</code>
 ///   <para>Writes both lines in the same paragraph separated by a soft break.</para>
 /// </example>
+/// <example>
+///   <summary>Write an address block with line breaks.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Letters\Site-Visit.docx {
+///     WordParagraph {
+///         WordText 'Contoso Data Centre'
+///         WordBreak
+///         WordText '1 Harbour Street'
+///         WordBreak
+///         WordText 'Gdansk 80-001'
+///     }
+/// }</code>
+///   <para>Keeps the address in one paragraph by separating its lines with line breaks.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordBreak", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
 [Alias("WordBreak") ]

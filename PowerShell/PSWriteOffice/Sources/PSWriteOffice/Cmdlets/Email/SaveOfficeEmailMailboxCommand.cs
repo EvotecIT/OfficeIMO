@@ -12,6 +12,14 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
 /// $report.NativeDiagnostics</code>
 /// </example>
+/// <example>
+///   <summary>Rewrite an archive in mboxrd format.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive\support.mbox
+/// $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+/// Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\support-mboxrd.mbox -SaveOptions $options -PassThru</code>
+///   <para>Saves a copy that quotes From lines unambiguously for long-term storage.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmailMailbox", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {

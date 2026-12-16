@@ -6,6 +6,19 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.Markdown;
 
 /// <summary>Creates native Markdown HTML document, styling and resource-link settings.</summary>
+/// <example>
+///   <summary>Convert Markdown to a standalone HTML page.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Convert-OfficeDocument -Path .\README.md -To Html -OutputPath .\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)</code>
+///   <para>Renders README.md as a complete HTML document with head and styles.</para>
+/// </example>
+/// <example>
+///   <summary>Build an offline documentation site.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
+/// Get-ChildItem .\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\Site -Options $html</code>
+///   <para>Converts every page in the Docs folder to self-contained HTML with inline CSS, heading anchors and external links opening in a new tab.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownHtmlOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownHtmlExportOptions))]
 public sealed class NewOfficeMarkdownHtmlOptionsCommand : OfficeCmdlet {

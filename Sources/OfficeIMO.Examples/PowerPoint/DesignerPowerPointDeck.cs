@@ -42,7 +42,6 @@ namespace OfficeIMO.Examples.PowerPoint {
                     options.BrandText = "OFFICEIMO";
                     options.BandLabel = "Project portfolio";
                     options.Variant = PowerPointCaseStudyLayoutVariant.EditorialSplit;
-                    options.VisualFrameVariant = PowerPointVisualFrameVariant.DeviceMockup;
                 });
 
             plan.AddProcess("How we work",

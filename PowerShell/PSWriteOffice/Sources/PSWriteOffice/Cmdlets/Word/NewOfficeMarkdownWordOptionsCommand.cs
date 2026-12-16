@@ -9,6 +9,13 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Creates native Markdown-to-Word settings, including an engine-owned template path.</summary>
 /// <example><summary>Insert Markdown into a template.</summary><code>$options = New-OfficeMarkdownWordOptions -Template .\Templates\Runbook.dotx -BookmarkName Body
 /// Convert-OfficeDocument -Path .\Runbook.md -To Word -OutputPath .\Runbook.docx -Options $options</code></example>
+/// <example>
+///   <summary>Insert Markdown into a branded template.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeMarkdownWordOptions -Template .\Templates\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\docs\images -ImageFit PageContentWidth
+/// Convert-OfficeDocument -Path .\docs\sql-failover.md -To Word -OutputPath .\Runbooks\SQL-Failover.docx -Options $options</code>
+///   <para>Places the converted runbook at the Body bookmark of the company template and only reads images from the docs folder.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownWordOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownWordExportOptions))]
 public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {

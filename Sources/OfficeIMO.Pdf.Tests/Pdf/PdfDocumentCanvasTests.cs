@@ -1896,7 +1896,7 @@ public class PdfDocumentCanvasTests {
             })
             .Canvas(canvas => canvas
                 .Text("Readable text", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(20D))
-                .WithBlendMode(OfficeBlendMode.Multiply, blended =>
+                .BlendMode(OfficeBlendMode.Multiply, blended =>
                     blended.Shape(highlight, global::OfficeIMO.OfficeLength.Points(18D), global::OfficeIMO.OfficeLength.Points(24D))))
             .ToBytes();
 
@@ -1930,7 +1930,7 @@ public class PdfDocumentCanvasTests {
         Assert.Throws<ArgumentNullException>(() => PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Canvas(canvas =>
             canvas.Effect(OfficeTransform.Identity, 1D, null!)));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Canvas(canvas =>
-            canvas.WithBlendMode((OfficeBlendMode)99, _ => { })));
+            canvas.BlendMode((OfficeBlendMode)99, _ => { })));
     }
 
     [Fact]
@@ -1989,7 +1989,7 @@ public class PdfDocumentCanvasTests {
             canvas.Effect(OfficeTransform.RotateDegrees(45D), 0.5D, nested =>
                 nested.TextField("Name", "Ada", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(20D)))));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Canvas(canvas =>
-            canvas.WithBlendMode(OfficeBlendMode.Multiply, nested =>
+            canvas.BlendMode(OfficeBlendMode.Multiply, nested =>
                 nested.TextField("Name", "Ada", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(20D)))));
 
         byte[] identityBytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Canvas(canvas =>

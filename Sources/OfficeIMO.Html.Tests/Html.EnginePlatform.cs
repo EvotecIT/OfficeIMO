@@ -606,7 +606,7 @@ public partial class Html {
             new HtmlLoadOptions {
                 BaseUri = new Uri("https://example.test/root/page.html"),
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-                UseBodyContentsOnly = false
+                BodyContentsOnly = false
             });
 
         Assert.Contains("https://first.example.test/assets/chart.png", first.NormalizedHtml);
@@ -1548,7 +1548,7 @@ public partial class Html {
             new HtmlNormalizationOptions {
                 BaseUri = new Uri("https://example.test/root/page.html"),
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-                UseBodyContentsOnly = false
+                BodyContentsOnly = false
             });
         Assert.Contains("content=\"0\"", refreshNormalized);
         Assert.Contains("content=\"5; url=https://example.test/root/next.html\"", refreshNormalized);

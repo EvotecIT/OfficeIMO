@@ -17,6 +17,18 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code>
 ///   <para>Decorates generated pages with an OfficeIMO.Pdf page border.</para>
 /// </example>
+/// <example>
+///   <summary>Design a certificate.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Certificates\Ada-Lovelace.pdf {
+///     Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape
+///     Set-OfficePdfPageBorder -StrokeColor Accent1 -StrokeWidth 2pt -Inset 1.2cm -StrokeDashStyle Dash
+///     PdfSpacer 4cm
+///     PdfHeading 'Certificate of completion' -Alignment Center
+///     PdfParagraph 'Ada Lovelace completed Secure Operations Training on 24 October 2026.' -Alignment Center
+/// }</code>
+///   <para>Uses a dashed accent-colored border around a centered certificate.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfPageBorder", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(void))]
 public sealed class SetOfficePdfPageBorderCommand : PSCmdlet

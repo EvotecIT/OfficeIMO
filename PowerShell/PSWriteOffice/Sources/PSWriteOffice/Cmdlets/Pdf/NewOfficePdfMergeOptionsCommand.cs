@@ -8,6 +8,20 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates native PDF annotation-flattening and page-normalization settings.</summary>
+/// <example>
+///   <summary>Merge onto A4 pages.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficePdfMergeOptions -PageSize A4</code>
+///   <para>Creates merge options that resize every page to A4.</para>
+/// </example>
+/// <example>
+///   <summary>Assemble a board pack.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficePdfMergeOptions -PageSize A4 -Orientation Portrait -ResizeMode Fit -FlattenVisualAnnotations
+/// $parts = '.\BoardPack\Cover.pdf', '.\BoardPack\Finance.pdf', '.\BoardPack\Operations.pdf', '.\BoardPack\Appendix.pdf'
+/// Merge-OfficeDocument -Path $parts -OutputPath .\BoardPack\Q3-Board-Pack.pdf -Options $options -Show</code>
+///   <para>Merges cover, reports and appendix into one A4 portrait pack with annotations flattened.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfMergeOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfMergeOptions))]
 public sealed class NewOfficePdfMergeOptionsCommand : OfficeCmdlet {

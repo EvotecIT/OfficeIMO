@@ -9,6 +9,22 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf.</summary>
 /// <example><summary>Add a styled running Footer.</summary>
 /// <code>New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
+/// <example>
+///   <summary>Mirror footers for double-sided printing.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
+///     Set-OfficePdfFooter -Alignment Right {
+///         PdfText 'Employee handbook - '
+///         PdfPageNumber
+///     }
+///     Set-OfficePdfFooter -Alignment Left -Type Even {
+///         PdfPageNumber
+///         PdfText ' - Employee handbook'
+///     }
+///     PdfHeading 'Welcome'
+/// }</code>
+///   <para>Puts the page number on the outside edge: right on odd pages, left on even pages.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfFooter", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 public sealed class SetOfficePdfFooterCommand : PSCmdlet {

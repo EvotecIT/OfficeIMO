@@ -14,6 +14,15 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Write a service inventory.</summary>
 /// <code>Get-Service | Select-Object Name, Status, StartType | Export-OfficeWord -Path ./Services.docx -Title 'Services'</code>
 /// </example>
+/// <example>
+///   <summary>Export a report table with a title.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-Volume |
+///     Where-Object DriveLetter |
+///     Select-Object -Property DriveLetter, FileSystemLabel, Size, SizeRemaining |
+///     Export-OfficeWord -Path .\Reports\Disks.docx -Title 'Disk capacity' -ColumnFormat @{ Size = 'N0'; SizeRemaining = 'N0' }</code>
+///   <para>Writes disk capacity with a title and formatted columns, replacing an existing file unless -NoClobber.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficeWord", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(FileInfo))]
 public sealed class ExportOfficeWordCommand : OfficeCmdlet {

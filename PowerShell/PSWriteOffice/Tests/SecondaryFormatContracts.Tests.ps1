@@ -170,7 +170,7 @@ Describe 'Secondary format native binding and authoring' {
                 Should -Be ResourceUsage
             $one.Start | Should -BeNullOrEmpty
             { Get-OfficeProjectView -Document $document -Kind Gantt -Options @{ Kind = 'Gantt' } -ErrorAction Stop } |
-                Should -Throw -ErrorId 'AmbiguousParameterSet,*'
+                Should -Throw -ErrorId 'Argument,*GetOfficeProjectViewCommand'
         } finally { $document.Dispose() }
     }
 }

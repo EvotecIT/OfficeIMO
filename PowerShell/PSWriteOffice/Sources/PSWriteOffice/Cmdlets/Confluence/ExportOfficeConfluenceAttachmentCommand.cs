@@ -11,6 +11,12 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <code>Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\Downloads\Runbook.pdf</code>
 /// <para>Streams the attachment to the file, replacing an earlier download only once the new one is complete.</para>
 /// </example>
+/// <example>
+///   <summary>Keep an earlier download.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath ./Plan.pdf -NoClobber -PassThru</code>
+///   <para>Returns the downloaded file and refuses to overwrite an existing plan.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficeConfluenceAttachment", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
 public sealed class ExportOfficeConfluenceAttachmentCommand : AsyncPSCmdlet

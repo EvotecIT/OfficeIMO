@@ -16,6 +16,19 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends headings that can be included in a generated table of contents.</para>
 /// </example>
+/// <example>
+///   <summary>Group sales by region.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$sales = Import-OfficeCsv -Path .\Data\Sales.csv
+/// New-OfficeMarkdown -Path .\Reports\Sales-by-Region.md {
+///     MarkdownHeading 'Sales by region'
+///     foreach ($region in $sales | Group-Object Region) {
+///         MarkdownHeading $region.Name -Level 2
+///         MarkdownTable -InputObject $region.Group
+///     }
+/// }</code>
+///   <para>Adds a level-2 heading and a table for every region in the sales export.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownHeading", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownHeading") ]

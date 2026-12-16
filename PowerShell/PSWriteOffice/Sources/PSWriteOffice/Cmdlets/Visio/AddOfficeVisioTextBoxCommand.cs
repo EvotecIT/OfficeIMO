@@ -12,6 +12,18 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Adds a plain text annotation to the active page.</para>
 /// </example>
+/// <example>
+///   <summary>Title and annotate a diagram.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeVisio -Path .\Diagrams\Backup.vsdx {
+///     VisioTextBox 'Backup topology' -Left 1.25in -Top 0.5in -Width 6in -Height 0.6in
+///     VisioShape -Key app -Text 'App servers' -Left 1in -Top 2.5in
+///     VisioShape -Key vault -Text 'Backup vault' -Left 5.25in -Top 2.5in
+///     VisioConnector -From app -To vault -Label 'Nightly'
+///     VisioTextBox 'Retention: 35 days daily, 12 months monthly' -Left 1.25in -Top 4.5in -Width 6in
+/// }</code>
+///   <para>Adds a page title and a footnote around the diagram shapes.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioTextBox", DefaultParameterSetName = "Page")]
 [OutputType(typeof(VisioShape))]
 [Alias("VisioTextBox") ]

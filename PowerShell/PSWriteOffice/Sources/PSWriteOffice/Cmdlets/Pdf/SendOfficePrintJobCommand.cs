@@ -39,6 +39,12 @@ public sealed class SendOfficePrintJobCommand : OfficePrintCommandBase {
 /// <para>The result lists every requested setting with the value the printer is expected to use, and IsIgnored for those it does not support.</para>
 /// <example><summary>Check duplex support for a document.</summary><prefix>PS&gt; </prefix>
 /// <code>Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge</code></example>
+/// <example>
+///   <summary>Check a draft before printing.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Test-OfficePrintJob -Path ./Draft.pdf -PrinterName Reception -Grayscale -Copies 2</code>
+///   <para>Checks whether the selected printer can produce two grayscale copies.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficePrintJob", DefaultParameterSetName = "Path")]
 #if !FRAMEWORK
 [OutputType(typeof(PrintPreflight))]

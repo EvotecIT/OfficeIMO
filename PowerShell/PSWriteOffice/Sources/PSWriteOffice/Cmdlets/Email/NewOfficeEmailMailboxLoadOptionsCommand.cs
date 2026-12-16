@@ -11,6 +11,14 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
 /// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariable report</code>
 /// </example>
+/// <example>
+///   <summary>Read a large archive safely.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB
+/// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxInputBytes 2GB -Variant Auto
+/// Open-OfficeEmailMailbox -Path .\Archive\2025.mbox -LoadOptions $options -ReportVariable report</code>
+///   <para>Combines per-message limits with a mailbox size cap.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxLoadOptions))]
 public sealed class NewOfficeEmailMailboxLoadOptionsCommand : PSCmdlet {

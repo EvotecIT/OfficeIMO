@@ -15,6 +15,26 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>WordTableCondition -FilterScript { $_.Qty -gt 10 } -BackgroundColor '#fff4d6'</code>
 ///   <para>Applies a light highlight when the quantity column exceeds 10.</para>
 /// </example>
+/// <example>
+///   <summary>Grade sales by target.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$sales = @(
+///     [pscustomobject]@{ Region = 'North'; Target = 120000; Actual = 131500 }
+///     [pscustomobject]@{ Region = 'South'; Target = 95000; Actual = 94100 }
+///     [pscustomobject]@{ Region = 'East'; Target = 110000; Actual = 82300 }
+///     [pscustomobject]@{ Region = 'West'; Target = 105000; Actual = 106200 }
+/// )
+///
+/// New-OfficeWord -Path .\Reports\Q3-Sales.docx {
+///     WordHeading 'Q3 sales by region'
+///     WordTable -InputObject $sales {
+///         WordTableCondition { $_.Actual -ge $_.Target * 1.05 } -BackgroundColor Success
+///         WordTableCondition { $_.Actual -lt $_.Target * 0.9 } -BackgroundColor Danger
+///         WordTableCondition { $_.Actual -lt $_.Target -and $_.Actual -ge $_.Target * 0.9 } -BackgroundColor '#FEF3C7'
+///     }
+/// }</code>
+///   <para>Applies several conditions in order so each region row shows whether it beat, met or missed target.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTableCondition", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTable))]
 [Alias("WordTableCondition") ]

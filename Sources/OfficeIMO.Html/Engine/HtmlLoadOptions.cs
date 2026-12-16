@@ -84,7 +84,7 @@ public sealed class HtmlLoadOptions {
     }
 
     /// <summary>When true, logical analysis and normalized output use body contents as the conversion root.</summary>
-    public bool UseBodyContentsOnly { get; set; } = true;
+    public bool BodyContentsOnly { get; set; } = true;
 
     /// <summary>When true, the builder emits a normalized HTML representation alongside the source HTML.</summary>
     public bool IncludeNormalizedHtml { get; set; } = true;
@@ -119,7 +119,7 @@ public sealed class HtmlLoadOptions {
             UrlPolicy = (UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone(),
             ResourceUrlPolicy = (ResourceUrlPolicy ?? ResolveDefaultResourceUrlPolicy(Trust)).Clone(),
             Limits = (Limits ?? ResolveDefaultLimits(Trust)).Clone(),
-            UseBodyContentsOnly = UseBodyContentsOnly,
+            BodyContentsOnly = BodyContentsOnly,
             IncludeNormalizedHtml = IncludeNormalizedHtml,
             NormalizationOptions = new HtmlNormalizationOptions {
                 BaseUri = normalization.BaseUri,
@@ -128,7 +128,7 @@ public sealed class HtmlLoadOptions {
                 ResourceUrlPolicy = normalization.ResourceUrlPolicy?.Clone(),
                 Limits = (normalization.Limits ?? ResolveDefaultLimits(Trust)).Clone(),
                 MaxResponsiveImageCandidates = normalization.MaxResponsiveImageCandidates,
-                UseBodyContentsOnly = normalization.UseBodyContentsOnly,
+                BodyContentsOnly = normalization.BodyContentsOnly,
                 PreserveComments = normalization.PreserveComments,
                 PreserveSkippedElementMarkers = normalization.PreserveSkippedElementMarkers,
                 PreserveStyleElements = normalization.PreserveStyleElements,

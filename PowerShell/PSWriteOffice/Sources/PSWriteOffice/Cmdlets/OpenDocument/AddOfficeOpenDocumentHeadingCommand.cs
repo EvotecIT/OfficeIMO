@@ -10,6 +10,19 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2</code>
 /// </example>
+/// <example>
+///   <summary>Structure a report by department.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$departments = Import-OfficeCsv -Path .\Data\Departments.csv
+/// New-OfficeOpenDocument -Path .\Reports\Headcount.odt {
+///     OpenDocumentHeading 'Headcount by department'
+///     foreach ($department in $departments) {
+///         OpenDocumentHeading $department.Name -Level 2
+///         OpenDocumentParagraph "$($department.Headcount) people, $($department.OpenRoles) open roles."
+///     }
+/// }</code>
+///   <para>Adds a level-2 heading and a summary paragraph per department.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeOpenDocumentHeading", DefaultParameterSetName = "Default")]
 [OutputType(typeof(OdtParagraph))]
 [Alias("OpenDocumentHeading") ]

@@ -15,6 +15,23 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Present regional revenue with a chart.</summary>
 /// <code>$sales | Export-OfficePowerPoint -Path ./Sales.pptx -Title 'Regional sales' -Property Region,Revenue -Category Region -Value Revenue -Theme Boardroom -PassThru</code>
 /// </example>
+/// <example>
+///   <summary>Present regional sales with a chart.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$export = @{
+///     Path       = '.\Reports\Q3-Sales.pptx'
+///     Title      = 'Q3 sales by region'
+///     Subtitle   = 'Revenue and margin, July to September'
+///     Property   = 'Region', 'Revenue', 'Margin', 'Deals'
+///     Category   = 'Region'
+///     Value      = 'Revenue'
+///     ChartType  = 'Column'
+///     ChartTitle = 'Revenue (USD k)'
+///     Theme      = 'Boardroom'
+/// }
+/// Import-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Sheet 'By region' | Export-OfficePowerPoint @export -Show</code>
+///   <para>Reads a worksheet and exports a themed deck with a cover, a revenue chart slide and table slides that repeat the header when they split.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficePowerPoint", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(FileInfo))]
 public sealed class ExportOfficePowerPointCommand : OfficeCmdlet {

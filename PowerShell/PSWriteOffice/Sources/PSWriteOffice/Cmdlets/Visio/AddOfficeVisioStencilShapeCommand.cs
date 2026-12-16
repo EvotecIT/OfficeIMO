@@ -15,6 +15,21 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Registers a built-in catalog and places a stencil shape on the active page.</para>
 /// </example>
+/// <example>
+///   <summary>Draw a flowchart from registered stencils.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeVisio -Path .\Diagrams\Ticket-Triage.vsdx -UseMastersByDefault {
+///     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
+///     VisioStencilShape 'flow.start-end' -Key new -Text 'Ticket raised' -Left 0.5in -Top 2in
+///     VisioStencilShape 'flow.decision' -Key p1 -Text 'Priority 1?' -Left 3.25in -Top 2in
+///     VisioStencilShape 'flow.process' -Key page -Text 'Page on-call' -Left 6in -Top 2in
+///     VisioStencilShape 'flow.process' -Key queue -Text 'Add to queue' -Left 3.25in -Top 4.25in
+///     VisioConnector -From new -To p1
+///     VisioConnector -From p1 -To page -Label 'Yes'
+///     VisioConnector -From p1 -To queue -Label 'No'
+/// }</code>
+///   <para>Registers the flowchart catalog as the default, then places stencil shapes by ID.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioStencilShape", DefaultParameterSetName = "Catalog")]
 [OutputType(typeof(VisioShape))]
 [Alias("VisioStencilShape")]

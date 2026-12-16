@@ -14,6 +14,19 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends an unordered task list and marks the first two items as completed.</para>
 /// </example>
+/// <example>
+///   <summary>Track a migration from a CSV.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
+/// $done = for ($i = 0; $i -lt $steps.Count; $i++) {
+///     if ($steps[$i].Status -eq 'Done') { $i + 1 }
+/// }
+/// New-OfficeMarkdown -Path .\Reports\Migration-Checklist.md -Force {
+///     MarkdownHeading 'Mailbox migration checklist'
+///     MarkdownTaskList -Items $steps.Step -Completed $done
+/// }</code>
+///   <para>Checks off every step whose status is Done in the tracking file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTaskList", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTaskList") ]

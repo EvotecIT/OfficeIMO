@@ -13,6 +13,13 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <code>$session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -UserName 'ada@example.com' -Password (Read-Host -AsSecureString 'API token')</code>
 /// <para>Use the Atlassian email as the user name and the API token as the password.</para>
 /// </example>
+/// <example>
+///   <summary>Connect with an OAuth access token.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$token = Read-Host -Prompt 'OAuth access token' -AsSecureString
+/// $session = New-OfficeConfluenceSession -SiteUri 'https://example.atlassian.net/' -AccessToken $token -CloudId $env:CONFLUENCE_CLOUD_ID -ApplicationName 'Status publisher'</code>
+///   <para>The Bearer set uses an OAuth 2.0 token and the site's cloud ID.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeConfluenceSession", DefaultParameterSetName = ParameterSetBasic)]
 [OutputType(typeof(ConfluenceSession))]
 public sealed class NewOfficeConfluenceSessionCommand : PSCmdlet

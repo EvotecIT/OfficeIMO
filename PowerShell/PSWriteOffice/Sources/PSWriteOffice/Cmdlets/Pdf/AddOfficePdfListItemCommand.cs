@@ -15,6 +15,27 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///         PdfListItem 'Monitoring silenced'
 ///     }
 /// }</code></example>
+/// <example>
+///   <summary>List ticket owners with styled text.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$tickets = @(
+///     [pscustomobject]@{ Id = 'INC-1042'; Title = 'VPN drops every 30 minutes'; Priority = 'High' }
+///     [pscustomobject]@{ Id = 'INC-1051'; Title = 'Shared mailbox not syncing'; Priority = 'Medium' }
+/// )
+/// New-OfficePdf -Path .\Reports\Open-Tickets.pdf {
+///     PdfHeading 'Open tickets'
+///     PdfList {
+///         foreach ($ticket in $tickets) {
+///             PdfListItem {
+///                 PdfText "$($ticket.Id) " -Bold
+///                 PdfText "$($ticket.Title) - "
+///                 PdfText $ticket.Priority -Color Warning
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Builds one item per open ticket from PdfText runs, with the ticket number in bold and the priority in a theme color.</para>
+/// </example>
 [Cmdlet("Add", "OfficePdfListItem", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 [Alias("PdfListItem") ]

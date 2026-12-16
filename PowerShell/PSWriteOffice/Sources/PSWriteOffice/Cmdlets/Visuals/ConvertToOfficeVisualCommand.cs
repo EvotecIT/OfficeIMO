@@ -11,6 +11,22 @@ namespace PSWriteOffice.Cmdlets.Visuals;
 ///   <code>$officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy RasterizeWhenNeeded</code>
 ///   <para>Creates one fidelity report and placement payload that can be reused in Word, Excel, PowerPoint, and PDF.</para>
 /// </example>
+/// <example>
+///   <summary>Reuse one visual in Word and PowerPoint.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$logo = Get-Item -Path .\Brand\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'
+/// New-OfficeWord -Path .\Reports\Brand-Update.docx {
+///     WordImage -InputObject $logo
+///     WordHeading 'Brand update'
+///     WordParagraph 'The refreshed logo is used in every template from 1 November.'
+/// }
+/// New-OfficePowerPoint -Path .\Decks\Brand-Update.pptx {
+///     PowerPointSlide -Title 'Our new logo' {
+///         PowerPointImage -InputObject $logo
+///     }
+/// }</code>
+///   <para>Converts the logo once and places the same visual in a Word brief and on a slide.</para>
+/// </example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeVisual", DefaultParameterSetName = "Visual")]
 [OutputType(typeof(OfficeVisualConversionResult))]
 public sealed class ConvertToOfficeVisualCommand : OfficeVisualCommandBase

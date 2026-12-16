@@ -11,6 +11,13 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <code>Get-OfficeConfluenceAttachment -Session $session -PageId 12345</code>
 /// <para>Follows attachment cursors and streams attachment metadata.</para>
 /// </example>
+/// <example>
+///   <summary>Download the latest report.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'
+/// Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId $attachment.Id -OutputPath .\Downloads\Capacity.xlsx</code>
+///   <para>Finds the workbook attached to the page and saves it locally, replacing an older download.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeConfluenceAttachment")]
 [OutputType(typeof(ConfluenceAttachment), typeof(ConfluenceAttachmentBatch))]
 public sealed class GetOfficeConfluenceAttachmentCommand : AsyncPSCmdlet

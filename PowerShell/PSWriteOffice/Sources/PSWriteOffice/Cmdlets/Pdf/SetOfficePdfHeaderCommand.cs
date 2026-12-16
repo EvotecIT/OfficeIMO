@@ -9,6 +9,18 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Composes running PDF Header text, child runs or the native builder inside New-OfficePdf.</summary>
 /// <example><summary>Add a styled running Header.</summary>
 /// <code>New-OfficePdf ./Report.pdf { Set-OfficePdfHeader { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
+/// <example>
+///   <summary>Build a header from runs and a logo.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Reports\Quarterly-Ops.pdf {
+///     Set-OfficePdfHeader -Alignment Right {
+///         PdfImage .\Branding\Logo.png -Height 0.8cm
+///         PdfText ' Quarterly operations report' -Bold
+///     }
+///     PdfHeading 'Quarterly operations report'
+/// }</code>
+///   <para>Combines a logo and a bold report name, aligned right, using child commands.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfHeader", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 public sealed class SetOfficePdfHeaderCommand : PSCmdlet {

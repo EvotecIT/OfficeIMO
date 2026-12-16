@@ -10,6 +10,12 @@ namespace PSWriteOffice.Cmdlets.Google;
 /// <para>Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.6 or newer.</para>
 /// <example><summary>Create a delegated reporting session.</summary><code>$session = New-OfficeGoogleWorkspaceSession -KeyPath ./Secrets/reporting.json -Subject reports@example.com -Scope Documents,DriveFile
 /// try { Export-OfficeWordGoogleDocument -Path ./Report.docx -Session $session } finally { $session.CredentialSource.Dispose() }</code></example>
+/// <example>
+///   <summary>Limit access to spreadsheets.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$session = New-OfficeGoogleWorkspaceSession -KeyPath ./service-account.json -Scope Spreadsheets</code>
+///   <para>Creates a session for spreadsheets shared with the service account.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeGoogleWorkspaceSession", DefaultParameterSetName = "ServiceAccount")]
 [OutputType(typeof(GoogleWorkspaceSession))]
 public sealed class NewOfficeGoogleWorkspaceSessionCommand : AsyncPSCmdlet {

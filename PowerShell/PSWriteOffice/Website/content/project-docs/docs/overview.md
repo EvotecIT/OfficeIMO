@@ -23,9 +23,9 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 
 ## Major families
 
-- **Excel — 104 commands:** authoring, reading, charts, pivots, validation, comments, templates, comparison, repair, accessibility, streaming, visual placement, and image export.
-- **Word — 79 commands:** sections, paragraphs, lists, tables, fields, content controls, review, mail merge, visual placement, and conversion settings. Merging and protecting whole documents are cross-format operations (`Merge-OfficeDocument`, `Protect-OfficeDocument`).
-- **PDF — 74 commands:** composition, structured reading, explicit Word/Excel/PowerPoint/Markdown/RTF export, editable Office reconstruction, text and image extraction, searchable OCR output, merge/split, pages, forms, annotations, attachments, signatures, compliance, redaction, optimization, visual placement, and diagnostics.
+- **Excel — 105 commands:** authoring, reading, charts, pivots, validation, comments, templates, comparison, repair, accessibility, streaming, visual placement, and image export.
+- **Word — 78 commands:** sections, paragraphs, lists, tables, fields, content controls, review, mail merge, visual placement, and conversion settings. Merging and protecting whole documents are cross-format operations (`Merge-OfficeDocument`, `Protect-OfficeDocument`).
+- **PDF — 76 commands:** composition, structured reading, explicit Word/Excel/PowerPoint/Markdown/RTF export, editable Office reconstruction, text and image extraction, searchable OCR output, merge/split, pages, forms, annotations, attachments, signatures, compliance, redaction, optimization, visual placement, and diagnostics.
 - **Printing — 6 commands:** print any document OfficeIMO can turn into PDF on a named queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer.
 - **PowerPoint — 54 commands:** slides, sections, shapes, charts, tables, notes, themes, layouts, transitions, visual placement, import, inspection, and HTML review.
 - **Cross-format operations — 16 commands:** inspect, compare, validate, repair, protect, combine, split, convert, and render documents to images with limits and reports. See [Choose a conversion route](/docs/pswriteoffice/conversion-routes/).
@@ -38,9 +38,9 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 - **Project — 24 commands:** create and schedule tasks, resources and assignments; exchange mapped tables; save native MPP or Project XML and export reports. See [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/).
 - **Access — 11 commands:** inspect native MDB/ACCDB schemas and rows, and create inert table databases from PowerShell objects.
 - **EPUB — 8 commands:** build publications from chapters, resources and metadata, then inspect and save the package.
-- **OneNote and iWork — 5 commands:** read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynote packages.
+- **OneNote and iWork — 7 commands:** read offline OneNote sections and notebooks, and Apple Pages, Numbers and Keynote packages.
 - **Google Docs and Sheets — 5 commands:** sign in with a service account and export Word documents to Google Docs and workbooks to Google Sheets.
-- **Confluence Cloud — 7 commands:** plan, create, update, and remove pages; preserve managed sections; and list, upload, or download attachments.
+- **Confluence Cloud — 8 commands:** plan, create, update, and remove pages; preserve managed sections; and list, upload, or download attachments.
 - **Markdown, Visio, Reader, OCR, HTML, and open formats:** typed Markdown, VSDX diagrams and stencils, normalized extraction, local image OCR, HTML conversion settings, RTF, ODT/ODS/ODP, email, AsciiDoc, and LaTeX workflows.
 
 ## How the documentation fits together

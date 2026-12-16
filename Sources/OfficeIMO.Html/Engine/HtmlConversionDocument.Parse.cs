@@ -94,7 +94,7 @@ public sealed partial class HtmlConversionDocument {
             ResourceUrlPolicy = (options.ResourceUrlPolicy ?? HtmlUrlPolicy.CreateEmbeddedResourceProfile()).Clone(),
             Limits = options.Limits.Clone(),
             MaxResponsiveImageCandidates = options.Limits.MaxResponsiveImageCandidates,
-            UseBodyContentsOnly = options.UseBodyContentsOnly,
+            BodyContentsOnly = options.BodyContentsOnly,
             PreserveComments = source.PreserveComments,
             PreserveStyleElements = source.PreserveStyleElements,
             RemoveEventHandlerAttributes = source.RemoveEventHandlerAttributes,
@@ -106,7 +106,7 @@ public sealed partial class HtmlConversionDocument {
         HtmlNormalizationOptions normalization = ConfigureNormalization(document, options);
         HtmlNormalizationOptions source = options.NormalizationOptions ?? new HtmlNormalizationOptions();
         normalization.BaseElementBaseUri = source.BaseElementBaseUri ?? source.BaseUri ?? options.BaseUri;
-        normalization.UseBodyContentsOnly = false;
+        normalization.BodyContentsOnly = false;
         // Target adapters still need source comments and significant whitespace so they can
         // apply their own supported-feature and diagnostic policies. The normalized review
         // representation may remain compact, but the adapter DOM must not be lossy.

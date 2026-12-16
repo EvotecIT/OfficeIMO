@@ -52,9 +52,9 @@ public sealed class HtmlFoundationProviderContractTests {
             document.AppendChild(document.CreateComment("retained"));
         }
         foreach (bool bodyOnly in new[] { false, true }) {
-            Assert.Equal(string.Empty, HtmlNormalizer.Normalize(document, new HtmlNormalizationOptions { UseBodyContentsOnly = bodyOnly, PreserveComments = false }));
+            Assert.Equal(string.Empty, HtmlNormalizer.Normalize(document, new HtmlNormalizationOptions { BodyContentsOnly = bodyOnly, PreserveComments = false }));
             Assert.Equal(includeNonElementNodes ? "<!--retained-->" : string.Empty,
-                HtmlNormalizer.Normalize(document, new HtmlNormalizationOptions { UseBodyContentsOnly = bodyOnly, PreserveComments = true }));
+                HtmlNormalizer.Normalize(document, new HtmlNormalizationOptions { BodyContentsOnly = bodyOnly, PreserveComments = true }));
         }
         HtmlConversionDocument conversion = HtmlConversionDocument.FromDocument(document);
         Assert.Null(conversion.Document.DocumentElement);

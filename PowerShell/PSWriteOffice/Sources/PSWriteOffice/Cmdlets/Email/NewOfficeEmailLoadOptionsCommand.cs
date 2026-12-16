@@ -10,6 +10,16 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <code>$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
 /// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -ReportVariable report</code>
 /// </example>
+/// <example>
+///   <summary>Read untrusted messages with limits.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50
+/// Get-ChildItem -Path .\Quarantine -Filter *.eml | ForEach-Object {
+///     $message = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -ReportVariable report
+///     [pscustomobject]@{ Subject = $message.Subject; Diagnostics = $report.NativeDiagnostics }
+/// }</code>
+///   <para>Caps message size, attachment size and MIME depth before reading quarantined mail.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailLoadOptions))]
 public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {

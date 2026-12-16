@@ -14,6 +14,14 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>$options = New-OfficeWordPdfOptions -Title 'Service report' -Author 'Evotec' -IncludePageNumbers -AllowSystemFontEmbedding
 /// Convert-OfficeDocument -Path .\Report.docx -To Pdf -OutputPath .\Report.pdf -Options $options</code>
 /// </example>
+/// <example>
+///   <summary>Publish a folder of reports as PDF.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeWordPdfOptions -PageSize A4 -Author 'Contoso IT' -Subject 'Q3 2026 reporting' -IncludePageNumbers
+/// Get-ChildItem -Path .\Reports\Q3 -Filter *.docx |
+///     Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf\Q3 -Options $options</code>
+///   <para>Converts every report with A4 defaults and PDF metadata, one report object per file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordPdfExportOptions))]
 public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {

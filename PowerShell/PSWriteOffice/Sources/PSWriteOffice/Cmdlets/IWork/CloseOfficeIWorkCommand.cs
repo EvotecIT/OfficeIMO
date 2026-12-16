@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.IWork;
 /// <code>$source = Open-OfficeIWork -Path .\Quarterly.numbers
 /// $source.ReadNumbers().Sheets | Select-Object Name
 /// $source | Close-OfficeIWork</code></example>
+/// <example>
+///   <summary>Close the selected document.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Close-OfficeIWork -Document $source</code>
+///   <para>Closes the object returned by Open-OfficeIWork.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeIWork", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeIWorkCommand : OfficeCmdlet {

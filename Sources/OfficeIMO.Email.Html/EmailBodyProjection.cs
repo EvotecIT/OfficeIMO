@@ -208,7 +208,7 @@ public static class EmailBodyProjection {
             HtmlLoadOptions.UntrustedDefaults;
         htmlOptions.BaseUri ??= baseUri;
         baseUri = htmlOptions.BaseUri;
-        htmlOptions.UseBodyContentsOnly = true;
+        htmlOptions.BodyContentsOnly = true;
         HtmlUrlPolicy resources = HtmlUrlPolicy.CreateWebResourceProfile();
         resources.AllowDataUrls = true;
         resources.AllowedUrlSchemes.Add("data");

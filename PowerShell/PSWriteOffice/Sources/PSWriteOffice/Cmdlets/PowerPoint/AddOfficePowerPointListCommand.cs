@@ -9,6 +9,21 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <example><summary>Capture an editable list frame.</summary>
 /// <code>$list = PowerPointList 'Availability', 'Capacity' -PassThru
 /// $list.Paragraphs[1].Text = 'Capacity planning'</code></example>
+/// <example>
+///   <summary>List open risks from a workbook.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$risks = Import-OfficeExcel -Path .\Projects\Northwind-Risks.xlsx | Where-Object Status -eq 'Open'
+/// New-OfficePowerPoint -Path .\Projects\Northwind-Steering.pptx {
+///     PowerPointSlide -Title 'Northwind steering committee' -Subtitle 'Week 43'
+///     PowerPointSlide -Title 'Open risks' {
+///         PowerPointList ($risks | ForEach-Object Title)
+///     }
+///     PowerPointSlide -Title 'Cut-over sequence' {
+///         PowerPointList 'Freeze changes', 'Final sync', 'Switch DNS', 'Smoke test' -Numbered
+///     }
+/// }</code>
+///   <para>Turns the titles of open risks into bullets; a long list shrinks to the theme minimum and then continues on a new slide.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointList", DefaultParameterSetName = "Items")]
 [OutputType(typeof(PowerPointTextBox))]
 [Alias("PowerPointList") ]

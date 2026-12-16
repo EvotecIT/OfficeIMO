@@ -13,6 +13,16 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>$p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext</code>
 ///   <para>Applies a heading style and keeps it with the next paragraph.</para>
 /// </example>
+/// <example>
+///   <summary>Indent every note in a document.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
+/// Get-OfficeWordParagraph -Document $doc -Pattern '^Note:' |
+///     Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Finds paragraphs that start with Note: and indents and spaces them consistently.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordParagraph", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordParagraph))]
 public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet

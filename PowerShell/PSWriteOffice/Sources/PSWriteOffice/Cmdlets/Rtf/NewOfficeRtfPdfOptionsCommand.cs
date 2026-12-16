@@ -13,6 +13,13 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 ///   <code>$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaxSystemFontFamilies 32
 /// Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options</code>
 /// </example>
+/// <example>
+///   <summary>Archive RTF correspondence as PDF.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$pdf = New-OfficeRtfPdfOptions -AllowDocumentFontEmbedding -DefaultImageWidth 12cm
+/// Convert-OfficeDocument -Path .\Correspondence\*.rtf -To Pdf -OutputDirectory .\Archive\Pdf -Options $pdf</code>
+///   <para>Embeds the fonts the documents use and gives images without a size a default width.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeRtfPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(RtfPdfExportOptions))]
 public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {

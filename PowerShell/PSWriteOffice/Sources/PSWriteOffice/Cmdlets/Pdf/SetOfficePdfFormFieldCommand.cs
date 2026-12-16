@@ -11,6 +11,20 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Fills existing AcroForm fields from a hashtable, optionally flattening the result.</summary>
 /// <para>Use Open-OfficePdf editing blocks for existing fields. Set initial field values with Add-OfficePdfFormField when composing a new PDF.</para>
 /// <example><summary>Use the native OfficePdfFormField command.</summary><code>Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Access-Request-Ada.pdf -Value @{ Requester = 'Ada Lovelace'; System = 'ERP' }</code></example>
+/// <example>
+///   <summary>Generate a flattened form per employee.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Import-Csv -Path .\HR\New-Hires.csv | ForEach-Object {
+///     $values = @{
+///         FullName   = $_.Name
+///         Department = $_.Department
+///         StartDate  = $_.StartDate
+///         Laptop     = $true
+///     }
+///     Set-OfficePdfFormField -Path .\HR\Onboarding-Form.pdf -OutputPath ".\HR\Onboarding\$($_.EmployeeId).pdf" -Value $values -Flatten
+/// }</code>
+///   <para>Fills one copy of an onboarding form for each new hire from a CSV and flattens it so the values can no longer be edited.</para>
+/// </example>
 [Cmdlet("Set", "OfficePdfFormField", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo), typeof(PdfDocument))]
 public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {

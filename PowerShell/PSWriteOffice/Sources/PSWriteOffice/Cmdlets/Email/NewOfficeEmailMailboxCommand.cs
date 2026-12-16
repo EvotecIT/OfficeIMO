@@ -17,6 +17,14 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///     }
 /// }</code>
 /// </example>
+/// <example>
+///   <summary>Start a mailbox in memory.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$mailbox = New-OfficeEmailMailbox
+/// try { $mailbox | Save-OfficeEmailMailbox -Path ./Archive.mbox }
+/// finally { $mailbox | Close-OfficeEmailMailbox }</code>
+///   <para>Chooses the file name when saving the mailbox.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailbox", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(EmailMailbox), typeof(FileInfo))]
 public sealed class NewOfficeEmailMailboxCommand : OfficeLifecycleCmdlet<EmailMailbox> {

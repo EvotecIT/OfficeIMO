@@ -12,6 +12,13 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <code>Get-OfficeWordParagraph -Path .\Report.docx -Run | Select-Object Text, Bold, Italic</code>
 /// <para>Each run is the part of a paragraph that shares one formatting; use $paragraph.GetRuns() for a single paragraph.</para>
 /// </example>
+/// <example>
+///   <summary>Find unfinished text before publishing.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-OfficeWordParagraph -Path .\Proposals\Managed-Backup.docx -Pattern '\b(TBD|TODO|XXX)\b' |
+///     Select-Object -Property Text</code>
+///   <para>Searches a proposal for placeholder markers and shows the paragraphs that still need work.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordParagraph", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordParagraph))]
 public sealed class GetOfficeWordParagraphCommand : PSCmdlet {

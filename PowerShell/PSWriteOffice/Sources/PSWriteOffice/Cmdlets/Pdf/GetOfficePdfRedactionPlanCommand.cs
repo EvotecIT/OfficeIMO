@@ -7,6 +7,20 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Previews explicit, literal-text or bounded regular-expression redaction selections without changing PDF content.</summary>
 /// <example><summary>Preview sensitive identifiers.</summary><code>Get-OfficePdfRedactionPlan -LiteralPath './Report[1].pdf' -Pattern 'Account: \d+'</code></example>
+/// <example>
+///   <summary>Review, then apply with the same arguments.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$redaction = @{
+///     Path    = '.\Legal\Discovery-Batch-07.pdf'
+///     Pattern = '\b\d{3}-\d{2}-\d{4}\b'
+/// }
+/// $plan = Get-OfficePdfRedactionPlan @redaction
+/// $plan
+/// if ($plan) {
+///     Remove-OfficePdfContent @redaction -OutputPath .\Legal\Discovery-Batch-07-Redacted.pdf
+/// }</code>
+///   <para>Builds the arguments once, checks the plan finds matches, and only then redacts.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfRedactionPlan", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PdfRedactionPlan))]
 public sealed partial class GetOfficePdfRedactionPlanCommand : PSCmdlet {

@@ -9,6 +9,13 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example><summary>Render a Visio page with a supplied font and no connector labels.</summary>
 /// <code>$options = New-OfficeVisioImageExportOptions -FontPath ./Fonts/Inter.ttf -Font Inter -Content ShapeText, StencilArtwork
 /// Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options</code></example>
+/// <example>
+///   <summary>Render diagrams for documentation.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$image = New-OfficeVisioImageExportOptions -FontPath .\Fonts\Inter.ttf -Supersampling 2
+/// Get-ChildItem -Path .\Diagrams -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\Docs\images -Format Png -BackgroundColor White -Dpi 192 -Options $image</code>
+///   <para>Uses the documentation font, supersampling for smooth lines and a white background.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeVisioImageExportOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(VisioImageExportOptions))]
 public sealed class NewOfficeVisioImageExportOptionsCommand : OfficeImageOptionsCommandBase<VisioImageExportOptions> {

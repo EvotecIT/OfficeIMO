@@ -11,6 +11,14 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $messageOptions -Variant Mboxo
 /// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options</code>
 /// </example>
+/// <example>
+///   <summary>Write a mailbox with message settings.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$message = New-OfficeEmailSaveOptions -PreserveRawSource
+/// $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd
+/// Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\copy.mbox -SaveOptions $options</code>
+///   <para>Uses the preserved raw source of each message where possible.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxSaveOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxSaveOptions))]
 public sealed class NewOfficeEmailMailboxSaveOptionsCommand : PSCmdlet {

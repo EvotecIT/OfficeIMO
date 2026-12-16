@@ -10,6 +10,30 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a live styled run to the enclosing paragraph or list item, or starts a slide paragraph.</summary>
 /// <example><summary>Link a status label.</summary>
 /// <code>PowerPointParagraph { PowerPointText 'Service status' -Bold -Link 'https://status.contoso.com' }</code></example>
+/// <example>
+///   <summary>Write a status slide with styled runs and a link.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+/// New-OfficePowerPoint -Path .\Reports\Status-Weekly.pptx {
+///     PowerPointSlide -Title 'Weekly status' -Subtitle 'Customer-facing services'
+///     PowerPointSlide -Title 'Service status' {
+///         PowerPointList {
+///             foreach ($service in $services) {
+///                 $color = if ($service.State -eq 'Healthy') { 'Success' } else { 'Warning' }
+///                 PowerPointListItem {
+///                     PowerPointText "$($service.Name): " -Bold
+///                     PowerPointText $service.State -Color $color
+///                 }
+///             }
+///         }
+///         PowerPointParagraph {
+///             PowerPointText 'Live view: '
+///             PowerPointText 'status.contoso.com' -Link 'https://status.contoso.com'
+///         }
+///     }
+/// }</code>
+///   <para>Builds list items from styled runs that color each service by its state and links to the live dashboard.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointText", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointTextRun))]
 [Alias("PowerPointText") ]

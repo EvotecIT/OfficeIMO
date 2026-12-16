@@ -11,6 +11,14 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 ///   <code>$section = Open-OfficeOneNote -Path .\Operations.one
 /// $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc</code>
 /// </example>
+/// <example>
+///   <summary>Find recently changed pages.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$section = Open-OfficeOneNote -Path .\Notebooks\Operations.one
+/// $section.Pages | Where-Object LastModifiedUtc -gt (Get-Date).ToUniversalTime().AddDays(-7) | Select-Object Title, LastModifiedUtc
+/// Convert-OfficeDocument -Path .\Notebooks\Operations.one -To Markdown -OutputPath .\Notebooks\Operations.md</code>
+///   <para>Lists the pages edited in the last week, then exports the section to Markdown.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeOneNote", DefaultParameterSetName = "Path")]
 [OutputType(typeof(OneNoteSection), typeof(OneNoteNotebook))]
 public sealed class OpenOfficeOneNoteCommand : PSCmdlet

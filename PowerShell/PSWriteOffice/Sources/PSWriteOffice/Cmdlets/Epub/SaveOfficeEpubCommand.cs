@@ -10,6 +10,14 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// <example><summary>Save a live publication to its associated path and inspect the report.</summary>
 /// <code>$book | Save-OfficeEpub -ReportVariable report
 /// $report.Diagnostics</code></example>
+/// <example>
+///   <summary>Save an edited, signed book.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$book = Open-OfficeEpub -Path .\Library\Policies.epub
+/// Set-OfficeEpubDocumentProperty -Document $book -Title 'Policies 2026'
+/// Save-OfficeEpub -Document $book -Path .\Library\Policies-2026.epub -RemoveInvalidatedSignatures -PassThru</code>
+///   <para>Removes signatures that the edit invalidated and returns the write report.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeEpub", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeEpubCommand : OfficeSaveCmdlet {

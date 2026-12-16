@@ -9,6 +9,23 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a plain or rich PDF paragraph using PdfText children.</summary>
 /// <example><summary>Mix plain and emphasized text.</summary>
 /// <code>New-OfficePdf ./Report.pdf { PdfParagraph { PdfText 'Status: '; PdfText 'Healthy' -Bold } }</code></example>
+/// <example>
+///   <summary>Mix styled runs in one paragraph.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Reports\Change-CHG0042.pdf {
+///     PdfHeading 'Change CHG0042'
+///     PdfParagraph {
+///         PdfText 'Risk: '
+///         PdfText 'Low' -Bold -Color Success
+///         PdfText '. Rollback tested on '
+///         PdfText '18 October' -Italic
+///         PdfText '. Details in the '
+///         PdfText 'change record' -Link 'https://servicedesk.example.com/change/CHG0042'
+///         PdfText '.'
+///     }
+/// }</code>
+///   <para>Builds a paragraph from PdfText runs so status words stand out in theme colors and a link points to the change record.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfParagraph", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfParagraph") ]

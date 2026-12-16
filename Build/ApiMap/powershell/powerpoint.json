@@ -6341,6 +6341,11 @@
           "title": "Link to the slides",
           "description": "Ends a talk with a QR code placed by the slide layout.",
           "code": "New-OfficePowerPoint -Path .\\Talk.pptx {\n    PowerPointSlide -Title 'Thank you' {\n        PowerPointBarcode 'https://evotec.xyz/talks/officeimo'\n    }\n}"
+        },
+        {
+          "title": "Label a stock item",
+          "description": "Encodes the stock number using the default barcode settings.",
+          "code": "New-OfficePowerPoint -Path ./Label.pptx { PowerPointSlide -Title 'Stock' { PowerPointBarcode 'A-153' } }"
         }
       ]
     }
@@ -6903,7 +6908,7 @@
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
       "reason": "The options configure image export, like the engine type they create.",
-      "hint": "New-OfficePowerPointImageExportOptions replaces New-OfficePowerPointImageOptions."
+      "hint": "Use New-OfficePowerPointImageExportOptions."
     },
     {
       "old": "New-OfficePowerPointOpenDocumentOptions",
@@ -7274,7 +7279,7 @@
       "action": "rename",
       "new": "PowerPointChart",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointChart replaces PptChart."
+      "hint": "Use PowerPointChart."
     },
     {
       "old": "PptDeckPlan",
@@ -7298,7 +7303,7 @@
       "action": "rename",
       "new": "PowerPointImage",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointImage replaces PptImage."
+      "hint": "Use PowerPointImage."
     },
     {
       "old": "PptLayoutBox",
@@ -7346,7 +7351,7 @@
       "action": "rename",
       "new": "Set-OfficePowerPointNotes",
       "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
-      "hint": "Set-OfficePowerPointNotes replaces PptNotes."
+      "hint": "Use Set-OfficePowerPointNotes."
     },
     {
       "old": "PptPlaceholderText",
@@ -7418,7 +7423,7 @@
       "action": "rename",
       "new": "PowerPointSection",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointSection replaces PptSection."
+      "hint": "Use PowerPointSection."
     },
     {
       "old": "PptShape",
@@ -7426,7 +7431,7 @@
       "action": "rename",
       "new": "PowerPointShape",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointShape replaces PptShape."
+      "hint": "Use PowerPointShape."
     },
     {
       "old": "PptShapeLayout",
@@ -7434,7 +7439,7 @@
       "action": "rename",
       "new": "Set-OfficePowerPointShapeLayout",
       "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
-      "hint": "Set-OfficePowerPointShapeLayout replaces PptShapeLayout."
+      "hint": "Use Set-OfficePowerPointShapeLayout."
     },
     {
       "old": "PptSlide",
@@ -7442,7 +7447,7 @@
       "action": "rename",
       "new": "PowerPointSlide",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointSlide replaces PptSlide."
+      "hint": "Use PowerPointSlide."
     },
     {
       "old": "PptSlideLayout",
@@ -7466,7 +7471,7 @@
       "action": "rename",
       "new": "PowerPointTable",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointTable replaces PptTable."
+      "hint": "Use PowerPointTable."
     },
     {
       "old": "PptTextBox",
@@ -7474,7 +7479,7 @@
       "action": "rename",
       "new": "PowerPointTextBox",
       "reason": "Aliases spell out the format name in every format; Ppt becomes PowerPoint.",
-      "hint": "PowerPointTextBox replaces PptTextBox."
+      "hint": "Use PowerPointTextBox."
     },
     {
       "old": "PptTheme",

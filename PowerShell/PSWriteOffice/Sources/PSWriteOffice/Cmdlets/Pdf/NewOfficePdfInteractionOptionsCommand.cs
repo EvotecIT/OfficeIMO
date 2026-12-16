@@ -8,6 +8,13 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Include an existing OCR text layer in the interaction map.</summary>
 /// <code>$options = New-OfficePdfInteractionOptions -IncludeInvisibleText -MaxTextRegions 50000
 /// Get-OfficePdfInteractionMap -Path ./Scanned.pdf -Options $options</code></example>
+/// <example>
+///   <summary>Bound the map of a dense page.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficePdfInteractionOptions -MaxTextRegions 20000 -MaxImageRegions 500
+/// Get-OfficePdfInteractionMap -Path .\Drawings\Plant-Layout.pdf -Options $options | ConvertTo-Json -Depth 6 | Set-Content -Path .\Drawings\Plant-Layout.map.json</code>
+///   <para>Cap the regions returned for large technical drawings.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfInteractionOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfPageInteractionOptions))]
 public sealed class NewOfficePdfInteractionOptionsCommand : OfficeCmdlet {

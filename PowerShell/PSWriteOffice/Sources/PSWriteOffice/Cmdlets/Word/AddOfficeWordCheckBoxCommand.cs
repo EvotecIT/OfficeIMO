@@ -11,6 +11,26 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordCheckBox -Checked -Alias 'Approved' }</code>
 ///   <para>Creates a checked checkbox content control.</para>
 /// </example>
+/// <example>
+///   <summary>Create a go-live checklist.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$tasks = @(
+///     [pscustomobject]@{ Tag = 'DnsUpdated'; Task = 'DNS records updated'; Done = $true }
+///     [pscustomobject]@{ Tag = 'CertsRenewed'; Task = 'Certificates renewed'; Done = $true }
+///     [pscustomobject]@{ Tag = 'MonitoringOn'; Task = 'Monitoring enabled'; Done = $false }
+/// )
+///
+/// New-OfficeWord -Path .\Projects\Go-Live-Checklist.docx {
+///     WordHeading 'Go-live checklist'
+///     foreach ($task in $tasks) {
+///         WordParagraph {
+///             WordCheckBox -Checked:$task.Done -Alias $task.Task -Tag $task.Tag
+///             WordText " $($task.Task)"
+///         }
+///     }
+/// }</code>
+///   <para>Writes one tagged check box per task, with completed tasks already checked.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordCheckBox", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordCheckBox))]
 [Alias("WordCheckBox") ]

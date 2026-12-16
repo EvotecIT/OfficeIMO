@@ -11,6 +11,18 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordRepeatingSection -SectionTitle 'Items' -Alias 'LineItems' }</code>
 ///   <para>Creates a repeating section control.</para>
 /// </example>
+/// <example>
+///   <summary>Let requesters add more line items.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Forms\Hardware-Order.docx {
+///     WordHeading 'Hardware order'
+///     WordParagraph 'Add one entry per device.'
+///     WordParagraph {
+///         WordRepeatingSection -SectionTitle 'Device' -Alias 'Devices' -Tag Devices
+///     }
+/// }</code>
+///   <para>Adds a tagged repeating section to an order request so each requested device gets its own entry.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordRepeatingSection", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordRepeatingSection))]
 [Alias("WordRepeatingSection") ]

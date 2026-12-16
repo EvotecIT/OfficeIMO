@@ -2313,7 +2313,6 @@ OfficeIMO.Pdf.PdfListStyle.SpacingBefore.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Pdf.PdfLogicalImage.ContentType.get -> string?
 OfficeIMO.Pdf.PdfPageCanvas.Figure(string! altText, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.Image(byte[]! imageBytes, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Pdf.PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null, double rotation = 0, bool horizontalFlip = false, bool verticalFlip = false) -> OfficeIMO.Pdf.PdfPageCanvas!
-OfficeIMO.Pdf.PdfPageCanvas.Image(byte[]! imageBytes, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Pdf.PdfImageStyle? style, string? linkUri, string? linkContents, string? altText, double rotation) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfParagraphStyle.IndentEnd.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.PdfParagraphStyle.IndentEnd.set -> void
 OfficeIMO.Pdf.PdfParagraphStyle.IndentStart.get -> OfficeIMO.OfficeLength
@@ -2510,3 +2509,12 @@ OfficeIMO.Pdf.PdfTextPreflight
 static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeAdvancedLayout(string! text, byte[]? fontData = null, string! source = "", string? fontName = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextShapingDiagnostic!>!
 static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeEmbeddedFont(string! text, byte[]! fontData, string! source = "", string? fontName = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
 static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeWinAnsi(string! text, string! source = "", string! location = "") -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.Outline(string! title, int level, OfficeIMO.OfficeLength y) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.Outline(string! title, int level, OfficeIMO.OfficeLength y, OfficeIMO.Pdf.PdfOutlineState state) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.Table(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTableCell![]!>! rows, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Pdf.PdfTableStyle? style, System.Action<OfficeIMO.Pdf.PdfLayoutDiagnostic!>? diagnosticHandler) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.Table(System.Collections.Generic.IEnumerable<string![]!>! rows, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Pdf.PdfTableStyle? style, System.Action<OfficeIMO.Pdf.PdfLayoutDiagnostic!>? diagnosticHandler) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.TextBox(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfTextRun!>! runs, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Pdf.PdfCanvasTextBoxStyle? style, System.Action<OfficeIMO.Pdf.PdfLayoutDiagnostic!>? diagnosticHandler) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.TextBox(string! text, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Pdf.PdfCanvasTextBoxStyle? style, System.Action<OfficeIMO.Pdf.PdfLayoutDiagnostic!>? diagnosticHandler) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfPageCanvas.WithBlendMode(OfficeIMO.Drawing.OfficeBlendMode blendMode, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
+OfficeIMO.Pdf.PdfPageCanvas.BlendMode(OfficeIMO.Drawing.OfficeBlendMode blendMode, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
+OfficeIMO.Pdf.PdfPageCanvas.Outline(string! title, int level, OfficeIMO.OfficeLength y, OfficeIMO.Pdf.PdfOutlineState state = OfficeIMO.Pdf.PdfOutlineState.Default) -> OfficeIMO.Pdf.PdfPageCanvas!

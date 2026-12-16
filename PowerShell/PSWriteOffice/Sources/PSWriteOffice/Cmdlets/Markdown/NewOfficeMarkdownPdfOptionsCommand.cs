@@ -14,6 +14,13 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// Convert-OfficeDocument -Path .\Report.md -OutputPath .\Report.pdf -Options $options</code>
 ///   <para>Builds a typed options object through ordinary PowerShell parameters; no hashtable or .NET construction is required.</para>
 /// </example>
+/// <example>
+///   <summary>Publish runbooks as branded PDFs.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$pdf = New-OfficeMarkdownPdfOptions -Theme Boardroom -Author 'IT Operations' -IncludeLocalImages -BaseDirectory .\Runbooks -FrontMatterRenderMode Table
+/// Convert-OfficeDocument -Path .\Runbooks\*.md -To Pdf -OutputDirectory .\Runbooks\Pdf -Options $pdf</code>
+///   <para>Converts every runbook with the Boardroom theme, local screenshots and front matter shown as a table.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownPdfExportOptions))]
 public sealed class NewOfficeMarkdownPdfOptionsCommand : PSCmdlet {

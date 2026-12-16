@@ -10,6 +10,22 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// <example><summary>Create a contacts table.</summary><code>New-OfficeAccess -Path ./Contacts.accdb {
 ///     AccessTable Contacts { AccessColumn ContactId -Type AutoNumber -PrimaryKey; AccessColumn DisplayName -MaxLength 100 }
 /// }</code></example>
+/// <example>
+///   <summary>Build an asset database from CSV.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$assets = Import-OfficeCsv -Path .\Data\Assets.csv -InferSchema
+/// New-OfficeAccess -Path .\Data\Assets.accdb -Title 'IT assets' {
+///     AccessTable Assets {
+///         AccessColumn Id -Type AutoNumber
+///         AccessColumn AssetTag -MaxLength 20
+///         AccessColumn Model -MaxLength 120
+///         AccessColumn PurchaseDate -Type DateTime
+///         AccessColumn Cost -Type Currency
+///         $assets | AccessRow
+///     }
+/// }</code>
+///   <para>Defines a typed table, loads the CSV rows and saves the database when the block ends.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeAccess", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(AccessDocument), typeof(FileInfo))]
 public sealed class NewOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocument> {

@@ -7,6 +7,19 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Record console text captured by the caller.</summary><code>
 /// $cell | Add-OfficeJupyterOutput -Stream stdout -Text 'Lab result'
 /// </code></example>
+/// <example>
+///   <summary>Save an explicit error stream.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = New-OfficeJupyter ./lab.ipynb
+/// try {
+///     $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru
+///     $cell | Add-OfficeJupyterOutput -Stream stderr -Text 'No input records'
+///     $notebook | Save-OfficeJupyter
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Save stderr separately from the code source.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeJupyterOutput", DefaultParameterSetName = "Stream")]
 [OutputType(typeof(JupyterCell))]
 public sealed class AddOfficeJupyterOutputCommand : PSCmdlet {

@@ -11,6 +11,19 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Appends PowerShell objects or dictionaries using the declared field types.</summary>
 ///   <code>$rows | Add-OfficeAccessRow -Table $table</code>
 /// </example>
+/// <example>
+///   <summary>Load services into a table.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeAccess -Path .\Data\Services.accdb -Title 'Service inventory' {
+///     AccessTable Services {
+///         AccessColumn Name -MaxLength 128
+///         AccessColumn DisplayName -MaxLength 255
+///         AccessColumn Status -MaxLength 20
+///         Get-Service | Select-Object Name, DisplayName, @{ Name = 'Status'; Expression = { "$($_.Status)" } } | AccessRow
+///     }
+/// }</code>
+///   <para>Defines fields and appends one row per Windows service.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeAccessRow", DefaultParameterSetName = "Table")]
 [OutputType(typeof(AccessTable))]
 [Alias("AccessRow") ]

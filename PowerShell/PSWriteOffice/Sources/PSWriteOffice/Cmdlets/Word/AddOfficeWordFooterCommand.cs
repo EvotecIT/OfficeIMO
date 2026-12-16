@@ -12,6 +12,18 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }</code>
 ///   <para>Inserts a footer displaying “Page X of Y”.</para>
 /// </example>
+/// <example>
+///   <summary>Number pages on one footer line.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
+///     WordFooter {
+///         WordText 'Contoso IT · Internal · Page '
+///         WordPageNumber -IncludeTotal
+///     }
+///     WordHeading 'Q3 2026 service report'
+/// }</code>
+///   <para>Writes a label and Page N of M in the same footer paragraph so it never wraps onto two lines.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordFooter", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordFooter))]
 [Alias("WordFooter") ]

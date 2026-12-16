@@ -11,6 +11,20 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Creates a live project with an optional standard working calendar.</summary>
 ///   <code>$project = New-OfficeProject -Name Delivery -StartDate '2026-10-20 08:00'</code>
 /// </example>
+/// <example>
+///   <summary>Plan an office move.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeProject -Path .\Plans\Office-Move.mpp -Name 'Office move' -StartDate '2026-11-02' {
+///     ProjectTask 'Plan the move' -DurationDays 5
+///     ProjectTask 'Pack and label' -DurationDays 3
+///     ProjectTask 'Move day' -DurationDays 1
+///     ProjectTask 'Office open' -DurationDays 0
+///     ProjectDependency 'Plan the move' 'Pack and label'
+///     ProjectDependency 'Pack and label' 'Move day'
+///     ProjectDependency 'Move day' 'Office open'
+/// }</code>
+///   <para>Adds tasks and finish-to-start links and saves the plan when the block ends.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeProject", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(ProjectDocument))]
 public sealed class NewOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocument> {

@@ -12,6 +12,13 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// Find-OfficeVisioStencil -Catalog $flow -Query process -First 5</code>
 ///   <para>Returns matching stencil definitions that can be used by VisioStencil.</para>
 /// </example>
+/// <example>
+///   <summary>Pick shapes for an architecture diagram.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$all = Import-OfficeVisioStencilCatalog -BuiltIn All
+/// Find-OfficeVisioStencil -Catalog $all -Query database -First 5</code>
+///   <para>Searches all built-in catalogs for database shapes and shows the best five matches.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Find, "OfficeVisioStencil", DefaultParameterSetName = "Catalog")]
 [OutputType(typeof(VisioStencilShape))]
 public sealed class FindOfficeVisioStencilCommand : PSCmdlet

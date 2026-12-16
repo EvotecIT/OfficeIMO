@@ -27,7 +27,7 @@ public sealed class HtmlNormalizationOptions {
     public int? MaxResponsiveImageCandidates { get; set; }
 
     /// <summary>When true, only body contents are emitted instead of a full document shell.</summary>
-    public bool UseBodyContentsOnly { get; set; } = true;
+    public bool BodyContentsOnly { get; set; } = true;
 
     /// <summary>When true, comments are preserved. The default keeps normalized output document-focused.</summary>
     public bool PreserveComments { get; set; }

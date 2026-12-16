@@ -9,6 +9,14 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>$options = New-OfficePdfRewriteOptions -NoMetadata -NoXmpMetadata
 /// (Test-OfficeDocument -Path ./Original.pdf -Options $options, @{ DifferencePath = './Updated.pdf' }).ThrowIfFailed()</code>
 /// <para>The rewrite comparison runs with the Structure check; its PdfRewritePreservationReport is in NativeReports.</para></example>
+/// <example>
+///   <summary>Gate an optimization step.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Optimize-OfficePdf -Path .\Reports\Annual.pdf -OutputPath .\Out\Annual.pdf
+/// $options = New-OfficePdfRewriteOptions -NoDocumentVersionState -FormWidgetActions
+/// (Test-OfficeDocument -Path .\Reports\Annual.pdf -Check Structure -Options $options, @{ DifferencePath = '.\Out\Annual.pdf' }).ThrowIfFailed()</code>
+///   <para>Fail the job when anything but the document version changed.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfRewriteOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfRewritePreservationOptions))]
 public sealed class NewOfficePdfRewriteOptionsCommand : OfficeCmdlet {

@@ -8,6 +8,19 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Replace the second cell's source and clear its execution count.</summary><code>
 /// $notebook | Get-OfficeJupyterCell -Index 2 | Set-OfficeJupyterCell -Source 'Get-Date' -ExecutionCount $null
 /// </code><para>The second cell must be a code cell.</para></example>
+/// <example>
+///   <summary>Record a saved execution count.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = New-OfficeJupyter ./lab.ipynb
+/// try {
+///     $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru
+///     $cell | Set-OfficeJupyterCell -ExecutionCount 1
+///     $notebook | Save-OfficeJupyter
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Set the count on a new PowerShell cell before saving.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeJupyterCell")]
 [OutputType(typeof(JupyterCell))]
 public sealed class SetOfficeJupyterCellCommand : PSCmdlet {

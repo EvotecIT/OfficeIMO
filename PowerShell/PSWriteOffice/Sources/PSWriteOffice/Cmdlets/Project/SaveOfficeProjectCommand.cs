@@ -10,6 +10,15 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Saves a project through the qualified native codec with loss protection.</summary>
 ///   <code>$project | Save-OfficeProject -Path ./delivery.mpp</code>
 /// </example>
+/// <example>
+///   <summary>Export a plan as MSPDI XML.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Office-Move.mpp
+/// Save-OfficeProject -Document $project -Path .\Plans\Office-Move.xml -Format Xml -ReportVariable saveReport -AllowLoss
+/// $saveReport
+/// Close-OfficeProject -Document $project</code>
+///   <para>Saves a copy that other planning tools can import and keeps the loss assessment for review.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeProject", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {

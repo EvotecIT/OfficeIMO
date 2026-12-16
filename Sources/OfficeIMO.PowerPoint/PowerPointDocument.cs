@@ -127,10 +127,10 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
-        /// <param name="options">Comparison settings and scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
+        /// <param name="options">Comparison settings. Use <see cref="PowerPointTextSearchOptions"/> to change the table and notes scope. <c>null</c> matches ordinally, ignoring case, inside or across words, in textboxes and tables but not notes.</param>
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>Matches in textboxes and tables can span adjacent runs within one paragraph. See <see cref="PowerPointSlide.ReplaceAll"/> for scope and formatting.</remarks>
-        public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
+        public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             ThrowIfDisposed();
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
 

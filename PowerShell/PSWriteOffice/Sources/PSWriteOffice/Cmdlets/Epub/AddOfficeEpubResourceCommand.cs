@@ -10,6 +10,16 @@ namespace PSWriteOffice.Cmdlets.Epub;
 ///   <summary>Adds an image, font, stylesheet or media payload without executing it.</summary>
 ///   <code>$book | Add-OfficeEpubResource -Path ./cover.png -Id cover -MediaType image/png</code>
 /// </example>
+/// <example>
+///   <summary>Ship a stylesheet and a font.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeEpub -Path .\Out\Brand-Guide.epub -Title 'Brand guide' {
+///     EpubResource -Path .\Book\styles\book.css -Id css -MediaType text/css -ContainerPath 'Styles/book.css'
+///     EpubResource -Path .\Book\fonts\Inter.woff2 -Id inter -MediaType font/woff2 -ContainerPath 'Fonts/Inter.woff2'
+///     EpubChapter 'Typography' -Markdown (Get-Content -Path .\Book\typography.md -Raw)
+/// }</code>
+///   <para>Adds the house stylesheet and font so chapters can reference them.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeEpubResource", DefaultParameterSetName = "Default")]
 [OutputType(typeof(EpubManifestItem))]
 [Alias("EpubResource") ]

@@ -12,6 +12,24 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordList -Style 'Numbered' { Add-OfficeWordListItem -Text 'Plan'; Add-OfficeWordListItem -Text 'Execute' }</code>
 ///   <para>Creates a numbered list with two steps.</para>
 /// </example>
+/// <example>
+///   <summary>Write numbered steps from data.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$steps = Import-Csv -Path .\Data\Failover-Steps.csv
+///
+/// New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {
+///     WordHeading 'SQL failover runbook'
+///     WordList -Numbered {
+///         foreach ($step in $steps) {
+///             WordListItem {
+///                 WordText "$($step.Action) on "
+///                 WordText $step.Server -Bold
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Turns a runbook step list into a numbered list with the system name in bold.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordList", DefaultParameterSetName = "Content")]
 [OutputType(typeof(WordList))]
 [Alias("WordList") ]

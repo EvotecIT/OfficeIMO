@@ -14,6 +14,13 @@ namespace PSWriteOffice.Cmdlets.Html;
 ///   <code>$render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
 /// Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $render</code>
 /// </example>
+/// <example>
+///   <summary>Capture a status page for a report.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -ResourceTimeoutSeconds 10
+/// Export-OfficeDocumentImage -Path .\Exports\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\Reports\status.png -Options $render</code>
+///   <para>Renders the page continuously at high resolution on white and refuses diagnosed loss.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlRenderOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlRenderOptions))]
 public sealed class NewOfficeHtmlRenderOptionsCommand : OfficeImageOptionsCommandBase<HtmlRenderOptions> {

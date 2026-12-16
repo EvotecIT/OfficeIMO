@@ -70,7 +70,7 @@ public sealed class EmailHtmlImageDocument {
             effective = options.Clone();
         }
         effective.IncludeNormalizedHtml = false;
-        effective.UseBodyContentsOnly = false;
+        effective.BodyContentsOnly = false;
         HtmlConversionDocument conversion = HtmlConversionDocument.Parse(text, effective, cancellationToken);
         IHtmlDocument document = conversion.CreateNativeDocumentForConversion();
         IHtmlDocument sourceDocument = conversion.CreateSourceDocumentForConversion();

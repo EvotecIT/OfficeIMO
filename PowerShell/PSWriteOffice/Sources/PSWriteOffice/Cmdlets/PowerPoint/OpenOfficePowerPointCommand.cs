@@ -14,6 +14,16 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// Save-OfficePowerPoint -Document $deck -Path ./Review.pptx
 /// Close-OfficePowerPoint -Document $deck</code>
 /// </example>
+/// <example>
+///   <summary>Update the fiscal year in every deck in a folder.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Decks -Filter *.pptx | ForEach-Object {
+///     Open-OfficePowerPoint -LiteralPath $_.FullName {
+///         Update-OfficePowerPointText -Pattern 'FY2025' -Replacement 'FY2026' -SimpleMatch -IncludeNotes
+///     }
+/// }</code>
+///   <para>Opens each presentation by its literal path and replaces the old fiscal year in slides and speaker notes.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficePowerPoint", DefaultParameterSetName = PathSet, SupportsShouldProcess = true)]
 [OutputType(typeof(PowerPointDocument), ParameterSetName = new[] { PathSet, LiteralPathSet })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { PathContentSet, LiteralPathContentSet })]

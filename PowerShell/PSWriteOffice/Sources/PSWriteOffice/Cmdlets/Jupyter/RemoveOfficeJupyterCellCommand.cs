@@ -8,6 +8,18 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Preview removal of the first cell.</summary><code>
 /// $notebook | Remove-OfficeJupyterCell -Index 1 -WhatIf
 /// </code></example>
+/// <example>
+///   <summary>Save a reviewed copy.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
+/// try {
+///     $notebook | Remove-OfficeJupyterCell -Index 1 -Confirm:$false
+///     $notebook | Save-OfficeJupyter ./reviewed.ipynb
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Remove an introductory cell and save the remaining cells in a new file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeJupyterCell", SupportsShouldProcess = true)]
 [OutputType(typeof(JupyterDocument))]
 public sealed class RemoveOfficeJupyterCellCommand : OfficeCmdlet {

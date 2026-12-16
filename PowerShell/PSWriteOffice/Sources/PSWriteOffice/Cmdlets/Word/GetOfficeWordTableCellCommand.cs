@@ -13,6 +13,15 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///     Select-Object -Property Text</code>
 ///   <para>Gets a one-based table cell from an OfficeIMO table object and inspects its paragraphs.</para>
 /// </example>
+/// <example>
+///   <summary>Read the header row.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx -ReadOnly
+/// $table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
+/// Get-OfficeWordTableCell -Table $table -Row 1 | Select-Object -Property Text
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Returns the cells of row 1 so a script can check the column names before importing.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordTableCell", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordTableCell))]
 public sealed class GetOfficeWordTableCellCommand : PSCmdlet

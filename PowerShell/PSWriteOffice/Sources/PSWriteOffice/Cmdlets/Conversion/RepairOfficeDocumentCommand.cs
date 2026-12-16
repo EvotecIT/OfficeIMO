@@ -12,6 +12,14 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// <example><summary>Repair a workbook into a copy and list what changed.</summary>
 /// <code>$report = Repair-OfficeDocument -Path .\Reports\Broken.xlsx -OutputPath .\Reports\Repaired.xlsx -PassThru
 /// $report.Actions | Format-Table Category, SheetName, Message</code></example>
+/// <example>
+///   <summary>Test a folder and repair only what fails.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Inbox -Filter *.xlsx |
+///     Where-Object { -not (Test-OfficeDocument -LiteralPath $_.FullName -Quiet) } |
+///     Repair-OfficeDocument -PassThru</code>
+///   <para>Validates every workbook in the inbox, repairs the failing ones in place and returns their repair reports.</para>
+/// </example>
 [Cmdlet(VerbsDiagnostic.Repair, "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(ExcelWorkbookRepairReport))]
 public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {

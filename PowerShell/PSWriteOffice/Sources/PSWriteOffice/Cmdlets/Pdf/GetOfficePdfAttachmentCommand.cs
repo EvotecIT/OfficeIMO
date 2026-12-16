@@ -9,6 +9,19 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Lists the files embedded in a PDF. Use Export-OfficePdfAttachment to write them to files.</summary>
 /// <example><summary>List the attachments of an invoice.</summary>
 /// <code>Get-OfficePdfAttachment -Path ./invoice.pdf</code></example>
+/// <example>
+///   <summary>Extract the source data.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
+/// try {
+///     Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length
+///     Export-OfficePdfAttachment -Document $pdf -Name 'q3-sales.json' -OutputDirectory .\Extracted -NoClobber
+/// } finally {
+///     Close-OfficePdf -Document $pdf
+/// }
+/// Get-Content -Path .\Extracted\q3-sales.json -Raw | ConvertFrom-Json</code>
+///   <para>Lists the files embedded in the report, saves the named data file to a folder and loads it back as objects.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfAttachment", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfExtractedAttachment))]
 public sealed class GetOfficePdfAttachmentCommand : PSCmdlet {

@@ -1242,6 +1242,42 @@
         "before": "shape.Shadow(OfficeColor.Black, transparencyPercent: 40);\nshape.Glow(accent, radius, transparencyPercent: 25);",
         "after": "shape.Shadow(OfficeColor.Black, opacity: 0.6);\nshape.Glow(accent, radius, opacity: 0.75);"
       }
+    },
+    {
+      "id": "composition-and-text-search",
+      "title": "Slide composition and text replacement",
+      "action": "change",
+      "old": [
+        "PowerPointMetricStripVariant",
+        "PowerPointVisualFrameVariant",
+        "PowerPointSlideCompositionContext.AddProcessTimeline",
+        "PowerPointSlideCompositionContext.AddLogoWall"
+      ],
+      "new": [
+        "PowerPointSlideCompositionContext.AddMetricStrip",
+        "PowerPointSlideCompositionContext.AddVisualFrame",
+        "OfficeTextSearchOptions",
+        "PowerPointTextSearchOptions"
+      ],
+      "replacement": "Pass the data and bounds to the composition methods. The layout engine uses the theme for metric tiles and draws an image or an empty frame. Drop the unused metric and visual variant arguments, the `VisualFrameVariant` settings and the slide options on the timeline and logo components. Omit the timeline bounds to fill the content area. Document and slide `ReplaceAll` accept `OfficeTextSearchOptions`. Use `PowerPointTextSearchOptions` to change table or speaker note coverage.",
+      "renames": [
+        {
+          "old": "context.AddProcessTimeline(steps, bounds, options)",
+          "new": "context.AddProcessTimeline(steps, bounds)"
+        },
+        {
+          "old": "context.AddLogoWall(logos, bounds, options)",
+          "new": "context.AddLogoWall(logos, bounds)"
+        },
+        {
+          "old": "context.AddMetricStrip(metrics, bounds, variant)",
+          "new": "context.AddMetricStrip(metrics, bounds)"
+        },
+        {
+          "old": "context.AddVisualFrame(bounds, imagePath, variant)",
+          "new": "context.AddVisualFrame(bounds, imagePath)"
+        }
+      ]
     }
   ]
 }

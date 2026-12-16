@@ -17,7 +17,6 @@ Configuration methods drop the `Set` prefix and keep the same arguments and retu
 | `chart.SetTitle(...)` | `chart.Title("Sales")` |
 | `chart.SetValueAxisTitle(...)` | `chart.ValueAxisTitle("EUR")` |
 | `image.SetSize(...)` | `image.Size(width, height)` |
-| `ExcelDocument.SetActiveWorksheet(...)` | `ExcelDocument.ActiveWorksheet(...)` |
 | `ExcelSheet.SetTabColor(...)` | `ExcelSheet.TabColor(...)` |
 | `ExcelSheet.SetHidden(...)` | `ExcelSheet.Hidden(...)` |
 | `ExcelSheet.SetVeryHidden(...)` | `ExcelSheet.VeryHidden(...)` |
@@ -64,7 +63,7 @@ The row, column and table style setters on `ExcelSheet` drop the `Set` prefix, t
 
 ## Composing an Excel workbook in one block
 
-`ExcelDocument.Create(path, b => ...)` builds a workbook through scopes: `b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Cell("A2", 42).Table(orders, row: 4, configure: t => t.Style(ExcelTableStyle.TableStyleMedium9)).Chart(OfficeChartType.Column, "A4:B7", configure: c => c.Title("Revenue")))`. Each keyword is the `Add...` method without the prefix (`Sheet`, `Table`, `Chart`, `Image`), or `Cell` and `Range`, and returns the scope; inside a lambda, `scope.Model` is the Excel object itself. Saving stays explicit: call `Save()`, or create the workbook with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the workbook is released without being saved.
+`ExcelDocument.Create(path, b => ...)` builds a workbook through scopes: `b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Cell("A2", 42).Table(orders, row: 4, configure: t => t.Style(ExcelTableStyle.TableStyleMedium9)).Chart(OfficeChartType.ColumnClustered, "A4:B7", configure: c => c.Title("Revenue")))`. Each keyword is the `Add...` method without the prefix (`Sheet`, `Table`, `Chart`, `Image`), or `Cell` and `Range`, and returns the scope; inside a lambda, `scope.Model` is the Excel object itself. Saving stays explicit: call `Save()`, or create the workbook with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the workbook is released without being saved.
 
 ## `ExcelDocument.Create(path, null)`
 
@@ -84,11 +83,11 @@ Every chart is `sheet.AddChart(type, source, options)`. The position, size and t
 | `sheet.AddParetoChart(categories, values, row, column)` | `sheet.AddChart(OfficeChartType.Pareto, data, options)` |  |
 | `sheet.AddHistogramChart(values, row, column, title, binCount, binWidth)` | `sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { Histogram = { BinCount = 8 } })` | `BinWidth` sets the width instead. The categories of `data` are not used. |
 | `sheet.AddFunnelChart(categories, values, row, column, title, sortDescending)` | `sheet.AddChart(OfficeChartType.Funnel, data, new ExcelChartOptions { Funnel = { SortDescending = false } })` |  |
-| `sheet.AddModernChart(data, row, column, ExcelModernChartType.Sunburst)` | `sheet.AddChart(ExcelModernChartType.Sunburst, data, options)` | Returns `ExcelModernChart`, as before. |
+| `sheet.AddModernChart(data, row, column, ExcelModernChartType.Sunburst)` | `sheet.AddChart(OfficeChartType.Sunburst, data, options)` | Returns `ExcelChart`. |
 | `sheet.AddScatterChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(ranges), options)` |  |
 | `sheet.AddBubbleChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Bubble, ExcelChartDataRange.From(ranges), options)` |  |
 | `sheet.AddChartFromRanges(type, ranges, options)` | `sheet.AddChart(type, ExcelChartDataRange.From(ranges), options)` |  |
-| `sheet.AddPivotChartFromRange("Sales", "A1:B5", row, column, formatId: 1)` | `sheet.AddChart(OfficeChartType.Column, "A1:B5", new ExcelChartOptions { PivotTableName = "Sales", PivotFormatId = 1 })` |  |
+| `sheet.AddPivotChartFromRange("Sales", "A1:B5", row, column, formatId: 1)` | `sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B5", new ExcelChartOptions { PivotTableName = "Sales", PivotFormatId = 1 })` |  |
 
 ```csharp
 // Before
@@ -105,17 +104,16 @@ sheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions {
 
 ## Excel chart data
 
-Excel charts use the same `OfficeChartData` and `OfficeSeries` as Word and PowerPoint, in `AddChart`, `WriteChartData`, `UpdateData`, `TryGetData` and `ExcelChartInfo.Data`. Add `using OfficeIMO.Drawing;` for `OfficeChartData`. Colors are `OfficeColor` instead of hex text. `RenderKind` is the type of a series that differs from the chart, and `null` for a series drawn as the chart's own type. Scatter data also needs at least one category: pass the X values as text.
+Use `OfficeChartData` and `OfficeSeries` from the `OfficeIMO` namespace with `AddChart`, `WriteChartData` and `UpdateData`. Read the data from `snapshot.Data` when `chart.TryGetOfficeSnapshot(out var snapshot)` succeeds. Set `ChartType` on a series to override the chart type, and `AxisGroup` to select the secondary axis. Colors take `OfficeColor`.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `new ExcelChartData(categories, series)` | `new OfficeChartData(categories, series)` |  |
 | `new ExcelChartSeries("Sales", values)` | `new OfficeSeries("Sales", values)` |  |
-| `new ExcelChartSeries("Trend", values, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)` | `new OfficeSeries("Trend", values).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)` |  |
-| `new ExcelChartSeries("Sales", values, seriesColorArgb: "4F46E5")` | `new OfficeSeries("Sales", values, null, OfficeColor.Parse("4F46E5"))` |  |
+| `new ExcelChartSeries("Trend", values, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)` | `new OfficeSeries("Trend", values) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary }` |  |
+| `new ExcelChartSeries("Sales", values, seriesColorArgb: "4F46E5")` | `new OfficeSeries("Sales", values) { Color = OfficeColor.Parse("4F46E5") }` |  |
 | `ExcelChartData.From(rows, r => r.Month, new ExcelChartSeriesDefinition<Row>("Sales", r => r.Sales))` | `OfficeChartData.From(rows, r => r.Month, OfficeSeries.From(rows, r => r.Sales, "Sales"))` |  |
 | `chart.UpdateData(rows, r => r.Month, definitions)` | `chart.UpdateData(OfficeChartData.From(rows, r => r.Month, series))` |  |
-| `series.ChartType` | `series.RenderKind` |  |
 | `series.SeriesColorArgb` | `series.Color` |  |
 | `series.PointColorArgb` | `series.PointColors` |  |
 | `series.SeriesLineWidth` | `series.StrokeWidth` |  |
@@ -134,9 +132,9 @@ sheet.AddChart(OfficeChartType.Column, data);
 // After
 var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
     new OfficeSeries("Sales", new[] { 10d, 20d }),
-    new OfficeSeries("Margin", new[] { 0.2d, 0.3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+    new OfficeSeries("Margin", new[] { 0.2d, 0.3d }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary }
 });
-sheet.AddChart(OfficeChartType.Column, data);
+sheet.AddChart(OfficeChartType.ColumnClustered, data);
 ```
 
 ## Sealed Excel types

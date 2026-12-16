@@ -12,6 +12,21 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>PowerPointSlide -Title 'Service health' {
 ///     PowerPointShape -Type Ellipse -Name 'Healthy' -FillColor Success -Left 2cm -Top 4cm -Width 2cm -Height 2cm
 /// }</code></example>
+/// <example>
+///   <summary>Draw status lights for each service.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+/// New-OfficePowerPoint -Path .\Reports\Status-Board.pptx {
+///     PowerPointSlide -Title 'Service status board' {
+///         $lights = foreach ($service in $services) {
+///             $color = switch ($service.State) { 'Healthy' { 'Success' } 'Degraded' { 'Warning' } default { 'Danger' } }
+///             PowerPointShape -Type Ellipse -Name "Status-$($service.Name)" -FillColor $color -Left 2cm -Top 8cm -Width 2cm -Height 2cm -PassThru
+///         }
+///         $lights | Set-OfficePowerPointShapeLayout -Distribute Horizontal -ToSlide -Margin 2cm
+///     }
+/// }</code>
+///   <para>Adds one named circle per service in its status color and spaces them evenly across the slide.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointShape", DefaultParameterSetName = "Shape")]
 [OutputType(typeof(PowerPointAutoShape))]
 [Alias("PowerPointShape") ]

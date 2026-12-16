@@ -14,6 +14,16 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordSection { Set-OfficeWordPageSetup -PageSize A4 -Orientation Landscape -Columns 2 }</code>
 ///   <para>Updates the current section page setup.</para>
 /// </example>
+/// <example>
+///   <summary>Lay out a two-column newsletter.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Newsletters\IT-News-November.docx {
+///     Set-OfficeWordPageSetup -PageSize A4 -Margin 2cm -Columns 2 -ColumnSpacing 1cm -ColumnSeparator
+///     WordHeading 'IT news, November'
+///     WordParagraph 'Windows 11 upgrades reach the finance team this month.'
+/// }</code>
+///   <para>Uses A4 paper, 2cm margins and two columns with a separator line.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordPageSetup", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(WordSection))]
 public sealed class SetOfficeWordPageSetupCommand : PSCmdlet

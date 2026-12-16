@@ -12,6 +12,20 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 ///     Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2 -Top 2 -Width 20 -Height 3
 /// }</code>
 /// </example>
+/// <example>
+///   <summary>Build an agenda deck.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$agenda = Import-OfficeCsv -Path .\Data\Agenda.csv
+/// New-OfficeOpenDocument -Path .\Decks\Town-Hall.odp {
+///     foreach ($item in $agenda) {
+///         OpenDocumentSlide $item.Topic {
+///             OpenDocumentTextBox $item.Topic -Top 1cm -Height 3cm
+///             OpenDocumentTextBox "Presented by $($item.Owner)" -Top 5cm -Height 2cm
+///         }
+///     }
+/// }</code>
+///   <para>Adds one slide per agenda item with a title and the owner.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeOpenDocumentSlide")]
 [OutputType(typeof(OdpSlide))]
 [Alias("OpenDocumentSlide") ]

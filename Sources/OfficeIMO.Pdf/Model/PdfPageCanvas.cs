@@ -30,19 +30,12 @@ public sealed partial class PdfPageCanvas {
         }
     }
 
-    /// <summary>Adds a document outline entry targeting an absolute top-left page coordinate.</summary>
-    /// <param name="title">Visible outline title.</param>
-    /// <param name="level">One-based outline hierarchy level.</param>
-    /// <param name="y">Top coordinate in page points.</param>
-    public PdfPageCanvas Outline(string title, int level, global::OfficeIMO.OfficeLength y) =>
-        Outline(title, level, y, PdfOutlineState.Default);
-
     /// <summary>Adds a PDF outline entry anchored to this page with an explicit expansion preference.</summary>
     /// <param name="title">Visible outline title.</param>
     /// <param name="level">One-based outline hierarchy level.</param>
     /// <param name="y">Top coordinate in page points.</param>
     /// <param name="state">Optional per-entry expansion preference.</param>
-    public PdfPageCanvas Outline(string title, int level, global::OfficeIMO.OfficeLength y, PdfOutlineState state) =>
+    public PdfPageCanvas Outline(string title, int level, global::OfficeIMO.OfficeLength y, PdfOutlineState state = PdfOutlineState.Default) =>
         AddOutline(title, level, y.ToPoints(), state, documentOrder: null);
 
     /// <summary>Adds an adapter-owned outline entry whose logical order may differ from its destination-page order.</summary>
@@ -198,19 +191,9 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds a styled fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas TextBox(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return TextBox(text, x, y, width, height, style, 0D, diagnosticHandler);
-    }
-
-    /// <summary>Adds a styled fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
     public PdfPageCanvas TextBox(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style = null, double rotation = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
         Guard.NotNull(text, nameof(text));
         return TextBox(new[] { PdfTextRun.Create(text) }, x, y, width, height, style, rotation, diagnosticHandler);
-    }
-
-    /// <summary>Adds styled rich text inside a fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas TextBox(IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfCanvasTextBoxStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return TextBox(runs, x, y, width, height, style, 0D, diagnosticHandler);
     }
 
     /// <summary>Adds styled rich text inside a fixed-position text box using top-left page coordinates and reports layout diagnostics during rendering.</summary>
@@ -293,10 +276,6 @@ public sealed partial class PdfPageCanvas {
         _items.Add(new PdfCanvasDrawingItem(block, x, y, width, height, rotation: 0D));
         return this;
     }
-
-    /// <summary>Adds a supported image at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style, string? linkUri, string? linkContents, string? altText, double rotation) =>
-        Image(imageBytes, x, y, width, height, style, linkUri, linkContents, altText, rotation, horizontalFlip: false, verticalFlip: false);
 
     /// <summary>Adds a supported image at fixed top-left page coordinates.</summary>
     public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false) {
@@ -399,11 +378,6 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds a fixed-position table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas Table(IEnumerable<string[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return Table(rows, x, y, width, height, style, 0D, diagnosticHandler);
-    }
-
-    /// <summary>Adds a fixed-position table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
     public PdfPageCanvas Table(IEnumerable<string[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style = null, double rotation = 0D, Action<PdfLayoutDiagnostic>? diagnosticHandler = null) {
         Guard.NotNull(rows, nameof(rows));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
@@ -413,11 +387,6 @@ public sealed partial class PdfPageCanvas {
         ValidateFiniteRotation(rotation, nameof(rotation), "Canvas table rotation angle must be finite.");
         _items.Add(new PdfCanvasTableItem(new TableBlock(rows, OfficeAlignment.Left, style), x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotation, diagnosticHandler));
         return this;
-    }
-
-    /// <summary>Adds a fixed-position rich table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
-    public PdfPageCanvas Table(IEnumerable<PdfTableCell[]> rows, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfTableStyle? style, Action<PdfLayoutDiagnostic>? diagnosticHandler) {
-        return Table(rows, x, y, width, height, style, 0D, diagnosticHandler);
     }
 
     /// <summary>Adds a fixed-position rich table inside a page rectangle using top-left page coordinates and reports layout diagnostics during rendering.</summary>
@@ -483,7 +452,7 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds nested canvas content composited with the requested blend mode.</summary>
-    public PdfPageCanvas WithBlendMode(OfficeBlendMode blendMode, Action<PdfPageCanvas> build) =>
+    public PdfPageCanvas BlendMode(OfficeBlendMode blendMode, Action<PdfPageCanvas> build) =>
         Effect(OfficeTransform.Identity, 1D, blendMode, build);
 
     /// <summary>

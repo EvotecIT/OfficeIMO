@@ -5791,6 +5791,11 @@
           "title": "Close a mailbox after reading it.",
           "description": "",
           "code": "$mailbox | Close-OfficeEmailMailbox"
+        },
+        {
+          "title": "Close the file even if inspection fails",
+          "description": "Releases the open file in the finally block.",
+          "code": "$mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox\ntry { $mailbox.Messages.Count } finally { Close-OfficeEmailMailbox -Document $mailbox }"
         }
       ]
     },
@@ -5858,6 +5863,11 @@
           "title": "Collect saved messages into one mailbox.",
           "description": "",
           "code": "New-OfficeEmailMailbox -Path .\\Archive.mbox {\n                $mailbox = $_\n                Get-ChildItem .\\Messages -Filter *.eml | ForEach-Object {\n                    $null = $mailbox.AddMessage([OfficeIMO.Email.EmailMailboxEntry]::new((Open-OfficeEmail -LiteralPath $_.FullName)))\n                }\n            }"
+        },
+        {
+          "title": "Start a mailbox in memory",
+          "description": "Chooses the file name when saving the mailbox.",
+          "code": "$mailbox = New-OfficeEmailMailbox\ntry { $mailbox | Save-OfficeEmailMailbox -Path ./Archive.mbox }\nfinally { $mailbox | Close-OfficeEmailMailbox }"
         }
       ]
     },
@@ -5885,6 +5895,11 @@
           "title": "Close a message after reading it.",
           "description": "",
           "code": "$message | Close-OfficeEmail"
+        },
+        {
+          "title": "Close the file even if inspection fails",
+          "description": "Releases the open file in the finally block.",
+          "code": "$message = Open-OfficeEmail -Path ./Update.eml\ntry { $message.Subject } finally { Close-OfficeEmail -Document $message }"
         }
       ]
     },
@@ -5952,6 +5967,11 @@
           "title": "Write a plain-text notice.",
           "description": "",
           "code": "New-OfficeEmail -Path .\\Notice.eml {\n                $_.Subject = 'Maintenance on Saturday'\n                $_.Body.Text = 'The file servers restart at 22:00.'\n            }"
+        },
+        {
+          "title": "Save a draft message",
+          "description": "Saves the message to the path associated with it at creation.",
+          "code": "$draft = New-OfficeEmail -Path ./Draft.eml\ntry {\n    $draft.Subject = 'Agenda'\n    $draft.Body.Text = 'Review the May forecast.'\n    $draft | Save-OfficeEmail\n} finally { $draft | Close-OfficeEmail }"
         }
       ]
     },
@@ -6774,6 +6794,11 @@
           "title": "Download an attachment.",
           "description": "Streams the attachment to the file, replacing an earlier download only once the new one is complete.",
           "code": "Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\\Downloads\\Runbook.pdf"
+        },
+        {
+          "title": "Keep an earlier download",
+          "description": "Returns the downloaded file and refuses to overwrite an existing plan.",
+          "code": "Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath ./Plan.pdf -NoClobber -PassThru"
         }
       ],
       "shouldProcess": true
@@ -6987,7 +7012,7 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "hint": "New-OfficeVisioImageExportOptions replaces New-OfficeVisioImageOptions.",
+      "hint": "Use New-OfficeVisioImageExportOptions.",
       "reason": "The options configure image export, like the engine type they create."
     },
     {
@@ -7064,7 +7089,7 @@
       "parameters": {
         "OutputPath": "OutputDirectory"
       },
-      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageOptions)",
+      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageExportOptions)",
       "reason": "One of the eight Export-Office*Image commands replaced by Export-OfficeDocumentImage; -OutputPath was a folder and becomes -OutputDirectory."
     },
     {

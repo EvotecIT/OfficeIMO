@@ -606,3 +606,14 @@ shape.Glow(accent, radius, transparencyPercent: 25);
 shape.Shadow(OfficeColor.Black, opacity: 0.6);
 shape.Glow(accent, radius, opacity: 0.75);
 ```
+
+## Slide composition and text replacement
+
+Pass the data and bounds to the composition methods. The layout engine uses the theme for metric tiles and draws an image or an empty frame. Drop the unused metric and visual variant arguments, the `VisualFrameVariant` settings and the slide options on the timeline and logo components. Omit the timeline bounds to fill the content area. Document and slide `ReplaceAll` accept `OfficeTextSearchOptions`. Use `PowerPointTextSearchOptions` to change table or speaker note coverage.
+
+| Before | After |
+| --- | --- |
+| `context.AddProcessTimeline(steps, bounds, options)` | `context.AddProcessTimeline(steps, bounds)` |
+| `context.AddLogoWall(logos, bounds, options)` | `context.AddLogoWall(logos, bounds)` |
+| `context.AddMetricStrip(metrics, bounds, variant)` | `context.AddMetricStrip(metrics, bounds)` |
+| `context.AddVisualFrame(bounds, imagePath, variant)` | `context.AddVisualFrame(bounds, imagePath)` |

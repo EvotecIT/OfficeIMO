@@ -10,12 +10,12 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 
 | Family | Exported commands | Guide |
 | --- | ---: | --- |
-| Excel | 104 | [Excel automation](/docs/pswriteoffice/excel/) |
-| Word | 79 | [Word automation](/docs/pswriteoffice/word/) |
-| PDF | 74 | [PDF automation](/docs/pswriteoffice/pdf/) |
+| Excel | 105 | [Excel automation](/docs/pswriteoffice/excel/) |
+| Word | 78 | [Word automation](/docs/pswriteoffice/word/) |
+| PDF | 76 | [PDF automation](/docs/pswriteoffice/pdf/) |
 | PowerPoint | 54 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| Visio | 20 | [Visio diagrams](/docs/pswriteoffice/visio/) |
+| Visio | 18 | [Visio diagrams](/docs/pswriteoffice/visio/) |
 | Project | 24 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Cross-format operations | 16 | [Automation patterns](/docs/pswriteoffice/automation-patterns/) |
 | Notebooks | 14 | [Notebook workflow](/docs/pswriteoffice/automation-patterns/#run-powershell-notebook-cells) |
@@ -24,15 +24,15 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | OpenDocument | 14 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Access | 11 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | RTF | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| Email | 12 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
+| Email | 15 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
-| Confluence Cloud | 7 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
+| Confluence Cloud | 8 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
 | Before sharing | 8 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
-| HTML | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| AsciiDoc and LaTeX | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
+| HTML | 5 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
+| AsciiDoc and LaTeX | 11 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Printing | 6 | [PDF operations](/docs/pdf/operations/) |
-| OneNote and iWork | 5 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
+| OneNote and iWork | 7 | [OneNote](/docs/onenote/) and [iWork](/docs/iwork/) |
 | Google Docs and Sheets | 5 | [Export to Google Workspace](/docs/google-workspace/) |
 | CSV | 4 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | Archives | 12 | [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives) |

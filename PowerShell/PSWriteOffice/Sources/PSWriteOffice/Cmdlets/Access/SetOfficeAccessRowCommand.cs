@@ -10,6 +10,12 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Update the contact with key 12 in the open document.</summary>
 ///   <code>$table | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }</code>
 /// </example>
+/// <example>
+///   <summary>Edit a loaded table.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$table | Set-OfficeAccessRow -Key 42 -InputObject @{ DisplayName = 'Anna' } -PassThru</code>
+///   <para>Updates selected fields on a row identified by its integer primary key.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeAccessRow")]
 [OutputType(typeof(AccessTable))]
 public sealed class SetOfficeAccessRowCommand : OfficeCmdlet {

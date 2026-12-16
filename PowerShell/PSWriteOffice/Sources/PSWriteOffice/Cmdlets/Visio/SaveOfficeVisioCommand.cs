@@ -14,6 +14,16 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// $diagram | Save-OfficeVisio -Path .\ServiceMap-copy.vsdx -PassThru</code>
 ///   <para>Saves an existing OfficeIMO.Visio document to another .vsdx file.</para>
 /// </example>
+/// <example>
+///   <summary>Save a copy and open it.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
+/// Add-OfficeVisioPage -Document $diagram -Name 'Change 4711' {
+///     VisioTextBox 'Planned for 14 November' -Left 1in -Top 0.5in
+/// }
+/// Save-OfficeVisio -Document $diagram -Path .\Diagrams\Network-Change-4711.vsdx -Show</code>
+///   <para>Saves the edited diagram under a new name and opens it in Visio.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeVisio", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeVisioCommand : OfficeSaveCmdlet {

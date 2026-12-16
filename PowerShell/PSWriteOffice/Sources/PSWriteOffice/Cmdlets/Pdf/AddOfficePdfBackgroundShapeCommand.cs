@@ -22,6 +22,17 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   }</code>
 ///   <para>Creates a polished generated page background without hand-drawing PDF primitives.</para>
 /// </example>
+/// <example>
+///   <summary>Compose a branded cover design.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePdf -Path .\Reports\Customer-Survey.pdf {
+///     PdfBackgroundShape TopBand -Height 3cm -FillColor '#DBEAFE' -FillOpacity 0.75
+///     PdfBackgroundShape Ellipse -Left 15cm -Bottom 23cm -Width 3.5cm -Height 2.5cm -FillColor '#99F6E4' -FillOpacity 0.35
+///     PdfHeading 'Customer survey 2026'
+///     PdfParagraph '1,248 responses from 14 countries.'
+/// }</code>
+///   <para>Layers a translucent band and a soft circle to give generated pages a designed look without images.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfBackgroundShape", DefaultParameterSetName = ParameterSetContext)]
 [OutputType(typeof(void))]
 [Alias("PdfBackgroundShape") ]

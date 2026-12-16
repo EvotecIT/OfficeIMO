@@ -12,6 +12,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>New-OfficeWord -Path .\Report.docx { Add-OfficeWordCoverPage -Template Element -Abstract 'Executive summary' }</code>
 ///   <para>Creates a document with a template-driven cover page.</para>
 /// </example>
+/// <example>
+///   <summary>Fill the cover page details.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Proposals\Managed-Backup.docx {
+///     Set-OfficeWordDocumentProperty -Name Title -Value 'Managed backup services'
+///     Set-OfficeWordDocumentProperty -Name Author -Value 'Contoso Professional Services'
+///     WordCoverPage -Template Facet -PublishDate (Get-Date -Year 2026 -Month 11 -Day 1) -Abstract 'Proposal for 24x7 managed backup across three data centres.' -CompanyEmail 'proposals@contoso.com'
+///     WordHeading 'Executive summary'
+/// }</code>
+///   <para>Sets the title through document properties and fills the cover date, abstract and company contact.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordCoverPage", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordCoverPage))]
 [Alias("WordCoverPage") ]

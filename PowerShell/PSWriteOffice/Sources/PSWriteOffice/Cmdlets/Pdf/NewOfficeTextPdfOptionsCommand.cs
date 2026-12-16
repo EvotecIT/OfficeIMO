@@ -10,6 +10,13 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Read UTF-16 text with four-column tabs.</summary><prefix>PS&gt; </prefix>
 /// <code>$options = New-OfficeTextPdfOptions -Encoding utf-16 -TabSize 4
 /// Convert-OfficeDocument -To Pdf -Path .\Report.txt -OutputPath .\Report.pdf -Options $options</code></example>
+/// <example>
+///   <summary>Archive server logs as PDF.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$text = New-OfficeTextPdfOptions -Encoding utf-8 -TabSize 4 -MaxPages 200
+/// Get-ChildItem -Path .\Logs -Filter *.log | Convert-OfficeDocument -To Pdf -OutputDirectory .\Archive\Logs -Options $text</code>
+///   <para>Reads the logs as UTF-8 and caps each PDF at 200 pages.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeTextPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfTextImportOptions))]
 public sealed class NewOfficeTextPdfOptionsCommand : PSCmdlet {

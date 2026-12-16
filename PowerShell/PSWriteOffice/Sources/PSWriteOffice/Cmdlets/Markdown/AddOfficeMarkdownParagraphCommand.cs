@@ -16,6 +16,20 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// }</code>
 ///   <para>Appends paragraph text to the current Markdown document.</para>
 /// </example>
+/// <example>
+///   <summary>Mix bold text and a link in one paragraph.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
+///     MarkdownHeading 'Backup status'
+///     MarkdownParagraph {
+///         MarkdownText 'Overall: ' -Bold
+///         MarkdownText 'healthy. Details are on the '
+///         MarkdownText 'backup dashboard' -Link 'https://status.example.com/backups'
+///         MarkdownText '.'
+///     }
+/// }</code>
+///   <para>Builds the paragraph from MarkdownText runs so part of it is bold and part is a link.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownParagraph", DefaultParameterSetName = "Text")]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownParagraph") ]

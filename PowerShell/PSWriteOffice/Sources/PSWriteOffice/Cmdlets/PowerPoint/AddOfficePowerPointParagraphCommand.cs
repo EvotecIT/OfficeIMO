@@ -13,6 +13,22 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///     $paragraph = PowerPointParagraph { PowerPointText 'Healthy' -Bold } -PassThru
 ///     $paragraph.AddText(' in all regions')
 /// }</code></example>
+/// <example>
+///   <summary>Explain a decision in short paragraphs.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficePowerPoint -Path .\Reports\CRM-Decision.pptx {
+///     PowerPointSlide -Title 'CRM replacement' -Subtitle 'Decision paper'
+///     PowerPointSlide -Title 'Recommendation' {
+///         PowerPointParagraph 'Move to the hosted CRM in two waves, sales first and service second.'
+///         PowerPointParagraph 'The hosted option removes three on-premises servers and the yearly upgrade project.'
+///         PowerPointParagraph {
+///             PowerPointText 'Decision needed by: '
+///             PowerPointText '15 November' -Bold
+///         }
+///     }
+/// }</code>
+///   <para>Writes a decision slide from several paragraphs, one of them built from styled runs, inside a new deck.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointParagraph", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointParagraph))]
 [Alias("PowerPointParagraph") ]

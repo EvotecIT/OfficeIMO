@@ -18,6 +18,18 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Resolves keyed shapes and applies a reusable OfficeIMO Visio layout operation.</para>
 /// </example>
+/// <example>
+///   <summary>Arrange servers in a grid.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$servers = Import-OfficeCsv -Path .\Data\Servers.csv
+/// New-OfficeVisio -Path .\Diagrams\Server-Grid.vsdx {
+///     foreach ($server in $servers) {
+///         VisioShape -Key $server.Name -Text $server.Name
+///     }
+///     Set-OfficeVisioShapeLayout -ShapeId $servers.Name -Grid -Columns 3 -HorizontalSpacing 0.5in -VerticalSpacing 0.4in
+/// }</code>
+///   <para>Places one shape per server, then lays them out in a three-column grid.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeVisioShapeLayout", DefaultParameterSetName = "Alignment")]
 [OutputType(typeof(VisioShape))]
 public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet

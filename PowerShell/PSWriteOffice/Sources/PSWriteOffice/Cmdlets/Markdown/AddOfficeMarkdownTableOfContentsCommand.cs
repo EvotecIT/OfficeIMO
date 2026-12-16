@@ -28,6 +28,20 @@ public enum MarkdownTocPlacement {
 /// }</code>
 ///   <para>Inserts a generated table of contents for headings in the document.</para>
 /// </example>
+/// <example>
+///   <summary>Number the contents of a runbook.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeMarkdown -Path .\Docs\Runbook.md {
+///     MarkdownHeading 'Payroll service runbook'
+///     MarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Numbered -Placement Top
+///     MarkdownHeading 'Start and stop' -Level 2
+///     MarkdownHeading 'Health checks' -Level 2
+///     MarkdownHeading 'Database' -Level 3
+///     MarkdownHeading 'Queues' -Level 3
+///     MarkdownHeading 'Escalation' -Level 2
+/// }</code>
+///   <para>Adds a titled, numbered table of contents covering levels 2 and 3.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTableOfContents", DefaultParameterSetName = "Placement")]
 [OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTableOfContents") ]

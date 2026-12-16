@@ -2552,6 +2552,11 @@
           "title": "Check report definitions",
           "description": "Inspect reports and their PDF compilation codes.",
           "code": "Get-OfficeReportInfo -Path ./Reports/*.rdlc | Select-Object Path, OutputCodes"
+        },
+        {
+          "title": "Inspect one local report",
+          "description": "Reads the report metadata without running its queries.",
+          "code": "Get-OfficeReportInfo -Path ./Sales.rdlc"
         }
       ]
     },
@@ -10555,6 +10560,11 @@
           "title": "Read printer capabilities",
           "description": "Shows the default paper and whether the printer prints two-sided.",
           "code": "Get-OfficePrinterCapability -Name 'Finance-HP' | Select-Object DefaultMedia, SupportsDuplex, SupportsColor"
+        },
+        {
+          "title": "Compare duplex support",
+          "description": "Checks each printer before routing a two-sided job.",
+          "code": "'Finance-HP', 'Reception' | ForEach-Object {\n    $printer = Get-OfficePrinterCapability -Name $_\n    [pscustomobject]@{ Printer = $_; Duplex = $printer.SupportsDuplex }\n}"
         }
       ],
       "parameterSets": [
@@ -10610,6 +10620,11 @@
           "title": "Wait for a print job",
           "description": "Prints a report and waits up to two minutes for the printer to finish it.",
           "code": "Send-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP' | Get-OfficePrintJob -Wait -TimeoutSeconds 120"
+        },
+        {
+          "title": "Check a known job",
+          "description": "Reads the current state without waiting for completion.",
+          "code": "Get-OfficePrintJob -PrinterName Reception -JobId 42"
         }
       ],
       "parameterSets": [
@@ -10684,6 +10699,11 @@
           "title": "Cancel a print job",
           "description": "Cancels the job a submission returned.",
           "code": "$receipt = Send-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP'\n$receipt | Stop-OfficePrintJob"
+        },
+        {
+          "title": "Preview cancellation of an existing job",
+          "description": "Shows the job selected for cancellation without stopping it.",
+          "code": "Stop-OfficePrintJob -PrinterName Reception -JobId 42 -WhatIf"
         }
       ],
       "parameterSets": [
@@ -11602,6 +11622,11 @@
           "title": "Check duplex printing",
           "description": "Checks the requested settings without sending the job.",
           "code": "Test-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP' -Duplex LongEdge"
+        },
+        {
+          "title": "Check a draft before printing",
+          "description": "Checks whether the selected printer can produce two grayscale copies.",
+          "code": "Test-OfficePrintJob -Path ./Draft.pdf -PrinterName Reception -Grayscale -Copies 2"
         }
       ]
     },
@@ -11669,6 +11694,11 @@
           "title": "Publish nightly with a service account",
           "description": "Signs in without a browser by impersonating a reporting user and uploads the sales workbook to Google Sheets.",
           "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Subject 'reports@example.com' -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -FailOnLoss"
+        },
+        {
+          "title": "Limit access to spreadsheets",
+          "description": "Creates a session for spreadsheets shared with the service account.",
+          "code": "$session = New-OfficeGoogleWorkspaceSession -KeyPath ./service-account.json -Scope Spreadsheets"
         }
       ]
     },

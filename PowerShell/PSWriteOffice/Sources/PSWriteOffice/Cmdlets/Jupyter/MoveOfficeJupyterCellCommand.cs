@@ -8,6 +8,18 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Move the third cell to the beginning.</summary><code>
 /// $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
 /// </code></example>
+/// <example>
+///   <summary>Save a reordered notebook.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
+/// try {
+///     $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1
+///     $notebook | Save-OfficeJupyter ./reordered.ipynb
+/// } finally {
+///     $notebook | Close-OfficeJupyter
+/// }</code>
+///   <para>Save the new order to a separate file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Move, "OfficeJupyterCell")]
 [OutputType(typeof(JupyterDocument))]
 public sealed class MoveOfficeJupyterCellCommand : OfficeCmdlet {

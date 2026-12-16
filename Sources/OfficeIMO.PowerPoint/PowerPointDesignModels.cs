@@ -238,38 +238,6 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>
-    ///     Metric strip surface variants for raw designer compositions.
-    /// </summary>
-    public enum PowerPointMetricStripVariant {
-        /// <summary>Choose a deterministic surface from the active design intent.</summary>
-        Auto,
-        /// <summary>Single accent band behind the metrics.</summary>
-        SolidBand,
-        /// <summary>Separate metric tiles with individual accent surfaces.</summary>
-        SeparatedTiles,
-        /// <summary>Quiet text metrics with accent underlines and no filled panel.</summary>
-        Underlined
-    }
-
-    /// <summary>
-    ///     Visual frame placeholder variants for raw designer compositions.
-    /// </summary>
-    public enum PowerPointVisualFrameVariant {
-        /// <summary>Choose a deterministic visual placeholder from the active design intent.</summary>
-        Auto,
-        /// <summary>Dashboard-like placeholder with panels and content lines.</summary>
-        Dashboard,
-        /// <summary>Layered collage placeholder with overlapping proof tiles.</summary>
-        Collage,
-        /// <summary>Diagram placeholder with editable nodes and connectors.</summary>
-        Diagram,
-        /// <summary>Screen or laptop-like visual treatment for product, app, or screenshot content.</summary>
-        DeviceMockup,
-        /// <summary>Editorial proof board with image, certificate, or evidence panels.</summary>
-        ProofBoard
-    }
-
-    /// <summary>
     ///     Logo/certification wall layout variants. Auto uses the design intent seed to pick a stable variant.
     /// </summary>
     public enum PowerPointLogoWallLayoutVariant {
@@ -483,11 +451,6 @@ namespace OfficeIMO.PowerPoint {
         public string? VisualImagePath { get; set; }
 
         /// <summary>
-        ///     Visual frame treatment for the supporting image or editable placeholder.
-        /// </summary>
-        public PowerPointVisualFrameVariant VisualFrameVariant { get; set; } = PowerPointVisualFrameVariant.Auto;
-
-        /// <summary>
         ///     Optional person or product cutout displayed in the bottom brand band.
         /// </summary>
         public string? PersonImagePath { get; set; }
@@ -626,11 +589,6 @@ namespace OfficeIMO.PowerPoint {
         ///     Optional image path for the visual frame.
         /// </summary>
         public string? VisualImagePath { get; set; }
-
-        /// <summary>
-        ///     Visual frame treatment used when VisualKind is VisualFrame.
-        /// </summary>
-        public PowerPointVisualFrameVariant VisualFrameVariant { get; set; } = PowerPointVisualFrameVariant.Auto;
 
         /// <summary>
         ///     Optional label displayed with the visual support area.

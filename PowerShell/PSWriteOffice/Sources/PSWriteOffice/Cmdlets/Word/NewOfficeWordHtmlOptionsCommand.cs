@@ -11,6 +11,14 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example><summary>Export reusable paragraph and run style classes.</summary>
 /// <code>$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses
 /// Convert-OfficeDocument -Path ./Guide.docx -To Html -OutputPath ./Guide.html -Options $options</code></example>
+/// <example>
+///   <summary>Publish guides to the intranet.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files
+/// Get-ChildItem -Path .\Guides -Filter *.docx |
+///     Convert-OfficeDocument -To Html -OutputDirectory .\Site\Guides -Options $options</code>
+///   <para>Converts each guide to HTML with style classes for the site stylesheet and image files instead of embedded data.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordHtmlOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordHtmlExportOptions))]
 public sealed class NewOfficeWordHtmlOptionsCommand : OfficeCmdlet {

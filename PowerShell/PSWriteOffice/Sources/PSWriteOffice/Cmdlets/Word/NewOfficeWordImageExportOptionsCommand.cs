@@ -9,6 +9,14 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example><summary>Render two pages with bounded raster output.</summary>
 /// <code>$options = New-OfficeWordImageExportOptions -MaxRasterPixelCount 10000000
 /// Export-OfficeDocumentImage -Path ./Report.docx -Page 1-2 -Dpi 144 -OutputDirectory ./Pages -Options $options</code></example>
+/// <example>
+///   <summary>Make bounded thumbnails for a document library.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficeWordImageExportOptions -MaxOutputWidth 800 -RenderTimeoutSeconds 30
+/// Get-ChildItem -Path .\Library -Filter *.docx |
+///     Export-OfficeDocumentImage -Page 1 -OutputDirectory .\Library\Thumbnails -Options $options</code>
+///   <para>Renders capped-size previews of each document with a render timeout, so a bad file cannot stall the batch.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordImageExportOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordImageExportOptions))]
 public sealed class NewOfficeWordImageExportOptionsCommand : OfficeImageOptionsCommandBase<WordImageExportOptions> {

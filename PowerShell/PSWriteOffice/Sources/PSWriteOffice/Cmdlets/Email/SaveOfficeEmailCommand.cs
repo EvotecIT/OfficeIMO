@@ -12,6 +12,15 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report
 /// $report.NativeDiagnostics</code>
 /// </example>
+/// <example>
+///   <summary>Convert Outlook messages to .eml.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Export -Filter *.msg | ForEach-Object {
+///     $mail = Open-OfficeEmail -LiteralPath $_.FullName
+///     Save-OfficeEmail -Document $mail -Path (Join-Path .\Eml "$($_.BaseName).eml") -Format Eml -PassThru
+/// }</code>
+///   <para>Converts every .msg in a folder for a mail system that only imports MIME files.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeEmail", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {

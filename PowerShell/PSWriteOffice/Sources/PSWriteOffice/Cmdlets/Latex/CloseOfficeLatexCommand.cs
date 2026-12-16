@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.Latex;
 /// <code>$document = Open-OfficeLatex -Path ./paper.tex
 /// $document.Diagnostics
 /// $document | Close-OfficeLatex</code></example>
+/// <example>
+///   <summary>Close the selected document.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Close-OfficeLatex -Document $document</code>
+///   <para>Closes the object returned by Open-OfficeLatex.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeLatex", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeLatexCommand : OfficeCmdlet {

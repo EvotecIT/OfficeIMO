@@ -44,7 +44,7 @@ Use `WordFieldType.Hyperlink` for `HYPERLINK` fields; `WordFieldType.If` is new 
 
 ## Word charts through `AddChart`
 
-The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `UpdateData(data)`.
+The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `ChartType`, and `AxisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `UpdateData(data)`.
 
 ```csharp
 // Before
@@ -55,10 +55,10 @@ chart.AddLine("Trend", new List<int> { 12, 30 }, OfficeColor.Blue);
 
 // After
 var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-    new OfficeSeries("Revenue", new[] { 10d, 35d }, null, OfficeColor.Brown),
-    new OfficeSeries("Trend", new[] { 12d, 30d }, null, OfficeColor.Blue, null, showMarkers: true, renderKind: OfficeChartType.Line)
+    new OfficeSeries("Revenue", new[] { 10d, 35d }) { Color = OfficeColor.Brown },
+    new OfficeSeries("Trend", new[] { 12d, 30d }) { Color = OfficeColor.Blue, ShowMarkers = true, ChartType = OfficeChartType.Line }
 });
-WordChart chart = document.AddChart(OfficeChartType.Column, data, new WordChartOptions { Title = "Sales" });
+WordChart chart = document.AddChart(OfficeChartType.ColumnClustered, data, new WordChartOptions { Title = "Sales" });
 ```
 
 ## Word comparison

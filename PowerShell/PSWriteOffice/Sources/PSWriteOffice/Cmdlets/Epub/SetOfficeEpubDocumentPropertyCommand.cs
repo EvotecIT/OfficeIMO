@@ -10,6 +10,16 @@ namespace PSWriteOffice.Cmdlets.Epub;
 ///   <summary>Updates the primary title, language or creator through the package model.</summary>
 ///   <code>$book | Set-OfficeEpubDocumentProperty -Title "Operations handbook"</code>
 /// </example>
+/// <example>
+///   <summary>Fix metadata across a library.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Library -Filter *.epub | ForEach-Object {
+///     $book = Open-OfficeEpub -LiteralPath $_.FullName
+///     Set-OfficeEpubDocumentProperty -Document $book -Language en-GB -Author 'Evotec Documentation'
+///     Save-OfficeEpub -Document $book
+/// }</code>
+///   <para>Sets the language and author on every book in a folder and saves each one.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeEpubDocumentProperty", DefaultParameterSetName = "Default")]
 [OutputType(typeof(EpubPublication))]
 public sealed class SetOfficeEpubDocumentPropertyCommand : OfficeDocumentCmdlet<EpubPublication> {

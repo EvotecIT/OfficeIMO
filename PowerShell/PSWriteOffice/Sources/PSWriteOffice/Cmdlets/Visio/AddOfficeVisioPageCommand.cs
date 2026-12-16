@@ -17,6 +17,24 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// }</code>
 ///   <para>Adds a named page and executes the nested shape DSL inside that page scope.</para>
 /// </example>
+/// <example>
+///   <summary>Draw one page per site.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$devices = Import-OfficeCsv -Path .\Data\Network-Devices.csv
+/// New-OfficeVisio -Path .\Diagrams\Sites.vsdx -PageName 'Index' {
+///     VisioTextBox 'One page per site' -Left 1.25in -Top 0.5in -Width 6in
+///     foreach ($site in $devices | Group-Object Site) {
+///         VisioPage $site.Name -Width 11in -Height 8.5in {
+///             $left = 0.5
+///             foreach ($device in $site.Group) {
+///                 VisioShape -Key $device.Name -Text "$($device.Name)`n$($device.Role)" -Left "$($left)in" -Top 4in
+///                 $left += 2.5
+///             }
+///         }
+///     }
+/// }</code>
+///   <para>Reads the site list and draws each site's devices on its own page.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeVisioPage", DefaultParameterSetName = "Document")]
 [OutputType(typeof(VisioPage))]
 [Alias("VisioPage") ]

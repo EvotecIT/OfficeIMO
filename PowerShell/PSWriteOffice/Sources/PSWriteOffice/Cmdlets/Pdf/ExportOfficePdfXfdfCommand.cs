@@ -8,6 +8,15 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Exports native PDF form values as XFDF XML or atomically published XFDF files.</summary>
 /// <example><summary>Export each form in a folder.</summary><code>Export-OfficePdfXfdf -Path './Forms/*.pdf' -OutputDirectory ./Values -NoClobber -PassThru</code></example>
+/// <example>
+///   <summary>Archive answers next to each form.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
+///     $xfdfPath = [System.IO.Path]::ChangeExtension($_.FullName, '.xfdf')
+///     Export-OfficePdfXfdf -LiteralPath $_.FullName -OutputPath $xfdfPath -NoClobber
+/// }</code>
+///   <para>Saves an XFDF file for each submitted form without overwriting earlier exports.</para>
+/// </example>
 [Cmdlet(VerbsData.Export, "OfficePdfXfdf", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(string), typeof(FileInfo))]
 public sealed partial class ExportOfficePdfXfdfCommand : PSCmdlet {

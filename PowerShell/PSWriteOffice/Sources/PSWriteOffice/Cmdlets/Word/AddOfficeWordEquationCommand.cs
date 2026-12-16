@@ -16,6 +16,17 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// }</code>
 ///   <para>Inserts prebuilt OMML into the current document; conversion to OMML is intentionally outside the cmdlet.</para>
 /// </example>
+/// <example>
+///   <summary>Document a capacity formula.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$omml = '&lt;m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"&gt;&lt;m:r&gt;&lt;m:t&gt;C=S×(1+g)^n&lt;/m:t&gt;&lt;/m:r&gt;&lt;/m:oMath&gt;'
+/// $doc = Open-OfficeWord -Path .\Reports\Capacity-Plan.docx
+/// Add-OfficeWordParagraph -Document $doc -Text 'Projected capacity C for current size S, monthly growth g and n months:'
+/// Add-OfficeWordEquation -Document $doc -Omml $omml
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Explains a storage growth estimate and stores the formula as editable Office Math in a live document.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordEquation", DefaultParameterSetName = "Context")]
 [OutputType(typeof(WordParagraph))]
 [Alias("WordEquation") ]

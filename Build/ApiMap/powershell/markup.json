@@ -2873,7 +2873,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists headings with level, text, anchor and position.",
-      "outputType": "OfficeIMO.Markdown.MarkdownDocument+HeadingInfo",
+      "outputType": "HeadingInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -6593,6 +6593,11 @@
           "title": "Add a heading inside a content block.",
           "description": "",
           "code": "New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocHeading 'Install' -Level 2 }"
+        },
+        {
+          "title": "Organize a runbook",
+          "description": "Starts each deployment phase with a heading at the same level.",
+          "code": "New-OfficeAsciiDoc -Path ./runbook.adoc {\n    foreach ($phase in 'Prepare', 'Deploy', 'Verify') {\n        AsciiDocHeading $phase -Level 2\n        AsciiDocParagraph \"Record the results of $phase here.\"\n    }\n}"
         }
       ]
     },
@@ -6649,6 +6654,11 @@
           "title": "Add a paragraph with inline markup.",
           "description": "",
           "code": "New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocParagraph 'Run *Install-Module* first.' }"
+        },
+        {
+          "title": "Write a review summary",
+          "description": "Writes two paragraphs under the review heading.",
+          "code": "New-OfficeAsciiDoc -Path ./review.adoc {\n    AsciiDocHeading 'Release review' -Level 2\n    AsciiDocParagraph 'The build passed.'\n    AsciiDocParagraph 'The operations team will review the rollout date.'\n}"
         }
       ]
     },
@@ -6677,6 +6687,11 @@
           "title": "Close a document after reading it.",
           "description": "",
           "code": "$document = Open-OfficeAsciiDoc -Path ./notes.adoc\n            $document.Blocks.Count\n            $document | Close-OfficeAsciiDoc"
+        },
+        {
+          "title": "Close the selected document",
+          "description": "Closes the object returned by Open-OfficeAsciiDoc.",
+          "code": "Close-OfficeAsciiDoc -Document $document"
         }
       ]
     },
@@ -7049,6 +7064,11 @@
           "title": "Close a document after reading it.",
           "description": "",
           "code": "$document = Open-OfficeLatex -Path ./paper.tex\n            $document.Diagnostics\n            $document | Close-OfficeLatex"
+        },
+        {
+          "title": "Close the selected document",
+          "description": "Closes the object returned by Open-OfficeLatex.",
+          "code": "Close-OfficeLatex -Document $document"
         }
       ]
     },
@@ -7237,6 +7257,11 @@
           "title": "Close a Numbers file after reading its sheets.",
           "description": "",
           "code": "$source = Open-OfficeIWork -Path .\\Quarterly.numbers\n            $source.ReadNumbers().Sheets | Select-Object Name\n            $source | Close-OfficeIWork"
+        },
+        {
+          "title": "Close the selected document",
+          "description": "Closes the object returned by Open-OfficeIWork.",
+          "code": "Close-OfficeIWork -Document $source"
         }
       ]
     },
@@ -7478,6 +7503,11 @@
           "title": "Close a section after reading its pages.",
           "description": "",
           "code": "$section = Open-OfficeOneNote -Path .\\Operations.one\n            $section.Pages | Select-Object Title\n            $section | Close-OfficeOneNote"
+        },
+        {
+          "title": "Close the selected section",
+          "description": "Closes the object returned by Open-OfficeOneNote.",
+          "code": "Close-OfficeOneNote -Section $section"
         }
       ]
     },
@@ -7486,7 +7516,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Reads CSV files or text as objects, hashtables, a DataTable, a data reader or a CsvDocument.",
-      "outputType": "System.Management.Automation.PSObject, System.Collections.Generic.Dictionary`2[[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]], System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
+      "outputType": "System.Management.Automation.PSObject, System.Collections.Generic.Dictionary`2, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -13699,7 +13729,7 @@
         "Publication": "Document"
       },
       "reason": "Document properties use one name across formats.",
-      "hint": "Set-OfficeEpubDocumentProperty replaces Set-OfficeEpubMetadata."
+      "hint": "Use Set-OfficeEpubDocumentProperty."
     },
     {
       "old": "Get-OfficeAsciiDoc",
@@ -13950,7 +13980,7 @@
         "IncludeNormalizedHtml": "NoNormalizedHtml"
       },
       "reason": "The command creates HtmlLoadOptions, like the other New-Office*LoadOptions commands.",
-      "hint": "New-OfficeHtmlLoadOptions replaces New-OfficeHtmlConversionOptions."
+      "hint": "Use New-OfficeHtmlLoadOptions."
     },
     {
       "old": "New-OfficeHtmlRenderOptions",

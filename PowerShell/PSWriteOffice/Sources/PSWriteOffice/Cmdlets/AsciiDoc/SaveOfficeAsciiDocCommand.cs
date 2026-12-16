@@ -11,6 +11,15 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 ///   <code>$document = Open-OfficeAsciiDoc -Path .\Guide.adoc
 /// $document | Save-OfficeAsciiDoc -Path .\Guide-normalized.adoc -Mode Canonical</code>
 /// </example>
+/// <example>
+///   <summary>Normalize AsciiDoc formatting.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Get-ChildItem -Path .\docs -Filter *.adoc | ForEach-Object {
+///     $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName
+///     Save-OfficeAsciiDoc -Document $doc -Path $_.FullName -Mode Canonical -LineEnding LF
+/// }</code>
+///   <para>Rewrites every file in canonical form with LF line endings.</para>
+/// </example>
 [Cmdlet(VerbsData.Save, "OfficeAsciiDoc", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet

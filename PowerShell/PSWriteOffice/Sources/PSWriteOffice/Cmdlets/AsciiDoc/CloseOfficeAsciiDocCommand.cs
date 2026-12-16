@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <code>$document = Open-OfficeAsciiDoc -Path ./notes.adoc
 /// $document.Blocks.Count
 /// $document | Close-OfficeAsciiDoc</code></example>
+/// <example>
+///   <summary>Close the selected document.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>Close-OfficeAsciiDoc -Document $document</code>
+///   <para>Closes the object returned by Open-OfficeAsciiDoc.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeAsciiDoc", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeAsciiDocCommand : OfficeCmdlet {

@@ -9,6 +9,13 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <example><summary>Omit speaker notes from the converted presentation.</summary>
 /// <code>$options = New-OfficePowerPointOdpOptions -NoSpeakerNotes
 /// Convert-OfficeDocument -Path ./Review.pptx -OutputPath ./Review.odp -Options $options</code></example>
+/// <example>
+///   <summary>Archive decks only when nothing is lost.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$options = New-OfficePowerPointOdpOptions -FailOnLoss
+/// Get-ChildItem -Path .\Archive\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\Archive\2025-Odp -Options $options -NoClobber</code>
+///   <para>Converts a folder of decks to ODP for the archive and stops on any deck whose conversion would drop content.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePowerPointOdpOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointOdpExportOptions))]
 public sealed class NewOfficePowerPointOdpOptionsCommand : OfficeCmdlet {

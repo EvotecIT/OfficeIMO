@@ -1185,3 +1185,7 @@ New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1
 | `document.AddPage(816, 1056)` | `document.AddPage(OfficePageSizes.Letter)` |
 | `document.AddPage(width, height)` | `document.AddPage(new OfficePageSize(OfficeLength.Pixels(width), OfficeLength.Pixels(height)))` |
 | `page.Width` | `page.Width.ToPixels()` |
+
+## Canvas drawing overloads
+
+Use `BlendMode(mode, draw)` for a nested drawing. Pass a table or text box diagnostic callback as `diagnosticHandler: handler` when omitting rotation. Outline state and image flips are optional. Recompile method groups against the full signatures or use a lambda.

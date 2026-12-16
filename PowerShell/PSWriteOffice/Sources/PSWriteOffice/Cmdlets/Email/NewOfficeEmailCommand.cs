@@ -15,6 +15,17 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///     $_.Body.Text = 'The file servers restart at 22:00.'
 /// }</code>
 /// </example>
+/// <example>
+///   <summary>Save a draft message.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$draft = New-OfficeEmail -Path ./Draft.eml
+/// try {
+///     $draft.Subject = 'Agenda'
+///     $draft.Body.Text = 'Review the May forecast.'
+///     $draft | Save-OfficeEmail
+/// } finally { $draft | Close-OfficeEmail }</code>
+///   <para>Saves the message to the path associated with it at creation.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmail", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(EmailDocument), typeof(FileInfo))]
 public sealed class NewOfficeEmailCommand : OfficeLifecycleCmdlet<EmailDocument> {

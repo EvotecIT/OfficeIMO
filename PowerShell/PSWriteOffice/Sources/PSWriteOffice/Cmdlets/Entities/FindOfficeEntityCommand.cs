@@ -9,6 +9,12 @@ namespace PSWriteOffice.Cmdlets.Entities;
 /// <summary>Finds identifiers in text or the extracted text of a supported document.</summary>
 /// <example><summary>Find national identifiers in a document without returning their values.</summary>
 /// <code>Find-OfficeEntity -Path ./contract.docx -Kind NationalId</code></example>
+/// <example>
+///   <summary>Find email addresses.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$text | Find-OfficeEntity -Entity Email -IncludeValue</code>
+///   <para>Include matched values in the result.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Find, "OfficeEntity", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PSObject))]
 public sealed class FindOfficeEntityCommand : PSCmdlet {

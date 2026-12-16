@@ -94,10 +94,10 @@ internal static partial class HtmlNormalizer {
     private static string NormalizeDocument(IHtmlDocument document, HtmlNormalizationOptions options, int srcDocDepth, CancellationToken cancellationToken = default,
         IDictionary<int, IElement>? emittedElements = null) {
         cancellationToken.ThrowIfCancellationRequested();
-        INode root = HtmlDocumentParser.GetConversionRoot(document, options.UseBodyContentsOnly);
+        INode root = HtmlDocumentParser.GetConversionRoot(document, options.BodyContentsOnly);
 
         using var builder = new HtmlConversionSourceWriter.BoundedWriter(options.Limits, cancellationToken, trimOuterWhitespace: true);
-        if (!options.UseBodyContentsOnly && root is IElement documentElement) {
+        if (!options.BodyContentsOnly && root is IElement documentElement) {
             AppendElement(builder, documentElement, options, srcDocDepth, cancellationToken: cancellationToken, emittedElements: emittedElements);
         } else {
             foreach (INode child in root.ChildNodes) {
@@ -268,7 +268,7 @@ internal static partial class HtmlNormalizer {
         IHtmlDocument nested = HtmlDocumentParser.ParseDocument(value, cancellationToken);
         HtmlNormalizationOptions nestedOptions = CopyOptions(options);
         nestedOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(nested, options.BaseUri);
-        nestedOptions.UseBodyContentsOnly = true;
+        nestedOptions.BodyContentsOnly = true;
         return NormalizeDocument(nested, nestedOptions, srcDocDepth + 1, cancellationToken);
     }
 
@@ -281,7 +281,7 @@ internal static partial class HtmlNormalizer {
             ResourceUrlPolicy = (options.ResourceUrlPolicy ?? HtmlResourceUrlPolicy.Create(options.UrlPolicy)).Clone(),
             Limits = limits,
             MaxResponsiveImageCandidates = HtmlConversionLimits.Minimum(options.MaxResponsiveImageCandidates, limits.MaxResponsiveImageCandidates),
-            UseBodyContentsOnly = options.UseBodyContentsOnly,
+            BodyContentsOnly = options.BodyContentsOnly,
             PreserveComments = options.PreserveComments,
             PreserveSkippedElementMarkers = options.PreserveSkippedElementMarkers,
             PreserveStyleElements = options.PreserveStyleElements,

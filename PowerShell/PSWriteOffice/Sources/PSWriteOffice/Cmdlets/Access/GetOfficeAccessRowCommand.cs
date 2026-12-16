@@ -9,6 +9,15 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Streams native or modeled table rows as PowerShell objects.</summary>
 ///   <code>$database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoTypeInformation</code>
 /// </example>
+/// <example>
+///   <summary>Sample a large table.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$database = Open-OfficeAccess -Path .\Data\Sales.accdb
+/// Get-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |
+///     Sort-Object Total -Descending |
+///     Select-Object -First 10 OrderId, CustomerId, Total</code>
+///   <para>Reads the first 1000 orders and shows the biggest ones.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeAccessRow", DefaultParameterSetName = "Document")]
 [OutputType(typeof(PSObject))]
 public sealed class GetOfficeAccessRowCommand : OfficeCmdlet {

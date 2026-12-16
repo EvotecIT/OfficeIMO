@@ -10,11 +10,11 @@ namespace OfficeIMO.Tests;
 public class PowerPointReplaceWithoutSdkTests {
     public static IEnumerable<object[]> CorpusPresentations() => OpenXmlSlideTextReaderTests.CorpusPresentations();
 
-    private static readonly (string Text, string? Replacement, PowerPointTextSearchOptions? Options)[] Searches = {
+    private static readonly (string Text, string? Replacement, OfficeTextSearchOptions? Options)[] Searches = {
         ("e", "E", null),
         ("the", null, null),
-        ("Slide", "Page", new PowerPointTextSearchOptions { MatchCase = true }),
-        ("a", "[a]", new PowerPointTextSearchOptions { WholeWords = true }),
+        ("Slide", "Page", new OfficeTextSearchOptions { MatchCase = true }),
+        ("a", "[a]", new OfficeTextSearchOptions { WholeWords = true }),
         ("o", "0", new PowerPointTextSearchOptions { IncludeTables = false })
     };
 
@@ -94,7 +94,7 @@ public class PowerPointReplaceWithoutSdkTests {
     public void ReplacesWhatTheFastPathLeavesAsTheModelDoes(string variant) {
         byte[] source = CreateDeck(withNotes: variant == "notes");
         string replacement = "Opening";
-        PowerPointTextSearchOptions? options = null;
+        OfficeTextSearchOptions? options = null;
         if (variant == "line") replacement = "Opening\nline";
         if (variant == "comment") source = PackageEntries.Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>", "<a:t>First slide</a:t></a:r><!-- note -->"));
         if (variant == "split text") source = PackageEntries.Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t>", "<a:t>First<![CDATA[ slide]]></a:t>"));
@@ -138,9 +138,9 @@ public class PowerPointReplaceWithoutSdkTests {
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures.Take(40)));
     }
 
-    private static List<string> Differences(byte[] source, params (string Text, string? Replacement, PowerPointTextSearchOptions? Options)[] searches) {
+    private static List<string> Differences(byte[] source, params (string Text, string? Replacement, OfficeTextSearchOptions? Options)[] searches) {
         var differences = new List<string>();
-        foreach ((string text, string? replacement, PowerPointTextSearchOptions? options) in searches.Length == 0 ? Searches : searches) {
+        foreach ((string text, string? replacement, OfficeTextSearchOptions? options) in searches.Length == 0 ? Searches : searches) {
             string label = text + " -> " + (replacement ?? "(removed)");
             int modelCount = -1, deferredCount = -1;
             byte[]? model = null, deferred = null;

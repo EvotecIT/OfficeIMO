@@ -11,6 +11,16 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>$project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
 /// $project | Set-OfficeProjectBaseline</code>
 /// </example>
+/// <example>
+///   <summary>Store a second baseline after a replan.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp
+/// Invoke-OfficeProjectSchedule -Document $project -CalculateAssignments -Apply | Out-Null
+/// Set-OfficeProjectBaseline -Document $project -Number 1 -Force
+/// Save-OfficeProject -Document $project
+/// Close-OfficeProject -Document $project</code>
+///   <para>Recalculates the plan, stores baseline 1 and saves the file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeProjectBaseline", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectDocument))]
 public sealed class SetOfficeProjectBaselineCommand : PSCmdlet {

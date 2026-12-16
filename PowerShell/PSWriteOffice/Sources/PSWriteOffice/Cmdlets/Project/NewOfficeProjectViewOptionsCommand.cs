@@ -11,6 +11,15 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// <summary>Creates selection, timescale and page settings for Get-OfficeProjectView -Options.</summary>
 /// <example><summary>Use the native OfficeProjectViewOptions command.</summary><code>$options = New-OfficeProjectViewOptions -Kind ResourceUsage -Timescale Month
 /// Get-OfficeProjectView -Document $project -Options $options</code></example>
+/// <example>
+///   <summary>Print one team's tasks on A3.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$project = Open-OfficeProject -Path .\Plans\Upgrade.mpp -ReadOnly
+/// $options = New-OfficeProjectViewOptions -Resource ($project.Resources | Where-Object Name -eq 'Database team' | ForEach-Object Uid) -Column Name, Start, Finish, WorkHours -PageWidth 420mm -PageHeight 297mm -NoLegend
+/// Get-OfficeProjectView -Document $project -Options $options | Export-OfficeProjectReport -Path .\Reports\Database-Team.pdf
+/// Close-OfficeProject -Document $project</code>
+///   <para>Selects the tasks assigned to the database team, lays them out on an A3 landscape page and exports the Gantt chart.</para>
+/// </example>
 [Cmdlet("New", "OfficeProjectViewOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(ProjectViewOptions))]
 public sealed class NewOfficeProjectViewOptionsCommand : OfficeCmdlet {

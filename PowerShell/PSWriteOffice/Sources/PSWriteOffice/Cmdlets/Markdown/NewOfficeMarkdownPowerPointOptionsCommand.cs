@@ -9,6 +9,14 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Creates native Markdown slide boundaries, speaker-note, front-matter and image policies.</summary>
 /// <example><summary>Start slides at level-two headings.</summary><code>$options = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2
 /// Convert-OfficeDocument -Path ./Kickoff.md -To PowerPoint -OutputPath ./Kickoff.pptx -Options $options</code></example>
+/// <example>
+///   <summary>Turn a folder of runbooks into themed decks.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$deck = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2 -AllowLocalImages -AllowedImageDirectory .\docs\images
+/// Get-ChildItem -Path .\docs -Filter *.md |
+///     Convert-OfficeDocument -To PowerPoint -OutputDirectory .\Decks -Theme Boardroom -Options $deck</code>
+///   <para>Each level-2 heading becomes a slide title, local images are read from one folder and every deck uses the Boardroom theme from Convert-OfficeDocument -Theme.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeMarkdownPowerPointOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(MarkdownPowerPointExportOptions))]
 public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {

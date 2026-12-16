@@ -154,8 +154,12 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointBuiltinDocumentPropertiesFluent
 *REMOVED*OfficeIMO.PowerPoint.PowerPointCapabilitySection.AccentColor.get -> string?
 *REMOVED*OfficeIMO.PowerPoint.PowerPointCapabilitySection.PowerPointCapabilitySection(string! heading, string? body = null, System.Collections.Generic.IEnumerable<string!>? items = null, string? accentColor = null) -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointCapabilitySlideOptions.VisualFrameVariant.get -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointCapabilitySlideOptions.VisualFrameVariant.set -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointCardContent.AccentColor.get -> string?
 *REMOVED*OfficeIMO.PowerPoint.PowerPointCardContent.PowerPointCardContent(string! title, System.Collections.Generic.IEnumerable<string!>? items = null, string? accentColor = null) -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointCaseStudySlideOptions.VisualFrameVariant.get -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointCaseStudySlideOptions.VisualFrameVariant.set -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointChart.ClearCategoryAxisGridlines() -> OfficeIMO.PowerPoint.PowerPointChart!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointChart.ClearCategoryAxisLabelTextStyle() -> OfficeIMO.PowerPoint.PowerPointChart!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointChart.ClearCategoryAxisTitleTextStyle() -> OfficeIMO.PowerPoint.PowerPointChart!
@@ -404,6 +408,7 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.MoveSlide(int fromIndex, int toIndex) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Properties.get -> OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.ReplaceAll(string! text, string! replacement, OfficeIMO.PowerPoint.PowerPointTextSearchOptions? options = null) -> int
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Save() -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Save(OfficeIMO.PowerPoint.PowerPointSaveOptions! options) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.Save(System.IO.Stream! destination, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null) -> void
@@ -547,6 +552,11 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointMedia.GetData() -> byte[]!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointMedia.UpdateData(System.IO.Stream! media) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointMetric.Color.get -> string?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointMetricStripVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointMetricStripVariant.Auto = 0 -> OfficeIMO.PowerPoint.PowerPointMetricStripVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointMetricStripVariant.SeparatedTiles = 2 -> OfficeIMO.PowerPoint.PowerPointMetricStripVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointMetricStripVariant.SolidBand = 1 -> OfficeIMO.PowerPoint.PowerPointMetricStripVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointMetricStripVariant.Underlined = 3 -> OfficeIMO.PowerPoint.PowerPointMetricStripVariant
 *REMOVED*OfficeIMO.PowerPoint.PowerPointOleObject
 *REMOVED*OfficeIMO.PowerPoint.PowerPointOleObject.AutoUpdate.get -> bool
 *REMOVED*OfficeIMO.PowerPoint.PowerPointOleObject.AutoUpdate.set -> void
@@ -719,6 +729,7 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.Media.get -> System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointMedia!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.OleObjects.get -> System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointOleObject!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.RemoveShape(OfficeIMO.PowerPoint.PowerPointShape! shape) -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.ReplaceAll(string! text, string! replacement, OfficeIMO.PowerPoint.PowerPointTextSearchOptions? options = null) -> int
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.SendBackward(OfficeIMO.PowerPoint.PowerPointShape! shape) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.SendToBack(OfficeIMO.PowerPoint.PowerPointShape! shape) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.Show() -> void
@@ -769,6 +780,7 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddMetricStrip(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointMetric!>! metrics, OfficeIMO.PowerPoint.PowerPointLayoutBox bounds) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddMetricStrip(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointMetric!>! metrics, OfficeIMO.PowerPoint.PowerPointLayoutBox bounds, OfficeIMO.PowerPoint.PowerPointMetricStripVariant variant) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddProcessTimeline(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointProcessStep!>! steps, OfficeIMO.PowerPoint.PowerPointLayoutBox bounds, OfficeIMO.PowerPoint.PowerPointProcessSlideOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddProcessTimeline(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointProcessStep!>! steps, OfficeIMO.PowerPoint.PowerPointProcessSlideOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddTextBlock(string! text, OfficeIMO.PowerPoint.PowerPointLayoutBox bounds, OfficeIMO.OfficeLength? fontSize = null, bool bold = false, string? color = null) -> OfficeIMO.PowerPoint.PowerPointTextBox!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddVisualFrame(OfficeIMO.PowerPoint.PowerPointLayoutBox bounds, OfficeIMO.PowerPoint.PowerPointVisualFrameVariant variant) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 *REMOVED*OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddVisualFrame(OfficeIMO.PowerPoint.PowerPointLayoutBox bounds, string? imagePath = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
@@ -945,6 +957,13 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointUnderlineStyle.WavyDouble = 17 -> OfficeIMO.PowerPoint.PowerPointUnderlineStyle
 *REMOVED*OfficeIMO.PowerPoint.PowerPointUnderlineStyle.WavyHeavy = 16 -> OfficeIMO.PowerPoint.PowerPointUnderlineStyle
 *REMOVED*OfficeIMO.PowerPoint.PowerPointUnderlineStyle.Words = 1 -> OfficeIMO.PowerPoint.PowerPointUnderlineStyle
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant.Auto = 0 -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant.Collage = 2 -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant.Dashboard = 1 -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant.DeviceMockup = 4 -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant.Diagram = 3 -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
+*REMOVED*OfficeIMO.PowerPoint.PowerPointVisualFrameVariant.ProofBoard = 5 -> OfficeIMO.PowerPoint.PowerPointVisualFrameVariant
 *REMOVED*OfficeIMO.PowerPoint.PowerPointVisualProofReport.SaveJson(string! path, bool indented = true) -> void
 *REMOVED*const OfficeIMO.PowerPoint.PowerPointDocument.DefaultMaximumVbaProjectBytes = 67108864 -> long
 *REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumEmbeddedImageBytes = 67108864 -> int
@@ -978,6 +997,8 @@
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointBuiltinDocumentPropertiesFluent.Subject(this OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties! powerPointBuiltinDocumentProperties, string? value) -> OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointBuiltinDocumentPropertiesFluent.Title(this OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties! powerPointBuiltinDocumentProperties, string? value) -> OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointBuiltinDocumentPropertiesFluent.Version(this OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties! powerPointBuiltinDocumentProperties, string? value) -> OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointCapabilitySlideOptionsFluent.VisualFrameVariant(this OfficeIMO.PowerPoint.PowerPointCapabilitySlideOptions! powerPointCapabilitySlideOptions, OfficeIMO.PowerPoint.PowerPointVisualFrameVariant value) -> OfficeIMO.PowerPoint.PowerPointCapabilitySlideOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointCaseStudySlideOptionsFluent.VisualFrameVariant(this OfficeIMO.PowerPoint.PowerPointCaseStudySlideOptions! powerPointCaseStudySlideOptions, OfficeIMO.PowerPoint.PowerPointVisualFrameVariant value) -> OfficeIMO.PowerPoint.PowerPointCaseStudySlideOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointChart.CreateDataSummary(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> string!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointChartAccessibilityOptionsFluent.AlternativeText(this OfficeIMO.PowerPoint.PowerPointChartAccessibilityOptions! powerPointChartAccessibilityOptions, string? value) -> OfficeIMO.PowerPoint.PowerPointChartAccessibilityOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointChartAccessibilityOptionsFluent.DataSummary(this OfficeIMO.PowerPoint.PowerPointChartAccessibilityOptions! powerPointChartAccessibilityOptions, string? value) -> OfficeIMO.PowerPoint.PowerPointChartAccessibilityOptions!
@@ -1534,6 +1555,7 @@ OfficeIMO.PowerPoint.PowerPointDocument.PackageRelationships.get -> System.Colle
 OfficeIMO.PowerPoint.PowerPointDocument.Properties.get -> OfficeIMO.OfficeDocumentProperties!
 OfficeIMO.PowerPoint.PowerPointDocument.RemoveEmbeddedFont(string! typeface) -> bool
 OfficeIMO.PowerPoint.PowerPointDocument.RemoveSection(string! name, bool removeSlides = false, bool ignoreCase = true) -> bool
+OfficeIMO.PowerPoint.PowerPointDocument.ReplaceAll(string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
 OfficeIMO.PowerPoint.PowerPointDocument.Save(OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.PowerPoint.PowerPointDocument.Save(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.PowerPoint.PowerPointDocument.Save(string! path, OfficeIMO.PowerPoint.PowerPointSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -1688,6 +1710,7 @@ OfficeIMO.PowerPoint.PowerPointLayoutTable.MaxRows.get -> int?
 OfficeIMO.PowerPoint.PowerPointLayoutTable.MaxRows.set -> void
 OfficeIMO.PowerPoint.PowerPointLoadOptions.CaptureSourcePackageSecurity.get -> bool
 OfficeIMO.PowerPoint.PowerPointLoadOptions.CaptureSourcePackageSecurity.set -> void
+OfficeIMO.PowerPoint.PowerPointLoadOptions.Clone() -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
 OfficeIMO.PowerPoint.PowerPointLoadOptions.LossPolicy.get -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.PowerPoint.PowerPointLoadOptions.LossPolicy.set -> void
 OfficeIMO.PowerPoint.PowerPointLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
@@ -1836,6 +1859,7 @@ OfficeIMO.PowerPoint.PowerPointSlide.HeaderFooter.get -> OfficeIMO.PowerPoint.Po
 OfficeIMO.PowerPoint.PowerPointSlide.HeaderFooter.set -> void
 OfficeIMO.PowerPoint.PowerPointSlide.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointImage!>!
 OfficeIMO.PowerPoint.PowerPointSlide.Media.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointMedia!>!
+OfficeIMO.PowerPoint.PowerPointSlide.ReplaceAll(string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
 OfficeIMO.PowerPoint.PowerPointSlide.SmartArts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointSmartArt!>!
 OfficeIMO.PowerPoint.PowerPointSlide.StackGroupChildren(OfficeIMO.PowerPoint.PowerPointGroupShape! groupShape, OfficeIMO.PowerPoint.PowerPointShapeStackDirection direction, OfficeIMO.PowerPoint.PowerPointShapeStackOptions? options = null) -> void
 OfficeIMO.PowerPoint.PowerPointSlide.StackShapes(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointShape!>! shapes, OfficeIMO.PowerPoint.PowerPointShapeStackDirection direction, OfficeIMO.OfficeRect? bounds = null, OfficeIMO.PowerPoint.PowerPointShapeStackOptions? options = null) -> void
@@ -1852,14 +1876,11 @@ OfficeIMO.PowerPoint.PowerPointSlideBackground.ToBytes() -> byte[]?
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddCalloutBand(string! text, OfficeIMO.OfficeRect bounds, OfficeIMO.OfficeColor? accentColor = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddCardGrid(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointCardContent!>! cards, OfficeIMO.OfficeRect bounds, OfficeIMO.PowerPoint.PowerPointCardGridSlideOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddCoverageMap(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointCoverageLocation!>! locations, OfficeIMO.OfficeRect bounds, OfficeIMO.PowerPoint.PowerPointCoverageSlideOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
-OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddLogoWall(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointLogoItem!>! logos, OfficeIMO.OfficeRect bounds, OfficeIMO.PowerPoint.PowerPointLogoWallSlideOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
+OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddLogoWall(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointLogoItem!>! logos, OfficeIMO.OfficeRect bounds) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddMetricStrip(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointMetric!>! metrics, OfficeIMO.OfficeRect bounds) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
-OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddMetricStrip(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointMetric!>! metrics, OfficeIMO.OfficeRect bounds, OfficeIMO.PowerPoint.PowerPointMetricStripVariant variant) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
-OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddProcessTimeline(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointProcessStep!>! steps, OfficeIMO.OfficeRect bounds, OfficeIMO.PowerPoint.PowerPointProcessSlideOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
+OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddProcessTimeline(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointProcessStep!>! steps, OfficeIMO.OfficeRect? bounds = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddTextBlock(string! text, OfficeIMO.OfficeRect bounds, OfficeIMO.OfficeLength? fontSize = null, bool bold = false, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.PowerPoint.PowerPointTextBox!
-OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddVisualFrame(OfficeIMO.OfficeRect bounds, OfficeIMO.PowerPoint.PowerPointVisualFrameVariant variant) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddVisualFrame(OfficeIMO.OfficeRect bounds, string? imagePath = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
-OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.AddVisualFrame(OfficeIMO.OfficeRect bounds, string? imagePath, OfficeIMO.PowerPoint.PowerPointVisualFrameVariant variant) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointShape!>!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.ContentArea(OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? bottomMargin = null, OfficeIMO.OfficeLength? horizontalMargin = null) -> OfficeIMO.OfficeRect
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.ContentColumns(int columnCount, OfficeIMO.OfficeLength? gutter = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? bottomMargin = null, OfficeIMO.OfficeLength? horizontalMargin = null) -> OfficeIMO.OfficeRect[]!
 OfficeIMO.PowerPoint.PowerPointSlideCompositionContext.ContentGrid(int rowCount, int columnCount, OfficeIMO.OfficeLength? rowGutter = null, OfficeIMO.OfficeLength? columnGutter = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? bottomMargin = null, OfficeIMO.OfficeLength? horizontalMargin = null) -> OfficeIMO.OfficeRect[,]!
@@ -2312,4 +2333,3 @@ static OfficeIMO.PowerPoint.PowerPointTextRunFluent.UnderlineStyle(this OfficeIM
 static OfficeIMO.PowerPoint.PowerPointTextSearchOptionsFluent.MatchMode(this OfficeIMO.PowerPoint.PowerPointTextSearchOptions! powerPointTextSearchOptions, OfficeIMO.OfficeTextMatchMode value) -> OfficeIMO.PowerPoint.PowerPointTextSearchOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, OfficeIMO.PowerPoint.PowerPointShape? value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
-OfficeIMO.PowerPoint.PowerPointLoadOptions.Clone() -> OfficeIMO.PowerPoint.PowerPointLoadOptions!

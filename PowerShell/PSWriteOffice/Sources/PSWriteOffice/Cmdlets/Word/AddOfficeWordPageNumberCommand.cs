@@ -12,6 +12,18 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>WordFooter { Add-OfficeWordPageNumber -IncludeTotal }</code>
 ///   <para>Outputs “Page # of #” in the footer.</para>
 /// </example>
+/// <example>
+///   <summary>Show Page N of M after a label.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Reports\Northwind-Status.docx {
+///     WordFooter {
+///         WordText 'Northwind migration · Page '
+///         WordPageNumber -IncludeTotal
+///     }
+///     WordHeading 'Northwind migration status'
+/// }</code>
+///   <para>Appends the page and total-page fields to the footer text so the whole line stays together.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordPageNumber", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordPageNumber))]
 [Alias("WordPageNumber") ]

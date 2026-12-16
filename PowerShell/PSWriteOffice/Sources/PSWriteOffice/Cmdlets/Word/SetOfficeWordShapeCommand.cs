@@ -16,6 +16,15 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// $doc | Save-OfficeWord -Path .\Report-Shapes.docx</code>
 ///   <para>Updates OfficeIMO shape objects through the pipeline and persists the document with the standard save command.</para>
 /// </example>
+/// <example>
+///   <summary>Turn all status markers green.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
+/// Get-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Recolors every shape in the service health report after the incident closes.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordShape", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WordShape))]
 public sealed class SetOfficeWordShapeCommand : PSCmdlet

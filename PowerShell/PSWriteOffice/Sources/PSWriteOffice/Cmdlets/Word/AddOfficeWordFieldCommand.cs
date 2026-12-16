@@ -12,6 +12,25 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }</code>
 ///   <para>Inserts a PAGE field into the paragraph.</para>
 /// </example>
+/// <example>
+///   <summary>Build a mail-merge template.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeWord -Path .\Templates\Welcome.docx {
+///     WordParagraph {
+///         WordText 'Dear '
+///         WordField -MergeField FirstName
+///         WordText ','
+///     }
+///     WordParagraph {
+///         WordText 'Your first day is '
+///         WordField -MergeField StartDate
+///         WordText ' in the '
+///         WordField -MergeField Department
+///         WordText ' team.'
+///     }
+/// }</code>
+///   <para>Writes a welcome letter whose MERGEFIELD fields Invoke-OfficeWordMailMerge fills later.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordField", DefaultParameterSetName = "Type")]
 [OutputType(typeof(WordField))]
 [Alias("WordField") ]

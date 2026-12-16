@@ -12,6 +12,13 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///     Select-Object Name, FilePath, IsClean</code>
 ///   <para>Creates polished, editable Visio samples for flowcharts, architecture, network, timeline, swimlane, org chart, and graph diagrams.</para>
 /// </example>
+/// <example>
+///   <summary>Generate samples with PNG previews.</summary>
+///   <prefix>PS&gt; </prefix>
+///   <code>New-OfficeVisioGallery -OutputDirectory .\VisioSamples
+/// Get-ChildItem -Path .\VisioSamples -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\VisioSamples\png -Format Png</code>
+///   <para>Writes the samples, then renders each diagram to PNG for a quick review.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeVisioGallery", DefaultParameterSetName = "OutputDirectory", SupportsShouldProcess = true)]
 [OutputType(typeof(VisioGalleryResult))]
 public sealed class NewOfficeVisioGalleryCommand : PSCmdlet
