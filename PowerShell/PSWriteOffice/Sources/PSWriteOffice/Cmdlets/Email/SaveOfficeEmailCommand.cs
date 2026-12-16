@@ -44,6 +44,7 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
     private EmailSaveReport Save(string output) {
         EmailSaveOptions options = SaveOptions?.Clone() ?? new EmailSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        if (NoClobber.IsPresent) options.FileConflict = FileConflict;
         if (Format.HasValue) options.Format = Format;
         return Document.Save(output, options);
     }

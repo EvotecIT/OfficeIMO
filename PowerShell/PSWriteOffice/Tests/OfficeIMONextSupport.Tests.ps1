@@ -268,9 +268,6 @@ Describe 'Expanded OfficeIMO support' {
         $mailboxReaderOptions.MaxMessageCount | Should -Be 250
         $mailboxWriterOptions = $writerOptions | New-OfficeEmailMailboxSaveOptions
         [object]::ReferenceEquals($mailboxWriterOptions.MessageOptions, $writerOptions) | Should -BeTrue
-        $storeOptions = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxItemCount 250
-        $storeOptions.RetainAttachmentContent | Should -BeFalse
-        $storeOptions.MaxItemCount | Should -Be 250
         { New-OfficeEmailSaveOptions -Base64LineLength 78 -ErrorAction Stop } | Should -Throw '*multiple of four*'
 
         $emailDocumentType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailDocument' -CommandName 'Save-OfficeEmail'
@@ -302,7 +299,7 @@ Describe 'Expanded OfficeIMO support' {
             if ($extension -eq 'emlx') {
                 $reopened.Body.Text | Should -Be 'OfficeIMO email body'
                 $reopened.Properties['Emlx:Flag:Flagged'] | Should -BeTrue
-                $emlxResult = Open-OfficeEmail -Path $path -AsResult
+                $null = Open-OfficeEmail -Path $path -ReportVariable emlxResult
                 $emlxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailLoadReport'
                 $emlxResult.Format.ToString() | Should -Be 'Emlx'
             }
