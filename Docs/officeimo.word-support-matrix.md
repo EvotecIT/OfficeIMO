@@ -65,7 +65,7 @@ Columns:
 | Page borders | Yes | Yes | Yes | Yes | Built-in and custom borders per section. |
 | Page background | Yes | Yes | Yes | Yes | Colour or image through `Background`. |
 | Watermarks | Yes | Yes | Yes | Yes | Text and image watermarks; read, recolour and remove. |
-| Line numbering | Yes | Yes | Yes | Yes | `WordSection.LineNumbering`: count by, start, distance from text and restart mode; `Enabled = false` removes it. |
+| Line numbering | Yes | Yes | Yes | Yes | `WordSection.LineNumbering`: count by, start, distance from text and restart mode; `Enabled = false` removes it. HTML export omits the numbers, because HTML reflows text, and reports `word-line-numbering-omitted` for each numbered section. |
 | Vertical alignment of a section | Yes | Yes | Yes | Yes | `WordSection.VerticalAlignment`: top, center, justified or bottom. |
 | Cover pages | Yes | Partial | Partial | Yes | Built-in cover page designs with bound document properties. |
 
