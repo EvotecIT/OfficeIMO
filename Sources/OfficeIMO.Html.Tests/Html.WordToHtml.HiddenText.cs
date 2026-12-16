@@ -327,15 +327,60 @@ public class HtmlWordToHtmlHiddenText {
     }
 
     [Fact]
+    public void HiddenMarkDoesNotRemoveAHorizontalRule() {
+        using var document = WordDocument.Create();
+        var rule = document.AddParagraph();
+        rule.Borders.BottomStyle = WordBorderStyle.Single;
+        HideMark(rule);
+        Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("hr"));
+    }
+
+    [Fact]
+    public void FormUsesTheFieldResultStateAtTheControl() {
+        using var document = WordDocument.Create();
+        Marker(document.AddParagraph(), "begin");
+        var paragraph = document.AddParagraph();
+        Marker(paragraph, "separate");
+        AddMixedRuns(paragraph, hiddenFirst: true, field: false);
+        Marker(paragraph, "end");
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.Equal("Public", Assert.Single(html.QuerySelectorAll("input")).GetAttribute("value"));
+
+        static void Marker(WordParagraph paragraph, string type) {
+            var node = paragraph.Node();
+            var run = node.Append(node.CreateElement(WordXml.W, "r"));
+            run.Append(run.CreateElement(WordXml.W, "fldChar")).SetAttribute(WordXml.W, "fldCharType", type);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NestedNotesRequireAVisibleReference(bool footnote) {
+        using var document = WordDocument.Create();
+        var parent = document.AddParagraph("Anchor").AddFootNote("Outer").Paragraphs![1];
+        var hidden = footnote ? parent.AddFootNote("Private").Paragraph : parent.AddEndNote("Private").Paragraph;
+        hidden.Hidden = true;
+        if (footnote) parent.AddFootNote("Public"); else parent.AddEndNote("Public");
+        var output = document.ToHtml();
+        Assert.Contains("Public", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void HiddenRubyAnnotationsAreAbsentFromTheHeadingAndDocumentTitle() {
-        using var document = OfficeIMO.Html.HtmlConversionDocument.Parse("<h1><ruby>Public<rt>Private</rt></ruby></h1>").ToWord();
+        using var document = OfficeIMO.Html.HtmlConversionDocument.Parse("<h1><ruby><rb>Public</rb><rt>Private</rt></ruby></h1>").ToWord();
+        var baseRun = document.Paragraphs[0].Node().ModelDescendants("rubyBase").Single().WChild("r");
+        var formatting = baseRun.WChild("rPr");
+        if (formatting.IsNone) formatting = baseRun.InsertBefore(baseRun.CreateElement(WordXml.W, "rPr"), baseRun.FirstChild);
+        formatting.Append(formatting.CreateElement(WordXml.W, "b"));
         var annotation = document.Paragraphs[0].Node().ModelDescendants("rt").Single().WChild("r");
         var properties = annotation.WChild("rPr");
         if (properties.IsNone) properties = annotation.InsertBefore(annotation.CreateElement(WordXml.W, "rPr"), annotation.FirstChild);
         properties.Append(properties.CreateElement(WordXml.W, "vanish"));
         string output = document.ToHtml();
         Assert.DoesNotContain("Private", output, StringComparison.Ordinal);
-        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("h1")?.TextContent);
+        Assert.Equal("Public", new HtmlParser().ParseDocument(output).QuerySelector("h1 strong")?.TextContent);
     }
 
     private static void AddMixedRuns(WordParagraph paragraph, bool hiddenFirst, bool field) {

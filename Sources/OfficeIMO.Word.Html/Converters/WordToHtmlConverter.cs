@@ -1395,11 +1395,6 @@ namespace OfficeIMO.Word.Html {
                     return;
                 }
 
-                if (IsHiddenParagraph(htmlDoc, para, options)) {
-                    ReportHiddenTextOmitted(htmlDoc, document, options);
-                    return;
-                }
-
                 if (groupPart == BorderGroupPart.None && IsHorizontalRuleParagraph(para)) {
                     var hr = CreateOutputElement(htmlDoc, "hr");
                     ApplyBookmarkId(hr, para);
@@ -1409,6 +1404,11 @@ namespace OfficeIMO.Word.Html {
                         SetOutputAttribute(hr, "style", $"border:0;border-top:{rule}", "HorizontalRule:style");
                     }
                     parent.AppendChild(hr);
+                    return;
+                }
+
+                if (IsHiddenParagraph(htmlDoc, para, options)) {
+                    ReportHiddenTextOmitted(htmlDoc, document, options);
                     return;
                 }
 
@@ -2655,7 +2655,7 @@ namespace OfficeIMO.Word.Html {
             CloseLists();
             ResolveTableOfContentsLinks();
 
-            DiscoverTransitiveNotes(footnotes, footnoteMap, endnotes, endnoteMap, options, cancellationToken);
+            DiscoverTransitiveNotes(htmlDoc, footnotes, footnoteMap, endnotes, endnoteMap, options, cancellationToken);
             AppendFootnotes(htmlDoc, body, footnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendEndnotes(htmlDoc, body, endnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);

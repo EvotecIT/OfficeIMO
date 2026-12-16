@@ -159,6 +159,7 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static void DiscoverTransitiveNotes(
+            IDocument htmlDoc,
             List<(int Number, WordFootNote Note)> footnotes, Dictionary<long, int> footnoteMap,
             List<(int Number, WordEndNote Note)> endnotes, Dictionary<long, int> endnoteMap,
             WordHtmlExportOptions options, CancellationToken cancellationToken) {
@@ -174,7 +175,7 @@ namespace OfficeIMO.Word.Html {
             void Scan(IEnumerable<WordParagraph>? paragraphs) {
                 foreach (WordParagraph paragraph in (paragraphs ?? Enumerable.Empty<WordParagraph>())
                     .Distinct(ParagraphElementComparer.Instance)) {
-                    foreach (WordParagraph run in paragraph.GetRuns()) {
+                    foreach (WordParagraph run in VisibleRuns(htmlDoc, paragraph.GetRuns(), options)) {
                         if (IsBlockquoteCiteReference(run.CharacterStyleId) ||
                             string.Equals(run.CharacterStyleId, "HtmlAbbr", StringComparison.Ordinal))
                             continue;

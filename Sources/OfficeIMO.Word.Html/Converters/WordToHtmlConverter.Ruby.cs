@@ -17,7 +17,9 @@ namespace OfficeIMO.Word.Html {
             var annotationRuns = VisibleRubyRuns(htmlDoc, run, rubyContent, options).ToList();
             if (baseRuns.Count == 0) return true;
             if (annotationRuns.Count == 0) {
-                node = htmlDoc.CreateTextNode(string.Concat(baseRuns.Select(r => r.InnerText)));
+                var span = CreateOutputElement(htmlDoc, "span");
+                AppendRubyRuns(htmlDoc, span, baseRuns, options);
+                node = span;
                 return true;
             }
 

@@ -27,7 +27,10 @@ namespace OfficeIMO.Word {
         internal IEnumerable<WordParagraph> GetControlRuns() {
             OfficeXmlNode content = InlineControl.Child(W, "sdtContent");
             if (content.IsNone) return Array.Empty<WordParagraph>();
-            return EnumerateVisibleRuns(ParagraphNode, content, default, WordComplexFieldRunVisibility.ForParagraph(ParagraphNode),
+            // The outer enumerator yields a control only in visible content and expands any control
+            // containing field markers itself. Replaying the paragraph prefix here would lose a
+            // separator already processed before the control in the same paragraph.
+            return EnumerateVisibleRuns(ParagraphNode, content, default, new WordComplexFieldRunVisibility(),
                 WordContentControlExpansion.AllButPictures, depth: 0);
         }
 
