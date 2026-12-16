@@ -34,17 +34,17 @@ public sealed partial class OfficeVisualIntegrationTests {
     public void ResizingReusesPayloadAndFidelityWhileScalingRegionsWithoutMutatingSource() {
         var original = CreateArtifact().ToOfficeVisual();
         var resized = original.WithSize(original.Width * 0.5D);
-        Assert.Equal(original.GetPlacementBytes(), resized.GetPlacementBytes());
-        Assert.Equal(original.GetSvgBytes(), resized.GetSvgBytes());
+        Assert.Equal(original.PlacementBytes, resized.PlacementBytes);
+        Assert.Equal(original.SvgBytes, resized.SvgBytes);
         Assert.Same(original.Report, resized.Report);
-        Assert.Equal(original.AlternativeText, resized.AlternativeText);
+        Assert.Equal(original.AltText, resized.AltText);
         Assert.Equal(original.Height.ToPoints() / 2D, resized.Drawing.Height);
         Assert.Equal(original.Width.ToPoints(), original.Drawing.Width);
         var originalRegion = Assert.Single(original.Regions);
         var resizedRegion = Assert.Single(resized.Regions);
-        Assert.Equal(originalRegion.Left / 2D, resizedRegion.Left);
-        Assert.Equal(originalRegion.Top / 2D, resizedRegion.Top);
-        Assert.Equal(originalRegion.Width / 2D, resizedRegion.Width);
+        Assert.Equal(originalRegion.Left!.Value.ToPoints() / 2D, resizedRegion.Left!.Value.ToPoints(), 6);
+        Assert.Equal(originalRegion.Top!.Value.ToPoints() / 2D, resizedRegion.Top!.Value.ToPoints(), 6);
+        Assert.Equal(originalRegion.Width!.Value.ToPoints() / 2D, resizedRegion.Width!.Value.ToPoints(), 6);
         Assert.Equal(originalRegion.Href, resizedRegion.Href);
     }
 
@@ -113,7 +113,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             }
             var pdfOptions = new PdfCreateOptions { CompressContentStreams = false };
             pdfOptions.EnableTaggedPdfCatalogMarkers();
-            byte[] pdf = PdfDocument.Create(document => document.Content(content => content.AddVisualArtifact(artifact)), pdfOptions)
+            byte[] pdf = PdfDocument.Create(document => document.Content(content => content.VisualArtifact(artifact)), pdfOptions)
                 .ToBytes();
             Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
             string textAlternative = BitConverter.ToString(Encoding.UTF8.GetBytes("Two measured requests.")).Replace("-", string.Empty);

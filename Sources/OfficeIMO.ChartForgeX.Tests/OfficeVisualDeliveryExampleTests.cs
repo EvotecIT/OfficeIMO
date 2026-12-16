@@ -29,7 +29,7 @@ public sealed class OfficeVisualDeliveryExampleTests : IDisposable {
             "capacity-light-repeat" }, _specimens.Select(item => item.Name));
         Assert.All(_specimens, item => Assert.False(string.IsNullOrWhiteSpace(item.Artifact.Accessibility.Description)));
         // Every specimen keeps a vector placement payload; PNG remains the reported fallback for incomplete SVG import.
-        Assert.All(_specimens, item => Assert.Equal(OfficeVisualMediaFormat.Svg, item.Convert(450D).PlacementFormat));
+        Assert.All(_specimens, item => Assert.Equal(OfficeImageFormat.Svg, item.Convert(450D).PlacementFormat));
     }
 
     [Fact]

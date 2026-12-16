@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.CodeGlyphX;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.PowerPoint;
 using PSWriteOffice.Services.Visuals;

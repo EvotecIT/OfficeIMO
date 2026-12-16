@@ -20,9 +20,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 400, Y = 450 });
             edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 580, Y = 450 });
         }
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions {
             LayoutMode = reflow ? OfficeVisioVisualLayoutMode.Reflow : OfficeVisioVisualLayoutMode.Preserve, IncludeGroups = includeGroups,
-            UseNativeShapeGroups = nativeGroups, PixelsPerInch = 100
+            UseNativeShapeGroups = nativeGroups, Dpi = 100
         });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var connector = Assert.Single(page.Connectors);
@@ -51,7 +51,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var edge = envelope.Edges[0];
         edge.TargetId = edge.SourceId;
         edge.Topology!.Waypoints.Clear();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var group = page.GetShape("api-container");
         var loop = Assert.Single(page.Connectors);
@@ -99,14 +99,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Topology = new VisualArtifactInterchangeTopologyGroup()
         });
         envelope.Nodes[0].GroupId = "inner";
-        var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve, PixelsPerInch = 100D };
-        var defaultResult = envelope.ToOfficeVisio(options);
+        var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve, Dpi = 100D };
+        var defaultResult = envelope.ToVisio(options);
         Assert.Empty(defaultResult.Page.GetShape("inner").Children);
         Assert.Null(defaultResult.Page.GetShape("api").Parent);
 
         options.UseNativeShapeGroups = true;
-        var result = envelope.ToOfficeVisio(options);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.GroupNotProjected);
+        var result = envelope.ToVisio(options);
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.GroupNotProjected);
         byte[] bytes = result.Document.ToBytes();
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(bytes)).Pages);
 
@@ -161,11 +161,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             LayoutMode = reflow ? OfficeVisioVisualLayoutMode.Reflow : OfficeVisioVisualLayoutMode.Preserve
         };
 
-        var result = envelope.ToOfficeVisio(options);
+        var result = envelope.ToVisio(options);
         Assert.Null(result.Page.GetShape("api").Parent);
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.GroupNotProjected &&
-            item.Feature == feature && item.Severity == OfficeDiagnosticSeverity.Warning);
-        options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.GroupNotProjected);
-        Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.GroupNotProjected &&
+            item.Feature() == feature && item.Severity == OfficeDiagnosticSeverity.Warning);
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Throws<OfficeConversionException>(() => envelope.ToVisio(options));
     }
 }

@@ -11413,6 +11413,303 @@
       "origins": [
         "Sources/OfficeIMO.PowerPoint.Pdf/PowerPointPdfConverterExtensions.Diagnostics.cs"
       ]
+    },
+    {
+      "oldCode": "SVG_RASTER_FALLBACK",
+      "catalogCode": "svg-raster-fallback",
+      "member": "SvgRasterFallback",
+      "origins": [
+        "Sources/OfficeIMO.ChartForgeX/OfficeVisualConversionExtensions.cs"
+      ]
+    },
+    {
+      "oldCode": "SVG_FEATURES_RASTERIZED",
+      "catalogCode": "svg-features-rasterized",
+      "member": "SvgFeaturesRasterized",
+      "origins": [
+        "Sources/OfficeIMO.ChartForgeX/OfficeVisualConversionExtensions.cs",
+        "Sources/OfficeIMO.Pdf.ChartForgeX/OfficeVisualPdfDrawingResolver.cs"
+      ]
+    },
+    {
+      "oldCode": "SVG_FEATURES_UNSUPPORTED",
+      "catalogCode": "svg-features-unsupported",
+      "member": "SvgFeaturesUnsupported",
+      "origins": [
+        "Sources/OfficeIMO.ChartForgeX/OfficeVisualConversionExtensions.cs"
+      ]
+    },
+    {
+      "oldCode": "VISUAL_REGION_LINKS_NOT_PROJECTED",
+      "catalogCode": "visual-region-links-not-projected",
+      "member": "VisualRegionLinksNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.ChartForgeX/OfficeVisualConversionExtensions.cs"
+      ]
+    },
+    {
+      "oldCode": "WatermarkNotProjected",
+      "catalogCode": "watermark-not-projected",
+      "member": "WatermarkNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "LayoutRecomputed",
+      "catalogCode": "layout-recomputed",
+      "member": "LayoutRecomputed",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "LayoutNormalized",
+      "catalogCode": "layout-normalized",
+      "member": "LayoutNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "DirectionNormalized",
+      "catalogCode": "direction-normalized",
+      "member": "DirectionNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "LineStyleNormalized",
+      "catalogCode": "line-style-normalized",
+      "member": "LineStyleNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ColorNotProjected",
+      "catalogCode": "color-not-projected",
+      "member": "ColorNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "TooltipRetainedAsShapeData",
+      "catalogCode": "tooltip-retained-as-shape-data",
+      "member": "TooltipRetainedAsShapeData",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "TooltipNotProjected",
+      "catalogCode": "tooltip-not-projected",
+      "member": "TooltipNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ExtensionKeyRenamed",
+      "catalogCode": "extension-key-renamed",
+      "member": "ExtensionKeyRenamed",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "MetricNameRenamed",
+      "catalogCode": "metric-name-renamed",
+      "member": "MetricNameRenamed",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "DetailFieldRenamed",
+      "catalogCode": "detail-field-renamed",
+      "member": "DetailFieldRenamed",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "IdRemapped",
+      "catalogCode": "id-remapped",
+      "member": "IdRemapped",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "GroupNotProjected",
+      "catalogCode": "group-not-projected",
+      "member": "GroupNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "AnnotationNotProjected",
+      "catalogCode": "annotation-not-projected",
+      "member": "AnnotationNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ExtensionsNotProjected",
+      "catalogCode": "extensions-not-projected",
+      "member": "ExtensionsNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "AccessibilityNotProjected",
+      "catalogCode": "accessibility-not-projected",
+      "member": "AccessibilityNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "PresentationNotProjected",
+      "catalogCode": "presentation-not-projected",
+      "member": "PresentationNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ScenarioNotProjected",
+      "catalogCode": "scenario-not-projected",
+      "member": "ScenarioNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ArtworkNotProjected",
+      "catalogCode": "artwork-not-projected",
+      "member": "ArtworkNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "EdgePresentationNormalized",
+      "catalogCode": "edge-presentation-normalized",
+      "member": "EdgePresentationNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "PortAttachmentNormalized",
+      "catalogCode": "port-attachment-normalized",
+      "member": "PortAttachmentNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "EndpointLabelsNotRendered",
+      "catalogCode": "endpoint-labels-not-rendered",
+      "member": "EndpointLabelsNotRendered",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "NoteNormalized",
+      "catalogCode": "note-normalized",
+      "member": "NoteNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ShapeDataDisabled",
+      "catalogCode": "shape-data-disabled",
+      "member": "ShapeDataDisabled",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "HyperlinkNotProjected",
+      "catalogCode": "hyperlink-not-projected",
+      "member": "HyperlinkNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "SemanticLoss",
+      "catalogCode": "semantic-loss",
+      "member": "SemanticLoss",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "DetailsNotRendered",
+      "catalogCode": "details-not-rendered",
+      "member": "DetailsNotRendered",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "NodeKindNormalized",
+      "catalogCode": "node-kind-normalized",
+      "member": "NodeKindNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "TitleNotProjected",
+      "catalogCode": "title-not-projected",
+      "member": "TitleNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "GeometryOutsidePage",
+      "catalogCode": "geometry-outside-page",
+      "member": "GeometryOutsidePage",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "ActivationNotProjected",
+      "catalogCode": "activation-not-projected",
+      "member": "ActivationNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "BranchDividerNotProjected",
+      "catalogCode": "branch-divider-not-projected",
+      "member": "BranchDividerNotProjected",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
+    },
+    {
+      "oldCode": "NodeShapeNormalized",
+      "catalogCode": "node-shape-normalized",
+      "member": "NodeShapeNormalized",
+      "origins": [
+        "Sources/OfficeIMO.Visio.ChartForgeX/OfficeVisioVisualConversionReport.cs"
+      ]
     }
   ],
   "dynamicPatterns": [

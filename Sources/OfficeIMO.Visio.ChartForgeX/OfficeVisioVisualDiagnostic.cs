@@ -12,8 +12,8 @@ public enum OfficeVisioVisualProjectionKind {
     Sequence
 }
 
-/// <summary>Identifies a stable native Visio projection diagnostic category.</summary>
-public enum OfficeVisioVisualDiagnosticCode {
+/// <summary>A native Visio projection finding. Each member's name is the <c>OldCode</c> of its <see cref="OfficeDiagnosticCodes"/> entry.</summary>
+internal enum OfficeVisioVisualDiagnosticCode {
     /// <summary>A renderer-only watermark was not projected.</summary>
     WatermarkNotProjected,
     /// <summary>Native layout recomputed prepared coordinates.</summary>
@@ -82,8 +82,8 @@ public enum OfficeVisioVisualDiagnosticCode {
     NodeShapeNormalized
 }
 
-/// <summary>Identifies the source entity associated with a projection diagnostic.</summary>
-public enum OfficeVisioVisualEntityKind {
+/// <summary>The source entity a projection finding names in its location.</summary>
+internal enum OfficeVisioVisualEntityKind {
     /// <summary>The complete artifact.</summary>
     Artifact,
     /// <summary>A group or container.</summary>
@@ -102,35 +102,4 @@ public enum OfficeVisioVisualEntityKind {
     Detail,
     /// <summary>A node port.</summary>
     Port
-}
-
-/// <summary>Describes one machine-readable native Visio projection fidelity decision.</summary>
-public sealed class OfficeVisioVisualDiagnostic {
-    internal OfficeVisioVisualDiagnostic(
-        OfficeVisioVisualDiagnosticCode code,
-        OfficeDiagnosticSeverity severity,
-        OfficeVisioVisualEntityKind entityKind,
-        string? entityId,
-        string? feature,
-        string message) {
-        Code = code;
-        Severity = severity;
-        EntityKind = entityKind;
-        EntityId = entityId;
-        Feature = feature;
-        Message = message;
-    }
-
-    /// <summary>Gets the stable diagnostic code.</summary>
-    public OfficeVisioVisualDiagnosticCode Code { get; }
-    /// <summary>Gets the diagnostic severity.</summary>
-    public OfficeDiagnosticSeverity Severity { get; }
-    /// <summary>Gets the associated entity kind.</summary>
-    public OfficeVisioVisualEntityKind EntityKind { get; }
-    /// <summary>Gets the associated source entity id.</summary>
-    public string? EntityId { get; }
-    /// <summary>Gets the semantic feature name.</summary>
-    public string? Feature { get; }
-    /// <summary>Gets the human-readable explanation.</summary>
-    public string Message { get; }
 }

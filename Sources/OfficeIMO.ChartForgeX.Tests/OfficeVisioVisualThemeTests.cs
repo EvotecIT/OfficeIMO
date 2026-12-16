@@ -37,10 +37,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             envelope.Edges[0].Topology!.Waypoints.Clear();
         }
         string expectedFill = theme.Resolve(mode).Background.ToHex();
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100,
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { Dpi = 100,
             LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
 
         void Check(VisioPage page) {
             var fill = page.Shapes[0];

@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.CodeGlyphX;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Excel;
 using PSWriteOffice.Services.Visuals;

@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 using PSWriteOffice.Services.Visuals;
 using PSWriteOffice.Services.Word;
 

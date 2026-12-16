@@ -7,7 +7,7 @@ public sealed class OfficeVisualSource {
     private readonly byte[] _svgBytes;
     private string _id = "visual";
     private string _title = string.Empty;
-    private string _alternativeText = string.Empty;
+    private string _altText = string.Empty;
 
     /// <summary>Initializes a portable SVG source.</summary>
     public OfficeVisualSource(byte[] svgBytes) {
@@ -27,13 +27,13 @@ public sealed class OfficeVisualSource {
     public string Title { get => _title; set => _title = value ?? throw new ArgumentNullException(nameof(value)); }
 
     /// <summary>Gets or sets the accessible description used by Office placements.</summary>
-    public string AlternativeText { get => _alternativeText; set => _alternativeText = value ?? throw new ArgumentNullException(nameof(value)); }
+    public string AltText { get => _altText; set => _altText = value ?? throw new ArgumentNullException(nameof(value)); }
 
     /// <summary>Gets or sets whether the visual is decorative and should be omitted from accessibility structure.</summary>
-    public bool IsDecorative { get; set; }
+    public bool Decorative { get; set; }
 
-    /// <summary>Returns an independent copy of the SVG payload.</summary>
-    public byte[] GetSvgBytes() => (byte[])_svgBytes.Clone();
+    /// <summary>Gets an independent copy of the SVG payload.</summary>
+    public byte[] SvgBytes => (byte[])_svgBytes.Clone();
 
     private static byte[] EncodeSvgMarkupAsUtf8(string svg) {
         ArgumentException.ThrowIfNullOrWhiteSpace(svg);

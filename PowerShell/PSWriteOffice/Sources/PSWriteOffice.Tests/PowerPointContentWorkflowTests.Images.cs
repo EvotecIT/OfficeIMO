@@ -14,7 +14,7 @@ public sealed partial class PowerPointContentWorkflowTests {
     public void ImagesKeepNativeIdentityPayloadAndFocalCropWithFlowAndTypedPlacement(bool preparedVisual) {
         string source = Path.Combine(_root, "bands[1].svg"), path = Path.Combine(_root, "images.pptx");
         File.WriteAllText(source, ThreeBandSvg);
-        var visual = new OfficeVisualSource(ThreeBandSvg) { AlternativeText = "Original visual metadata" }.ToOfficeVisual();
+        var visual = new OfficeVisualSource(ThreeBandSvg) { AltText = "Original visual metadata" }.ToOfficeVisual();
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("source", source);
         runspace.SessionStateProxy.SetVariable("target", path);
@@ -59,10 +59,10 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal(OfficeLength.Centimeters(3), grid.Height);
         Assert.Equal(0, grid.Crop.Left, 5);
         Assert.True(grid.Crop.Right > 0);
-        Assert.Equal("Original visual metadata", visual.AlternativeText);
+        Assert.Equal("Original visual metadata", visual.AltText);
         Assert.All(slide.Images, picture => {
             Assert.Equal("image/svg+xml", picture.ContentType);
-            Assert.Equal(preparedVisual ? visual.GetPlacementBytes() : File.ReadAllBytes(source), picture.ToBytes());
+            Assert.Equal(preparedVisual ? visual.PlacementBytes : File.ReadAllBytes(source), picture.ToBytes());
         });
     }
 

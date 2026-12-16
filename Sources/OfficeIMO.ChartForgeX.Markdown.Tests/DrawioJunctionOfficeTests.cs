@@ -13,8 +13,8 @@ public sealed class DrawioJunctionOfficeTests {
             <mxCell id="data" vertex="1" parent="1" value="Data" style="shape=mxgraph.flowchart.database;fontSize=16;fontStyle=3;fontColor=#123456;">
               <mxGeometry width="150" height="100"/></mxCell>
             </root></mxGraphModel>
-            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
-        var conversion = result.Topology.ToInterchangeEnvelope().ToOfficeVisio(
+            """).Pages[0].Render(new DrawioRenderOptions { LossPolicy = OfficeLossPolicy.Fail });
+        var conversion = result.Topology.ToInterchangeEnvelope().ToVisio(
             new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         var reopened = VisioDocument.Load(new MemoryStream(conversion.Document.ToBytes()));
         var shape = Assert.Single(Assert.Single(reopened.Pages).Shapes, item => item.Text == "Data");
@@ -30,7 +30,7 @@ public sealed class DrawioJunctionOfficeTests {
 
     [Fact]
     public void BranchKeepsItsInvisibleAnchorAndIndependentCaptionsAfterSave() {
-        var options = new DrawioRenderOptions { RequireLossless = true };
+        var options = new DrawioRenderOptions { LossPolicy = OfficeLossPolicy.Fail };
         options.StencilLibraries.Add(DrawioStencilLibrary.Parse("""
             <shapes name="local">
               <shape name="Station"><foreground><include-shape name="mxgraph.flowchart.decision" x="0" y="0" w="100" h="100"/></foreground></shape>
@@ -48,7 +48,7 @@ public sealed class DrawioJunctionOfficeTests {
             <mxCell id="c" vertex="1" parent="bus" style="edgeLabel;" value="Three"><mxGeometry relative="1" x="0.6"><mxPoint as="offset" y="28"/></mxGeometry></mxCell>
             </root></mxGraphModel>
             """).Pages[0].Render(options);
-        var conversion = result.Topology.ToInterchangeEnvelope().ToOfficeVisio(
+        var conversion = result.Topology.ToInterchangeEnvelope().ToVisio(
             new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         var reopened = VisioDocument.Load(new MemoryStream(conversion.Document.ToBytes()));
         var page = Assert.Single(reopened.Pages);

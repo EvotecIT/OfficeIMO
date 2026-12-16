@@ -33,7 +33,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options,
         List<VisioGraphNodeRecord> nodes, List<VisioGraphEdgeRecord> edges,
         List<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report, Dictionary<string, string> endpoints) {
-        double ppi = options.PixelsPerInch, pageHeight = envelope.Height!.Value;
+        double ppi = options.Dpi, pageHeight = envelope.Height!.Value;
         var sourceNodes = envelope.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var sourceGroups = envelope.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
         foreach (var pair in endpoints) {
@@ -102,14 +102,14 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualOptions options, IEnumerable<VisioGraphEdgeRecord> edges, IEnumerable<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report) {
         if (!options.IncludeTitle || !HasTitle(envelope)) return;
         double available = envelope.Nodes.Select(node => node.Y!.Value)
-            .Concat(groups.Select(group => envelope.Height!.Value - (group.Placement!.PinY + group.Placement.Height / 2) * options.PixelsPerInch))
+            .Concat(groups.Select(group => envelope.Height!.Value - (group.Placement!.PinY + group.Placement.Height / 2) * options.Dpi))
             .Concat(edges.Where(edge => edge.Route != null).SelectMany(edge => edge.Route!.Points)
-                .Select(point => envelope.Height!.Value - point.Y * options.PixelsPerInch))
+                .Select(point => envelope.Height!.Value - point.Y * options.Dpi))
             .Concat(envelope.Edges.Where(edge => edge.ResolvedLabelBounds.HasValue && !string.IsNullOrWhiteSpace(CombineEdgeLabel(edge)))
                 .Select(edge => edge.ResolvedLabelBounds!.Value.Y))
-            .DefaultIfEmpty(envelope.Height!.Value).Min() / options.PixelsPerInch;
+            .DefaultIfEmpty(envelope.Height!.Value).Min() / options.Dpi;
         const double margin = 0.16, height = 0.45, gap = 0.08;
-        if (available < margin + height + gap || envelope.Width!.Value / options.PixelsPerInch < 1) {
+        if (available < margin + height + gap || envelope.Width!.Value / options.Dpi < 1) {
             report.Warn(OfficeVisioVisualDiagnosticCode.TitleNotProjected, OfficeVisioVisualEntityKind.Artifact, envelope.Id, "title",
                 "The preserved geometry leaves insufficient clear header space for a native title. The title remains in the source envelope and document metadata.");
             return;
@@ -234,16 +234,6 @@ public static partial class OfficeVisioVisualConversionExtensions {
     }
 
     private static void EnforceFidelity(OfficeVisioVisualConversionReport report, OfficeVisioVisualOptions options) {
-        if (report.NativeDiagnostics.Any(item => options.RejectedDiagnostics.Contains(item.Code) ||
-            options.RequireLossless && item.Severity == OfficeDiagnosticSeverity.Warning)) {
-            throw new OfficeVisioVisualFidelityException(report);
-        }
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
     }
-}
-
-/// <summary>A native projection did not satisfy the caller's fidelity policy. No document was saved.</summary>
-public sealed class OfficeVisioVisualFidelityException : InvalidOperationException {
-    internal OfficeVisioVisualFidelityException(OfficeVisioVisualConversionReport report) : base("Native Visio conversion did not satisfy the requested fidelity policy. Inspect Report.Diagnostics for details.") { Report = report; }
-    /// <summary>Gets all diagnostics collected before the policy rejected the result.</summary>
-    public OfficeVisioVisualConversionReport Report { get; }
 }

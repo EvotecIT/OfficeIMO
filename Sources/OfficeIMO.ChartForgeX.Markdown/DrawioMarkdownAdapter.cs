@@ -7,14 +7,6 @@ using OfficeIMO.MarkdownRenderer;
 
 namespace OfficeIMO.ChartForgeX.Markdown;
 
-/// <summary>Image payload used when draw.io fences are replaced by rendered diagrams.</summary>
-public enum DrawioMarkdownImageFormat {
-    /// <summary>Embedded SVG, suitable for vector-capable Word, PDF, and HTML pipelines.</summary>
-    Svg,
-    /// <summary>Embedded PNG, for destinations that need raster images.</summary>
-    Png
-}
-
 /// <summary>Connects ChartForgeX static draw.io rendering to OfficeIMO Markdown pipelines.</summary>
 public static class DrawioMarkdownAdapter {
     private static readonly StaticDiagramMarkdownAdapter DefaultAdapter = new("drawio",
@@ -23,16 +15,16 @@ public static class DrawioMarkdownAdapter {
     /// <summary>Replaces supported draw.io fences in place with embedded images.</summary>
     /// <remarks>A multi-page source requires a page attribute naming an ID or a unique page name. Invalid fences retain their source.</remarks>
     public static MarkdownDocument Materialize(MarkdownDocument document,
-        DrawioMarkdownImageFormat format = DrawioMarkdownImageFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null,
+        OfficeImageExportFormat format = OfficeImageExportFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null,
         DrawioRenderOptions? renderOptions = null) =>
-        WithRenderOptions(renderOptions).Materialize(document, format == DrawioMarkdownImageFormat.Png, diagnostic);
+        WithRenderOptions(renderOptions).Materialize(document, StaticDiagramMarkdownAdapter.UsePng(format), diagnostic);
 
     /// <summary>Creates an opt-in reader transform that replaces draw.io fences with images.</summary>
     /// <remarks>Draw.io render settings and the ordered stencil library list are captured at registration.</remarks>
     public static IMarkdownDocumentTransform CreateTransform(
-        DrawioMarkdownImageFormat format = DrawioMarkdownImageFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null,
+        OfficeImageExportFormat format = OfficeImageExportFormat.Svg, Action<MarkupDiagnostic>? diagnostic = null,
         DrawioRenderOptions? renderOptions = null) =>
-        WithRenderOptions(renderOptions).CreateTransform(format == DrawioMarkdownImageFormat.Png, diagnostic);
+        WithRenderOptions(renderOptions).CreateTransform(StaticDiagramMarkdownAdapter.UsePng(format), diagnostic);
 
     /// <summary>Registers static SVG image rendering for draw.io fences.</summary>
     /// <remarks>Draw.io render settings and the ordered stencil library list are captured at registration.</remarks>

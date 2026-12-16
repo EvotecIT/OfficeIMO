@@ -25,10 +25,10 @@ namespace OfficeIMO.ChartForgeX.Tests
                 layout: new VisualLayoutOptions(new VisualSize(320, 200), padding: 16),
                 frame: new VisualFrame(title: "Service load", showLegend: false)));
             var artifact = prepared.ToArtifact("service-load", VisualArtifactKind.Chart);
-            var conversion = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { PointsPerPixel = 0.5D });
+            var conversion = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { Dpi = 144D });
             Assert.Equal(160D, conversion.Width.ToPoints(), 6);
             Assert.Equal(100D, conversion.Height.ToPoints(), 6);
-            Assert.Equal(description, conversion.AlternativeText);
+            Assert.Equal(description, conversion.AltText);
 
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-prepared-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);

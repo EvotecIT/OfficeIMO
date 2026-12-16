@@ -18,8 +18,8 @@ public sealed class WordImageWorkflowTests {
         string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + "[1].svg");
         File.WriteAllText(source, svg);
         try {
-            var visual = new OfficeVisualSource(svg) { Title = "Original", AlternativeText = "Original description" }.ToOfficeVisual();
-            byte[] payload = visual.GetPlacementBytes();
+            var visual = new OfficeVisualSource(svg) { Title = "Original", AltText = "Original description" }.ToOfficeVisual();
+            byte[] payload = visual.PlacementBytes;
             using var document = WordDocument.Create();
             var paragraph = document.AddParagraph("Evidence");
             using var runspace = Open();
@@ -52,8 +52,8 @@ public sealed class WordImageWorkflowTests {
             Assert.Equal("Edited", placed.AltTextTitle);
             Assert.Equal("Service availability", placed.AltText);
             Assert.Equal("Original", visual.Title);
-            Assert.Equal("Original description", visual.AlternativeText);
-            Assert.Equal(payload, visual.GetPlacementBytes());
+            Assert.Equal("Original description", visual.AltText);
+            Assert.Equal(payload, visual.PlacementBytes);
         } finally {
             File.Delete(source);
         }

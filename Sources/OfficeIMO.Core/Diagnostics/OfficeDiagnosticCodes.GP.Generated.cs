@@ -4,8 +4,12 @@ namespace OfficeIMO;
 
 /// <summary>Stable diagnostic codes shared by document formats and converters.</summary>
 public static partial class OfficeDiagnosticCodes {
+    /// <summary>Stable code: <c>geometry-outside-page</c>.</summary>
+    public const string GeometryOutsidePage = "geometry-outside-page";
     /// <summary>Stable code: <c>group-depth-limit</c>.</summary>
     public const string GroupDepthLimit = "group-depth-limit";
+    /// <summary>Stable code: <c>group-not-projected</c>.</summary>
+    public const string GroupNotProjected = "group-not-projected";
     /// <summary>Stable code: <c>header-footer-content-overflow</c>.</summary>
     public const string HeaderFooterContentOverflow = "header-footer-content-overflow";
     /// <summary>Stable code: <c>header-footer-page-bounds-clipped</c>.</summary>
@@ -36,6 +40,10 @@ public static partial class OfficeDiagnosticCodes {
     public const string HtmlStylesheetLinkMissingHref = "html-stylesheet-link-missing-href";
     /// <summary>Stable code: <c>html-stylesheet-link-skipped</c>.</summary>
     public const string HtmlStylesheetLinkSkipped = "html-stylesheet-link-skipped";
+    /// <summary>Stable code: <c>hyperlink-not-projected</c>.</summary>
+    public const string HyperlinkNotProjected = "hyperlink-not-projected";
+    /// <summary>Stable code: <c>id-remapped</c>.</summary>
+    public const string IdRemapped = "id-remapped";
     /// <summary>Stable code: <c>image-blend-mode-approximated</c>.</summary>
     public const string ImageBlendModeApproximated = "image-blend-mode-approximated";
     /// <summary>Stable code: <c>image-clip-not-safely-editable</c>.</summary>
@@ -170,6 +178,10 @@ public static partial class OfficeDiagnosticCodes {
     public const string LaterTextEncoding = "later-text-encoding";
     /// <summary>Stable code: <c>layout-invalid-bounds</c>.</summary>
     public const string LayoutInvalidBounds = "layout-invalid-bounds";
+    /// <summary>Stable code: <c>layout-normalized</c>.</summary>
+    public const string LayoutNormalized = "layout-normalized";
+    /// <summary>Stable code: <c>layout-recomputed</c>.</summary>
+    public const string LayoutRecomputed = "layout-recomputed";
     /// <summary>Stable code: <c>layout-shape-collision</c>.</summary>
     public const string LayoutShapeCollision = "layout-shape-collision";
     /// <summary>Stable code: <c>layout-shape-off-slide</c>.</summary>
@@ -194,6 +206,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string LineOcrProviderHierarchy = "line-ocr-provider-hierarchy";
     /// <summary>Stable code: <c>line-ocr-reconstructed-layout</c>.</summary>
     public const string LineOcrReconstructedLayout = "line-ocr-reconstructed-layout";
+    /// <summary>Stable code: <c>line-style-normalized</c>.</summary>
+    public const string LineStyleNormalized = "line-style-normalized";
     /// <summary>Stable code: <c>list-indentation</c>.</summary>
     public const string ListIndentation = "list-indentation";
     /// <summary>Stable code: <c>list-marker</c>.</summary>
@@ -270,6 +284,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string MarkdownToWordWarning = "markdown-to-word-warning";
     /// <summary>Stable code: <c>media-omitted</c>.</summary>
     public const string MediaOmitted = "media-omitted";
+    /// <summary>Stable code: <c>metric-name-renamed</c>.</summary>
+    public const string MetricNameRenamed = "metric-name-renamed";
     /// <summary>Stable code: <c>microsoft-office-sip-unavailable</c>.</summary>
     public const string MicrosoftOfficeSipUnavailable = "microsoft-office-sip-unavailable";
     /// <summary>Stable code: <c>missing-end-object</c>.</summary>
@@ -396,10 +412,16 @@ public static partial class OfficeDiagnosticCodes {
     public const string NoIndirectObjects = "no-indirect-objects";
     /// <summary>Stable code: <c>no-signatures</c>.</summary>
     public const string NoSignatures = "no-signatures";
+    /// <summary>Stable code: <c>node-kind-normalized</c>.</summary>
+    public const string NodeKindNormalized = "node-kind-normalized";
+    /// <summary>Stable code: <c>node-shape-normalized</c>.</summary>
+    public const string NodeShapeNormalized = "node-shape-normalized";
     /// <summary>Stable code: <c>non-finite-number</c>.</summary>
     public const string NonFiniteNumber = "non-finite-number";
     /// <summary>Stable code: <c>non-visible-image-placement-suppressed</c>.</summary>
     public const string NonVisibleImagePlacementSuppressed = "non-visible-image-placement-suppressed";
+    /// <summary>Stable code: <c>note-normalized</c>.</summary>
+    public const string NoteNormalized = "note-normalized";
     /// <summary>Stable code: <c>null-as-empty</c>.</summary>
     public const string NullAsEmpty = "null-as-empty";
     /// <summary>Stable code: <c>null-dropped</c>.</summary>
@@ -686,6 +708,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string PictureAspectDistortion = "picture-aspect-distortion";
     /// <summary>Stable code: <c>picture-bullet-text-fallback</c>.</summary>
     public const string PictureBulletTextFallback = "picture-bullet-text-fallback";
+    /// <summary>Stable code: <c>port-attachment-normalized</c>.</summary>
+    public const string PortAttachmentNormalized = "port-attachment-normalized";
     /// <summary>Stable code: <c>positioned-font-substitution</c>.</summary>
     public const string PositionedFontSubstitution = "positioned-font-substitution";
     /// <summary>Stable code: <c>power-point-destination-feature-unsupported</c>.</summary>
@@ -1246,4 +1270,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string PptWriteWebExtension = "ppt-write-web-extension";
     /// <summary>Stable code: <c>preflight-unknown</c>.</summary>
     public const string PreflightUnknown = "preflight-unknown";
+    /// <summary>Stable code: <c>presentation-not-projected</c>.</summary>
+    public const string PresentationNotProjected = "presentation-not-projected";
 }

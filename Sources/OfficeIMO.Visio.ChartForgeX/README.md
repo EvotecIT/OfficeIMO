@@ -18,7 +18,7 @@ For draw.io diagrams, use the prepared topology with `LayoutMode = OfficeVisioVi
 
 For Mermaid flowcharts and swimlanes, the renderer can supply `mermaid.captionAlignment` on rectangular, rounded and text nodes. The editable Visio bridge uses this extension when the draw.io alignment is absent. A renderer that does not supply the extension retains the ordinary Visio alignment.
 
-Topology shape and connector captions use the first authored font family, logical pixel size converted to points using `PixelsPerInch`, bold for weights of 600 and above, italics, and opaque text colors. Single and double underline and strikethrough are preserved. Other line patterns use a single line and produce a diagnostic. Font settings apply to the whole caption. Prepared connector label bounds take precedence over automatic text measurement.
+Topology shape and connector captions use the first authored font family, logical pixel size converted to points using `Dpi`, bold for weights of 600 and above, italics, and opaque text colors. Single and double underline and strikethrough are preserved. Other line patterns use a single line and produce a diagnostic. Font settings apply to the whole caption. Prepared connector label bounds take precedence over automatic text measurement.
 
 Topology, flow, and sequence artifacts can be projected into native OfficeIMO.Visio diagrams.
 
@@ -27,7 +27,7 @@ Topology, flow, and sequence artifacts can be projected into native OfficeIMO.Vi
 | Topology (`TopologyChart`) | Nodes and groups as containers | Edges, glued to both ends, with prepared routes and labels where available | `CFX.Kind`, `CFX.TopologyNodeKind`, `CFX.Status`, `CFX.Role`, `CFX.Icon`, metrics, details, ports, extensions; hyperlinks from `Href` | `Auto` preserves complete prepared bounds and reflows incomplete layouts. `Preserve` requires prepared bounds. | `ArtworkNotProjected` (icons, symbols, badges), `EdgePresentationNormalized`, `AccessibilityNotProjected` |
 | Flow (`FlowArtifact`) | Steps, lanes as containers | Connectors between steps | `CFX.FlowStepKind`, `CFX.FlowConnectorKind`, `CFX.Status`, `CFX.Role`, extensions | Native Visio layout | `LayoutRecomputed`, `NodeKindNormalized` (step kinds without a matching stencil), `ArtworkNotProjected` |
 | Sequence (`SequenceArtifact`) | Participants, lifelines, activations, notes, fragments | Messages | `CFX.Id`, `CFX.SequenceParticipantKind`, `CFX.SequenceParticipantOrder`, `CFX.SequenceMessageKind`, fragment and activation fields | Native Visio layout | `LayoutRecomputed`, `EndpointLabelsNotRendered`, `ActivationNotProjected` |
-| Charts, tables, KPI cards, canvases, stories | Not projected | Not projected | Not projected | | `ToOfficeVisio` throws `NotSupportedException`; place the SVG or PNG picture in Word, Excel, PowerPoint or PDF instead |
+| Charts, tables, KPI cards, canvases, stories | Not projected | Not projected | Not projected | | `ToVisio` throws `NotSupportedException`; place the SVG or PNG picture in Word, Excel, PowerPoint or PDF instead |
 
 OfficeIMO.Visio has no public picture-insertion API yet, so non-semantic families have no in-Visio picture fallback. Nodes, containers, connectors, Shape Data, hyperlinks, sequence messages, activations, notes, and fragments remain editable after saving to VSDX. The conversion result includes the document, generated page, validated CFX interchange envelope, and a fidelity report.
 
@@ -36,7 +36,7 @@ using ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio.ChartForgeX;
 
 VisualArtifact artifact = topology.Prepare().ToArtifact("service-topology");
-OfficeVisioVisualConversionResult visio = artifact.ToOfficeVisio(
+OfficeVisioVisualConversionResult visio = artifact.ToVisio(
     new OfficeVisioVisualOptions { PageName = "Service topology" });
 
 visio.Document.Save("service-topology.vsdx");
@@ -48,9 +48,9 @@ if (visio.Report.HasLoss) {
 }
 ```
 
-`AllProjectedObjectsEditable` reports whether the native objects can be edited independently. `HasLoss` is a separate fidelity decision: it becomes true only for warning diagnostics, when Visio cannot represent a source feature exactly, even though every projected shape remains editable. Disabling Shape Data or native hyperlinks is therefore reported when source semantics would otherwise be omitted. Information diagnostics describe lossless normalizations such as collision-safe Shape Data aliases. `ArtifactKind` preserves how the visual was authored, while `SemanticFamily` identifies the reusable topology, flow, or sequence projection. Use stable diagnostic codes and severity for automation and `Message` for logs or user interfaces.
+`AllProjectedObjectsEditable` reports whether the native objects can be edited independently. `HasLoss` is a separate fidelity decision: it becomes true only for warning diagnostics, when Visio cannot represent a source feature exactly, even though every projected shape remains editable. Disabling Shape Data or native hyperlinks is therefore reported when source semantics would otherwise be omitted. Information diagnostics describe lossless normalizations such as collision-safe Shape Data aliases. `ArtifactKind` preserves how the visual was authored, while `SemanticFamily` identifies the reusable topology, flow, or sequence projection. Use stable diagnostic codes (`OfficeDiagnosticCodes` constants such as `OfficeDiagnosticCodes.LayoutRecomputed`) and severity for automation, `Location` (`Kind:id/feature`, for example `Edge:e1/route`) to find the source entity, and `Message` for logs or user interfaces.
 
-Pass a typed `VisualArtifactInterchangeEnvelope` directly when the caller shares the same ChartForgeX assembly identity. The adapter validates that object without serializing it first. Use `artifact.ToInterchangeUtf8Json()` and `jsonBytes.ToOfficeVisio()` across process or PowerShell assembly-load-context boundaries. Static SVG remains a separate fallback; the adapter does not infer editable semantics by scraping rendered markup. Unsupported artifact families fail closed for native Visio conversion. Complete topology envelopes preserve node and group bounds by default. Coordinates use `PixelsPerInch` to convert CFX pixels to Visio inches. Unpositioned topology, flow, and sequence inputs use native layout; `UseNaturalPageSize` keeps the CFX viewport as their minimum page size.
+Pass a typed `VisualArtifactInterchangeEnvelope` directly when the caller shares the same ChartForgeX assembly identity. The adapter validates that object without serializing it first. Use `artifact.ToInterchangeUtf8Json()` and `jsonBytes.ToVisio()` across process or PowerShell assembly-load-context boundaries. Static SVG remains a separate fallback; the adapter does not infer editable semantics by scraping rendered markup. Unsupported artifact families fail closed for native Visio conversion. Complete topology envelopes preserve node and group bounds by default. Coordinates use `Dpi` to convert CFX pixels to Visio inches. Unpositioned topology, flow, and sequence inputs use native layout; `UseNaturalPageSize` keeps the CFX viewport as their minimum page size.
 
 ChartForgeX owns chart and diagram semantics, deterministic rendering, interchange, watermarks, layout, and raster metadata. OfficeIMO owns document placement, native Visio projection, page layout, document/page watermarks, PDF composition, and Office package behavior.
 
@@ -69,21 +69,21 @@ Flow and sequence remain native editable diagrams with recomputed layout. Their 
 ```csharp
 var options = new OfficeVisioVisualOptions {
     LayoutMode = OfficeVisioVisualLayoutMode.Preserve,
-    PixelsPerInch = 96
+    Dpi = 96,
+    LossPolicy = OfficeLossPolicy.Fail
 };
-options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
-var result = envelope.ToOfficeVisio(options);
+var result = envelope.ToVisio(options);
 result.Document.Save("topology.vsdx");
 ```
 
-Set `RequireLossless = true` to reject every warning, or add selected codes to `RejectedDiagnostics`. A rejected conversion throws `OfficeVisioVisualFidelityException`; its `Report` explains the losses. Conversion does not save a file.
+Set `LossPolicy = OfficeLossPolicy.Fail` to reject any reported loss. A rejected conversion throws `OfficeConversionException`; its `Report` explains the losses. To accept some losses and reject others, keep the default policy and inspect `Report.Diagnostics` by code. Conversion does not save a file.
 
 ## Export a report as one document
 
-Pass an ordered sequence of envelopes to `ToOfficeVisioBook`. Each input becomes one page; repeated titles receive distinct page names. Each result in `Pages` exposes that page's fidelity report and shares the returned document.
+Pass an ordered sequence of envelopes to `ToVisioBook`. Each input becomes one page; repeated titles receive distinct page names. Each result in `Pages` exposes that page's fidelity report and shares the returned document.
 
 ```csharp
-var book = envelopes.ToOfficeVisioBook(options);
+var book = envelopes.ToVisioBook(new OfficeVisioVisualBookOptions { PageOptions = options });
 book.Document.Save("topology-report.vsdx");
 ```
 
@@ -96,7 +96,8 @@ var links = report.CrossPageLinks.Select(link => new OfficeVisioVisualBookLink(
     link.TargetPage, link.TargetNodeId,
     link.EdgeId));
 
-var book = envelopes.ToOfficeVisioBookWithNavigation(links, new OfficeVisioVisualBookOptions {
+var book = envelopes.ToVisioBook(new OfficeVisioVisualBookOptions {
+    Links = links.ToList(),
     MaxNavigationLinksPerEntity = 12,
     IncludeReturnLinks = true
 });

@@ -97,15 +97,15 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
         OfficeVisioVisualOptions options = CreateOptions();
         if (value is VisualArtifact artifact)
         {
-            return artifact.ToOfficeVisio(options);
+            return artifact.ToVisio(options);
         }
         if (value is VisualArtifactInterchangeEnvelope envelope)
         {
-            return envelope.ToOfficeVisio(options);
+            return envelope.ToVisio(options);
         }
         if (value is byte[] jsonBytes)
         {
-            return jsonBytes.ToOfficeVisio(options);
+            return jsonBytes.ToVisio(options);
         }
         if (value is FileInfo fileInfo)
         {
@@ -120,7 +120,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
             string trimmed = text.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
             if (trimmed.StartsWith("{", StringComparison.Ordinal))
             {
-                return VisualArtifactInterchangeEnvelope.FromJson(trimmed).ToOfficeVisio(options);
+                return VisualArtifactInterchangeEnvelope.FromJson(trimmed).ToVisio(options);
             }
             return ConvertJsonFile(SessionState.Path.GetUnresolvedProviderPathFromPSPath(text), options);
         }
@@ -134,7 +134,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
                     "Recreate the artifact with a semantic-interchange capable ImagePlayground version.",
                     nameof(inputObject));
             }
-            return portableBytes.ToOfficeVisio(options);
+            return portableBytes.ToVisio(options);
         }
 
         throw new PSArgumentException(
@@ -162,13 +162,13 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
                 length,
                 $"CFX interchange UTF-8 JSON must not exceed {VisualArtifactInterchangeEnvelope.MaximumJsonUtf8Bytes} bytes.");
         }
-        return File.ReadAllBytes(fullPath).ToOfficeVisio(options);
+        return File.ReadAllBytes(fullPath).ToVisio(options);
     }
 
     private OfficeVisioVisualOptions CreateOptions() => new OfficeVisioVisualOptions
     {
         PageName = PageName,
-        PixelsPerInch = PixelsPerInch,
+        Dpi = PixelsPerInch,
         UseNaturalPageSize = UseNaturalPageSize.IsPresent,
         IncludeTitle = !NoTitle.IsPresent,
         IncludeGroups = !NoGroups.IsPresent,

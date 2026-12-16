@@ -26,13 +26,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Empty(edge.Topology!.Waypoints);
         Assert.True(edge.ResolvedRoute.Count >= 2);
         Assert.NotNull(edge.ResolvedLabelBounds);
-        var options = new OfficeVisioVisualOptions { PixelsPerInch = 144, LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
-        var result = jsonIngress ? artifact.ToInterchangeUtf8Json().ToOfficeVisio(options) : artifact.ToOfficeVisio(options);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed ||
-            item.Feature == "computedRoute" || item.Feature == "selfRoute");
+        var options = new OfficeVisioVisualOptions { Dpi = 144, LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
+        var result = jsonIngress ? artifact.ToInterchangeUtf8Json().ToVisio(options) : artifact.ToVisio(options);
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed ||
+            item.Feature() == "computedRoute" || item.Feature() == "selfRoute");
 
         void Check(VisioPage page) {
-            double ppi = options.PixelsPerInch;
+            double ppi = options.Dpi;
             Assert.Equal(envelope.Width!.Value / ppi, page.Width.ToInches(), 6);
             Assert.Equal(envelope.Height!.Value / ppi, page.Height.ToInches(), 6);
             foreach (var source in envelope.Nodes) {
@@ -93,10 +93,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         }
         var artifact = prepared.ToArtifact(sequence ? "prepared-sequence" : "prepared-flow",
             sequence ? VisualArtifactKind.Sequence : VisualArtifactKind.Flow);
-        var result = artifact.ToInterchangeUtf8Json().ToOfficeVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true });
+        var result = artifact.ToInterchangeUtf8Json().ToVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true });
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.LayoutRecomputed);
-        Assert.Throws<NotSupportedException>(() => artifact.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
+        Assert.Throws<NotSupportedException>(() => artifact.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
         try {
             result.Document.Save(path);

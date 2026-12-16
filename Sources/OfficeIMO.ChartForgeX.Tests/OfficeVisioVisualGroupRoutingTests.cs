@@ -23,7 +23,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.SourceId = reverse ? "node-3" : "group";
         edge.TargetId = reverse ? "group" : "node-3";
         envelope.Edges.Add(edge);
-        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
+        var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var link = Assert.Single(page.Connectors);
         var node = page.GetShape("node-3");
@@ -43,7 +43,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             edge.Topology!.Waypoints.Clear();
             edge.Topology.SourcePort = from;
             edge.Topology.TargetPort = to;
-            var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
+            var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
             var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
             var loop = Assert.Single(page.Connectors);
             var group = page.GetShape("api-container");

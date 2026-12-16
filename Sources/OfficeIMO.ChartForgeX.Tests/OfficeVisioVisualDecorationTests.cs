@@ -14,20 +14,20 @@ namespace OfficeIMO.ChartForgeX.Tests
             var artifact = TopologyChart.Create().AddAutoNode("service", "Service")
                 .ToVisualArtifact().AddWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
             Func<OfficeVisioVisualOptions, OfficeVisioVisualConversionResult> project = ingress switch {
-                0 => options => artifact.ToOfficeVisio(options),
-                1 => options => artifact.ToInterchangeEnvelope().ToOfficeVisio(options),
-                _ => options => artifact.ToInterchangeUtf8Json().ToOfficeVisio(options)
+                0 => options => artifact.ToVisio(options),
+                1 => options => artifact.ToInterchangeEnvelope().ToVisio(options),
+                _ => options => artifact.ToInterchangeUtf8Json().ToVisio(options)
             };
 
             var result = project(new OfficeVisioVisualOptions());
-            var warning = Assert.Single(result.Report.NativeDiagnostics, item =>
-                item.Code == OfficeVisioVisualDiagnosticCode.WatermarkNotProjected);
-            Assert.Equal(artifact.Id, warning.EntityId);
+            var warning = Assert.Single(result.Report.Diagnostics, item =>
+                item.Code == OfficeDiagnosticCodes.WatermarkNotProjected);
+            Assert.Equal(artifact.Id, warning.EntityId());
             Assert.Contains("SVG or PNG", warning.Message);
             var strict = new OfficeVisioVisualOptions();
-            strict.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.WatermarkNotProjected);
-            var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => project(strict));
-            Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.WatermarkNotProjected);
+            strict.LossPolicy = OfficeLossPolicy.Fail;
+            var error = Assert.Throws<OfficeConversionException>(() => project(strict));
+            Assert.Contains(error.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.WatermarkNotProjected);
         }
     }
 }

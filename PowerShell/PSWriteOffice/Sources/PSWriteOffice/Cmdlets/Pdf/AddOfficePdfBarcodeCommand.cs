@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.CodeGlyphX;
 using PSWriteOffice.Services.Pdf;
 using PSWriteOffice.Services.Visuals;
 
@@ -36,7 +37,7 @@ public sealed class AddOfficePdfBarcodeCommand : OfficeBarcodeCommandBase {
         var type = Type;
         string text = Text!;
         var result = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "Document",
-            content => content.AddBarcode(type, text, Configure, Alignment));
+            content => content.Barcode(type, text, Configure, Alignment));
         if (PassThru && result != null) WriteObject(result);
     }
 }

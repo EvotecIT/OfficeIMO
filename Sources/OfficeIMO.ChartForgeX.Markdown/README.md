@@ -46,7 +46,7 @@ using var word = report.ToWord(new MarkdownWordExportOptions { ImageLayout = { F
 word.Save("report.docx");
 ~~~
 
-Call `ChartForgeXMarkdownAdapter.Materialize(document)` on an existing document, or `ChartForgeXMarkdownAdapter.ConfigureHtml(options)` for static HTML. The default image is SVG. Pass `ChartForgeXMarkdownImageFormat.Png` to the transform or materializer for a raster image. Invalid blocks keep their source. Diagnostics use the original Markdown line numbers. Static images preserve the visual snapshot. Interactive table controls and scenario playback require a ChartForgeX host.
+Call `ChartForgeXMarkdownAdapter.Materialize(document)` on an existing document, or `ChartForgeXMarkdownAdapter.ConfigureHtml(options)` for static HTML. The default image is SVG. Pass `OfficeImageExportFormat.Png` to the transform or materializer for a raster image. Invalid blocks keep their source. Diagnostics use the original Markdown line numbers. Static images preserve the visual snapshot. Interactive table controls and scenario playback require a ChartForgeX host.
 
 ## Draw.io files and fences
 
@@ -70,7 +70,7 @@ document.SaveAsPdf("review.pdf");
 
 Use a fence with language `drawio`. Add `page=review` to select the page ID or `page="Review steps"` to select a unique page name. Selection is required when the XML has multiple pages. An invalid document or page selection leaves the original fence in the document and reports a diagnostic. When ChartForgeX can render a page with approximations, the transform includes the image and reports the affected features. The transform preserves captions and supplies alternative text from the rendered page.
 
-SVG is the default. Pass `DrawioMarkdownImageFormat.Png` when the destination requires a raster image. Call `DrawioMarkdownAdapter.ConfigureHtml(options)` for static HTML through `OfficeIMO.MarkdownRenderer`. The draw.io and Mermaid registrations can share the same options.
+SVG is the default. Pass `OfficeImageExportFormat.Png` when the destination requires a raster image. Call `DrawioMarkdownAdapter.ConfigureHtml(options)` for static HTML through `OfficeIMO.MarkdownRenderer`. The draw.io and Mermaid registrations can share the same options.
 
 Use the same transform for Office Markup presentations. Pass `DrawioRenderOptions` to `CreateTransform`, `Materialize`, or `ConfigureHtml` when a diagram needs caller-supplied named stencil definitions. Register local libraries in the order they should be searched.
 
@@ -123,7 +123,7 @@ report.Save();
 using var pdf = PdfDocument.Create(_ => { });
 pdf.AddVisualArtifact(page.Artifact).Save("review.pdf");
 
-var visio = page.Topology.ToInterchangeEnvelope().ToOfficeVisio(new OfficeVisioVisualOptions {
+var visio = page.Topology.ToInterchangeEnvelope().ToVisio(new OfficeVisioVisualOptions {
     PageName = "Review steps",
     LayoutMode = OfficeVisioVisualLayoutMode.Preserve,
     UseNativeShapeGroups = true
@@ -146,14 +146,14 @@ using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Word.Markdown;
 
 var document = MermaidMarkdownAdapter.Materialize(
-    MarkdownDocument.Parse(markdown), diagnostic => Console.WriteLine(diagnostic.Message));
+    MarkdownDocument.Parse(markdown), diagnostic: diagnostic => Console.WriteLine(diagnostic.Message));
 
 using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("report.docx");
 document.SaveAsPdf("report.pdf");
 ```
 
-Diagrams are embedded as SVG by default: PDF draws each one as vector content, and Word stores the SVG together with a PNG fallback picture for older Word versions and other viewers. Pass `MermaidMarkdownImageFormat.Png` for consumers that handle SVG poorly, such as HTML email or document import services. The transform replaces Mermaid fences with embedded images, including fences inside lists, quotes and other Markdown containers. The Word example uses the existing context-width image policy so wide diagrams fit the page, including list and quote indentation. It preserves captions and supplies alternative text from the rendered artifact. Other fence languages remain unchanged. Invalid or unsupported diagrams retain their source fence and report diagnostics through the supplied callback.
+Diagrams are embedded as SVG by default: PDF draws each one as vector content, and Word stores the SVG together with a PNG fallback picture for older Word versions and other viewers. Pass `OfficeImageExportFormat.Png` for consumers that handle SVG poorly, such as HTML email or document import services. The transform replaces Mermaid fences with embedded images, including fences inside lists, quotes and other Markdown containers. The Word example uses the existing context-width image policy so wide diagrams fit the page, including list and quote indentation. It preserves captions and supplies alternative text from the rendered artifact. Other fence languages remain unchanged. Invalid or unsupported diagrams retain their source fence and report diagnostics through the supplied callback.
 
 For a converter that accepts `MarkdownLoadOptions`, add `MermaidMarkdownAdapter.CreateTransform()` to `DocumentTransforms`. Each application renders its own document, so the same transform can be reused.
 
@@ -196,7 +196,7 @@ The parser preserves transformed fences within list items, slide bodies and dire
 
 For Word markup, select `OfficeMarkupProfile.Document` and import `OfficeIMO.Markup.Word`, then call `parsed.Document.ToWord()`. Word markup fits unsized embedded images to the current section and honors explicit image dimensions. `MarkupWordExportOptions.AllowDataUriImages` and `MaxDataUriImageBytes` control embedded images.
 
-The PowerPoint exporter embeds the generated image bytes in process, preserves their aspect ratio and alternative text, and includes image captions. With the default SVG format, the slide picture is the SVG itself, without a PNG fallback; pass `MermaidMarkdownImageFormat.Png` to `CreateTransform` when the presentation must open in PowerPoint versions or viewers without SVG support. PNG, JPEG and SVG data URI images are enabled by default, with a 16 MiB decoded-image limit. Set `MarkupPowerPointExportOptions.IncludeDataUriImages` or `MaxDataUriImageBytes` to apply a stricter policy. Existing file-path access rules continue to apply to file images.
+The PowerPoint exporter embeds the generated image bytes in process, preserves their aspect ratio and alternative text, and includes image captions. With the default SVG format, the slide picture is the SVG itself, without a PNG fallback; pass `OfficeImageExportFormat.Png` to `CreateTransform` when the presentation must open in PowerPoint versions or viewers without SVG support. PNG, JPEG and SVG data URI images are enabled by default, with a 16 MiB decoded-image limit. Set `MarkupPowerPointExportOptions.IncludeDataUriImages` or `MaxDataUriImageBytes` to apply a stricter policy. Existing file-path access rules continue to apply to file images.
 
 ## Rendering limits
 
