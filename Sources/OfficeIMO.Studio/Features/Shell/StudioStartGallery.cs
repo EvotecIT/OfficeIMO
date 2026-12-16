@@ -81,5 +81,5 @@ public sealed class StudioStartTile : ObservableObject, ICommand {
 
     public bool CanExecute(object? parameter) => Command.IsAvailable || (OpensDocumentFirst && _document.CanStartDocumentTransition);
 
-    public async void Execute(object? parameter) => await _document.StartToolAsync(Command.Id);
+    public void Execute(object? parameter) => _ = _document.RunCommandAsync(() => _document.StartToolAsync(Command.Id));
 }

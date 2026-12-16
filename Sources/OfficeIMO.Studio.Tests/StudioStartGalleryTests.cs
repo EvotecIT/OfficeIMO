@@ -10,6 +10,32 @@ using OfficeIMO.Studio.Infrastructure.Preferences;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class StudioStartGalleryTests {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BoundCommandsReportPickerFailuresAndAllowRetry(bool startTile) {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var picker = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reported = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var model = new MainWindowViewModel(_ => picker.Task);
+            model.PropertyChanged += (_, change) => {
+                if (change.PropertyName == nameof(model.ErrorMessage)) reported.TrySetResult(model.ErrorMessage);
+            };
+            System.Windows.Input.ICommand command = startTile
+                ? model.Commands.Start.Groups.SelectMany(group => group.Tiles).Single(tile => tile.Id == "Pages")
+                : model.Commands["Open"];
+            command.Execute(null);
+            var failure = new InvalidOperationException("Picker unavailable");
+            picker.SetException(failure);
+
+            Assert.Equal(failure.Message, await reported.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.True(command.CanExecute(null));
+            Assert.False(model.HasDocument);
+            return true;
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task GalleryShowsEveryToolOnceAndOnlyGuardedCommandsAskForADocument() {
         using var session = TestAppBuilder.StartSession();

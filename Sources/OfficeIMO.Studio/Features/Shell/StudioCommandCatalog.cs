@@ -25,7 +25,7 @@ public sealed class StudioCommandCatalog : ObservableObject, IDisposable {
         void Add(string id, string title, string description, string category, ICommand operation,
             Func<string?>? guard = null, bool tool = false, string shortcut = "", bool workspace = false,
             KeyGesture[]? keys = null, bool textEntry = false) {
-            _byId.Add(id, new StudioCommandItem(id, Text(id + ".Title", title), Text(id + ".Description", description),
+            _byId.Add(id, new StudioCommandItem(document, id, Text(id + ".Title", title), Text(id + ".Description", description),
                 Text("Category." + category, category), shortcut, tool, operation, guard ?? Idle,
                 workspace ? () => { document.IsFocusReading = false; document.WorkspaceMode = StudioWorkspaceMode.PdfWorkspace; } : null, category,
                 keys, textEntry, requiresDocument: guard is not null));

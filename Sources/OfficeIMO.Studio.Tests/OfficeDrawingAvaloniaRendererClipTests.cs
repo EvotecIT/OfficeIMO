@@ -35,7 +35,7 @@ public sealed class OfficeDrawingAvaloniaRendererClipTests {
                 renderer.Render(context, drawing);
             }
             using var png = new MemoryStream();
-            raster.Save(png);
+            raster.Save(png, PngBitmapEncoderOptions.Default);
             return OfficeRasterImageDecoder.Decode(png.ToArray());
         }, CancellationToken.None);
 
