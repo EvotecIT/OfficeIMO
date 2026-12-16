@@ -14,7 +14,7 @@ Describe 'Visio cmdlets' {
         $path = Join-Path $TestDrive 'diagram.vsdx'
 
         $document = New-OfficeVisio -Path $path -Title 'Visio smoke' -Author 'PSWriteOffice'
-        Add-OfficeVisioRectangle -Page $document.Pages[0] -X 2in -Y 2in -Width 2in -Height 1in -Text 'Visio smoke' | Out-Null
+        Add-OfficeVisioShape -Page $document.Pages[0] -Left 1in -Top 9.193in -Width 2in -Height 1in -Text 'Visio smoke' | Out-Null
         $document | Save-OfficeVisio -Path $path | Out-Null
 
         Test-Path $path | Should -BeTrue
@@ -37,7 +37,7 @@ Describe 'Visio cmdlets' {
         $pngPath = Join-Path $TestDrive 'export.png'
 
         $document = New-OfficeVisio -Path $path
-        Add-OfficeVisioRectangle -Page $document.Pages[0] -X 2in -Y 2in -Width 2in -Height 1in -Text 'SVG smoke' | Out-Null
+        Add-OfficeVisioShape -Page $document.Pages[0] -Left 1in -Top 9.193in -Width 2in -Height 1in -Text 'SVG smoke' | Out-Null
         $document | Save-OfficeVisio -Path $path | Out-Null
 
         Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath |
@@ -46,7 +46,7 @@ Describe 'Visio cmdlets' {
         $svg | Should -Match '<svg'
         $svg | Should -Match 'SVG smoke'
 
-        Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageOptions -Content ConnectorLabels, StencilArtwork) |
+        Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageExportOptions -Content ConnectorLabels, StencilArtwork) |
             ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult' }
         $bytes = [System.IO.File]::ReadAllBytes($pngPath)
         $bytes.Length | Should -BeGreaterThan 8
@@ -59,7 +59,7 @@ Describe 'Visio cmdlets' {
     It 'normalizes extensionless Visio image paths before confirmation and output' {
         $path = Join-Path $TestDrive 'extensionless.vsdx'
         New-OfficeVisio -Path $path {
-            VisioRectangle -Text 'Extensionless' -X 2in -Y 2in -Width 2in -Height 1in
+            VisioShape -Text 'Extensionless' -Left 1in -Top 9.193in -Width 2in -Height 1in
         } | Out-Null
 
         $svgBasePath = Join-Path $TestDrive 'extensionless-svg'
@@ -83,13 +83,13 @@ Describe 'Visio cmdlets' {
     It 'saves to the associated path without closing the Visio document' {
         $path = Join-Path $TestDrive 'associated-save.vsdx'
         $document = New-OfficeVisio -Path $path
-        Add-OfficeVisioRectangle -Page $document.Pages[0] -X 2in -Y 2in -Width 2in -Height 1in -Text 'First save' | Out-Null
+        Add-OfficeVisioShape -Page $document.Pages[0] -Left 1in -Top 9.193in -Width 2in -Height 1in -Text 'First save' | Out-Null
 
         $savedOutput = @($document | Save-OfficeVisio)
         $savedOutput | Should -HaveCount 0
         Test-Path -LiteralPath $path | Should -BeTrue
 
-        Add-OfficeVisioRectangle -Page $document.Pages[0] -X 5in -Y 2in -Width 2in -Height 1in -Text 'Second save' | Out-Null
+        Add-OfficeVisioShape -Page $document.Pages[0] -Left 4in -Top 9.193in -Width 2in -Height 1in -Text 'Second save' | Out-Null
         $returned = $document | Save-OfficeVisio -PassThru
         $returned.FullName | Should -Be $path
         $document.Pages[0].Shapes.Count | Should -Be 2
@@ -99,9 +99,9 @@ Describe 'Visio cmdlets' {
         $path = Join-Path $TestDrive 'generic-export.vsdx'
         $output = Join-Path $TestDrive 'generic-images'
         New-OfficeVisio -Path $path {
-            VisioRectangle -Text 'Page one' -X 2in -Y 2in -Width 2in -Height 1in
+            VisioShape -Text 'Page one' -Left 1in -Top 9.193in -Width 2in -Height 1in
             VisioPage 'Second' {
-                VisioRectangle -Text 'Page two' -X 2in -Y 2in -Width 2in -Height 1in
+                VisioShape -Text 'Page two' -Left 1in -Top 9.193in -Width 2in -Height 1in
             }
         } | Out-Null
 
@@ -122,14 +122,14 @@ Describe 'Visio cmdlets' {
         $svgPath = Join-Path $TestDrive 'dsl.svg'
 
         New-OfficeVisio -Path $path -Title 'DSL diagram' -RequestRecalcOnOpen {
-            VisioRectangle -Key web -Text 'Web' -X 1.5in -Y 4in -Width 1.5in -Height 0.8in -FillColor LightBlue -LineColor SteelBlue
-            VisioDiamond -Key decision -Text 'Ready?' -X 4in -Y 4in -Width 1.2in -Height 1in -FillColor '#FFF2CC' -LineColor '#B45309'
-            VisioRectangle -Key api -Text 'API' -X 6.2in -Y 4in -Width 1.5in -Height 0.8in -FillColor LightGreen -LineColor SeaGreen
-            VisioConnector -From web -To decision -Kind RightAngle -EndArrow Triangle -Label 'check'
-            VisioConnector -From decision -To api -Kind RightAngle -EndArrow Triangle -Label 'ship'
+            VisioShape -Key web -Text 'Web' -Left 0.75in -Top 7.293in -Width 1.5in -Height 0.8in -FillColor LightBlue -StrokeColor SteelBlue
+            VisioShape -Type Diamond -Key decision -Text 'Ready?' -Left 3.4in -Top 7.193in -Width 1.2in -Height 1in -FillColor '#FFF2CC' -StrokeColor '#B45309'
+            VisioShape -Key api -Text 'API' -Left 5.45in -Top 7.293in -Width 1.5in -Height 0.8in -FillColor LightGreen -StrokeColor SeaGreen
+            VisioConnector -From web -To decision -Kind Elbow -EndArrow Triangle -Label 'check'
+            VisioConnector -From decision -To api -Kind Elbow -EndArrow Triangle -Label 'ship'
             VisioPage 'Operations' {
-                VisioTextBox 'Generated with PSWriteOffice Visio DSL' -X 2in -Y 2in -Width 4in -Height 0.5in
-                VisioEllipse -Key ops -Text 'Ops' -X 4in -Y 4in -Width 1.4in -Height 0.8in -FillColor WhiteSmoke -LineColor Gray
+                VisioTextBox 'Generated with PSWriteOffice Visio DSL' -Left 0in -Top 9.443in -Width 4in -Height 0.5in
+                VisioShape -Type Ellipse -Key ops -Text 'Ops' -Left 3.3in -Top 7.293in -Width 1.4in -Height 0.8in -FillColor WhiteSmoke -StrokeColor Gray
             }
         } | Out-Null
 
@@ -151,8 +151,8 @@ Describe 'Visio cmdlets' {
         New-OfficeVisio -Path $path -Title 'Nested stencil diagram' {
             Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
             VisioPage 'Nested' {
-                VisioStencil -Stencil process -Text 'First process' -X 2 -Y 3
-                VisioStencil -Stencil process -Text 'Second process' -X 5 -Y 3
+                VisioStencilShape -Stencil process -Text 'First process' -Left 0.8in -Top 8.193in
+                VisioStencilShape -Stencil process -Text 'Second process' -Left 3.8in -Top 8.193in
             }
         } | Out-Null
 
@@ -172,9 +172,9 @@ Describe 'Visio cmdlets' {
 
         {
             New-OfficeVisio -Path $path -Title 'Cross-page connector' {
-                VisioRectangle -Key web -Text 'Web' -X 1.5in -Y 4in -Width 1.5in -Height 0.8in
+                VisioShape -Key web -Text 'Web' -Left 0.75in -Top 7.293in -Width 1.5in -Height 0.8in
                 VisioPage 'Operations' {
-                    VisioEllipse -Key ops -Text 'Ops' -X 4in -Y 4in -Width 1.4in -Height 0.8in
+                    VisioShape -Type Ellipse -Key ops -Text 'Ops' -Left 3.3in -Top 7.293in -Width 1.4in -Height 0.8in
                     VisioConnector -From web -To ops
                 }
             } | Out-Null
@@ -191,11 +191,11 @@ Describe 'Visio cmdlets' {
 
         New-OfficeVisio -Path $path -Title 'Stencil DSL diagram' -UseMastersByDefault -RequestRecalcOnOpen {
             Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
-            VisioStencil -Catalog Flow -Stencil process -Key intake -Text 'Intake' -X 1.5 -Y 4 -FillColor '#E0F2FE' -LineColor '#0369A1'
-            VisioStencil -Catalog Flow -Stencil decision -Key review -Text 'Review?' -X 4 -Y 4 -Width 1.6 -Height 1.1 -FillColor '#FEF3C7' -LineColor '#B45309'
-            VisioStencil -Catalog Flow -Stencil data -Key archive -Text 'Archive' -X 6.5 -Y 4 -FillColor '#DCFCE7' -LineColor '#15803D'
-            VisioConnector -From intake -To review -Kind RightAngle -EndArrow Triangle -Label 'submit'
-            VisioConnector -From review -To archive -Kind RightAngle -EndArrow Triangle -Label 'store'
+            VisioStencilShape -Catalog Flow -Stencil process -Key intake -Text 'Intake' -Left 0.3in -Top 7.193in -FillColor '#E0F2FE' -StrokeColor '#0369A1'
+            VisioStencilShape -Catalog Flow -Stencil decision -Key review -Text 'Review?' -Left 3.2in -Top 7.143in -Width 1.6in -Height 1.1in -FillColor '#FEF3C7' -StrokeColor '#B45309'
+            VisioStencilShape -Catalog Flow -Stencil data -Key archive -Text 'Archive' -Left 5.3in -Top 7.193in -FillColor '#DCFCE7' -StrokeColor '#15803D'
+            VisioConnector -From intake -To review -Kind Elbow -EndArrow Triangle -Label 'submit'
+            VisioConnector -From review -To archive -Kind Elbow -EndArrow Triangle -Label 'store'
         } | Out-Null
 
         $info = (Get-OfficeDocumentInfo -Detailed -Path $path).Details
@@ -234,7 +234,7 @@ Describe 'Visio cmdlets' {
         $stencil = Find-OfficeVisioStencil -Catalog $catalog -First 1
         New-OfficeVisio -Path $path -Title 'Package stencil DSL' -UseMastersByDefault {
             Import-OfficeVisioStencilCatalog -Catalog $catalog -Name Template -Default
-            VisioStencil -Stencil $stencil.Id -Key imported -Text 'Imported stencil' -X 2.5 -Y 3
+            VisioStencilShape -Stencil $stencil.Id -Key imported -Text 'Imported stencil' -Left 1.713in -Top 8.102in
         } | Out-Null
 
         $info = (Get-OfficeDocumentInfo -Detailed -Path $path).Details
@@ -311,7 +311,7 @@ Describe 'Visio cmdlets' {
         New-OfficeVisio -Path $path -Title 'Metric stencil defaults' {
             Import-OfficeVisioStencilCatalog -Catalog $catalog -Name Metric -Default | Out-Null
             VisioPage 'Metric Page' -Width 210mm -Height 297mm -DisplayUnit Millimeters {
-                VisioStencil -Catalog Metric -Stencil 'metric.process' -Key process -Text 'Metric' -X 50mm -Y 50mm -Width 30mm
+                VisioStencilShape -Catalog Metric -Stencil 'metric.process' -Key process -Text 'Metric' -Left 35mm -Top 237mm -Width 30mm
             }
         } | Out-Null
 
@@ -341,12 +341,12 @@ Describe 'Visio cmdlets' {
         Copy-Item -LiteralPath $fontSource -Destination (Join-Path $fontFolder 'test-font.ttf')
 
         New-OfficeVisio -Path $path -Title 'Font path' {
-            VisioRectangle -Key text -Text 'Font Path' -X 2in -Y 2in -Width 2in -Height 1in
+            VisioShape -Key text -Text 'Font Path' -Left 1in -Top 9.193in -Width 2in -Height 1in
         } | Out-Null
 
         Push-Location $TestDrive
         try {
-            Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageOptions -FontPath '.\Fonts\test-font.ttf') | Out-Null
+            Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageExportOptions -FontPath '.\Fonts\test-font.ttf') | Out-Null
         } finally {
             Pop-Location
         }
@@ -359,9 +359,9 @@ Describe 'Visio cmdlets' {
 
         $document = New-OfficeVisio -Path $path
         $page = $document.Pages[0]
-        $shape1 = Add-OfficeVisioRectangle -Page $page -X 1in -Y 4in -Width 1in -Height 0.5in -Text 'One' -PassThru
-        $shape2 = Add-OfficeVisioRectangle -Page $page -X 3in -Y 3in -Width 1in -Height 0.5in -Text 'Two' -PassThru
-        $shape3 = Add-OfficeVisioRectangle -Page $page -X 5in -Y 2in -Width 1in -Height 0.5in -Text 'Three' -PassThru
+        $shape1 = Add-OfficeVisioShape -Page $page -Left 0.5in -Top 7.443in -Width 1in -Height 0.5in -Text 'One' -PassThru
+        $shape2 = Add-OfficeVisioShape -Page $page -Left 2.5in -Top 8.443in -Width 1in -Height 0.5in -Text 'Two' -PassThru
+        $shape3 = Add-OfficeVisioShape -Page $page -Left 4.5in -Top 9.443in -Width 1in -Height 0.5in -Text 'Three' -PassThru
 
         @($shape1, $shape2, $shape3) |
             Set-OfficeVisioShapeLayout -Page $page -VerticalAlignment Top -Layer 'Milestones' -PassThru |
@@ -378,7 +378,7 @@ Describe 'Visio cmdlets' {
         $ordered[1].PinX.ToInches() | Should -BeGreaterThan $ordered[0].PinX.ToInches()
         $ordered[2].PinX.ToInches() | Should -BeGreaterThan $ordered[1].PinX.ToInches()
 
-        $container = Add-OfficeVisioContainer -Page $page -ShapeId $shape1.Id, $shape2.Id, $shape3.Id -Key 'milestone-container' -Text 'Milestones' -Margin 0.2in -HeadingHeight 0.3in -FillColor '#E0F2FE' -LineColor '#0369A1' -PassThru
+        $container = Add-OfficeVisioContainer -Page $page -ShapeId $shape1.Id, $shape2.Id, $shape3.Id -Key 'milestone-container' -Text 'Milestones' -Margin 0.2in -HeadingHeight 0.3in -FillColor '#E0F2FE' -StrokeColor '#0369A1' -PassThru
         $container.IsContainer | Should -BeTrue
         $container.ContainerMemberIds | Should -Contain $shape1.Id
         $shape1.ContainerOwnerIds | Should -Contain 'milestone-container'

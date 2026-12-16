@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Workbook.vsdx {
 ///     VisioPage -Name 'Architecture' -Width 11in -Height 8.5in {
-///         VisioRectangle -Key api -Text 'API' -X 2in -Y 4in
+///         VisioShape -Key api -Text 'API' -Left 2in -Top 1in
 ///     }
 /// }</code>
 ///   <para>Adds a named page and executes the nested shape DSL inside that page scope.</para>

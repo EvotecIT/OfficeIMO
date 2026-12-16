@@ -201,7 +201,7 @@ Describe 'ChartForgeX visual artifacts' {
         $converted.Page.Connectors.Id | Should -Contain 'api-db'
         ($converted.Page.Shapes | Where-Object Id -EQ 'api').GetShapeDataValue('Extension.Owner') | Should -Be 'Platform'
 
-        $natural = $portable | ConvertTo-OfficeVisioVisual -UseNaturalPageSize -PixelsPerInch 100
+        $natural = $portable | ConvertTo-OfficeVisioVisual -UseNaturalPageSize -Dpi 100
         $natural.Page.Width | Should -BeGreaterThan $converted.Page.Width
     }
 

@@ -21,7 +21,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
 
     /// <summary>Pixel density used with -UseNaturalPageSize.</summary>
     [Parameter]
-    public double PixelsPerInch { get; set; } = 96D;
+    public double Dpi { get; set; } = 96D;
 
     /// <summary>Do not add the artifact title as an editable Visio title.</summary>
     [Parameter]
@@ -168,7 +168,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
     private OfficeVisioVisualOptions CreateOptions() => new OfficeVisioVisualOptions
     {
         PageName = PageName,
-        Dpi = PixelsPerInch,
+        Dpi = Dpi,
         UseNaturalPageSize = UseNaturalPageSize.IsPresent,
         IncludeTitle = !NoTitle.IsPresent,
         IncludeGroups = !NoGroups.IsPresent,
@@ -178,7 +178,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
 
     private void RejectConversionOverrides()
     {
-        foreach (string name in new[] { nameof(PageName), nameof(UseNaturalPageSize), nameof(PixelsPerInch), nameof(NoTitle), nameof(NoGroups), nameof(NoShapeData), nameof(NoHyperlinks) })
+        foreach (string name in new[] { nameof(PageName), nameof(UseNaturalPageSize), nameof(Dpi), nameof(NoTitle), nameof(NoGroups), nameof(NoShapeData), nameof(NoHyperlinks) })
         {
             if (MyInvocation.BoundParameters.ContainsKey(name))
             {

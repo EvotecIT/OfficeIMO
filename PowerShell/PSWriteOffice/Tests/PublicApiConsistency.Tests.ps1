@@ -139,10 +139,7 @@ Describe 'PSWriteOffice public API consistency' {
 
     It 'bounds native Visio index domains without representing galleries as enums' {
         $contracts = @(
-            @{ Command = 'Add-OfficeVisioConnector'; Parameter = 'LinePattern'; Min = 0; Max = 23 }
-            @{ Command = 'Add-OfficeVisioRectangle'; Parameter = 'LinePattern'; Min = 0; Max = 23 }
-            @{ Command = 'Add-OfficeVisioRectangle'; Parameter = 'FillPattern'; Min = 0; Max = 40 }
-            @{ Command = 'Add-OfficeVisioStencilShape'; Parameter = 'LinePattern'; Min = 0; Max = 23 }
+            @{ Command = 'Add-OfficeVisioShape'; Parameter = 'FillPattern'; Min = 0; Max = 40 }
             @{ Command = 'Add-OfficeVisioStencilShape'; Parameter = 'FillPattern'; Min = 0; Max = 40 }
         )
 

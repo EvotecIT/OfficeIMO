@@ -12,8 +12,8 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeVisio -DisplayUnit Centimeters
         try {
             $page = $document.Pages[0]
-            $member = Add-OfficeVisioRectangle -Page $page -X 2in -Y 2in -Width 1in -Height 0.5in -Text Member -PassThru
-            $container = Add-OfficeVisioContainer -Page $page -InputObject $member -Key group -Margin 0.25in -HeadingHeight 0pt -LineWeight 1pt -FillColor rebeccapurple -LineColor '#123456' -Text Group -Font Aptos -Size 12pt -Bold:$false -Italic -Underline Double -Strikethrough -Color Navy -Alignment Center -PassThru
+            $member = Add-OfficeVisioShape -Page $page -Left 1.5in -Top 9.443in -Width 1in -Height 0.5in -Text Member -PassThru
+            $container = Add-OfficeVisioContainer -Page $page -InputObject $member -Key group -Margin 0.25in -HeadingHeight 0pt -StrokeWidth 1pt -FillColor rebeccapurple -StrokeColor '#123456' -Text Group -Font Aptos -Size 12pt -Bold:$false -Italic -Underline Double -Strikethrough -Color Navy -Alignment Center -PassThru
             $container.Width.ToInches() | Should -Be 1.5
             $container.Height.ToInches() | Should -Be 1
             [Math]::Round($container.StrokeWidth.ToPoints(), 6) | Should -Be 1
@@ -50,8 +50,8 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeVisio
         try {
             $page = $document.Pages[0]
-            $one = Add-OfficeVisioRectangle -Page $page -Text One -X 1in -Y 2in -Width 1in -Height 1in -PassThru
-            $two = Add-OfficeVisioRectangle -Page $page -Text Two -X 4in -Y 2in -Width 1in -Height 1in -PassThru
+            $one = Add-OfficeVisioShape -Page $page -Text One -Left 0.5in -Top 9.193in -Width 1in -Height 1in -PassThru
+            $two = Add-OfficeVisioShape -Page $page -Text Two -Left 3.5in -Top 9.193in -Width 1in -Height 1in -PassThru
             { Set-OfficeVisioShapeLayout -InputObject $one, $two -Grid -HorizontalStack -ErrorAction Stop } |
                 Should -Throw -ErrorId 'AmbiguousParameterSet,*'
             @($one, $two) | Set-OfficeVisioShapeLayout -Page $page -HorizontalStack -HorizontalSpacing 18pt -NoRouteInternalConnectors

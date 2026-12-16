@@ -10,8 +10,8 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <para>Without a block no file is written. A block publishes only after success; an existing destination requires Force. Geometry carries its own unit; DisplayUnit controls the page rulers.</para>
 /// <example><summary>Create and save a service map.</summary>
 /// <code>New-OfficeVisio -Path ./ServiceMap.vsdx -Title 'Service map' {
-///     VisioRectangle -Key web -Text 'Web' -X 1in -Y 4in
-///     VisioRectangle -Key api -Text 'API' -X 4in -Y 4in
+///     VisioShape -Key web -Text 'Web' -Left 1in -Top 1in
+///     VisioShape -Key api -Text 'API' -Left 4in -Top 1in
 ///     VisioConnector -From web -To api -Label 'calls'
 /// }</code></example>
 /// <example><summary>Create a live landscape diagram and save it explicitly.</summary>

@@ -1,7 +1,7 @@
 New-OfficeVisio -Path .\Network.vsdx {
     Add-OfficeVisioPage -Name 'Overview' {
-        Add-OfficeVisioRectangle -Name 'Web' -Text 'Web' -X 2 -Y 4 -Width 2 -Height 1
-        Add-OfficeVisioRectangle -Name 'Database' -Text 'Database' -X 6 -Y 4 -Width 2 -Height 1
+        Add-OfficeVisioShape -Name 'Web' -Text 'Web' -Left 1in -Top 7.193in -Width 2in -Height 1in
+        Add-OfficeVisioShape -Name 'Database' -Text 'Database' -Left 5in -Top 7.193in -Width 2in -Height 1in
         Add-OfficeVisioConnector -From 'Web' -To 'Database' -Label 'SQL'
     }
 }

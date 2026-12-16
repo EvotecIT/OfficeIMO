@@ -17,7 +17,7 @@ public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
     /// <summary>Default All.</summary>
     [Parameter(ParameterSetName = "BuiltIn")]
     public OfficeVisioBuiltInStencilCatalog? BuiltIn { get; set; }
-    /// <summary>Inside a diagram block: key under which the catalog is registered for VisioStencil -Catalog.</summary>
+    /// <summary>Inside a diagram block: key under which the catalog is registered for VisioStencilShape -Catalog.</summary>
     [Parameter(ParameterSetName = "BuiltIn")]
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]

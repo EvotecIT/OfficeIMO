@@ -23,16 +23,19 @@ public sealed class SaveOfficeVisioCommand : OfficeSaveCmdlet {
 
     /// <summary>Optional save-as path.</summary>
     [Parameter(Position = 1)]
-    [Alias("FilePath")]
     public string? Path { get; set; }
 
     /// <summary>Open the document after saving.</summary>
     [Parameter]
     public SwitchParameter Show { get; set; }
 
-    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused.</summary>
+    /// <summary>Accept the content loss the save reports. Without it, a save that would lose content is refused. Overrides SaveOptions.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
+
+    /// <summary>Native save options or a hashtable of their properties, such as Format and PackageType.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(VisioSaveOptions)), ValidateNotNull]
+    public VisioSaveOptions? SaveOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -43,8 +46,15 @@ public sealed class SaveOfficeVisioCommand : OfficeSaveCmdlet {
         }
         destination = ResolveOutputPath(destination!);
         SaveDocument(destination, "Save Visio document",
-            () => Document.Save(destination, new VisioSaveOptions { LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }),
+            () => Document.Save(destination, BuildSaveOptions()),
             () => { if (Show) OfficeShow.Open(destination); });
+    }
+
+    private VisioSaveOptions BuildSaveOptions() {
+        VisioSaveOptions options = SaveOptions?.Clone() ?? new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        options.FileConflict = FileConflict;
+        return options;
     }
 
     /// <inheritdoc />

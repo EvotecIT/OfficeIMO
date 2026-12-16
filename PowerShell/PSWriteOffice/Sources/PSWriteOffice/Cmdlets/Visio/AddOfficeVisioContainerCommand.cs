@@ -12,8 +12,8 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///   <summary>Group related shapes in a container.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Architecture.vsdx {
-///     VisioRectangle -Key api -Text 'API' -X 2 -Y 4
-///     VisioRectangle -Key worker -Text 'Worker' -X 4 -Y 4
+///     VisioShape -Key api -Text 'API' -Left 2in -Top 1in
+///     VisioShape -Key worker -Text 'Worker' -Left 4in -Top 1in
 ///     VisioContainer -Key app -Text 'Application tier' -ShapeId api,worker -FillColor '#F8FAFC'
 /// }</code>
 ///   <para>Creates a native Visio container around previously keyed shapes.</para>
@@ -61,16 +61,16 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? FillColor { get; set; }
 
-    /// <summary>Container line color.</summary>
+    /// <summary>Container outline color.</summary>
     [Parameter]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? LineColor { get; set; }
+    public OfficeColor? StrokeColor { get; set; }
 
-    /// <summary>Container line weight as a physical length; a number means points.</summary>
+    /// <summary>Container outline width as a physical length; a number means points.</summary>
     [Parameter]
     [OfficeLengthTransformation]
-    public OfficeLength? LineWeight { get; set; }
+    public OfficeLength? StrokeWidth { get; set; }
 
     /// <summary>Native Visio container gallery identifier. Zero selects the default/no explicit gallery style.</summary>
     [Parameter]
@@ -123,7 +123,7 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
     }
 
     private VisioContainerOptions BuildOptions() {
-        if (Margin?.ToPoints() < 0 || HeadingHeight?.ToPoints() < 0 || LineWeight?.ToPoints() < 0)
+        if (Margin?.ToPoints() < 0 || HeadingHeight?.ToPoints() < 0 || StrokeWidth?.ToPoints() < 0)
             throw new PSArgumentOutOfRangeException(nameof(Margin), Margin, "Container lengths must be non-negative.");
         var options = new VisioContainerOptions();
 
@@ -139,12 +139,12 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
             options.FillColor = FillColor.Value.Resolve(OfficeTheme.Default);
         }
 
-        if (LineColor.HasValue) {
-            options.LineColor = LineColor.Value.Resolve(OfficeTheme.Default);
+        if (StrokeColor.HasValue) {
+            options.StrokeColor = StrokeColor.Value.Resolve(OfficeTheme.Default);
         }
 
-        if (LineWeight.HasValue) {
-            options.LineWeight = LineWeight.Value.ToInches();
+        if (StrokeWidth.HasValue) {
+            options.StrokeWidth = StrokeWidth.Value;
         }
 
         if (ContainerStyle.HasValue) {

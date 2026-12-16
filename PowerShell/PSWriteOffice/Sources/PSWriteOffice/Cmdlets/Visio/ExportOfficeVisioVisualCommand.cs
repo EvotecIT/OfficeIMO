@@ -27,7 +27,6 @@ public sealed class ExportOfficeVisioVisualCommand : OfficeVisioVisualCommandBas
 
     /// <summary>Destination .vsdx path.</summary>
     [Parameter(Mandatory = true, Position = 1)]
-    [Alias("FilePath")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Show the generated VSDX after saving.</summary>
