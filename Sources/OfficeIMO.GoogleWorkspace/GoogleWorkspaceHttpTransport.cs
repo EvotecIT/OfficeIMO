@@ -436,10 +436,16 @@ namespace OfficeIMO.GoogleWorkspace {
         }
 
         private static async Task<byte[]> ReadResponseBytesAsync(
-            HttpContent content,
+            HttpContent? content,
             long? maxResponseBytes,
             CancellationToken cancellationToken,
             bool truncateAtLimit = false) {
+            // .NET Framework leaves Content null for a response without a body, including a Drive upload probe.
+            if (content == null) {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Array.Empty<byte>();
+            }
+
             long? limit = maxResponseBytes;
             if (limit.HasValue && content.Headers.ContentLength is long declaredLength
                 && declaredLength > limit.Value && !truncateAtLimit) {
@@ -734,16 +740,17 @@ namespace OfficeIMO.GoogleWorkspace {
 
                     CompleteMutationSuccess(mutation);
                     try {
-                        byte[] body = await ReadResponseBytesAsync(response.Content, null,
+                        HttpContent? content = response.Content;
+                        byte[] body = await ReadResponseBytesAsync(content, null,
                             responseToken).ConfigureAwait(false);
-                        var headers = response.Headers
-                            .Concat(response.Content.Headers)
+                        var allHeaders = content == null ? response.Headers : response.Headers.Concat(content.Headers);
+                        var headers = allHeaders
                             .GroupBy(header => header.Key, StringComparer.OrdinalIgnoreCase)
                             .ToDictionary(group => group.Key,
                                 group => (IReadOnlyList<string>)group.SelectMany(header => header.Value).ToArray(),
                                 StringComparer.OrdinalIgnoreCase);
                         return new GoogleWorkspaceHttpResponse(response.StatusCode, body,
-                            response.Content.Headers.ContentType?.MediaType, headers);
+                            content?.Headers.ContentType?.MediaType, headers);
                     } catch (Exception exception) when (mutation != null) {
                         throw new AcceptedMutationResponseProcessingException(exception);
                     }

@@ -36,7 +36,7 @@ internal static class OfficeConfigurationTestReport {
     }
 
     private static OfficeDiagnostic WithSource(OfficeDiagnostic diagnostic, string? path, OfficeTextPosition position) {
-        var details = new Dictionary<string, string>(diagnostic.Details, StringComparer.Ordinal);
+        var details = diagnostic.Details.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         foreach (var pair in Details(path, position.Line, position.Column)) details[pair.Key] = pair.Value;
         return new OfficeDiagnostic(diagnostic.Code, diagnostic.Severity, diagnostic.Message, diagnostic.Location,
             diagnostic.Format, diagnostic.LossKind, details);

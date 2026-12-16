@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.GoogleWorkspace"],
+  "description": "Google Drive resumable uploads handle empty continuation responses on .NET Framework.",
+  "pr": 4565
+}
