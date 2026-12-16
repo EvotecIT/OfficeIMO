@@ -16,7 +16,7 @@ internal static class PdfInspectionSource {
         bool literal = source == "LiteralPath";
         var read = PdfCommandUtilities.CreateReadOptions(options, password, ignoreRestrictions);
         if (OfficeSwitch.Get(command.MyInvocation.BoundParameters, "IgnorePermissionRestrictions") is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         foreach (var file in OfficePath.ResolveInputs(command, literal ? literalPath : path, literal)) {
             using var owned = PdfDocument.Load(file, read);
             inspect(owned);

@@ -96,11 +96,10 @@ public sealed partial class RtfDocument {
     }
 
     /// <summary>Replaces text across adjacent runs throughout the document body, headers, footers, and notes, and returns how many matches were replaced.</summary>
-    /// <param name="text">The text to find.</param>
-    /// <param name="replacement">The text that replaces each match.</param>
-    /// <param name="options">Case and whole-word settings, or null for ordinal case-insensitive matching. Regular expressions are not supported.</param>
+    /// <param name="text">The text to find, or a regular expression when <paramref name="options"/> selects one. A match does not span paragraphs.</param>
+    /// <param name="replacement">The text that replaces each match. A regular-expression replacement may refer to captured groups, such as <c>$1</c>.</param>
+    /// <param name="options">Case, whole-word and match-mode settings, or null for literal ordinal case-insensitive matching.</param>
     public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
-        OfficeTextSearch.RequireLiteral(options, "RtfDocument.ReplaceAll");
         var paragraphs = new HashSet<RtfParagraph>();
         CollectParagraphs(_blocks, paragraphs);
         foreach (RtfHeaderFooter headerFooter in _headerFooters) foreach (RtfParagraph paragraph in headerFooter.Paragraphs) paragraphs.Add(paragraph);

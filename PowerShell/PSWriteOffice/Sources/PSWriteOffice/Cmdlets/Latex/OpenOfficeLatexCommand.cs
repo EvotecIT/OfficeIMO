@@ -27,8 +27,8 @@ public sealed class OpenOfficeLatexCommand : PSCmdlet
     [Parameter(Mandatory = true, ParameterSetName = ParameterSetText)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Optional parser settings.</summary>
-    [Parameter]
+    /// <summary>Load options, or a hashtable of their properties: parser settings, limits and encoding.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(LatexLoadOptions)), ValidateNotNull]
     public LatexLoadOptions? LoadOptions { get; set; }
 
     /// <inheritdoc />

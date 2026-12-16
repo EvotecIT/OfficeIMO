@@ -16,9 +16,8 @@ Describe 'Native nonExcel mutation decisions' {
             PdfImage -Path (Join-Path $PSScriptRoot 'Assets/CellImage.png') -Width 20 -Height 20
             Add-OfficePdfAttachment -Path $attachment
         }
-        foreach ($command in 'Get-OfficePdfImage', 'Get-OfficePdfAttachment') {
+        foreach ($command in 'Export-OfficePdfImage', 'Export-OfficePdfAttachment') {
             $directory = Join-Path $TestDrive $command
-            @(& $command -Path $source).Count | Should -BeGreaterThan 0
             @(& $command -Path $source -OutputDirectory $directory -WhatIf).Count | Should -Be 0
             Test-Path -LiteralPath $directory | Should -BeFalse
             @(& $command -Path $source -OutputDirectory $directory -Confirm:$false).Count | Should -BeGreaterThan 0

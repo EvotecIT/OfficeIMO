@@ -21,6 +21,10 @@ public sealed class SaveOfficeEpubCommand : OfficeSaveCmdlet {
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 
+    /// <summary>Save options, or a hashtable of their properties. Parameters given explicitly override them.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(EpubSaveOptions)), ValidateNotNull]
+    public EpubSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Permit reductions reported by the package writer.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
@@ -29,13 +33,13 @@ public sealed class SaveOfficeEpubCommand : OfficeSaveCmdlet {
     [Parameter]
     public SwitchParameter RemoveInvalidatedSignatures { get; set; }
 
-    /// <summary>Maximum compressed output size.</summary>
+    /// <summary>Maximum compressed output size. Defaults to 128 MiB.</summary>
     [Parameter, ValidateRange(1L, int.MaxValue)]
-    public long MaxOutputBytes { get; set; } = 134217728;
+    public long? MaxOutputBytes { get; set; }
 
     /// <summary>Reader profile for EPUB output. Kobo requires a .kepub.epub path.</summary>
     [Parameter]
-    public EpubReaderProfile ReaderProfile { get; set; }
+    public EpubReaderProfile? ReaderProfile { get; set; }
 
     /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
     [Parameter]
@@ -49,14 +53,14 @@ public sealed class SaveOfficeEpubCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        EpubSaveOptions.ValidateReaderOutputPath(destination, ReaderProfile);
-        SaveDocument(destination, "Save EPUB publication", () => Document.Save(destination, new EpubSaveOptions {
-            RemoveInvalidatedSignatures = RemoveInvalidatedSignatures.IsPresent,
-            MaxOutputBytes = MaxOutputBytes,
-            ReaderProfile = ReaderProfile,
-            GrayscaleImages = GrayscaleImages.IsPresent,
-            LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
-        }));
+        var options = SaveOptions?.Clone() ?? new EpubSaveOptions { MaxOutputBytes = 134217728 };
+        if (RemoveInvalidatedSignatures.IsPresent) options.RemoveInvalidatedSignatures = true;
+        if (MaxOutputBytes.HasValue) options.MaxOutputBytes = MaxOutputBytes.Value;
+        if (ReaderProfile.HasValue) options.ReaderProfile = ReaderProfile.Value;
+        if (GrayscaleImages.IsPresent) options.GrayscaleImages = true;
+        if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        EpubSaveOptions.ValidateReaderOutputPath(destination, options.ReaderProfile);
+        SaveDocument(destination, "Save EPUB publication", () => Document.Save(destination, options));
     }
 
     /// <inheritdoc />

@@ -23,6 +23,10 @@ public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Path { get; set; } = string.Empty;
 
+    /// <summary>Save options, or a hashtable of their properties. Parameters given explicitly override them.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(AsciiDocSaveOptions)), ValidateNotNull]
+    public AsciiDocSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Writer mode. Preserve retains unchanged source; Canonical emits stable formatting.</summary>
     [Parameter]
     public AsciiDocWriterMode? Mode { get; set; }
@@ -44,11 +48,8 @@ public sealed class SaveOfficeAsciiDocCommand : OfficeSaveCmdlet
     protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 
     private AsciiDocSaveOptions BuildOptions() {
-        var options = new AsciiDocSaveOptions {
-            Mode = AsciiDocWriterMode.Preserve,
-            NewLine = null,
-            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
-        };
+        var options = SaveOptions?.Clone() ?? new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Preserve, NewLine = null };
+        if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);
         return options;

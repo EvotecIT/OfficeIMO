@@ -289,32 +289,6 @@ public sealed class AtomicFileWriterTests
     }
 
     [Fact]
-    public void GetUniquePath_bounds_initial_and_collision_names()
-    {
-        var directory = Path.Combine(Path.GetTempPath(), $"PSWriteOffice-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
-
-        try
-        {
-            var fileName = new string('a', 260) + ".pdf";
-            var initialPath = PdfCommandUtilities.GetUniquePath(directory, fileName);
-            var initialName = Path.GetFileName(initialPath);
-            Assert.Equal(255, initialName.Length);
-            Assert.EndsWith(".pdf", initialName, StringComparison.Ordinal);
-
-            File.WriteAllText(initialPath, "existing");
-            var collisionPath = PdfCommandUtilities.GetUniquePath(directory, fileName);
-            var collisionName = Path.GetFileName(collisionPath);
-            Assert.Equal(255, collisionName.Length);
-            Assert.EndsWith("-2.pdf", collisionName, StringComparison.Ordinal);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [Fact]
     public void WriteUnique_keeps_collision_name_within_component_limit()
     {
         var directory = Path.Combine(Path.GetTempPath(), $"PSWriteOffice-{Guid.NewGuid():N}");

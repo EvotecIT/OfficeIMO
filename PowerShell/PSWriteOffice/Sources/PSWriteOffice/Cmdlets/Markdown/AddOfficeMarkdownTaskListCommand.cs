@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends an unordered task list and marks the first two items as completed.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTaskList", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTaskList") ]
 public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
 {
@@ -38,7 +38,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
     [Parameter]
     public SwitchParameter AllCompleted { get; set; }
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -46,6 +46,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         var items = NormalizeItems(Items);
         if (items.Count == 0)
         {
@@ -63,7 +64,7 @@ public sealed class AddOfficeMarkdownTaskListCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

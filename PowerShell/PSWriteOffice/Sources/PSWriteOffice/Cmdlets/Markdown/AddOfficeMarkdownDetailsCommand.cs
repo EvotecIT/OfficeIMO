@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends a details/summary block with nested Markdown content.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownDetails", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownDetails") ]
 public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
 {
@@ -35,7 +35,7 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
     [Parameter]
     public SwitchParameter Open { get; set; }
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -43,6 +43,7 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         doc.AddDetails(Summary ?? string.Empty, inner =>
         {
             using (MarkdownDslContext.Enter(inner))
@@ -53,7 +54,7 @@ public sealed class AddOfficeMarkdownDetailsCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

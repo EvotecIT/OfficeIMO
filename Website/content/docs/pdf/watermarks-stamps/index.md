@@ -101,5 +101,5 @@ Console.WriteLine(PdfDocument.Load("report-tagged.pdf").Inspect().Metadata.Title
 ### PowerShell
 
 ```powershell
-Set-OfficePdfMetadata -Path .\report.pdf -OutputPath .\report-tagged.pdf -Title 'Service review' -Author 'Operations'
+Set-OfficePdfDocumentProperty -Path .\report.pdf -OutputPath .\report-tagged.pdf -Title 'Service review' -Author 'Operations'
 ```

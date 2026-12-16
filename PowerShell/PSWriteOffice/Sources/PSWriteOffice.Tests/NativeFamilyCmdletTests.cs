@@ -143,7 +143,7 @@ public sealed class NativeFamilyCmdletTests {
                 if (Test-Path -LiteralPath $outputPath) { throw 'Live creation wrote an EPUB' }
                 $book | Add-OfficeEpubChapter -Title Opening -Text 'Safety & care'
                 $book | Add-OfficeEpubChapter -Title Procedures -Markdown '# Procedure A'
-                $book | Set-OfficeEpubMetadata -Title 'Operations handbook'
+                $book | Set-OfficeEpubDocumentProperty -Title 'Operations handbook'
                 $book | Save-OfficeEpub -WhatIf
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf wrote an EPUB' }
                 $book | Save-OfficeEpub -ReportVariable evidence

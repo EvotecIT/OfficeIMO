@@ -6,7 +6,7 @@
 $muted = '#667085'
 
 New-OfficePdf -Path .\dispatch-note.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Dispatch note DN-2026-0418'
+    Set-OfficePdfDocumentProperty -Title 'Dispatch note DN-2026-0418'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Dispatch note'
@@ -27,12 +27,12 @@ New-OfficePdf -Path .\dispatch-note.pdf -Theme Modern {
     PdfRow -Gap 24 {
         PdfColumn -Weight 2 {
             PdfSpacer -Height 28
-            PdfHorizontalRule -Thickness 0.75 -Color $muted -SpacingBefore 0 -SpacingAfter 3
+            PdfHorizontalRule -StrokeWidth 0.75 -StrokeColor $muted -SpacingBefore 0 -SpacingAfter 3
             PdfParagraph 'Received by' -Color $muted
         }
         PdfColumn -Weight 1 {
             PdfSpacer -Height 28
-            PdfHorizontalRule -Thickness 0.75 -Color $muted -SpacingBefore 0 -SpacingAfter 3
+            PdfHorizontalRule -StrokeWidth 0.75 -StrokeColor $muted -SpacingBefore 0 -SpacingAfter 3
             PdfParagraph 'Date' -Color $muted
         }
     }

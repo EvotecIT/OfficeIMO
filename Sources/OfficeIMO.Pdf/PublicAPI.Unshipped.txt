@@ -2506,3 +2506,7 @@ OfficeIMO.Pdf.PdfElementBuilder.Padding(OfficeIMO.OfficeInsets padding) -> Offic
 OfficeIMO.Pdf.PdfPanelStyle.Padding.get -> OfficeIMO.OfficeInsets
 OfficeIMO.Pdf.PdfPanelStyle.Padding.set -> void
 static OfficeIMO.Pdf.PdfPanelStyleFluent.Padding(this OfficeIMO.Pdf.PdfPanelStyle! pdfPanelStyle, OfficeIMO.OfficeInsets value) -> OfficeIMO.Pdf.PdfPanelStyle!
+OfficeIMO.Pdf.PdfTextPreflight
+static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeAdvancedLayout(string! text, byte[]? fontData = null, string! source = "", string? fontName = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextShapingDiagnostic!>!
+static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeEmbeddedFont(string! text, byte[]! fontData, string! source = "", string? fontName = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeWinAnsi(string! text, string! source = "", string! location = "") -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!

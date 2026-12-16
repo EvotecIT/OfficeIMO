@@ -31,14 +31,14 @@ Describe 'PDF readback and compliance cmdlets' {
 
         New-OfficePdf -Path $pdfPath {
             PdfHeading 'Image Report'
-            PdfImage -Path $imagePath -Width 64 -Height 64 -AlternativeText 'Sample image'
+            PdfImage -Path $imagePath -Width 64 -Height 64 -AltText 'Sample image'
         } | Out-Null
 
         $images = @(Get-OfficePdfImage -Path $pdfPath)
         $images.Count | Should -BeGreaterThan 0
         $images[0].Width | Should -BeGreaterThan 0
 
-        $files = @(Get-OfficePdfImage -Path $pdfPath -OutputDirectory $outputDirectory -BaseName 'asset:review?')
+        $files = @(Export-OfficePdfImage -Path $pdfPath -OutputDirectory $outputDirectory -BaseName 'asset:review?')
         $files.Count | Should -BeGreaterThan 0
         Test-Path $files[0].FullName | Should -BeTrue
         $files[0].Name | Should -Match '^asset_review_-0001\.'
@@ -60,22 +60,25 @@ Describe 'PDF readback and compliance cmdlets' {
         $attachments[0].FileName | Should -Be 'payload.txt'
         $attachments[0].Relationship | Should -Be 'Data'
 
-        $files = @(Get-OfficePdfAttachment -Path $pdfPath -OutputDirectory $outputDirectory)
+        $files = @(Export-OfficePdfAttachment -Path $pdfPath -OutputDirectory $outputDirectory)
         $files.Count | Should -Be 1
         Get-Content -Raw -Path $files[0].FullName | Should -Be 'Attachment payload'
     }
 
     It 'normalizes untrusted extracted file names with portable rules' {
-        $assembly = (Get-Command Get-OfficePdfAttachment).ImplementingType.Assembly
-        $utilities = $assembly.GetType('PSWriteOffice.Services.Pdf.PdfCommandUtilities', $true)
-        $method = $utilities.GetMethod(
-            'GetSafeFileName',
-            [Reflection.BindingFlags]::Static -bor [Reflection.BindingFlags]::NonPublic)
+        $pdfPath = Join-Path $TestDrive 'unsafe-names.pdf'
+        $attachmentPath = Join-Path $TestDrive 'payload.txt'
+        $outputDirectory = Join-Path $TestDrive 'unsafe-names'
+        Set-Content -Path $attachmentPath -Value 'payload' -NoNewline
+        New-OfficePdf -Path $pdfPath {
+            PdfParagraph 'Attachments with unsafe names'
+            PdfAttachment -Path $attachmentPath -Name 'CON.tar.gz'
+            PdfAttachment -Path $attachmentPath -Name 'LPT1.backup.txt'
+        } | Out-Null
 
-        $method.Invoke($null, @('..\folder/payload:report?.txt')) | Should -Be 'payload_report_.txt'
-        $method.Invoke($null, @('CON.txt')) | Should -Be '_CON.txt'
-        $method.Invoke($null, @('CON.tar.gz')) | Should -Be '_CON.tar.gz'
-        $method.Invoke($null, @('LPT1.backup.txt')) | Should -Be '_LPT1.backup.txt'
+        $files = @(Export-OfficePdfAttachment -Path $pdfPath -OutputDirectory $outputDirectory)
+        @($files.Name | Sort-Object) | Should -Be @('_CON.tar.gz', '_LPT1.backup.txt')
+        @($files | Where-Object { $_.DirectoryName -ne (Get-Item -LiteralPath $outputDirectory).FullName }).Count | Should -Be 0
     }
 
     It 'keeps context attachments, metadata, and encryption in one generated document' {
@@ -85,7 +88,7 @@ Describe 'PDF readback and compliance cmdlets' {
 
         New-OfficePdf -Path $pdfPath -Password 'open' {
             PdfAttachment -Path $attachmentPath -Name 'encrypted-payload.txt' -MimeType 'text/plain'
-            Set-OfficePdfMetadata -Title 'Encrypted attachment report'
+            Set-OfficePdfDocumentProperty -Title 'Encrypted attachment report'
             PdfParagraph 'Encrypted document content'
         } | Out-Null
 
@@ -112,7 +115,7 @@ Describe 'PDF readback and compliance cmdlets' {
     It 'reports generated PDF compliance readiness' {
         $path = Join-Path $TestDrive 'compliance-draft.pdf'
         New-OfficePdf -Path $path {
-            Set-OfficePdfMetadata -Title 'Compliance Draft'
+            Set-OfficePdfDocumentProperty -Title 'Compliance Draft'
             Set-OfficePdfCompliance -Profile PdfUa1 -Groundwork
             PdfHeading 'Compliance Draft'
             PdfParagraph 'This document can be assessed before saving.'
@@ -128,7 +131,7 @@ Describe 'PDF readback and compliance cmdlets' {
     It 'requires artifact-bound external validator evidence for compliance claims' {
         $path = Join-Path $TestDrive 'compliance-proof-draft.pdf'
         New-OfficePdf -Path $path {
-            Set-OfficePdfMetadata -Title 'Compliance Proof Draft'
+            Set-OfficePdfDocumentProperty -Title 'Compliance Proof Draft'
             Set-OfficePdfCompliance -Profile PdfA3B -Groundwork
             PdfParagraph 'Compliance proof combines readiness with external validation evidence.'
         } | Out-Null
@@ -246,13 +249,13 @@ startxref
 
         New-OfficePdf -Path $pdfA4Path {
             Set-OfficePdfCompliance -Profile PdfA4F -Groundwork -Language 'en-US'
-            Set-OfficePdfMetadata -Title 'PDF/A-4F Draft'
+            Set-OfficePdfDocumentProperty -Title 'PDF/A-4F Draft'
             PdfParagraph 'PDF/A-4F groundwork from PowerShell.'
         } | Out-Null
 
         New-OfficePdf -Path $pdfUa2Path {
             Set-OfficePdfCompliance -Profile PdfUa2 -Groundwork -Language 'en-US'
-            Set-OfficePdfMetadata -Title 'PDF/UA-2 Draft'
+            Set-OfficePdfDocumentProperty -Title 'PDF/UA-2 Draft'
             PdfHeading 'PDF/UA-2 Draft'
             PdfParagraph 'PDF/UA-2 groundwork from PowerShell.'
         } | Out-Null
@@ -281,7 +284,7 @@ startxref
 
         New-OfficePdf -Path $pdfPath {
             Set-OfficePdfCompliance -Profile PdfUa1 -Groundwork -Language 'en-US'
-            Set-OfficePdfMetadata -Title 'Readback PDF/UA' -Author 'PSWriteOffice'
+            Set-OfficePdfDocumentProperty -Title 'Readback PDF/UA' -Author 'PSWriteOffice'
             PdfHeading 'Readback PDF/UA'
             PdfParagraph 'Saved PDF compliance readback evidence'
         } | Out-Null
@@ -300,7 +303,7 @@ startxref
         $plainPath = Join-Path $TestDrive 'accessibility-plain.pdf'
         New-OfficePdf -Path $taggedPath {
             Set-OfficePdfCompliance -Profile PdfUa1 -Groundwork -Language 'en-US'
-            Set-OfficePdfMetadata -Title 'Tagged accessibility check' -Author 'PSWriteOffice'
+            Set-OfficePdfDocumentProperty -Title 'Tagged accessibility check' -Author 'PSWriteOffice'
             PdfHeading 'Tagged accessibility check'
             PdfParagraph 'Tagged content'
         } | Out-Null

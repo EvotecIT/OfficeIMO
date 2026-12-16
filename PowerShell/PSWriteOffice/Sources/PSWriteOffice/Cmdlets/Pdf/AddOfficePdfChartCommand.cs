@@ -57,10 +57,10 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>AlternativeText for this operation.</summary>
+    /// <summary>Alternative text for screen readers and tagged PDF output.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
-    public string? AlternativeText { get; set; }
+    public string? AltText { get; set; }
     /// <summary>Document for this operation.</summary>
     [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
     public PdfDocument? Document { get; set; }
@@ -99,7 +99,7 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
         };
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "Document",
-            content => content.Drawing(drawing, Alignment, style: new PdfDrawingStyle { AltText = AlternativeText }));
+            content => content.Drawing(drawing, Alignment, style: new PdfDrawingStyle { AltText = AltText }));
         if (PassThru && document != null) WriteObject(document);
     }
 }

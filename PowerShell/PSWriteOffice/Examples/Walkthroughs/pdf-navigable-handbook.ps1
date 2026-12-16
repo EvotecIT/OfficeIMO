@@ -6,7 +6,7 @@ $session = @(
 )
 
 New-OfficePdf -Path .\workshop-handbook.pdf -Theme Modern -CreateOutlineFromHeadings -PageMode UseOutlines {
-    Set-OfficePdfMetadata -Title 'Community workshop handbook'
+    Set-OfficePdfDocumentProperty -Title 'Community workshop handbook'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Community workshop handbook'

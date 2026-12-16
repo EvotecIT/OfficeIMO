@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using OfficeIMO;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
@@ -23,7 +22,7 @@ public sealed partial class SetOfficePdfSignatureCommand : PSCmdlet, IDisposable
     protected override void EndProcessing() {
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
             if (!ShouldProcess(item.Output, "Complete external PDF signature")) continue;
             using var document = PdfDocument.Load(item.Input, read, _stop.Token);

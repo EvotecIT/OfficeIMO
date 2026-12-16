@@ -130,7 +130,7 @@ public sealed partial class AddOfficePdfStampCommand {
     [OfficeLengthTransformation]
     public OfficeLength? Y { get; set; }
 
-    /// <summary>Native Rotation setting for the stamp.</summary>
+    /// <summary>Clockwise rotation in degrees, the same direction as the engine stamp and watermark options.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]

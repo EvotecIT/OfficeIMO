@@ -12,7 +12,7 @@ Add-OfficePdfStamp -Path $source -OutputPath $positioned -Content {
         PdfText 'Owner: ' -Bold
         PdfText 'Platform' -Color '#0F766E'
         PdfText '  |  REVIEW COPY' -Italic
-    } -X 36 -Y 24 -Size 10
+    } -Left 36 -Top 24 -Size 10
 
-    PdfCanvasText 'Fixed at 36 × 780 points' -X 36 -Y 780 -Size 9
+    PdfCanvasText 'Fixed at 36 × 780 points' -Left 36 -Top 780 -Size 9
 }

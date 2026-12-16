@@ -35,6 +35,22 @@ Describe 'Expanded OfficeIMO support' {
         $reader.GetType().FullName | Should -Be 'OfficeIMO.Reader.OfficeDocumentReader'
     }
 
+    It 'builds an AsciiDoc file in a content block and edits it in another' {
+        $path = Join-Path $TestDrive 'notes.adoc'
+        New-OfficeAsciiDoc -Path $path {
+            AsciiDocHeading 'Release notes'
+            AsciiDocParagraph '= not a title'
+        } | Out-Null
+        Open-OfficeAsciiDoc -Path $path { AsciiDocParagraph 'Reviewed.' } | Out-Null
+
+        $document = Open-OfficeAsciiDoc -Path $path
+        try {
+            @($document.Blocks | Where-Object { $_.GetType().Name -eq 'AsciiDocParagraph' }).Count | Should -Be 2
+            $document.ToAsciiDoc() | Should -Match '(?m)^== Release notes'
+            $document.ToAsciiDoc() | Should -Not -Match '(?m)^= not a title'
+        } finally { $document | Close-OfficeAsciiDoc }
+    }
+
     It 'round-trips AsciiDoc and LaTeX through loss-aware Markdown results' {
         $markdown = Open-OfficeMarkdown -Text "# Portable report`n`nA compact conversion contract."
         $asciiDocPath = Join-Path $TestDrive 'portable.adoc'
@@ -115,7 +131,7 @@ Describe 'Expanded OfficeIMO support' {
             (Open-OfficeOpenDocument -Path $path).GetType().FullName | Should -Be $case.Type
         }
 
-        { Open-OfficeOpenDocument -Path $path -MaxPackageBytes 1 -ErrorAction Stop } |
+        { Open-OfficeOpenDocument -Path $path -LoadOptions @{ MaxInputBytes = 1 } -ErrorAction Stop } |
             Should -Throw '*MaxInputBytes*'
     }
 

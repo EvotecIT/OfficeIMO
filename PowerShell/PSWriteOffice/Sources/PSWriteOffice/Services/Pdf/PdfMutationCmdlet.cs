@@ -2,7 +2,6 @@ using System.Management.Automation;
 using System.Net;
 using System.Security;
 using OfficeIMO;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 
@@ -88,7 +87,7 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
             if (directory != null) {
                 string name = System.IO.Path.GetFileNameWithoutExtension(output), extension = System.IO.Path.GetExtension(output);
                 for (int suffix = 2; !_outputs.Add(output); suffix++)
-                    output = System.IO.Path.Combine(directory, OfficeFileOutput.CreateCollisionCandidateName(name, extension, suffix));
+                    output = System.IO.Path.Combine(directory, PdfCommandUtilities.NumberedName(name, extension, suffix));
             }
             if (directory == null && !_outputs.Add(output))
                 throw new PSArgumentException("OutputPath takes only one input per invocation; use OutputDirectory for a pipeline.");
@@ -103,7 +102,7 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
             Password,
             IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            readOptions = (readOptions ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            readOptions = PdfCommandUtilities.WithPermissionPolicy(readOptions, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         bool passThru = PassThru.IsPresent;
         var saveOptions = new PdfSaveOptions {
             FileConflict = OfficeFileConflictPolicy.Replace

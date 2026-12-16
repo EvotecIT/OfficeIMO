@@ -29,7 +29,7 @@ public enum MarkdownTocPlacement {
 ///   <para>Inserts a generated table of contents for headings in the document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTableOfContents", DefaultParameterSetName = "Placement")]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTableOfContents") ]
 public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
 {
@@ -71,7 +71,7 @@ public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
     [Parameter(Mandatory = true, ParameterSetName = "DocumentSection")]
     public string? Section { get; set; }
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -79,6 +79,7 @@ public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         ValidateParameters();
 
         var options = new MarkdownTocOptions
@@ -109,7 +110,7 @@ public sealed class AddOfficeMarkdownTableOfContentsCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

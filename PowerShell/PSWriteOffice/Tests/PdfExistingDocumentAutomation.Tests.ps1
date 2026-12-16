@@ -116,7 +116,7 @@ Describe 'Authenticated PDF automation' {
             PdfParagraph 'Restricted page three'
         } | Out-Null
 
-        Move-OfficePdfPage -Path $source -Page 1 -BeforePage 4 -OutputPath $moved `
+        Move-OfficePdfPage -Path $source -Page 1 -Position 3 -OutputPath $moved `
             -Password 'open' -IgnorePermissionRestrictions -PassThru | Should -BeOfType System.IO.FileInfo
         Remove-OfficePdfPage -Path $source -Page 2 -OutputPath $removed `
             -Password 'open' -IgnorePermissionRestrictions -PassThru | Should -BeOfType System.IO.FileInfo
@@ -182,7 +182,7 @@ Describe 'Authenticated PDF automation' {
             PdfParagraph 'Restricted rewrite source'
         } | Out-Null
 
-        Set-OfficePdfMetadata -Path $source -OutputPath $metadata -Title 'Authenticated metadata' `
+        Set-OfficePdfDocumentProperty -Path $source -OutputPath $metadata -Title 'Authenticated metadata' `
             -Password 'open' -IgnorePermissionRestrictions -PassThru | Should -BeOfType System.IO.FileInfo
         Optimize-OfficePdf -Sanitize -PassThru -Path $source -OutputPath $sanitized `
             -Password 'open' -IgnorePermissionRestrictions | Should -BeOfType OfficeIMO.OfficeHiddenDataResult
@@ -260,9 +260,9 @@ Describe 'General existing-page visual stamping' {
             PdfCanvasText -Content {
                 PdfText 'Owner: ' -Bold
                 PdfText 'Platform' -Color '#0F766E'
-            } -X 36 -Y 24 -Size 10
+            } -Left 36 -Top 24 -Size 10
 
-            PdfCanvasText 'Review copy' -X 36 -Y 60 -Italic
+            PdfCanvasText 'Review copy' -Left 36 -Top 60 -Italic
         } -PassThru | Should -BeOfType System.IO.FileInfo
 
         $text = Read-OfficeDocument -As Text -Path $output
@@ -280,7 +280,7 @@ Describe 'General existing-page visual stamping' {
 
         {
             Add-OfficePdfStamp -Path $source -OutputPath $output -Content {
-                PdfCanvasText -Content { PdfText 'Open portal' -Link 'https://example.com' } -X 36 -Y 24
+                PdfCanvasText -Content { PdfText 'Open portal' -Link 'https://example.com' } -Left 36 -Top 24
             } -ErrorAction Stop
         } | Should -Throw '*Canvas text*not support links*'
     }

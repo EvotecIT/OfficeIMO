@@ -45,9 +45,8 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
 
     // InputObject belongs to every parameter set, as in ConvertTo-Csv. Declaring it per set made PowerShell resolve the
     // candidate sets again for every pipeline record, which allocated more per row than writing the row.
-    /// <summary>Objects to convert into CSV rows, or a CsvDocument to serialize (alias Document).</summary>
+    /// <summary>Objects to convert into CSV rows, or a CsvDocument to serialize.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true)]
-    [Alias("Document")]
     [AllowNull, AllowEmptyString, AllowEmptyCollection]
     public object? InputObject { get; set; }
 
@@ -341,10 +340,11 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
     // characters are applied to each complete record.
     private Func<string, string>? CreateRecordQuoting(CsvSaveOptions options)
     {
+        if (QuoteCharacter == '"' && (EscapeCharacter is null || EscapeCharacter == '"')) return null;
         CsvSaveOptions quoting = options.Clone();
         quoting.QuoteCharacter = QuoteCharacter;
         quoting.EscapeCharacter = EscapeCharacter;
-        return quoting.UsesCustomQuoting ? record => CsvQuotingTextWriter.RewriteRecord(record, quoting) : null;
+        return quoting.RequoteRecord;
     }
 
     private CsvSaveOptions CreateSaveOptions()

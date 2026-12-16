@@ -41,7 +41,7 @@ Describe 'PDF cmdlets' {
         } finally { $live.Dispose() }
     }
 
-    It 'extracts images without replacing an existing destination' {
+    It 'extracts images and keeps an existing destination with -NoClobber' {
         $path = Join-Path $TestDrive 'image-extraction-source.pdf'
         New-OfficePdf -Path $path {
             PdfImage -Path (Join-Path $PSScriptRoot 'Assets\CellImage.png') -Width 120 -Height 80
@@ -54,12 +54,15 @@ Describe 'PDF cmdlets' {
         $existingPath = Join-Path $outputDirectory "proof-0001.$extension"
         [IO.File]::WriteAllText($existingPath, 'keep this file')
 
-        $written = @(Get-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof)
-
-        $written.Count | Should -Be 1
-        $written[0].Name | Should -Be "proof-0001-2.$extension"
+        $written = @(Export-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof -NoClobber -ErrorAction SilentlyContinue -ErrorVariable refused)
+        $written.Count | Should -Be 0
+        $refused.Count | Should -Be 1
         [IO.File]::ReadAllText($existingPath) | Should -Be 'keep this file'
-        $written[0].Length | Should -BeGreaterThan 0
+
+        $written = @(Export-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof)
+        $written.Count | Should -Be 1
+        $written[0].FullName | Should -Be (Get-Item -LiteralPath $existingPath).FullName
+        $written[0].Length | Should -Be $firstImage.Bytes.Length
         @(Get-ChildItem -LiteralPath $outputDirectory -Filter '.*.tmp*').Count | Should -Be 0
     }
 
@@ -178,7 +181,7 @@ Describe 'PDF cmdlets' {
         )
 
         $file = New-OfficePdf -Path $path {
-            Set-OfficePdfMetadata -Title 'Operations Report' -Author 'PSWriteOffice'
+            Set-OfficePdfDocumentProperty -Title 'Operations Report' -Author 'PSWriteOffice'
             Set-OfficePdfPageSetup -PageSize A4 -Margin 54
             Set-OfficePdfHeader 'Operations Report'
             Set-OfficePdfFooter 'Page {page}/{pages}'
@@ -878,7 +881,7 @@ Describe 'PDF cmdlets' {
     It 'exposes diagnostics, optimization hints, structured text, catalog settings, and redaction planning' {
         $path = Join-Path $TestDrive 'diagnostic-source.pdf'
         New-OfficePdf -Path $path -CreateOutlineFromHeadings -IncludePageLabels -PageLabelPrefix 'P-' -DisplayDocTitle -FitWindow -OpenActionPage 1 -OpenActionMode Fit -PageMode UseOutlines {
-            Set-OfficePdfMetadata -Title 'Diagnostic Report'
+            Set-OfficePdfDocumentProperty -Title 'Diagnostic Report'
             PdfHeading 'Diagnostic Report'
             PdfParagraph 'This paragraph should appear in structured text and redaction planning.'
         } | Out-Null
@@ -921,11 +924,11 @@ Describe 'PDF cmdlets' {
         $path = Join-Path $TestDrive 'incremental-source.pdf'
         $incrementalPath = Join-Path $TestDrive 'incremental-output.pdf'
         New-OfficePdf -Path $path {
-            Set-OfficePdfMetadata -Title 'Original title' -Author 'Original author'
+            Set-OfficePdfDocumentProperty -Title 'Original title' -Author 'Original author'
             PdfParagraph 'Incremental body text'
         } | Out-Null
 
-        Set-OfficePdfMetadata -Path $path -OutputPath $incrementalPath -Title 'Updated title' -Incremental -PassThru |
+        Set-OfficePdfDocumentProperty -Path $path -OutputPath $incrementalPath -Title 'Updated title' -Incremental -PassThru |
             Should -BeOfType System.IO.FileInfo
 
         (Get-Item $incrementalPath).Length | Should -BeGreaterThan (Get-Item $path).Length
@@ -1349,10 +1352,10 @@ startxref
         $path = Join-Path $TestDrive 'visual-polish.pdf'
         New-OfficePdf -Path $path {
             Set-OfficePdfBackground -Color '#F8FAFC'
-            Set-OfficePdfPageBorder -Color '#0F766E' -Width 1.5 -Inset 24 -Opacity 0.85
+            Set-OfficePdfPageBorder -StrokeColor '#0F766E' -StrokeWidth 1.5 -Inset 24 -Opacity 0.85
             PdfBookmark 'summary'
             PdfHeading 'Visual Summary'
-            PdfHorizontalRule -Color '#0F766E' -Thickness 2 -SpacingBefore 8 -SpacingAfter 10
+            PdfHorizontalRule -StrokeColor '#0F766E' -StrokeWidth 2 -SpacingBefore 8 -SpacingAfter 10
             PdfPanel 'A polished report surface should support visual structure.'
         } | Out-Null
 
@@ -1385,7 +1388,7 @@ startxref
                     PdfBookmark 'layout-row'
                     PdfPanel 'Right column panel.'
                     PdfTable -InputObject $rows -TableStyle Compact -Caption 'Layout row table' -NoBorder
-                    PdfHorizontalRule -Color '#0F766E' -Thickness 1.2
+                    PdfHorizontalRule -StrokeColor '#0F766E' -StrokeWidth 1.2
                 }
             }
             PdfParagraph 'After layout row.'
@@ -1505,7 +1508,7 @@ startxref
             Set-OfficePdfBackground -Color '#FFFFFF'
             Set-OfficePdfBackground -ImagePath $imagePath -Fit Cover -Opacity 0.03
             PdfBackgroundShape -Shape TopBand -Height 86 -FillColor '#DBEAFE' -FillOpacity 0.75
-            PdfBackgroundShape -Shape Ellipse -X 420 -Y 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
+            PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
             PdfHeading 'Styled Report'
             PdfParagraph 'Theme and decorative backgrounds are OfficeIMO-owned PDF layout features.'
             PdfPanel 'A reusable theme keeps report rhythm consistent.'
@@ -1523,7 +1526,7 @@ Describe 'PDF native physical and pipeline contracts' {
         $path = Join-Path $TestDrive 'physical-authoring.pdf'
         New-OfficePdf -Path $path {
             PdfParagraph { PdfText 'Physical styled marker' -Bold -Italic -Underline Single -Size '14pt' -Font Helvetica }
-            PdfHorizontalRule -Thickness '1mm' -SpacingBefore '6pt' -SpacingAfter '0.25in' -Color ([OfficeIMO.OfficeColor]::Red)
+            PdfHorizontalRule -StrokeWidth '1mm' -SpacingBefore '6pt' -SpacingAfter '0.25in' -StrokeColor ([OfficeIMO.OfficeColor]::Red)
             PdfSpacer '0.5in'
             PdfParagraph 'After physical spacer'
         } | Out-Null

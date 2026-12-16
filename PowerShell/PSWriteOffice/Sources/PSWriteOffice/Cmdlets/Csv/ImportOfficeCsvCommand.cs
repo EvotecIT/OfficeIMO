@@ -30,6 +30,7 @@ namespace PSWriteOffice.Cmdlets.Csv;
 ///   <para>Emits one DataTable per input file for database and table-oriented workflows.</para>
 /// </example>
 [Cmdlet(VerbsData.Import, "OfficeCsv", DefaultParameterSetName = ParameterSetPathDelimiter)]
+[OutputType(typeof(PSObject), typeof(Dictionary<string, object>), typeof(System.Data.DataTable), typeof(System.Data.IDataReader), typeof(OfficeIMO.Csv.CsvDocument))]
 public sealed partial class ImportOfficeCsvCommand : PSCmdlet
 {
     private const string ParameterSetPathDelimiter = "Path";

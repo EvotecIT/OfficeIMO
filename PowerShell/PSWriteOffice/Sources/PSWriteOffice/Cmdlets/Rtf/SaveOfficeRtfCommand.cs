@@ -18,11 +18,15 @@ public sealed class SaveOfficeRtfCommand : OfficeSaveCmdlet {
     [Parameter(Position = 0)]
     public string? Path { get; set; }
 
+    /// <summary>Save options, or a hashtable of their properties. RTF saves keep going when content can't be kept and name it in a warning, unless the options set LossPolicy to Fail.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(RtfSaveOptions)), ValidateNotNull]
+    public RtfSaveOptions? SaveOptions { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string destination = ResolveOutputPath(Path ?? Document.FilePath
             ?? throw new PSArgumentException("Supply Path for a document without an associated destination."));
-        SaveDocument(destination, "Save RTF document", () => Document.Save(destination));
+        SaveDocument(destination, "Save RTF document", () => Document.Save(destination, SaveOptions?.Clone()));
     }
 
     /// <inheritdoc />

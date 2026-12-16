@@ -11,6 +11,7 @@ namespace PSWriteOffice.Cmdlets.Toml;
 /// (Get-OfficeTomlNode -Document $document -Select 'package.version').Value
 /// Close-OfficeToml -Document $document</code></example>
 [Cmdlet(VerbsCommon.Close, "OfficeToml", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class CloseOfficeTomlCommand : PSCmdlet {
     /// <summary>TOML document to close.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]

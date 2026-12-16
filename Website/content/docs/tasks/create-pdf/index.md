@@ -9,7 +9,7 @@ cmdlets:
   - "Add-OfficePdfHeading"
   - "Add-OfficePdfParagraph"
   - "Add-OfficePdfTable"
-  - "Set-OfficePdfMetadata"
+  - "Set-OfficePdfDocumentProperty"
 search_terms:
   - "new pdf"
   - "generate pdf"
@@ -20,7 +20,7 @@ search_terms:
   - "Add-OfficePdfHeading"
   - "Add-OfficePdfParagraph"
   - "Add-OfficePdfTable"
-  - "Set-OfficePdfMetadata"
+  - "Set-OfficePdfDocumentProperty"
   - "PdfDocument.Create"
 ---
 
@@ -33,7 +33,7 @@ search_terms:
 | Create the PDF | [`New-OfficePdf`](/api/powershell/new-officepdf/) | [`PdfDocument.Create`](/api/pdf/officeimo-pdf-pdfdocument/#method-create-officeimo-pdf-pdfcreateoptions) |
 | Add headings and text | [`Add-OfficePdfHeading`](/api/powershell/add-officepdfheading/), [`Add-OfficePdfParagraph`](/api/powershell/add-officepdfparagraph/) | — |
 | Add a table | [`Add-OfficePdfTable`](/api/powershell/add-officepdftable/) | — |
-| Set title and author | [`Set-OfficePdfMetadata`](/api/powershell/set-officepdfmetadata/) | — |
+| Set title and author | [`Set-OfficePdfDocumentProperty`](/api/powershell/set-officepdfmetadata/) | — |
 
 ## Example
 

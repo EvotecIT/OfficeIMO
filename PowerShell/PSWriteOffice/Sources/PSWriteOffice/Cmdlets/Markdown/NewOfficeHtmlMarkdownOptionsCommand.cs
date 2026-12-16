@@ -55,7 +55,7 @@ public sealed class NewOfficeHtmlMarkdownOptionsCommand : OfficeCmdlet, IMarkdow
     public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Start with a named Markdown writer profile.</summary>
     [Parameter]
-    public OfficeMarkdownWriteProfile? WriteProfile { get; set; }
+    public MarkdownOutputProfile? WriteProfile { get; set; }
     /// <summary>How the Markdown writer serializes images.</summary>
     [Parameter]
     public MarkdownImageRenderingMode? ImageRenderingMode { get; set; }

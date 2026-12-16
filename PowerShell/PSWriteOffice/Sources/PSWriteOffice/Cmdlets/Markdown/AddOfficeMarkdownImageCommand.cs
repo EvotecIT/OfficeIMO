@@ -12,12 +12,12 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Architecture'
-///     Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -Alt 'Architecture diagram' -Title 'Current architecture' -Width 640px
+///     Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -AltText 'Architecture diagram' -Title 'Current architecture' -Width 640px
 /// }</code>
 ///   <para>Appends an image block with accessibility text and optional presentation metadata.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownImage", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownImage") ]
 public sealed class AddOfficeMarkdownImageCommand : PSCmdlet
 {
@@ -32,9 +32,9 @@ public sealed class AddOfficeMarkdownImageCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Path { get; set; } = string.Empty;
 
-    /// <summary>Alt text for the image.</summary>
+    /// <summary>Alternative text for the image.</summary>
     [Parameter]
-    public string? Alt { get; set; }
+    public string? AltText { get; set; }
 
     /// <summary>Optional title for the image.</summary>
     [Parameter]
@@ -48,7 +48,7 @@ public sealed class AddOfficeMarkdownImageCommand : PSCmdlet
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Height { get; set; }
 
-    /// <summary>Emit the Markdown document after appending the image.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -56,11 +56,12 @@ public sealed class AddOfficeMarkdownImageCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
-        doc.AddImage(Path, Alt, Title, Width, Height);
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        doc.AddImage(Path, AltText, Title, Width, Height);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

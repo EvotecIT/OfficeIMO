@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends a quote block to the current Markdown document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownQuote", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownQuote") ]
 public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
 {
@@ -31,7 +31,7 @@ public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the quote.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -39,11 +39,12 @@ public sealed class AddOfficeMarkdownQuoteCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         doc.AddQuote(Text ?? string.Empty);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

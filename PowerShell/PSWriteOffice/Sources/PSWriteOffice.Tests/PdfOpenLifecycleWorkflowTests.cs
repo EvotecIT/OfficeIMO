@@ -13,45 +13,42 @@ public sealed class PdfOpenLifecycleWorkflowTests : IDisposable {
     public void Dispose() => Directory.Delete(_root, true);
 
     [Fact]
-    public void LoadedBlockSavesSuccessiveEditsToAnOutputCopy() {
-        string source = CreateSource("review[final].pdf"), output = Path.Combine(_root, "published.pdf");
-        byte[] original = File.ReadAllBytes(source);
+    public void LoadedBlockSavesSuccessiveEditsInPlace() {
+        string source = CreateSource("review[final].pdf");
         using var runspace = Open();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        shell.AddScript("param($file, $output) $file | Open-OfficePdf -OutputPath $output -PassThru -Content { Remove-OfficePdfPage -Page 2; Set-OfficePdfMetadata -Title 'Reviewed'; Remove-OfficePdfPage -Page last }")
-            .AddArgument(new FileInfo(source)).AddArgument(output);
+        shell.AddScript("param($file) $file | Open-OfficePdf -PassThru -Content { Remove-OfficePdfPage -Page 2; Set-OfficePdfDocumentProperty -Title 'Reviewed'; Remove-OfficePdfPage -Page last }")
+            .AddArgument(new FileInfo(source));
         var results = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
-        Assert.Equal(output, Assert.IsType<FileInfo>(Assert.Single(results).BaseObject).FullName);
-        Assert.Equal(original, File.ReadAllBytes(source));
-        using var saved = PdfDocument.Load(output);
+        Assert.Equal(source, Assert.IsType<FileInfo>(Assert.Single(results).BaseObject).FullName);
+        using var saved = PdfDocument.Load(source);
         Assert.Single(saved.Pages);
         Assert.Contains("First page", saved.Read().Text);
         Assert.DoesNotContain("Second page", saved.Read().Text);
         Assert.Equal("Reviewed", saved.Inspect().Metadata.Title);
-        Assert.Equal(2, Directory.GetFiles(_root).Length);
+        Assert.Single(Directory.GetFiles(_root));
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RejectedOrFailedBlockPreservesBothFiles(bool whatIf) {
-        string source = CreateSource("input.pdf"), output = CreateSource("existing.pdf");
-        byte[] original = File.ReadAllBytes(source), destination = File.ReadAllBytes(output);
+    public void RejectedOrFailedBlockPreservesTheFile(bool whatIf) {
+        string source = CreateSource("input.pdf");
+        byte[] original = File.ReadAllBytes(source);
         using var runspace = Open();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
         runspace.SessionStateProxy.SetVariable("entered", false);
-        shell.AddCommand("Open-OfficePdf").AddParameter("LiteralPath", source).AddParameter("OutputPath", output)
+        shell.AddCommand("Open-OfficePdf").AddParameter("LiteralPath", source)
             .AddParameter("Content", ScriptBlock.Create("$global:entered = $true; Remove-OfficePdfPage -Page 2; throw 'edit-failed'"));
         if (whatIf) shell.AddParameter("WhatIf");
         Exception? error = Record.Exception(() => shell.Invoke());
         Assert.Equal(!whatIf, (bool)runspace.SessionStateProxy.GetVariable("entered"));
         Assert.Equal(!whatIf, error != null || shell.HadErrors);
         Assert.Equal(original, File.ReadAllBytes(source));
-        Assert.Equal(destination, File.ReadAllBytes(output));
-        Assert.Equal(2, Directory.GetFiles(_root).Length);
+        Assert.Single(Directory.GetFiles(_root));
     }
 
     [Fact]
@@ -76,20 +73,20 @@ public sealed class PdfOpenLifecycleWorkflowTests : IDisposable {
     }
 
     [Fact]
-    public void MultiplePipelineInputsRefuseTheBlockBeforeReplacingOneOutput() {
-        string first = CreateSource("first.pdf"), second = CreateSource("second.pdf"), output = CreateSource("existing.pdf");
-        byte[] original = File.ReadAllBytes(output);
+    public void EveryPipelineInputRunsTheBlockAndIsSavedInPlace() {
+        string first = CreateSource("first.pdf"), second = CreateSource("second.pdf");
         using var runspace = Open();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        runspace.SessionStateProxy.SetVariable("entered", false);
-        shell.AddScript("param($files, $output) $files | Open-OfficePdf -OutputPath $output -Content { $global:entered = $true; Set-OfficePdfMetadata -Title 'Must not publish' }")
-            .AddArgument(new[] { new FileInfo(first), new FileInfo(second) }).AddArgument(output);
-        Exception? error = Record.Exception(() => shell.Invoke());
-        Assert.True(error != null || shell.HadErrors);
-        Assert.False((bool)runspace.SessionStateProxy.GetVariable("entered"));
-        Assert.Equal(original, File.ReadAllBytes(output));
-        Assert.Equal(3, Directory.GetFiles(_root).Length);
+        shell.AddScript("param($files) $files | Open-OfficePdf -Content { Set-OfficePdfDocumentProperty -Title 'Batch reviewed' }")
+            .AddArgument(new[] { new FileInfo(first), new FileInfo(second) });
+        shell.Invoke();
+        Assert.False(shell.HadErrors, Errors(shell));
+        foreach (string path in new[] { first, second }) {
+            using var saved = PdfDocument.Load(path);
+            Assert.Equal("Batch reviewed", saved.Inspect().Metadata.Title);
+        }
+        Assert.Equal(2, Directory.GetFiles(_root).Length);
     }
 
     [Fact]

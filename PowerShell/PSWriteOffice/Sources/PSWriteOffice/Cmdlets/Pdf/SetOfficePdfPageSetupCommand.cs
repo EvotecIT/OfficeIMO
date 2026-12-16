@@ -8,6 +8,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Sets physical dimensions, orientation and margins in the enclosing PDF composition.</summary>
 [Cmdlet(VerbsCommon.Set, "OfficePdfPageSetup", DefaultParameterSetName = "Context")]
+[OutputType(typeof(void))]
 public sealed class SetOfficePdfPageSetupCommand : PSCmdlet {
     /// <summary>Named paper size or physical page dimensions.</summary>
     [Parameter(ParameterSetName = "Context"), OfficePageSizeTransformation(typeof(OfficePageSize))]

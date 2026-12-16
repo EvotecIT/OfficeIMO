@@ -4,6 +4,7 @@ using OfficeIMO.Markdown;
 using PSWriteOffice.Services;
 using PSWriteOffice.Services.Markdown;
 using PSWriteOffice.Services.Table;
+using PSWriteOffice.Services.Word;
 
 namespace PSWriteOffice.Cmdlets.Markdown;
 
@@ -18,12 +19,13 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <summary>Append multiple tables to the same document.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = New-OfficeMarkdown -Path .\Report.md
-/// $doc | MarkdownTable -InputObject $summary -PassThru | MarkdownTable -InputObject $details
+/// $doc | MarkdownTable -InputObject $summary
+/// $doc | MarkdownTable -InputObject $details -Property Name, Status
 /// Save-OfficeMarkdown -Document $doc</code>
 ///   <para>Creates two tables in sequence within the same Markdown document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownTable", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownTable") ]
 public sealed class AddOfficeMarkdownTableCommand : PSCmdlet
 {
@@ -43,6 +45,10 @@ public sealed class AddOfficeMarkdownTableCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetPipelineDocument)]
     public object? InputObject { get; set; }
+
+    /// <summary>Properties to include as columns, in this order. Defaults to every property of the first row.</summary>
+    [Parameter, ValidateNotNullOrEmpty]
+    public string[]? Property { get; set; }
 
     /// <summary>Projection to apply before writing the table.</summary>
     [Parameter]
@@ -77,7 +83,7 @@ public sealed class AddOfficeMarkdownTableCommand : PSCmdlet
     [Parameter]
     public SwitchParameter NoAutoAlign { get; set; }
 
-    /// <summary>Emit the Markdown document after appending the table.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -96,10 +102,6 @@ public sealed class AddOfficeMarkdownTableCommand : PSCmdlet
         if (ParameterSetName == ParameterSetPipelineDocument)
         {
             RenderTable(Document, BuildRows(InputObject));
-            if (PassThru.IsPresent)
-            {
-                WriteObject(Document);
-            }
 
             return;
         }
@@ -117,15 +119,13 @@ public sealed class AddOfficeMarkdownTableCommand : PSCmdlet
 
         var doc = _document ?? ResolveDocument();
         RenderTable(doc, TableInputCollector.RequireRows(_items, nameof(InputObject)));
-        if (PassThru.IsPresent)
-        {
-            WriteObject(doc);
-        }
     }
 
     private void RenderTable(MarkdownDocument doc, object[] rows)
     {
-        var projectedRows = TableViewProjection.Project(rows, View);
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
+        var selectedRows = Property == null ? rows : WordObjectExport.ProjectRows(rows, Property, null).Cast<object>().ToArray();
+        var projectedRows = TableViewProjection.Project(selectedRows, View);
         var options = PowerShellObjectNormalizerOptions.ForTable(
             CollectionSeparator,
             DictionaryEntrySeparator,
@@ -141,6 +141,7 @@ public sealed class AddOfficeMarkdownTableCommand : PSCmdlet
         {
             doc.AddTable((object)normalizedRows, new MarkdownTableOptions());
         }
+        created?.Write(this, doc);
     }
 
     private void AddInput(object? value)

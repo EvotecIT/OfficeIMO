@@ -3,27 +3,26 @@ using OfficeIMO.Json;
 using OfficeIMO.Toml;
 using OfficeIMO.Workflows.Configuration;
 using PSWriteOffice.Foundation;
-using PSWriteOffice.Models.Toml;
+using PSWriteOffice.Services;
 using PSWriteOffice.Services.Toml;
 
 namespace PSWriteOffice.Cmdlets.Toml;
 
-/// <summary>Tests whether TOML files or text load, without changing them.</summary>
-/// <para>Returns $true or $false for each input, as Test-Json does. Detailed returns a result with the error's
-/// diagnostic code, message, and 1-based line and column. Loading checks all of TOML 1.1, including duplicate keys and
-/// the rules for defining tables; Untrusted applies the engine's limits for files from outside.</para>
-/// <para>JsonSchemaPath checks the loaded document against the specified local JSON Schema. Use Detailed to inspect
-/// positioned schema findings.</para>
+/// <summary>Tests whether TOML files or text load, without changing them, and returns a validation report for each input.</summary>
+/// <para>The report's IsValid is true when the input loads and passes any JSON Schema check. Each finding in Diagnostics carries its
+/// diagnostic code and message, with Path, Line and Column in Details; JSON Schema findings also carry InstancePath, SchemaPath and Keyword,
+/// and the schema results are in NativeReports. -Quiet returns only $true or $false. Loading checks all of TOML 1.1, including duplicate keys
+/// and the rules for defining tables; -Untrusted applies the engine's limits for files from outside.</para>
 /// <example><summary>Gate a pipeline step on a valid file.</summary>
-/// <code>if (-not (Test-OfficeToml -Path ./pyproject.toml)) { throw 'pyproject.toml is not valid TOML.' }</code></example>
+/// <code>if (-not (Test-OfficeToml -Path ./pyproject.toml -Quiet)) { throw 'pyproject.toml is not valid TOML.' }</code></example>
 /// <example><summary>Report where every broken file fails.</summary>
-/// <code>Get-ChildItem ./crates -Recurse -Filter *.toml | Test-OfficeToml -Detailed |
-///     Where-Object { -not $_.IsValid } |
-///     Select-Object -Property Path, Line, Column, Code, Message</code></example>
+/// <code>Get-ChildItem ./crates -Recurse -Filter *.toml | Test-OfficeToml |
+///     ForEach-Object Diagnostics |
+///     Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, Location, Code, Message</code></example>
 /// <example><summary>Validate project settings with a local JSON Schema.</summary>
-/// <code>Test-OfficeToml ./pyproject.toml -JsonSchemaPath ./pyproject.schema.json -Detailed</code></example>
+/// <code>Test-OfficeToml ./pyproject.toml -JsonSchemaPath ./pyproject.schema.json</code></example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeToml", DefaultParameterSetName = "Path")]
-[OutputType(typeof(bool), typeof(OfficeTomlTestResult))]
+[OutputType(typeof(OfficeValidationReport), typeof(bool))]
 public sealed class TestOfficeTomlCommand : OfficeCmdlet {
     private JsonSchema? _jsonSchema;
 
@@ -44,9 +43,9 @@ public sealed class TestOfficeTomlCommand : OfficeCmdlet {
     /// <summary>A literal FileSystem path to a local JSON Schema file.</summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string? JsonSchemaPath { get; set; }
-    /// <summary>Return a result with error positions and schema findings instead of a Boolean.</summary>
+    /// <summary>Return only $true or $false for each input, as Test-Json does.</summary>
     [Parameter]
-    public SwitchParameter Detailed { get; set; }
+    public SwitchParameter Quiet { get; set; }
 
     /// <inheritdoc />
     protected override void BeginProcessing() => _jsonSchema = OfficeConfigurationSchema.Load(this, JsonSchemaPath);
@@ -65,23 +64,23 @@ public sealed class TestOfficeTomlCommand : OfficeCmdlet {
     }
 
     private void Write(string? path, Func<TomlDocument> load) {
-        OfficeTomlTestResult result;
+        OfficeValidationReport result;
         try {
             using TomlDocument document = load();
             IReadOnlyList<JsonSchemaValidationResult>? schemaValidation = _jsonSchema == null
                 ? null
                 : OfficeConfigurationValidation.Validate(document, _jsonSchema);
-            result = new OfficeTomlTestResult(path, schemaValidation: schemaValidation);
+            result = OfficeConfigurationTestReport.Create(path, "TOML", Array.Empty<OfficeDiagnostic>(), schemaResults: schemaValidation);
         } catch (TomlException error) {
-            result = new OfficeTomlTestResult(path, error.ToDiagnostic(), error.Position);
+            result = OfficeConfigurationTestReport.Create(path, "TOML", Array.Empty<OfficeDiagnostic>(), error.ToDiagnostic(), error.Position);
         } catch (OfficeLimitExceededException error) when (error.Owner == OfficeLimitOwners.Toml) {
-            result = new OfficeTomlTestResult(path, error.ToDiagnostic(), error.Position ?? default);
+            result = OfficeConfigurationTestReport.Create(path, "TOML", Array.Empty<OfficeDiagnostic>(), error.ToDiagnostic(), error.Position ?? default);
         } catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
             // A file that cannot be read is not a verdict on its TOML; report it and test the rest.
             WriteError(OfficeTomlDocuments.Error(error, path));
             return;
         }
-        if (Detailed) WriteObject(result);
-        else WriteObject(result.IsValid);
+        if (Quiet) WriteObject(result.IsValid);
+        else WriteObject(result);
     }
 }

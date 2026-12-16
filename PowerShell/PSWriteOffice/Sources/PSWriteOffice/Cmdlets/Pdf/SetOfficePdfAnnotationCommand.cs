@@ -34,7 +34,7 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
         if (_inputs.Count == 0) return;
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
             if (!ShouldProcess(item.Output, "Set PDF annotations")) continue;
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
@@ -48,7 +48,7 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
     /// <inheritdoc />
     protected override void StopProcessing() => _stop.Cancel();
     private IReadOnlyList<PdfAnnotationEditResult> Edit(PdfDocument source) {
-        var options = PdfOperationCancellation.Bind(Options ?? new PdfAnnotationUpdateOptions(), createWhenNull: false, _stop.Token)!;
+        var options = Options == null ? new PdfAnnotationUpdateOptions() : PdfCommandUtilities.CopyOptions(Options);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Contents))) options.Contents = Contents;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) options.Title = Title;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Name))) options.Name = Name;

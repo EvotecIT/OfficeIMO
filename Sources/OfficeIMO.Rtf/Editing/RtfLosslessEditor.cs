@@ -23,27 +23,27 @@ public sealed partial class RtfLosslessEditor {
         new RtfText(position, text, rawText, text.Any(character => character > 127) && rawText.Contains(@"\u") ? 1 : (int?)null);
 
     /// <summary>
-    /// Replaces literal visible text contained inside individual text nodes and returns how many matches were replaced.
+    /// Replaces visible text contained inside individual text nodes and returns how many matches were replaced.
     /// </summary>
-    /// <param name="text">The text to find.</param>
-    /// <param name="replacement">The text that replaces each match.</param>
-    /// <param name="options">Case and whole-word settings, or null for ordinal case-insensitive matching. Regular expressions are not supported.</param>
+    /// <param name="text">The text to find, or a regular expression when <paramref name="options"/> selects one.</param>
+    /// <param name="replacement">The text that replaces each match. A regular-expression replacement may refer to captured groups, such as <c>$1</c>.</param>
+    /// <param name="options">Case, whole-word and match-mode settings, or null for literal ordinal case-insensitive matching.</param>
     public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(replacement);
         if (text.Length == 0) throw new ArgumentException("Text to replace cannot be empty.", nameof(text));
-        OfficeTextSearch.RequireLiteral(options, "RtfLosslessEditor.ReplaceAll");
+        bool regularExpression = OfficeTextSearch.IsRegularExpression(options);
+        if (regularExpression) OfficeTextSearch.CreateRegex(text, options);
         StringComparison comparison = OfficeTextSearch.GetComparison(options);
-        bool wholeWords = options?.WholeWords == true;
 
         int replacements = 0;
         RtfGroup root = RewriteGroup(_syntaxTree.Root, skipTextReplacement: false, node => {
-            if (node is not RtfText textNode || textNode.Text.IndexOf(text, comparison) < 0) {
+            if (node is not RtfText textNode || (!regularExpression && textNode.Text.IndexOf(text, comparison) < 0)) {
                 return node;
             }
 
             int before = replacements;
-            string replaced = OfficeTextSearch.Replace(textNode.Text, text, replacement, comparison, wholeWords, ref replacements);
+            string replaced = OfficeTextSearch.Replace(textNode.Text, text, replacement, options, ref replacements);
             if (replacements == before) return node;
             return CreateEncodedText(textNode.Position, replaced, RtfTextEncoding.EncodeText(replaced));
         });

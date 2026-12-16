@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends a fenced code block with a language identifier.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownCode", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownCode") ]
 public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
 {
@@ -38,7 +38,7 @@ public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 1)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the code block.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -46,11 +46,12 @@ public sealed class AddOfficeMarkdownCodeCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         doc.AddCode(Language ?? string.Empty, Text ?? string.Empty);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

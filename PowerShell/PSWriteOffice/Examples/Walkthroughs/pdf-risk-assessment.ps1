@@ -12,7 +12,7 @@ $risks = @(
 )
 
 New-OfficePdf -Path .\risk-review.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Pilot delivery risk review'
+    Set-OfficePdfDocumentProperty -Title 'Pilot delivery risk review'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Pilot delivery risk review'

@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Management.Automation;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
@@ -34,13 +33,14 @@ public sealed partial class ExportOfficePdfLayoutOverlayCommand : OfficeCmdlet {
         }
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber, Format == OfficeImageExportFormat.Svg ? ".svg" : ".png")) {
             if (OfficePath.AreEquivalent(item.Input, item.Output)) throw new PSArgumentException("PDF and overlay paths must differ.");
             if (!ShouldProcess(item.Output, "Export PDF layout overlay")) continue;
             using var document = PdfDocument.Load(item.Input, read);
             var drawing = Format == OfficeImageExportFormat.Svg ? document.Render.LayoutDebugOverlay(Page, overlay, LayoutOptions, read) : null;
-            var bytes = Format == OfficeImageExportFormat.Svg ? OfficeDrawingSvgExporter.ToSvgBytes(drawing!, Scale, OfficeSvgSizeUnit.Pixel)
+            var bytes = Format == OfficeImageExportFormat.Svg
+                ? drawing!.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = Scale }).Bytes
                 : document.Render.LayoutDebugOverlayPng(Page, Scale, overlay, LayoutOptions, read);
             var size = Format == OfficeImageExportFormat.Png ? OfficeImageReader.Identify(bytes, "overlay.png") : null;
             var result = new OfficeImageExportResult(Format, size?.Width ?? checked((int)Math.Ceiling(drawing!.Width * Scale)),

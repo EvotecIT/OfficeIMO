@@ -11,8 +11,8 @@ namespace PSWriteOffice.Cmdlets.IWork;
 public sealed class NewOfficeIWorkLoadOptionsCommand : OfficeCmdlet {
     /// <summary>NoSourceRecords override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public SwitchParameter NoSourceRecords { get; set; }
-    /// <summary>MaxPackageBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public long? MaxPackageBytes { get; set; }
+    /// <summary>Largest input file, in bytes; omission keeps the engine default.</summary>
+    [Parameter(ParameterSetName = "Default")] public long? MaxInputBytes { get; set; }
     /// <summary>MaxEntryCount override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public int? MaxEntryCount { get; set; }
     /// <summary>MaxEntryBytes override; omission preserves the native default.</summary>
@@ -31,7 +31,7 @@ public sealed class NewOfficeIWorkLoadOptionsCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         var options = new OfficeIMO.IWork.IWorkLoadOptions();
         if (BoundSwitch(nameof(NoSourceRecords)) is bool valueNoSourceRecords) options.PreserveSourceRecords = !valueNoSourceRecords;
-        if (MaxPackageBytes != null) options.MaxInputBytes = MaxPackageBytes.Value;
+        if (MaxInputBytes != null) options.MaxInputBytes = MaxInputBytes.Value;
         if (MaxEntryCount != null) options.MaxEntryCount = MaxEntryCount.Value;
         if (MaxEntryBytes != null) options.MaxEntryBytes = MaxEntryBytes.Value;
         if (MaxTotalEntryBytes != null) options.MaxTotalEntryBytes = MaxTotalEntryBytes.Value;

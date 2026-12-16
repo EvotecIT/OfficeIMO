@@ -2,6 +2,7 @@ using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
+using PSWriteOffice.Services.Pdf;
 using PSWriteOffice.Services.Comparison;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
@@ -52,9 +53,9 @@ public sealed class NewOfficePdfVisualComparisonOptionsCommand : OfficeCmdlet {
         var reference = ReferenceLoadOptions?.Clone();
         var difference = DifferenceLoadOptions?.Clone();
         if (BoundSwitch(nameof(IgnorePermissionRestrictions)) is bool ignore)
-            reference = (reference ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            reference = PdfCommandUtilities.WithPermissionPolicy(reference, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         if (BoundSwitch(nameof(IgnoreDifferencePermissionRestrictions)) is bool ignoreDifference)
-            difference = (difference ?? new PdfLoadOptions()).Snapshot(null, null, ignoreDifference ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            difference = PdfCommandUtilities.WithPermissionPolicy(difference, ignoreDifference ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         WriteObject(new OfficePdfVisualComparisonOptions { Comparison = native, ReferenceLoadOptions = reference, DifferenceLoadOptions = difference });
     }
 }

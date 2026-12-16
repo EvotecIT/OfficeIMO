@@ -64,16 +64,16 @@ Use `-NoClobber` to preserve an existing destination or `-AutoRename` for anothe
 
 ## Run PowerShell notebook cells
 
-`Open-OfficeNotebook` reads a notebook into a live document. Inspect its saved content with `Get-OfficeNotebookCell` and `Get-OfficeNotebookOutput`, use `Export-OfficeNotebook` to publish it, and close the document with `Close-OfficeNotebook`.
+`Open-OfficeJupyter` reads a notebook into a live document. Inspect its saved content with `Get-OfficeJupyterCell` and `Get-OfficeJupyterOutput`, use `Export-OfficeJupyter` to publish it, and close the document with `Close-OfficeJupyter`.
 
-Run notebooks whose code you trust. `Invoke-OfficeNotebook` runs PowerShell cells in document order in one session. Select cells by position, starting at 1, with `-CellIndex`, set a per-cell limit with `-TimeoutSeconds`, and use `-OutputPath` to save execution counts and outputs in an `.ipynb` file.
+Run notebooks whose code you trust. `Invoke-OfficeJupyter` runs PowerShell cells in document order in one session. Select cells by position, starting at 1, with `-CellIndex`, set a per-cell limit with `-TimeoutSeconds`, and use `-OutputPath` to save execution counts and outputs in an `.ipynb` file.
 
 ```powershell
-$report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber -TimeoutSeconds 30
+$report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber -TimeoutSeconds 30
 try {
     $report.Cells
 } finally {
-    $report.Notebook | Close-OfficeNotebook
+    $report.Notebook | Close-OfficeJupyter
 }
 ```
 

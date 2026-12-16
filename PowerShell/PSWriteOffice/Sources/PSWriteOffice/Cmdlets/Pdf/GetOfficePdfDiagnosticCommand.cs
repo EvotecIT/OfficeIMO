@@ -10,6 +10,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics.</summary>
 [Cmdlet(VerbsCommon.Get, "OfficePdfDiagnostic", DefaultParameterSetName = "Path")]
+[OutputType(typeof(OfficeIMO.Pdf.PdfDocumentPreflight), typeof(OfficeIMO.Pdf.PdfDiagnosticReport), typeof(OfficeIMO.Pdf.PdfAppendOnlyMutationReport), typeof(OfficeIMO.Pdf.PdfOptimizationReport), typeof(OfficeIMO.Pdf.PdfTextEncodingDiagnostic), typeof(OfficeIMO.Pdf.PdfTextShapingDiagnostic))]
 public sealed class GetOfficePdfDiagnosticCommand : PSCmdlet {
     /// <summary>Input PDF files with wildcard expansion.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path"), SupportsWildcards]
@@ -50,7 +51,7 @@ public sealed class GetOfficePdfDiagnosticCommand : PSCmdlet {
         if (ParameterSetName == "Text") { DiagnoseText(); return; }
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         foreach (var path in OfficePath.ResolveInputs(this, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath")) {
             // Preflight must remain reachable for documents whose full read is blocked.
             if (Type == OfficePdfDiagnosticType.Preflight) { WriteObject(OfficeDocument.Inspect(path, new OfficeInspectOptions { IncludeContent = false, PdfPreflight = read ?? new PdfLoadOptions() }).PdfPreflight); continue; }
@@ -86,9 +87,7 @@ public sealed class GetOfficePdfDiagnosticCommand : PSCmdlet {
 
         if (includeAdvanced)
         {
-            var shapingDiagnostics = fontBytes == null
-                ? PdfTextPreflight.AnalyzeAdvancedLayout(Text, Source)
-                : PdfTextPreflight.AnalyzeAdvancedLayout(Text, fontBytes, Source, fontName);
+            var shapingDiagnostics = PdfTextPreflight.AnalyzeAdvancedLayout(Text, fontBytes, Source, fontName);
             WriteObject(shapingDiagnostics, enumerateCollection: true);
         }
     }

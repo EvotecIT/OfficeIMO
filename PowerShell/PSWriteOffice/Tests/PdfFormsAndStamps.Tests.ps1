@@ -32,7 +32,8 @@ Describe 'PDF forms and stamps' {
         } finally { $live.Dispose() }
 
         $contextPath = Join-Path $TestDrive 'context-filled.pdf'
-        Open-OfficePdf -LiteralPath $formPath -OutputPath $contextPath {
+        Copy-Item -LiteralPath $formPath -Destination $contextPath
+        Open-OfficePdf -LiteralPath $contextPath {
             Set-OfficePdfFormField -Value @{ CustomerName = 'After' }
         } | Out-Null
         (Get-OfficePdfFormField -LiteralPath $contextPath -Name CustomerName).Value | Should -Be 'After'
@@ -107,7 +108,7 @@ Describe 'PDF forms and stamps' {
         } | Out-Null
 
         $metadataPath = Join-Path $TestDrive 'metadata.pdf'
-        Set-OfficePdfMetadata -Path $sourcePath -OutputPath $metadataPath -Title 'Stamped Invoice' -Author 'PSWriteOffice' -PassThru |
+        Set-OfficePdfDocumentProperty -Path $sourcePath -OutputPath $metadataPath -Title 'Stamped Invoice' -Author 'PSWriteOffice' -PassThru |
             Should -BeOfType System.IO.FileInfo
 
         $metadata = ((Get-OfficeDocumentInfo -Detailed -Path $metadataPath).Details).Metadata
@@ -131,7 +132,7 @@ Describe 'PDF forms and stamps' {
         } | Out-Null
 
         $metadataPath = Join-Path $TestDrive 'metadata\out.pdf'
-        Set-OfficePdfMetadata -Path $sourcePath -OutputPath $metadataPath -Title 'Nested Metadata' -PassThru |
+        Set-OfficePdfDocumentProperty -Path $sourcePath -OutputPath $metadataPath -Title 'Nested Metadata' -PassThru |
             Should -BeOfType System.IO.FileInfo
 
         $stampedPath = Join-Path $TestDrive 'stamps\approved.pdf'

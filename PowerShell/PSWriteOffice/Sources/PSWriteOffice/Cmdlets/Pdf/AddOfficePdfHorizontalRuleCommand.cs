@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
 ///     Add-OfficePdfHeading -Text 'Executive summary'
 ///     Add-OfficePdfParagraph -Text 'The service is healthy.'
-///     Add-OfficePdfHorizontalRule -Color '#CBD5E1' -Thickness 0.75 -SpacingBefore 10 -SpacingAfter 10
+///     Add-OfficePdfHorizontalRule -StrokeColor '#CBD5E1' -StrokeWidth 0.75 -SpacingBefore 10 -SpacingAfter 10
 ///     Add-OfficePdfHeading -Text 'Signals' -Level 2
 ///   }</code>
 ///   <para>Adds a visual divider between generated PDF sections.</para>
@@ -29,15 +29,15 @@ public sealed class AddOfficePdfHorizontalRuleCommand : PSCmdlet
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
     public PdfDocument Document { get; set; } = null!;
 
-    /// <summary>Rule thickness in PDF points.</summary>
+    /// <summary>Rule line width; a number means points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? Thickness { get; set; }
+    public OfficeLength? StrokeWidth { get; set; }
 
-    /// <summary>Rule color. Named colors and hexadecimal values are accepted.</summary>
+    /// <summary>Rule line color. Named colors and hexadecimal values are accepted.</summary>
     [Parameter]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Color { get; set; }
+    public OfficeColor? StrokeColor { get; set; }
 
     /// <summary>Spacing before the rule in PDF points.</summary>
     [Parameter, OfficeLengthTransformation]
@@ -55,7 +55,7 @@ public sealed class AddOfficePdfHorizontalRuleCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, ParameterSetDocument,
-            content => content.HorizontalRule(Thickness, Color, SpacingBefore, SpacingAfter));
+            content => content.HorizontalRule(StrokeWidth, StrokeColor, SpacingBefore, SpacingAfter));
         if (PassThru.IsPresent && document != null)
         {
             WriteObject(document);
