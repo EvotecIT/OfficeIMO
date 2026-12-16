@@ -767,7 +767,8 @@ using OfficeIMO.Excel.Legacy;
 using var imported = SpreadsheetImporter.Import("archive.slk", new SpreadsheetImportOptions {
     RequireStructured = true,
     TextEncoding = System.Text.Encoding.UTF8,
-    Limits = new LegacyImportLimits { MaxInputBytes = 16 * 1024 * 1024, MaxItems = 50_000 }
+    MaxInputBytes = 16 * 1024 * 1024,
+    Limits = new LegacyImportLimits { MaxItems = 50_000 }
 });
 foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
     Console.WriteLine($"{finding.Code}: {finding.Message}");
