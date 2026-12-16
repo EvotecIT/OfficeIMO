@@ -252,7 +252,7 @@ namespace OfficeIMO.Word.Html {
             WordLineSpacing? pageLineSpacing = null;
             double? pageLineHeight = null;
             bool inlineSpacing = options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None &&
-                (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment || options.DocumentOutput.DefaultStyles == OfficeHtmlStyleDelivery.Link);
+                (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment || options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.Inline);
             if (options.IncludeParagraphSpacingStyles && !inlineSpacing && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                 pageParagraphSpacing = DefaultParagraphSpacing(document);
                 pageLineSpacing = DefaultLineSpacing(document);
@@ -1227,7 +1227,11 @@ namespace OfficeIMO.Word.Html {
                     return WordLineHeight.GetParagraphSingleLineRatio(para,
                         exportFont == null ? null : run => run?.FontFamily ?? exportFont, expansion);
                 }
-                string? bodyFont = exportFont ?? GetStyledBodyFont(document, options);
+                string? bodyFont = bodyCarriesFont || exportFont == null ? GetStyledBodyFont(document, options)
+                    : options.Theme?.Fonts.Body.Family ??
+                        (options.Style == OfficeHtmlStyle.WordLike && options.ExportProfile == WordHtmlExportProfile.SemanticDocument
+                            ? OfficeTheme.Default.Fonts.Body.Family
+                            : OfficeIMO.Html.OfficeHtmlThemePalette.Create(options.Style).FontBody);
                 string? paragraphFont = options.IncludeParagraphClasses ? OwnStyleFont(para.StyleId, "paragraph") ?? bodyFont : bodyFont;
                 return WordLineHeight.GetParagraphSingleLineRatio(para, run =>
                     (run != null && options.IncludeRunClasses ? OwnStyleFont(run.CharacterStyleId, "character") : null) ?? paragraphFont, expansion);
@@ -1239,15 +1243,9 @@ namespace OfficeIMO.Word.Html {
                 pageLineHeight is double page && pageLineSpacing?.MultipleValue is double multiple &&
                 WordLineHeight.ToCssLineHeight(multiple, ParagraphSingleLineRatio(para)) != page;
 
-            // What the page's paragraph rule gives a p in parent. A paragraph in a list item, such as a note's, gets no
-            // margin.
-            (int Before, int After)? PageSpacingFor(IElement parent) {
-                if (pageParagraphSpacing is not { } page) return null;
-                for (IElement? ancestor = parent; ancestor != null; ancestor = ancestor.ParentElement) {
-                    if (ancestor.LocalName == "li") return (0, 0);
-                }
-                return page;
-            }
+            // Only a list item's own paragraphs are compact. A nested text box or table has its own story.
+            (int Before, int After)? PageSpacingFor(IElement parent) =>
+                pageParagraphSpacing.HasValue && parent.LocalName == "li" ? (0, 0) : pageParagraphSpacing;
 
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
                 if (ReferenceEquals(para, lastCodeCheck) && inTableCell == lastCodeCheckInTableCell) return lastCodeCheckResult;
@@ -2703,7 +2701,7 @@ namespace OfficeIMO.Word.Html {
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
-            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
+            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, options.DocumentOutput.Shell == OfficeHtmlShell.Fragment && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None, cancellationToken);
             ResolveBookmarkIds(htmlDoc, document);
 
             using var outputWriter = new BoundedHtmlWriter(

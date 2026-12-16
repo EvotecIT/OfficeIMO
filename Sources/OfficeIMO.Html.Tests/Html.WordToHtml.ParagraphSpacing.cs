@@ -241,6 +241,51 @@ public partial class HtmlWordToHtml {
         Assert.Contains("margin-bottom:6pt", InlineStyle(FindParagraph(new HtmlParser().ParseDocument(fragment), "Body")), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void FragmentMeasuresItsActualFontAndKeepsWordClassRulesLocal() {
+        using var document = LoadSpacingDocument();
+        document.Styles["Compact"].Bold = true;
+        var options = new WordHtmlExportOptions {
+            FontFamily = "Calibri", IncludeFontStyles = false, IncludeParagraphClasses = true,
+            DocumentOutput = { Shell = OfficeHtmlShell.Fragment, DefaultStyles = OfficeHtmlStyleDelivery.Inline }
+        };
+
+        string fragment = document.ToHtml(options);
+        var html = new HtmlParser().ParseDocument(fragment);
+        Assert.Contains("line-height:1.2847", InlineStyle(FindParagraph(html, "Body")), StringComparison.Ordinal);
+        Assert.DoesNotContain(".Compact {", fragment, StringComparison.Ordinal);
+        Assert.Contains("font-weight:bold", InlineStyle(FindParagraph(html, "Compact")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ATextBoxInAListKeepsTheSameParagraphMarginsAsAnIndependentStory() {
+        using var document = LoadSpacingDocument();
+        var item = document.AddList(WordListStyle.Bulleted).AddItem("List");
+        item.AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        var box = html.QuerySelector("li .officeimo-textbox p");
+        Assert.NotNull(box);
+        Assert.DoesNotContain("li p{margin:0}", html.Head!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("margin-bottom:6pt", html.Head.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExternalStylesheetDoesNotOwnWordParagraphDefaults() {
+        using var document = LoadSpacingDocument();
+        string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string path = Path.Combine(folder, "page.html");
+            document.SaveAsHtml(path, new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.ExternalFile } });
+            var html = new HtmlParser().ParseDocument(File.ReadAllText(path));
+            Assert.Contains("margin-bottom:6pt", InlineStyle(FindParagraph(html, "Body")), StringComparison.Ordinal);
+            Assert.DoesNotContain("--office-paragraph-after:6pt", File.ReadAllText(Path.ChangeExtension(path, ".css")), StringComparison.Ordinal);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     private static WordDocument LoadSpacingDocument() {
         var input = new MemoryStream();
         using (WordprocessingDocument package = WordprocessingDocument.Create(input, WordprocessingDocumentType.Document, true)) {

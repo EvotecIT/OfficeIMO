@@ -9,7 +9,8 @@ namespace OfficeIMO.Word.Html {
         /// whose style, table style or the document defaults give it other spacing writes its own.
         /// </summary>
         private static string GetDocumentSpacingCss(WordDocument document, WordHtmlExportOptions options) {
-            if (!options.IncludeParagraphSpacingStyles || options.DocumentOutput.Shell == OfficeHtmlShell.Fragment) {
+            if (!options.IncludeParagraphSpacingStyles || options.DocumentOutput.Shell == OfficeHtmlShell.Fragment ||
+                options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.Inline) {
                 return string.Empty;
             }
 
@@ -31,7 +32,7 @@ namespace OfficeIMO.Word.Html {
                 css.Append("body,body.officeimo-html{line-height:").Append(lineHeight).Append('}');
             }
             css.Append("p,body.officeimo-html p{margin-top:").Append(beforeCss).Append(";margin-bottom:").Append(afterCss).Append('}')
-                .Append("body.officeimo-html li p{margin:0}");
+                .Append("body.officeimo-html li>p{margin:0}");
             return css.ToString();
         }
 
