@@ -41,21 +41,21 @@ internal static partial class DocumentFeatureShowcase {
 
     private static void CreateMarkdownExamples(string output) {
         string folder = CreateExampleFolder(output, "markdown-technical-guide");
-        MarkdownDocument document = MarkdownDocument.Create()
-            .H1("A repeatable document workflow")
-            .Paragraph("A compact technical guide authored with the Markdown builder.")
-            .H2("1. Describe the document")
-            .Paragraph("Keep data, document construction, and delivery as separate steps.")
-            .Code("csharp", "var report = MarkdownDocument.Create()\n    .H1(\"Weekly delivery\")\n    .Paragraph(\"Generated from application data.\");")
-            .H2("2. Check the output")
-            .Table(table => table.Headers("Check", "Purpose")
-                .Row("Source text", "Keep an editable, portable input")
-                .Row("PDF preview", "Inspect page flow and typography")
-                .Row("Output hash", "Identify the generated artifact"))
-            .Callout("tip", "Start small", "Build a representative document before adding a batch pipeline.")
-            .H2("3. Share the result")
-            .BulletList(list => list.Item("Keep the original Markdown alongside the PDF.")
-                .Item("Use the same guide in repository documentation and a report bundle."));
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHeading("A repeatable document workflow", 1);
+        document.AddParagraph("A compact technical guide authored with the Markdown builder.");
+        document.AddHeading("1. Describe the document", 2);
+        document.AddParagraph("Keep data, document construction, and delivery as separate steps.");
+        document.AddCode("csharp", "var report = MarkdownDocument.Create()\n    .H1(\"Weekly delivery\")\n    .Paragraph(\"Generated from application data.\");");
+        document.AddHeading("2. Check the output", 2);
+        document.AddTable(table => table.Headers("Check", "Purpose")
+            .Row("Source text", "Keep an editable, portable input")
+            .Row("PDF preview", "Inspect page flow and typography")
+            .Row("Output hash", "Identify the generated artifact"));
+        document.AddCallout("tip", "Start small", "Build a representative document before adding a batch pipeline.");
+        document.AddHeading("3. Share the result", 2);
+        document.AddList(list => list.Item("Keep the original Markdown alongside the PDF.")
+            .Item("Use the same guide in repository documentation and a report bundle."));
         string source = Path.Combine(folder, "technical-guide.md");
         File.WriteAllText(source, document.ToMarkdown());
         SaveMarkdownPreview(source, Path.Combine(folder, "technical-guide.pdf"));

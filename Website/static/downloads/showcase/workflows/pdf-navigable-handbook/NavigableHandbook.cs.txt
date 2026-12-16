@@ -5,7 +5,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows;
 /// <summary>Authors a compact handbook with a generated table of contents and named sections.</summary>
 internal static class NavigableHandbook {
     internal static void Create(string folder) {
-        PdfDocument.Create(pdf => pdf.Content(content => content
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
             .Title("Community workshop handbook")
             .Subtitle("A practical reference for hosts, facilitators and volunteers.")
             .TableOfContents()
@@ -28,8 +28,8 @@ internal static class NavigableHandbook {
                 .H2("Review the workshop")
                 .Paragraph(p => p.AddText("Compare the planned outcome with what participants completed. Separate problems with the exercise from problems with the room or equipment."))
                 .Paragraph(p => p.AddText("Use the PDF table of contents or bookmarks to return to a section.")))),
-            new PdfCreateOptions { PageSetup = { Footer = { Show = true } }, CreateOutlineFromHeadings = true, TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers, Language = "en-GB" })
-            .Meta(title: "Community workshop handbook", author: "OfficeIMO")
-            .Save(Path.Combine(folder, "example.pdf"));
+            new PdfCreateOptions { PageSetup = { Footer = { Show = true } }, CreateOutlineFromHeadings = true, TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers, Language = "en-GB" });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Community workshop handbook", Author = "OfficeIMO" });
+        pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
     }
 }

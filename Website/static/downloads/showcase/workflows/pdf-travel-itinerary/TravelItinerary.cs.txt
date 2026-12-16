@@ -5,7 +5,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
     internal static class TravelItinerary {
         internal static void Create(string folder) {
             OfficeColor muted = OfficeTheme.Default.Palette.TextMuted;
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Workshop travel itinerary")
                 .Paragraph(p => p.AddText("Northwind · Copenhagen · 14–15 October 2026").FontSize(OfficeLength.Points(9)), color: muted)
                 .PanelParagraph(p => { p.AddText("All times are local to Copenhagen (CEST).\n").Bold(); p.AddText("Check your booking and the transport information again on the morning you travel."); })
@@ -23,8 +23,9 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 .Paragraph(p => p.AddText("Use the named event coordinator for venue changes. Keep booking references and personal contact details in the traveller's private copy."))
                 .H2("Bring")
                 .List(new[] { "Travel documents and confirmed bookings", "Workshop notes and laptop charger", "The agreed accessibility and dietary arrangements" })),
-                new PdfCreateOptions { PageSetup = { Footer = { Show = true } } })
-                .Meta(title: "Workshop travel itinerary", author: "OfficeIMO").Save(Path.Combine(folder, "example.pdf"));
+                new PdfCreateOptions { PageSetup = { Footer = { Show = true } } });
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Workshop travel itinerary", Author = "OfficeIMO" });
+            pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
         }
     }
 }

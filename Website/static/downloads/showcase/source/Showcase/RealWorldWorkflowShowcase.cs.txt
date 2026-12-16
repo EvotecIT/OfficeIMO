@@ -33,7 +33,7 @@ internal static class RealWorldWorkflowShowcase {
         document.Settings.FontSize = OfficeLength.Points(11);
         document.Properties.Title = "Customer delivery summary";
         document.PageSetup.Header.AddParagraph("Northwind Operations · Quarterly service review").FontSize = global::OfficeIMO.OfficeLength.Points(9);
-        document.PageSetup.Footer.AddPageNumber(includeTotalPages: true);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
         AddTitleBlock(document, "NORTHWIND OPERATIONS / QUARTERLY SERVICE REVIEW", "Customer delivery summary",
             "Ready for acceptance. Illustrative figures from structured project data.");
@@ -51,8 +51,8 @@ internal static class RealWorldWorkflowShowcase {
         AddStatusTable(document, NextSteps, 40, 24, 18, 18);
 
         WordParagraph decision = document.AddParagraph("Decision requested: approve the delivery notes so the improvement backlog can start next sprint.");
-        decision.ShadingFillColor = OfficeColor.Parse("EAF1FB");
-        decision.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(8D);
+        decision.ParagraphFillColor = OfficeColor.Parse("EAF1FB");
+        decision.SpacingBefore = global::OfficeIMO.OfficeLength.Points(8D);
         decision.Borders.LeftStyle = WordBorderStyle.Single;
         decision.Borders.LeftColor = OfficeColor.Parse("235FB4");
         decision.Borders.LeftSize = OfficeLength.Points(3);
@@ -89,12 +89,12 @@ internal static class RealWorldWorkflowShowcase {
     // Small layout helpers for the delivery summary; every call inside them is the public OfficeIMO.Word API.
     private static WordParagraph AddHeading(WordDocument document, string text, int size = 14, int before = 8) {
         WordParagraph heading = document.AddParagraph(text);
-        heading.Style = size > 20 ? WordParagraphStyles.Heading1 : WordParagraphStyles.Heading2;
+        heading.Style = size > 20 ? WordParagraphStyle.Heading1 : WordParagraphStyle.Heading2;
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(size);
         heading.Bold = true;
         heading.Color(OfficeColor.Parse("17365D"));
-        heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
-        heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
+        heading.SpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
+        heading.SpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
         return heading;
     }
 
@@ -112,9 +112,9 @@ internal static class RealWorldWorkflowShowcase {
         strip.WidthPercentage(100);
         for (int i = 0; i < kpis.Length; i++) {
             WordTableCell cell = strip.Rows[0].Cells[i];
-            cell.ShadingFillColor = OfficeColor.Parse("EAF1FB");
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
-            cell.MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
+            cell.FillColor = OfficeColor.Parse("EAF1FB");
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
+            cell.PaddingBottom = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
             cell.Paragraphs[0].Text = kpis[i].Value;
             cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(22);
             cell.Paragraphs[0].Bold = true;
@@ -130,18 +130,18 @@ internal static class RealWorldWorkflowShowcase {
         for (int row = 0; row < rows.Length; row++) {
             for (int column = 0; column < widths.Length; column++) {
                 WordTableCell cell = grid.Rows[row].Cells[column];
-                cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
-                cell.MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
+                cell.PaddingTop = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
+                cell.PaddingBottom = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
                 cell.Paragraphs[0].Text = rows[row][column];
                 if (row == 0) {
-                    cell.ShadingFillColor = OfficeColor.Parse("17365D");
+                    cell.FillColor = OfficeColor.Parse("17365D");
                     cell.Paragraphs[0].Bold = true;
                     cell.Paragraphs[0].Color(OfficeColor.Parse("FFFFFF"));
                 } else if (column == widths.Length - 1) {
-                    cell.ShadingFillColor = OfficeColor.Parse(rows[row][column] is "Accepted" or "Complete" ? "E7F6ED" : "FFF4CC");
+                    cell.FillColor = OfficeColor.Parse(rows[row][column] is "Accepted" or "Complete" ? "E7F6ED" : "FFF4CC");
                     cell.Paragraphs[0].Bold = true;
                 } else if (row % 2 == 0) {
-                    cell.ShadingFillColor = OfficeColor.Parse("F5F8FC");
+                    cell.FillColor = OfficeColor.Parse("F5F8FC");
                 }
             }
         }
@@ -157,22 +157,22 @@ internal static class RealWorldWorkflowShowcase {
         document.Properties.Title = "Change approval memo";
         document.Properties.Author = "Platform operations";
 
-        int accent = document.AddColor(35, 95, 180);
-        int headerFill = document.AddColor(226, 236, 250);
-        int doneFill = document.AddColor(222, 244, 230);
-        int pendingFill = document.AddColor(255, 240, 207);
-        int calloutFill = document.AddColor(240, 245, 252);
-        int muted = document.AddColor(90, 104, 122);
+        OfficeColor accent = OfficeColor.FromRgb(35, 95, 180);
+        OfficeColor headerFill = OfficeColor.FromRgb(226, 236, 250);
+        OfficeColor doneFill = OfficeColor.FromRgb(222, 244, 230);
+        OfficeColor pendingFill = OfficeColor.FromRgb(255, 240, 207);
+        OfficeColor calloutFill = OfficeColor.FromRgb(240, 245, 252);
+        OfficeColor muted = OfficeColor.FromRgb(90, 104, 122);
 
         RtfStyle title = document.AddStyle(1, "Title");
         title.Bold = true;
         title.FontSize = OfficeLength.Points(22);
-        title.ForegroundColorIndex = accent;
+        title.ForegroundColor = accent;
         title.SpaceAfter = OfficeLength.Points(3);
         RtfStyle heading = document.AddStyle(2, "Heading 1");
         heading.Bold = true;
         heading.FontSize = OfficeLength.Points(14);
-        heading.ForegroundColorIndex = accent;
+        heading.ForegroundColor = accent;
         heading.SpaceBefore = OfficeLength.Points(12);
         heading.SpaceAfter = OfficeLength.Points(4);
 
@@ -236,32 +236,29 @@ internal static class RealWorldWorkflowShowcase {
             .WithColorScheme(MarkdownColorSchemeKind.Blue);
 
         #region Excerpt:release-readiness-report
-        MarkdownDocument document = MarkdownDocument.Create()
-            .H1("Release readiness report")
-            .Paragraph(p => p.Bold("Release 4.2.0").Text(" · candidate ").Code("4.2.0-rc.3").Text(" · decision due Friday"))
-            .H2("Readiness summary")
-            .Table(table => table
-                .Headers("Gate", "Owner", "Result", "Evidence")
-                .Row("Automated checks", "Engineering", "Passed", "1,284 tests, 0 failures")
-                .Row("Package inspection", "Release manager", "Passed", "Contents and metadata match")
-                .Row("Upgrade rehearsal", "Platform", "Passed", "4.1.x to 4.2.0 on staging")
-                .Row("Security review", "Security", "Passed", "No open findings")
-                .Row("Production approval", "Service owner", "Pending", "Awaiting sign-off"))
-            .H2("Release checklist")
-            .BulletList(list => list
-                .ItemTask("Versioned artifacts are reproducible.", done: true)
-                .ItemTask("Upgrade and rollback notes are published.", done: true)
-                .ItemTask("Monitoring ownership is confirmed.", done: true)
-                .ItemTask("Service owner records the approval.", done: false))
-            .H2("Rollout")
-            .DefinitionList(list => list
-                .Item("Window", "Tuesday 06:00-08:00 UTC")
-                .Item("Rollback", "Redeploy 4.1.8, about 15 minutes")
-                .Item("Owner", "Release manager, on call until noon"))
-            .Callout(
-                "warning",
-                "Decision required",
-                "Production publication starts only after the service owner records approval.");
+        MarkdownDocument document = MarkdownDocument.Create();
+        document.AddHeading("Release readiness report", 1);
+        document.AddParagraph(p => p.Bold("Release 4.2.0").Text(" · candidate ").Code("4.2.0-rc.3").Text(" · decision due Friday"));
+        document.AddHeading("Readiness summary", 2);
+        document.AddTable(table => table
+            .Headers("Gate", "Owner", "Result", "Evidence")
+            .Row("Automated checks", "Engineering", "Passed", "1,284 tests, 0 failures")
+            .Row("Package inspection", "Release manager", "Passed", "Contents and metadata match")
+            .Row("Upgrade rehearsal", "Platform", "Passed", "4.1.x to 4.2.0 on staging")
+            .Row("Security review", "Security", "Passed", "No open findings")
+            .Row("Production approval", "Service owner", "Pending", "Awaiting sign-off"));
+        document.AddHeading("Release checklist", 2);
+        document.AddList(list => list
+            .ItemTask("Versioned artifacts are reproducible.", done: true)
+            .ItemTask("Upgrade and rollback notes are published.", done: true)
+            .ItemTask("Monitoring ownership is confirmed.", done: true)
+            .ItemTask("Service owner records the approval.", done: false));
+        document.AddHeading("Rollout", 2);
+        document.AddDefinitionList(list => list
+            .Item("Window", "Tuesday 06:00-08:00 UTC")
+            .Item("Rollback", "Redeploy 4.1.8, about 15 minutes")
+            .Item("Owner", "Release manager, on call until noon"));
+        document.AddCallout("warning", "Decision required", "Production publication starts only after the service owner records approval.");
         #endregion
 
         File.WriteAllText(sourcePath, document.ToMarkdown(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
@@ -276,8 +273,8 @@ internal static class RealWorldWorkflowShowcase {
         string sourcePath = Path.Combine(output, "project-handover-brief.odt");
 
         #region Excerpt:portable-project-handover
-        OdfColor accent = new(35, 95, 180);
-        OdfColor muted = new(90, 104, 122);
+        OfficeColor accent = OfficeColor.FromRgb(35, 95, 180);
+        OfficeColor muted = OfficeColor.FromRgb(90, 104, 122);
         OdtDocument document = OdtDocument.Create();
 
         // Footer with a live page number.
@@ -286,7 +283,7 @@ internal static class RealWorldWorkflowShowcase {
 
         OdtParagraph title = document.AddHeading("Project handover brief", 1);
         title.Color = accent;
-        title.FontSize = OdfLength.Points(24);
+        title.FontSize = OfficeLength.Points(24);
         OdtParagraph subtitle = document.AddParagraph(
             "Billing platform migration · handover to Service Operations · accepted 14 March");
         subtitle.Color = muted;
@@ -295,7 +292,7 @@ internal static class RealWorldWorkflowShowcase {
         OdtParagraph summary = document.AddParagraph(
             "All four deliverables are accepted. Service Operations owns production monitoring from acceptance; " +
             "the delivery team stays available for four weeks.");
-        summary.BackgroundColor = new OdfColor(240, 245, 252);
+        summary.BackgroundColor = OfficeColor.FromRgb(240, 245, 252);
 
         document.AddHeading("Delivery package", 2).Color = accent;
         string[][] package = {
@@ -313,7 +310,7 @@ internal static class RealWorldWorkflowShowcase {
                 if (row == 0) {
                     cell.Bold = true;
                 } else if (column == 2) {
-                    cell.Color = new OdfColor(22, 101, 52);
+                    cell.Color = OfficeColor.FromRgb(22, 101, 52);
                 }
             }
         }

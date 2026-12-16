@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "MailMergeInvoiceWorkflow.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            document.AddParagraph("Invoice").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Invoice").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Customer: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Customer\"" });
             document.AddParagraph("Invoice number: ")
@@ -69,7 +69,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "MailMergeGroupedTableWorkflow.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            document.AddParagraph("Grouped Revenue Report").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Grouped Revenue Report").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Client: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"ClientName\"" });
             document.AddParagraph("Period: ")
@@ -144,7 +144,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "MailMergeProposalWorkflow.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            document.AddParagraph("Proposal").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Proposal").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Client: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Client\"" });
             document.AddParagraph("Prepared by: ")
@@ -221,13 +221,13 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "MailMergeReviewLetterWorkflow.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            document.AddParagraph("Review Letter").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Review Letter").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("To: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Recipient\"" });
             document.AddParagraph("Matter: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Matter\"" });
             document.AddParagraph("{{#IncludeFindings}}");
-            document.AddParagraph("Open findings").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Open findings").Style = WordParagraphStyle.Heading2;
             document.AddParagraph("{{#each Findings}}");
             document.AddParagraph("Finding: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"FindingTitle\"" });
@@ -270,7 +270,7 @@ namespace OfficeIMO.Examples.Word {
                 ["Recipient"] = "Document Owner",
                 ["Matter"] = "Services agreement review"
             });
-            closing.AddComment("Reviewer", "RV", "This generated letter keeps review feedback close to the produced document.");
+            closing.AddComment("This generated letter keeps review feedback close to the produced document.", "Reviewer", "RV");
             document.Save();
             if (openWord) document.OpenInApplication();
         }
@@ -280,7 +280,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "MailMergeHeaderFooterWorkflow.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            document.AddParagraph("Approval Package").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Approval Package").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Package: ")
                 .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"PackageTitle\"" });
             document.AddParagraph("This workflow proves template markers in headers and footers through the same preflight and binding APIs used for body content.");
@@ -342,7 +342,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "MailMergeFormFillWorkflow.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            document.AddParagraph("Client Intake Form").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Client Intake Form").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Client: ").AddStructuredDocumentTag("Client placeholder", "Client", "ClientName");
             document.AddParagraph("Accepted: ").AddCheckBox(false, "Accepted", "Accepted");
             document.AddParagraph("Due date: ").AddDatePicker(new DateTime(2026, 1, 1), "Due date", "DueDate");

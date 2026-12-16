@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Pdf {
             string stampedPath = Path.Combine(folderPath, "Pdf.Showcase.Manipulation.Stamped.pdf");
             string extractedTextPath = Path.Combine(folderPath, "Pdf.Showcase.Manipulation.ExtractedText.txt");
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Source A", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("This page is created first, then merged with Source B through the fluent PdfDocument API."))
                 .Table(new[] {
@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Pdf {
                     new[] { "Create", "Ready", "Dependency-free writer surface" },
                     new[] { "Inspect", "Ready", "Metadata, pages, links, outlines, blockers" },
                     new[] { "Extract", "Ready", "Page ranges and reordered pages" }
-                }, style: UtilityTableStyle())
+                }, new PdfTableOptions { Style = UtilityTableStyle() })
                 .PageBreak()
                 .H1("Source A \u2013 details", OfficeAlignment.Left)
                 .PanelParagraph(
@@ -27,13 +27,11 @@ namespace OfficeIMO.Examples.Pdf {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),
                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.7),
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(10),
-                        PaddingY = global::OfficeIMO.OfficeLength.Points(8)
-                    })), StandardOptions("OfficeIMO.Pdf manipulation source A"))
-                .Meta(title: "OfficeIMO.Pdf Manipulation Source A", author: "OfficeIMO")
-                .Save(sourceAPath);
+                        Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))})), StandardOptions("OfficeIMO.Pdf manipulation source A"));
+            pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Manipulation Source A", Author = "OfficeIMO" });
+            pdfWithInfo.Save(sourceAPath);
 
-            PdfDocument.Create(pdf => pdf.Content(content => content
+            PdfDocument pdfWithInfo3 = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Source B", OfficeAlignment.Left)
                 .Paragraph(p => p.AddText("A second input document is merged into the final pack, then a stamp is applied to the combined output."))
                 .List(new[] {
@@ -47,12 +45,12 @@ namespace OfficeIMO.Examples.Pdf {
                     new[] { "Pages.Extract", Path.GetFileName(extractedPath) },
                     new[] { "Stamp.Text", Path.GetFileName(stampedPath) },
                     new[] { "Read.Text", Path.GetFileName(extractedTextPath) }
-                }, style: UtilityTableStyle())), StandardOptions("OfficeIMO.Pdf manipulation source B"))
-                .Meta(title: "OfficeIMO.Pdf Manipulation Source B", author: "OfficeIMO")
-                .Save(sourceBPath);
+                }, new PdfTableOptions { Style = UtilityTableStyle() })), StandardOptions("OfficeIMO.Pdf manipulation source B"));
+            pdfWithInfo3.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Manipulation Source B", Author = "OfficeIMO" });
+            pdfWithInfo3.Save(sourceBPath);
 
-            PdfDocument merged = PdfDocument.Load(sourceAPath)
-                .Append(sourceBPath);
+            PdfDocument merged = PdfDocument.Load(sourceAPath);
+            merged.Append(sourceBPath);
             merged.Save(mergedPath);
             merged.Pages.Extract(OfficePageSelector.FromRange(2, 2))
                 .Save(extractedPath);
@@ -62,7 +60,7 @@ namespace OfficeIMO.Examples.Pdf {
             int pageCount = merged.Pages.Count;
             var pageGeometry = new PdfCreateOptions();
             for (int page = 1; page <= pageCount; page++) {
-                stamped = stamped.Stamp.Text(
+                stamped.Stamp.Text(
                     "OfficeIMO.Pdf examples \u00B7 Page " + page + " of " + pageCount,
                     new PdfTextStampOptions {
                         PageNumbers = new[] { page },
@@ -91,8 +89,10 @@ namespace OfficeIMO.Examples.Pdf {
 
         private static PdfTableStyle UtilityTableStyle() {
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(7);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.CellPaddingLeft = OfficeLength.Points(7);
+            style.CellPaddingRight = OfficeLength.Points(7);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.FontSize = OfficeLength.Points(9.5);

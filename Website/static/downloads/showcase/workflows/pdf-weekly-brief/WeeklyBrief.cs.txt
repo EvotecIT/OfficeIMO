@@ -14,7 +14,7 @@ internal static class WeeklyBrief {
                 File.ReadAllBytes(Path.Combine(fonts, "Carlito-Regular.ttf")),
                 File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf"))))
             .PdfUa(PdfComplianceProfile.PdfUa1);
-        PdfDocument.Create(pdf => pdf.Content(content => content
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
             .Title("The week in delivery")
             .Paragraph(p => p.AddText("Northwind · Week 38 · 2026").FontSize(OfficeLength.Points(theme.TypeScale.Caption.ToPoints())), color: muted)
             .PanelParagraph(p => {
@@ -38,8 +38,8 @@ internal static class WeeklyBrief {
                 new[] { "Review pilot expansion", "Product", "Friday" }
             })
             .Paragraph(p => p.AddText("Next brief: Friday 25 September. Send updates to the delivery lead by Thursday noon.").FontSize(OfficeLength.Points(theme.TypeScale.Caption.ToPoints())), color: muted)),
-            options)
-            .Meta(title: "The week in delivery", author: "OfficeIMO")
-            .Save(Path.Combine(folder, "example.pdf"));
+            options);
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "The week in delivery", Author = "OfficeIMO" });
+        pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
     }
 }

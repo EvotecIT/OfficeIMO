@@ -121,8 +121,8 @@ New-OfficeWord -Path $docx {
     }
     WordParagraph -Style Heading1 { WordText 'Department view'; Set-OfficeWordParagraph -KeepWithNext:$true -SpacingBefore 12 -SpacingAfter 6 }
     $table = WordTable -InputObject $reviewRows -Style GridTable4Accent1 -Layout AutoFitToWindow -PassThru
-    $table.RepeatHeaderRowAtTheTopOfEachPage = $true
-    foreach ($tableRow in $table.Rows) { $tableRow.AllowRowToBreakAcrossPages = $false }
+    $table.RepeatHeaderRow = $true
+    foreach ($tableRow in $table.Rows) { $tableRow.AllowRowBreakAcrossPages = $false }
     $table | Get-OfficeWordTableCell | ForEach-Object {
         $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.12); $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
         $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)

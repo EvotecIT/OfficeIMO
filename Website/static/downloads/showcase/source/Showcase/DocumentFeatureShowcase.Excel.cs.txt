@@ -18,10 +18,10 @@ internal static partial class DocumentFeatureShowcase {
         sheet.Cell(1, 1).Value(title);
         sheet.Cell(1, 1).Bold(true);
         sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20));
-        sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
+        sheet.Cell(1, 1).FontColor(OfficeColor.Parse("17365D"));
         sheet.Range("A2:F2").Merge();
         sheet.Cell(2, 1).Value(subtitle);
-        sheet.Cell(2, 1).Color(OfficeColor.Parse("526179"));
+        sheet.Cell(2, 1).FontColor(OfficeColor.Parse("526179"));
         for (int column = 1; column <= 6; column++) {
             sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column == 1 ? 24 : 17));
         }
@@ -33,7 +33,7 @@ internal static partial class DocumentFeatureShowcase {
             sheet.Cell(4, column + 1).Value(headers[column]);
             sheet.Cell(4, column + 1).Bold(true);
             sheet.Cell(4, column + 1).FillColor(OfficeColor.Parse("17365D"));
-            sheet.Cell(4, column + 1).Color(OfficeColor.Parse("FFFFFF"));
+            sheet.Cell(4, column + 1).FontColor(OfficeColor.Parse("FFFFFF"));
         }
     }
 

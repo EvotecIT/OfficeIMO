@@ -21,10 +21,10 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             document.AddParagraph("Kind regards,\nMaya Ellis\nClient Services");
             foreach (var paragraph in document.Paragraphs) {
                 paragraph.FontFamily = "Carlito";
-                paragraph.FontSize = OdfLength.Parse(paragraph.HeadingLevel == 1 ? "24pt" : paragraph.IsHeading ? "14pt" : "11pt");
-                paragraph.SpaceAbove = OdfLength.Parse(paragraph.IsHeading ? "12pt" : "0pt");
-                paragraph.SpaceBelow = OdfLength.Parse("9pt");
-                if (paragraph.IsHeading) paragraph.Color = OdfColor.Parse("#17365d");
+                paragraph.FontSize = OfficeLength.Parse(paragraph.HeadingLevel == 1 ? "24pt" : paragraph.IsHeading ? "14pt" : "11pt");
+                paragraph.SpaceAbove = OfficeLength.Parse(paragraph.IsHeading ? "12pt" : "0pt");
+                paragraph.SpaceBelow = OfficeLength.Parse("9pt");
+                if (paragraph.IsHeading) paragraph.Color = OfficeColor.Parse("#17365d");
             }
             document.Save(Path.Combine(folder, "example.odt"));
         }

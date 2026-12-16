@@ -12,7 +12,7 @@ internal static class DispatchNote {
             new[] { "USB-C docking station", "NW-DK-02", "8", "Carton 5" },
             new[] { "27-inch monitor", "NW-MN-27", "8", "Cartons 6–13" }
         };
-        PdfDocument.Create(pdf => pdf.Content(content => content
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
             .Title("Dispatch note")
             .Paragraph(p => { p.AddText("DN-2026-0418").Bold(); p.AddText(" · Northwind equipment services"); })
             .H2("Deliver to")
@@ -28,8 +28,8 @@ internal static class DispatchNote {
                 .RelativeColumn(column => column.Spacer(OfficeLength.Points(28)).HorizontalRule(OfficeLength.Points(0.75), muted, OfficeLength.Points(0), OfficeLength.Points(3)).Paragraph(p => p.AddText("Received by"), color: muted), 2)
                 .RelativeColumn(column => column.Spacer(OfficeLength.Points(28)).HorizontalRule(OfficeLength.Points(0.75), muted, OfficeLength.Points(0), OfficeLength.Points(3)).Paragraph(p => p.AddText("Date"), color: muted), 1))
             .Paragraph(p => p.AddText("Northwind Equipment Services · dispatch@northwind.example · +45 00 00 00 00").FontSize(OfficeLength.Points(9)), color: muted)),
-            new PdfCreateOptions { PageSetup = { Footer = { Show = true } } })
-            .Meta(title: "Dispatch note DN-2026-0418", author: "OfficeIMO")
-            .Save(Path.Combine(folder, "example.pdf"));
+            new PdfCreateOptions { PageSetup = { Footer = { Show = true } } });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Dispatch note DN-2026-0418", Author = "OfficeIMO" });
+        pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
     }
 }

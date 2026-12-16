@@ -14,21 +14,21 @@ internal static class StatementOfWork {
 
         using WordDocument document = WordDocument.Create(
             Path.Combine(folder, "example.docx"), new WordCreateOptions { Theme = OfficeTheme.Modern });
-        document.PageSetup.Size.PageSize = WordPageSize.A4;
+        document.PageSetup.Size.PaperSize = WordPaperSize.A4;
         document.Properties.Title = "Statement of work";
         AddFooter("Statement of work");
 
-        document.AddParagraph("Statement of work").Style = WordParagraphStyles.Title;
-        document.AddParagraph("SOW-018, document automation for Northwind").Style = WordParagraphStyles.Subtitle;
+        document.AddParagraph("Statement of work").Style = WordParagraphStyle.Title;
+        document.AddParagraph("SOW-018, document automation for Northwind").Style = WordParagraphStyle.Subtitle;
         document.AddParagraph("Deliver an editable reporting workflow with a clear boundary between implementation and acceptance.");
 
-        document.AddParagraph("Deliverables and acceptance").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Deliverables and acceptance").Style = WordParagraphStyle.Heading1;
         AddTable(deliverables);
 
-        document.AddParagraph("Scope and change control").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Scope and change control").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("The work includes one approved data source, one report layout and a repeatable export command. Hosting, new data connectors and production rollout are excluded. Both parties record the effect of a change on cost, dates and acceptance before it starts.");
 
-        document.AddParagraph("Next actions").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Next actions").Style = WordParagraphStyle.Heading1;
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Northwind: approve the sample data and layout.");
         list.AddItem("Delivery lead: record acceptance for each deliverable.");
@@ -39,8 +39,8 @@ internal static class StatementOfWork {
             WordTable table = document.AddTable(rows, new WordTableOptions { Style = WordTableStyle.ListTable6ColorfulAccent1 });
             table.WidthPercentage(100);
             foreach (WordParagraph paragraph in table.Paragraphs) {
-                paragraph.LineSpacingBefore = OfficeLength.Points(4);
-                paragraph.LineSpacingAfter = OfficeLength.Points(4);
+                paragraph.SpacingBefore = OfficeLength.Points(4);
+                paragraph.SpacingAfter = OfficeLength.Points(4);
             }
         }
 

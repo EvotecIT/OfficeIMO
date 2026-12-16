@@ -12,7 +12,7 @@ internal static class LinkedResourceGuide {
             new[] { PdfTableCell.TextCell("Published releases", repository + "/releases"), PdfTableCell.TextCell("Read release notes and inspect release assets.") },
             new[] { PdfTableCell.TextCell("Issue tracker", repository + "/issues"), PdfTableCell.TextCell("Search known problems before filing a reproducible report.") }
         };
-        PdfDocument.Create(pdf => pdf.Content(content => content
+        PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
             .Title("Document automation reading list")
             .Subtitle("A compact PDF reference for a team starting a document-generation workflow.")
             .H2("Start with a runnable example")
@@ -30,8 +30,8 @@ internal static class LinkedResourceGuide {
                 "Describe the expected result and attach a safe sample of the actual output."
             })
             .Paragraph(p => p.AddText("Every underlined name in this guide opens the page it describes."))),
-            new PdfCreateOptions { PageSetup = { Footer = { Show = true } } })
-            .Meta(title: "Document automation reading list", author: "OfficeIMO")
-            .Save(Path.Combine(folder, "example.pdf"));
+            new PdfCreateOptions { PageSetup = { Footer = { Show = true } } });
+        pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Document automation reading list", Author = "OfficeIMO" });
+        pdfWithInfo.Save(Path.Combine(folder, "example.pdf"));
     }
 }

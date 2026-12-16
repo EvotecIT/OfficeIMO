@@ -20,7 +20,7 @@ internal static class CashFlowForecast {
         ExcelSheet sheet = document.AddSheet("Cash flow");
         sheet.View.ShowGridlines = false;
         sheet.Cell("A1").Value("Cash-flow forecast").FontSize(OfficeLength.Points(20)).Bold();
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(34)));
+        sheet.RowHeight(1, OfficeLength.Points(34));
         sheet.Cell("A2").Value("January to June 2027, amounts in EUR. Closing cash rolls into the next month.");
 
         ExcelTable table = sheet.AddTable(months, [
