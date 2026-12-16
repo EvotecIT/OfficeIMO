@@ -229,6 +229,67 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public async Task ReceiptFailureAfterDriveDeletionDoesNotRepeatTheDelete() {
+            int requests = 0;
+            using var http = new HttpClient(new Handler(_ => {
+                requests++;
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            }));
+            using var client = new GoogleDriveClient(Session(http, new List<GoogleWorkspaceOperationReceipt>(),
+                GoogleWorkspaceDataLossDecision.AcceptSpecifiedLoss, "delete test file",
+                receiptSink: _ => throw new IOException("receipt store unavailable")));
+
+            var exception = await Assert.ThrowsAsync<GoogleWorkspaceReceiptPersistenceException>(
+                () => client.DeleteFileAsync("file-1"));
+
+            Assert.True(exception.RemoteOperationSucceeded);
+            Assert.Equal(1, requests);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ReceiptFailureAfterDriveChunkDoesNotProbeOrResend(bool stream) {
+            int chunks = 0;
+            int queries = 0;
+            using var http = new HttpClient(new Handler(request => {
+                if (request.Method == HttpMethod.Post) {
+                    var initiated = Json("{}");
+                    initiated.Headers.Location = new Uri("https://upload.googleapis.com/receipt");
+                    return initiated;
+                }
+
+                if (request.Content!.Headers.GetValues("Content-Range").Single() == "bytes */16") {
+                    queries++;
+                    if (chunks == 0) return new HttpResponseMessage((HttpStatusCode)308);
+                } else {
+                    chunks++;
+                }
+
+                return Json("{\"id\":\"file-1\",\"version\":\"2\"}");
+            }));
+            using var client = new GoogleDriveClient(Session(http, new List<GoogleWorkspaceOperationReceipt>(),
+                receiptSink: _ => {
+                    if (chunks == 1 && queries == (stream ? 1 : 0)) throw new IOException("receipt store unavailable");
+                }));
+            byte[] data = new byte[16];
+            var options = new GoogleDriveUploadOptions { Name = "receipt.bin" };
+
+            var exception = await Assert.ThrowsAsync<GoogleWorkspaceReceiptPersistenceException>(async () => {
+                if (stream) {
+                    using var source = new MemoryStream(data);
+                    await client.UploadResumableStreamAsync(source, data.Length, options);
+                } else {
+                    await client.UploadResumableAsync(data, options);
+                }
+            });
+
+            Assert.True(exception.RemoteOperationSucceeded);
+            Assert.Equal(1, chunks);
+            Assert.Equal(stream ? 1 : 0, queries);
+        }
+
+        [Fact]
         public async Task MalformedMutationResponseStillRecordsRemoteSuccess() {
             int requests = 0;
             using var http = new HttpClient(new Handler(_ => {
@@ -1506,8 +1567,9 @@ namespace OfficeIMO.Tests {
         private static GoogleWorkspaceSession Session(HttpClient http, IList<GoogleWorkspaceOperationReceipt> receipts,
             GoogleWorkspaceDataLossDecision dataLossDecision = GoogleWorkspaceDataLossDecision.RejectPotentialLoss,
             string? acceptedLoss = null,
-            Action<GoogleWorkspaceOperationContext>? policyObserver = null) {
-            var options = new GoogleWorkspaceSessionOptions { HttpClient = http, ExpectedAccount = "test@example.com", OperationReceiptSink = receipts.Add };
+            Action<GoogleWorkspaceOperationContext>? policyObserver = null,
+            Action<GoogleWorkspaceOperationReceipt>? receiptSink = null) {
+            var options = new GoogleWorkspaceSessionOptions { HttpClient = http, ExpectedAccount = "test@example.com", OperationReceiptSink = receiptSink ?? receipts.Add };
             options.OperationPolicyProvider = context => {
                 policyObserver?.Invoke(context);
                 return new GoogleWorkspaceOperationPolicy(options.ExpectedAccount!,

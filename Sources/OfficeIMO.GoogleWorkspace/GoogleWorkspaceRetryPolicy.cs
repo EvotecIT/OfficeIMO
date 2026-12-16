@@ -291,7 +291,8 @@ namespace OfficeIMO.GoogleWorkspace {
                             retryOptions, stopwatch.Elapsed, "network failure while reading response", deadlineSource.Token, cancellationToken,
                             onRetry).ConfigureAwait(false);
                         continue;
-                    } catch (IOException) when (CanRetry(requestSafety) && attempt < retryBudget) {
+                    } catch (IOException exception) when (exception is not GoogleWorkspaceReceiptPersistenceException
+                        && CanRetry(requestSafety) && attempt < retryBudget) {
                         response.Dispose();
                         await DelayAfterTransportFailureAsync(method, uri, attempt, retryBudget,
                             retryOptions, stopwatch.Elapsed, "network failure while reading response", deadlineSource.Token, cancellationToken,
