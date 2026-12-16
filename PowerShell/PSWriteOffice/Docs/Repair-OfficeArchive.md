@@ -148,7 +148,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Archives.ArchiveRecoveryReport`
+- `OfficeIMO.Archives.ArchiveRecoveryResult`
 
 ## RELATED LINKS
 

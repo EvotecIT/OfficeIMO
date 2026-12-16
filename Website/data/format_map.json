@@ -355,6 +355,10 @@
       "family": "other"
     },
     {
+      "name": "Report definition",
+      "family": "other"
+    },
+    {
       "name": "TOML",
       "family": "other"
     },
@@ -855,7 +859,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "BookProject.LoadProject(bytes).SaveAsEpub(output, options)",
+      "api": "BookProject.LoadProject(bytes).Save(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4417,6 +4421,102 @@
       "support": "Targeted",
       "fidelity": "Semantic",
       "api": "OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-csv",
+      "source": "Report definition",
+      "target": "CSV",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-docx",
+      "source": "Report definition",
+      "target": "DOCX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-html",
+      "source": "Report definition",
+      "target": "HTML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-json",
+      "source": "Report definition",
+      "target": "JSON",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-pdf",
+      "source": "Report definition",
+      "target": "PDF",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-rtf",
+      "source": "Report definition",
+      "target": "RTF",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-xlsx",
+      "source": "Report definition",
+      "target": "XLSX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "report-xml",
+      "source": "Report definition",
+      "target": "XML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, new OfficeConversionOptions { RouteOptions = new OfficeReportExportOptions { DataPath = rows } })",
       "surfaces": [
         "dotnet"
       ]

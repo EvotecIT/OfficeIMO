@@ -6689,7 +6689,6 @@
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -7014,7 +7013,6 @@
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -28132,7 +28130,6 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -28365,7 +28362,6 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -28610,7 +28606,6 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -41110,7 +41105,6 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -41346,7 +41340,6 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -48610,14 +48603,17 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <maml:description>
             <maml:para>Begin arrow style.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EndArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLineMarkerKind</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Triangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Stealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Oval</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>EndArrow</maml:name>
+            <maml:name>OfficeLineMarkerKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -48627,14 +48623,17 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <maml:description>
             <maml:para>End arrow style.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">EndArrow</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLineMarkerKind</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Triangle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Stealth</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Oval</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>EndArrow</maml:name>
+            <maml:name>OfficeLineMarkerKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -48675,15 +48674,15 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <maml:description>
             <maml:para>Connector kind.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">ConnectorKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Dynamic</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Straight</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RightAngle</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Curved</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Dynamic</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>ConnectorKind</maml:name>
+            <maml:name>String</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -48799,14 +48798,17 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <maml:description>
           <maml:para>Begin arrow style.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EndArrow</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLineMarkerKind</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Triangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Stealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Oval</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>EndArrow</maml:name>
+          <maml:name>OfficeLineMarkerKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -48816,14 +48818,17 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <maml:description>
           <maml:para>End arrow style.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">EndArrow</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLineMarkerKind</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Triangle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Stealth</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Diamond</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Oval</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Arrow</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>EndArrow</maml:name>
+          <maml:name>OfficeLineMarkerKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -48864,15 +48869,15 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <maml:description>
           <maml:para>Connector kind.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">ConnectorKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Dynamic</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Straight</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">RightAngle</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Curved</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Dynamic</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>ConnectorKind</maml:name>
+          <maml:name>String</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -58600,7 +58605,6 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -58797,7 +58801,6 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -78769,7 +78772,6 @@ Objects nested deeper than Depth (default 2) are written as their string form wi
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -78909,7 +78911,6 @@ Objects nested deeper than Depth (default 2) are written as their string form wi
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">PreserveVector</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">RasterizeWhenNeeded</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">RequireVector</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeVisualSvgPolicy</maml:name>
@@ -81101,7 +81102,7 @@ list the regular files explicitly.</maml:para>
             <maml:para>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
 Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">ArchiveExtractionOverwrite</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ArchiveExtractionConflict</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
@@ -81109,7 +81110,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
             <command:parameterValue required="false" variableLength="false">OverwriteIfNewer</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>ArchiveExtractionOverwrite</maml:name>
+            <maml:name>ArchiveExtractionConflict</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -81209,7 +81210,7 @@ list the regular files explicitly.</maml:para>
           <maml:para>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
 Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">ArchiveExtractionOverwrite</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ArchiveExtractionConflict</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
@@ -81217,7 +81218,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
           <command:parameterValue required="false" variableLength="false">OverwriteIfNewer</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>ArchiveExtractionOverwrite</maml:name>
+          <maml:name>ArchiveExtractionConflict</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -138616,12 +138617,11 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Charts</maml:name>
           <maml:description>
-            <maml:para>Policy for charts without a reliable native equivalent. Omission retains the native default.</maml:para>
+            <maml:para>Fallback for charts without a reliable native equivalent, used when LossPolicy is Report. Omission retains the native default.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">UnsupportedFeatureMode</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">WarnAndSkip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Flatten</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Rasterize</command:parameterValue>
           </command:parameterValueGroup>
@@ -138718,12 +138718,11 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PivotTables</maml:name>
           <maml:description>
-            <maml:para>Policy for unsupported pivot tables. Omission retains the native default.</maml:para>
+            <maml:para>Fallback for unsupported pivot tables, used when LossPolicy is Report. Omission retains the native default.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">UnsupportedFeatureMode</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">WarnAndSkip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Flatten</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Rasterize</command:parameterValue>
           </command:parameterValueGroup>
@@ -138736,12 +138735,11 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrintLayout</maml:name>
           <maml:description>
-            <maml:para>Policy for print layout without an equivalent. Omission retains the native default.</maml:para>
+            <maml:para>Fallback for print layout without an equivalent, used when LossPolicy is Report. Omission retains the native default.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">UnsupportedFeatureMode</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">WarnAndSkip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Flatten</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Rasterize</command:parameterValue>
           </command:parameterValueGroup>
@@ -138827,12 +138825,11 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Charts</maml:name>
         <maml:description>
-          <maml:para>Policy for charts without a reliable native equivalent. Omission retains the native default.</maml:para>
+          <maml:para>Fallback for charts without a reliable native equivalent, used when LossPolicy is Report. Omission retains the native default.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">UnsupportedFeatureMode</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">WarnAndSkip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Flatten</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Rasterize</command:parameterValue>
         </command:parameterValueGroup>
@@ -138929,12 +138926,11 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PivotTables</maml:name>
         <maml:description>
-          <maml:para>Policy for unsupported pivot tables. Omission retains the native default.</maml:para>
+          <maml:para>Fallback for unsupported pivot tables, used when LossPolicy is Report. Omission retains the native default.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">UnsupportedFeatureMode</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">WarnAndSkip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Flatten</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Rasterize</command:parameterValue>
         </command:parameterValueGroup>
@@ -138947,12 +138943,11 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PrintLayout</maml:name>
         <maml:description>
-          <maml:para>Policy for print layout without an equivalent. Omission retains the native default.</maml:para>
+          <maml:para>Fallback for print layout without an equivalent, used when LossPolicy is Report. Omission retains the native default.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">UnsupportedFeatureMode</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Error</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">WarnAndSkip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Skip</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Flatten</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Rasterize</command:parameterValue>
         </command:parameterValueGroup>
@@ -139070,12 +139065,12 @@ and require an explicit save. The result reports the actual copied rows and colu
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Keep charts out of a strict export</maml:title>
-        <dev:code>$google = New-OfficeExcelGoogleSheetsOptions -Charts WarnAndSkip -PivotTables WarnAndSkip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
-            $plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options $google -Mode Plan
+        <maml:title>Skip charts instead of refusing the export</maml:title>
+        <dev:code>$google = New-OfficeExcelGoogleSheetsOptions -Charts Skip -PivotTables Skip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
+            $plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
             $plan | Format-List</dev:code>
         <dev:remarks>
-          <maml:para>Plans an export that skips charts and pivot tables with a warning and maps a custom function name.</maml:para>
+          <maml:para>Plans an export that skips content Google Sheets cannot hold, such as unsupported charts and pivot tables, with a warning instead of refusing it, and maps a custom function name.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -189697,7 +189692,7 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Archives.ArchiveRecoveryReport</maml:name>
+          <maml:name>OfficeIMO.Archives.ArchiveRecoveryResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -223701,14 +223696,18 @@ equal to an array's length appends.</maml:para>
           <maml:description>
             <maml:para>Horizontal alignment inside the selected shapes' bounds.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">VisioHorizontalAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>VisioHorizontalAlignment</maml:name>
+            <maml:name>OfficeAlignment</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -224171,14 +224170,18 @@ equal to an array's length appends.</maml:para>
         <maml:description>
           <maml:para>Horizontal alignment inside the selected shapes' bounds.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">VisioHorizontalAlignment</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>VisioHorizontalAlignment</maml:name>
+          <maml:name>OfficeAlignment</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

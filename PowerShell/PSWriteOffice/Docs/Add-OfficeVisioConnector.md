@@ -11,7 +11,7 @@ Adds a connector between two Visio shapes.
 ## SYNTAX
 ### Page (Default)
 ```powershell
-Add-OfficeVisioConnector -From <Object> -To <Object> [-Page <VisioPage>] [-Kind <ConnectorKind>] [-FromSide <VisioSide>] [-ToSide <VisioSide>] [-Label <string>] [-LineColor <OfficeColor>] [-LineWeight <OfficeLength>] [-LinePattern <Int32>] [-BeginArrow <EndArrow>] [-EndArrow <EndArrow>] [-PassThru] [<CommonParameters>]
+Add-OfficeVisioConnector -From <Object> -To <Object> [-Page <VisioPage>] [-Kind <string>] [-FromSide <VisioSide>] [-ToSide <VisioSide>] [-Label <string>] [-LineColor <OfficeColor>] [-LineWeight <OfficeLength>] [-LinePattern <Int32>] [-BeginArrow <OfficeLineMarkerKind>] [-EndArrow <OfficeLineMarkerKind>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,10 +36,10 @@ Adds a routed connector between shapes registered in the current DSL scope.
 Begin arrow style.
 
 ```yaml
-Type: EndArrow
+Type: OfficeLineMarkerKind
 Parameter Sets: Page
 Aliases: None
-Possible values: None, Arrow, Triangle
+Possible values: None, Triangle, Stealth, Diamond, Oval, Arrow
 
 Required: False
 Position: named
@@ -52,10 +52,10 @@ Accept wildcard characters: False
 End arrow style.
 
 ```yaml
-Type: EndArrow
+Type: OfficeLineMarkerKind
 Parameter Sets: Page
 Aliases: None
-Possible values: None, Arrow, Triangle
+Possible values: None, Triangle, Stealth, Diamond, Oval, Arrow
 
 Required: False
 Position: named
@@ -100,10 +100,10 @@ Accept wildcard characters: False
 Connector kind.
 
 ```yaml
-Type: ConnectorKind
+Type: String
 Parameter Sets: Page
 Aliases: None
-Possible values: Straight, RightAngle, Curved, Dynamic
+Possible values: Dynamic, Straight, RightAngle, Curved
 
 Required: False
 Position: named

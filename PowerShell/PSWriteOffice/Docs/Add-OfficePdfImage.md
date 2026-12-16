@@ -317,7 +317,7 @@ SvgPolicy for a reusable visual input.
 Type: OfficeVisualSvgPolicy
 Parameter Sets: InputObject, DocumentInputObject
 Aliases: None
-Possible values: PreserveVector, RasterizeWhenNeeded, RequireVector
+Possible values: PreserveVector, RasterizeWhenNeeded
 
 Required: False
 Position: named

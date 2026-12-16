@@ -221,7 +221,7 @@ SVG fidelity policy used by OfficeIMO.ChartForgeX.
 Type: OfficeVisualSvgPolicy
 Parameter Sets: Visual
 Aliases: None
-Possible values: PreserveVector, RasterizeWhenNeeded, RequireVector
+Possible values: PreserveVector, RasterizeWhenNeeded
 
 Required: False
 Position: named

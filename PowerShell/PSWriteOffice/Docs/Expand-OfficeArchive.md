@@ -11,7 +11,7 @@ Extracts verified archive members to a directory.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Overwrite <ArchiveExtractionOverwrite>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Expand-OfficeArchive [-LiteralPath] <string> -Destination <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Overwrite <ArchiveExtractionConflict>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -130,7 +130,7 @@ What to do when the destination already holds files: Fail (the default) requires
 Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.
 
 ```yaml
-Type: ArchiveExtractionOverwrite
+Type: ArchiveExtractionConflict
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values: Fail, Skip, Overwrite, OverwriteIfNewer

@@ -36,23 +36,23 @@ Exports a workbook to a Drive folder under a fixed title.
 
 ### EXAMPLE 3
 ```powershell
-$google = New-OfficeExcelGoogleSheetsOptions -Charts WarnAndSkip -PivotTables WarnAndSkip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
-$plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options $google -Mode Plan
+$google = New-OfficeExcelGoogleSheetsOptions -Charts Skip -PivotTables Skip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
+$plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
 $plan | Format-List
 ```
 
-Plans an export that skips charts and pivot tables with a warning and maps a custom function name.
+Plans an export that skips content Google Sheets cannot hold, such as unsupported charts and pivot tables, with a warning instead of refusing it, and maps a custom function name.
 
 ## PARAMETERS
 
 ### -Charts
-Policy for charts without a reliable native equivalent. Omission retains the native default.
+Fallback for charts without a reliable native equivalent, used when LossPolicy is Report. Omission retains the native default.
 
 ```yaml
 Type: UnsupportedFeatureMode
 Parameter Sets: Default
 Aliases: None
-Possible values: Error, WarnAndSkip, Flatten, Rasterize
+Possible values: Skip, Flatten, Rasterize
 
 Required: False
 Position: named
@@ -174,13 +174,13 @@ Accept wildcard characters: False
 ```
 
 ### -PivotTables
-Policy for unsupported pivot tables. Omission retains the native default.
+Fallback for unsupported pivot tables, used when LossPolicy is Report. Omission retains the native default.
 
 ```yaml
 Type: UnsupportedFeatureMode
 Parameter Sets: Default
 Aliases: None
-Possible values: Error, WarnAndSkip, Flatten, Rasterize
+Possible values: Skip, Flatten, Rasterize
 
 Required: False
 Position: named
@@ -190,13 +190,13 @@ Accept wildcard characters: False
 ```
 
 ### -PrintLayout
-Policy for print layout without an equivalent. Omission retains the native default.
+Fallback for print layout without an equivalent, used when LossPolicy is Report. Omission retains the native default.
 
 ```yaml
 Type: UnsupportedFeatureMode
 Parameter Sets: Default
 Aliases: None
-Possible values: Error, WarnAndSkip, Flatten, Rasterize
+Possible values: Skip, Flatten, Rasterize
 
 Required: False
 Position: named
