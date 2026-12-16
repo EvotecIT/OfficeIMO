@@ -7,7 +7,7 @@
   "repository": {
     "url": "https://github.com/EvotecIT/OfficeIMO",
     "source": "github",
-    "subfolder": "OfficeIMO.Tool"
+    "subfolder": "Sources/OfficeIMO.Tool"
   },
   "websiteUrl": "https://officeimo.com/",
   "packages": [

@@ -1,13 +1,16 @@
 """Regression checks for Registry validation and packaged ownership metadata."""
 
 import io
+import tempfile
 import unittest
+from pathlib import Path
 from zipfile import ZipFile
 
 from jsonschema import ValidationError
 
 from validate_mcp_registry import (
     SCHEMA_URL, validate_launcher_version, validate_marker, validate_metadata, validate_package, validate_release_versions,
+    validate_subfolder,
 )
 
 
@@ -34,6 +37,19 @@ class RegistryValidationTests(unittest.TestCase):
                         dict(server, packages=[]), dict(server, packages=[package, package])):
             with self.subTest(server=invalid), self.assertRaises(ValueError):
                 validate_release_versions(invalid, "3.4.5")
+
+    def test_subfolder_must_be_the_tool_project_folder_inside_the_repository(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repo"
+            tool = root / "Sources" / "OfficeIMO.Tool"
+            tool.mkdir(parents=True)
+            (root / "Sources" / "Other").mkdir()
+            (tool / "OfficeIMO.Tool.csproj").write_text("<Project />")
+            (tool / "server.json").write_text("{}")
+            validate_subfolder({"repository": {"subfolder": "Sources/OfficeIMO.Tool"}}, root)
+            for subfolder in (None, "OfficeIMO.Tool", "Sources/Other", "..", "../repo/Sources/OfficeIMO.Tool/../../.."):
+                with self.subTest(subfolder=subfolder), self.assertRaisesRegex(ValueError, "subfolder"):
+                    validate_subfolder({"repository": {"subfolder": subfolder}}, root)
 
     def test_missing_mismatched_and_duplicate_markers_are_rejected(self):
         for readme in ("", "<!-- mcp-name: io.github.other/server -->",
