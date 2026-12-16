@@ -172,7 +172,12 @@ public sealed class SetOfficeWordPageSetupCommand : PSCmdlet
     {
         if (PageSize.HasValue)
         {
-            section.PageSetup.Size.SetSize(PageSize.Value, Orientation);
+            var size = section.PageSetup.Size;
+            var orientation = Orientation ?? size.Orientation;
+            var oriented = orientation == OfficePageOrientation.Landscape ? PageSize.Value.Landscape() : PageSize.Value.Portrait();
+            size.Orientation = orientation;
+            size.Width = oriented.Width;
+            size.Height = oriented.Height;
         }
         else if (Orientation.HasValue) section.PageSetup.Orientation = Orientation.Value;
         if (MarginPreset.HasValue)

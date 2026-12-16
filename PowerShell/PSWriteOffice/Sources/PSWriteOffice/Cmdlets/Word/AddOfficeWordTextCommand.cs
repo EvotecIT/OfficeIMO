@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example><summary>Append styled text.</summary>
 /// <code>WordParagraph { WordText 'Important: ' -Bold -Font Aptos -Size 11pt; WordText 'read first' -Italic }</code></example>
 /// <example><summary>Add a link and a bookmark reference.</summary>
-/// <code>WordParagraph { WordText 'Example' -Link 'https://example.org' -Tooltip 'External reference'; WordText 'Summary' -Anchor Summary }</code></example>
+/// <code>WordParagraph { WordText 'Example' -Link 'https://example.org' -Tooltip 'External reference'; WordText 'Summary' -LinkBookmark Summary }</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordText", DefaultParameterSetName = "Text")]
 [OutputType(typeof(WordParagraph), typeof(WordHyperlink))]
 [Alias("WordText") ]
@@ -20,7 +20,7 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
     /// <summary>Text segments to append.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Text")]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Link")]
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Anchor")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "LinkBookmark")]
     public string[] Text { get; set; } = Array.Empty<string>();
 
     /// <summary>Paragraph to receive text outside a content block.</summary>
@@ -55,24 +55,24 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
 
-    /// <summary>Absolute hyperlink URL.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = "Link")]
-    public Uri? Link { get; set; }
+    /// <summary>Absolute hyperlink address, such as https://example.org or mailto:user@example.org.</summary>
+    [Parameter(Mandatory = true, ParameterSetName = "Link"), ValidateNotNullOrEmpty]
+    public string? Link { get; set; }
 
-    /// <summary>Bookmark target in this document.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = "Anchor"), ValidateNotNullOrEmpty]
-    public string? Anchor { get; set; }
+    /// <summary>Bookmark in this document that the text links to.</summary>
+    [Parameter(Mandatory = true, ParameterSetName = "LinkBookmark"), ValidateNotNullOrEmpty]
+    public string? LinkBookmark { get; set; }
 
     /// <summary>Hyperlink tooltip.</summary>
-    [Parameter(ParameterSetName = "Link"), Parameter(ParameterSetName = "Anchor")]
+    [Parameter(ParameterSetName = "Link"), Parameter(ParameterSetName = "LinkBookmark")]
     public string? Tooltip { get; set; }
 
     /// <summary>Disable hyperlink navigation history.</summary>
-    [Parameter(ParameterSetName = "Link"), Parameter(ParameterSetName = "Anchor")]
+    [Parameter(ParameterSetName = "Link"), Parameter(ParameterSetName = "LinkBookmark")]
     public SwitchParameter NoHistory { get; set; }
 
     /// <summary>Do not apply the built-in Hyperlink character style.</summary>
-    [Parameter(ParameterSetName = "Link"), Parameter(ParameterSetName = "Anchor")]
+    [Parameter(ParameterSetName = "Link"), Parameter(ParameterSetName = "LinkBookmark")]
     public SwitchParameter NoLinkStyle { get; set; }
 
     /// <summary>Run highlight or shading color; explicit null clears both.</summary>
@@ -83,16 +83,21 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
     [Parameter]
     public OfficeTextBaseline? Baseline { get; set; }
 
-    /// <summary>Emit each newly created run, or each hyperlink for Link and Anchor.</summary>
+    /// <summary>Emit each newly created run, or each hyperlink for Link and LinkBookmark.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
+    private Uri? _link;
+
     /// <inheritdoc />
     protected override void BeginProcessing() {
-        if (Link != null && !Link.IsAbsoluteUri)
-            throw new PSArgumentException("Provide an absolute URL such as https://example.org or mailto:user@example.org.", nameof(Link));
-        if (ParameterSetName == "Anchor" && string.IsNullOrWhiteSpace(Anchor))
-            throw new PSArgumentException("Provide a bookmark anchor.", nameof(Anchor));
+        if (Link != null) {
+            if (!Uri.TryCreate(Link, UriKind.Absolute, out var uri))
+                throw new PSArgumentException("Provide an absolute URL such as https://example.org or mailto:user@example.org.", nameof(Link));
+            _link = uri;
+        }
+        if (ParameterSetName == "LinkBookmark" && string.IsNullOrWhiteSpace(LinkBookmark))
+            throw new PSArgumentException("Provide a bookmark name.", nameof(LinkBookmark));
         // Validate before appending any text or creating an implicit paragraph.
         if (Size.HasValue && (Size.Value.ToPoints() < 0 || Size.Value.ToPoints() > int.MaxValue / 2D))
             throw new ArgumentOutOfRangeException(nameof(Size), "The Word font size is outside the supported range.");
@@ -104,8 +109,8 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         var recording = Paragraph == null ? OfficeDocumentContext.Find<WordCellContent>() : null;
         if (recording != null) {
             if (PassThru) throw new PSArgumentException("Recorded cell content emits native runs only when attached to a table; omit PassThru inside this factory.");
-            var link = Link;
-            var anchor = Anchor;
+            var link = _link;
+            var anchor = LinkBookmark;
             bool useLinkStyle = !NoLinkStyle;
             bool history = !NoHistory;
             var linkOptions = new WordHyperlinkOptions { ApplyStyle = useLinkStyle, Tooltip = Tooltip ?? string.Empty, History = history };
@@ -129,9 +134,9 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         foreach (string entry in Text) {
             WordHyperlink? hyperlink = null;
             if (ParameterSetName == "Link")
-                hyperlink = paragraph.AddHyperlink(entry, Link!, options);
-            else if (ParameterSetName == "Anchor")
-                hyperlink = paragraph.AddBookmarkLink(entry, Anchor!, options);
+                hyperlink = paragraph.AddHyperlink(entry, _link!, options);
+            else if (ParameterSetName == "LinkBookmark")
+                hyperlink = paragraph.AddBookmarkLink(entry, LinkBookmark!, options);
 
             if (hyperlink != null) {
                 foreach (var run in hyperlink.Runs) applyStyle(run);
@@ -164,12 +169,7 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         if (size.HasValue) run.FontSize = size;
         if (!string.IsNullOrWhiteSpace(font)) run.FontFamily(font!);
         if (color.HasValue) run.Color = color;
-        if (backgroundBound) {
-            if (background.HasValue && background.Value.IsThemeRole) {
-                run.BackgroundColor = OfficeColor.Parse(WordRunColor.Resolve(background.Value, run._document).ToRgbHex(), OfficeColorSyntax.Hex);
-            } else if (background.HasValue) WordTextRunService.ApplyBackground(run, background.Value.ToString());
-            else { run.Highlight = null; run.BackgroundColor = null; }
-        }
+        if (backgroundBound) WordTextRunService.ApplyBackground(run, background);
         if (baseline.HasValue) run.Baseline = baseline.Value switch {
             OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
             OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,

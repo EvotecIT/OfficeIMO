@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
                     ? color
                     : null;
             }
-            set => RunShadingFillValue = value?.ToRgbHex() ?? string.Empty;
+            set => RunShadingFillValue = value.HasValue ? WordRunColor.Resolve(value.Value, _document).ToRgbHex() : string.Empty;
         }
 
         /// <summary>

@@ -13,6 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Inserts a PAGE field into the paragraph.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordField", DefaultParameterSetName = "Type")]
+[OutputType(typeof(WordField))]
 [Alias("WordField") ]
 public sealed class AddOfficeWordFieldCommand : PSCmdlet
 {
@@ -50,7 +51,7 @@ public sealed class AddOfficeWordFieldCommand : PSCmdlet
     [Parameter(ValueFromPipeline = true)]
     public WordParagraph? Paragraph { get; set; }
 
-    /// <summary>Emit the paragraph after adding the field.</summary>
+    /// <summary>Emit the created field.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -70,17 +71,18 @@ public sealed class AddOfficeWordFieldCommand : PSCmdlet
             parameters = new List<string>(Parameters);
         }
 
-        if (ParameterSetName == "Type") paragraph.AddField(Type, Format, CustomFormat, Advanced.IsPresent, parameters);
+        WordField created;
+        if (ParameterSetName == "Type") created = paragraph.AddField(Type, Format, CustomFormat, Advanced.IsPresent, parameters);
         else {
             var fieldType = ParameterSetName == "MergeField" ? WordFieldType.MergeField :
                 ParameterSetName == "DocumentProperty" ? WordFieldType.DocProperty : WordFieldType.Ref;
             var field = new WordFieldBuilder(fieldType).AddInstruction(MergeField ?? DocumentProperty ?? Bookmark!, quoted: true);
-            paragraph.AddField(field, Format, CustomFormat);
+            created = paragraph.AddField(field, Format, CustomFormat);
         }
 
         if (PassThru.IsPresent)
         {
-            WriteObject(paragraph);
+            WriteObject(created);
         }
     }
 }

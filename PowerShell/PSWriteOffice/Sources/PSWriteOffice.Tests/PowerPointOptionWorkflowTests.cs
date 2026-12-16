@@ -16,8 +16,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
     [Theory]
     [InlineData("Pdf", "", true)]
     [InlineData("Pdf", "-Content AutoShapes, TextBoxes -Font 'Aptos Display'", false)]
-    [InlineData("Image", "", true)]
-    [InlineData("Image", "-Content Background", false)]
+    [InlineData("ImageExport", "", true)]
+    [InlineData("ImageExport", "-Content Background", false)]
     [InlineData("Odp", "", true)]
     [InlineData("Odp", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy Fail", false)]
     [InlineData("Odp", "-NoImages:$false -NoSpeakerNotes:$false -NoBasicFormatting:$false", true)]
@@ -66,7 +66,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
         using var runspace = Open();
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        shell.AddCommand("New-OfficePowerPointImageOptions").AddParameter("MaxRasterPixelCount", 1024L)
+        shell.AddCommand("New-OfficePowerPointImageExportOptions").AddParameter("MaxRasterPixelCount", 1024L)
             .AddParameter("MaxTotalRasterPixelCount", 4096L);
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
@@ -78,7 +78,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
     private static Runspace Open() {
         var state = InitialSessionState.CreateDefault();
         state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointPdfOptions", typeof(NewOfficePowerPointPdfOptionsCommand), null));
-        state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointImageOptions", typeof(NewOfficePowerPointImageOptionsCommand), null));
+        state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointImageExportOptions", typeof(NewOfficePowerPointImageExportOptionsCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointOdpOptions", typeof(NewOfficePowerPointOdpOptionsCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointHtmlOptions", typeof(NewOfficePowerPointHtmlOptionsCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("Convert-OfficeDocument", typeof(PSWriteOffice.Cmdlets.Conversion.ConvertOfficeDocumentCommand), null));

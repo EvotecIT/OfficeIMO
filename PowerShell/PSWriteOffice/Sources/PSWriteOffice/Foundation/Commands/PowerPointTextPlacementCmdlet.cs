@@ -12,17 +12,17 @@ public abstract class PowerPointTextPlacementCmdlet : OfficeCmdlet {
     public PowerPointSlideSelector? Slide { get; set; }
     /// <summary>Gets or sets the left coordinate; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
     /// <summary>Gets or sets the top coordinate; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
     /// <summary>Gets or sets the width; omission uses the native default for fixed placement.</summary>
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Width { get; set; }
     /// <summary>Gets or sets the height; omission uses the native default for fixed placement.</summary>
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Height { get; set; }
-    /// <summary>Gets or sets the one-based theme grid column; explicit X overrides its position.</summary>
+    /// <summary>Gets or sets the one-based theme grid column; explicit Left overrides its position.</summary>
     [Parameter, ValidateRange(1, 12)]
     public int? Column { get; set; }
     /// <summary>Gets or sets the grid column count; omission with Column uses twelve. Explicit Width overrides it.</summary>
@@ -38,7 +38,7 @@ public abstract class PowerPointTextPlacementCmdlet : OfficeCmdlet {
         if (Width is OfficeLength w && w <= OfficeLength.Zero || Height is OfficeLength h && h <= OfficeLength.Zero)
             throw new ArgumentException("Text-box width and height must be positive.");
         var target = PowerPointManualPlacement.Resolve(Slide);
-        var horizontal = PowerPointManualPlacement.Horizontal(target.Slide, X, Width, Column, Span);
-        return (target.Slide.AddTextBox(text, horizontal.X, Y, horizontal.Width, Height), target.Scope);
+        var horizontal = PowerPointManualPlacement.Horizontal(target.Slide, Left, Width, Column, Span);
+        return (target.Slide.AddTextBox(text, horizontal.X, Top, horizontal.Width, Height), target.Scope);
     }
 }

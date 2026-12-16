@@ -9,13 +9,13 @@ using PSWriteOffice.Services.Visuals;
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Adds a QR code or barcode to a slide.</summary>
-/// <para>Inside PowerPointSlide without coordinates or a size, the code flows through the slide layout and keeps its proportions. X, Y, Width, Height or Slide place it at a fixed position instead. The code is an SVG picture with a PNG fallback; OfficeIMO's PDF conversion places it at print resolution. The alternative text defaults to the symbology and the encoded text.</para>
+/// <para>Inside PowerPointSlide without coordinates or a size, the code flows through the slide layout and keeps its proportions. Left, Top, Width, Height or Slide place it at a fixed position instead. The code is an SVG picture with a PNG fallback; OfficeIMO's PDF conversion places it at print resolution. The alternative text defaults to the symbology and the encoded text.</para>
 /// <example><summary>Close a talk with a link to the slides.</summary>
 /// <code>PowerPointSlide -Title 'Thank you' {
 ///     PowerPointBarcode 'https://evotec.xyz/talks/officeimo'
 /// }</code></example>
 /// <example><summary>Pin a small QR code to a corner of an existing slide.</summary>
-/// <code>PowerPointBarcode 'https://evotec.xyz' -Slide 3 -X 22cm -Y 15cm -Width 2.5cm -PassThru</code></example>
+/// <code>PowerPointBarcode 'https://evotec.xyz' -Slide 3 -Left 22cm -Top 15cm -Width 2.5cm -PassThru</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficePowerPointBarcode")]
 [OutputType(typeof(PowerPointImage))]
 [Alias("PowerPointBarcode")]
@@ -26,11 +26,11 @@ public sealed class AddOfficePowerPointBarcodeCommand : OfficeBarcodeCommandBase
 
     /// <summary>Left position; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
 
     /// <summary>Top position; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
 
     /// <summary>Return the native editable picture.</summary>
     [Parameter]
@@ -41,7 +41,7 @@ public sealed class AddOfficePowerPointBarcodeCommand : OfficeBarcodeCommandBase
         var scope = PowerPointContentScope.Current;
         try {
             var target = PowerPointManualPlacement.Resolve(Slide);
-            PowerPointImage picture = target.Slide.AddBarcode(Type, Text!, X ?? OfficeLength.Zero, Y ?? OfficeLength.Zero, Configure);
+            PowerPointImage picture = target.Slide.AddBarcode(Type, Text!, Left ?? OfficeLength.Zero, Top ?? OfficeLength.Zero, Configure);
             bool fixedPlacement = Slide != null || PowerPointManualPlacement.HasExplicitBounds(MyInvocation.BoundParameters.Keys);
             if (target.Scope != null) {
                 if (fixedPlacement) target.Scope.TrackFixedFigure(picture);

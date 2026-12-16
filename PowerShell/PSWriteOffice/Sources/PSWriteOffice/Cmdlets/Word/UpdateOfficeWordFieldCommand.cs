@@ -23,7 +23,8 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <code>$pdf = New-OfficeWordPdfOptions -Font 'Carlito'
 /// $document = Open-OfficeWord -Path .\Report.docx
 /// $document | Update-OfficeWordField -TableOfContents -LayoutOptions $pdf
-/// Close-OfficeWord -Document $document -Save</code>
+/// Save-OfficeWord -Document $document
+/// Close-OfficeWord -Document $document</code>
 ///   <para>Regenerates the table of contents and refreshes the supported fields, with page numbers from the same layout and fonts as PDF export with $pdf.</para>
 /// </example>
 [Cmdlet(VerbsData.Update, "OfficeWordField", DefaultParameterSetName = "Default")]

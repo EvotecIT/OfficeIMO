@@ -29,8 +29,8 @@ public sealed class WordImageWorkflowTests {
             using var shell = PowerShell.Create();
             shell.Runspace = runspace;
             shell.AddScript(preparedVisual
-                ? "$visual | WordImage -Paragraph $paragraph -Width 72 -Height 24 -Title 'Placed' -Description 'Service availability' -PassThru"
-                : "$paragraph | WordImage -Path $source -Width 72 -Height 24 -Title 'Placed' -Description 'Service availability' -PassThru");
+                ? "$visual | WordImage -Paragraph $paragraph -Width 72 -Height 24 -Title 'Placed' -AltText 'Service availability' -PassThru"
+                : "$paragraph | WordImage -Path $source -Width 72 -Height 24 -Title 'Placed' -AltText 'Service availability' -PassThru");
             var result = shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             var image = Assert.IsType<WordImage>(Assert.Single(result).BaseObject);

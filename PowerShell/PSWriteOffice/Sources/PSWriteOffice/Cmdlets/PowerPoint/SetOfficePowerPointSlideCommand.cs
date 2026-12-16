@@ -33,7 +33,7 @@ public sealed class SetOfficePowerPointSlideCommand : OfficeCmdlet {
     /// <summary>Gets or sets the background color, including theme roles and transparent literals.</summary>
     [Parameter(ParameterSetName = "Default"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor Background { get; set; }
+    public OfficeColor BackgroundColor { get; set; }
     /// <summary>Gets or sets a literal local background image path.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "BackgroundImage"), ValidateNotNullOrEmpty]
     public string? BackgroundImage { get; set; }
@@ -62,7 +62,7 @@ public sealed class SetOfficePowerPointSlideCommand : OfficeCmdlet {
             }
             if (image != null) slide.BackgroundImage(image);
             else if (ClearBackground) slide.ClearBackground();
-            else if (MyInvocation.BoundParameters.ContainsKey(nameof(Background))) slide.BackgroundColor(Background);
+            else if (MyInvocation.BoundParameters.ContainsKey(nameof(BackgroundColor))) slide.BackgroundColor(BackgroundColor);
             if (layout != null) slide.Layout(layout.MasterIndex, layout.LayoutIndex);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) {
                 var title = slide.GetPlaceholder(PowerPointPlaceholderType.Title) ?? slide.GetPlaceholder(PowerPointPlaceholderType.CenteredTitle);

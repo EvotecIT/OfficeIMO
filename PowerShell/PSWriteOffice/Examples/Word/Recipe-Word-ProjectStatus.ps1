@@ -40,12 +40,14 @@ New-OfficeWord -Path $path {
             WordTableCondition -FilterScript { $_.Status -eq 'Done' } -BackgroundColor '#DCFCE7'
         }
 
-        WordParagraph -Text 'Delivery trend' -Style Heading1 {
+        WordParagraph -Style Heading1 {
+            WordText 'Delivery trend'
             Set-OfficeWordParagraph -SpacingBefore 12 -SpacingAfter 6 -KeepWithNext:$true
         }
         WordChart -Type Line -InputObject $trend -Category Week -Value Complete -Title 'Completion by week (%)' -FitToPageWidth -Height 190
 
-        WordParagraph -Text 'Decision' -Style Heading1 {
+        WordParagraph -Style Heading1 {
+            WordText 'Decision'
             Set-OfficeWordParagraph -SpacingBefore 12 -SpacingAfter 6 -KeepWithNext:$true
         }
         WordParagraph {

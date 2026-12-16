@@ -123,7 +123,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces literal text on every slide.
+        ///     Replaces text on every slide; options can select regular-expression matching.
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
@@ -133,9 +133,10 @@ namespace OfficeIMO.PowerPoint {
         public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
             ThrowIfDisposed();
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
-            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
 
-            if (TryReplaceAllInPackage(text, replacement, options, out int count)) return count;
+            // The package fast path matches literal text only.
+            int count = 0;
+            if (!OfficeTextSearch.IsRegularExpression(options) && TryReplaceAllInPackage(text, replacement, options, out count)) return count;
             foreach (PowerPointSlide slide in Slides) {
                 count += slide.ReplaceAll(text, replacement, options);
             }

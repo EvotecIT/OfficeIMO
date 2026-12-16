@@ -13,7 +13,8 @@ try {
     Add-OfficeWordBookmark -Paragraph $paragraph -Name 'Bookmark1'
     Add-OfficeWordField -Paragraph $paragraph -Type Page
 } finally {
-    Close-OfficeWord -Document $doc -Save
+    Save-OfficeWord -Document $doc
+    Close-OfficeWord -Document $doc
 }
 
 Get-OfficeWordParagraph -Path $path -Pattern 'Hello' -SimpleMatch

@@ -34,7 +34,7 @@ Describe 'PowerPointTableEditing workflows' {
                 [PSCustomObject]@{ Region = 'Asia'; Revenue = 8774099 }
             )
 
-            Add-OfficePowerPointTable -Slide $slide -InputObject $rows -View Transpose -X 40 -Y 120 -Width 420 -Height 160 | Out-Null
+            Add-OfficePowerPointTable -Slide $slide -InputObject $rows -View Transpose -Left 40 -Top 120 -Width 420 -Height 160 | Out-Null
 
             $shapeInfo = @(Get-OfficePowerPointShape -Slide $slide | Where-Object Kind -eq 'Table')[0]
             $shapeInfo.RowCount | Should -Be 3
@@ -54,7 +54,7 @@ Describe 'PowerPointTableEditing workflows' {
                 [PSCustomObject]@{ Item = 'Beta'; Qty = 20 }
             )
 
-            $table = Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Property Qty, Item -X 40 -Y 120 -Width 420 -Height 160 -PassThru
+            $table = Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Property Qty, Item -Left 40 -Top 120 -Width 420 -Height 160 -PassThru
 
             $shapeInfo = @(Get-OfficePowerPointShape -Slide $slide | Where-Object Kind -eq 'Table')[0]
             $shapeInfo.RowCount | Should -Be 3
@@ -73,12 +73,12 @@ Describe 'PowerPointTableEditing workflows' {
         $presentation = New-OfficePowerPoint -Path $path
         try {
             $slide = $presentation.AddSlide(0, 1)
-            Add-OfficePowerPointTextBox -Slide $slide -Text 'Draft status' -X 80 -Y 80 -Width 300 -Height 50 | Out-Null
+            Add-OfficePowerPointTextBox -Slide $slide -Text 'Draft status' -Left 80 -Top 80 -Width 300 -Height 50 | Out-Null
             $rows = @(
                 [PSCustomObject]@{ Metric = 'Risk'; State = 'Open' }
                 [PSCustomObject]@{ Metric = 'Quality'; State = 'Ready' }
             )
-            Add-OfficePowerPointTable -Slide $slide -InputObject $rows -X 80 -Y 160 -Width 420 -Height 180 | Out-Null
+            Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 80 -Top 160 -Width 420 -Height 180 | Out-Null
 
             $textShape = Get-OfficePowerPointShape -Document $presentation -Text 'Draft status' -Kind TextBox |
                 Set-OfficePowerPointShapeText -Text 'Ready status' -PassThru
@@ -87,7 +87,7 @@ Describe 'PowerPointTableEditing workflows' {
             $tableShape = Get-OfficePowerPointShape -Document $presentation -Text 'Risk' -Kind Table | Select-Object -First 1
             $tableShape | Should -Not -BeNullOrEmpty
             $tableShape.Shape.GetCell(1, 0).FillColor = 'FFFF00'
-            $row = $tableShape | Add-OfficePowerPointTableRow -TemplateRow 2 -Position 3 -Value 'Latency', 'Investigating' -PassThru
+            $row = $tableShape | Add-OfficePowerPointTableRow -TemplateRow 2 -Position 3 -InputObject 'Latency', 'Investigating' -PassThru
             $row.Cells[0].Text | Should -Be 'Latency'
             $row.Cells[1].Text | Should -Be 'Investigating'
             $row.Cells[0].FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('FFFF00'))
@@ -116,7 +116,7 @@ Describe 'PowerPointTableEditing workflows' {
             $updatedTable.Shape.GetCell(2, 0).Text | Should -Be 'Latency'
             $updatedTable.Shape.GetCell(2, 0).FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('FFFF00'))
             $updatedTable.Shape.GetCell(3, 0).Text | Should -Be 'Quality'
-            { $updatedTable | Add-OfficePowerPointTableRow -Position 6 -Value 'Rejected' -ErrorAction Stop } | Should -Throw
+            { $updatedTable | Add-OfficePowerPointTableRow -Position 6 -InputObject 'Rejected' -ErrorAction Stop } | Should -Throw
             $updatedTable.Shape.Rows.Count | Should -Be 4
             $latencyTable = Get-OfficePowerPointShape -Document $reloaded -Text 'Latency' -Kind Table | Select-Object -First 1
             $latencyTable | Should -Not -BeNullOrEmpty
@@ -133,11 +133,11 @@ Describe 'PowerPointTableEditing workflows' {
             $textBox = PowerPointTextBox -Slide $slide -Content {
                 PowerPointText 'Status: '
                 PowerPointText 'Ready' -Color SeaGreen -Bold
-            } -X 80 -Y 80 -Width 300 -Height 50 -PassThru
+            } -Left 80 -Top 80 -Width 300 -Height 50 -PassThru
             $textBox.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointTextBox'
             $textBox.Text | Should -Be 'Status: Ready'
             $textBox = $textBox | Set-OfficePowerPointShapeText -Content {
-                PowerPointText 'Linked' -Color Crimson -Highlight Yellow -Font Arial -Size 18 -Link 'https://example.org/ppt'
+                PowerPointText 'Linked' -Color Crimson -BackgroundColor Yellow -Font Arial -Size 18 -Link 'https://example.org/ppt'
             } -PassThru
             $textBox.Paragraphs[0].Runs[0].Color | Should -Be ([OfficeIMO.OfficeColor]::FromRgb(220, 20, 60))
             $textBox.Paragraphs[0].Runs[0].BackgroundColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('FFFF00'))
@@ -167,7 +167,7 @@ Describe 'PowerPointTableEditing workflows' {
                 , @('Owner', 'Platform')
                 , @(@{ Text = 'Filled'; FillColor = 'Yellow'; Bold = $true }, 'Styled')
                 , @(@{ Run = 'Queued' }, 'String run')
-            ) -X 80 -Y 150 -Width 420 -Height 140 -PassThru
+            ) -Left 80 -Top 150 -Width 420 -Height 140 -PassThru
             $table.Name = 'RichCellTable'
             $table.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointTable'
             $table.GetCell(0, 0).GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointTableCell'
@@ -184,7 +184,7 @@ Describe 'PowerPointTableEditing workflows' {
             $table.GetCell(2, 0).FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('FFFF00'))
             $table.GetCell(3, 0).Text | Should -Be 'Queued'
 
-            $row = $table | Add-OfficePowerPointTableRow -Value @(
+            $row = $table | Add-OfficePowerPointTableRow -InputObject @(
                 @{ Run = @(
                     @{ Text = 'Latency ' }
                     @{ Text = 'Ready'; Color = 'SeaGreen'; Bold = $true }
@@ -194,7 +194,7 @@ Describe 'PowerPointTableEditing workflows' {
             $row.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointTableRow'
             $row.GetCell(0).Text | Should -Be 'Latency Ready'
 
-            $spannedRow = $table | Add-OfficePowerPointTableRow -Value @(
+            $spannedRow = $table | Add-OfficePowerPointTableRow -InputObject @(
                 @{ Text = 'Total'; ColumnSpan = 2; FillColor = 'AliceBlue' }
             ) -PassThru
             $spannedRow.GetCell(0).Text | Should -Be 'Total'
@@ -203,8 +203,8 @@ Describe 'PowerPointTableEditing workflows' {
 
             $threeColumnTable = Add-OfficePowerPointTable -Slide $slide -InputObject @(
                 , @('Metric', 'Scope', 'Value')
-            ) -X 80 -Y 320 -Width 420 -Height 120 -PassThru
-            $valueAfterSpan = $threeColumnTable | Add-OfficePowerPointTableRow -Value @(
+            ) -Left 80 -Top 320 -Width 420 -Height 120 -PassThru
+            $valueAfterSpan = $threeColumnTable | Add-OfficePowerPointTableRow -InputObject @(
                 @{ Text = 'Total'; ColumnSpan = 2; FillColor = 'AliceBlue' },
                 '42'
             ) -PassThru
@@ -212,21 +212,21 @@ Describe 'PowerPointTableEditing workflows' {
             $valueAfterSpan.GetCell(2).Text | Should -Be '42'
 
             {
-                $threeColumnTable | Add-OfficePowerPointTableRow -Value @(
+                $threeColumnTable | Add-OfficePowerPointTableRow -InputObject @(
                     @{ Text = 'Too wide'; ColumnSpan = 4 }
                 )
             } | Should -Throw '*ColumnSpan 4*'
             $threeColumnTable.Rows.Count | Should -Be 2
 
             {
-                $threeColumnTable | Add-OfficePowerPointTableRow -Value @(
+                $threeColumnTable | Add-OfficePowerPointTableRow -InputObject @(
                     @{ Text = 'Too tall'; RowSpan = 2 }
                 )
             } | Should -Throw '*RowSpan*'
             $threeColumnTable.Rows.Count | Should -Be 2
 
             {
-                $threeColumnTable | Add-OfficePowerPointTableRow -Value @(
+                $threeColumnTable | Add-OfficePowerPointTableRow -InputObject @(
                     @{ Run = @(@{ Text = 'site'; LinkUri = 'https://example.org/table-cell' }) }
                 )
             } | Should -Throw '*do not support hyperlinks yet*'
@@ -251,7 +251,7 @@ Describe 'PowerPointTableEditing workflows' {
                 PowerPointText 'x'
                 $exponent = PowerPointText '2' -PassThru
                 $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Superscript($exponent, 30)
-            } -X 360 -Y 80 -Width 120 -Height 50 -PassThru
+            } -Left 360 -Top 80 -Width 120 -Height 50 -PassThru
             $baselineTextBox.Text | Should -Be 'x2'
 
             $baselineTable = Add-OfficePowerPointTable -Slide $slide -InputObject @(
@@ -264,7 +264,7 @@ Describe 'PowerPointTableEditing workflows' {
                         )
                     }
                 )
-            ) -X 80 -Y 450 -Width 240 -Height 80 -PassThru
+            ) -Left 80 -Top 450 -Width 240 -Height 80 -PassThru
             $baselineTable.GetCell(0, 0).Text | Should -Be 'H2O'
 
             Save-OfficePowerPoint -Document $presentation
@@ -298,7 +298,7 @@ Describe 'PowerPointTableEditing workflows' {
                     Color    = 'Red'
                     FontSize = 'Large'
                 }
-            ) -X 80 -Y 150 -Width 300 -Height 100 -PassThru
+            ) -Left 80 -Top 150 -Width 300 -Height 100 -PassThru
 
             $table.GetCell(0, 0).Text | Should -Be 'Text'
             $table.GetCell(0, 1).Text | Should -Be 'Color'
@@ -325,7 +325,7 @@ Describe 'PowerPointTableEditing workflows' {
                     , @(
                         @{ Run = @(@{ Text = 'site'; LinkUri = 'https://example.org/table-cell' }) }
                     )
-                ) -X 80 -Y 150 -Width 300 -Height 100 -ErrorAction Stop
+                ) -Left 80 -Top 150 -Width 300 -Height 100 -ErrorAction Stop
             } | Should -Throw '*do not support hyperlinks yet*'
 
             @($slide.Tables).Count | Should -Be 0
@@ -372,7 +372,7 @@ Describe 'PowerPointTableEditing workflows' {
                     @{ Run = @(@{ Text = 'Total'; Bold = $true }) },
                     'Two'
                 )
-            ) -X 80 -Y 150 -Width 420 -Height 140 -PassThru
+            ) -Left 80 -Top 150 -Width 420 -Height 140 -PassThru
 
             $table.GetCell(0, 0).Text | Should -Be 'Qty'
             $table.GetCell(0, 1).Text | Should -Be 'Item'
@@ -396,7 +396,7 @@ Describe 'PowerPointTableEditing workflows' {
                 [pscustomobject]@{
                     Run = @('Nightly', 'Daily')
                 }
-            ) -X 80 -Y 150 -Width 300 -Height 100 -PassThru
+            ) -Left 80 -Top 150 -Width 300 -Height 100 -PassThru
 
             $table.GetCell(0, 0).Text | Should -Be 'Run'
             $table.GetCell(1, 0).Text | Should -Match 'Nightly'

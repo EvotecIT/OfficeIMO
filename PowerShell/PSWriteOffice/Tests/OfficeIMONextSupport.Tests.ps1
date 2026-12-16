@@ -400,7 +400,7 @@ Describe 'Expanded OfficeIMO support' {
             }
         }
 
-        $batchOptions = New-OfficeWordImageOptions
+        $batchOptions = New-OfficeWordImageExportOptions
         $batchFolder = Join-Path $TestDrive 'word-pages'
         $batch = @(Export-OfficeDocumentImage -Path $wordPath -Page '1-2' -OutputDirectory $batchFolder -Format Svg -Options $batchOptions)
         $batch | Should -HaveCount 2

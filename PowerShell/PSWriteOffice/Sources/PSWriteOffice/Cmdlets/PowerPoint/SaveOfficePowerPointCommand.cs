@@ -7,7 +7,7 @@ using PSWriteOffice.Services.PowerPoint;
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Saves a live presentation without closing it.</summary>
-/// <para>Uses the supplied path or the document's associated destination. Omitted Password preserves loaded encryption. PassThru returns the saved FileInfo.</para>
+/// <para>Uses the supplied path or the document's associated destination and replaces an existing file unless NoClobber is set. Omitted Password preserves loaded encryption. SaveOptions accepts native options or a hashtable. PassThru returns the saved FileInfo.</para>
 /// <example>
 ///   <summary>Save a live document to a new destination.</summary>
 ///   <code>$deck = New-OfficePowerPoint
@@ -27,7 +27,12 @@ public sealed class SaveOfficePowerPointCommand : OfficeSaveCmdlet {
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
 
-    /// <summary>Explicitly accept reported native-save reductions.</summary>
+    /// <summary>Native save options or a hashtable of their property names.</summary>
+    [Parameter]
+    [OfficeOptionsTransformation(typeof(PowerPointSaveOptions)), ValidateNotNull]
+    public PowerPointSaveOptions? SaveOptions { get; set; }
+
+    /// <summary>Explicitly accept reported native-save reductions; overrides SaveOptions when supplied.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 
@@ -48,7 +53,8 @@ public sealed class SaveOfficePowerPointCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        SaveDocument(destination, "Save PowerPoint presentation", () => document.Save(destination, PowerPointDocumentService.NativeSaveOptions(AllowLoss.IsPresent, Password,
+        SaveDocument(destination, "Save PowerPoint presentation", () => document.Save(destination, PowerPointDocumentService.NativeSaveOptions(SaveOptions,
+                MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) ? AllowLoss.IsPresent : null, Password,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Password)))),
             () => { if (Show) OfficeShow.Open(destination); });
     }

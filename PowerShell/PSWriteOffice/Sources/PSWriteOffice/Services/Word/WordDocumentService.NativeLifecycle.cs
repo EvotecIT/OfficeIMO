@@ -11,9 +11,13 @@ public static partial class WordDocumentService {
             throw new InvalidOperationException("Use DocumentPersistenceMode.Explicit before saving or closing a Word document through PSWriteOffice.");
     }
 
-    /// <summary>Creates native save policy while retaining loaded encryption when Password was omitted.</summary>
-    internal static WordSaveOptions NativeSaveOptions(bool allowLoss, SecureString? password, bool passwordBound) {
-        var options = new WordSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
+    /// <summary>
+    /// Copies the caller's save options and applies explicit switches over them. Loss is refused unless AllowLoss or the
+    /// options accept it; loaded encryption is retained when Password was omitted.
+    /// </summary>
+    internal static WordSaveOptions NativeSaveOptions(WordSaveOptions? source, bool? allowLoss, SecureString? password, bool passwordBound) {
+        var options = source?.Clone() ?? new WordSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (allowLoss.HasValue) options.LossPolicy = allowLoss.Value ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (passwordBound) options.Password = password.ToPlainText();
         return options;
     }

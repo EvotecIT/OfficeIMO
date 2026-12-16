@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a native text box with deliberate placement and plain or rich content.</summary>
 /// <example><summary>Place rich text at physical coordinates.</summary>
 /// <code>PowerPointSlide -Title 'Service review' {
-///     PowerPointTextBox -X 2cm -Y 4cm -Width 12cm -Height 3cm {
+///     PowerPointTextBox -Left 2cm -Top 4cm -Width 12cm -Height 3cm {
 ///         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
 ///     }
 /// }</code></example>

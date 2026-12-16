@@ -46,7 +46,8 @@ try {
         Where-Object { $_.ListItems.Text -contains 'Initial review' } |
         Add-OfficeWordListItem -Text 'Go-live approval'
 } finally {
-    Close-OfficeWord -Document $document -Save
+    Save-OfficeWord -Document $document
+    Close-OfficeWord -Document $document
 }
 
 Write-Host "Updated Word document saved to $path"

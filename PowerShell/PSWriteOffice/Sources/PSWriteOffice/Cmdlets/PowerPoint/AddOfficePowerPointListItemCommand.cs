@@ -39,10 +39,10 @@ public sealed class AddOfficePowerPointListItemCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Gets or sets the highlight color.</summary>
+    /// <summary>Gets or sets the text background (highlight) color.</summary>
     [Parameter(ParameterSetName = "Text"), OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Highlight { get; set; }
+    public OfficeColor? BackgroundColor { get; set; }
     /// <summary>Gets or sets the font family.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Font { get; set; }
@@ -64,7 +64,7 @@ public sealed class AddOfficePowerPointListItemCommand : OfficeCmdlet {
                 item.ClearInlineContent();
                 using (OfficeDocumentContext.Push(new PowerPointTextScope(scope, item))) Content.Invoke();
             } else foreach (var run in item.Runs)
-                PowerPointTextFormatting.Apply(run, scope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, Highlight, Font, Size);
+                PowerPointTextFormatting.Apply(run, scope, BoundSwitch(nameof(Bold)), BoundSwitch(nameof(Italic)), BoundSwitch(nameof(Strikethrough)), Underline, Color, BackgroundColor, Font, Size);
             if (PassThru) WriteObject(item);
         } catch {
             PowerPointTextRun.DiscardContent(item.Element, item.OwnerPartRef, item.SlidePartRef);

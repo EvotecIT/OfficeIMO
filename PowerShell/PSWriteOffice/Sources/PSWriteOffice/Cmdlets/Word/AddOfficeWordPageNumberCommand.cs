@@ -13,6 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Outputs “Page # of #” in the footer.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordPageNumber", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordPageNumber))]
 [Alias("WordPageNumber") ]
 public sealed class AddOfficeWordPageNumberCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Include “of N” when true.</summary>
@@ -35,7 +36,7 @@ public sealed class AddOfficeWordPageNumberCommand : PSWriteOffice.Cmdlets.Offic
             throw new InvalidOperationException("WordPageNumber must be called within WordHeader or WordFooter.");
         }
 
-        target.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = IncludeTotal.IsPresent, Format = Format, Separator = Separator });
-        WritePassThru(target);
+        var pageNumber = target.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = IncludeTotal.IsPresent, Format = Format, Separator = Separator });
+        WritePassThru(pageNumber);
     }
 }

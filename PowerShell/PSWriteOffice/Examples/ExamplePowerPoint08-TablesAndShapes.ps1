@@ -11,9 +11,9 @@ $data = @(
 
 New-OfficePowerPoint -Path $path -Force {
     PowerPointSlide -Title 'Tables & Shapes' {
-        PowerPointTable -InputObject $data -X 60 -Y 140 -Width 420 -Height 200
-        PowerPointShape -Type Ellipse -X 520 -Y 140 -Width 140 -Height 140 -FillColor '#FFE699' -OutlineColor '#C65911' -OutlineWidth 1
-        PowerPointTextBox 'Highlights' -X 530 -Y 300 -Width 120 -Height 40
+        PowerPointTable -InputObject $data -Left 60 -Top 140 -Width 420 -Height 200
+        PowerPointShape -Type Ellipse -Left 520 -Top 140 -Width 140 -Height 140 -FillColor '#FFE699' -StrokeColor '#C65911' -StrokeWidth 1
+        PowerPointTextBox 'Highlights' -Left 530 -Top 300 -Width 120 -Height 40
     }
 }
 Write-Host "Presentation saved to $path"

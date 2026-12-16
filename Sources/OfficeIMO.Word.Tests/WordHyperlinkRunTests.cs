@@ -19,6 +19,7 @@ public sealed class WordHyperlinkRunTests {
         var loaded = Assert.Single(reloaded.Hyperlinks);
         Assert.Equal(new Uri("https://example.com/report?q=1"), loaded.Uri);
         Assert.Equal("Report", loaded.Tooltip);
+        Assert.Equal("the full\treportnow\nplease", loaded.Text);
         Assert.Collection(loaded.Runs,
             run => Assert.Equal(("the ", false, false), (run.Text, run.Bold, run.Italic)),
             run => Assert.Equal(("full\treport", true, false), (run.Text, run.Bold, run.Italic)),

@@ -19,7 +19,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         runspace.SessionStateProxy.SetVariable("source", source);
         runspace.SessionStateProxy.SetVariable("target", path);
         runspace.SessionStateProxy.SetVariable("visual", visual);
-        string command = preparedVisual ? "$visual | PowerPointImage -AlternativeText 'Three color bands'" : "PowerPointImage -Path $source -AlternativeText 'Three color bands'";
+        string command = preparedVisual ? "$visual | PowerPointImage -AltText 'Three color bands'" : "PowerPointImage -Path $source -AltText 'Three color bands'";
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
         shell.AddScript($$"""
             New-OfficePowerPoint -Path $target {
@@ -27,8 +27,8 @@ public sealed partial class PowerPointContentWorkflowTests {
                     $script:flowPicture = {{command}} -FocalPoint '0.85,0.5' -PassThru
                 }
                 $script:flowPicture.AltText = 'Edited after layout'
-                $script:fixedPicture = {{command}} -Slide 1 -X 2cm -Y 3cm -Width 3cm -Height 3cm -FocalPoint Right -PassThru
-                $script:gridPicture = {{command}} -Slide 1 -Column 2 -Span 3 -Y 200pt -Height 3cm -FocalPoint Left -PassThru
+                $script:fixedPicture = {{command}} -Slide 1 -Left 2cm -Top 3cm -Width 3cm -Height 3cm -FocalPoint Right -PassThru
+                $script:gridPicture = {{command}} -Slide 1 -Column 2 -Span 3 -Top 200pt -Height 3cm -FocalPoint Left -PassThru
             }
             """);
         shell.Invoke();

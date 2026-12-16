@@ -12,12 +12,12 @@ $agenda = @(
 )
 
 New-OfficePowerPoint -Path $path -Theme Modern -Force -PassThru {
-    PowerPointSlide -Title 'Automation Workshop' -TemplateLayout Title -Subtitle 'From repeatable data to reviewable documents' {
+    PowerPointSlide -Title 'Automation Workshop' -TemplateLayout 'Title Slide' -Subtitle 'From repeatable data to reviewable documents' {
         Set-OfficePowerPointNotes 'Ask participants to name one document they rebuild manually every week.'
     }
     PowerPointSlide -Title 'Learning objectives' {
         PowerPointList -Items 'Choose the right document format', 'Compose content with a PowerShell DSL', 'Validate the generated artifact', 'Keep data and presentation concerns separate' `
-            -X 2cm -Y 4cm -Width 28cm -Height 6cm -BulletChar '•'
+            -Left 2cm -Top 4cm -Width 28cm -Height 6cm -BulletChar '•'
         Set-OfficePowerPointNotes 'Connect every objective to the participant examples collected at the start.'
     }
     PowerPointSlide -Title 'Workshop agenda' {

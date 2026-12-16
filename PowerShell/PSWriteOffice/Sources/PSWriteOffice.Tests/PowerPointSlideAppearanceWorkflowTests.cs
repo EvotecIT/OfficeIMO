@@ -13,7 +13,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
         shell.AddScript("""
-            PowerPointSlide -Document $deck -Title 'Service details' -Layout TitleAndContent -Background Accent2 -Transition Fade -PassThru {
+            PowerPointSlide -Document $deck -Title 'Service details' -Layout TitleAndContent -BackgroundColor Accent2 -Transition Fade -PassThru {
                 PowerPointParagraph { PowerPointText ('Retained detail. ' * 40) -Size 72 }
             }
             """);

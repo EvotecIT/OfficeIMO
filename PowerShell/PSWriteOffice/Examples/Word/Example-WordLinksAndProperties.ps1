@@ -11,7 +11,7 @@ New-OfficeWord -Path $Path {
         WordText 'Visit '
         WordText -Text 'Example.org' -Link 'https://example.org'  -Tooltip 'External reference'
         WordText ' or jump to the '
-        WordText -Text 'Summary' -Anchor 'Summary'
+        WordText -Text 'Summary' -LinkBookmark 'Summary'
         WordText '.'
     }
 

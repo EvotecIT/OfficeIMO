@@ -9,7 +9,7 @@ try {
         Where-Object Name -eq 'Title and Content' | Select-Object -First 1
 
     Set-OfficePowerPointLayoutPlaceholder -Document $presentation -TemplateLayout $layout -Type Title `
-        -X 60pt -Y 40pt -Width 600pt -Height 120pt -TextMargin 6pt,8pt -Style Title -Size 32pt -Bold
+        -Left 60pt -Top 40pt -Width 600pt -Height 120pt -TextMargin 6pt,8pt -Style Title -Size 32pt -Bold
 
     PowerPointSlide -Document $presentation -TemplateLayout $layout -Title 'Status update' {
         PowerPointParagraph 'The title inherits the layout bounds, margins and text style.'

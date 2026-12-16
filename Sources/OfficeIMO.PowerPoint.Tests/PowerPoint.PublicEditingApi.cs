@@ -40,14 +40,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ReplaceAllRejectsRegularExpressionModeInsteadOfMatchingLiterally() {
+        public void ReplaceAllMatchesRegularExpressionsAcrossRunsTablesAndNotes() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            PowerPointTextBox box = presentation.AddSlide().AddTextBox("Order 12 items");
-            var options = new PowerPointTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression };
+            PowerPointSlide slide = presentation.AddSlide();
+            PowerPointTextBox box = slide.AddTextBox(string.Empty);
+            PowerPointParagraph paragraph = box.AddParagraph("Order ");
+            paragraph.AddText("1").Bold = true;
+            paragraph.AddText("2 ITEMS today");
+            PowerPointTableCell cell = slide.AddTable(1, 1).GetCell(0, 0);
+            cell.Text = "7 items";
+            slide.Notes.Text = "Ship 3 items";
+            var options = new PowerPointTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression, IncludeNotes = true };
 
-            Assert.Throws<NotSupportedException>(() => presentation.ReplaceAll(@"\d+ items", "x", options));
-            Assert.Throws<NotSupportedException>(() => box.ReplaceAll(@"\d+ items", "x", options));
-            Assert.Equal("Order 12 items", box.Text);
+            Assert.Equal(3, presentation.ReplaceAll(@"(\d+) items", "$1 parcels", options));
+            Assert.Contains("Order 12 parcels today", box.Text);
+            Assert.Equal("7 parcels", cell.Text);
+            Assert.Equal("Ship 3 parcels", slide.Notes.Text);
+            Assert.Throws<ArgumentException>(() => presentation.ReplaceAll("(", "x", options));
         }
 
         [Fact]

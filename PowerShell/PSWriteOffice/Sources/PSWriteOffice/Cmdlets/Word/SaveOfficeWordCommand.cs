@@ -7,7 +7,7 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Saves a live Word document without closing it.</summary>
-/// <para>Uses the supplied path or associated destination. Omitted Password preserves loaded encryption. PassThru returns the saved FileInfo. The document must use explicit persistence.</para>
+/// <para>Uses the supplied path or associated destination and replaces an existing file unless NoClobber is set. Omitted Password preserves loaded encryption. SaveOptions accepts native options or a hashtable. PassThru returns the saved FileInfo. The document must use explicit persistence.</para>
 /// <example><summary>Save and retain the live document for further editing.</summary>
 /// <code>Save-OfficeWord -Document $document -Path ./Report.docx -PassThru
 /// Close-OfficeWord -Document $document</code></example>
@@ -33,7 +33,12 @@ public sealed class SaveOfficeWordCommand : OfficeSaveCmdlet {
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
 
-    /// <summary>Explicitly accept reported native-save reductions.</summary>
+    /// <summary>Native save options or a hashtable of their property names.</summary>
+    [Parameter]
+    [OfficeOptionsTransformation(typeof(WordSaveOptions)), ValidateNotNull]
+    public WordSaveOptions? SaveOptions { get; set; }
+
+    /// <summary>Explicitly accept reported native-save reductions; overrides SaveOptions when supplied.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 
@@ -51,7 +56,8 @@ public sealed class SaveOfficeWordCommand : OfficeSaveCmdlet {
         }
         destination = ResolveOutputPath(destination!);
         bool passwordBound = MyInvocation.BoundParameters.ContainsKey(nameof(Password));
-        SaveDocument(destination, "Save Word document", () => Document.Save(destination, WordDocumentService.NativeSaveOptions(AllowLoss.IsPresent, Password, passwordBound)),
+        SaveDocument(destination, "Save Word document", () => Document.Save(destination, WordDocumentService.NativeSaveOptions(SaveOptions,
+                MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) ? AllowLoss.IsPresent : null, Password, passwordBound)),
             () => { 
                 bool encrypted = passwordBound ? Password != null : WordDocumentService.IsEncryptedSource(Document);
                 WordDocumentService.UpdateSaveAssociation(Document, destination, encrypted);

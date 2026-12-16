@@ -32,19 +32,14 @@ Describe 'Native nonExcel mutation decisions' {
         Test-Path -LiteralPath $directory | Should -BeFalse
     }
 
-    It 'keeps a no-save Word document live and tracked when WhatIf refuses closure' {
+    It 'closes the current tracked Word document when no document is passed' {
         $document = New-OfficeWord
         try {
             $document | Add-OfficeWordParagraph -Text 'Unsaved work'
-            Close-OfficeWord -Document $document -WhatIf
-            $document.IsDisposed | Should -BeFalse
-            Close-OfficeWord -WhatIf
-            $document.IsDisposed | Should -BeFalse
-            $document | Add-OfficeWordParagraph -Text 'Still editable'
-            Close-OfficeWord -Confirm:$false
+            Close-OfficeWord
             $document.IsDisposed | Should -BeTrue
         } finally {
-            if (-not $document.IsDisposed) { Close-OfficeWord -Document $document -Confirm:$false }
+            if (-not $document.IsDisposed) { Close-OfficeWord -Document $document }
         }
     }
 }
@@ -65,7 +60,7 @@ Describe 'NonExcel source and rich content contracts' {
             $runs[0].Italic | Should -BeFalse
             $runs[1].Bold | Should -BeTrue
             $runs[1].Italic | Should -BeTrue
-        } finally { Close-OfficeWord -Document $document -Confirm:$false }
+        } finally { Close-OfficeWord -Document $document }
     }
 
     It 'rejects conflicting rich inputs through native parameter binding' {
@@ -79,7 +74,7 @@ Describe 'NonExcel source and rich content contracts' {
                 Should -Throw -ErrorId 'NamedParameterNotFound,*'
             $empty = Add-OfficeWordParagraph -Document $document -PassThru
             $empty | Should -Not -BeNullOrEmpty
-        } finally { Close-OfficeWord -Document $document -Confirm:$false }
+        } finally { Close-OfficeWord -Document $document }
     }
 
     It 'reads literal bracket PDF filenames and preserves a caller-owned live document' {

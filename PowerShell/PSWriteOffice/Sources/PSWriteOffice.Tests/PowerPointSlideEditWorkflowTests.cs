@@ -16,7 +16,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         using var document = Create();
         using var runspace = Open(); runspace.SessionStateProxy.SetVariable("deck", document);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript(command + " -Title 'Updated' -Background Accent2 -Transition Fade -PassThru");
+        shell.AddScript(command + " -Title 'Updated' -BackgroundColor Accent2 -Transition Fade -PassThru");
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Same(document.Slides[0], Assert.Single(result).BaseObject);
@@ -37,7 +37,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("deck", document); runspace.SessionStateProxy.SetVariable("other", other);
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
-        shell.AddScript(command + " -Title 'Must not apply' -Background Red -PassThru");
+        shell.AddScript(command + " -Title 'Must not apply' -BackgroundColor Red -PassThru");
         Exception? failure = null;
         var result = new System.Collections.ObjectModel.Collection<PSObject>();
         try { result = shell.Invoke(); } catch (Exception error) { failure = error; }

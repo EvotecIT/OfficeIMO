@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>Set-OfficePowerPointTheme -Document $deck -Theme Boardroom -AllMasters</code></example>
 /// <example><summary>Fine-tune the first master's theme without restyling its layouts.</summary>
 /// <code>Set-OfficePowerPointTheme -Document $deck -Colors @{ Accent1 = '#0F766E' } -HeadingFont 'Segoe UI Semibold' -BodyFont 'Segoe UI' -Name 'Service Brief'</code></example>
-[Cmdlet(VerbsCommon.Set, "OfficePowerPointTheme", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Set, "OfficePowerPointTheme", DefaultParameterSetName = "Document")]
 [OutputType(typeof(PowerPointDocument))]
 public sealed class SetOfficePowerPointThemeCommand : OfficeDocumentCmdlet<PowerPointDocument> {
     /// <summary>Gets or sets a built-in theme, OfficeTheme object or document/template path. Applying it restyles masters and layouts before overrides.</summary>
@@ -74,7 +74,7 @@ public sealed class SetOfficePowerPointThemeCommand : OfficeDocumentCmdlet<Power
             int[] masters = AllMasters
                 ? PowerPointTemplate.Inspect(document).Masters.Select(master => master.MasterIndex).ToArray()
                 : new[] { Master - 1 };
-            // Resolve every override before changing any master, including under WhatIf.
+            // Resolve every override before changing any master.
             var overrides = new Dictionary<int, Dictionary<OfficeColorRole, OfficeColor>>();
             foreach (int master in masters) {
                 OfficeTheme palette = theme ?? document.GetTheme(master);
@@ -91,7 +91,6 @@ public sealed class SetOfficePowerPointThemeCommand : OfficeDocumentCmdlet<Power
                 }
                 overrides.Add(master, colors);
             }
-            if (!ShouldProcess(AllMasters ? "All presentation masters" : $"Presentation master {Master}", "Update PowerPoint theme")) return;
             if (theme != null) document.ApplyTheme(theme, AllMasters ? null : Master - 1);
             foreach (int master in masters) {
                 document.ThemeColors(overrides[master], master);

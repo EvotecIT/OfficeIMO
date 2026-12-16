@@ -13,6 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Creates a section header that prints “Confidential”.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordHeader", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordHeader))]
 [Alias("WordHeader") ]
 public sealed class AddOfficeWordHeaderCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>The header type to modify.</summary>

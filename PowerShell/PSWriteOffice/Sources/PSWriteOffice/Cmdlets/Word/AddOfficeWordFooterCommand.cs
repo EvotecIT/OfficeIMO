@@ -13,6 +13,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Inserts a footer displaying “Page X of Y”.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordFooter", DefaultParameterSetName = "Default")]
+[OutputType(typeof(WordFooter))]
 [Alias("WordFooter") ]
 public sealed class AddOfficeWordFooterCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>The footer kind (Default/First/Even).</summary>

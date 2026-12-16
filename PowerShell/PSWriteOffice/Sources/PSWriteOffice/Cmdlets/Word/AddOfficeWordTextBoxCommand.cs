@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <summary>Add a positioned report callout.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Report.docx {
-///     WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -X 1.5cm -Y 1cm -AutoFitToTextSize
+///     WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -Left 1.5cm -Top 1cm -AutoFitToTextSize
 /// }</code>
 ///   <para>Creates a native OfficeIMO Word text box and applies sizing/positioning through OfficeIMO's text-box API.</para>
 /// </example>
@@ -40,12 +40,12 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
     /// <summary>Horizontal offset; numbers mean points and unit suffixes are accepted.</summary>
     [Parameter]
     [PSWriteOffice.Foundation.OfficeLengthTransformation]
-    public OfficeLength? X { get; set; }
+    public OfficeLength? Left { get; set; }
 
     /// <summary>Vertical offset; numbers mean points and unit suffixes are accepted.</summary>
     [Parameter]
     [PSWriteOffice.Foundation.OfficeLengthTransformation]
-    public OfficeLength? Y { get; set; }
+    public OfficeLength? Top { get; set; }
 
     /// <summary>Horizontal alignment for anchored text boxes.</summary>
     [Parameter]
@@ -80,7 +80,7 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
             throw new PSArgumentOutOfRangeException(nameof(Height), Height, "Text-box height must be positive.");
         var context = WordDslContext.Require(this);
         var paragraph = context.CurrentParagraph ?? context.RequireParagraphHost().AddParagraph();
-        var textBox = new WordTextBox(context.Document, paragraph, Text, Wrap);
+        var textBox = paragraph.AddTextBox(Text, new WordTextBoxOptions { Wrapping = Wrap });
 
         if (Width.HasValue)
         {
@@ -94,14 +94,14 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
             textBox.RelativeHeightPercentage = 0;
         }
 
-        if (X.HasValue)
+        if (Left.HasValue)
         {
-            textBox.HorizontalPositionOffset = X.Value;
+            textBox.HorizontalPositionOffset = Left.Value;
         }
 
-        if (Y.HasValue)
+        if (Top.HasValue)
         {
-            textBox.VerticalPositionOffset = Y.Value;
+            textBox.VerticalPositionOffset = Top.Value;
         }
 
         if (HorizontalAlignment.HasValue)

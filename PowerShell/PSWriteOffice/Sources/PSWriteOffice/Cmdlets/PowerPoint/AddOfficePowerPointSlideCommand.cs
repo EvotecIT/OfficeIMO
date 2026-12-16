@@ -54,7 +54,7 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
     public SwitchParameter NoSlideNumber { get; set; }
     /// <summary>Gets or sets the background color for this slide and its continuations, including theme roles.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor Background { get; set; }
+    public OfficeColor BackgroundColor { get; set; }
     /// <summary>Gets or sets a literal local background image path for this slide and its continuations.</summary>
     [Parameter, ValidateNotNullOrEmpty]
     public string? BackgroundImage { get; set; }
@@ -74,13 +74,13 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
         }
         PowerPointTemplateLayoutInfo? template;
         string? image;
-        bool backgroundBound = MyInvocation.BoundParameters.ContainsKey(nameof(Background));
+        bool backgroundBound = MyInvocation.BoundParameters.ContainsKey(nameof(BackgroundColor));
         bool transitionBound = MyInvocation.BoundParameters.ContainsKey(nameof(Transition));
         try {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Master)) && TemplateLayout == null)
                 throw new ArgumentException("Master requires TemplateLayout.", nameof(Master));
             if (backgroundBound && BackgroundImage != null)
-                throw new ArgumentException("Choose Background or BackgroundImage for one slide.");
+                throw new ArgumentException("Choose BackgroundColor or BackgroundImage for one slide.");
             if (transitionBound && !Enum.IsDefined(typeof(PowerPointSlideTransition), Transition))
                 throw new ArgumentException("Choose a supported slide transition.", nameof(Transition));
             template = TemplateLayout?.Resolve(document, Master, MyInvocation.BoundParameters.ContainsKey(nameof(Master)));
@@ -102,7 +102,7 @@ public sealed class AddOfficePowerPointSlideCommand : OfficeDocumentCmdlet<Power
             var result = content.Complete(slide, options, physicalSlides => {
                 foreach (var physical in physicalSlides) {
                     if (image != null) physical.BackgroundImage(image);
-                    else if (backgroundBound) physical.BackgroundColor(Background);
+                    else if (backgroundBound) physical.BackgroundColor(BackgroundColor);
                     if (transitionBound) physical.Transition = Transition;
                 }
             });

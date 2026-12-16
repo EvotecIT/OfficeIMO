@@ -17,7 +17,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.AddScript($$"""
             New-OfficePowerPoint -Path $target {
                 PowerPointSlide -Title 'Localized data' {
-                    PowerPointTable -InputObject {{data}} -Culture fr-FR -Style 'Medium Style 2 - Accent 2' -X 2.5cm -Y 5cm -Width 12cm -Height 3cm
+                    PowerPointTable -InputObject {{data}} -Culture fr-FR -Style 'Medium Style 2 - Accent 2' -Left 2.5cm -Top 5cm -Width 12cm -Height 3cm
                 }
             }
             """);
@@ -52,7 +52,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         shell.Runspace = runspace;
         shell.AddScript("""
             Open-OfficePowerPoint -Path $target {
-                PowerPointTable -Slide 2 -Rows 2 -Columns 1 -Column 7 -Span 6 -Y 5cm -Height 3cm -Style '{5940675A-B579-460E-94D1-54222C63F5DA}'
+                PowerPointTable -Slide 2 -Rows 2 -Columns 1 -Column 7 -Span 6 -Top 5cm -Height 3cm -Style '{5940675A-B579-460E-94D1-54222C63F5DA}'
             }
             """);
         shell.Invoke();

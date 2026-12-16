@@ -1,5 +1,6 @@
 using PSWriteOffice.Foundation;
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Word;
 using PSWriteOffice.Services.Word;
 
@@ -12,13 +13,13 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example>
 ///   <summary>Replace text in an open document.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$count = $doc | Update-OfficeWordText -OldValue 'FY24' -NewValue 'FY25' -PassThru</code>
+///   <code>$count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch -PassThru</code>
 ///   <para>Updates matching text in the loaded document and returns the number of replacements.</para>
 /// </example>
 /// <example>
 ///   <summary>Replace hyperlink targets in a file.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>Update-OfficeWordText -Path .\Report.docx -OldValue 'old.example.com' -NewValue 'new.example.com' -IncludeHyperlinkUri</code>
+///   <code>Update-OfficeWordText -Path .\Report.docx -Pattern 'old\.example\.com' -Replacement 'new.example.com' -IncludeHyperlinkUri</code>
 ///   <para>Loads the document, updates matching hyperlink URLs, saves the file, and closes it.</para>
 /// </example>
 [Cmdlet(VerbsData.Update, "OfficeWordText", DefaultParameterSetName = ParameterSetAuto, SupportsShouldProcess = true)]
@@ -41,16 +42,20 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
-    /// <summary>Text to find.</summary>
-    [Parameter(Mandatory = true)]
-    public string OldValue { get; set; } = string.Empty;
+    /// <summary>Regular expression to find, or literal text with <c>-SimpleMatch</c>.</summary>
+    [Parameter(Mandatory = true, Position = 1)]
+    public string Pattern { get; set; } = string.Empty;
 
-    /// <summary>Replacement text.</summary>
-    [Parameter(Mandatory = true)]
-    [AllowNull]
-    public string? NewValue { get; set; }
+    /// <summary>Replacement text; a regular-expression replacement may refer to captured groups such as <c>$1</c>.</summary>
+    [Parameter(Mandatory = true, Position = 2)]
+    [AllowNull, AllowEmptyString]
+    public string? Replacement { get; set; }
 
-    /// <summary>Use case-sensitive matching.</summary>
+    /// <summary>Match Pattern as literal text instead of a regular expression.</summary>
+    [Parameter]
+    public SwitchParameter SimpleMatch { get; set; }
+
+    /// <summary>Use case-sensitive matching. Omission ignores case.</summary>
     [Parameter]
     public SwitchParameter CaseSensitive { get; set; }
 
@@ -79,8 +84,8 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
     }
 
     private void Update(string? inputPath) {
-        if (string.IsNullOrEmpty(OldValue)) {
-            throw new PSArgumentException("Provide text to replace.", nameof(OldValue));
+        if (string.IsNullOrEmpty(Pattern)) {
+            throw new PSArgumentException("Provide a pattern to replace.", nameof(Pattern));
         }
 
         WordDocument? document = null;
@@ -114,8 +119,9 @@ public sealed class UpdateOfficeWordTextCommand : PSWriteOffice.Cmdlets.OfficeMu
                 return;
             }
 
-            var replacements = document.ReplaceAll(OldValue, NewValue ?? string.Empty, new WordTextSearchOptions {
+            var replacements = document.ReplaceAll(Pattern, Replacement ?? string.Empty, new WordTextSearchOptions {
                 MatchCase = CaseSensitive.IsPresent,
+                MatchMode = SimpleMatch.IsPresent ? OfficeTextMatchMode.Literal : OfficeTextMatchMode.RegularExpression,
                 IncludeHyperlinkAddresses = IncludeHyperlinkUri.IsPresent,
                 IncludeHyperlinkAnchors = IncludeHyperlinkAnchor.IsPresent,
                 IncludeHyperlinkTooltips = IncludeHyperlinkTooltip.IsPresent

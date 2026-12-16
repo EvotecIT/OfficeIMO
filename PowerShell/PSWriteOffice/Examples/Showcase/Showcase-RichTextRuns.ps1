@@ -89,7 +89,7 @@ New-OfficePowerPoint -Path $pptPath {
             PowerPointText 'Status: '
             PowerPointText 'Ready' -Color SeaGreen -Bold
             PowerPointText ' with named colors' -Color Navy -Italic
-        } -X 70 -Y 115 -Width 560 -Height 54
+        } -Left 70 -Top 115 -Width 560 -Height 54
         PowerPointTable -InputObject @(
             , @(
                 @{
@@ -109,7 +109,7 @@ New-OfficePowerPoint -Path $pptPath {
                 'Platform'
             )
             , @('Backup', @{ Run = @(@{ Text = 'Watch'; Color = 'DarkOrange'; Bold = $true }) }, 'Operations')
-        ) -X 70 -Y 190 -Width 560 -Height 160
+        ) -Left 70 -Top 190 -Width 560 -Height 160
     }
 }
 

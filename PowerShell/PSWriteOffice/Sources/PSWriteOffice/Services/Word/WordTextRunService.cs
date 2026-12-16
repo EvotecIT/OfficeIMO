@@ -139,6 +139,17 @@ internal static class WordTextRunService
         }
     }
 
+    /// <summary>
+    /// Applies a background colour: a colour from Word's highlight palette becomes a highlight, any other colour (theme
+    /// roles included) becomes run shading, and null clears both.
+    /// </summary>
+    internal static void ApplyBackground(WordParagraph run, global::OfficeIMO.OfficeColor? backgroundColor)
+    {
+        if (!backgroundColor.HasValue) { run.Highlight = null; run.BackgroundColor = null; }
+        else if (backgroundColor.Value.IsThemeRole) run.BackgroundColor = backgroundColor.Value;
+        else ApplyBackground(run, backgroundColor.Value.ToString());
+    }
+
     internal static void ApplyBackground(WordParagraph run, string? backgroundColor)
     {
         if (string.IsNullOrWhiteSpace(backgroundColor))
