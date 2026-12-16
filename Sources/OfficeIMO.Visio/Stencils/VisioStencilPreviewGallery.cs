@@ -173,7 +173,10 @@ namespace OfficeIMO.Visio.Stencils {
         private static string SaveGalleryPreviewPayload(string previewDirectory, VisioStencilPreviewImageData image) {
             string extension = image.PreviewImage.Extension?.TrimStart('.') ?? string.Empty;
             if (!string.Equals(extension, "svg", StringComparison.OrdinalIgnoreCase)) {
-                return image.SaveToDirectory(previewDirectory);
+                Directory.CreateDirectory(previewDirectory);
+                string payloadPath = Path.Combine(previewDirectory, image.SuggestedFileName);
+                image.Save(payloadPath);
+                return payloadPath;
             }
 
             // Preserve the source bytes for review, but use a text extension so a gallery host cannot serve an
@@ -294,7 +297,7 @@ namespace OfficeIMO.Visio.Stencils {
             AppendDefinition(builder, "NameU", entry.Image.MasterNameU);
             AppendDefinition(builder, "Master", entry.Image.MasterId);
             AppendDefinition(builder, "Type", entry.Image.PreviewImage.ContentType ?? string.Empty);
-            AppendDefinition(builder, "Bytes", entry.Image.ByteLength.ToString(CultureInfo.InvariantCulture));
+            AppendDefinition(builder, "Bytes", entry.Image.Length.ToString(CultureInfo.InvariantCulture));
             AppendDefinition(builder, "Target", entry.Image.PreviewImage.Target);
             builder.AppendLine("            <dt>File</dt><dd><a download href=\"" + Escape(entry.RelativePath) + "\">" + Escape(Path.GetFileName(entry.FilePath)) + "</a></dd>");
             if (!string.IsNullOrWhiteSpace(entry.ThumbnailRelativePath)) {

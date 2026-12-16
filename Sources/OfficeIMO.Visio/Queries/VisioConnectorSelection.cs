@@ -13,7 +13,7 @@ namespace OfficeIMO.Visio {
         /// Initializes a new connector selection.
         /// </summary>
         /// <param name="connectors">Connectors included in the selection.</param>
-        public VisioConnectorSelection(IEnumerable<VisioConnector> connectors) {
+        internal VisioConnectorSelection(IEnumerable<VisioConnector> connectors) {
             ArgumentNullException.ThrowIfNull(connectors);
 
             _connectors = connectors.ToList();

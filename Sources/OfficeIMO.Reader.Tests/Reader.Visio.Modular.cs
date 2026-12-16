@@ -43,7 +43,7 @@ public sealed class ReaderVisioModularTests {
         VisioLoadOptions mapped = Assert.IsType<VisioLoadOptions>(
             VisioReaderAdapter.CreateLoadOptions(new ReaderOptions { MaxInputBytes = 700L * 1024L * 1024L }));
 
-        Assert.Equal(700L * 1024L * 1024L, mapped.Limits.MaxInputBytes);
+        Assert.Equal(700L * 1024L * 1024L, mapped.MaxInputBytes);
     }
 
     [Fact]

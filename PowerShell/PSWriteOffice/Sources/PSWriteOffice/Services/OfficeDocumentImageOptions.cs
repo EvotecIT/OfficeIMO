@@ -68,8 +68,9 @@ internal sealed class OfficeDocumentImageOptions {
         Visio = Visio.Clone(), Html = Html.Clone(), WordLoad = WordLoad.Snapshot(), ExcelLoad = ExcelLoad.Snapshot(),
         PowerPointLoad = PowerPointLoad.Snapshot(), PdfLoad = PdfLoad.Clone(), HtmlLoad = HtmlLoad.Clone(),
         VisioLoad = new VisioLoadOptions {
+            MaxInputBytes = VisioLoad.MaxInputBytes,
             Limits = {
-                MaxInputBytes = VisioLoad.Limits.MaxInputBytes, MaxLegacyXmlCharacters = VisioLoad.Limits.MaxLegacyXmlCharacters,
+                MaxLegacyXmlCharacters = VisioLoad.Limits.MaxLegacyXmlCharacters,
                 MaxPackageXmlCharacters = VisioLoad.Limits.MaxPackageXmlCharacters, MaxLegacyXmlDepth = VisioLoad.Limits.MaxLegacyXmlDepth,
                 MaxLegacyXmlElements = VisioLoad.Limits.MaxLegacyXmlElements
             },

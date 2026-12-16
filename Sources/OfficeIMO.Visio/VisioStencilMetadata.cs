@@ -40,7 +40,7 @@ namespace OfficeIMO.Visio {
             Set(shape, VisioSemanticUserCells.StencilPreviewImageTarget, stencil.PreviewImage?.Target);
             Set(shape, VisioSemanticUserCells.StencilPreviewImageContentType, stencil.PreviewImage?.ContentType);
             Set(shape, VisioSemanticUserCells.StencilPreviewImageExtension, stencil.PreviewImage?.Extension);
-            Set(shape, VisioSemanticUserCells.StencilPreviewImageByteLength, FormatLong(stencil.PreviewImage?.ByteLength));
+            Set(shape, VisioSemanticUserCells.StencilPreviewImageLength, FormatLong(stencil.PreviewImage?.Length));
             ApplyConnectionPoints(shape, stencil);
         }
 
@@ -73,7 +73,7 @@ namespace OfficeIMO.Visio {
             master.StencilPreviewImageTarget = stencil.PreviewImage?.Target;
             master.StencilPreviewImageContentType = stencil.PreviewImage?.ContentType;
             master.StencilPreviewImageExtension = stencil.PreviewImage?.Extension;
-            master.StencilPreviewImageByteLength = stencil.PreviewImage?.ByteLength;
+            master.StencilPreviewImageLength = stencil.PreviewImage?.Length;
         }
 
         internal static void EnsureSourcePackageMatches(VisioMaster master,
@@ -199,7 +199,7 @@ namespace OfficeIMO.Visio {
             master.StencilPreviewImageTarget = Get(values, VisioSemanticUserCells.StencilPreviewImageTarget) ?? master.StencilPreviewImageTarget;
             master.StencilPreviewImageContentType = Get(values, VisioSemanticUserCells.StencilPreviewImageContentType) ?? master.StencilPreviewImageContentType;
             master.StencilPreviewImageExtension = Get(values, VisioSemanticUserCells.StencilPreviewImageExtension) ?? master.StencilPreviewImageExtension;
-            master.StencilPreviewImageByteLength = GetLong(values, VisioSemanticUserCells.StencilPreviewImageByteLength) ?? master.StencilPreviewImageByteLength;
+            master.StencilPreviewImageLength = GetLong(values, VisioSemanticUserCells.StencilPreviewImageLength) ?? master.StencilPreviewImageLength;
         }
 
         internal static IReadOnlyList<VisioUserCell> CreateMasterUserCells(VisioMaster master) {
@@ -233,7 +233,7 @@ namespace OfficeIMO.Visio {
             Add(cells, VisioSemanticUserCells.StencilPreviewImageTarget, master.StencilPreviewImageTarget);
             Add(cells, VisioSemanticUserCells.StencilPreviewImageContentType, master.StencilPreviewImageContentType);
             Add(cells, VisioSemanticUserCells.StencilPreviewImageExtension, master.StencilPreviewImageExtension);
-            Add(cells, VisioSemanticUserCells.StencilPreviewImageByteLength, FormatLong(master.StencilPreviewImageByteLength));
+            Add(cells, VisioSemanticUserCells.StencilPreviewImageLength, FormatLong(master.StencilPreviewImageLength));
             return cells.AsReadOnly();
         }
 
@@ -275,7 +275,7 @@ namespace OfficeIMO.Visio {
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageTarget, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageContentType, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageExtension, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(name, VisioSemanticUserCells.StencilPreviewImageByteLength, StringComparison.OrdinalIgnoreCase)) {
+                    string.Equals(name, VisioSemanticUserCells.StencilPreviewImageLength, StringComparison.OrdinalIgnoreCase)) {
                     shape.UserCells.RemoveAt(i);
                 }
             }

@@ -47,7 +47,7 @@ namespace OfficeIMO.Examples.Visio {
                 .Stroke(Color.FromRgb(191, 144, 0), 0.02);
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
-                MaximumConnectorLabelWidth = 1.4,
+                MaxConnectorLabelWidth = 1.4,
                 FitHorizontalMargin = 0.6,
                 FitVerticalMargin = 0.45
             });

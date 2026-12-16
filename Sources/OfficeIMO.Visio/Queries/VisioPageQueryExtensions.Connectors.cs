@@ -5,7 +5,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="shape">Shape connected from.</param>
-        public static IReadOnlyList<VisioConnector> OutgoingConnectors(this VisioPage page, VisioShape shape) {
+        internal static IReadOnlyList<VisioConnector> OutgoingConnectors(this VisioPage page, VisioShape shape) {
             EnsureShapeBelongsToPage(page, shape);
             return FilterConnectors(page, connector => MatchesShape(connector.From, shape));
         }
@@ -15,7 +15,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="shape">Shape connected to.</param>
-        public static IReadOnlyList<VisioConnector> IncomingConnectors(this VisioPage page, VisioShape shape) {
+        internal static IReadOnlyList<VisioConnector> IncomingConnectors(this VisioPage page, VisioShape shape) {
             EnsureShapeBelongsToPage(page, shape);
             return FilterConnectors(page, connector => MatchesShape(connector.To, shape));
         }
@@ -25,7 +25,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="shape">Shape connected to or from.</param>
-        public static IReadOnlyList<VisioConnector> ConnectedConnectors(this VisioPage page, VisioShape shape) {
+        internal static IReadOnlyList<VisioConnector> ConnectedConnectors(this VisioPage page, VisioShape shape) {
             EnsureShapeBelongsToPage(page, shape);
             return FilterConnectors(page, connector => MatchesShape(connector.From, shape) || MatchesShape(connector.To, shape));
         }
@@ -36,7 +36,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="layerName">Layer name or universal name.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioConnector> ConnectorsInLayer(this VisioPage page, string layerName, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioConnector> ConnectorsInLayer(this VisioPage page, string layerName, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentException.ThrowIfNullOrWhiteSpace(layerName);
 
             return FilterConnectors(page, connector => connector.LayerNames.Any(current => string.Equals(current, layerName, comparison)));
@@ -46,7 +46,7 @@ namespace OfficeIMO.Visio {
         /// Returns connectors that contain at least one hyperlink.
         /// </summary>
         /// <param name="page">Page to query.</param>
-        public static IReadOnlyList<VisioConnector> ConnectorsWithHyperlinks(this VisioPage page) {
+        internal static IReadOnlyList<VisioConnector> ConnectorsWithHyperlinks(this VisioPage page) {
             return FilterConnectors(page, connector => connector.Hyperlinks.Count > 0);
         }
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Visio {
         /// <param name="page">Page to query.</param>
         /// <param name="address">Hyperlink address.</param>
         /// <param name="comparison">String comparison used for matching.</param>
-        public static IReadOnlyList<VisioConnector> ConnectorsWithHyperlink(this VisioPage page, string address, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
+        internal static IReadOnlyList<VisioConnector> ConnectorsWithHyperlink(this VisioPage page, string address, StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
             ArgumentException.ThrowIfNullOrWhiteSpace(address);
 
             return FilterConnectors(page, connector => connector.Hyperlinks.Any(hyperlink => string.Equals(hyperlink.Address, address, comparison)));
@@ -66,7 +66,7 @@ namespace OfficeIMO.Visio {
         /// Returns connectors that have at least one explicit protection cell.
         /// </summary>
         /// <param name="page">Page to query.</param>
-        public static IReadOnlyList<VisioConnector> ConnectorsWithProtection(this VisioPage page) {
+        internal static IReadOnlyList<VisioConnector> ConnectorsWithProtection(this VisioPage page) {
             return FilterConnectors(page, connector => connector.Protection.HasAnyLocks);
         }
 
@@ -75,7 +75,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="predicate">Protection predicate.</param>
-        public static IReadOnlyList<VisioConnector> ConnectorsWithProtection(this VisioPage page, Func<VisioProtection, bool> predicate) {
+        internal static IReadOnlyList<VisioConnector> ConnectorsWithProtection(this VisioPage page, Func<VisioProtection, bool> predicate) {
             ArgumentNullException.ThrowIfNull(predicate);
 
             return FilterConnectors(page, connector => predicate(connector.Protection));
@@ -86,7 +86,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="page">Page to query.</param>
         /// <param name="shape">Shape whose neighbors should be returned.</param>
-        public static IReadOnlyList<VisioShape> ConnectedShapes(this VisioPage page, VisioShape shape) {
+        internal static IReadOnlyList<VisioShape> ConnectedShapes(this VisioPage page, VisioShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             List<VisioShape> connectedShapes = new();
@@ -109,6 +109,15 @@ namespace OfficeIMO.Visio {
             ArgumentNullException.ThrowIfNull(predicate);
 
             return new VisioConnectorSelection(FilterConnectors(page, predicate));
+        }
+
+        /// <summary>
+        /// Selects shapes connected to the provided shape by any connector.
+        /// </summary>
+        /// <param name="page">Page to query.</param>
+        /// <param name="shape">Shape whose neighbors should be selected.</param>
+        public static VisioShapeSelection SelectConnectedShapes(this VisioPage page, VisioShape shape) {
+            return new VisioShapeSelection(page.ConnectedShapes(shape), page);
         }
 
         /// <summary>

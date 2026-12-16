@@ -48,7 +48,7 @@ namespace OfficeIMO.Visio {
                     master.StencilPreviewImageTarget,
                     master.StencilPreviewImageContentType,
                     master.StencilPreviewImageExtension,
-                    master.StencilPreviewImageByteLength))
+                    master.StencilPreviewImageLength))
                 .ToList()
                 .AsReadOnly();
 

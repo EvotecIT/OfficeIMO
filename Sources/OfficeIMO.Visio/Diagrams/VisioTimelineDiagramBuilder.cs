@@ -228,9 +228,10 @@ namespace OfficeIMO.Visio.Diagrams {
             return this;
         }
 
-        /// <summary>Adds a standard milestone.</summary>
-        public VisioTimelineDiagramBuilder Milestone(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
-            AddMilestone(id, date, text, VisioTimelineMilestoneKind.Milestone, placement);
+        /// <summary>Adds a milestone, a standard one unless <paramref name="kind"/> names another semantic kind.</summary>
+        public VisioTimelineDiagramBuilder Milestone(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto,
+            VisioTimelineMilestoneKind kind = VisioTimelineMilestoneKind.Milestone) =>
+            AddMilestone(id, date, text, kind, placement);
 
         /// <summary>Adds a release/delivery milestone.</summary>
         public VisioTimelineDiagramBuilder Release(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
@@ -244,8 +245,7 @@ namespace OfficeIMO.Visio.Diagrams {
         public VisioTimelineDiagramBuilder Risk(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
             AddMilestone(id, date, text, VisioTimelineMilestoneKind.Risk, placement);
 
-        /// <summary>Adds a milestone with an explicit semantic kind.</summary>
-        public VisioTimelineDiagramBuilder AddMilestone(string id, DateTime date, string text, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) {
+        private VisioTimelineDiagramBuilder AddMilestone(string id, DateTime date, string text, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) {
             string normalizedId = RequireId(id, nameof(id), "Milestone id");
             if (IsTimelineItemIdInUse(normalizedId) || IsShapeIdInUse(normalizedId) || IsShapeIdInUse(GetMilestoneLabelId(normalizedId))) {
                 throw new ArgumentException($"A timeline item with shape id '{normalizedId}' already exists.", nameof(id));

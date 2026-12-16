@@ -255,17 +255,17 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static long? ResolveInputLimit(VisioLoadOptions options) {
-            long? configured = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).MaxInputBytes;
-            if (configured.HasValue && configured.Value < 1) {
-                throw new ArgumentOutOfRangeException(nameof(VisioLoadLimits.MaxInputBytes));
+        private static long ResolveInputLimit(VisioLoadOptions options) {
+            long configured = options.MaxInputBytes;
+            if (configured < 1) {
+                throw new ArgumentOutOfRangeException(nameof(VisioLoadOptions.MaxInputBytes));
             }
             if (options.PackageSecurity == null) return configured;
             long packageLimit = options.PackageSecurity.MaxPackageBytes;
             if (packageLimit < 1) {
                 throw new ArgumentOutOfRangeException(nameof(OfficePackageSecurityOptions.MaxPackageBytes));
             }
-            return configured.HasValue ? Math.Min(configured.Value, packageLimit) : packageLimit;
+            return Math.Min(configured, packageLimit);
         }
 
         private static void ValidatePackageSecurity(byte[] bytes, VisioLoadOptions options) {

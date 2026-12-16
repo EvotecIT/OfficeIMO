@@ -933,7 +933,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("../media/image1.emf", stencil.PreviewImage.Target);
             Assert.Equal("image/x-emf", stencil.PreviewImage.ContentType);
             Assert.Equal(".emf", stencil.PreviewImage.Extension);
-            Assert.Equal(8, stencil.PreviewImage.ByteLength);
+            Assert.Equal(8, stencil.PreviewImage.Length);
             Assert.Equal(".emf", metadataWithoutDimensions.Get("fancy-cloud").PreviewImage?.Extension);
             Assert.Null(metadataDisabled.Get("fancy-cloud").PreviewImage);
 
@@ -952,9 +952,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(extracted.ToBytes(), explicitlyExtracted.ToBytes());
 
             string outputDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-            string extractedPath = Assert.Single(VisioStencilPackageCatalog.ExtractPreviewImagesToDirectory(packagePath, outputDirectory, new VisioStencilPackageLoadOptions {
-                IncludeUnsupportedMasters = true
-            }));
+            string extractedPath = Path.Combine(outputDirectory, extracted.SuggestedFileName);
+            Directory.CreateDirectory(outputDirectory);
+            extracted.Save(extractedPath);
             Assert.True(File.Exists(extractedPath));
             Assert.Equal(extracted.ToBytes(), File.ReadAllBytes(extractedPath));
 
@@ -976,7 +976,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("../media/image1.emf", master.StencilPreviewImageTarget);
             Assert.Equal("image/x-emf", master.StencilPreviewImageContentType);
             Assert.Equal(".emf", master.StencilPreviewImageExtension);
-            Assert.Equal(8, master.StencilPreviewImageByteLength);
+            Assert.Equal(8, master.StencilPreviewImageLength);
 
             VisioStencilProfile profile = loaded.CreateStencilProfile();
             Assert.Equal(new[] { "image/x-emf" }, profile.StencilPreviewImageContentTypes);
@@ -1009,7 +1009,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("../media/image1.webp", previewImage.Target);
             Assert.Null(previewImage.ContentType);
             Assert.Null(previewImage.Extension);
-            Assert.Null(previewImage.ByteLength);
+            Assert.Null(previewImage.Length);
         }
 
         [Fact]

@@ -14,22 +14,16 @@ public static partial class VisioImageExportExtensions {
         CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "Visio", () => CreateBatchOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams the selected page images to <paramref name="consumer"/> in selection order without retaining earlier payloads.</summary>
-    public static void ToImages(this VisioDocument document, OfficeImageExportConsumer consumer, VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "Visio", consumer, each =>
-            CreateBatchOperation(document, options).ExportEach(each, cancellationToken));
-
-    /// <summary>Renders the selected pages asynchronously with the same options and evidence contract.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this VisioDocument document, VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Visio", () => CreateBatchOperation(document, options).ExportAsync(cancellationToken));
-
-    /// <summary>Asynchronously delivers the selected page images with backpressure and cooperative cancellation.</summary>
-    public static Task ToImagesAsync(this VisioDocument document, OfficeImageExportAsyncConsumer consumer,
-        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Visio", consumer, each =>
-            CreateBatchOperation(document, options).ExportEachAsync(each, cancellationToken));
+    /// <summary>Renders the selected pages asynchronously and returns the images with their fidelity report.</summary>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this VisioDocument document,
+        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        OfficeImageExportBatchOperation<VisioImageExportOptions> operation = CreateBatchOperation(document, options, out OfficeImageExportFormat format);
+        IReadOnlyList<OfficeImageExportResult> images = await operation.ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("Visio", format, images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves the selected page images to a folder without retaining payloads and returns aggregate conversion evidence.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

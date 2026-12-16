@@ -46,7 +46,7 @@ namespace OfficeIMO.Visio {
         public const string StencilPreviewImageTarget = "OfficeIMO.StencilPreviewImageTarget";
         public const string StencilPreviewImageContentType = "OfficeIMO.StencilPreviewImageContentType";
         public const string StencilPreviewImageExtension = "OfficeIMO.StencilPreviewImageExtension";
-        public const string StencilPreviewImageByteLength = "OfficeIMO.StencilPreviewImageByteLength";
+        public const string StencilPreviewImageLength = "OfficeIMO.StencilPreviewImageByteLength";
 
         public static void MarkGeneratedAdornment(VisioShape shape) {
             ArgumentNullException.ThrowIfNull(shape);

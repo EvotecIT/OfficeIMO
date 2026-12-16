@@ -769,7 +769,7 @@ namespace OfficeIMO.Tests {
             connector.Label = "review and approve";
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
-                MaximumConnectorLabelWidth = 1.1,
+                MaxConnectorLabelWidth = 1.1,
                 FitHorizontalMargin = 0.5,
                 FitVerticalMargin = 0.25
             });

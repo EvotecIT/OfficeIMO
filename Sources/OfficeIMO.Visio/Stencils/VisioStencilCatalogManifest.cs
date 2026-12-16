@@ -283,7 +283,7 @@ namespace OfficeIMO.Visio.Stencils {
                 new XAttribute("Target", previewImage.Target),
                 string.IsNullOrWhiteSpace(previewImage.ContentType) ? null : new XAttribute("ContentType", previewImage.ContentType),
                 string.IsNullOrWhiteSpace(previewImage.Extension) ? null : new XAttribute("Extension", previewImage.Extension),
-                previewImage.ByteLength.HasValue ? new XAttribute("ByteLength", previewImage.ByteLength.Value) : null,
+                previewImage.Length.HasValue ? new XAttribute("ByteLength", previewImage.Length.Value) : null,
                 previewImage.IsExternal ? new XAttribute("External", true) : null);
         }
 

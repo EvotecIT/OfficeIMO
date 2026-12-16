@@ -13,14 +13,15 @@ namespace OfficeIMO.Visio.Legacy {
         internal int MaxDepth { get; set; } = 64;
 
         /// <summary>The validated budgets the load options name, with the buffered input bounded by the package limit too.</summary>
-        internal static VsdImportOptions From(VisioLoadLimits limits) {
-            ArgumentNullException.ThrowIfNull(limits);
+        internal static VsdImportOptions From(VisioLoadOptions loadOptions) {
+            ArgumentNullException.ThrowIfNull(loadOptions);
+            VisioLoadLimits limits = loadOptions.Limits ?? throw new ArgumentNullException(nameof(VisioLoadOptions.Limits));
             var options = new VsdImportOptions {
                 Limits = (limits.LegacyBinary ?? throw new ArgumentNullException(nameof(VisioLoadLimits.LegacyBinary))).Clone(),
                 MaxDecompressedBytes = limits.MaxLegacyBinaryDecompressedBytes,
                 MaxDepth = limits.MaxLegacyBinaryDepth
             };
-            if (limits.MaxInputBytes is long budget && budget < options.Limits.MaxInputBytes) options.Limits.MaxInputBytes = (int)Math.Max(1, budget);
+            if (loadOptions.MaxInputBytes < options.Limits.MaxInputBytes) options.Limits.MaxInputBytes = (int)Math.Max(1, loadOptions.MaxInputBytes);
             return options.Snapshot();
         }
 
