@@ -32,5 +32,9 @@ public sealed class AdfSaveOptions : OfficeOutputOptions {
     }
 
     /// <inheritdoc />
-    protected override void ValidateCore() => RejectLocalOutputSettings("ADF JSON text");
+    protected override void ValidateCore() {
+        RejectLocalOutputSettings("ADF JSON text");
+        if (LossPolicy != OfficeLossPolicy.Report)
+            throw new ArgumentException("ADF JSON text reports unsupported content through its limits, so LossPolicy must stay Report.", nameof(LossPolicy));
+    }
 }

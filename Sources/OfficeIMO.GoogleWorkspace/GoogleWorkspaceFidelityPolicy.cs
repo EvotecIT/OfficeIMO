@@ -1,16 +1,19 @@
 namespace OfficeIMO.GoogleWorkspace {
     /// <summary>
-    /// Requested behavior for a source feature without a native target equivalent.
+    /// The fallback used for a source feature without a native target equivalent.
     /// </summary>
+    /// <remarks>
+    /// A fallback applies only while the save options' <see cref="OfficeOutputOptions.LossPolicy"/> is
+    /// <see cref="OfficeLossPolicy.Report"/>. With <see cref="OfficeLossPolicy.Fail"/>, such content is reported as an error
+    /// and the preflight refuses the export before anything is sent to Google.
+    /// </remarks>
     public enum UnsupportedFeatureMode {
-        /// <summary>Report an error; the configured preflight policy determines whether it blocks mutation.</summary>
-        Error = 0,
-        /// <summary>Report a warning and omit the feature.</summary>
-        WarnAndSkip = 1,
+        /// <summary>Leave the feature out and report it as a warning.</summary>
+        Skip = 0,
         /// <summary>Replace the feature with a simpler editable representation.</summary>
-        Flatten = 2,
+        Flatten = 1,
         /// <summary>Replace the feature with a rendered image.</summary>
-        Rasterize = 3,
+        Rasterize = 2,
     }
 
     /// <summary>

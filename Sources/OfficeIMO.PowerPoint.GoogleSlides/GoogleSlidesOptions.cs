@@ -74,6 +74,8 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         /// </summary>
         protected override void ValidateCore() {
             RejectLocalOutputSettings("Google Slides export");
+            if (LossPolicy != OfficeLossPolicy.Report)
+                throw new ArgumentException("Google Slides export chooses how complex slides are kept through ComplexSlides and FidelityPolicy, so LossPolicy must stay Report.", nameof(LossPolicy));
             if (Location == null || Replace == null || FidelityPolicy == null)
                 throw new ArgumentException("Google Slides export option groups cannot be null.");
             RequireDefined(ComplexSlides, nameof(ComplexSlides));

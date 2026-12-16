@@ -34,7 +34,7 @@ verified: 2026-11-14
 
 ## Create a session and export a document
 
-Every translator can build a local plan before it touches Google. `TranslationReport` entries carry a stable code, source path, severity, chosen action, and count, and `GoogleWorkspaceFidelityPolicy` decides whether errors or warnings stop the operation.
+Every translator can build a local plan before it touches Google. `TranslationReport` entries carry a stable code, source path, severity, chosen action, and count, and `GoogleWorkspaceFidelityPolicy` decides whether errors or warnings stop the operation. `LossPolicy` on the Docs and Sheets save options decides whether content without a native equivalent is refused (`Fail`, the Sheets default) or handled by the fallback chosen in `UnsupportedFeatures` (`Report`, the Docs default).
 
 ### C#
 

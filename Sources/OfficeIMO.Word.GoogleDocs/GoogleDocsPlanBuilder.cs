@@ -44,30 +44,30 @@ namespace OfficeIMO.Word.GoogleDocs {
                     "FloatingLayout",
                     "DOCS.FLOATING_CONTENT",
                     plan.ShapeCount + plan.TextBoxCount,
-                    options.UnsupportedFeatures.FloatingContent,
+                    options.FallbackFor(options.UnsupportedFeatures.FloatingContent),
                     "floating shapes and text boxes",
                     RasterizeUnavailable(options));
             }
 
             if (plan.ChartCount > 0) {
-                AddUnsupported(report, "Charts", "DOCS.CHART", plan.ChartCount, options.UnsupportedFeatures.Charts, "Word charts", RasterizeUnavailable(options));
+                AddUnsupported(report, "Charts", "DOCS.CHART", plan.ChartCount, options.FallbackFor(options.UnsupportedFeatures.Charts), "Word charts", RasterizeUnavailable(options));
             }
 
             if (plan.SmartArtCount > 0) {
-                AddUnsupported(report, "SmartArt", "DOCS.SMART_ART", plan.SmartArtCount, options.UnsupportedFeatures.SmartArt, "SmartArt objects", RasterizeUnavailable(options));
+                AddUnsupported(report, "SmartArt", "DOCS.SMART_ART", plan.SmartArtCount, options.FallbackFor(options.UnsupportedFeatures.SmartArt), "SmartArt objects", RasterizeUnavailable(options));
             }
 
             if (plan.StructuredDocumentTagCount > 0 || plan.CheckBoxCount > 0 || plan.DatePickerCount > 0 || plan.DropDownListCount > 0 || plan.ComboBoxCount > 0) {
                 int contentControlCount = plan.StructuredDocumentTagCount + plan.CheckBoxCount + plan.DatePickerCount + plan.DropDownListCount + plan.ComboBoxCount;
-                AddUnsupported(report, "ContentControls", "DOCS.CONTENT_CONTROL", contentControlCount, options.UnsupportedFeatures.ContentControls, "Word content controls", RasterizeUnavailable(options));
+                AddUnsupported(report, "ContentControls", "DOCS.CONTENT_CONTROL", contentControlCount, options.FallbackFor(options.UnsupportedFeatures.ContentControls), "Word content controls", RasterizeUnavailable(options));
             }
 
             if (plan.EmbeddedObjectCount > 0) {
-                AddUnsupported(report, "EmbeddedObjects", "DOCS.EMBEDDED_OBJECT", plan.EmbeddedObjectCount, options.UnsupportedFeatures.EmbeddedObjects, "embedded OLE objects", RasterizeUnavailable(options));
+                AddUnsupported(report, "EmbeddedObjects", "DOCS.EMBEDDED_OBJECT", plan.EmbeddedObjectCount, options.FallbackFor(options.UnsupportedFeatures.EmbeddedObjects), "embedded OLE objects", RasterizeUnavailable(options));
             }
 
             if (plan.WatermarkCount > 0) {
-                AddUnsupported(report, "Watermarks", "DOCS.WATERMARK", plan.WatermarkCount, options.UnsupportedFeatures.Watermarks, "watermarks", RasterizeUnavailable(options));
+                AddUnsupported(report, "Watermarks", "DOCS.WATERMARK", plan.WatermarkCount, options.FallbackFor(options.UnsupportedFeatures.Watermarks), "watermarks", RasterizeUnavailable(options));
             }
 
             if (plan.CommentCount > 0) {
@@ -80,12 +80,12 @@ namespace OfficeIMO.Word.GoogleDocs {
                         action: TranslationAction.Flatten,
                         count: plan.CommentCount);
                 } else {
-                    AddUnsupported(report, "Comments", "DOCS.COMMENT", plan.CommentCount, options.UnsupportedFeatures.Comments, "comments");
+                    AddUnsupported(report, "Comments", "DOCS.COMMENT", plan.CommentCount, options.FallbackFor(options.UnsupportedFeatures.Comments), "comments");
                 }
             }
 
             if (plan.EquationCount > 0) {
-                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.UnsupportedFeatures.Equations, "equations", RasterizeUnavailable(options));
+                AddUnsupported(report, "Equations", "DOCS.EQUATION", plan.EquationCount, options.FallbackFor(options.UnsupportedFeatures.Equations), "equations", RasterizeUnavailable(options));
             }
 
             if (plan.ImageCount > 0) {
@@ -126,20 +126,20 @@ namespace OfficeIMO.Word.GoogleDocs {
             string feature,
             string codePrefix,
             int count,
-            UnsupportedFeatureMode mode,
+            UnsupportedFeatureMode? mode,
             string description,
             string? rasterizeUnavailable = LeaseRequired) {
             switch (mode) {
-                case UnsupportedFeatureMode.Error:
+                case null:
                     report.Add(
                         OfficeDiagnosticSeverity.Error,
                         feature,
-                        $"The document contains {count} {description}, and the selected policy requires native preservation.",
+                        $"The document contains {count} {description}, and LossPolicy is Fail, which refuses content Google Docs cannot hold natively.",
                         code: codePrefix + ".UNSUPPORTED",
                         action: TranslationAction.Fail,
                         count: count);
                     break;
-                case UnsupportedFeatureMode.WarnAndSkip:
+                case UnsupportedFeatureMode.Skip:
                     report.Add(
                         OfficeDiagnosticSeverity.Warning,
                         feature,

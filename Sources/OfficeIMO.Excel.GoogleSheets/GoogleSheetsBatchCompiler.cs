@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 ExcelSheet? sourceSheet = document.Sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, worksheet.Name, StringComparison.OrdinalIgnoreCase));
                 IReadOnlyList<NativePivotCompilation> nativePivots = sourceSheet == null
                     ? Array.Empty<NativePivotCompilation>()
-                    : CompilePivotTables(sourceSheet, workbookSnapshot, report, options.UnsupportedFeatures.PivotTables);
+                    : CompilePivotTables(sourceSheet, workbookSnapshot, report, options.FallbackFor(options.UnsupportedFeatures.PivotTables));
                 ResolveGridSize(worksheet, sourceSheet, workbookSnapshot.NamedRanges, nativePivots, options, out int rowCount, out int columnCount);
                 batch.Add(new GoogleSheetsAddSheetRequest {
                     SheetName = worksheet.Name,
@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                 if (sourceSheet != null) {
                     AppendConditionalFormatting(batch, sourceSheet, report);
-                    AppendCharts(batch, sourceSheet, worksheet, report, options.UnsupportedFeatures.Charts);
+                    AppendCharts(batch, sourceSheet, worksheet, report, options.FallbackFor(options.UnsupportedFeatures.Charts));
                     foreach (NativePivotCompilation pivot in nativePivots) {
                         batch.Add(pivot.Request);
                     }

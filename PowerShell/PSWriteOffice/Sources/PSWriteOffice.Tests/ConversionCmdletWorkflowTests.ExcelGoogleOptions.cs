@@ -35,8 +35,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
         var defaults = Assert.IsType<GoogleSheetsSaveOptions>(output[0].BaseObject);
         Assert.Equal(GoogleSheetsReplaceConflictMode.RequireMatchingDriveVersion, defaults.Replace.ConflictMode);
         Assert.Equal(GoogleSheetsUnsupportedFormulaMode.PreserveWithWarning, defaults.Formulas.UnsupportedFormulaMode);
-        Assert.Equal(UnsupportedFeatureMode.Error, defaults.UnsupportedFeatures.Charts);
-        Assert.Equal(UnsupportedFeatureMode.WarnAndSkip, defaults.UnsupportedFeatures.PrintLayout);
+        Assert.Equal(OfficeIMO.OfficeLossPolicy.Fail, defaults.LossPolicy);
+        Assert.Equal(UnsupportedFeatureMode.Skip, defaults.UnsupportedFeatures.Charts);
         var batch = Assert.IsType<GoogleSheetsBatch>(output[1].BaseObject);
         Assert.Equal("Forecast review", batch.Title);
         var properties = Assert.Single(batch.Requests.OfType<GoogleSheetsUpdateSpreadsheetPropertiesRequest>());

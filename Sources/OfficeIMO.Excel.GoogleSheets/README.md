@@ -71,6 +71,7 @@ preserve that measure nesting.
 - Uses values batching for value-heavy writes and structural batches for formats and objects.
 - Supports range/field-mask native import, version evidence, and pre-apply diff planning.
 - Uses session-level default Drive and folder placement.
+- Refuses charts, pivot tables and print layout it cannot carry natively by default (`LossPolicy = OfficeLossPolicy.Fail`); set `LossPolicy = OfficeLossPolicy.Report` to skip them with a warning instead.
 - Preserves retry, warning, and failure detail through `TranslationReport`.
 - Throws Google Workspace export exceptions that retain failure category and diagnostics.
 

@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 GoogleDriveMimeTypes.MicrosoftExcel,
                 options.Progress,
                 report,
-                options.MaxResponseBytes,
+                options.MaxInputBytes,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
             var stream = new MemoryStream(xlsx, writable: true);
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     "Google Sheets API",
                     report,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsNativeSpreadsheet,
-                    options.MaxResponseBytes,
+                    options.MaxInputBytes,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
@@ -484,7 +484,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static void ValidateOptions(GoogleSheetsImportOptions options) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxResponseBytes, nameof(options.MaxResponseBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options.MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxSheets, nameof(options.MaxSheets));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxCells, nameof(options.MaxCells));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxDimensionGroupMembers, nameof(options.MaxDimensionGroupMembers));

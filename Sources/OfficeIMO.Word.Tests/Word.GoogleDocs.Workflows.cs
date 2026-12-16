@@ -437,7 +437,7 @@ namespace OfficeIMO.Tests {
             await Assert.ThrowsAsync<InvalidDataException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-large", session, new GoogleDocsImportOptions {
                     Mode = GoogleWorkspaceImportMode.Native,
-                    MaxResponseBytes = 32,
+                    MaxInputBytes = 32,
                 }));
             await Assert.ThrowsAsync<InvalidDataException>(() =>
                 new GoogleDocsImporter().ImportAsync("doc-large", session, new GoogleDocsImportOptions {

@@ -3404,6 +3404,49 @@
           "new": "ParquetFile.CreateColumns(stream, schema, options)"
         }
       ]
+    },
+    {
+      "id": "google-unsupported-content-loss-policy",
+      "title": "Google Docs and Sheets refuse unsupported content through `LossPolicy`",
+      "action": "change",
+      "old": [
+        "UnsupportedFeatureMode.Error",
+        "UnsupportedFeatureMode.WarnAndSkip"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "UnsupportedFeatureMode.Skip"
+      ],
+      "replacement": "`UnsupportedFeatureMode` only chooses a fallback (`Skip`, `Flatten`, `Rasterize`); `Error` is gone. Refusal is `LossPolicy = OfficeLossPolicy.Fail` on `GoogleDocsSaveOptions` or `GoogleSheetsSaveOptions`: content without a native equivalent is then reported as an error and the preflight refuses the export before anything is sent to Google. `GoogleSheetsSaveOptions` defaults to `Fail`, so unsupported charts and pivot tables are still refused by default, and print layout now is too; set `LossPolicy = OfficeLossPolicy.Report` to apply the per-feature fallbacks, which default to `Skip`. Google Docs keeps `Report` and `Skip`. The enum values are renumbered.",
+      "renames": [
+        {
+          "old": "UnsupportedFeatures.Charts = UnsupportedFeatureMode.Error",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "UnsupportedFeatureMode.WarnAndSkip",
+          "new": "UnsupportedFeatureMode.Skip",
+          "note": "With `LossPolicy = OfficeLossPolicy.Report` on Google Sheets."
+        }
+      ]
+    },
+    {
+      "id": "google-import-max-input-bytes",
+      "title": "Google Docs and Sheets import limits are `MaxInputBytes`",
+      "action": "rename",
+      "old": [
+        "GoogleDocsImportOptions.MaxResponseBytes",
+        "GoogleDocsImportOptions.DefaultMaxResponseBytes",
+        "GoogleSheetsImportOptions.MaxResponseBytes",
+        "GoogleSheetsImportOptions.DefaultMaxResponseBytes"
+      ],
+      "new": [
+        "GoogleDocsImportOptions.MaxInputBytes",
+        "GoogleDocsImportOptions.DefaultMaxInputBytes",
+        "GoogleSheetsImportOptions.MaxInputBytes",
+        "GoogleSheetsImportOptions.DefaultMaxInputBytes"
+      ],
+      "replacement": "The byte limit on the Drive export or native API response is named `MaxInputBytes`, like every other load and import limit. `DefaultMaxInputBytes` is a static property rather than a constant."
     }
   ]
 }

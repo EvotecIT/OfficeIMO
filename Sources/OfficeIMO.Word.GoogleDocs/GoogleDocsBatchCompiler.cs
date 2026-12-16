@@ -226,6 +226,8 @@ namespace OfficeIMO.Word.GoogleDocs {
                 .Select(request => request.ElementIndex)
                 .DefaultIfEmpty(-1)
                 .Max() + 1;
+            // Under LossPolicy.Fail nothing is flattened or rasterized: the content is refused, or skipped when its code is accepted.
+            if (options.LossPolicy == OfficeLossPolicy.Fail) return;
             var flattened = new List<string>();
             AddFallbackName(flattened, options.UnsupportedFeatures.FloatingContent, batch.Plan.ShapeCount + batch.Plan.TextBoxCount, "floating shapes/text boxes");
             AddFallbackName(flattened, options.UnsupportedFeatures.Charts, batch.Plan.ChartCount, "charts");

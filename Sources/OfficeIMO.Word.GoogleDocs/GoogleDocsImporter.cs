@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             EnsureDocument(source, documentId);
             EnsureDownloadable(source, documentId);
             byte[] bytes = await drive.ExportAsync(documentId, GoogleDriveMimeTypes.MicrosoftWord,
-                options.Progress, report, options.MaxResponseBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                options.Progress, report, options.MaxInputBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             var stream = new MemoryStream(bytes, writable: true);
             WordDocument document;
             try {
@@ -63,7 +63,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 response = await transport.SendJsonAsync<GoogleDocsApiDocumentResponse>(token.AccessToken, HttpMethod.Get, uri, null,
                     GoogleWorkspaceRequestSafety.Safe, "Google Docs API", report,
                     GoogleDocsJsonSerializerContext.Default.GoogleDocsApiDocumentResponse,
-                    options.MaxResponseBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    options.MaxInputBytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             ValidateNativeResponse(response, options);
@@ -231,7 +231,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static int ToByte(double value) => Math.Max(0, Math.Min(255, (int)Math.Round(value * 255d)));
 
         private static void ValidateOptions(GoogleDocsImportOptions options) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxResponseBytes, nameof(options.MaxResponseBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options.MaxInputBytes));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTabs, nameof(options.MaxTabs));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxStructuralElements, nameof(options.MaxStructuralElements));
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxTableCells, nameof(options.MaxTableCells));

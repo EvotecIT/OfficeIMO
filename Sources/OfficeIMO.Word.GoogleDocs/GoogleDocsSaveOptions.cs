@@ -6,6 +6,12 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Planning-time options for Word to Google Docs export.
     /// </summary>
+    /// <remarks>
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> decides what happens to Word content without a native Docs equivalent:
+    /// <see cref="OfficeLossPolicy.Report"/> (the default) applies the fallback chosen in <see cref="UnsupportedFeatures"/> and
+    /// reports it, and <see cref="OfficeLossPolicy.Fail"/> reports that content as an error, so the preflight in
+    /// <see cref="FidelityPolicy"/> refuses the export before anything is sent to Google.
+    /// </remarks>
     public sealed partial class GoogleDocsSaveOptions : OfficeOutputOptions {
         /// <summary>Gets or sets the Drive destination or existing document target.</summary>
         public GoogleDriveFileLocation Location { get; set; } = new GoogleDriveFileLocation();
@@ -14,7 +20,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         public string? Title { get; set; }
         /// <summary>Gets or sets the policy checked against fidelity notices before mutation.</summary>
         public GoogleWorkspaceFidelityPolicy FidelityPolicy { get; set; } = new GoogleWorkspaceFidelityPolicy();
-        /// <summary>Gets or sets handling for Word features without dependable native Docs equivalents.</summary>
+        /// <summary>Gets or sets the fallback for each Word feature without a dependable native Docs equivalent.</summary>
         public GoogleDocsUnsupportedFeatureOptions UnsupportedFeatures { get; set; } = new GoogleDocsUnsupportedFeatureOptions();
         /// <summary>Gets or sets how inline images are represented; defaults to placeholders.</summary>
         public GoogleDocsInlineImageMode InlineImageMode { get; set; } = GoogleDocsInlineImageMode.Placeholder;
@@ -33,26 +39,29 @@ namespace OfficeIMO.Word.GoogleDocs {
         /// The image options of that call bound the page count, pixels and bytes.
         /// </remarks>
         public Func<WordDocument, CancellationToken, IReadOnlyList<OfficeImageExportResult>>? PageRenderer { get; set; }
+
+        /// <summary>The fallback to apply, or null when <see cref="OfficeOutputOptions.LossPolicy"/> refuses the content.</summary>
+        internal UnsupportedFeatureMode? FallbackFor(UnsupportedFeatureMode mode) => LossPolicy == OfficeLossPolicy.Fail ? null : mode;
     }
 
-    /// <summary>Per-feature choices when a Word feature cannot be mapped faithfully to native Docs content.</summary>
+    /// <summary>Per-feature fallbacks when a Word feature cannot be mapped faithfully to native Docs content. They apply while <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Report"/>.</summary>
     public sealed class GoogleDocsUnsupportedFeatureOptions {
-        /// <summary>Gets or sets handling for floating content; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode FloatingContent { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for charts; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode Charts { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for SmartArt; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode SmartArt { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for content controls; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode ContentControls { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for embedded objects; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode EmbeddedObjects { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for watermarks; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode Watermarks { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for comments that cannot be represented as selected; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode Comments { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
-        /// <summary>Gets or sets handling for equations; defaults to warning and skip.</summary>
-        public UnsupportedFeatureMode Equations { get; set; } = UnsupportedFeatureMode.WarnAndSkip;
+        /// <summary>Gets or sets handling for floating content; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode FloatingContent { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for charts; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode Charts { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for SmartArt; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode SmartArt { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for content controls; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode ContentControls { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for embedded objects; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode EmbeddedObjects { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for watermarks; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode Watermarks { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for comments that cannot be represented as selected; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode Comments { get; set; } = UnsupportedFeatureMode.Skip;
+        /// <summary>Gets or sets handling for equations; defaults to skipping it with a warning.</summary>
+        public UnsupportedFeatureMode Equations { get; set; } = UnsupportedFeatureMode.Skip;
     }
 
     /// <summary>How exporter writes inline images into a Google document.</summary>
