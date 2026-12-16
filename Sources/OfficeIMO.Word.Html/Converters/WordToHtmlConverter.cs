@@ -956,6 +956,7 @@ namespace OfficeIMO.Word.Html {
                     }
                     if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) runCss.Add(("font-variant:normal", "RunFormatting:caps"));
                     if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) runCss.Add(("text-transform:none", "RunFormatting:caps"));
+                    if (GetRunKerningCss(htmlDoc, run, writingText: true) is { } kerningCss) runCss.Add((kerningCss, "RunFormatting:kerning"));
 
                     List<string> effectStyles = GetTextEffectStyles(htmlDoc, run, options);
                     if (effectStyles.Count > 0) {
@@ -1353,6 +1354,10 @@ namespace OfficeIMO.Word.Html {
                 if (FontChangesLineHeight(para)) {
                     return false;
                 }
+                // Hyphenation and kerning can also come from the style cascade.
+                if (KeepsManualHyphens(para) || GetRunKerningCss(htmlDoc, para, writingText: false) != null) {
+                    return false;
+                }
 
                 StringBuilder? text = null;
                 foreach (OfficeXmlNode child in WordConverterNodes.ChildNodesIncludingMarkup(paragraph)) {
@@ -1445,6 +1450,9 @@ namespace OfficeIMO.Word.Html {
                 }
                 // Inline paragraph styles: alignment, shading background, and paragraph borders
                 List<string> pStyles = new();
+                if (KeepsManualHyphens(para)) {
+                    pStyles.Add(ManualHyphensCss);
+                }
                 var alignCss = GetTextAlignCss(para.Justification);
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
@@ -1697,6 +1705,7 @@ namespace OfficeIMO.Word.Html {
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
+                ApplyManualHyphens(htmlDoc, item, para);
                 if (para.RightToLeft) {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
@@ -1726,6 +1735,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(figCaption, "class", GetSafeStyleClassName(captionParagraph.StyleId), "FigureCaption:class");
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
+                ApplyManualHyphens(htmlDoc, figCaption, captionParagraph);
                 AppendRuns(figCaption, captionParagraph);
                 LayOutTabs(figCaption, captionParagraph, 0, 0);
                 figure.AppendChild(figCaption);
@@ -1741,6 +1751,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(caption, "class", GetSafeStyleClassName(captionParagraph.StyleId), "TableCaption:class");
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
+                ApplyManualHyphens(htmlDoc, caption, captionParagraph);
                 AppendRuns(caption, captionParagraph);
                 LayOutTabs(caption, captionParagraph, 0, 0);
                 tableElement.AppendChild(caption);
@@ -1804,6 +1815,11 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(tableEl, "aria-description", table.Description!, "Table:accessible-description");
                 }
                 var tableStyles = new List<string>();
+                // A table belongs to its own Word story even when HTML nests it inside a list item.
+                if (parent.LocalName == "li" && options.DocumentOutput.Shell == OfficeHtmlShell.Document &&
+                    DocumentHyphenates(document)) {
+                    tableStyles.Add(AutoHyphensCss);
+                }
                 if (WordConverterNodes.IsTableRightToLeft(table.PropertiesNode())) tableStyles.Add("direction:rtl");
                 if (WordConverterNodes.ResolveTableShading(table) is { Exists: true } tableShading) {
                     string? tableFill = WordConverterNodes.ResolveShadingFillColorHex(tableShading, table.Document);
@@ -2240,6 +2256,13 @@ namespace OfficeIMO.Word.Html {
 
                 var li = CreateOutputElement(htmlDoc, "li");
                 ApplyBookmarkId(li, paragraph);
+                // A nested list inherits its parent item's suppression unless we restore the document rule.
+                if (items.Count > 0 && options.DocumentOutput.Shell == OfficeHtmlShell.Document &&
+                    DocumentHyphenates(document) && !SuppressesHyphenation(paragraph)) {
+                    SetOutputAttribute(htmlDoc, li, "style", AutoHyphensCss, "List:hyphenation");
+                } else {
+                    ApplyManualHyphens(htmlDoc, li, paragraph);
+                }
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);
@@ -2265,10 +2288,17 @@ namespace OfficeIMO.Word.Html {
             // A text box's paragraphs, lists and tables convert as the body's do, inside a frame drawn from the box.
             // Its lists are its own, so a box in a list item does not close or continue the item's list.
             int wordArtCount = 0;
+            void SetTextBoxStyles(IElement box, List<string> styles) {
+                // A text box starts a separate story even inside a list item or caption.
+                if (options.DocumentOutput.Shell == OfficeHtmlShell.Document && DocumentHyphenates(document))
+                    styles.Add(AutoHyphensCss);
+                SetOutputAttribute(box, "style", string.Join(";", styles), "TextBox:style");
+            }
+
             IElement CreateTextBoxElement(WordTextBox textBox) {
                 var container = CreateOutputElement(htmlDoc, "div");
                 SetOutputAttribute(container, "class", "officeimo-textbox", "TextBox:class");
-                SetOutputAttribute(container, "style", string.Join(";", GetTextBoxStyles(textBox, document)), "TextBox:style");
+                SetTextBoxStyles(container, GetTextBoxStyles(textBox, document));
                 if (HasTextWarp(textBox) &&
                     CreateWordArtDrawing(htmlDoc, textBox, "officeimo-wordart-" + (++wordArtCount).ToString(CultureInfo.InvariantCulture), options) is { } wordArt) {
                     container.AppendChild(wordArt);
@@ -2345,7 +2375,7 @@ namespace OfficeIMO.Word.Html {
                     if (groupTextBox.Rotation != 0D) {
                         boxStyles.Add("transform:rotate(" + groupTextBox.Rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
                     }
-                    SetOutputAttribute(box, "style", string.Join(";", boxStyles), "TextBox:style");
+                    SetTextBoxStyles(box, boxStyles);
                     AppendStoryElements(box, WordDocumentTraversal.ProjectStoryElements(document, groupTextBox.Content));
                     container.AppendChild(box);
                 }
@@ -2596,6 +2626,7 @@ namespace OfficeIMO.Word.Html {
                                     SetOutputAttribute(figCap, "class", GetSafeStyleClassName(captionPara.StyleId), "FigureCaption:class");
                                     paragraphStyles.Add(captionPara.StyleId!);
                                 }
+                                ApplyManualHyphens(htmlDoc, figCap, captionPara);
                                 AppendRuns(figCap, captionPara);
                                 LayOutTabs(figCap, captionPara, 0, 0);
                                 figure.AppendChild(figCap);
@@ -2611,6 +2642,7 @@ namespace OfficeIMO.Word.Html {
                                     SetOutputAttribute(figCap, "class", GetSafeStyleClassName(paragraph.StyleId), "FigureCaption:class");
                                     paragraphStyles.Add(paragraph.StyleId!);
                                 }
+                                ApplyManualHyphens(htmlDoc, figCap, paragraph);
                                 AppendRuns(figCap, paragraph);
                                 LayOutTabs(figCap, paragraph, 0, 0);
                                 figure.AppendChild(figCap);
@@ -2710,6 +2742,7 @@ namespace OfficeIMO.Word.Html {
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
             AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, options.DocumentOutput.Shell == OfficeHtmlShell.Fragment && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None, cancellationToken);
             ResolveBookmarkIds(htmlDoc, document);
+            ApplyBodyKerning(htmlDoc, body, options);
 
             using var outputWriter = new BoundedHtmlWriter(
                 options.MaxOutputCharacters,
