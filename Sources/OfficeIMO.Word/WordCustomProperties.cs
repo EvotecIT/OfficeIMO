@@ -123,6 +123,7 @@ namespace OfficeIMO.Word {
             if (node.ChildText(Variant, "bool") is string boolean) return new OfficeCustomProperty(bool.Parse(boolean));
             if (node.ChildText(Variant, "r8") is string r8) return new OfficeCustomProperty(ReadDouble(r8));
             if (node.ChildText(Variant, "i8") is string i8) return new OfficeCustomProperty(long.Parse(i8, CultureInfo.CurrentCulture));
+            if (node.ChildText(Variant, "decimal") is string exact) return OfficeCustomProperty.FromValue(decimal.Parse(exact, NumberStyles.Float, CultureInfo.InvariantCulture));
             if (node.ChildText(Variant, "ui4") is string ui4) return OfficeCustomProperty.FromValue(uint.Parse(ui4, CultureInfo.InvariantCulture));
             if (node.ChildText(Variant, "ui8") is string ui8) return OfficeCustomProperty.FromValue(ulong.Parse(ui8, CultureInfo.InvariantCulture));
             if ((node.ChildText(Variant, "blob") ?? node.ChildText(Variant, "oblob")) is string blob) {
@@ -166,6 +167,8 @@ namespace OfficeIMO.Word {
                     return ("ui8", integer.ToString(CultureInfo.InvariantCulture));
                 case OfficeCustomPropertyType.NumberDouble when value is double number:
                     return ("r4", OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture));
+                case OfficeCustomPropertyType.NumberDouble when value is decimal number:
+                    return ("decimal", number.ToString(CultureInfo.InvariantCulture));
                 case OfficeCustomPropertyType.YesNo:
                 case OfficeCustomPropertyType.DateTime:
                 case OfficeCustomPropertyType.NumberInteger:

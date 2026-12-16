@@ -29,15 +29,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void UnsignedWholeNumberPropertiesSaveAndReload() {
+        public void UnsignedAndDecimalNumberPropertiesSaveAndReloadExactly() {
             using WordDocument document = WordDocument.Create();
             document.CustomProperties.Set("UInt", OfficeCustomProperty.FromValue(uint.MaxValue));
             document.CustomProperties.Set("ULong", OfficeCustomProperty.FromValue(ulong.MaxValue));
+            document.CustomProperties.Set("Exact", OfficeCustomProperty.FromValue(9007199254740993m));
             using var package = new MemoryStream(document.ToBytes());
 
             using WordDocument reopened = WordDocument.Load(package);
             Assert.Equal(uint.MaxValue, reopened.CustomProperties["UInt"].NumberInteger);
             Assert.Equal(ulong.MaxValue, reopened.CustomProperties["ULong"].Value);
+            Assert.Equal(9007199254740993m, reopened.CustomProperties["Exact"].Value);
         }
 
         [Fact]

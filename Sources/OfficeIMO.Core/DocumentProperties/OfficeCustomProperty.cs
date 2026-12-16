@@ -139,7 +139,7 @@ public sealed class OfficeCustomProperty : IEquatable<OfficeCustomProperty> {
             long or uint or ulong => new OfficeCustomProperty(value, OfficeCustomPropertyType.NumberInteger),
             float number => new OfficeCustomProperty((double)number),
             double number => new OfficeCustomProperty(number),
-            decimal number => new OfficeCustomProperty((double)number),
+            decimal => new OfficeCustomProperty(value, OfficeCustomPropertyType.NumberDouble),
             _ => new OfficeCustomProperty(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty)
         };
     }
