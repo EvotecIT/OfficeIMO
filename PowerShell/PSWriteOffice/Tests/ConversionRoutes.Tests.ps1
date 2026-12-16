@@ -41,13 +41,13 @@ Describe 'Conversion capability discovery' {
     }
 
     It 'converts an unsaved notebook passed as -Document' {
-        $notebook = New-OfficeNotebook
+        $notebook = New-OfficeJupyter
         try {
-            $notebook | Add-OfficeNotebookCell -Kind Markdown -Source '# Unsaved review notes'
+            $notebook | Add-OfficeJupyterCell -Kind Markdown -Source '# Unsaved review notes'
             $destination = Join-Path $TestDrive 'notes.md'
             Convert-OfficeDocument -Document $notebook -OutputPath $destination -ErrorAction Stop | Out-Null
             Get-Content -LiteralPath $destination -Raw | Should -Match 'Unsaved review notes'
-        } finally { $notebook | Close-OfficeNotebook }
+        } finally { $notebook | Close-OfficeJupyter }
     }
 
     It 'runs an explicit HTML conversion route for an FB2 ZIP' {

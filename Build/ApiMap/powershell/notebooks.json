@@ -2,8 +2,8 @@
   "area": "notebooks",
   "commands": [
     {
-      "name": "Add-OfficeNotebookCell",
-      "alias": null,
+      "name": "Add-OfficeJupyterCell",
+      "alias": "JupyterCell",
       "status": "new",
       "synopsis": "Appends a Markdown, code, or raw cell to a live notebook.",
       "outputType": "OfficeIMO.Jupyter.JupyterCell",
@@ -14,7 +14,7 @@
             {
               "name": "Document",
               "type": "OfficeIMO.Jupyter.JupyterDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "byValue"
             },
             {
@@ -46,17 +46,17 @@
         {
           "title": "Append a Markdown cell",
           "description": "Add notes to an open notebook.",
-          "code": "$notebook | Add-OfficeNotebookCell Markdown '# Results'"
+          "code": "$notebook | Add-OfficeJupyterCell Markdown '# Results'"
         },
         {
           "title": "Add a PowerShell code cell",
           "description": "Record source in a new notebook and save it.",
-          "code": "$notebook = New-OfficeNotebook ./lab.ipynb\ntry {\n    $notebook | Add-OfficeNotebookCell Code 'Get-Date' -Language PowerShell\n    $notebook | Save-OfficeNotebook\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = New-OfficeJupyter ./lab.ipynb\ntry {\n    $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell\n    $notebook | Save-OfficeJupyter\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Add-OfficeNotebookOutput",
+      "name": "Add-OfficeJupyterOutput",
       "alias": null,
       "status": "new",
       "synopsis": "Attaches saved output or supplied console text to a code cell.",
@@ -108,24 +108,25 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
         {
           "title": "Attach console text",
           "description": "Record a saved stdout result for a code cell.",
-          "code": "$cell | Add-OfficeNotebookOutput -Text 'Ready'"
+          "code": "$cell | Add-OfficeJupyterOutput -Text 'Ready'"
         },
         {
           "title": "Save an explicit error stream",
           "description": "Save stderr separately from the code source.",
-          "code": "$notebook = New-OfficeNotebook ./lab.ipynb\ntry {\n    $cell = $notebook | Add-OfficeNotebookCell Code 'Get-Date' -Language PowerShell -PassThru\n    $cell | Add-OfficeNotebookOutput -Stream stderr -Text 'No input records'\n    $notebook | Save-OfficeNotebook\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = New-OfficeJupyter ./lab.ipynb\ntry {\n    $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru\n    $cell | Add-OfficeJupyterOutput -Stream stderr -Text 'No input records'\n    $notebook | Save-OfficeJupyter\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Clear-OfficeNotebookOutput",
+      "name": "Clear-OfficeJupyterOutput",
       "alias": null,
       "status": "new",
       "synopsis": "Clears saved results from a code cell, optionally including its execution count.",
@@ -158,21 +159,21 @@
         {
           "title": "Preview removing saved outputs",
           "description": "Identify the affected cell without changing it.",
-          "code": "$cell | Clear-OfficeNotebookOutput -WhatIf"
+          "code": "$cell | Clear-OfficeJupyterOutput -WhatIf"
         },
         {
           "title": "Reset saved results and the execution count",
           "description": "Clean a code cell and save a separate notebook.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeNotebookCell -Index 1\n    $cell | Clear-OfficeNotebookOutput -ExecutionCount\n    $notebook | Save-OfficeNotebook ./clean.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeJupyterCell -Index 1\n    $cell | Clear-OfficeJupyterOutput -ExecutionCount\n    $notebook | Save-OfficeJupyter ./clean.ipynb\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Close-OfficeNotebook",
+      "name": "Close-OfficeJupyter",
       "alias": null,
       "status": "new",
       "synopsis": "Closes a notebook and releases its source-backed values without writing a file.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -190,17 +191,17 @@
         {
           "title": "Release an open notebook",
           "description": "Close the live document after use.",
-          "code": "$notebook | Close-OfficeNotebook"
+          "code": "$notebook | Close-OfficeJupyter"
         },
         {
           "title": "Release resources after inspection",
           "description": "Close the notebook even if cell inspection fails.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeNotebookCell -Kind Code\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeJupyterCell -Kind Code\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Export-OfficeNotebook",
+      "name": "Export-OfficeJupyter",
       "alias": null,
       "status": "new",
       "synopsis": "Exports a live notebook or a selected saved structured output, returning the conversion report.",
@@ -222,46 +223,6 @@
               "type": "string",
               "mandatory": true,
               "position": 0
-            },
-            {
-              "name": "IncludeCode",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "IncludeOutputs",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "IncludeExecutionCounts",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "PreserveMarkdownSource",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "IncludeInteractiveWidgets",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "IncludeInteractiveCharts",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "Title",
-              "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "Author",
-              "type": "string",
-              "mandatory": false
             },
             {
               "name": "FailOnLoss",
@@ -295,24 +256,25 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
         {
-          "title": "Export a standalone chart document",
-          "description": "Enable local interaction for supported saved charts.",
-          "code": "$notebook | Export-OfficeNotebook ./analysis.html -IncludeInteractiveCharts"
+          "title": "Extract the PowerShell source",
+          "description": "Writes the code cells of an open PowerShell notebook to a script file.",
+          "code": "$notebook | Export-OfficeJupyter ./analysis.ps1"
         },
         {
           "title": "Export a saved table to Excel",
           "description": "Write a selected structured table from a saved notebook output.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeNotebookCell -Index 1\n    $cell | Get-OfficeNotebookOutput -Index 1 | Export-OfficeNotebook ./results.xlsx\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $cell = $notebook | Get-OfficeJupyterCell -Index 1\n    $cell | Get-OfficeJupyterOutput -Index 1 | Export-OfficeJupyter ./results.xlsx\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Get-OfficeNotebookCell",
+      "name": "Get-OfficeJupyterCell",
       "alias": null,
       "status": "new",
       "synopsis": "Streams notebook cells in document order, optionally by position or cell kind.",
@@ -324,7 +286,7 @@
             {
               "name": "Document",
               "type": "OfficeIMO.Jupyter.JupyterDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "byValue"
             },
             {
@@ -344,17 +306,17 @@
         {
           "title": "Read one cell",
           "description": "Select the first cell by its position.",
-          "code": "$notebook | Get-OfficeNotebookCell -Index 1"
+          "code": "$notebook | Get-OfficeJupyterCell -Index 1"
         },
         {
           "title": "Inspect saved outputs on code cells",
           "description": "Read results in notebook order while the document is open.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeNotebookCell -Kind Code | Get-OfficeNotebookOutput\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Get-OfficeNotebookOutput",
+      "name": "Get-OfficeJupyterOutput",
       "alias": null,
       "status": "new",
       "synopsis": "Returns saved notebook outputs in cell order without running any code.",
@@ -381,21 +343,21 @@
         {
           "title": "Read one saved output",
           "description": "Select the first output attached to a code cell.",
-          "code": "$cell | Get-OfficeNotebookOutput -Index 1"
+          "code": "$cell | Get-OfficeJupyterOutput -Index 1"
         },
         {
           "title": "Read all outputs on code cells",
           "description": "Inspect results previously stored in the notebook.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeNotebookCell -Kind Code | Get-OfficeNotebookOutput\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Invoke-OfficeNotebook",
+      "name": "Invoke-OfficeJupyter",
       "alias": null,
       "status": "new",
       "synopsis": "Runs selected PowerShell notebook cells in one persistent session and records their outputs.",
-      "outputType": "OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport",
+      "outputType": "OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport, OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -534,7 +496,8 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         },
         {
           "name": "Document",
@@ -600,24 +563,25 @@
               "type": "switch",
               "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
         {
           "title": "Run a PowerShell notebook and save the updated copy",
           "description": "Use one session for the selected cells and review the returned execution report.",
-          "code": "$report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber\ntry {\n    $report.Cells\n} finally {\n    $report.Notebook | Close-OfficeNotebook\n}"
+          "code": "$report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber\ntry {\n    $report.Cells\n} finally {\n    $report.Notebook | Close-OfficeJupyter\n}"
         },
         {
           "title": "Execute selected cells in an open notebook",
           "description": "Run cells 1 and 3 in notebook order with a 15-second timeout per cell.",
-          "code": "$notebook | Invoke-OfficeNotebook -CellIndex 1, 3 -TimeoutSeconds 15"
+          "code": "$notebook | Invoke-OfficeJupyter -CellIndex 1, 3 -TimeoutSeconds 15"
         }
       ]
     },
     {
-      "name": "Move-OfficeNotebookCell",
+      "name": "Move-OfficeJupyterCell",
       "alias": null,
       "status": "new",
       "synopsis": "Moves a cell within a live notebook while keeping its identity and saved content.",
@@ -629,7 +593,7 @@
             {
               "name": "Document",
               "type": "OfficeIMO.Jupyter.JupyterDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "byValue"
             },
             {
@@ -656,30 +620,74 @@
         {
           "title": "Reorder two cells",
           "description": "Move the second cell to the first position in an open notebook.",
-          "code": "$notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 1"
+          "code": "$notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1"
         },
         {
           "title": "Save a reordered notebook",
           "description": "Save the new order to a separate file.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 1\n    $notebook | Save-OfficeNotebook ./reordered.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1\n    $notebook | Save-OfficeJupyter ./reordered.ipynb\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "New-OfficeNotebook",
+      "name": "New-OfficeJupyter",
       "alias": null,
       "status": "new",
       "synopsis": "Creates a live Jupyter notebook that can be populated and saved without running cells.",
-      "outputType": "OfficeIMO.Jupyter.JupyterDocument",
+      "outputType": "OfficeIMO.Jupyter.JupyterDocument, System.IO.FileInfo",
       "parameterSets": [
         {
-          "name": "__AllParameterSets",
+          "name": "Live",
+          "default": true,
           "parameters": [
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            },
             {
               "name": "Path",
               "type": "string",
               "mandatory": false,
               "position": 0
+            }
+          ]
+        },
+        {
+          "name": "Content",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Force",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
@@ -688,21 +696,22 @@
         {
           "title": "Create a live notebook",
           "description": "Start with an empty document.",
-          "code": "$notebook = New-OfficeNotebook"
+          "code": "$notebook = New-OfficeJupyter"
         },
         {
           "title": "Create and save a report notebook",
           "description": "Associate the save path and add a Markdown cell.",
-          "code": "$notebook = New-OfficeNotebook ./report.ipynb\ntry {\n    $notebook | Add-OfficeNotebookCell Markdown '# Lab report'\n    $notebook | Save-OfficeNotebook\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = New-OfficeJupyter ./report.ipynb\ntry {\n    $notebook | Add-OfficeJupyterCell Markdown '# Lab report'\n    $notebook | Save-OfficeJupyter\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
-      "name": "Open-OfficeNotebook",
+      "name": "Open-OfficeJupyter",
       "alias": null,
       "status": "new",
       "synopsis": "Opens a Jupyter notebook or imports a saved notebook source into the editable model.",
-      "outputType": "OfficeIMO.Jupyter.JupyterDocument",
+      "outputType": "OfficeIMO.Jupyter.JupyterDocument, System.IO.FileInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -742,6 +751,27 @@
             },
             {
               "name": "FailOnLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Show",
               "type": "switch",
               "mandatory": false
             }
@@ -789,25 +819,48 @@
               "name": "FailOnLoss",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 1
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
         {
           "title": "Open a Jupyter notebook",
           "description": "Read the saved notebook into the editable model.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb"
         },
         {
           "title": "Import a Jupytext notebook with its outputs",
           "description": "Match saved results from the companion Jupyter file.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.py -Format JupytextPercent -CompanionPath ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeNotebookCell -Kind Code | Get-OfficeNotebookOutput\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.py -Format JupytextPercent -CompanionPath ./analysis.ipynb\ntry {\n    $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
-      "name": "Remove-OfficeNotebookCell",
+      "name": "Remove-OfficeJupyterCell",
       "alias": null,
       "status": "new",
       "synopsis": "Removes a cell from a live notebook.",
@@ -820,7 +873,7 @@
             {
               "name": "Document",
               "type": "OfficeIMO.Jupyter.JupyterDocument",
-              "mandatory": true,
+              "mandatory": false,
               "pipeline": "byValue"
             },
             {
@@ -841,17 +894,17 @@
         {
           "title": "Preview removing a cell",
           "description": "Check which cell would be removed.",
-          "code": "$notebook | Remove-OfficeNotebookCell -Index 1 -WhatIf"
+          "code": "$notebook | Remove-OfficeJupyterCell -Index 1 -WhatIf"
         },
         {
           "title": "Save a reviewed copy",
           "description": "Remove an introductory cell and save the remaining cells in a new file.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Remove-OfficeNotebookCell -Index 1 -Confirm:$false\n    $notebook | Save-OfficeNotebook ./reviewed.ipynb\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Remove-OfficeJupyterCell -Index 1 -Confirm:$false\n    $notebook | Save-OfficeJupyter ./reviewed.ipynb\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Save-OfficeNotebook",
+      "name": "Save-OfficeJupyter",
       "alias": null,
       "status": "new",
       "synopsis": "Atomically saves a live notebook as .ipynb and leaves it open for further editing.",
@@ -897,6 +950,11 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Jupyter.JupyterSaveOptions",
+              "mandatory": false
             }
           ]
         }
@@ -905,17 +963,17 @@
         {
           "title": "Save to the associated path",
           "description": "Write the current live notebook to its default destination.",
-          "code": "$notebook | Save-OfficeNotebook"
+          "code": "$notebook | Save-OfficeJupyter"
         },
         {
           "title": "Save a copy without replacing an existing file",
           "description": "Write the edited notebook to a new path.",
-          "code": "$notebook = Open-OfficeNotebook ./analysis.ipynb\ntry {\n    $notebook | Add-OfficeNotebookCell Markdown '# Reviewed'\n    $notebook | Save-OfficeNotebook ./reviewed.ipynb -NoClobber\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Add-OfficeJupyterCell Markdown '# Reviewed'\n    $notebook | Save-OfficeJupyter ./reviewed.ipynb -NoClobber\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
     {
-      "name": "Set-OfficeNotebookCell",
+      "name": "Set-OfficeJupyterCell",
       "alias": null,
       "status": "new",
       "synopsis": "Updates cell text or a saved code-cell execution count without running code.",
@@ -952,12 +1010,12 @@
         {
           "title": "Replace cell text",
           "description": "Update the source of a cell already selected from an open notebook.",
-          "code": "$cell | Set-OfficeNotebookCell -Source '# Updated heading'"
+          "code": "$cell | Set-OfficeJupyterCell -Source '# Updated heading'"
         },
         {
           "title": "Record a saved execution count",
           "description": "Set the count on a new PowerShell cell before saving.",
-          "code": "$notebook = New-OfficeNotebook ./lab.ipynb\ntry {\n    $cell = $notebook | Add-OfficeNotebookCell Code 'Get-Date' -Language PowerShell -PassThru\n    $cell | Set-OfficeNotebookCell -ExecutionCount 1\n    $notebook | Save-OfficeNotebook\n} finally {\n    $notebook | Close-OfficeNotebook\n}"
+          "code": "$notebook = New-OfficeJupyter ./lab.ipynb\ntry {\n    $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru\n    $cell | Set-OfficeJupyterCell -ExecutionCount 1\n    $notebook | Save-OfficeJupyter\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     }

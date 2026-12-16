@@ -98,6 +98,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Word.WordSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -142,26 +148,7 @@
               "wildcards": true
             },
             {
-              "name": "Content",
-              "type": "ScriptBlock",
-              "mandatory": false,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
               "name": "ReadOnly",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Show",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -173,7 +160,13 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Word.WordLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -195,26 +188,7 @@
               ]
             },
             {
-              "name": "Content",
-              "type": "ScriptBlock",
-              "mandatory": false,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
               "name": "ReadOnly",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Show",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -226,7 +200,141 @@
               "pipeline": "none"
             },
             {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Word.WordLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "PathContent",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Word.WordSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue",
+              "wildcards": true
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Word.WordLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPathContent",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Word.WordSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Word.WordLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Untrusted",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -245,7 +353,7 @@
         {
           "title": "Rebrand every contract in a folder",
           "description": "Pipes each .docx file into Open-OfficeWord, replaces the old company name, records it as a custom property and returns the saved files.",
-          "code": "Get-ChildItem -Path .\\Contracts -Filter *.docx | Open-OfficeWord -PassThru {\n    Update-OfficeWordText -OldValue 'Contoso Ltd' -NewValue 'Contoso Group plc'\n    Set-OfficeWordDocumentProperty -Name LegalEntity -Value 'Contoso Group plc' -Custom\n}"
+          "code": "Get-ChildItem -Path .\\Contracts -Filter *.docx | Open-OfficeWord -PassThru {\n    Update-OfficeWordText -Pattern 'Contoso Ltd' -Replacement 'Contoso Group plc' -SimpleMatch\n    Set-OfficeWordDocumentProperty -Name LegalEntity -Value 'Contoso Group plc' -Custom\n}"
         },
         {
           "title": "Inspect a protected document without changing it",
@@ -307,6 +415,18 @@
               "name": "ReportVariable",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Word.WordSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -322,7 +442,7 @@
         {
           "title": "Save a dated copy and keep editing",
           "description": "Saves a snapshot under a new name through the pipeline, returns the file and keeps the document open for more changes.",
-          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Weekly-Operations.docx\nAdd-OfficeWordParagraph -Document $doc -Text \"Snapshot taken $(Get-Date -Format 'yyyy-MM-dd HH:mm').\"\n$doc | Save-OfficeWord -Path \".\\Archive\\Weekly-Operations-$(Get-Date -Format 'yyyy-MM-dd').docx\" -PassThru\nAdd-OfficeWordParagraph -Document $doc -Text 'Draft actions for next week follow.'\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Weekly-Operations.docx\nAdd-OfficeWordParagraph -Document $doc -Text \"Snapshot taken $(Get-Date -Format 'yyyy-MM-dd HH:mm').\"\n$doc | Save-OfficeWord -Path \".\\Archive\\Weekly-Operations-$(Get-Date -Format 'yyyy-MM-dd').docx\" -PassThru\nAdd-OfficeWordParagraph -Document $doc -Text 'Draft actions for next week follow.'\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -331,84 +451,18 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Closes one, the most recent, or all tracked Word documents, optionally saving them first.",
-      "outputType": "System.IO.FileInfo",
+      "outputType": "System.Void",
       "parameterSets": [
         {
-          "name": "Current",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Save",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Path",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Show",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowLoss",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
           "name": "Document",
-          "default": false,
+          "default": true,
           "parameters": [
             {
               "name": "Document",
               "type": "WordDocument",
-              "mandatory": true,
+              "mandatory": false,
               "position": 0,
               "pipeline": "byValue"
-            },
-            {
-              "name": "Save",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Path",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Show",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowLoss",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -421,35 +475,11 @@
               "type": "switch",
               "mandatory": true,
               "pipeline": "none"
-            },
-            {
-              "name": "Save",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Show",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowLoss",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "notes": "The old -Current switch is dropped; the Current set is the default when neither -Document nor -All is given. -Path implies -Save. ShouldProcess protects saving and closing. Without -Save or -Path, -WhatIf leaves the live document open and tracked; refusing confirmation does the same.",
       "examples": [
         {
@@ -459,13 +489,13 @@
         },
         {
           "title": "Update a folder of handover notes",
-          "description": "Opens each handover document, rolls the quarter forward and saves while closing it.",
-          "code": "foreach ($file in Get-ChildItem -Path .\\Handover -Filter *.docx) {\n    $doc = Open-OfficeWord -LiteralPath $file.FullName\n    Update-OfficeWordText -Document $doc -OldValue 'Q3 2026' -NewValue 'Q4 2026'\n    Close-OfficeWord -Document $doc -Save\n}"
+          "description": "Opens each handover document, rolls the quarter forward, saves it and closes it.",
+          "code": "foreach ($file in Get-ChildItem -Path .\\Handover -Filter *.docx) {\n    $doc = Open-OfficeWord -LiteralPath $file.FullName\n    Update-OfficeWordText -Document $doc -Pattern 'Q3 2026' -Replacement 'Q4 2026' -SimpleMatch\n    Save-OfficeWord -Document $doc\n    Close-OfficeWord -Document $doc\n}"
         },
         {
           "title": "Release every open document after a failure",
           "description": "Closes all tracked documents without saving, so a failed script leaves no files locked.",
-          "code": "try {\n    $doc = Open-OfficeWord -Path .\\Reports\\Q3-Status.docx\n    Update-OfficeWordText -Document $doc -OldValue 'DRAFT' -NewValue 'FINAL'\n    Save-OfficeWord -Document $doc\n} finally {\n    Close-OfficeWord -All\n}"
+          "code": "try {\n    $doc = Open-OfficeWord -Path .\\Reports\\Q3-Status.docx\n    Update-OfficeWordText -Document $doc -Pattern 'DRAFT' -Replacement 'FINAL' -SimpleMatch\n    Save-OfficeWord -Document $doc\n} finally {\n    Close-OfficeWord -All\n}"
         }
       ]
     },
@@ -851,7 +881,7 @@
       "alias": "WordText",
       "status": "existing",
       "synopsis": "Adds a styled text run, optionally a hyperlink, to the current or given paragraph.",
-      "outputType": "WordParagraph, WordHyperLink",
+      "outputType": "OfficeIMO.Word.WordParagraph, OfficeIMO.Word.WordHyperlink",
       "parameterSets": [
         {
           "name": "Text",
@@ -947,7 +977,7 @@
             },
             {
               "name": "Link",
-              "type": "uri",
+              "type": "string",
               "mandatory": true,
               "pipeline": "none"
             },
@@ -1040,7 +1070,7 @@
           ]
         },
         {
-          "name": "Anchor",
+          "name": "LinkBookmark",
           "default": false,
           "parameters": [
             {
@@ -1048,30 +1078,6 @@
               "type": "string[]",
               "mandatory": true,
               "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "Anchor",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Tooltip",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoHistory",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoLinkStyle",
-              "type": "switch",
-              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -1123,7 +1129,25 @@
               "pipeline": "none"
             },
             {
-              "name": "PassThru",
+              "name": "LinkBookmark",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Tooltip",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoHistory",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoLinkStyle",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -1141,6 +1165,12 @@
               "mandatory": false,
               "pipeline": "none",
               "notes": "Normal, Superscript, Subscript; preserves the retired run factory baseline capability."
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -1159,8 +1189,8 @@
         },
         {
           "title": "Link to a bookmark in the same document",
-          "description": "Uses -Anchor to jump to a bookmarked appendix instead of an external URL.",
-          "code": "New-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx {\n    WordParagraph {\n        WordText 'Server details are in '\n        WordText 'Appendix A' -Anchor AppendixA\n        WordText '.'\n    }\n    WordHeading -Level 1 {\n        WordText 'Appendix A: Server inventory'\n        WordBookmark 'AppendixA'\n    }\n}"
+          "description": "Uses -LinkBookmark to jump to a bookmarked appendix instead of an external URL.",
+          "code": "New-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx {\n    WordParagraph {\n        WordText 'Server details are in '\n        WordText 'Appendix A' -LinkBookmark AppendixA\n        WordText '.'\n    }\n    WordHeading -Level 1 {\n        WordText 'Appendix A: Server inventory'\n        WordBookmark 'AppendixA'\n    }\n}"
         }
       ]
     },
@@ -1317,7 +1347,7 @@
         {
           "title": "Link a summary to bookmarked sections",
           "description": "Bookmarks each service heading and links to it from the summary list.",
-          "code": "$services = 'Email', 'VPN', 'File shares'\n\nNew-OfficeWord -Path .\\Reports\\Service-Review.docx {\n    WordHeading 'Service review'\n    WordList {\n        foreach ($service in $services) {\n            WordListItem {\n                WordText $service -Anchor ($service -replace '\\s', '')\n            }\n        }\n    }\n    foreach ($service in $services) {\n        WordHeading -Level 2 {\n            WordText $service\n            WordBookmark ($service -replace '\\s', '')\n        }\n        WordParagraph \"Availability and incidents for $service.\"\n    }\n}"
+          "code": "$services = 'Email', 'VPN', 'File shares'\n\nNew-OfficeWord -Path .\\Reports\\Service-Review.docx {\n    WordHeading 'Service review'\n    WordList {\n        foreach ($service in $services) {\n            WordListItem {\n                WordText $service -LinkBookmark ($service -replace '\\s', '')\n            }\n        }\n    }\n    foreach ($service in $services) {\n        WordHeading -Level 2 {\n            WordText $service\n            WordBookmark ($service -replace '\\s', '')\n        }\n        WordParagraph \"Availability and incidents for $service.\"\n    }\n}"
         }
       ]
     },
@@ -1660,7 +1690,7 @@
         {
           "title": "Document a capacity formula",
           "description": "Explains a storage growth estimate and stores the formula as editable Office Math in a live document.",
-          "code": "$omml = '<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>C=S×(1+g)^n</m:t></m:r></m:oMath>'\n$doc = Open-OfficeWord -Path .\\Reports\\Capacity-Plan.docx\nAdd-OfficeWordParagraph -Document $doc -Text 'Projected capacity C for current size S, monthly growth g and n months:'\nAdd-OfficeWordEquation -Document $doc -Omml $omml\nClose-OfficeWord -Document $doc -Save"
+          "code": "$omml = '<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>C=S×(1+g)^n</m:t></m:r></m:oMath>'\n$doc = Open-OfficeWord -Path .\\Reports\\Capacity-Plan.docx\nAdd-OfficeWordParagraph -Document $doc -Text 'Projected capacity C for current size S, monthly growth g and n months:'\nAdd-OfficeWordEquation -Document $doc -Omml $omml\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -1935,6 +1965,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoStyle",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -2035,6 +2071,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoStyle",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2063,7 +2105,7 @@
       "alias": "WordTableCondition",
       "status": "existing",
       "synopsis": "Formats the rows of the enclosing table whose source object matches a filter.",
-      "outputType": "None",
+      "outputType": "OfficeIMO.Word.WordTable",
       "parameterSets": [
         {
           "name": "Default",
@@ -2136,121 +2178,14 @@
       ]
     },
     {
-      "name": "Add-OfficeWordTableCell",
-      "alias": "WordTableCell",
-      "status": "existing",
-      "synopsis": "Enters a table cell by row and column and runs nested content inside it.",
-      "outputType": "WordTableCell",
-      "parameterSets": [
-        {
-          "name": "Context",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Row",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Column",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Content",
-              "type": "ScriptBlock",
-              "mandatory": false,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Table",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Table",
-              "type": "WordTable",
-              "mandatory": true,
-              "pipeline": "byValue"
-            },
-            {
-              "name": "Row",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Column",
-              "type": "int",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "Content",
-              "type": "ScriptBlock",
-              "mandatory": false,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "Text",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "-Run is removed; styled text goes in the block as WordParagraph/WordText. -Row and -Column are 1-based, as Word numbers rows and columns. In a table built from -InputObject, row 1 is the header row, so the first data row is row 2; with -NoHeader row 1 is the first data row.",
-      "examples": [
-        {
-          "title": "Replace the text of a cell",
-          "description": "Writes a new value into row 2, column 3 of the table being built.",
-          "code": "New-OfficeWord -Path .\\Tickets.docx {\n    WordTable -InputObject $tickets {\n        WordTableCell -Row 2 -Column 3 -Text 'Escalated'\n    }\n}"
-        },
-        {
-          "title": "Put a link and a note inside a cell",
-          "description": "Enters a cell and writes styled paragraphs into it while the rest of the table comes from data.",
-          "code": "$changes = Import-Csv -Path .\\Data\\Weekly-Changes.csv\n\nNew-OfficeWord -Path .\\Reports\\Weekly-Changes.docx {\n    WordTable -InputObject $changes {\n        WordTableCell -Row 2 -Column 1 {\n            WordParagraph {\n                WordText 'CHG-1042' -Link 'https://servicedesk.contoso.com/change/CHG-1042'\n            }\n            WordParagraph {\n                WordText 'Emergency change, approved retrospectively.' -Italic\n            }\n        }\n    }\n}"
-        },
-        {
-          "title": "Change a cell of an existing table",
-          "description": "Targets a table object directly, outside any document block.",
-          "code": "$table = Get-OfficeWordTable -Document $doc -Pattern 'Owner' | Select-Object -First 1\nAdd-OfficeWordTableCell -Table $table -Row 3 -Column 2 -Text 'Service Desk'"
-        }
-      ]
-    },
-    {
       "name": "Add-OfficeWordTableRow",
-      "alias": null,
+      "alias": "WordTableRow",
       "status": "existing",
       "synopsis": "Appends a row of values to an existing Word table.",
       "outputType": "WordTableRow",
       "parameterSets": [
         {
-          "name": "Default",
+          "name": "Table",
           "default": true,
           "parameters": [
             {
@@ -2274,6 +2209,25 @@
               "pipeline": "none"
             }
           ]
+        },
+        {
+          "name": "Context",
+          "default": false,
+          "parameters": [
+            {
+              "name": "InputObject",
+              "type": "object",
+              "mandatory": false,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
         }
       ],
       "notes": "Object-model command (no DSL alias). -Values becomes -InputObject; arrays, dictionaries, objects and New-OfficeWordTableCell specs expand across cells.",
@@ -2286,7 +2240,7 @@
         {
           "title": "Add a risk to the register",
           "description": "Finds the risk register table, appends an ordered row so values land in the right columns and saves.",
-          "code": "$doc = Open-OfficeWord -Path .\\Projects\\Northwind-Risks.docx\n$table = Get-OfficeWordTable -Document $doc -Pattern 'Mitigation' | Select-Object -First 1\n$table | Add-OfficeWordTableRow -InputObject ([ordered]@{\n    Risk       = 'Vendor delivery slips past cut-over'\n    Owner      = 'Procurement'\n    Impact     = 'High'\n    Mitigation = 'Weekly vendor checkpoint'\n})\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Projects\\Northwind-Risks.docx\n$table = Get-OfficeWordTable -Document $doc -Pattern 'Mitigation' | Select-Object -First 1\n$table | Add-OfficeWordTableRow -InputObject ([ordered]@{\n    Risk       = 'Vendor delivery slips past cut-over'\n    Owner      = 'Procurement'\n    Impact     = 'High'\n    Mitigation = 'Weekly vendor checkpoint'\n})\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -2436,7 +2390,7 @@
         {
           "title": "Append a total row",
           "description": "Builds a bold total row with a spanned label and a right-aligned amount, then appends it to a table.",
-          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Q3-Sales.docx\n$table = Get-OfficeWordTable -Document $doc | Select-Object -First 1\n$total = @(\n    New-OfficeWordTableCell -Text 'Total' -ColumnSpan 2 -Bold\n    New-OfficeWordTableCell -Text '414,100' -Alignment Right -Bold\n)\nAdd-OfficeWordTableRow -Table $table -InputObject $total\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Q3-Sales.docx\n$table = Get-OfficeWordTable -Document $doc | Select-Object -First 1\n$total = @(\n    New-OfficeWordTableCell -Text 'Total' -ColumnSpan 2 -Bold\n    New-OfficeWordTableCell -Text '414,100' -Alignment Right -Bold\n)\nAdd-OfficeWordTableRow -Table $table -InputObject $total\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         },
         {
           "title": "Define a cell from styled runs",
@@ -2517,18 +2471,6 @@
               "pipeline": "none"
             },
             {
-              "name": "XAxisTitle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "YAxisTitle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "FitToPageWidth",
               "type": "switch",
               "mandatory": false,
@@ -2543,6 +2485,60 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CategoryAxisTitle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ValueAxisTitle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowValue",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowCategoryName",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowSeriesName",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowPercent",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelPosition",
+              "type": "OfficeIMO.OfficeChartDataLabelPosition",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelNumberFormat",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelSeparator",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -2619,18 +2615,6 @@
               "pipeline": "none"
             },
             {
-              "name": "XAxisTitle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "YAxisTitle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "FitToPageWidth",
               "type": "switch",
               "mandatory": false,
@@ -2645,6 +2629,60 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CategoryAxisTitle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ValueAxisTitle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowValue",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowCategoryName",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowSeriesName",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowPercent",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelPosition",
+              "type": "OfficeIMO.OfficeChartDataLabelPosition",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelNumberFormat",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelSeparator",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -2721,18 +2759,6 @@
               "pipeline": "none"
             },
             {
-              "name": "XAxisTitle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "YAxisTitle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "FitToPageWidth",
               "type": "switch",
               "mandatory": false,
@@ -2749,6 +2775,60 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "CategoryAxisTitle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ValueAxisTitle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowValue",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowCategoryName",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowSeriesName",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShowPercent",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelPosition",
+              "type": "OfficeIMO.OfficeChartDataLabelPosition",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelNumberFormat",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataLabelSeparator",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2763,7 +2843,7 @@
         {
           "title": "Report a trend with two series",
           "description": "Puts a short explanation, a two-series line chart with a legend and axis titles, and the source table into one report.",
-          "code": "$trend = @(\n    [pscustomobject]@{ Month = 'Jul'; Opened = 412; Resolved = 398 }\n    [pscustomobject]@{ Month = 'Aug'; Opened = 377; Resolved = 401 }\n    [pscustomobject]@{ Month = 'Sep'; Opened = 356; Resolved = 362 }\n)\n\nNew-OfficeWord -Path .\\Reports\\Q3-Service-Desk.docx {\n    WordHeading 'Service desk, Q3 2026'\n    WordParagraph 'Resolved tickets overtook new tickets in August.'\n    WordChart -Type Line -InputObject $trend -Category Month -Value Opened, Resolved -Title 'Tickets per month' -Legend -XAxisTitle 'Month' -YAxisTitle 'Tickets'\n    WordTable -InputObject $trend\n}"
+          "code": "$trend = @(\n    [pscustomobject]@{ Month = 'Jul'; Opened = 412; Resolved = 398 }\n    [pscustomobject]@{ Month = 'Aug'; Opened = 377; Resolved = 401 }\n    [pscustomobject]@{ Month = 'Sep'; Opened = 356; Resolved = 362 }\n)\n\nNew-OfficeWord -Path .\\Reports\\Q3-Service-Desk.docx {\n    WordHeading 'Service desk, Q3 2026'\n    WordParagraph 'Resolved tickets overtook new tickets in August.'\n    WordChart -Type Line -InputObject $trend -Category Month -Value Opened, Resolved -Title 'Tickets per month' -Legend -CategoryAxisTitle 'Month' -ValueAxisTitle 'Tickets'\n    WordTable -InputObject $trend\n}"
         },
         {
           "title": "Add a pie chart to a live document",
@@ -2809,12 +2889,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Description",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Title",
               "type": "string",
               "mandatory": false,
@@ -2829,6 +2903,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -2899,12 +2979,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Description",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Title",
               "type": "string",
               "mandatory": false,
@@ -2921,6 +2995,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -2935,12 +3015,12 @@
         {
           "title": "Add captioned screenshots",
           "description": "Inserts each screenshot with alternative text for screen readers and a caption below it.",
-          "code": "$shots = Get-ChildItem -Path .\\Screenshots -Filter *.png\n\nNew-OfficeWord -Path .\\Guides\\New-Laptop-Setup.docx {\n    WordHeading 'New laptop setup'\n    foreach ($shot in $shots) {\n        WordParagraph {\n            WordImage -Path $shot.FullName -Width 14cm -Description \"Screenshot: $($shot.BaseName)\"\n        }\n        WordParagraph $shot.BaseName -Alignment Center\n    }\n}"
+          "code": "$shots = Get-ChildItem -Path .\\Screenshots -Filter *.png\n\nNew-OfficeWord -Path .\\Guides\\New-Laptop-Setup.docx {\n    WordHeading 'New laptop setup'\n    foreach ($shot in $shots) {\n        WordParagraph {\n            WordImage -Path $shot.FullName -Width 14cm -AltText \"Screenshot: $($shot.BaseName)\"\n        }\n        WordParagraph $shot.BaseName -Alignment Center\n    }\n}"
         },
         {
           "title": "Insert a rendered visual",
           "description": "Pipes a ChartForgeX artifact or OfficeVisualSource in $visual into the paragraph as a picture.",
-          "code": "New-OfficeWord -Path .\\Reports\\Uptime.docx {\n    WordParagraph {\n        $visual | WordImage -Width 15cm -Description 'Uptime by service, last 90 days'\n    }\n}"
+          "code": "New-OfficeWord -Path .\\Reports\\Uptime.docx {\n    WordParagraph {\n        $visual | WordImage -Width 15cm -AltText 'Uptime by service, last 90 days'\n    }\n}"
         }
       ]
     },
@@ -2974,18 +3054,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "FillColor",
               "type": "OfficeColor",
               "mandatory": false,
@@ -3010,12 +3078,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Description",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Paragraph",
               "type": "WordParagraph",
               "mandatory": false,
@@ -3024,6 +3086,30 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3040,7 +3126,7 @@
         {
           "title": "Draw status markers next to services",
           "description": "Places a small colored circle before each service name to show its health.",
-          "code": "$health = @(\n    [pscustomobject]@{ Service = 'Email'; Color = 'Success' }\n    [pscustomobject]@{ Service = 'VPN'; Color = 'Warning' }\n    [pscustomobject]@{ Service = 'Payroll'; Color = 'Danger' }\n)\n\nNew-OfficeWord -Path .\\Reports\\Service-Health.docx {\n    WordHeading 'Service health'\n    foreach ($item in $health) {\n        WordParagraph {\n            WordShape -Type Ellipse -Width 8pt -Height 8pt -FillColor $item.Color -Description \"$($item.Service) status\"\n            WordText \" $($item.Service)\"\n        }\n    }\n}"
+          "code": "$health = @(\n    [pscustomobject]@{ Service = 'Email'; Color = 'Success' }\n    [pscustomobject]@{ Service = 'VPN'; Color = 'Warning' }\n    [pscustomobject]@{ Service = 'Payroll'; Color = 'Danger' }\n)\n\nNew-OfficeWord -Path .\\Reports\\Service-Health.docx {\n    WordHeading 'Service health'\n    foreach ($item in $health) {\n        WordParagraph {\n            WordShape -Type Ellipse -Width 8pt -Height 8pt -FillColor $item.Color -AltText \"$($item.Service) status\"\n            WordText \" $($item.Service)\"\n        }\n    }\n}"
         }
       ]
     },
@@ -3081,18 +3167,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "HorizontalAlignment",
               "type": "WordTextBoxHorizontalAlignment",
               "mandatory": false,
@@ -3127,6 +3201,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -3141,7 +3227,7 @@
         {
           "title": "Add a key-figure call-out beside the text",
           "description": "Positions a right-aligned call-out that the body text wraps around.",
-          "code": "New-OfficeWord -Path .\\Reports\\Annual-IT-Review.docx {\n    WordHeading 'Annual IT review'\n    WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Y 1cm\n    WordParagraph 'This year the team completed the data centre move, retired 140 legacy servers and moved email to the cloud.'\n}"
+          "code": "New-OfficeWord -Path .\\Reports\\Annual-IT-Review.docx {\n    WordHeading 'Annual IT review'\n    WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Top 1cm\n    WordParagraph 'This year the team completed the data centre move, retired 140 legacy servers and moved email to the cloud.'\n}"
         }
       ]
     },
@@ -3164,18 +3250,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Scale",
               "type": "double",
               "mandatory": false,
@@ -3184,6 +3258,24 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3201,18 +3293,6 @@
               "pipeline": "none"
             },
             {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Scale",
               "type": "double",
               "mandatory": false,
@@ -3221,6 +3301,24 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Rotation",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3251,7 +3349,7 @@
       "alias": "WordHeader",
       "status": "existing",
       "synopsis": "Adds content to the section header (default, first-page or even-page).",
-      "outputType": "WordHeaderFooter",
+      "outputType": "OfficeIMO.Word.WordHeader",
       "parameterSets": [
         {
           "name": "Default",
@@ -3298,7 +3396,7 @@
       "alias": "WordFooter",
       "status": "existing",
       "synopsis": "Adds content to the section footer (default, first-page or even-page).",
-      "outputType": "WordHeaderFooter",
+      "outputType": "OfficeIMO.Word.WordFooter",
       "parameterSets": [
         {
           "name": "Default",
@@ -3345,7 +3443,7 @@
       "alias": "WordPageNumber",
       "status": "existing",
       "synopsis": "Adds the current page number, optionally 'of' the total, inline in a header or footer.",
-      "outputType": "WordHeaderFooter",
+      "outputType": "OfficeIMO.Word.WordPageNumber",
       "parameterSets": [
         {
           "name": "Default",
@@ -3397,7 +3495,7 @@
       "alias": "WordTableOfContents",
       "status": "existing",
       "synopsis": "Adds a table of contents built from heading styles.",
-      "outputType": "WordTableOfContent",
+      "outputType": "OfficeIMO.Word.WordTableOfContents",
       "parameterSets": [
         {
           "name": "Default",
@@ -4271,7 +4369,7 @@
         {
           "title": "Change sections of an existing document",
           "description": "Sets narrow margins on the second section of an opened document by its 1-based index.",
-          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx\nSet-OfficeWordPageSetup -Document $doc -Index 2 -Orientation Landscape -MarginPreset Narrow\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx\nSet-OfficeWordPageSetup -Document $doc -Index 2 -Orientation Landscape -MarginPreset Narrow\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -4563,7 +4661,7 @@
         {
           "title": "Indent every note in a document",
           "description": "Finds paragraphs that start with Note: and indents and spaces them consistently.",
-          "code": "$doc = Open-OfficeWord -Path .\\Runbooks\\SQL-Failover.docx\nGet-OfficeWordParagraph -Document $doc -Pattern '^Note:' |\n    Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Runbooks\\SQL-Failover.docx\nGet-OfficeWordParagraph -Document $doc -Pattern '^Note:' |\n    Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -4646,12 +4744,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Highlight",
-              "type": "WordHighlightColor",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "DoubleStrikethrough",
               "type": "switch",
               "mandatory": false,
@@ -4692,6 +4784,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeIMO.OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -4705,8 +4803,8 @@
         },
         {
           "title": "Highlight placeholders before review",
-          "description": "Finds TBD and TODO markers and highlights them in yellow so reviewers see what is unfinished.",
-          "code": "$doc = Open-OfficeWord -Path .\\Proposals\\Managed-Backup.docx\nGet-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |\n    Set-OfficeWordText -Highlight Yellow -Bold\nClose-OfficeWord -Document $doc -Save"
+          "description": "Finds TBD and TODO markers and highlights them in yellow so reviewers see what is unfinished; a colour from the Word highlight palette becomes a highlight.",
+          "code": "$doc = Open-OfficeWord -Path .\\Proposals\\Managed-Backup.docx\nGet-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |\n    Set-OfficeWordText -BackgroundColor Yellow -Bold\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -4748,25 +4846,25 @@
             },
             {
               "name": "CropTop",
-              "type": "int",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "CropBottom",
-              "type": "int",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "CropLeft",
-              "type": "int",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "CropRight",
-              "type": "int",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4801,12 +4899,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Description",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Hidden",
               "type": "switch",
               "mandatory": false,
@@ -4815,6 +4907,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4831,7 +4929,7 @@
         {
           "title": "Fix missing alternative text",
           "description": "Gives every image without a description a placeholder text and a consistent width for accessibility review.",
-          "code": "$doc = Open-OfficeWord -Path .\\Guides\\New-Laptop-Setup.docx\nGet-OfficeWordImage -Document $doc |\n    Where-Object { -not $_.Description } |\n    Set-OfficeWordImage -Width 14cm -Description 'Screenshot of the setup step'\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Guides\\New-Laptop-Setup.docx\nGet-OfficeWordImage -Document $doc |\n    Where-Object { -not $_.AltText } |\n    Set-OfficeWordImage -Width 14cm -AltText 'Screenshot of the setup step'\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -4861,18 +4959,6 @@
             },
             {
               "name": "Height",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "X",
-              "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Y",
               "type": "OfficeLength",
               "mandatory": false,
               "pipeline": "none"
@@ -4920,12 +5006,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Description",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Hidden",
               "type": "switch",
               "mandatory": false,
@@ -4934,6 +5014,24 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Left",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Top",
+              "type": "OfficeIMO.OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4949,27 +5047,39 @@
         {
           "title": "Turn all status markers green",
           "description": "Recolors every shape in the service health report after the incident closes.",
-          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Service-Health.docx\nGet-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Service-Health.docx\nGet-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
     {
       "name": "Set-OfficeWordTableCell",
-      "alias": null,
+      "alias": "WordTableCell",
       "status": "existing",
       "synopsis": "Changes text, padding, fill, width, merging and splitting of table cells.",
       "outputType": "WordTableCell",
       "parameterSets": [
         {
-          "name": "Default",
+          "name": "Context",
           "default": true,
           "parameters": [
             {
-              "name": "Cell",
-              "type": "WordTableCell",
+              "name": "Row",
+              "type": "int",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Column",
+              "type": "int",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
               "position": 0,
-              "pipeline": "byValue"
+              "pipeline": "none"
             },
             {
               "name": "Text",
@@ -5038,13 +5148,13 @@
               "pipeline": "none"
             },
             {
-              "name": "MergeRight",
+              "name": "ColumnSpan",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MergeDown",
+              "name": "RowSpan",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -5072,24 +5182,30 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "WidthPercent",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
         {
-          "name": "WidthPercent",
+          "name": "Cell",
           "default": false,
           "parameters": [
             {
               "name": "Cell",
               "type": "WordTableCell",
               "mandatory": true,
-              "position": 0,
               "pipeline": "byValue"
             },
             {
-              "name": "WidthPercent",
-              "type": "double",
-              "mandatory": true,
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -5135,6 +5251,12 @@
               "pipeline": "none"
             },
             {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "TextDirection",
               "type": "WordTextDirection",
               "mandatory": false,
@@ -5153,13 +5275,13 @@
               "pipeline": "none"
             },
             {
-              "name": "MergeRight",
+              "name": "ColumnSpan",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MergeDown",
+              "name": "RowSpan",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -5187,6 +5309,151 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "WidthPercent",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Table",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Table",
+              "type": "OfficeIMO.Word.WordTable",
+              "mandatory": true,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "Row",
+              "type": "int",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Column",
+              "type": "int",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Content",
+              "type": "ScriptBlock",
+              "mandatory": false,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MarginTop",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MarginBottom",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MarginLeft",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MarginRight",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BackgroundColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ShadingPattern",
+              "type": "WordShadingPattern",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Width",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TextDirection",
+              "type": "WordTextDirection",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoWrap",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FitText",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ColumnSpan",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RowSpan",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SplitHorizontal",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "SplitVertical",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CopyParagraphs",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "WidthPercent",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -5201,7 +5468,7 @@
         {
           "title": "Flag an item in a handover table",
           "description": "Finds the risk table, updates the status cell with a warning fill and saves.",
-          "code": "$doc = Open-OfficeWord -Path .\\Handover\\Service-Desk.docx\n$table = Get-OfficeWordTable -Document $doc -Pattern 'Risk' | Select-Object -First 1\nGet-OfficeWordTableCell -Table $table -Row 2 -Column 2 |\n    Set-OfficeWordTableCell -Text 'Investigating' -BackgroundColor '#FEF3C7'\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Handover\\Service-Desk.docx\n$table = Get-OfficeWordTable -Document $doc -Pattern 'Risk' | Select-Object -First 1\nGet-OfficeWordTableCell -Table $table -Row 2 -Column 2 |\n    Set-OfficeWordTableCell -Text 'Investigating' -BackgroundColor '#FEF3C7'\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         },
         {
           "title": "Set a column width as a percentage",
@@ -5215,7 +5482,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Changes the heading and empty-state text of a table of contents.",
-      "outputType": "WordTableOfContent",
+      "outputType": "OfficeIMO.Word.WordTableOfContents",
       "parameterSets": [
         {
           "name": "Document",
@@ -5296,7 +5563,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets paragraphs from a document or section, optionally only those matching a pattern.",
-      "outputType": "WordParagraph, WordSearchResult",
+      "outputType": "OfficeIMO.Word.WordParagraph",
       "parameterSets": [
         {
           "name": "Path",
@@ -5324,12 +5591,6 @@
             },
             {
               "name": "CaseSensitive",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -5375,12 +5636,6 @@
               "pipeline": "none"
             },
             {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Run",
               "type": "switch",
               "mandatory": false,
@@ -5412,12 +5667,6 @@
             },
             {
               "name": "CaseSensitive",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -5459,12 +5708,6 @@
               "pipeline": "none"
             },
             {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Run",
               "type": "switch",
               "mandatory": false,
@@ -5486,9 +5729,9 @@
           "code": "Get-OfficeWordParagraph -Path .\\Proposals\\Managed-Backup.docx -Pattern '\\b(TBD|TODO|XXX)\\b' |\n    Select-Object -Property Text"
         },
         {
-          "title": "Return match details",
-          "description": "Uses -AsResult with a literal pattern to get search results instead of paragraphs.",
-          "code": "Get-OfficeWordParagraph -Path .\\Contracts\\MSA-v4.docx -Pattern 'limitation of liability' -SimpleMatch -AsResult"
+          "title": "Find a clause by its exact wording",
+          "description": "Matches the text literally with -SimpleMatch, so characters such as brackets or dots need no escaping.",
+          "code": "Get-OfficeWordParagraph -Path .\\Contracts\\MSA-v4.docx -Pattern 'limitation of liability' -SimpleMatch"
         },
         {
           "title": "Read the text runs of a document",
@@ -5575,7 +5818,7 @@
         {
           "title": "Apply the house margins to every section",
           "description": "Pipes each section of an opened document into Set-OfficeWordPageSetup and saves.",
-          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx\n$doc | Get-OfficeWordSection | Set-OfficeWordPageSetup -Margin 2cm -PageSize A4\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Reports\\Infrastructure-Review.docx\n$doc | Get-OfficeWordSection | Set-OfficeWordPageSetup -Margin 2cm -PageSize A4\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -5919,7 +6162,7 @@
         {
           "title": "Find a table by its content and extend it",
           "description": "Selects the table whose cells mention Owner and appends a row before saving.",
-          "code": "$doc = Open-OfficeWord -Path .\\Projects\\Northwind-Risks.docx\n$table = Get-OfficeWordTable -Document $doc -Pattern 'Owner' | Select-Object -First 1\n$table | Add-OfficeWordTableRow -InputObject 'Licence renewal delayed', 'Procurement', 'Medium', 'Escalate to vendor'\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Projects\\Northwind-Risks.docx\n$table = Get-OfficeWordTable -Document $doc -Pattern 'Owner' | Select-Object -First 1\n$table | Add-OfficeWordTableRow -InputObject 'Licence renewal delayed', 'Procurement', 'Medium', 'Escalate to vendor'\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -6172,13 +6415,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Url",
+              "name": "Anchor",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Anchor",
+              "name": "Uri",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6206,13 +6449,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Url",
+              "name": "Anchor",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Anchor",
+              "name": "Uri",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6236,13 +6479,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Url",
+              "name": "Anchor",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Anchor",
+              "name": "Uri",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6266,13 +6509,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Url",
+              "name": "Anchor",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Anchor",
+              "name": "Uri",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6296,13 +6539,13 @@
               "pipeline": "none"
             },
             {
-              "name": "Url",
+              "name": "Anchor",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Anchor",
+              "name": "Uri",
               "type": "string[]",
               "mandatory": false,
               "pipeline": "none"
@@ -6958,7 +7201,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets the table of contents of a document.",
-      "outputType": "WordTableOfContent",
+      "outputType": "OfficeIMO.Word.WordTableOfContents",
       "parameterSets": [
         {
           "name": "Path",
@@ -7012,7 +7255,7 @@
         {
           "title": "Add contents only where missing",
           "description": "Checks each guide and refreshes the table of contents only in the guides that have one.",
-          "code": "foreach ($file in Get-ChildItem -Path .\\Guides -Filter *.docx) {\n    $doc = Open-OfficeWord -LiteralPath $file.FullName\n    if (Get-OfficeWordTableOfContents -Document $doc) {\n        Update-OfficeWordTableOfContents -Document $doc\n    }\n    Close-OfficeWord -Document $doc -Save\n}"
+          "code": "foreach ($file in Get-ChildItem -Path .\\Guides -Filter *.docx) {\n    $doc = Open-OfficeWord -LiteralPath $file.FullName\n    if (Get-OfficeWordTableOfContents -Document $doc) {\n        Update-OfficeWordTableOfContents -Document $doc\n    }\n    Save-OfficeWord -Document $doc\n    Close-OfficeWord -Document $doc\n}"
         }
       ],
       "notes": "Without -Path or -Document it reads the document of the enclosing New-/Open-OfficeWord block, so the Document set is the default."
@@ -7086,24 +7329,12 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Replaces text (and optionally hyperlink parts) in a document and returns the count.",
-      "outputType": "int",
+      "outputType": "System.Int32",
       "parameterSets": [
         {
           "name": "Context",
           "default": true,
           "parameters": [
-            {
-              "name": "OldValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "NewValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
             {
               "name": "CaseSensitive",
               "type": "switch",
@@ -7130,6 +7361,26 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7147,18 +7398,6 @@
               "pipeline": "byValue"
             },
             {
-              "name": "OldValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "NewValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
               "name": "CaseSensitive",
               "type": "switch",
               "mandatory": false,
@@ -7184,6 +7423,26 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7209,18 +7468,6 @@
               "pipeline": "none"
             },
             {
-              "name": "OldValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "NewValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
               "name": "CaseSensitive",
               "type": "switch",
               "mandatory": false,
@@ -7246,6 +7493,26 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7273,18 +7540,6 @@
               "pipeline": "none"
             },
             {
-              "name": "OldValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "NewValue",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
               "name": "CaseSensitive",
               "type": "switch",
               "mandatory": false,
@@ -7313,6 +7568,26 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Pattern",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "Replacement",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none"
+            },
+            {
+              "name": "SimpleMatch",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -7323,7 +7598,7 @@
         {
           "title": "Replace text in a file",
           "description": "Replaces every occurrence in the file and saves it in place.",
-          "code": "Update-OfficeWordText -Path .\\Reports\\Q3-Status.docx -OldValue 'FY25' -NewValue 'FY26'"
+          "code": "Update-OfficeWordText -Path .\\Reports\\Q3-Status.docx -Pattern 'FY25' -Replacement 'FY26' -SimpleMatch"
         },
         {
           "title": "Move a support address across all policies",
@@ -7333,7 +7608,7 @@
         {
           "title": "Replace text inside a document block",
           "description": "Replaces text in the document being edited and counts the changes.",
-          "code": "Open-OfficeWord -Path .\\Contracts\\MSA-v4.docx {\n    $count = Update-OfficeWordText -OldValue 'Contoso Ltd' -NewValue 'Contoso Group plc' -PassThru\n    Write-Verbose \"Replaced $count occurrences.\"\n}"
+          "code": "Open-OfficeWord -Path .\\Contracts\\MSA-v4.docx {\n    $count = Update-OfficeWordText -Pattern 'Contoso Ltd' -Replacement 'Contoso Group plc' -SimpleMatch -PassThru\n    Write-Verbose \"Replaced $count occurrences.\"\n}"
         }
       ]
     },
@@ -7385,12 +7660,12 @@
         {
           "title": "Refresh fields in existing documents",
           "description": "Opens each report, updates every field result and saves it.",
-          "code": "foreach ($file in Get-ChildItem -Path .\\Reports\\Q3 -Filter *.docx) {\n    $doc = Open-OfficeWord -LiteralPath $file.FullName\n    $doc | Update-OfficeWordField\n    Close-OfficeWord -Document $doc -Save\n}"
+          "code": "foreach ($file in Get-ChildItem -Path .\\Reports\\Q3 -Filter *.docx) {\n    $doc = Open-OfficeWord -LiteralPath $file.FullName\n    $doc | Update-OfficeWordField\n    Save-OfficeWord -Document $doc\n    Close-OfficeWord -Document $doc\n}"
         },
         {
           "title": "Table of contents pages from the PDF layout",
           "description": "Regenerates the table of contents with the page numbers that PDF export with the same options produces.",
-          "code": "$pdf = New-OfficeWordPdfOptions -Font 'Carlito'\n$doc = Open-OfficeWord -Path .\\Report.docx\n$doc | Update-OfficeWordField -TableOfContents -LayoutOptions $pdf\nClose-OfficeWord -Document $doc -Save"
+          "code": "$pdf = New-OfficeWordPdfOptions -Font 'Carlito'\n$doc = Open-OfficeWord -Path .\\Report.docx\n$doc | Update-OfficeWordField -TableOfContents -LayoutOptions $pdf\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -7399,7 +7674,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Refreshes or regenerates the table of contents.",
-      "outputType": "WordTableOfContent",
+      "outputType": "OfficeIMO.Word.WordTableOfContents",
       "parameterSets": [
         {
           "name": "Document",
@@ -7499,7 +7774,7 @@
         {
           "title": "Strip the contents before publishing to the wiki",
           "description": "Removes the table of contents from a copy of the handbook and converts it to Markdown, where the wiki builds its own navigation.",
-          "code": "Copy-Item -Path .\\Guides\\IT-Handbook.docx -Destination .\\Wiki\\IT-Handbook.docx\n$doc = Open-OfficeWord -Path .\\Wiki\\IT-Handbook.docx\n$doc | Remove-OfficeWordTableOfContents\nClose-OfficeWord -Document $doc -Save\nConvert-OfficeDocument -Path .\\Wiki\\IT-Handbook.docx -To Markdown -OutputPath .\\Wiki\\it-handbook.md"
+          "code": "Copy-Item -Path .\\Guides\\IT-Handbook.docx -Destination .\\Wiki\\IT-Handbook.docx\n$doc = Open-OfficeWord -Path .\\Wiki\\IT-Handbook.docx\n$doc | Remove-OfficeWordTableOfContents\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc\nConvert-OfficeDocument -Path .\\Wiki\\IT-Handbook.docx -To Markdown -OutputPath .\\Wiki\\it-handbook.md"
         }
       ]
     },
@@ -7676,7 +7951,7 @@
         {
           "title": "Reject one reviewer in a live document",
           "description": "Rejects the changes of one author in an opened document, then saves it.",
-          "code": "$doc = Open-OfficeWord -Path .\\Drafts\\Remote-Access-Policy.docx\n$filter = New-OfficeWordRevisionFilter -Author 'Temporary Contractor'\nResolve-OfficeWordRevision -Document $doc -Action Reject -Filter $filter\nClose-OfficeWord -Document $doc -Save"
+          "code": "$doc = Open-OfficeWord -Path .\\Drafts\\Remote-Access-Policy.docx\n$filter = New-OfficeWordRevisionFilter -Author 'Temporary Contractor'\nResolve-OfficeWordRevision -Document $doc -Action Reject -Filter $filter\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc"
         }
       ]
     },
@@ -8016,7 +8291,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates Word-to-PDF settings for Convert-OfficeDocument -To Pdf.",
-      "outputType": "WordToPdfOptions",
+      "outputType": "OfficeIMO.Word.Pdf.WordPdfExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -8168,7 +8443,7 @@
       ]
     },
     {
-      "name": "New-OfficeWordImageOptions",
+      "name": "New-OfficeWordImageExportOptions",
       "alias": null,
       "status": "existing",
       "synopsis": "Creates page-range and rendering settings for Export-OfficeDocumentImage on Word files.",
@@ -8246,8 +8521,8 @@
               "pipeline": "none"
             },
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
+              "name": "AllowLoss",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -8259,12 +8534,12 @@
         {
           "title": "Render the first page only",
           "description": "Export-OfficeDocumentImage selects the page; the options cap the output width.",
-          "code": "$options = New-OfficeWordImageOptions -MaxOutputWidth 1600\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Status.docx -Page 1 -OutputDirectory .\\Previews -Options $options"
+          "code": "$options = New-OfficeWordImageExportOptions -MaxOutputWidth 1600\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Status.docx -Page 1 -OutputDirectory .\\Previews -Options $options"
         },
         {
           "title": "Make bounded thumbnails for a document library",
           "description": "Renders capped-size previews of each document with a render timeout, so a bad file cannot stall the batch.",
-          "code": "$options = New-OfficeWordImageOptions -MaxOutputWidth 800 -RenderTimeoutSeconds 30\nGet-ChildItem -Path .\\Library -Filter *.docx |\n    Export-OfficeDocumentImage -Page 1 -OutputDirectory .\\Library\\Thumbnails -Options $options"
+          "code": "$options = New-OfficeWordImageExportOptions -MaxOutputWidth 800 -RenderTimeoutSeconds 30\nGet-ChildItem -Path .\\Library -Filter *.docx |\n    Export-OfficeDocumentImage -Page 1 -OutputDirectory .\\Library\\Thumbnails -Options $options"
         }
       ]
     },
@@ -8494,12 +8769,6 @@
           "default": true,
           "parameters": [
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoImages",
               "type": "switch",
               "mandatory": false,
@@ -8507,6 +8776,12 @@
             },
             {
               "name": "NoHeadersAndFooters",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8524,7 +8799,7 @@
         {
           "title": "Archive reports as OpenDocument",
           "description": "Converts a folder of reports to .odt and fails a file on any loss, so the records archive only holds faithful copies.",
-          "code": "$options = New-OfficeWordOdtOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Reports\\2025 -Filter *.docx |\n    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025 -Options $options"
+          "code": "$options = New-OfficeWordOdtOptions -FailOnLoss\nGet-ChildItem -Path .\\Reports\\2025 -Filter *.docx |\n    Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025 -Options $options"
         }
       ]
     },
@@ -8540,12 +8815,6 @@
           "default": true,
           "parameters": [
             {
-              "name": "LossPolicy",
-              "type": "OfficeLossPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NoImages",
               "type": "switch",
               "mandatory": false,
@@ -8553,6 +8822,12 @@
             },
             {
               "name": "NoHeadersAndFooters",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FailOnLoss",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8570,7 +8845,7 @@
         {
           "title": "Import OpenDocument reports only when nothing is lost",
           "description": "Converts a folder of .odt files to Word and fails a file on any loss.",
-          "code": "$options = New-OfficeOdtWordOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.odt |\n    Convert-OfficeDocument -To Docx -OutputDirectory .\\Reports\\2025 -Options $options"
+          "code": "$options = New-OfficeOdtWordOptions -FailOnLoss\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.odt |\n    Convert-OfficeDocument -To Docx -OutputDirectory .\\Reports\\2025 -Options $options"
         }
       ]
     },
@@ -8654,6 +8929,12 @@
             {
               "name": "ImageDirectory",
               "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Theme",
+              "type": "PSWriteOffice.Foundation.OfficeThemeInput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -8922,12 +9203,6 @@
               "pipeline": "none"
             },
             {
-              "name": "Profile",
-              "type": "OfficeIMO.Markdown.MarkdownLoadOptions+MarkdownDialectProfile",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "NormalizeInput",
               "type": "MarkdownInputNormalizationPreset",
               "mandatory": false,
@@ -8936,6 +9211,156 @@
             {
               "name": "Theme",
               "type": "PSWriteOffice.Foundation.OfficeThemeInput",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoDataUriImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxDataUriImageBytes",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferNarrativeSingleLineDefinitions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageFit",
+              "type": "WordMarkdownImageFitMode",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxImageWidth",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxImageHeight",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxImageWidthPercentOfContent",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "DefaultParagraphStyle",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDocumentStyles",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Profile",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Template",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BookmarkName",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ContentControlTag",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ContentControlAlias",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "KeepPlaceholder",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoFrontMatter",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Font",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "BaseUri",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLocalImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowedImageDirectory",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Theme",
+              "type": "PSWriteOffice.Foundation.OfficeThemeInput",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowRemoteImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Profile",
+              "type": "OfficeIMO.Markdown.MarkdownLoadOptions+MarkdownDialectProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NormalizeInput",
+              "type": "MarkdownInputNormalizationPreset",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9015,7 +9440,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Writes pipeline objects to a Word document as a styled table, with an optional title.",
-      "outputType": "System.IO.FileInfo (with -PassThru)",
+      "outputType": "System.IO.FileInfo",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -9119,7 +9544,7 @@
       "alias": "WordBarcode",
       "status": "new",
       "synopsis": "Adds a QR code or any CodeGlyphX barcode to the current or given paragraph.",
-      "outputType": "WordImage (with -PassThru)",
+      "outputType": "OfficeIMO.Word.WordImage",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -9189,13 +9614,6 @@
               "notes": "Linear barcodes print their text under the bars unless this is set."
             },
             {
-              "name": "AlternativeText",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Defaults to the symbology and the encoded text."
-            },
-            {
               "name": "Paragraph",
               "type": "WordParagraph",
               "mandatory": false,
@@ -9204,6 +9622,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AltText",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -9348,12 +9772,7 @@
       "old": "Add-OfficeWordShape",
       "kind": "cmdlet",
       "action": "keep",
-      "new": "Add-OfficeWordShape",
-      "parameters": {
-        "Left": "X",
-        "Top": "Y"
-      },
-      "reason": "Parameter names follow the shared vocabulary: -Left -> -X, -Top -> -Y."
+      "new": "Add-OfficeWordShape"
     },
     {
       "old": "Add-OfficeWordCoverPage",
@@ -9430,13 +9849,13 @@
     {
       "old": "Add-OfficeWordTableCell",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Add-OfficeWordTableCell",
+      "action": "merge",
+      "new": "Set-OfficeWordTableCell",
       "parameters": {
         "Run": null
       },
-      "hint": "WordTableCell -Row 2 -Column 1 { WordParagraph { WordText 'Details' -Bold } }",
-      "reason": "-Run is removed (runs are WordText child commands); -Row and -Column become 1-based."
+      "hint": "Set-OfficeWordTableCell -Table $table -Row 2 -Column 1 { WordText ... }",
+      "reason": "Set-OfficeWordTableCell writes a cell, including its content block and spans."
     },
     {
       "old": "Add-OfficeWordTableRow",
@@ -9479,12 +9898,12 @@
       "parameters": {
         "WidthCentimeters": "Width",
         "HeightCentimeters": "Height",
-        "HorizontalOffsetCentimeters": "X",
-        "VerticalOffsetCentimeters": "Y",
+        "HorizontalOffsetCentimeters": "Left",
+        "VerticalOffsetCentimeters": "Top",
         "WrapText": "Wrap"
       },
-      "hint": "WordTextBox 'Note' -Width 5cm -X 2cm -Y 1cm",
-      "reason": "Parameter names follow the shared vocabulary: -WidthCentimeters -> -Width, -HeightCentimeters -> -Height, -HorizontalOffsetCentimeters -> -X, -VerticalOffsetCentimeters -> -Y, -WrapText -> -Wrap."
+      "hint": "WordTextBox 'Note' -Width 5cm -Left 2cm -Top 1cm",
+      "reason": "Parameter names follow the shared vocabulary: -WidthCentimeters -> -Width, -HeightCentimeters -> -Height, -HorizontalOffsetCentimeters -> -Left, -VerticalOffsetCentimeters -> -Top, -WrapText -> -Wrap."
     },
     {
       "old": "Add-OfficeWordVisual",
@@ -9493,7 +9912,7 @@
       "new": "Add-OfficeWordImage",
       "parameterSet": "Visual",
       "parameters": {
-        "AlternativeText": "Description",
+        "AlternativeText": "AltText",
         "MaximumSvgViewportPixels": "MaxSvgViewportPixelCount"
       },
       "hint": "$artifact | WordImage -Width 420",
@@ -9505,10 +9924,10 @@
       "action": "keep",
       "new": "Add-OfficeWordWatermark",
       "parameters": {
-        "HorizontalOffset": "X",
-        "VerticalOffset": "Y"
+        "HorizontalOffset": "Left",
+        "VerticalOffset": "Top"
       },
-      "reason": "Parameter names follow the shared vocabulary: -HorizontalOffset -> -X, -VerticalOffset -> -Y."
+      "reason": "Parameter names follow the shared vocabulary: -HorizontalOffset -> -Left, -VerticalOffset -> -Top."
     },
     {
       "old": "Close-OfficeWord",
@@ -9516,10 +9935,12 @@
       "action": "keep",
       "new": "Close-OfficeWord",
       "parameters": {
-        "Open": "Show",
+        "Save": "Save-OfficeWord -Document",
+        "Open": "Save-OfficeWord -Show",
         "Current": null
       },
-      "reason": "Native ShouldProcess protects saving and no-save closure, including disposal and untracking. -WhatIf without Save leaves the document usable."
+      "reason": "Close-OfficeWord only closes: save first with Save-OfficeWord, which also takes -Path, -Password, -AllowLoss and -Show.",
+      "hint": "Save-OfficeWord -Document $doc; Close-OfficeWord -Document $doc"
     },
     {
       "old": "Compare-OfficeWordDocument",
@@ -9953,8 +10374,8 @@
     {
       "old": "New-OfficeWordImageOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeWordImageOptions",
+      "action": "rename",
+      "new": "New-OfficeWordImageExportOptions",
       "parameters": {
         "MaxRasterPixels": "MaxRasterPixelCount",
         "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
@@ -9964,7 +10385,8 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "Scale": "Export-OfficeDocumentImage -Scale"
       },
-      "reason": "Pixel limits are counts and are named ...PixelCount; page, DPI, scale and background color move to Export-OfficeDocumentImage."
+      "reason": "The options configure image export, like the engine type they create.",
+      "hint": "New-OfficeWordImageExportOptions replaces New-OfficeWordImageOptions."
     },
     {
       "old": "New-OfficeWordOpenDocumentOptions",
@@ -10105,12 +10527,7 @@
       "old": "Set-OfficeWordShape",
       "kind": "cmdlet",
       "action": "keep",
-      "new": "Set-OfficeWordShape",
-      "parameters": {
-        "Left": "X",
-        "Top": "Y"
-      },
-      "reason": "Parameter names follow the shared vocabulary: -Left -> -X, -Top -> -Y."
+      "new": "Set-OfficeWordShape"
     },
     {
       "old": "Set-OfficeWordTableCell",

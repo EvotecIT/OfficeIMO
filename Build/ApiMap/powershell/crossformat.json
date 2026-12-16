@@ -7,7 +7,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Converts one file, a set of files or a folder between document formats, writing one OfficeConversionReport per file as each finishes.",
-      "outputType": "OfficeConversionReport",
+      "outputType": "OfficeIMO.OfficeConversionReport, OfficeIMO.OfficeBatchItemReport, OfficeIMO.OfficeBatchPlan, System.IO.FileInfo, System.String",
       "outputTypes": [
         "OfficeConversionReport",
         "OfficeBatchPlan",
@@ -78,20 +78,6 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
-              "name": "EpubReaderProfile",
-              "type": "OfficeIMO.Epub.EpubReaderProfile",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
-            },
-            {
-              "name": "EpubGrayscale",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
-            },
-            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -111,13 +97,6 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
-            },
-            {
-              "name": "CompressPdf",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Compress PDF output streams (was CompressPdfOutput)."
             },
             {
               "name": "FailOnLoss",
@@ -216,13 +195,6 @@
               "note": "Also write a durable run report (JSON) that Studio, the CLI and Import-OfficeConversionReport read."
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Store the batch summary (counts of converted, reused, failed and skipped files) in this variable."
-            },
-            {
               "name": "Show",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -319,6 +291,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Write the converted text to the pipeline instead of a file (text targets: Markdown, Html, Rtf, AsciiDoc, Latex, Csv, Confluence). A live document or text input without -OutputPath also returns text."
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -384,20 +362,6 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
-              "name": "EpubReaderProfile",
-              "type": "OfficeIMO.Epub.EpubReaderProfile",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
-            },
-            {
-              "name": "EpubGrayscale",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
-            },
-            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -417,13 +381,6 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
-            },
-            {
-              "name": "CompressPdf",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Compress PDF output streams (was CompressPdfOutput)."
             },
             {
               "name": "FailOnLoss",
@@ -508,18 +465,17 @@
               "note": "Write to a unique name when the output exists (was ConflictPolicy Rename)."
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Store the batch summary (counts of converted, reused, failed and skipped files) in this variable."
-            },
-            {
               "name": "Show",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none",
               "note": "Open each newly published conversion file in its default application. Reject AsString, Plan, SaveJob and text/live-document conversions without OutputPath. WhatIf, failed conversions, skipped items and reused outputs never open an application."
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -588,20 +544,6 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
-              "name": "EpubReaderProfile",
-              "type": "OfficeIMO.Epub.EpubReaderProfile",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
-            },
-            {
-              "name": "EpubGrayscale",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
-            },
-            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -621,13 +563,6 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
-            },
-            {
-              "name": "CompressPdf",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Compress PDF output streams (was CompressPdfOutput)."
             },
             {
               "name": "FailOnLoss",
@@ -726,13 +661,6 @@
               "note": "Also write a durable run report (JSON) that Studio, the CLI and Import-OfficeConversionReport read."
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Store the batch summary (counts of converted, reused, failed and skipped files) in this variable."
-            },
-            {
               "name": "Show",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -829,6 +757,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Write the converted text to the pipeline instead of a file (text targets: Markdown, Html, Rtf, AsciiDoc, Latex, Csv, Confluence). A live document or text input without -OutputPath also returns text."
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -897,20 +831,6 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
-              "name": "EpubReaderProfile",
-              "type": "OfficeIMO.Epub.EpubReaderProfile",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
-            },
-            {
-              "name": "EpubGrayscale",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
-            },
-            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -930,13 +850,6 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
-            },
-            {
-              "name": "CompressPdf",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Compress PDF output streams (was CompressPdfOutput)."
             },
             {
               "name": "FailOnLoss",
@@ -1021,18 +934,17 @@
               "note": "Write to a unique name when the output exists (was ConflictPolicy Rename)."
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Store the batch summary (counts of converted, reused, failed and skipped files) in this variable."
-            },
-            {
               "name": "Show",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none",
               "note": "Open each newly published conversion file in its default application. Reject AsString, Plan, SaveJob and text/live-document conversions without OutputPath. WhatIf, failed conversions, skipped items and reused outputs never open an application."
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -1097,20 +1009,6 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
-              "name": "EpubReaderProfile",
-              "type": "OfficeIMO.Epub.EpubReaderProfile",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
-            },
-            {
-              "name": "EpubGrayscale",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
-            },
-            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
@@ -1130,13 +1028,6 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Double raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB."
-            },
-            {
-              "name": "CompressPdf",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Compress PDF output streams (was CompressPdfOutput)."
             },
             {
               "name": "FailOnLoss",
@@ -1214,13 +1105,6 @@
               "note": "Write to a unique name when the output exists (was ConflictPolicy Rename)."
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Store the batch summary (counts of converted, reused, failed and skipped files) in this variable."
-            },
-            {
               "name": "Show",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -1240,6 +1124,12 @@
               "mandatory": false,
               "pipeline": "none",
               "notes": "Skips an input when its output exists and is newer than the input; skipped items are reported with Status Skipped."
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -1303,32 +1193,11 @@
               "note": "Explicit conversion route id from Get-OfficeDocumentCapability -Conversion; tab-completes. By default the route is chosen from the source and target formats."
             },
             {
-              "name": "EpubReaderProfile",
-              "type": "OfficeIMO.Epub.EpubReaderProfile",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
-            },
-            {
-              "name": "EpubGrayscale",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
-            },
-            {
               "name": "OutputProfile",
               "type": "OfficeConversionProfile",
               "mandatory": false,
               "pipeline": "none",
               "note": "Faithful (default), Lightweight, PrintReady or TextOnly."
-            },
-            {
-              "name": "CompressPdf",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Compress PDF output streams (was CompressPdfOutput)."
             },
             {
               "name": "FailOnLoss",
@@ -1378,13 +1247,6 @@
               "note": "Write to a unique name when the output exists (was ConflictPolicy Rename)."
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Store the batch summary (counts of converted, reused, failed and skipped files) in this variable."
-            },
-            {
               "name": "Show",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -1397,6 +1259,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Write the converted text to the pipeline instead of a file (text targets: Markdown, Html, Rtf, AsciiDoc, Latex, Csv, Confluence). A live document or text input without -OutputPath also returns text."
+            },
+            {
+              "name": "ReportVariable",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -1430,14 +1298,14 @@
               "pipeline": "none"
             },
             {
-              "name": "SummaryVariable",
-              "type": "string",
+              "name": "AllowEmpty",
+              "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "AllowEmpty",
-              "type": "SwitchParameter",
+              "name": "ReportVariable",
+              "type": "string",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -1469,7 +1337,7 @@
         {
           "title": "Save a batch as a job and run it later",
           "description": "Saves a portable job file that Studio and the officeimo CLI also open, previews it, then runs it with the source password read from an environment variable.",
-          "code": "Convert-OfficeDocument -Path .\\Contracts -Recurse -To Pdf -OutputDirectory .\\Contracts-Pdf -PasswordVariable CONTRACTS_PASSWORD -JobName 'Nightly contract archive' -SaveJob .\\Jobs\\contracts.officejob.json\n\nConvert-OfficeDocument -JobPath .\\Jobs\\contracts.officejob.json -Plan\nConvert-OfficeDocument -JobPath .\\Jobs\\contracts.officejob.json -RetryFailed -SummaryVariable nightly\n$nightly"
+          "code": "Convert-OfficeDocument -Path .\\Contracts -Recurse -To Pdf -OutputDirectory .\\Contracts-Pdf -PasswordVariable CONTRACTS_PASSWORD -JobName 'Nightly contract archive' -SaveJob .\\Jobs\\contracts.officejob.json\n\nConvert-OfficeDocument -JobPath .\\Jobs\\contracts.officejob.json -Plan\nConvert-OfficeDocument -JobPath .\\Jobs\\contracts.officejob.json -RetryFailed -ReportVariable nightly\n$nightly"
         },
         {
           "title": "Configure each source format of a mixed folder with one hashtable",
@@ -1493,7 +1361,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reads text, Markdown, chunks, tables, visuals, assets and structure from any supported document for search and AI ingestion.",
-      "outputType": "OfficeDocumentReadResult",
+      "outputType": "OfficeIMO.Reader.OfficeDocumentReadResult, System.String, OfficeIMO.Reader.OfficeDocumentPageText, OfficeIMO.Reader.OfficeDocumentPageMarkdown, OfficeIMO.Reader.ReaderChunk, OfficeIMO.Reader.ReaderChunkHierarchyResult, OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult, OfficeIMO.Reader.ReaderTable, OfficeIMO.Reader.ReaderTableExportBundle, OfficeIMO.Reader.ReaderVisual, OfficeIMO.Reader.ReaderVisualExportBundle, OfficeIMO.Reader.OfficeDocumentAsset, OfficeIMO.Reader.ReaderIngestResult, OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview",
       "outputTypes": [
         "OfficeDocumentReadResult",
         "string",
@@ -2913,7 +2781,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists what OfficeIMO can read, convert and protect for each format, including each conversion route's fidelity and limits.",
-      "outputType": "ReaderHandlerCapability",
+      "outputType": "OfficeIMO.Reader.ReaderHandlerCapability, OfficeIMO.Reader.ReaderCapabilityManifest, OfficeIMO.OfficeConversionCapability, OfficeIMO.Security.OfficeProtectionCapability, System.String",
       "outputTypes": [
         "ReaderHandlerCapability",
         "ReaderCapabilityManifest",
@@ -5371,7 +5239,7 @@
         {
           "title": "Make first-page thumbnails for a mixed folder",
           "description": "Renders the first page or slide of every PDF, Word and PowerPoint handout as a JPEG thumbnail, six files at a time.",
-          "code": "$thumbnail = New-OfficePdfImageOptions -MaxOutputWidth 320 -MaxOutputHeight 320\nGet-ChildItem -Path .\\Handouts -Filter *.pdf -Recurse |\n    Export-OfficeDocumentImage -OutputDirectory .\\Thumbnails -Page 1 -Format Jpeg -Options $thumbnail -ThrottleLimit 6"
+          "code": "$thumbnail = New-OfficePdfImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 320\nGet-ChildItem -Path .\\Handouts -Filter *.pdf -Recurse |\n    Export-OfficeDocumentImage -OutputDirectory .\\Thumbnails -Page 1 -Format Jpeg -Options $thumbnail -ThrottleLimit 6"
         }
       ]
     },
@@ -5380,7 +5248,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Renders pages, slides, sheets, ranges, charts or diagram pages to PNG, JPEG or SVG image objects without writing files.",
-      "outputType": "OfficeImage",
+      "outputType": "OfficeIMO.OfficeImageExportResult",
       "outputTypes": [
         "OfficeImage"
       ],
@@ -6320,7 +6188,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Writes a document's images and embedded files, tables (CSV, Markdown, JSON) or visuals to a folder.",
-      "outputType": "OfficeDocumentMaterializedAsset",
+      "outputType": "OfficeIMO.Reader.OfficeDocumentMaterializedAsset, OfficeIMO.Reader.ReaderTableMaterializedExport, OfficeIMO.Reader.ReaderVisualMaterializedExport",
       "outputTypes": [
         "OfficeDocumentMaterializedAsset",
         "ReaderTableMaterializedExport",
@@ -6608,7 +6476,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Validates a document's structure, schema, package security, accessibility or compliance without changing it.",
-      "outputType": "OfficeValidationReport",
+      "outputType": "OfficeIMO.OfficeValidationReport, System.Boolean, System.String",
       "outputTypes": [
         "OfficeValidationReport",
         "bool"
@@ -6656,27 +6524,8 @@
               "note": "Argument transformation also accepts a plain string (converted, with a warning) or a PSCredential (its password). There is no separate -Credential parameter."
             },
             {
-              "name": "Quiet",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Return $true or $false instead of the report."
-            },
-            {
               "name": "AccessibilityProfile",
               "type": "OfficeAccessibilityPolicyProfile",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeWarnings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Sarif",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6726,27 +6575,8 @@
               "note": "Argument transformation also accepts a plain string (converted, with a warning) or a PSCredential (its password). There is no separate -Credential parameter."
             },
             {
-              "name": "Quiet",
-              "type": "SwitchParameter",
-              "mandatory": false,
-              "pipeline": "none",
-              "note": "Return $true or $false instead of the report."
-            },
-            {
               "name": "AccessibilityProfile",
               "type": "OfficeAccessibilityPolicyProfile",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeWarnings",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Sarif",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6785,11 +6615,52 @@
               "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
             },
             {
-              "name": "Quiet",
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "PathQuiet",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value",
+              "wildcards": true
+            },
+            {
+              "name": "Check",
+              "type": "OfficeDocumentCheck[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Structure (default), Schema, Security, Accessibility, Compliance; formats run the checks they support and report the rest as not applicable."
+            },
+            {
+              "name": "Untrusted",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Return $true or $false instead of the report."
+              "note": "Security: apply the untrusted-input policy (OfficePackageSecurityOptions.UntrustedDefaults)."
+            },
+            {
+              "name": "Options",
+              "type": "object[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Argument transformation also accepts a plain string (converted, with a warning) or a PSCredential (its password). There is no separate -Credential parameter."
             },
             {
               "name": "AccessibilityProfile",
@@ -6798,15 +6669,290 @@
               "pipeline": "none"
             },
             {
+              "name": "Quiet",
+              "type": "SwitchParameter",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Return $true or $false instead of the report."
+            },
+            {
               "name": "IncludeWarnings",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "PathSarif",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value",
+              "wildcards": true
+            },
+            {
+              "name": "Check",
+              "type": "OfficeDocumentCheck[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Structure (default), Schema, Security, Accessibility, Compliance; formats run the checks they support and report the rest as not applicable."
+            },
+            {
+              "name": "Untrusted",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Security: apply the untrusted-input policy (OfficePackageSecurityOptions.UntrustedDefaults)."
+            },
+            {
+              "name": "Options",
+              "type": "object[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Argument transformation also accepts a plain string (converted, with a warning) or a PSCredential (its password). There is no separate -Credential parameter."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "Sarif",
               "type": "switch",
+              "mandatory": true,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPathQuiet",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Check",
+              "type": "OfficeDocumentCheck[]",
               "mandatory": false,
+              "pipeline": "none",
+              "note": "Structure (default), Schema, Security, Accessibility, Compliance; formats run the checks they support and report the rest as not applicable."
+            },
+            {
+              "name": "Untrusted",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Security: apply the untrusted-input policy (OfficePackageSecurityOptions.UntrustedDefaults)."
+            },
+            {
+              "name": "Options",
+              "type": "object[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Argument transformation also accepts a plain string (converted, with a warning) or a PSCredential (its password). There is no separate -Credential parameter."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Quiet",
+              "type": "SwitchParameter",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Return $true or $false instead of the report."
+            },
+            {
+              "name": "IncludeWarnings",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPathSarif",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "Check",
+              "type": "OfficeDocumentCheck[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Structure (default), Schema, Security, Accessibility, Compliance; formats run the checks they support and report the rest as not applicable."
+            },
+            {
+              "name": "Untrusted",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Security: apply the untrusted-input policy (OfficePackageSecurityOptions.UntrustedDefaults)."
+            },
+            {
+              "name": "Options",
+              "type": "object[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Argument transformation also accepts a plain string (converted, with a warning) or a PSCredential (its password). There is no separate -Credential parameter."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Sarif",
+              "type": "switch",
+              "mandatory": true,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "DocumentQuiet",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "object",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            },
+            {
+              "name": "Check",
+              "type": "OfficeDocumentCheck[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Structure (default), Schema, Security, Accessibility, Compliance; formats run the checks they support and report the rest as not applicable."
+            },
+            {
+              "name": "Untrusted",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Security: apply the untrusted-input policy (OfficePackageSecurityOptions.UntrustedDefaults)."
+            },
+            {
+              "name": "Options",
+              "type": "object[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Quiet",
+              "type": "SwitchParameter",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Return $true or $false instead of the report."
+            },
+            {
+              "name": "IncludeWarnings",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "DocumentSarif",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "object",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "value"
+            },
+            {
+              "name": "Check",
+              "type": "OfficeDocumentCheck[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Structure (default), Schema, Security, Accessibility, Compliance; formats run the checks they support and report the rest as not applicable."
+            },
+            {
+              "name": "Untrusted",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Security: apply the untrusted-input policy (OfficePackageSecurityOptions.UntrustedDefaults)."
+            },
+            {
+              "name": "Options",
+              "type": "object[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Check-specific options such as OfficePackageSecurityOptions, routed by type."
+            },
+            {
+              "name": "AccessibilityProfile",
+              "type": "OfficeAccessibilityPolicyProfile",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Sarif",
+              "type": "switch",
+              "mandatory": true,
               "pipeline": "none"
             }
           ]
@@ -6836,7 +6982,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Fixes the problems Test-OfficeDocument reports, in place or into a copy.",
-      "outputType": "OfficeRepairReport",
+      "outputType": "OfficeIMO.Excel.ExcelWorkbookRepairReport",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -6985,7 +7131,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Adds password encryption or editing restrictions to a document.",
-      "outputType": "System.IO.FileInfo",
+      "outputType": "System.IO.FileInfo, OfficeIMO.Word.WordDocument, OfficeIMO.Excel.ExcelDocument, OfficeIMO.PowerPoint.PowerPointDocument, OfficeIMO.Pdf.PdfDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -7205,7 +7351,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Removes encryption or editing restrictions from a document.",
-      "outputType": "System.IO.FileInfo",
+      "outputType": "System.IO.FileInfo, OfficeIMO.Word.WordDocument, OfficeIMO.Excel.ExcelDocument, OfficeIMO.PowerPoint.PowerPointDocument, OfficeIMO.Pdf.PdfDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -7519,7 +7665,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Combines several documents of the same format into one, in order.",
-      "outputType": "System.IO.FileInfo",
+      "outputType": "System.IO.FileInfo, OfficeIMO.Word.WordDocument, OfficeIMO.Excel.ExcelDocument, OfficeIMO.Pdf.PdfMergeReport, OfficeIMO.OfficeEditReport",
       "outputTypes": [
         "System.IO.FileInfo",
         "OfficeIMO.Word.WordDocument",
@@ -9020,7 +9166,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Summarizes an archive or verifies its members.",
-      "outputType": "PSObject",
+      "outputType": "System.Management.Automation.PSObject, OfficeIMO.Archives.ArchiveMemberVerification",
       "outputTypes": [
         "PSObject",
         "ArchiveMemberVerification"
@@ -9131,7 +9277,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reads one archive member as text, bytes or a file.",
-      "outputType": "String",
+      "outputType": "System.String, System.Byte[]",
       "outputTypes": [
         "String",
         "Byte[]",
@@ -9220,53 +9366,8 @@
               "name": "Options",
               "type": "ArchiveReaderOptions"
             }
-          ]
-        },
-        {
-          "name": "File",
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "byPropertyName",
-              "aliases": [
-                "FullName",
-                "PSPath"
-              ]
-            },
-            {
-              "name": "AdditionalVolume",
-              "type": "string[]"
-            },
-            {
-              "name": "Entry",
-              "type": "string",
-              "position": 1,
-              "pipeline": "byPropertyName",
-              "aliases": [
-                "Path"
-              ]
-            },
-            {
-              "name": "Ordinal",
-              "type": "int"
-            },
-            {
-              "name": "Destination",
-              "type": "string",
-              "mandatory": true
-            },
-            {
-              "name": "Force",
-              "type": "switch"
-            },
-            {
-              "name": "Options",
-              "type": "ArchiveReaderOptions"
-            }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -9277,8 +9378,8 @@
         },
         {
           "title": "Save a member to a file",
-          "description": "Write a verified member to a new file.",
-          "code": "Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -Destination ./logo.png"
+          "description": "Reads a verified member as bytes and writes them to a new file.",
+          "code": "$bytes = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream\n[System.IO.File]::WriteAllBytes((Join-Path -Path $PWD -ChildPath 'logo.png'), $bytes)"
         }
       ]
     },
@@ -9383,7 +9484,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Adds or replaces one member of a ZIP, TAR or 7z archive.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -9460,7 +9561,8 @@
               "name": "Options",
               "type": "ArchiveReaderOptions"
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -9481,7 +9583,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Removes members from a ZIP, TAR or 7z archive.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -9533,7 +9635,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Renames one member of a ZIP, TAR or 7z archive.",
-      "outputType": "None",
+      "outputType": "System.Void",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -9608,21 +9710,17 @@
               "type": "string[]"
             },
             {
-              "name": "Destination",
-              "type": "string",
-              "mandatory": true
-            },
-            {
               "name": "Entry",
               "type": "string[]"
             },
             {
-              "name": "Overwrite",
-              "type": "ArchiveExtractionConflict"
-            },
-            {
               "name": "Options",
               "type": "ArchiveExtractionOptions"
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true
             }
           ]
         }
@@ -9631,12 +9729,12 @@
         {
           "title": "Extract an archive",
           "description": "Verify the files before publishing them to an absent or empty directory.",
-          "code": "Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked"
+          "code": "Expand-OfficeArchive -LiteralPath ./documents.zip -OutputDirectory ./unpacked"
         },
         {
           "title": "Merge into an existing folder",
           "description": "Replace local files only when the archived file is newer.",
-          "code": "Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer"
+          "code": "Expand-OfficeArchive -LiteralPath ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }"
         }
       ]
     },
@@ -9645,7 +9743,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Recovers the members of a damaged archive that pass their format's checks into a new archive.",
-      "outputType": "ArchiveRecoveryReport",
+      "outputType": "OfficeIMO.Archives.ArchiveRecoveryResult",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -9668,16 +9766,17 @@
               "type": "ArchiveFormat"
             },
             {
-              "name": "Force",
-              "type": "switch"
-            },
-            {
               "name": "CompressionLevel",
               "type": "ArchiveCompressionLevel"
             },
             {
               "name": "Options",
               "type": "ArchiveExtractionOptions"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
@@ -9700,7 +9799,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Compresses a string, bytes or a file into one gzip, Zstandard, xz or other stream.",
-      "outputType": "Byte[]",
+      "outputType": "System.Byte[], System.IO.FileInfo",
       "outputTypes": [
         "Byte[]",
         "FileInfo"
@@ -9761,10 +9860,6 @@
               "mandatory": true
             },
             {
-              "name": "Force",
-              "type": "switch"
-            },
-            {
               "name": "Method",
               "type": "ArchiveCompression"
             },
@@ -9787,8 +9882,14 @@
             {
               "name": "ZstandardDictionary",
               "type": "ZstandardDictionary"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -9824,7 +9925,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Decompresses one gzip, Zstandard, xz or other stream.",
-      "outputType": "Byte[]",
+      "outputType": "System.Byte[], System.String, System.IO.FileInfo",
       "outputTypes": [
         "Byte[]",
         "String",
@@ -9878,10 +9979,6 @@
               "mandatory": true
             },
             {
-              "name": "Force",
-              "type": "switch"
-            },
-            {
               "name": "Method",
               "type": "ArchiveCompression"
             },
@@ -9892,8 +9989,14 @@
             {
               "name": "Options",
               "type": "ArchiveDecompressionOptions"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false
             }
-          ]
+          ],
+          "default": false
         }
       ],
       "examples": [
@@ -9968,7 +10071,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Writes a copy of a file without its metadata and hidden data and returns what happened to each item. The input is never changed.",
-      "outputType": "OfficeHiddenDataFileReport",
+      "outputType": "OfficeIMO.OfficeHiddenDataReport",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -10292,7 +10395,7 @@
               "pipeline": "none"
             },
             {
-              "name": "AlternativeText",
+              "name": "AltText",
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
@@ -10310,7 +10413,7 @@
         {
           "title": "Reuse one visual in Word and PowerPoint",
           "description": "Converts the logo once and places the same visual in a Word brief and on a slide.",
-          "code": "$logo = Get-Item -Path .\\Brand\\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AlternativeText 'Northwind logo'\nNew-OfficeWord -Path .\\Reports\\Brand-Update.docx {\n    WordImage -InputObject $logo\n    WordHeading 'Brand update'\n    WordParagraph 'The refreshed logo is used in every template from 1 November.'\n}\nNew-OfficePowerPoint -Path .\\Decks\\Brand-Update.pptx {\n    PowerPointSlide -Title 'Our new logo' {\n        PowerPointImage -InputObject $logo\n    }\n}"
+          "code": "$logo = Get-Item -Path .\\Brand\\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'\nNew-OfficeWord -Path .\\Reports\\Brand-Update.docx {\n    WordImage -InputObject $logo\n    WordHeading 'Brand update'\n    WordParagraph 'The refreshed logo is used in every template from 1 November.'\n}\nNew-OfficePowerPoint -Path .\\Decks\\Brand-Update.pptx {\n    PowerPointSlide -Title 'Our new logo' {\n        PowerPointImage -InputObject $logo\n    }\n}"
         }
       ]
     },
@@ -10319,7 +10422,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists printers, or the paper sources or current state of one printer, for printing documents.",
-      "outputType": "PrinterInfo",
+      "outputType": "OfficeIMO.Printing.PrinterInfo, OfficeIMO.Printing.PrinterStatus",
       "outputTypes": [
         "PrinterInfo",
         "PrinterPaperSource",
@@ -11572,11 +11675,11 @@
       "alias": null,
       "status": "new",
       "synopsis": "Checks a field against a registered scheme.",
-      "outputType": "PSObject",
+      "outputType": "System.Management.Automation.PSObject, System.Boolean",
       "parameterSets": [
         {
-          "name": "__AllParameterSets",
-          "default": false,
+          "name": "Result",
+          "default": true,
           "parameters": [
             {
               "name": "Scheme",
@@ -11593,6 +11696,29 @@
             {
               "name": "IncludeValue",
               "type": "switch"
+            }
+          ]
+        },
+        {
+          "name": "Quiet",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Scheme",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "Value",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "Quiet",
+              "type": "switch",
+              "mandatory": true
             }
           ]
         }
@@ -11724,7 +11850,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Masks recognized identifiers in a string.",
-      "outputType": "string",
+      "outputType": "System.String",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -12317,7 +12443,7 @@
         "DjVuOptions": "Options",
         "PublisherLoadOptions": "Options",
         "PublisherPdfOptions": "Options",
-        "CompressPdfOutput": "CompressPdf",
+        "CompressPdfOutput": "Options",
         "WorksheetLayout": "Options",
         "PdfHtmlProfile": "Options",
         "PdfWordMode": "Options",
