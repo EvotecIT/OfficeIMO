@@ -1306,6 +1306,10 @@ namespace OfficeIMO.Word.Html {
                 if (StylesHaveTextEffects(htmlDoc, para._document)) {
                     return false;
                 }
+                // Nor that it shows: styles and docDefaults can hide text.
+                if (StylesHideText(htmlDoc, para._document)) {
+                    return false;
+                }
 
                 // A paragraph without pPr can still inherit numbering from the default style.
                 if (GetCachedListInfo(para) != null) {

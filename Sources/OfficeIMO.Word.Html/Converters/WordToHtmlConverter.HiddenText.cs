@@ -21,6 +21,9 @@ namespace OfficeIMO.Word.Html {
             HiddenTextStates.GetValue(htmlDoc, _ => new HiddenTextState(
                 WordRunFormatting.GetStylesRoot(document).DescendantElements().Any(element => element.IsW("vanish"))));
 
+        private static bool StylesHideText(IDocument htmlDoc, WordDocument document) =>
+            GetHiddenTextState(htmlDoc, document).StylesHideText;
+
         /// <summary>
         /// Whether Word hides a run (<c>w:vanish</c>, directly or from its styles). Word does not print
         /// hidden text and shows it only while formatting marks are on, so it is often a drafting note or a
@@ -29,12 +32,8 @@ namespace OfficeIMO.Word.Html {
         private static bool IsHiddenRun(IDocument htmlDoc, WordParagraph run) {
             OfficeXmlNode direct = WordRunFormatting.GetDirectRunProperties(run).WChild("vanish");
             if (direct.Exists) return direct.IsOn();
-            if (!GetHiddenTextState(htmlDoc, run._document).StylesHideText) return false;
-            foreach (OfficeXmlNode properties in WordRunFormatting.EnumerateEffectiveRunPropertySources(run)) {
-                OfficeXmlNode vanish = properties.WChild("vanish");
-                if (vanish.Exists) return vanish.IsOn();
-            }
-            return false;
+            // Hiding is a toggle: the character, paragraph and table style levels combine, as in Word.
+            return GetHiddenTextState(htmlDoc, run._document).StylesHideText && run.EffectiveFormatting.Hidden;
         }
 
         /// <summary>
@@ -43,6 +42,8 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static bool IsHiddenParagraph(IDocument htmlDoc, WordParagraph paragraph) {
             if (!IsHiddenParagraphMark(htmlDoc, paragraph)) return false;
+            // Runs leave out Office Math, so an equation is checked on the paragraph itself.
+            if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
             foreach (WordParagraph run in paragraph.GetRuns()) {
                 bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || run.FootNote != null || run.EndNote != null;
                 if (hasContent && !IsHiddenRun(htmlDoc, run)) return false;

@@ -27,12 +27,7 @@ public class HtmlWordToHtmlHiddenText {
         document.AddParagraph("Before");
         WordParagraph hidden = document.AddParagraph("Answer key");
         hidden.Hidden = true;
-        var paragraphProperties = hidden.Node().WChild("pPr");
-        if (paragraphProperties.IsNone) {
-            paragraphProperties = hidden.Node().InsertBefore(hidden.Node().CreateElement(WordXml.W, "pPr"), hidden.Node().FirstChild);
-        }
-        var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
-        markProperties.Append(markProperties.CreateElement(WordXml.W, "vanish"));
+        HideMark(hidden);
         document.AddParagraph("After");
 
         var paragraphs = new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("p");
@@ -68,5 +63,66 @@ public class HtmlWordToHtmlHiddenText {
         var html = new HtmlParser().ParseDocument(document.ToHtml());
 
         Assert.Equal("Shown. Styled but shown.", Assert.Single(html.QuerySelectorAll("p")).TextContent);
+    }
+
+    [Fact]
+    public void TextHiddenByBothItsCharacterAndParagraphStyleShows() {
+        using var document = WordDocument.Create();
+        AddHiddenStyle(document, "character", "Secret");
+        AddHiddenStyle(document, "paragraph", "SecretParagraph");
+        WordParagraph paragraph = document.AddParagraph("Toggled back.");
+        paragraph.SetStyleId("SecretParagraph");
+        paragraph.CharacterStyleId = "Secret";
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+
+        // Hiding is a toggle: the character and paragraph style levels cancel out, as in Word.
+        Assert.Equal("Toggled back.", Assert.Single(html.QuerySelectorAll("p")).TextContent);
+    }
+
+    [Fact]
+    public void PlainParagraphHiddenByTheDocumentDefaultsIsLeftOut() {
+        using var document = WordDocument.Create();
+        document.AddParagraph("Default hidden.");
+        var defaults = WordRunFormatting.GetStylesRoot(document).GetOrPrependChild(WordXml.W, "docDefaults")
+            .GetOrPrependChild(WordXml.W, "rPrDefault").GetOrPrependChild(WordXml.W, "rPr");
+        defaults.Append(defaults.CreateElement(WordXml.W, "vanish"));
+
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
+            IncludeFontStyles = false,
+            IncludeRunHighlightStyles = false,
+            IncludeParagraphSpacingStyles = false
+        });
+
+        Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("p"));
+        Assert.Single(result.Report.Diagnostics, _ => _.Code == "word-hidden-text-omitted");
+    }
+
+    [Fact]
+    public void EquationInAParagraphWithAHiddenMarkIsKept() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.AddEquation("<m:oMath xmlns:m='http://schemas.openxmlformats.org/officeDocument/2006/math'><m:r><m:t>x</m:t></m:r></m:oMath>");
+        HideMark(paragraph);
+
+        Assert.NotNull(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelector("math"));
+    }
+
+    private static void HideMark(WordParagraph paragraph) {
+        var paragraphProperties = paragraph.Node().WChild("pPr");
+        if (paragraphProperties.IsNone) {
+            paragraphProperties = paragraph.Node().InsertBefore(paragraph.Node().CreateElement(WordXml.W, "pPr"), paragraph.Node().FirstChild);
+        }
+        var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
+        markProperties.Append(markProperties.CreateElement(WordXml.W, "vanish"));
+    }
+
+    private static void AddHiddenStyle(WordDocument document, string type, string styleId) {
+        var styles = WordRunFormatting.GetStylesRoot(document);
+        var style = styles.Append(styles.CreateElement(WordXml.W, "style"));
+        style.SetAttribute(WordXml.W, "type", type);
+        style.SetAttribute(WordXml.W, "styleId", styleId);
+        var runProperties = style.Append(style.CreateElement(WordXml.W, "rPr"));
+        runProperties.Append(runProperties.CreateElement(WordXml.W, "vanish"));
     }
 }
