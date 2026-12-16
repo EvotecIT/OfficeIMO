@@ -12,6 +12,7 @@ public static partial class WordPdfConverterExtensions {
         private readonly Dictionary<NativeNoteKey, int> tokensById = new();
         private readonly Dictionary<int, string> labelsByToken = new();
         private int generatedLabelCharacters;
+        private int? chicagoLimit;
         private readonly WordDocument document;
         private readonly WordPdfExportOptions? options;
         private readonly WordNoteLabels labels;
@@ -98,6 +99,26 @@ public static partial class WordPdfConverterExtensions {
             return customMarkReferences.Contains(key);
         }
 
+        // A later Roman or repeated-letter label can be much longer than its decimal
+        // ordinal. Reserve the formatter's full allowance for any note that can use one.
+        // Never shorten those labels to make room for a Chicago symbol sequence.
+        private int ChicagoExpansionLimit() {
+            int foot = document.FootnotesNode().WElements("footnote").Count(WordConverterNodes.IsOrdinaryNote);
+            int end = document.EndnotesNode().WElements("endnote").Count(WordConverterNodes.IsOrdinaryNote);
+            var formats = new WordNoteLabels(document);
+            bool footOnlyChicago = true, endOnlyChicago = true;
+            foreach (WordSection section in document.Sections) {
+                formats.BeginSection(section);
+                footOnlyChicago &= formats.UsesChicago(false);
+                endOnlyChicago &= formats.UsesChicago(true);
+            }
+            const int maximumExpandedLabel = 4096;
+            long other = (footOnlyChicago ? 0L : foot) + (endOnlyChicago ? 0L : end);
+            long available = MaximumGeneratedLabelCharacters - other * maximumExpandedLabel;
+            long symbols = (long)foot + end - other;
+            return (int)Math.Max(0, available / Math.Max(1, symbols));
+        }
+
         internal string Add(NativeNoteKey key, bool endnote) {
             if (HasCustomMark(key)) {
                 int customToken = tokensById.Count + 1;
@@ -105,10 +126,11 @@ public static partial class WordPdfConverterExtensions {
                 labelsByToken.Add(customToken, string.Empty);
                 return string.Empty;
             }
-            string label = labels.Next(endnote);
+            if (labels.UsesChicago(endnote)) chicagoLimit ??= ChicagoExpansionLimit();
+            string label = labels.Next(endnote, chicagoLimit ?? int.MaxValue);
             if (labels.LastUsedUnsupportedFormat && options != null)
                 AddNativeExportWarning(options, "native-note-number-format-unsupported", endnote ? "endnote" : "footnote",
-                    "The note numbering format is outside the supported decimal, Roman, letter and symbol formats; a decimal label was used.");
+                    "The note format is unsupported or its label would exceed the available space. A decimal label was used.");
             if (labels.LastUsedPageRestart && !pageRestartReported && options != null) {
                 AddNativeExportWarning(options, "native-note-page-restart-approximated", "notes",
                     "Page-based note numbering restart is not applied; note labels continue through the section.");

@@ -2368,15 +2368,19 @@ namespace OfficeIMO.Word.Html {
             IElement? pageBox = null;
             WordSection? pageSection = null;
             int pageSectionIndex = 0;
+            WordNoteLabels? pageLabels = null;
             void AppendPageFooters() {
                 if (pageBox == null || pageSection == null) return;
                 CloseLists();
                 // The footer is laid out on its own page's text width, not that of the section after it.
                 WordSection? bodySection = currentSection;
                 int? bodyColumnWidthTwips = currentColumnWidthTwips;
+                WordNoteLabels bodyLabels = noteMarks.Labels;
+                noteMarks.Labels = pageLabels!;
                 currentSection = pageSection;
                 currentColumnWidthTwips = null;
                 AppendHeaderFooterRegions(htmlDoc, pageBox, pageSection, pageSectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                noteMarks.Labels = bodyLabels;
                 currentSection = bodySection;
                 currentColumnWidthTwips = bodyColumnWidthTwips;
             }
@@ -2404,6 +2408,7 @@ namespace OfficeIMO.Word.Html {
                 // Finish the previous footer with its own numbering before starting this section's header.
                 noteMarks.Labels.BeginSection(section);
                 if (startsPage) {
+                    if (options.IncludeSectionMetadata) pageLabels = noteMarks.Labels.ForDeferredFooter();
                     AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }
                 // The body of a section set in columns flows through its own multi-column box, so its

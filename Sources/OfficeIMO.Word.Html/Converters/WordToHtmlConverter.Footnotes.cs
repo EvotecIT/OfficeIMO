@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Html {
 
             internal NoteMarks(WordDocument document) => Labels = new WordNoteLabels(document);
 
-            internal WordNoteLabels Labels { get; }
+            internal WordNoteLabels Labels { get; set; }
 
             /// <summary>
             /// The label of a note, numbered at its first reference. A custom mark replaces the number and

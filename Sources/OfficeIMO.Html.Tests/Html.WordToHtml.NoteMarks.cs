@@ -153,14 +153,16 @@ public class HtmlWordToHtmlNoteMarks {
         Assert.Equal("list-style-type:'*\\A ;color:red; '", html.QuerySelector("section.footnotes li")!.GetAttribute("style"));
     }
 
-    [Fact]
-    public void FooterEndnoteUsesTheSectionItCloses() {
+    [Theory]
+    [InlineData(WordSectionBreakType.NextPage, "C", "vii")]
+    [InlineData(WordSectionBreakType.Continuous, "vii", "C")]
+    public void FooterEndnoteUsesTheSectionItCloses(WordSectionBreakType sectionBreak, string firstLabel, string secondLabel) {
         using var document = WordDocument.Create();
         WordSection first = document.Sections[0];
         first.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
         first.AddParagraph("First");
         first.PageSetup.Footer.AddParagraph("Footer").AddEndNote("Footer note");
-        WordSection second = document.AddSection();
+        WordSection second = document.AddSection(sectionBreak);
         second.AddEndnoteProperties(WordNumberFormat.LowerRoman, restartNumbering: WordNoteNumberRestart.EachSection, startNumber: 7);
         second.PageSetup.Footer.AddParagraph("Other footer");
         second.AddParagraph("Second").AddEndNote("Body note");
@@ -169,7 +171,29 @@ public class HtmlWordToHtmlNoteMarks {
             IncludeSectionMetadata = true, IncludeHeadersAndFooters = true
         }));
 
-        Assert.Equal(new[] { "C", "vii" }, html.QuerySelectorAll("sup > a").Select(a => a.TextContent));
+        Assert.Equal(new[] { firstLabel, secondLabel }, html.QuerySelectorAll("sup > a").Select(a => a.TextContent));
+    }
+
+    [Fact]
+    public void EmptyContinuousSectionDoesNotDetachTheDeferredFooterCounter() {
+        using var document = WordDocument.Create();
+        WordSection first = document.Sections[0];
+        first.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
+        first.AddParagraph("First");
+        first.PageSetup.Footer.AddParagraph("Footer").AddEndNote("Footer note");
+        WordSection second = document.AddSection(WordSectionBreakType.Continuous);
+        second.AddEndnoteProperties(WordNumberFormat.LowerRoman, startNumber: 7);
+        second.AddParagraph("Second");
+        WordSection third = document.AddSection();
+        third.AddEndnoteProperties(WordNumberFormat.UpperLetter, startNumber: 3);
+        third.PageSetup.Footer.AddParagraph("Other footer");
+        third.AddParagraph("Third").AddEndNote("Body note");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions {
+            IncludeSectionMetadata = true, IncludeHeadersAndFooters = true
+        }));
+
+        Assert.Equal(new[] { "C", "D" }, html.QuerySelectorAll("sup > a").Select(a => a.TextContent));
     }
 
     private static IDocument Parse(WordDocument document) => new HtmlParser().ParseDocument(document.ToHtml());

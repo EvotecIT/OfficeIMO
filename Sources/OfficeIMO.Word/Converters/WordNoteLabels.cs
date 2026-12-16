@@ -13,10 +13,17 @@ namespace OfficeIMO.Word;
 /// </summary>
 internal sealed class WordNoteLabels {
     private readonly OfficeXmlNode settings;
-    private long? nextFootnote;
-    private long? nextEndnote;
-    private bool hasFootnotes;
-    private bool hasEndnotes;
+    // A continuous section can change the label format while sharing the preceding
+    // counter. A section restart instead gives that section a new counter.
+    private sealed class Counter {
+        internal long? Next;
+    }
+    private Counter footnotes = new();
+    private Counter endnotes = new();
+    private int footnoteStart = 1;
+    private int endnoteStart = 1;
+
+    internal WordNoteLabels ForDeferredFooter() => (WordNoteLabels)MemberwiseClone();
     private string footnoteFormat = "decimal";
     private string endnoteFormat = "lowerRoman";
     private bool footnotePageRestart;
@@ -39,13 +46,15 @@ internal sealed class WordNoteLabels {
         endnoteFormat = end.ChildVal("numFmt") ?? documentEnd.ChildVal("numFmt") ?? "lowerRoman";
         string? footRestart = foot.ChildVal("numRestart") ?? documentFoot.ChildVal("numRestart");
         string? endRestart = end.ChildVal("numRestart") ?? documentEnd.ChildVal("numRestart");
-        if (!hasFootnotes || footRestart == "eachSect")
-            nextFootnote = WordXml.ParseInt32(foot.ChildVal("numStart")) ?? WordXml.ParseInt32(documentFoot.ChildVal("numStart")) ?? 1;
-        if (!hasEndnotes || endRestart == "eachSect")
-            nextEndnote = WordXml.ParseInt32(end.ChildVal("numStart")) ?? WordXml.ParseInt32(documentEnd.ChildVal("numStart")) ?? 1;
+        if (footRestart == "eachSect") footnotes = new Counter();
+        if (endRestart == "eachSect") endnotes = new Counter();
+        footnoteStart = WordXml.ParseInt32(foot.ChildVal("numStart")) ?? WordXml.ParseInt32(documentFoot.ChildVal("numStart")) ?? 1;
+        endnoteStart = WordXml.ParseInt32(end.ChildVal("numStart")) ?? WordXml.ParseInt32(documentEnd.ChildVal("numStart")) ?? 1;
         footnotePageRestart = footRestart == "eachPage";
         endnotePageRestart = endRestart == "eachPage";
     }
+
+    internal bool UsesChicago(bool endnote) => (endnote ? endnoteFormat : footnoteFormat) == "chicago";
 
     /// <summary>Whether a footnote or endnote reference shows the mark typed after it instead of a number.</summary>
     internal static bool HasCustomMark(OfficeXmlNode reference) =>
@@ -90,10 +99,10 @@ internal sealed class WordNoteLabels {
     /// The label of the next numbered reference. Word permits a zero start: decimal shows 0, and the
     /// other formats leave that label blank before continuing at 1.
     /// </summary>
-    internal string Next(bool endnote) {
-        long ordinal = (endnote ? nextEndnote : nextFootnote) ?? 1;
-        if (endnote) { nextEndnote = ordinal + 1; hasEndnotes = true; }
-        else { nextFootnote = ordinal + 1; hasFootnotes = true; }
+    internal string Next(bool endnote, int maxChicagoLength = MaximumChicagoRepeat) {
+        Counter counter = endnote ? endnotes : footnotes;
+        long ordinal = counter.Next ?? (endnote ? endnoteStart : footnoteStart);
+        counter.Next = ordinal + 1;
         LastUsedPageRestart = endnote ? endnotePageRestart : footnotePageRestart;
         LastUsedUnsupportedFormat = false;
         string format = endnote ? endnoteFormat : footnoteFormat;
@@ -101,7 +110,11 @@ internal sealed class WordNoteLabels {
         int number = (int)ordinal;
         if (format == "chicago") {
             if (number == 0) return string.Empty;
-            return number > MaximumChicagoRepeat * ChicagoSymbols.Length ? DecimalFallback(number) : Chicago(number);
+            int repeats = (number - 1) / ChicagoSymbols.Length + 1;
+            if (repeats > MaximumChicagoRepeat ||
+                (repeats > maxChicagoLength && repeats > number.ToString(System.Globalization.CultureInfo.InvariantCulture).Length))
+                return DecimalFallback(number);
+            return Chicago(number);
         }
         OfficeNumberStyle style;
         if (format == "lowerRoman") style = OfficeNumberStyle.LowerRoman;
