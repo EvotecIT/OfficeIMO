@@ -41,7 +41,7 @@ Describe 'PDF cmdlets' {
         } finally { $live.Dispose() }
     }
 
-    It 'extracts images without replacing an existing destination' {
+    It 'extracts images and keeps an existing destination with -NoClobber' {
         $path = Join-Path $TestDrive 'image-extraction-source.pdf'
         New-OfficePdf -Path $path {
             PdfImage -Path (Join-Path $PSScriptRoot 'Assets\CellImage.png') -Width 120 -Height 80
@@ -54,12 +54,15 @@ Describe 'PDF cmdlets' {
         $existingPath = Join-Path $outputDirectory "proof-0001.$extension"
         [IO.File]::WriteAllText($existingPath, 'keep this file')
 
-        $written = @(Get-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof)
-
-        $written.Count | Should -Be 1
-        $written[0].Name | Should -Be "proof-0001-2.$extension"
+        $written = @(Export-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof -NoClobber -ErrorAction SilentlyContinue -ErrorVariable refused)
+        $written.Count | Should -Be 0
+        $refused.Count | Should -Be 1
         [IO.File]::ReadAllText($existingPath) | Should -Be 'keep this file'
-        $written[0].Length | Should -BeGreaterThan 0
+
+        $written = @(Export-OfficePdfImage -Path $path -OutputDirectory $outputDirectory -BaseName proof)
+        $written.Count | Should -Be 1
+        $written[0].FullName | Should -Be (Get-Item -LiteralPath $existingPath).FullName
+        $written[0].Length | Should -Be $firstImage.Bytes.Length
         @(Get-ChildItem -LiteralPath $outputDirectory -Filter '.*.tmp*').Count | Should -Be 0
     }
 

@@ -1,7 +1,6 @@
 using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
@@ -110,9 +109,11 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
                 Height = OfficeLength.Points(pages.Min(page => page.VisualHeight))
             };
         } else {
-            byte[] image;
-            using (FileStream source = File.OpenRead(ResolveOne(ImagePath!)))
-                image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaxEncodedImageBytes);
+            string imagePath = ResolveOne(ImagePath!);
+            long maximum = new PdfImageStampOptions().MaxEncodedImageBytes;
+            if (new FileInfo(imagePath).Length > maximum)
+                throw new InvalidDataException("The image is larger than " + maximum + " bytes.");
+            byte[] image = File.ReadAllBytes(imagePath);
             watermark = PdfWatermarkOptions.FromImage(image);
             if (Width is { } width) watermark.Width = width;
             if (Height is { } height) watermark.Height = height;
@@ -128,7 +129,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
     private PdfLoadOptions? ReadPolicy(PdfLoadOptions? options, SecureString? password, string ignoreName) {
         var result = PdfCommandUtilities.CreateReadOptions(options, password);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, ignoreName) is bool ignore)
-            result = (result ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            result = PdfCommandUtilities.WithPermissionPolicy(result, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         return result;
     }
     /// <inheritdoc />

@@ -1,4 +1,3 @@
-using OfficeIMO.Core.Internal;
 using System.Management.Automation;
 using OfficeIMO.Epub;
 using PSWriteOffice.Services;
@@ -44,9 +43,8 @@ public sealed class AddOfficeEpubResourceCommand : OfficeDocumentCmdlet<EpubPubl
     protected override void ProcessRecord() {
         EpubPublication publication = GetDocument();
         var path = OfficeFileCommandUtilities.ResolvePath(this, Path);
-        using var source = File.OpenRead(path);
-        if (source.Length > MaxInputBytes) throw new InvalidDataException("The resource exceeds MaxInputBytes.");
-        byte[] payload = OfficeStreamReader.ReadAllBytes(source, MaxInputBytes);
+        if (new FileInfo(path).Length > MaxInputBytes) throw new InvalidDataException("The resource exceeds MaxInputBytes.");
+        byte[] payload = File.ReadAllBytes(path);
         var resource = publication.AddResource(Id, ContainerPath ?? "EPUB/assets/" + System.IO.Path.GetFileName(path), MediaType, payload);
         if (PassThru.IsPresent) WriteObject(resource);
     }

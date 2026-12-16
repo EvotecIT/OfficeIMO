@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using System.Text;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
@@ -29,7 +28,7 @@ public sealed partial class ExportOfficePdfXfdfCommand : PSCmdlet {
         if (OutputPath != null && _inputs.Count != 1) throw new PSArgumentException("OutputPath requires one PDF; use OutputDirectory for a batch.");
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            read = (read ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+            read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         var destinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string input in _inputs) {
             string? output = OutputPath == null ? OutputDirectory == null ? null : System.IO.Path.Combine(

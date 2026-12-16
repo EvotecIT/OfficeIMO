@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using System.Security;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;

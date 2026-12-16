@@ -341,10 +341,11 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
     // characters are applied to each complete record.
     private Func<string, string>? CreateRecordQuoting(CsvSaveOptions options)
     {
+        if (QuoteCharacter == '"' && (EscapeCharacter is null || EscapeCharacter == '"')) return null;
         CsvSaveOptions quoting = options.Clone();
         quoting.QuoteCharacter = QuoteCharacter;
         quoting.EscapeCharacter = EscapeCharacter;
-        return quoting.UsesCustomQuoting ? record => CsvQuotingTextWriter.RewriteRecord(record, quoting) : null;
+        return quoting.RequoteRecord;
     }
 
     private CsvSaveOptions CreateSaveOptions()
