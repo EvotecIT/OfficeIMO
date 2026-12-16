@@ -1,6 +1,6 @@
 ---
 title: "Building Excel Reports with Parallel Compute"
-description: "Build a large worksheet from an array, configure the workbook execution policy and measure AutoFit on your data."
+description: "Write 50,000 rows to an Excel worksheet in C# with OfficeIMO.Excel, set the threshold for parallel work and measure AutoFit on your data."
 date: 2025-03-20
 tags: [excel, performance, threading]
 categories: [Tutorial, Deep Dive]
