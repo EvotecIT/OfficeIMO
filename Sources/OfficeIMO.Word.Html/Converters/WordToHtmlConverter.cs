@@ -1214,11 +1214,23 @@ namespace OfficeIMO.Word.Html {
             bool lastCodeCheckResult = false;
             WordParagraph? lastNonPlainParagraph = null;
 
+            // The export-wide font replaces the document's fonts, other than a run's own, so lines are measured in it.
+            string? exportFont = string.IsNullOrWhiteSpace(options.FontFamily) ? null : options.FontFamily;
+            double ParagraphSingleLineRatio(WordParagraph para) => WordLineHeight.GetParagraphSingleLineRatio(para, exportFont);
+
             // Word's single line follows a paragraph's own font, so a paragraph in a font whose line is taller or
             // shorter than the body's writes its own line height, even with the page's line spacing.
             bool FontChangesLineHeight(WordParagraph para) =>
                 pageLineHeight is double page && pageLineSpacing?.MultipleValue is double multiple &&
-                WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para)) != page;
+                WordLineHeight.ToCssLineHeight(multiple, ParagraphSingleLineRatio(para)) != page;
+
+            // What the page's paragraph rule gives a p in parent. A paragraph in a list item, such as a note's, gets no
+            // margin.
+            (int Before, int After)? PageSpacingFor(IElement parent) {
+                if (pageParagraphSpacing is not { } page) return null;
+                if (parent.LocalName == "li") return (0, 0);
+                return page;
+            }
 
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
                 if (ReferenceEquals(para, lastCodeCheck) && inTableCell == lastCodeCheckInTableCell) return lastCodeCheckResult;
@@ -1343,8 +1355,9 @@ namespace OfficeIMO.Word.Html {
                     (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
                     return false;
                 }
-                // A table style can give a paragraph other spacing than the page's rules.
-                if (pageParagraphSpacing is { } pageSpacing && ParagraphSpacing(para) != pageSpacing) {
+                // A table style can give a paragraph other spacing than the page's rules, and a list item's paragraph
+                // gets none of the page's.
+                if (PageSpacingFor(parent) is { } pageSpacing && ParagraphSpacing(para) != pageSpacing) {
                     return false;
                 }
                 if (pageLineSpacing is { } pageLine && ParagraphLineSpacing(para) != pageLine) {
@@ -1508,11 +1521,7 @@ namespace OfficeIMO.Word.Html {
                     // Spacing the paragraph inherits from its style, a table style or the document defaults is written
                     // where it differs from what the page's paragraph rule gives a p.
                     (int Before, int After) spacing = ParagraphSpacing(para);
-                    (int Before, int After)? pageSpacing = null;
-                    if (element.LocalName == "p" && pageParagraphSpacing.HasValue) {
-                        // The page gives a paragraph in a list item, such as a note's, no margin.
-                        pageSpacing = parent.LocalName == "li" ? (0, 0) : pageParagraphSpacing;
-                    }
+                    (int Before, int After)? pageSpacing = element.LocalName == "p" ? PageSpacingFor(parent) : null;
                     // The zero also overrides the page's own paragraph margins, as Word drops the spacing.
                     if (groupPart != BorderGroupPart.First) {
                         if (SuppressesContextualSpacing(para, before: true)) {
@@ -1538,7 +1547,7 @@ namespace OfficeIMO.Word.Html {
                     }
                     if (lineSpacing is WordLineSpacing { MultipleValue: double multiple } && multiple > 0) {
                         // Word's single line is the font's own line height, not 1em.
-                        double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
+                        double lineHeight = WordLineHeight.ToCssLineHeight(multiple, ParagraphSingleLineRatio(para));
                         pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
                     } else if (lineSpacing?.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
                         // CSS has no minimum line-height mode; retain the existing approximation.

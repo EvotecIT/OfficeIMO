@@ -93,6 +93,64 @@ public partial class HtmlWordToHtml {
         Assert.Contains("line-height:1.2207", InlineStyle(FindParagraph(html, "Calibri")), StringComparison.Ordinal);
     }
 
+    // The export-wide font replaces the document's, so lines are measured in it, other than a run's that names its own.
+    [Fact]
+    public void WordToHtml_LineSpacing_FollowsTheExportFont() {
+        using WordDocument document = LoadFontDocument(("Most of the text is in the default font", null), ("Roman", "Times New Roman"));
+
+        string output = document.ToHtml(new WordHtmlExportOptions { FontFamily = "Calibri" });
+
+        var html = new HtmlParser().ParseDocument(output);
+        string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
+        Assert.Contains("body,body.officeimo-html{line-height:1.2207}", css, StringComparison.Ordinal);
+        Assert.DoesNotContain("line-height", html.Body?.GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "Most of the text is in the default font")), StringComparison.Ordinal);
+        Assert.Contains("line-height:1.1499", InlineStyle(FindParagraph(html, "Roman")), StringComparison.Ordinal);
+    }
+
+    // Word spaces a note's paragraphs as any other, so one without paragraph properties is spaced as one that only
+    // aligns its text, though the first is written without them.
+    [Fact]
+    public void WordToHtml_ParagraphSpacing_SpacesNoteParagraphsAlike() {
+        var input = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            WordParagraph reference = source.AddParagraph("Hello").AddFootNote("Lead").Paragraph;
+            reference.FootNote!.Paragraphs!.Last().AddParagraph("Plain note").AddParagraph("Aligned note");
+            source.Save(input);
+        }
+        input.Position = 0;
+        using (WordprocessingDocument package = WordprocessingDocument.Open(input, true)) {
+            MainDocumentPart main = package.MainDocumentPart!;
+            Styles styles = main.StyleDefinitionsPart!.Styles!;
+            DocDefaults defaults = styles.DocDefaults ??= new DocDefaults();
+            ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??= new ParagraphPropertiesDefault();
+            paragraphDefaults.ParagraphPropertiesBaseStyle = new ParagraphPropertiesBaseStyle(new SpacingBetweenLines { After = "120" });
+            foreach (Style style in styles.Elements<Style>().Where(_ => _.StyleId?.Value == "Normal")) {
+                style.StyleParagraphProperties?.GetFirstChild<SpacingBetweenLines>()?.Remove();
+            }
+            foreach (Paragraph paragraph in main.FootnotesPart!.Footnotes!.Descendants<Paragraph>()) {
+                if (paragraph.InnerText == "Plain note") {
+                    paragraph.ParagraphProperties?.Remove();
+                    foreach (RunProperties properties in paragraph.Descendants<RunProperties>().ToList()) {
+                        properties.Remove();
+                    }
+                } else if (paragraph.InnerText == "Aligned note") {
+                    paragraph.ParagraphProperties = new ParagraphProperties(new Justification { Val = JustificationValues.Left });
+                }
+            }
+        }
+        input.Position = 0;
+        using WordDocument document = WordDocument.Load(input);
+
+        string output = document.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
+
+        var html = new HtmlParser().ParseDocument(output);
+        AngleSharp.Dom.IElement NoteParagraph(string text) =>
+            html.QuerySelectorAll("li p").Single(_ => _.TextContent.StartsWith(text, StringComparison.Ordinal));
+        Assert.Contains("margin-bottom:6pt", InlineStyle(NoteParagraph("Plain note")), StringComparison.Ordinal);
+        Assert.Contains("margin-bottom:6pt", InlineStyle(NoteParagraph("Aligned note")), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void WordToHtml_ParagraphSpacing_LeavesThePageRuleOutWithoutSpacingStyles() {
         using WordDocument document = LoadSpacingDocument();

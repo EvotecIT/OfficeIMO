@@ -55,16 +55,24 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// The single line height of the paragraph's tallest font, as Word sizes a line from its tallest characters,
-        /// or of the paragraph mark's font when the paragraph has no runs.
+        /// or of the paragraph mark's font when the paragraph has no runs. With an <paramref name="exportFont"/>, text
+        /// is measured in the font it is exported in: its own direct font, otherwise that one.
         /// </summary>
-        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph) {
+        internal static double GetParagraphSingleLineRatio(WordParagraph paragraph, string? exportFont = null) {
             double? tallest = null;
             // Only the font is resolved: every paragraph is measured, so the rest of the formatting would cost for nothing.
             foreach (WordParagraph run in paragraph.GetRuns()) {
-                double ratio = GetSingleLineRatio(WordEffectiveFormatting.ResolveFontFamily(run));
+                double ratio = GetSingleLineRatio(ExportedFont(run, exportFont));
                 if (tallest is not { } current || ratio > current) tallest = ratio;
             }
-            return tallest ?? GetSingleLineRatio(WordEffectiveFormatting.ResolveFontFamily(paragraph));
+            return tallest ?? GetSingleLineRatio(exportFont ?? WordEffectiveFormatting.ResolveFontFamily(paragraph));
+        }
+
+        private static string? ExportedFont(WordParagraph run, string? exportFont) {
+            if (exportFont == null) {
+                return WordEffectiveFormatting.ResolveFontFamily(run);
+            }
+            return run.FontFamily ?? exportFont;
         }
 
         /// <summary>The CSS <c>line-height</c> number for Word's <paramref name="multiple"/> line spacing in a line of <paramref name="singleLineRatio"/>.</summary>
