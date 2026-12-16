@@ -127,6 +127,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph();
             paragraph.Edit(xml => xml.Append(new Hyperlink(
                 new Run(new RunProperties(new Bold()), new Text("link-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                new Run(new RunProperties(new Vanish()), new Text("hidden draft")),
                 new M.OfficeMath(new M.Run(new M.Text("linked"))),
                 new Run(new RunProperties(new Italic()), new Text(" link-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
                 Anchor = "target"
@@ -148,6 +149,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(anchor.QuerySelector("math"));
             Assert.Contains("link-prefix", anchor.TextContent, StringComparison.Ordinal);
             Assert.Contains("link-suffix", anchor.TextContent, StringComparison.Ordinal);
+            Assert.DoesNotContain("hidden draft", html, StringComparison.Ordinal);
         }
 
         [Fact]

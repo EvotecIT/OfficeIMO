@@ -713,6 +713,10 @@ namespace OfficeIMO.Word.Html {
                         if (HtmlSemanticMetadata.IsTimeDateTimeMetadataRun(sourceRun)) {
                             continue;
                         }
+                        if (IsHiddenRun(htmlDoc, sourceRun) && !(segment.IsRunArtifact && segment.ArtifactNode().IsW("commentReference"))) {
+                            ReportHiddenTextOmitted(htmlDoc, document, options);
+                            continue;
+                        }
                         if (segment.IsRunArtifact) {
                             var artifactNodes = new List<INode>();
                             AppendRunArtifacts(sourceRun, artifactNodes, segment.ArtifactNode());
@@ -1236,15 +1240,23 @@ namespace OfficeIMO.Word.Html {
             bool IsCodeParagraphInCell(WordParagraph para) => IsCodeParagraph(para, inTableCell: true);
 
             // The whole paragraph, not only its first run; line breaks inside the paragraph stay line breaks.
-            static string GetCodeParagraphText(WordParagraph para) {
+            string GetCodeParagraphText(WordParagraph para) {
                 var text = new StringBuilder();
                 foreach (OfficeXmlNode run in CodeParagraphRuns(para)) text.Append(CodeRunText(run));
                 return text.ToString();
             }
 
-            static IEnumerable<OfficeXmlNode> CodeParagraphRuns(WordParagraph para) =>
-                para.Node().ModelDescendants("r").Where(run => !run.Ancestors().Any(ancestor => ancestor.IsW("del") &&
-                    ancestor.IsTrackedChangeContainer() && ancestor.IsModelElement()));
+            IEnumerable<OfficeXmlNode> CodeParagraphRuns(WordParagraph para) {
+                foreach (OfficeXmlNode run in para.Node().ModelDescendants("r")) {
+                    if (run.Ancestors().Any(ancestor => ancestor.IsW("del") &&
+                        ancestor.IsTrackedChangeContainer() && ancestor.IsModelElement())) continue;
+                    if (IsHiddenRun(htmlDoc, document.RunView(para.Node(), run))) {
+                        ReportHiddenTextOmitted(htmlDoc, document, options);
+                        continue;
+                    }
+                    yield return run;
+                }
+            }
 
             static string CodeRunText(OfficeXmlNode run) {
                 var text = new StringBuilder();
@@ -1375,7 +1387,7 @@ namespace OfficeIMO.Word.Html {
                     return;
                 }
 
-                if (IsHiddenParagraph(htmlDoc, para)) {
+                if (IsHiddenParagraph(htmlDoc, para, options)) {
                     ReportHiddenTextOmitted(htmlDoc, document, options);
                     return;
                 }
@@ -2143,7 +2155,7 @@ namespace OfficeIMO.Word.Html {
                 Stack<IElement> lists,
                 Stack<IElement> items,
                 Stack<int> numberIds) {
-                if (IsHiddenParagraph(htmlDoc, paragraph)) {
+                if (IsHiddenParagraph(htmlDoc, paragraph, options)) {
                     ReportHiddenTextOmitted(htmlDoc, document, options);
                     return;
                 }

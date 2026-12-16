@@ -40,12 +40,14 @@ namespace OfficeIMO.Word.Html {
         /// Whether a whole paragraph is hidden: its mark is hidden and nothing in it shows. A paragraph whose
         /// mark shows keeps its line even when all its text is hidden, as Word draws it.
         /// </summary>
-        private static bool IsHiddenParagraph(IDocument htmlDoc, WordParagraph paragraph) {
+        private static bool IsHiddenParagraph(IDocument htmlDoc, WordParagraph paragraph, WordHtmlExportOptions options) {
             if (!IsHiddenParagraphMark(htmlDoc, paragraph)) return false;
             // Runs leave out Office Math, so an equation is checked on the paragraph itself.
             if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
             foreach (WordParagraph run in paragraph.GetRuns()) {
-                bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || run.FootNote != null || run.EndNote != null;
+                if (options.IncludeComments && run.RunNode().WChild("commentReference").Exists) return false;
+                bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || run.IsCheckBox ||
+                    run.IsDropDownList || run.IsComboBox || run.IsDatePicker || run.FootNote != null || run.EndNote != null;
                 if (hasContent && !IsHiddenRun(htmlDoc, run)) return false;
             }
             return true;

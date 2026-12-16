@@ -108,6 +108,54 @@ public class HtmlWordToHtmlHiddenText {
         Assert.NotNull(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelector("math"));
     }
 
+    [Fact]
+    public void VisibleCheckboxKeepsAParagraphWithAHiddenMark() {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph();
+        paragraph.AddCheckBox(true, "Accept terms", "accept");
+        HideMark(paragraph);
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+
+        Assert.True(Assert.Single(html.QuerySelectorAll("input[type=checkbox]")).HasAttribute("checked"));
+    }
+
+    [Fact]
+    public void CodeKeepsVisibleTextAndReportsHiddenRuns() {
+        using var document = WordDocument.Create();
+        var paragraph = document.AddParagraph("Shown");
+        paragraph.SetStyleId("Code");
+        paragraph.AddText("Draft").Hidden = true;
+
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+
+        var html = new HtmlParser().ParseDocument(result.RequireValue());
+        Assert.Equal("Shown", Assert.Single(html.QuerySelectorAll("pre code")).TextContent);
+        Assert.Single(result.Report.Diagnostics, item => item.Code == "word-hidden-text-omitted");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CommentReferenceDoesNotExposeHiddenText(bool includeComments) {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Answer");
+        paragraph.AddComment("Author", "A", "Feedback");
+        foreach (var run in paragraph.Node().ModelDescendants("r").ToList()) {
+            var properties = run.GetOrPrependChild(WordXml.W, "rPr");
+            properties.Append(properties.CreateElement(WordXml.W, "vanish"));
+            if (run.WChild("commentReference").Exists) run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Draft");
+        }
+        if (includeComments) HideMark(paragraph);
+
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeComments = includeComments });
+        string html = result.RequireValue();
+
+        Assert.DoesNotContain("Draft", html, StringComparison.Ordinal);
+        Assert.Equal(includeComments, html.Contains("Feedback", StringComparison.Ordinal));
+        Assert.Single(result.Report.Diagnostics, item => item.Code == "word-hidden-text-omitted");
+    }
+
     private static void HideMark(WordParagraph paragraph) {
         var paragraphProperties = paragraph.Node().WChild("pPr");
         if (paragraphProperties.IsNone) {
