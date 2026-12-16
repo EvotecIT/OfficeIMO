@@ -1114,6 +1114,119 @@
           "new": "Update-OfficePowerPointText"
         }
       ]
+    },
+    {
+      "id": "jupyter-notebooks",
+      "title": "Jupyter notebook commands",
+      "action": "rename",
+      "old": [
+        "Add-OfficeNotebookCell",
+        "Add-OfficeNotebookOutput",
+        "Clear-OfficeNotebookOutput",
+        "Close-OfficeNotebook",
+        "Export-OfficeNotebook",
+        "Get-OfficeNotebookCell",
+        "Get-OfficeNotebookOutput",
+        "Invoke-OfficeNotebook",
+        "Move-OfficeNotebookCell",
+        "New-OfficeNotebook",
+        "Open-OfficeNotebook",
+        "Remove-OfficeNotebookCell",
+        "Save-OfficeNotebook",
+        "Set-OfficeNotebookCell"
+      ],
+      "new": [
+        "Add-OfficeJupyterCell",
+        "Add-OfficeJupyterOutput",
+        "Clear-OfficeJupyterOutput",
+        "Close-OfficeJupyter",
+        "Export-OfficeJupyter",
+        "Get-OfficeJupyterCell",
+        "Get-OfficeJupyterOutput",
+        "Invoke-OfficeJupyter",
+        "Move-OfficeJupyterCell",
+        "New-OfficeJupyter",
+        "Open-OfficeJupyter",
+        "Remove-OfficeJupyterCell",
+        "Save-OfficeJupyter",
+        "Set-OfficeJupyterCell"
+      ],
+      "replacement": "Replace the `OfficeNotebook` noun with `OfficeJupyter`. Cell and output positions start at 1, including `-DestinationIndex` and `-CellIndex`. For example, the first cell is now `Get-OfficeJupyterCell -Index 1`.",
+      "renames": [
+        {
+          "old": "Add-OfficeNotebookCell",
+          "new": "Add-OfficeJupyterCell"
+        },
+        {
+          "old": "Add-OfficeNotebookOutput",
+          "new": "Add-OfficeJupyterOutput"
+        },
+        {
+          "old": "Clear-OfficeNotebookOutput",
+          "new": "Clear-OfficeJupyterOutput"
+        },
+        {
+          "old": "Close-OfficeNotebook",
+          "new": "Close-OfficeJupyter"
+        },
+        {
+          "old": "Export-OfficeNotebook",
+          "new": "Export-OfficeJupyter"
+        },
+        {
+          "old": "Get-OfficeNotebookCell",
+          "new": "Get-OfficeJupyterCell"
+        },
+        {
+          "old": "Get-OfficeNotebookOutput",
+          "new": "Get-OfficeJupyterOutput"
+        },
+        {
+          "old": "Invoke-OfficeNotebook",
+          "new": "Invoke-OfficeJupyter"
+        },
+        {
+          "old": "Move-OfficeNotebookCell",
+          "new": "Move-OfficeJupyterCell"
+        },
+        {
+          "old": "New-OfficeNotebook",
+          "new": "New-OfficeJupyter"
+        },
+        {
+          "old": "Open-OfficeNotebook",
+          "new": "Open-OfficeJupyter"
+        },
+        {
+          "old": "Remove-OfficeNotebookCell",
+          "new": "Remove-OfficeJupyterCell"
+        },
+        {
+          "old": "Save-OfficeNotebook",
+          "new": "Save-OfficeJupyter"
+        },
+        {
+          "old": "Set-OfficeNotebookCell",
+          "new": "Set-OfficeJupyterCell"
+        }
+      ]
+    },
+    {
+      "id": "html-rtf-import",
+      "title": "HTML import options for RTF",
+      "action": "merge",
+      "old": [
+        "New-OfficeHtmlRtfOptions"
+      ],
+      "new": [
+        "New-OfficeHtmlWordOptions"
+      ],
+      "replacement": "Pass `New-OfficeHtmlWordOptions` to `Convert-OfficeDocument -Options` to import HTML through Word when writing RTF. The same command accepts `-Font`, `-BasePath`, `-StylesheetPath` and `-StylesheetContent`.",
+      "example": {
+        "language": "powershell",
+        "before": "$options = New-OfficeHtmlRtfOptions -Font Arial",
+        "after": "$options = New-OfficeHtmlWordOptions -Font Arial\nConvert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $options"
+      }
     }
   ]
 }

@@ -14120,6 +14120,46 @@
       "new": "PowerPointText",
       "hint": "PowerPointText 'Ready' -Bold",
       "reason": "Ppt is the only PowerPoint prefix; styled runs are PptText."
+    },
+    {
+      "old": "New-OfficeMarkdownReaderOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeMarkdownLoadOptions",
+      "hint": "$options = New-OfficeMarkdownLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeAsciiDocReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeAsciiDocLoadOptions",
+      "hint": "$options = New-OfficeAsciiDocLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeLatexReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeLatexLoadOptions",
+      "hint": "$options = New-OfficeLatexLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeIWorkReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeIWorkLoadOptions",
+      "hint": "$options = New-OfficeIWorkLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
+    },
+    {
+      "old": "New-OfficeOneNoteReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeOneNoteLoadOptions",
+      "hint": "$options = New-OfficeOneNoteLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
     }
   ]
 }

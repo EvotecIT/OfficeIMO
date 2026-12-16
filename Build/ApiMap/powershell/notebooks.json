@@ -1020,5 +1020,118 @@
       ]
     }
   ],
-  "map": []
+  "map": [
+    {
+      "old": "Add-OfficeNotebookCell",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Add-OfficeJupyterCell",
+      "hint": "$notebook | Add-OfficeJupyterCell Markdown '# Results'",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Add-OfficeNotebookOutput",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Add-OfficeJupyterOutput",
+      "hint": "$cell | Add-OfficeJupyterOutput -Text 'Ready'",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Clear-OfficeNotebookOutput",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Clear-OfficeJupyterOutput",
+      "hint": "$cell | Clear-OfficeJupyterOutput -WhatIf",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Close-OfficeNotebook",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Close-OfficeJupyter",
+      "hint": "$notebook | Close-OfficeJupyter",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Export-OfficeNotebook",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Export-OfficeJupyter",
+      "hint": "$notebook | Export-OfficeJupyter ./analysis.ps1",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Get-OfficeNotebookCell",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Get-OfficeJupyterCell",
+      "hint": "$notebook | Get-OfficeJupyterCell -Index 1",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Get-OfficeNotebookOutput",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Get-OfficeJupyterOutput",
+      "hint": "$cell | Get-OfficeJupyterOutput -Index 1",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Invoke-OfficeNotebook",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Invoke-OfficeJupyter",
+      "hint": "$notebook | Invoke-OfficeJupyter -CellIndex 1",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Move-OfficeNotebookCell",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Move-OfficeJupyterCell",
+      "hint": "$notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "New-OfficeNotebook",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficeJupyter",
+      "hint": "$notebook = New-OfficeJupyter",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Open-OfficeNotebook",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Open-OfficeJupyter",
+      "hint": "$notebook = Open-OfficeJupyter ./analysis.ipynb",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Remove-OfficeNotebookCell",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Remove-OfficeJupyterCell",
+      "hint": "$notebook | Remove-OfficeJupyterCell -Index 1 -WhatIf",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Save-OfficeNotebook",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Save-OfficeJupyter",
+      "hint": "$notebook | Save-OfficeJupyter",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    },
+    {
+      "old": "Set-OfficeNotebookCell",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "Set-OfficeJupyterCell",
+      "hint": "$cell | Set-OfficeJupyterCell -Source '# Updated heading'",
+      "reason": "The command operates on Jupyter notebooks. Cell and output positions start at 1."
+    }
+  ]
 }

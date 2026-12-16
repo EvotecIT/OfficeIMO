@@ -473,3 +473,37 @@ Capture the number of replacements returned by `Update-OfficeWordText` and `Upda
 | `Add-OfficeVisioEllipse` | `Add-OfficeVisioShape -Type Ellipse` |
 | `Update-OfficeWordText -PassThru` | `Update-OfficeWordText` |
 | `Update-OfficePowerPointText -PassThru` | `Update-OfficePowerPointText` |
+
+## Jupyter notebook commands
+
+Replace the `OfficeNotebook` noun with `OfficeJupyter`. Cell and output positions start at 1, including `-DestinationIndex` and `-CellIndex`. For example, the first cell is now `Get-OfficeJupyterCell -Index 1`.
+
+| Before | After |
+| --- | --- |
+| `Add-OfficeNotebookCell` | `Add-OfficeJupyterCell` |
+| `Add-OfficeNotebookOutput` | `Add-OfficeJupyterOutput` |
+| `Clear-OfficeNotebookOutput` | `Clear-OfficeJupyterOutput` |
+| `Close-OfficeNotebook` | `Close-OfficeJupyter` |
+| `Export-OfficeNotebook` | `Export-OfficeJupyter` |
+| `Get-OfficeNotebookCell` | `Get-OfficeJupyterCell` |
+| `Get-OfficeNotebookOutput` | `Get-OfficeJupyterOutput` |
+| `Invoke-OfficeNotebook` | `Invoke-OfficeJupyter` |
+| `Move-OfficeNotebookCell` | `Move-OfficeJupyterCell` |
+| `New-OfficeNotebook` | `New-OfficeJupyter` |
+| `Open-OfficeNotebook` | `Open-OfficeJupyter` |
+| `Remove-OfficeNotebookCell` | `Remove-OfficeJupyterCell` |
+| `Save-OfficeNotebook` | `Save-OfficeJupyter` |
+| `Set-OfficeNotebookCell` | `Set-OfficeJupyterCell` |
+
+## HTML import options for RTF
+
+Pass `New-OfficeHtmlWordOptions` to `Convert-OfficeDocument -Options` to import HTML through Word when writing RTF. The same command accepts `-Font`, `-BasePath`, `-StylesheetPath` and `-StylesheetContent`.
+
+```powershell
+# Before
+$options = New-OfficeHtmlRtfOptions -Font Arial
+
+# After
+$options = New-OfficeHtmlWordOptions -Font Arial
+Convert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $options
+```

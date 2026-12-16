@@ -11027,6 +11027,14 @@
       "new": null,
       "hint": "Use Update-OfficeWordText",
       "reason": "Replace is not an approved verb; Update-OfficeWordText is the command."
+    },
+    {
+      "old": "New-OfficeHtmlRtfOptions",
+      "kind": "cmdlet",
+      "action": "merge",
+      "new": "New-OfficeHtmlWordOptions",
+      "hint": "$options = New-OfficeHtmlWordOptions -Font Arial",
+      "reason": "The Word import step for HTML to RTF uses the same HTML and CSS options as HTML to Word."
     }
   ]
 }

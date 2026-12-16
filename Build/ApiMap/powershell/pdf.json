@@ -20265,6 +20265,14 @@
       "parameterSet": "Path",
       "reason": "Test-OfficeDocument -Check Structure with Options @{ DifferencePath = ... } compares the rewrite; New-OfficePdfRewriteOptions supplies the rewrite settings.",
       "hint": "Test-OfficeDocument -Path .\\Source.pdf -Check Structure -Options @{ DifferencePath = '.\\Rewritten.pdf' }"
+    },
+    {
+      "old": "New-OfficePdfReadOptions",
+      "kind": "cmdlet",
+      "action": "rename",
+      "new": "New-OfficePdfLoadOptions",
+      "hint": "$options = New-OfficePdfLoadOptions",
+      "reason": "Use LoadOptions to match the document loader."
     }
   ]
 }
