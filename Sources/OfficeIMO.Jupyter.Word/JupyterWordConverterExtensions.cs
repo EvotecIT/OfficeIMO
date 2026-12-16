@@ -51,23 +51,37 @@ public static class JupyterWordConverterExtensions {
         }, cancellationToken);
     }
 
-    /// <summary>Saves an editable DOCX report to a path.</summary>
-    public static OfficeConversionReport SaveAsWord(this JupyterDocument notebook, string path,
-        JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        notebook.SaveAsWordAsync(path, options, cancellationToken).GetAwaiter().GetResult();
-
-    /// <summary>Saves an editable DOCX report to a caller-owned stream.</summary>
-    public static OfficeConversionReport SaveAsWord(this JupyterDocument notebook, Stream stream,
-        JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        notebook.SaveAsWordAsync(stream, options, cancellationToken).GetAwaiter().GetResult();
-
-    /// <summary>Saves an editable DOCX report to a path after projection and loss checks complete.</summary>
-    public static async Task<OfficeConversionReport> SaveAsWordAsync(this JupyterDocument notebook, string path,
-        JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+    private static void RequireWordDestination(string path) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!string.Equals(Path.GetExtension(path), ".docx", StringComparison.OrdinalIgnoreCase)) {
             throw new ArgumentException("The notebook Word report requires a .docx destination.", nameof(path));
         }
+    }
+
+    /// <summary>Saves an editable DOCX report to a path.</summary>
+    public static OfficeConversionReport SaveAsWord(this JupyterDocument notebook, string path,
+        JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        RequireWordDestination(path);
+        JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
+        using WordDocument word = notebook.ToWord(effective, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => word.ToBytes(save));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
+    }
+
+    /// <summary>Saves an editable DOCX report to a caller-owned stream.</summary>
+    public static OfficeConversionReport SaveAsWord(this JupyterDocument notebook, Stream stream,
+        JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
+        using WordDocument word = notebook.ToWord(effective, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => word.ToBytes(save));
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
+    }
+
+    /// <summary>Saves an editable DOCX report to a path after projection and loss checks complete.</summary>
+    public static async Task<OfficeConversionReport> SaveAsWordAsync(this JupyterDocument notebook, string path,
+        JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) {
+        RequireWordDestination(path);
         JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
         var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;

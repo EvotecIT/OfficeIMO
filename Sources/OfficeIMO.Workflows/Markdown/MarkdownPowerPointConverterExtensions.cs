@@ -56,13 +56,23 @@ public static class MarkdownPowerPointConverterExtensions {
 
     /// <summary>Converts an outline and saves the presentation. <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing file.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this MarkdownDocument document, string path,
-        MarkdownPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.SaveAsPowerPointAsync(path, options, cancellationToken).GetAwaiter().GetResult();
+        MarkdownPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PowerPointDocument.RequireDestination(path);
+        MarkdownPowerPointExportOptions effective = MarkdownPowerPointExportOptions.CreateEffective(options);
+        using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => value.EncodeForPath(path, save));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
+    }
 
     /// <summary>Converts an outline and writes native presentation bytes to a caller-owned stream.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this MarkdownDocument document, Stream stream,
-        MarkdownPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        document.SaveAsPowerPointAsync(stream, options, cancellationToken).GetAwaiter().GetResult();
+        MarkdownPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        MarkdownPowerPointExportOptions effective = MarkdownPowerPointExportOptions.CreateEffective(options);
+        using PowerPointDocument value = document.ToPowerPoint(effective, out OfficeConversionReport report, cancellationToken);
+        byte[] bytes = OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => value.ToBytes(save));
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
+    }
 
     /// <summary>Converts an outline and saves the presentation. <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing file.</summary>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this MarkdownDocument document, string path,
