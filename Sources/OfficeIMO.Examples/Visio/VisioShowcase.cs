@@ -1,6 +1,5 @@
 using OfficeIMO.Drawing;
 using System.Net;
-using System.Text;
 using OfficeIMO.Visio;
 
 namespace OfficeIMO.Examples.Visio {
@@ -62,22 +61,9 @@ namespace OfficeIMO.Examples.Visio {
             }
 
             ValidateGeneratedPackages(generatedFiles);
-            IReadOnlyList<string> proofFiles = ExportStructuralProofFiles(showcasePath, generatedFiles);
-            IReadOnlyList<string> previewFiles = Array.Empty<string>();
             if (exportNativePreviews || string.Equals(Environment.GetEnvironmentVariable("OFFICEIMO_VISIO_NATIVE_SHOWCASE"), "1", StringComparison.OrdinalIgnoreCase)) {
-                previewFiles = previewFiles.Concat(ExportNativePreviewFiles(showcasePath, generatedFiles)).ToList();
+                ExportNativePreviewFiles(showcasePath, generatedFiles);
             }
-
-            VisioShowcaseSummary summary = VisioShowcaseSummary.Create(
-                showcasePath,
-                generatedFiles,
-                previewFiles,
-                proofFiles: proofFiles);
-            summary.EnsureArtifactsValid(requirePreviewsPerDiagram: previewFiles.Count > 0, requireProofsPerDiagram: true);
-            summary.SaveArtifacts();
-            Console.WriteLine($"    summary: {Path.Combine(showcasePath, VisioShowcaseSummary.MarkdownFileName)}");
-            Console.WriteLine($"    summary json: {Path.Combine(showcasePath, VisioShowcaseSummary.JsonFileName)}");
-            Console.WriteLine($"    gallery: {Path.Combine(showcasePath, VisioShowcaseSummary.HtmlFileName)}");
 
             if (openVisio && generatedFiles.Count > 0) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(generatedFiles[0]) { UseShellExecute = true });
@@ -99,11 +85,6 @@ namespace OfficeIMO.Examples.Visio {
             if (Directory.Exists(nativePreviewPath)) {
                 Directory.Delete(nativePreviewPath, recursive: true);
             }
-
-            string structuralProofPath = Path.Combine(showcasePath, "Structural Proof");
-            if (Directory.Exists(structuralProofPath)) {
-                Directory.Delete(structuralProofPath, recursive: true);
-            }
         }
 
         private static void ValidateGeneratedPackages(IEnumerable<string> generatedFiles) {
@@ -119,7 +100,7 @@ namespace OfficeIMO.Examples.Visio {
             }
         }
 
-        private static IReadOnlyList<string> ExportNativePreviewFiles(string showcasePath, IReadOnlyList<string> generatedFiles) {
+        private static void ExportNativePreviewFiles(string showcasePath, IReadOnlyList<string> generatedFiles) {
             string previewPath = Path.Combine(showcasePath, "Native Preview");
             Directory.CreateDirectory(previewPath);
             List<string> previewFiles = new();
@@ -143,38 +124,6 @@ namespace OfficeIMO.Examples.Visio {
 
             string galleryPath = WritePreviewGallery(previewPath, previewFiles);
             Console.WriteLine($"    native gallery: {galleryPath}");
-            return previewFiles;
-        }
-
-        private static IReadOnlyList<string> ExportStructuralProofFiles(string showcasePath, IReadOnlyList<string> generatedFiles) {
-            string proofPath = Path.Combine(showcasePath, "Structural Proof");
-            Directory.CreateDirectory(proofPath);
-            List<string> proofFiles = new();
-
-            foreach (string filePath in generatedFiles) {
-                VisioDocument document = VisioDocument.Load(filePath);
-                string prefix = CreatePreviewPrefix(filePath, showcasePath);
-                string inspectionPath = Path.Combine(proofPath, prefix + ".inspection.txt");
-                string stencilProfilePath = Path.Combine(proofPath, prefix + ".stencil-profile.txt");
-                string visualQualityPath = Path.Combine(proofPath, prefix + ".visual-quality.txt");
-
-                VisioInspectionSnapshot inspection = document.Inspect();
-                File.WriteAllText(inspectionPath, inspection.ToText(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                File.WriteAllText(stencilProfilePath, inspection.CreateStencilProfile().ToText(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                File.WriteAllText(visualQualityPath, document.GetVisualQualityReport().ToText(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-
-                VerifyNonEmptyPreview(inspectionPath, "inspection proof");
-                VerifyNonEmptyPreview(stencilProfilePath, "stencil profile proof");
-                VerifyNonEmptyPreview(visualQualityPath, "visual quality proof");
-                proofFiles.Add(inspectionPath);
-                proofFiles.Add(stencilProfilePath);
-                proofFiles.Add(visualQualityPath);
-                Console.WriteLine($"    structural proof: {inspectionPath}");
-                Console.WriteLine($"    structural proof: {stencilProfilePath}");
-                Console.WriteLine($"    visual quality proof: {visualQualityPath}");
-            }
-
-            return proofFiles;
         }
 
         private static void VerifyNonEmptyPreview(string path, string description) {

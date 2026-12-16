@@ -11,18 +11,18 @@ namespace OfficeIMO.Examples.Visio {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Application Containers", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            VisioShape api = page.AddStencilShapeAtPin(VisioStencils.Network.Get("server"), "api", OfficeLength.Inches(3), OfficeLength.Inches(5.5), "API");
-            VisioShape worker = page.AddStencilShapeAtPin(VisioStencils.Network.Get("server"), "worker", OfficeLength.Inches(6), OfficeLength.Inches(5.5), "Worker");
-            VisioShape queue = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "queue", OfficeLength.Inches(4.5), OfficeLength.Inches(3.6), "Queue");
+            VisioShape api = page.AddStencilShape(VisioStencils.Network.Get("server"), OfficeLength.Inches(2.3), OfficeLength.Inches(2.6), "API", "api");
+            VisioShape worker = page.AddStencilShape(VisioStencils.Network.Get("server"), OfficeLength.Inches(5.3), OfficeLength.Inches(2.6), "Worker", "worker");
+            VisioShape queue = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), OfficeLength.Inches(3.3), OfficeLength.Inches(4.4), "Queue", "queue");
 
-            page.AddConnector(api, queue, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top).Label = "publish";
-            page.AddConnector(queue, worker, ConnectorKind.Dynamic, VisioSide.Top, VisioSide.Bottom).Label = "consume";
+            page.AddConnector(api, queue, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top, Label = "publish" });
+            page.AddConnector(queue, worker, new VisioConnectorOptions { StartSide = VisioSide.Top, EndSide = VisioSide.Bottom, Label = "consume" });
 
             VisioShape container = page.AddContainer("app-tier", "Application tier", new[] { api, worker, queue }, new VisioContainerOptions {
                 Margin = 0.35,
                 HeadingHeight = 0.4,
                 FillColor = Color.LightCyan,
-                LineColor = Color.DodgerBlue
+                StrokeColor = Color.DodgerBlue
             });
             container.SetUserCell("OfficeIMO.Role", "Tier", "STR", prompt: "Semantic role");
 

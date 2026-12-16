@@ -13,27 +13,27 @@ namespace OfficeIMO.Examples.Visio {
             page.DefaultUnit = VisioMeasurementUnit.Centimeters;
             page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
 
-            VisioShape start = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "start", OfficeLength.Centimeters(5), OfficeLength.Centimeters(15), "Receive request");
-            VisioShape decision = page.AddStencilShapeAtPin(VisioStencils.Flowchart, "branch", "decision", OfficeLength.Centimeters(13), OfficeLength.Centimeters(15), "Approved?");
+            VisioShape start = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Centimeters(2), OfficeLength.Centimeters(4.75), "Receive request", "start");
+            VisioShape decision = page.AddStencilShape(VisioStencils.Flowchart, "branch", OfficeLength.Centimeters(10.5), OfficeLength.Centimeters(4.25), "Approved?", "decision");
             VisioStencilShape archiveStencil = VisioStencils.All.Search("data-store").First();
-            VisioShape storage = page.AddStencilShapeAtPin(archiveStencil, "storage", OfficeLength.Centimeters(21), OfficeLength.Centimeters(15), "Archive");
+            VisioShape storage = page.AddStencilShape(archiveStencil, OfficeLength.Centimeters(18), OfficeLength.Centimeters(4.75), "Archive", "storage");
             VisioStencilShape wireless = VisioStencils.Network.Search("access-point").First();
-            VisioShape accessPoint = page.AddStencilShapeAtPin(wireless, "wifi", OfficeLength.Centimeters(21), OfficeLength.Centimeters(9), "Wi-Fi");
+            VisioShape accessPoint = page.AddStencilShape(wireless, OfficeLength.Centimeters(19.8), OfficeLength.Centimeters(10.8), "Wi-Fi", "wifi");
             VisioStencilCatalog custom = VisioStencilCatalog.Create("Custom Infrastructure", catalog => catalog
                 .Add("custom.cache", "Cache", "Process", "Infrastructure", 2.2, 1.0, "redis", "memory-store"));
             string manifestPath = Path.Combine(folderPath, "Custom Infrastructure.officeimo-visio-stencils.xml");
             custom.Save(manifestPath);
             VisioStencilCatalog reusableCustom = VisioStencilCatalog.Load(manifestPath);
-            VisioShape cache = page.AddStencilShapeAtPin(custom, "redis", "cache", OfficeLength.Centimeters(13), OfficeLength.Centimeters(9), "Cache");
+            VisioShape cache = page.AddStencilShape(custom, "redis", OfficeLength.Centimeters(10.2), OfficeLength.Centimeters(10.75), "Cache", "cache");
 
             foreach (VisioShape shape in new[] { start, decision, storage, accessPoint, cache }) {
                 shape.FillColor = Color.FromRgb(231, 244, 255);
-                shape.LineColor = Color.FromRgb(0, 120, 212);
-                shape.LineWeight = 0.02;
+                shape.StrokeColor = Color.FromRgb(0, 120, 212);
+                shape.StrokeWidth = OfficeLength.Inches(0.02);
             }
 
-            page.AddConnector(start, decision, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).EndArrow = OfficeLineMarkerKind.Triangle;
-            page.AddConnector(decision, storage, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).EndArrow = OfficeLineMarkerKind.Triangle;
+            page.AddConnector(start, decision, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left, EndArrow = OfficeLineMarkerKind.Triangle });
+            page.AddConnector(decision, storage, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left, EndArrow = OfficeLineMarkerKind.Triangle });
 
             Console.WriteLine("    Categories: " + string.Join(", ", VisioStencils.All.Categories));
             Console.WriteLine("    Network search 'access-point': " + wireless.Name + " (" + wireless.IconNameU + ")");

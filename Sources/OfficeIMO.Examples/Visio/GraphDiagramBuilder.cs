@@ -43,8 +43,8 @@ namespace OfficeIMO.Examples.Visio {
                         .NodeHyperlink("monitor", "https://learn.microsoft.com/azure/azure-monitor/", "Azure Monitor docs")
                         .NodeStyle("batch", style => {
                             style.FillColor = Color.FromRgb(73, 80, 87);
-                            style.LineColor = Color.FromRgb(45, 52, 59);
-                            style.LineWeight = 0.026D;
+                            style.StrokeColor = Color.FromRgb(45, 52, 59);
+                            style.StrokeWidth = OfficeLength.Inches(0.026D);
                         })
                         .Zone("edge", "Edge", "users", "gateway")
                         .Zone("runtime", "Runtime", "events", "function", "worker", "batch", "monitor")
@@ -62,8 +62,8 @@ namespace OfficeIMO.Examples.Visio {
                         .EdgeShapeData("worker-writes-sql", "Port", "1433", "Port", VisioShapeDataType.Number)
                         .EdgeHyperlink("worker-writes-sql", "https://learn.microsoft.com/azure/azure-sql/database/connect-query-dotnet-core", "SQL client docs")
                         .EdgeStyle("worker-writes-sql", style => {
-                            style.LineColor = Color.FromRgb(0, 102, 204);
-                            style.LineWeight = 0.026D;
+                            style.StrokeColor = Color.FromRgb(0, 102, 204);
+                            style.StrokeWidth = OfficeLength.Inches(0.026D);
                         })
                         .DataEdge("sql", "function", "read model")
                         .Relationship("monitor", "function", "metrics")

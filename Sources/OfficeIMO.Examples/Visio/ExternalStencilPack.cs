@@ -32,15 +32,15 @@ namespace OfficeIMO.Examples.Visio {
             VisioPage page = document.AddPage("External Stencil Pack", OfficeLength.Inches(14), OfficeLength.Inches(8.5));
             page.Grid(visible: false, snap: true);
 
-            VisioShape frame = page.AddRectangle(OfficeLength.Inches(7), OfficeLength.Inches(4.25), OfficeLength.Inches(13.2), OfficeLength.Inches(6.7), string.Empty);
+            VisioShape frame = CenterAt(page.AddRectangle(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Inches(13.2), OfficeLength.Inches(6.7), string.Empty), 7, 4.25);
             frame.FillColor = Color.FromRgb(247, 250, 252);
-            frame.LineColor = Color.FromRgb(218, 230, 242);
-            frame.LineWeight = 0.012;
+            frame.StrokeColor = Color.FromRgb(218, 230, 242);
+            frame.StrokeWidth = OfficeLength.Inches(0.012);
 
-            VisioShape lane = page.AddRectangle(OfficeLength.Inches(7), OfficeLength.Inches(5.75), OfficeLength.Inches(12.4), OfficeLength.Inches(2.35), string.Empty);
+            VisioShape lane = CenterAt(page.AddRectangle(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Inches(12.4), OfficeLength.Inches(2.35), string.Empty), 7, 5.75);
             lane.FillColor = Color.FromRgb(255, 255, 255);
-            lane.LineColor = Color.FromRgb(205, 220, 236);
-            lane.LineWeight = 0.01;
+            lane.StrokeColor = Color.FromRgb(205, 220, 236);
+            lane.StrokeWidth = OfficeLength.Inches(0.01);
 
             VisioTextStyle titleStyle = new() {
                 FontFamily = "Aptos Display",
@@ -50,9 +50,9 @@ namespace OfficeIMO.Examples.Visio {
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
-            page.AddTextBoxAtPin("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.5), "External VSSX stencil pack: real imported masters").TextStyle = titleStyle;
+            CenterAt(page.AddTextBox(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Inches(12.5), OfficeLength.Inches(0.5), "External VSSX stencil pack: real imported masters", "title"), 7, 8.0).TextStyle = titleStyle;
 
-            page.AddTextBoxAtPin("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.45), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Microsoft Integration and Azure stencil artwork imported from a .vssx package").TextStyle = new VisioTextStyle {
+            CenterAt(page.AddTextBox(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Microsoft Integration and Azure stencil artwork imported from a .vssx package", "subtitle"), 7, 7.45).TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(11),
                 Color = Color.FromRgb(85, 99, 113),
@@ -66,10 +66,10 @@ namespace OfficeIMO.Examples.Visio {
             for (int i = 0; i < selected.Count && i < x.Length; i++) {
                 VisioStencilShape stencil = selected[i];
                 string id = "ext-" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                VisioShape shape = page.AddStencilShapeAtPin(stencil, id, OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i]), string.Empty);
+                VisioShape shape = CenterAt(page.AddStencilShape(stencil, OfficeLength.Zero, OfficeLength.Zero, string.Empty, id), x[i], y[i]);
                 shapes.Add(shape);
 
-                VisioShape label = page.AddTextBoxAtPin(id + "-label", OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i] - Math.Max(0.7, shape.Height.ToInches() / 2D + 0.28)), OfficeLength.Inches(1.7), OfficeLength.Inches(0.42), stencil.Name);
+                VisioShape label = CenterAt(page.AddTextBox(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Inches(1.7), OfficeLength.Inches(0.42), stencil.Name, id + "-label"), x[i], y[i] - Math.Max(0.7, shape.Height.ToInches() / 2D + 0.28));
                 label.TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",
                     FontSize = OfficeLength.Points(11),
@@ -80,18 +80,26 @@ namespace OfficeIMO.Examples.Visio {
             }
 
             for (int i = 0; i < shapes.Count - 1 && i < 4; i++) {
-                VisioConnector connector = page.AddConnector(shapes[i], shapes[i + 1], ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
-                connector.LineColor = Color.FromRgb(0, 120, 212);
-                connector.LineWeight = 0.025;
-                connector.EndArrow = OfficeLineMarkerKind.Triangle;
+                page.AddConnector(shapes[i], shapes[i + 1], new VisioConnectorOptions {
+                    Kind = OfficeConnectorKind.Straight,
+                    StartSide = VisioSide.Right,
+                    EndSide = VisioSide.Left,
+                    StrokeColor = Color.FromRgb(0, 120, 212),
+                    StrokeWidth = OfficeLength.Inches(0.025),
+                    EndArrow = OfficeLineMarkerKind.Triangle
+                });
             }
 
             if (shapes.Count > 5) {
-                VisioConnector connector = page.AddConnector(shapes[2], shapes[5], ConnectorKind.Straight, VisioSide.Bottom, VisioSide.Top);
-                connector.LineColor = Color.FromRgb(111, 66, 193);
-                connector.LinePattern = 2;
-                connector.LineWeight = 0.025;
-                connector.EndArrow = OfficeLineMarkerKind.Triangle;
+                page.AddConnector(shapes[2], shapes[5], new VisioConnectorOptions {
+                    Kind = OfficeConnectorKind.Straight,
+                    StartSide = VisioSide.Bottom,
+                    EndSide = VisioSide.Top,
+                    StrokeColor = Color.FromRgb(111, 66, 193),
+                    StrokeDashStyle = OfficeStrokeDashStyle.Dash,
+                    StrokeWidth = OfficeLength.Inches(0.025),
+                    EndArrow = OfficeLineMarkerKind.Triangle
+                });
             }
 
             document.Save();
@@ -119,6 +127,14 @@ namespace OfficeIMO.Examples.Visio {
             }
 
             return selected;
+        }
+
+        // This example lays shapes out by their centres, measured from the page's bottom-left corner as Visio pins them.
+        // The Add methods place a shape by its top-left corner, so the centre is set afterwards through PinX and PinY.
+        private static VisioShape CenterAt(VisioShape shape, double centerX, double centerY) {
+            shape.PinX = OfficeLength.Inches(centerX);
+            shape.PinY = OfficeLength.Inches(centerY);
+            return shape;
         }
     }
 }

@@ -25,11 +25,11 @@ namespace OfficeIMO.Examples.Visio {
             page.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Right;
             page.ConnectorSpacing(0.25, 0.45);
 
-            VisioShape intake = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(2), OfficeLength.Inches(6.2), "Intake");
-            VisioShape review = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("decision"), "review", OfficeLength.Inches(5.5), OfficeLength.Inches(6.2), "Needs review?");
-            VisioShape approve = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "approve", OfficeLength.Inches(9), OfficeLength.Inches(6.2), "Approve");
-            VisioShape rework = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "rework", OfficeLength.Inches(5.5), OfficeLength.Inches(3.1), "Rework");
-            VisioShape archive = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(9), OfficeLength.Inches(3.1), "Archive");
+            VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(0.8), OfficeLength.Inches(1.8), "Intake", "intake");
+            VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("decision"), OfficeLength.Inches(4.5), OfficeLength.Inches(1.6), "Needs review?", "review");
+            VisioShape approve = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(7.8), OfficeLength.Inches(1.8), "Approve", "approve");
+            VisioShape rework = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(4.3), OfficeLength.Inches(4.9), "Rework", "rework");
+            VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), OfficeLength.Inches(7.8), OfficeLength.Inches(4.9), "Archive", "archive");
             review.PlacementStyle = VisioPlacementStyle.HierarchyLeftToRightMiddle;
             review.PlacementFlip = VisioPlacementFlip.Horizontal | VisioPlacementFlip.Rotate90;
             review.PlowCode = VisioShapePlowCode.Always;
@@ -40,11 +40,11 @@ namespace OfficeIMO.Examples.Visio {
             review.ApplyStyle(theme.Decision);
             archive.ApplyStyle(theme.Success);
 
-            page.AddConnector(intake, review, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            page.AddConnector(intake, review, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .RouteOrthogonal()
                 .ApplyStyle(theme.DataConnector);
 
-            VisioConnector yes = page.AddConnector(review, approve, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            VisioConnector yes = page.AddConnector(review, approve, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .RouteOrthogonal()
                 .ApplyStyle(theme.Connector)
                 .PlaceLabel(0.58, offsetY: 0.2);
@@ -57,13 +57,13 @@ namespace OfficeIMO.Examples.Visio {
             yes.VerticalJumpDirection = VisioVerticalLineJumpDirection.Right;
             yes.RerouteBehavior = VisioConnectorRerouteBehavior.OnCrossover;
 
-            VisioConnector no = page.AddConnector(review, rework, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top)
+            VisioConnector no = page.AddConnector(review, rework, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top })
                 .RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, -0.25)
                 .ApplyStyle(theme.ControlConnector)
                 .PlaceLabel(0.55, offsetX: -0.35);
             no.Label = "no";
 
-            page.AddConnector(rework, archive, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            page.AddConnector(rework, archive, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .RouteThrough(VisioConnectorWaypoint.At(7.2, 3.1), VisioConnectorWaypoint.At(7.2, 3.9))
                 .ApplyStyle(theme.ControlConnector);
 

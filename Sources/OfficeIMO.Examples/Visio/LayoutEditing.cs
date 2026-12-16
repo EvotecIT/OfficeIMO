@@ -12,24 +12,24 @@ namespace OfficeIMO.Examples.Visio {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Cleanup", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            VisioShape intake = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(2), OfficeLength.Inches(6), "Receive request from customer");
-            VisioShape review = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "review", OfficeLength.Inches(6), OfficeLength.Inches(5.2), "Review documentation and assign owner");
-            VisioShape approve = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("decision"), "approve", OfficeLength.Inches(9), OfficeLength.Inches(4.1), "Approved?");
-            VisioShape archive = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(5), OfficeLength.Inches(1.8), "Archive case data");
+            VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(0.8), OfficeLength.Inches(2), "Receive request from customer", "intake");
+            VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(4.8), OfficeLength.Inches(2.8), "Review documentation and assign owner", "review");
+            VisioShape approve = page.AddStencilShape(VisioStencils.Flowchart.Get("decision"), OfficeLength.Inches(8), OfficeLength.Inches(3.7), "Approved?", "approve");
+            VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), OfficeLength.Inches(3.8), OfficeLength.Inches(6.2), "Archive case data", "archive");
 
             foreach (VisioShape shape in new[] { intake, review, approve, archive }) {
                 shape.Data["CleanUp"] = "Yes";
             }
 
-            VisioConnector intakeReview = page.AddConnector(intake, review, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            VisioConnector intakeReview = page.AddConnector(intake, review, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .PlaceLabelAt(6, 5.2, width: 0.2, height: 0.1);
             intakeReview.EndArrow = OfficeLineMarkerKind.Triangle;
             intakeReview.Label = "review";
-            VisioConnector reviewApprove = page.AddConnector(review, approve, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
+            VisioConnector reviewApprove = page.AddConnector(review, approve, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
                 .PlaceLabel(0.55, offsetY: 0.15, width: 0.2, height: 0.1);
             reviewApprove.EndArrow = OfficeLineMarkerKind.Triangle;
             reviewApprove.Label = "decision";
-            VisioConnector approveArchive = page.AddConnector(approve, archive, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top)
+            VisioConnector approveArchive = page.AddConnector(approve, archive, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top })
                 .PlaceLabel(0.55, offsetX: 0.1, width: 0.2, height: 0.1);
             approveArchive.EndArrow = OfficeLineMarkerKind.Triangle;
             approveArchive.Label = "store";

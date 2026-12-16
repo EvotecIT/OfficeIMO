@@ -11,14 +11,14 @@ namespace OfficeIMO.Examples.Visio {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Ownership", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            VisioShape intake = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(2), OfficeLength.Inches(6), "Receive request");
-            VisioShape review = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "review", OfficeLength.Inches(5), OfficeLength.Inches(6), "Review request");
-            VisioShape decision = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("decision"), "approved", OfficeLength.Inches(8), OfficeLength.Inches(6), "Approved?");
-            VisioShape archive = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(8), OfficeLength.Inches(3.5), "Archive");
+            VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(0.8), OfficeLength.Inches(2), "Receive request", "intake");
+            VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), OfficeLength.Inches(3.8), OfficeLength.Inches(2), "Review request", "review");
+            VisioShape decision = page.AddStencilShape(VisioStencils.Flowchart.Get("decision"), OfficeLength.Inches(7), OfficeLength.Inches(1.8), "Approved?", "approved");
+            VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), OfficeLength.Inches(6.8), OfficeLength.Inches(4.5), "Archive", "archive");
 
-            page.AddConnector(intake, review, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).EndArrow = OfficeLineMarkerKind.Triangle;
-            page.AddConnector(review, decision, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).EndArrow = OfficeLineMarkerKind.Triangle;
-            page.AddConnector(decision, archive, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top).EndArrow = OfficeLineMarkerKind.Triangle;
+            page.AddConnector(intake, review, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left, EndArrow = OfficeLineMarkerKind.Triangle });
+            page.AddConnector(review, decision, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left, EndArrow = OfficeLineMarkerKind.Triangle });
+            page.AddConnector(decision, archive, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top, EndArrow = OfficeLineMarkerKind.Triangle });
 
             intake.Data["Owner"] = "Operations";
             review.Data["Owner"] = "Operations";
