@@ -234,7 +234,7 @@ namespace OfficeIMO.Word.Html {
                     // reads a cell's width that way.
                     return IsTableCellElement(elementName) &&
                            declarations.TryGetValue(propertyName, out string? sizing) &&
-                           sizing.Trim().Equals("border-box", StringComparison.OrdinalIgnoreCase);
+                           NormalizeCssDiagnosticValue(sizing).Equals("border-box", StringComparison.OrdinalIgnoreCase);
                 case "text-align":
                     return elementName == "body" || IsBlockSpacingElement(elementName) || IsTableCellElement(elementName);
             }

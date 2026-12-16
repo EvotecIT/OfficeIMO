@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word to HTML table cells with a width are border boxes, as Word's cell width takes in the cell's margins, so the padding no longer widens narrow columns at the expense of the columns beside them. HTML to Word accepts `box-sizing:border-box` on a table cell without reporting it as unsupported.",
+  "description": "Word to HTML table cells with a width are border boxes, as Word's cell width takes in the cell's margins, so the padding no longer widens narrow columns at the expense of the columns beside them. HTML to Word accepts `box-sizing:border-box` on a table cell, `!important` included, without reporting it as unsupported.",
   "pr": 4556
 }

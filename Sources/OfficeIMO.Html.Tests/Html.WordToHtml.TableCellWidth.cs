@@ -28,4 +28,18 @@ public partial class HtmlWordToHtml {
         Assert.DoesNotContain(conversion.Report.NativeDiagnostics, _ => _.Source?.EndsWith(":box-sizing", StringComparison.OrdinalIgnoreCase) == true);
         Assert.Equal(WordTableWidth.Length(OfficeLength.Points(72)), roundTrip.Tables[0].Rows[0].Cells[0].Width);
     }
+
+    [Theory]
+    [InlineData("border-box", false)]
+    [InlineData("border-box !important", false)]
+    [InlineData("content-box", true)]
+    public void HtmlToWord_TableCellBoxSizing_AcceptsABorderBox(string value, bool reported) {
+        string html = $"<table><tr><td style=\"width:72pt;box-sizing:{value}\">Cell</td></tr></table>";
+
+        HtmlToWordResult conversion = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(new HtmlWordExportOptions());
+        using WordDocument document = conversion.Value;
+
+        bool found = conversion.Report.NativeDiagnostics.Any(_ => _.Source?.EndsWith(":box-sizing", StringComparison.OrdinalIgnoreCase) == true);
+        Assert.Equal(reported, found);
+    }
 }
