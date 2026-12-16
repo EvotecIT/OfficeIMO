@@ -15,6 +15,43 @@ public sealed class WordPdfNoteNumberingTests {
             OfficeNumberFormatter.Format(106_497, OfficeNumberStyle.RepeatedLowerLetter));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LongChicagoLabelsFallBackToDecimalWithinTheCumulativeLimit(bool mixWithLetterLabels) {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].AddEndnoteProperties(WordNumberFormat.Chicago,
+            WordEndnotePosition.DocumentEnd, WordNoteNumberRestart.Continuous, startNumber: 3981);
+        for (int index = 0; index < 110; index++)
+            source.AddParagraph("REF").AddEndNote("BODY");
+
+        if (mixWithLetterLabels) {
+            source.Sections[0].AddFootnoteProperties(WordNumberFormat.LowerLetter,
+                WordFootnotePosition.PageBottom, WordNoteNumberRestart.Continuous, startNumber: 65_535);
+            source.AddParagraph("LAST").AddFootNote("FOOT");
+        }
+        var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+        Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-note-number-format-unsupported");
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
+        string text = Regex.Replace(string.Concat(pdf.GetPages().Select(page => page.Text)), @"\s+", "");
+        Assert.Contains("REF4090", text);
+        Assert.Contains("4090BODY", text);
+    }
+
+    [Fact]
+    public void ChicagoExpansionLeavesRoomForLaterDecimalFallbacks() {
+        using WordDocument source = WordDocument.Create();
+        source.Sections[0].AddEndnoteProperties(WordNumberFormat.Chicago);
+        var labels = new WordNoteLabels(source);
+        labels.BeginSection(source.Sections[0]);
+        const int count = 22_218;
+        int length = 0;
+        for (int i = 0; i < count; i++) {
+            length += labels.Next(endnote: true, maxChicagoLength: 100_000 / count).Length;
+        }
+        Assert.InRange(length, 1, 100_000);
+    }
+
     [Fact]
     public void ImportedNoteLabelsRejectExcessiveCumulativeExpansion() {
         using WordDocument source = WordDocument.Create();

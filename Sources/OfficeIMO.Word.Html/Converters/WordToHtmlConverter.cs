@@ -349,6 +349,7 @@ namespace OfficeIMO.Word.Html {
             List<(int Number, WordComment Comment)> comments = new();
             Dictionary<long, int> footnoteMap = new();
             Dictionary<long, int> endnoteMap = new();
+            var noteMarks = new NoteMarks(document);
             IReadOnlyList<WordComment> documentComments = options.IncludeComments ? document.Comments : Array.Empty<WordComment>();
             Dictionary<string, WordComment> commentsById = options.IncludeComments
                 ? documentComments
@@ -465,10 +466,11 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
 
-                bool AppendRunArtifacts(WordParagraph run, List<INode> target, OfficeXmlNode artifactElement = default) {
+                bool AppendRunArtifacts(WordParagraph run, List<INode> target, OfficeXmlNode artifactElement = default,
+                    Func<OfficeXmlNode, bool>? visible = null) {
                     bool includeAll = artifactElement.IsNone;
                     if ((includeAll || artifactElement.IsW("footnoteReference") || artifactElement.IsW("endnoteReference")) &&
-                        TryAppendNoteReference(htmlDoc, run, options, processNotes, target, footnotes, footnoteMap, endnotes, endnoteMap, artifactElement)) {
+                        TryAppendNoteReference(htmlDoc, run, options, processNotes, target, footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, artifactElement, visible)) {
                         return true;
                     }
 
@@ -662,13 +664,17 @@ namespace OfficeIMO.Word.Html {
                             options)
                         : null;
 
-                    bool IncludeVisibleRunElement(OfficeXmlNode element) {
+                    bool Visible(OfficeXmlNode element) {
                         if (visibleRunChildren == null || element.Equals(container)) return true;
                         OfficeXmlNode directChild = element;
                         while (directChild.Parent.Exists && !directChild.Parent.Equals(container))
                             directChild = directChild.Parent;
                         return visibleChildren!.Contains(directChild);
                     }
+                    // Keep the typed text when no link will replace it.
+                    HashSet<OfficeXmlNode>? customMarkTexts = WordNoteLabels.CustomMarkTexts(container,
+                        processNotes && options.IncludeFootnotes, processNotes && options.IncludeEndnotes, Visible);
+                    bool IncludeVisibleRunElement(OfficeXmlNode element) => Visible(element) && customMarkTexts?.Contains(element) != true;
                     foreach (WordEquationContentSegment segment in WordConverterNodes.VisibleEquationContentSegments(
                         container, coveringEquations, IncludeVisibleRunElement)) {
                         WordParagraph sourceRun = segment.CreateSourceParagraph(
@@ -701,7 +707,7 @@ namespace OfficeIMO.Word.Html {
                         }
                         if (segment.IsRunArtifact) {
                             var artifactNodes = new List<INode>();
-                            AppendRunArtifacts(sourceRun, artifactNodes, segment.ArtifactNode());
+                            AppendRunArtifacts(sourceRun, artifactNodes, segment.ArtifactNode(), Visible);
                             if (artifactNodes.Count == 0) continue;
                             if (string.Equals(sourceRun.CharacterStyleId, HtmlSemanticStyleIds.InsertedText, StringComparison.Ordinal) ||
                                 string.Equals(sourceRun.CharacterStyleId, HtmlSemanticStyleIds.DeletedText, StringComparison.Ordinal)) {
@@ -2456,15 +2462,19 @@ namespace OfficeIMO.Word.Html {
             IElement? pageBox = null;
             WordSection? pageSection = null;
             int pageSectionIndex = 0;
+            WordNoteLabels? pageLabels = null;
             void AppendPageFooters() {
                 if (pageBox == null || pageSection == null) return;
                 CloseLists();
                 // The footer is laid out on its own page's text width, not that of the section after it.
                 WordSection? bodySection = currentSection;
                 int? bodyColumnWidthTwips = currentColumnWidthTwips;
+                WordNoteLabels bodyLabels = noteMarks.Labels;
+                noteMarks.Labels = pageLabels!;
                 currentSection = pageSection;
                 currentColumnWidthTwips = null;
                 AppendHeaderFooterRegions(htmlDoc, pageBox, pageSection, pageSectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                noteMarks.Labels = bodyLabels;
                 currentSection = bodySection;
                 currentColumnWidthTwips = bodyColumnWidthTwips;
             }
@@ -2489,7 +2499,10 @@ namespace OfficeIMO.Word.Html {
                         pageBox!.AppendChild(sectionContainer);
                     }
                 }
+                // Finish the previous footer with its own numbering before starting this section's header.
+                noteMarks.Labels = noteMarks.Labels.ForSection(section);
                 if (startsPage) {
+                    if (options.IncludeSectionMetadata) pageLabels = noteMarks.Labels;
                     AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }
                 // The body of a section set in columns flows through its own multi-column box, so its
@@ -2735,9 +2748,9 @@ namespace OfficeIMO.Word.Html {
             CloseLists();
             ResolveTableOfContentsLinks();
 
-            DiscoverTransitiveNotes(htmlDoc, footnotes, footnoteMap, endnotes, endnoteMap, options, cancellationToken);
-            AppendFootnotes(htmlDoc, body, footnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
-            AppendEndnotes(htmlDoc, body, endnotes, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
+            DiscoverTransitiveNotes(htmlDoc, footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, options, cancellationToken);
+            AppendFootnotes(htmlDoc, body, footnotes, noteMarks, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
+            AppendEndnotes(htmlDoc, body, endnotes, noteMarks, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
