@@ -43,20 +43,22 @@ using var workbook = ExcelDocument.Create("WeeklyReport.xlsx");
 var sheet = workbook.AddSheet("Open Issues");
 
 // Header row
-sheet.SetRow(0, new object[] { "Number", "Title", "Labels", "Created", "Age (days)" });
+sheet.Range("A1:E1").Values(new object[,] { { "Number", "Title", "Labels", "Created", "Age (days)" } });
 
-int row = 1;
+int row = 2;
 foreach (var issue in issues!)
 {
     var age = (DateTime.UtcNow - issue.CreatedAt).Days;
-    sheet.SetRow(row++, new object[]
-    {
-        issue.Number,
-        issue.Title,
-        string.Join(", ", issue.Labels),
-        issue.CreatedAt.ToString("yyyy-MM-dd"),
-        age
+    sheet.Range($"A{row}:E{row}").Values(new object[,] {
+        {
+            issue.Number,
+            issue.Title,
+            string.Join(", ", issue.Labels),
+            issue.CreatedAt.ToString("yyyy-MM-dd"),
+            age
+        }
     });
+    row++;
 }
 
 sheet.AutoFitColumns();

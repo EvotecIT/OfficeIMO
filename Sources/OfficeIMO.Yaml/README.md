@@ -224,13 +224,21 @@ AppConfig? copy = YamlSerializer.Deserialize<AppConfig>(File.ReadAllText("app.ya
 These overloads create metadata by reflection. For trimmed and NativeAOT applications, declare a context and pass its generated metadata. The source generator ships in this package; nothing else is installed:
 
 ```csharp
-[YamlSerializable(typeof(AppConfig))]
-internal partial class AppYamlContext : YamlSerializerContext { }
+using OfficeIMO;
+using OfficeIMO.Yaml;
 
+var config = new AppConfig { Name = "Portal" };
 var context = new AppYamlContext(new YamlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.CamelCase });
 string yaml = YamlSerializer.Serialize(config, context.AppConfig);
 AppConfig? copy = YamlSerializer.Deserialize(yaml, context.AppConfig);
 object? value = YamlSerializer.Deserialize(yaml, typeof(AppConfig), context);
+
+public sealed class AppConfig {
+    public string Name { get; set; } = "";
+}
+
+[YamlSerializable(typeof(AppConfig))]
+internal partial class AppYamlContext : YamlSerializerContext { }
 ```
 
 `AppYamlContext.Default` uses default options. The context covers the root types and every type they reach. A shape the serializer cannot handle is a build error (`YAML001` to `YAML005`), not a runtime failure. In a `PublishAot` or `PublishTrimmed` application the reflection overloads are off. Without generated metadata they throw an exception that names the context to add. Set the `YamlSerializerIsReflectionEnabledByDefault` MSBuild property to change this.

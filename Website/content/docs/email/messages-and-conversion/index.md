@@ -132,19 +132,19 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter();
-EmailConversionReport report = writer.AnalyzeConversion(message, EmailFileFormat.Eml);
+var options = new EmailSaveOptions { Format = EmailFileFormat.Eml };
+EmailConversionReport report = message.AnalyzeConversion(options);
 
 foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
 }
 
 if (report.CanWrite) {
-    writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
+    message.Save("meeting.eml", options);
 }
 ```
 
-To write anyway after showing the user what is lost, use a writer with an explicit loss policy:
+To write anyway after showing the user what is lost, set the loss policy explicitly.
 
 ```csharp
 using OfficeIMO;
@@ -152,8 +152,8 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-EmailSaveReport result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
+var options = new EmailSaveOptions { Format = EmailFileFormat.Eml, LossPolicy = OfficeLossPolicy.Report };
+EmailSaveReport result = message.Save("meeting.eml", options);
 
 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");

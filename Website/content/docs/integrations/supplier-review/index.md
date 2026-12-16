@@ -148,7 +148,7 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
         Set-OfficeExcelRow -Row 1 -Height 30 -Bold $true
         Set-OfficeExcelCell -Address A2 -Value 'Freight and tax excluded. Compare delivery before ordering.'
-        ExcelTable -InputObject $offers -StartRow 4 -Name SupplierOffers `
+        ExcelTable -InputObject $offers -Address A4 -Name SupplierOffers `
             -Style TableStyleMedium2
         for ($row = 5; $row -lt 5 + $offers.Count; $row++) {
             $price = $offers[$row - 5].UnitPriceUsd

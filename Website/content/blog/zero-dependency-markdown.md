@@ -59,36 +59,37 @@ Creating Markdown is just as clean:
 ```csharp
 using OfficeIMO.Markdown;
 
-var markdown = MarkdownDocument.Create()
-    .H2("Release Notes")
-    .Paragraph("Version 1.4.0 ships with the following changes:")
-    .BulletList(ul => ul
-        .Item("Parallel AutoFit in OfficeIMO.Excel")
-        .Item("Cross-platform PDF conversion")
-        .Item("Improved table border handling"))
-    .Code("csharp", "var doc = WordDocument.Create(\"demo.docx\");")
-    .ToMarkdown();
+var release = MarkdownDocument.Create();
+release.AddHeading("Release Notes", 2);
+release.AddParagraph("Version 1.4.0 ships with the following changes:");
+release.AddList(new[] {
+    "Parallel AutoFit in OfficeIMO.Excel",
+    "Cross-platform PDF conversion",
+    "Improved table border handling"
+});
+release.AddCode("csharp", "var doc = WordDocument.Create(\"demo.docx\");");
+string markdown = release.ToMarkdown();
 ```
 
 The builder handles blank-line separation, fence formatting, and list indentation so you never have to think about whitespace rules.
 
 ## Transformation Pipeline
 
-Because the AST is mutable, you can write transformation passes:
+To demote top-level headings and omit top-level diff blocks, build a second document in source order.
 
 ```csharp
 var doc = MarkdownDocument.Parse(File.ReadAllText("README.md"));
-
-// Bump all headings down one level
-foreach (var heading in doc.DescendantHeadings())
-{
-    heading.Level = Math.Min(heading.Level + 1, 6);
+var edited = MarkdownDocument.Create();
+foreach (var block in doc.TopLevelBlocks) {
+    if (block is CodeBlock { Language: "diff" }) continue;
+    if (block is HeadingBlock heading) {
+        edited.Add(new HeadingBlock(Math.Min(heading.Level + 1, 6), heading.Inlines));
+    } else {
+        edited.Add(block);
+    }
 }
 
-// Remove code blocks in a specific language
-doc.TopLevelBlocks.RemoveAll(b => b is CodeBlock cb && cb.Language == "diff");
-
-string output = doc.ToMarkdown();
+string output = edited.ToMarkdown();
 ```
 
 This is the kind of structural manipulation that is awkward with a string-based or HTML-centric library.

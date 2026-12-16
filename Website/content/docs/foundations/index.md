@@ -26,6 +26,7 @@ dotnet add package OfficeIMO.Word.ChartForgeX
 ```
 
 ```csharp
+using ChartForgeX;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
@@ -104,7 +105,7 @@ using OfficeIMO.Word.Markdown;
 
 MarkdownDocument document = MermaidMarkdownAdapter.Materialize(
     MarkdownDocument.Parse(File.ReadAllText("report.md")),
-    diagnostic => Console.WriteLine(diagnostic.Message));
+    diagnostic: diagnostic => Console.WriteLine(diagnostic.Message));
 
 using var word = document.ToWord(new MarkdownWordExportOptions { ImageLayout = { FitMode = WordMarkdownImageFitMode.ContextContentWidth } });
 word.Save("report.docx");

@@ -114,16 +114,16 @@ using WordDocument document = WordDocument.Create("layout.docx");
 
 WordParagraph title = document.AddParagraph("Annual report");
 title.Alignment = OfficeAlignment.Center;
-title.LineSpacingAfter = OfficeLength.Points(12);
+title.SpacingAfter = OfficeLength.Points(12);
 
 WordParagraph body = document.AddParagraph("Justified text fills the full line width and wraps evenly.");
 body.Alignment = OfficeAlignment.Justify;
 body.LineSpacing = OfficeLineSpacing.Multiple(1.5);
-body.IndentationFirstLine = OfficeLength.Inches(0.5);
+body.FirstLineIndent = OfficeLength.Inches(0.5);
 
 WordParagraph quote = document.AddParagraph("Indented quotation.");
-quote.IndentationBefore = OfficeLength.Centimeters(1.5);
-quote.IndentationAfter = OfficeLength.Centimeters(1.5);
+quote.IndentStart = OfficeLength.Centimeters(1.5);
+quote.IndentEnd = OfficeLength.Centimeters(1.5);
 
 document.Save();
 ```
@@ -149,8 +149,8 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("links.docx");
 
 document.AddParagraph("Contents");
-document.AddHyperlink("Jump to the appendix", "Appendix", addStyle: true);
-document.AddHyperlink("Project site", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+document.AddBookmarkLink("Jump to the appendix", "Appendix", new WordHyperlinkOptions { ApplyStyle = true });
+document.AddHyperlink("Project site", new Uri("https://github.com/EvotecIT/OfficeIMO"), new WordHyperlinkOptions { ApplyStyle = true });
 
 document.AddPageBreak();
 WordParagraph appendix = document.AddParagraph("Appendix");

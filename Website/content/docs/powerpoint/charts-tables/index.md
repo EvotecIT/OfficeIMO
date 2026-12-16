@@ -44,14 +44,12 @@ using PowerPointDocument presentation = PowerPointDocument.Create("sales.pptx", 
 PowerPointSlide slide = presentation.AddSlide();
 slide.AddTitle("Sales by product");
 
-PowerPointTable table = slide.AddTable(rows,
-    options => {
-        options.HeaderCase = HeaderCase.Title;
-        options.PinFirst(nameof(ProductSales.Product));
-    },
-    includeHeaders: true,
-    left: OfficeLength.Centimeters(2), top: OfficeLength.Centimeters(4.5),
-    width: OfficeLength.Centimeters(29.8), height: OfficeLength.Centimeters(8));
+PowerPointTable table = slide.AddTable(rows, new PowerPointTableOptions {
+    Order = { nameof(ProductSales.Product) },
+    IncludeHeaders = true,
+    Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(4.5),
+    Width = OfficeLength.Centimeters(29.8), Height = OfficeLength.Centimeters(8)
+});
 table.ColumnWidthsEvenly();
 foreach (PowerPointTableCell cell in table.Rows.SelectMany(row => row.Cells)) cell.FontSize = OfficeLength.Points(20);
 foreach (PowerPointTableCell cell in table.Rows[0].Cells) cell.Color = OfficeColor.White;
@@ -85,8 +83,10 @@ using OfficeIMO.PowerPoint;
 using PowerPointDocument presentation = PowerPointDocument.Create("merged.pptx");
 PowerPointSlide slide = presentation.AddSlide();
 
-PowerPointTable table = slide.AddTable(3, 4, OfficeLength.Centimeters(2), OfficeLength.Centimeters(3),
-    OfficeLength.Centimeters(20), OfficeLength.Centimeters(4));
+PowerPointTable table = slide.AddTable(3, 4, new PowerPointTableOptions {
+    Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(3),
+    Width = OfficeLength.Centimeters(20), Height = OfficeLength.Centimeters(4)
+});
 table.GetCell(0, 0).Text = "2026 sales";
 table.MergeCells(0, 0, 0, 3);
 
@@ -95,7 +95,7 @@ for (int c = 0; c < quarters.Length; c++) {
     PowerPointTableCell header = table.GetCell(1, c);
     header.Text = quarters[c];
     header.Bold = true;
-    header.HorizontalAlignment = PowerPointTextAlignment.Center;
+    header.HorizontalAlignment = OfficeAlignment.Center;
     table.GetCell(2, c).Text = (100 + c * 20).ToString();
 }
 

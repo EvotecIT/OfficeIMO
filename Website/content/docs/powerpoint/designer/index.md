@@ -28,10 +28,11 @@ Screenshots on this page come from the runnable examples in `OfficeIMO.Examples`
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 PowerPointDesignBrief brief = PowerPointDesignBrief
-    .FromBrand("#008C95", "client-demo", "technical rollout proposal")
+    .FromBrand(OfficeColor.Parse("#008C95"), "client-demo", "technical rollout proposal")
     .Identity("Client Theme", footerLeft: "CLIENT", footerRight: "Service deck");
 
 PowerPointDeckPlan plan = new PowerPointDeckPlan()
@@ -76,10 +77,11 @@ New-OfficePowerPoint -Path .\proposal.pptx -Theme Modern -Accent '#008C95' -Purp
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 PowerPointDesignBrief brief = PowerPointDesignBrief
-    .FromBrand("#008C95", "client-demo", "technical rollout proposal")
+    .FromBrand(OfficeColor.Parse("#008C95"), "client-demo", "technical rollout proposal")
     .Variety(PowerPointDesignVariety.Exploratory);
 
 PowerPointDeckPlan plan = new PowerPointDeckPlan()
@@ -112,13 +114,14 @@ A creative direction pack sets recipe, palette style, layout strategy, and ranki
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 PowerPointDesignBrief brief = PowerPointDesignBrief
-    .FromBrand("#008C95", "field-proof", "service proposal")
+    .FromBrand(OfficeColor.Parse("#008C95"), "field-proof", "service proposal")
     .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
     .LayoutStrategy(PowerPointAutoLayoutStrategy.Compact)
-    .Palette(surfaceColor: "#F6FAFC", panelBorderColor: "#D5E3EA");
+    .Palette(surfaceColor: OfficeColor.Parse("#F6FAFC"), panelBorderColor: OfficeColor.Parse("#D5E3EA"));
 
 foreach (var recommendation in brief.RecommendAlternatives(4)) {
     Console.WriteLine($"{recommendation.Design.Index}: {recommendation.PreferenceScore}");
@@ -146,9 +149,10 @@ The plan has slide kinds for the parts of a deck that usually need hand-built la
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
-PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand("#1F4E79", "qbr", "quarterly business review");
+PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#1F4E79"), "qbr", "quarterly business review");
 
 PowerPointDeckPlan plan = new PowerPointDeckPlan()
     .AddSection("Quarterly review", "Operations")
@@ -181,9 +185,10 @@ The rhythm report flags repeated slide kinds, dense streaks, long sections, and 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
-PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand("#008C95", "custom", "service proposal");
+PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#008C95"), "custom", "service proposal");
 
 PowerPointDeckPlan plan = new PowerPointDeckPlan()
     .AddCustom("Why this approach", composer => {

@@ -89,7 +89,7 @@ var options = new PowerPointHtmlExportOptions {
     ExportProfile = PowerPointHtmlExportProfile.VisualReview,
     Fonts = new OfficeFontFaceCollection()
         .Add("Calibri", File.ReadAllBytes("Fonts/Calibri.ttf"))
-        .Add("Calibri", File.ReadAllBytes("Fonts/Calibri-Bold.ttf"), OfficeFontStyle.Bold)
+        .Add("Calibri", File.ReadAllBytes("Fonts/Calibri-Bold.ttf"), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
 };
 string html = presentation.ToHtml(options);
 ```

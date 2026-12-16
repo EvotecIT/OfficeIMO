@@ -28,8 +28,11 @@ var parsed = InvoiceParser.Read(File.ReadAllBytes("invoice.xml"));
 if (parsed.HasCompleteMapping && parsed.Invoice.Lines.Count > 0) {
     parsed.Invoice.Lines[0].Quantity = 2m;
     InvoiceCalculator.UpdateDeclaredAmounts(parsed.Invoice);
-    File.WriteAllBytes("invoice-ubl.xml", parsed.Write(new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Ubl, InvoiceProfile.En16931)));
+    InvoiceSerializer.Write(parsed.Invoice, "invoice-ubl.xml", new InvoiceXmlOptions {
+        Release = InvoiceSpecificationRelease.En16931_1_3_16,
+        Syntax = InvoiceSyntax.Ubl,
+        Profile = InvoiceProfile.En16931
+    });
 }
 ```
 

@@ -59,8 +59,7 @@ using OfficeIMO.Csv;
 var employees = new[] { new { Name = "Alice", Salary = 95000.50m } };
 var csv = CsvDocument.FromObjects(
     employees,
-    delimiter: ';',
-    culture: new CultureInfo("de-DE")
+    new CsvSaveOptions { Delimiter = ';', Culture = new CultureInfo("de-DE") }
 );
 ```
 

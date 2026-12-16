@@ -106,7 +106,7 @@ PowerPointAutoShape draft = slide.AddRectangle(OfficeLength.Centimeters(2), Offi
     OfficeLength.Centimeters(5), OfficeLength.Centimeters(2));
 PowerPointAutoShape done = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Centimeters(14),
     OfficeLength.Centimeters(10), OfficeLength.Centimeters(5), OfficeLength.Centimeters(2.5));
-slide.AddConnector(draft, done, PowerPointConnectorKind.Elbow).LineEnds(null, OfficeLineMarkerKind.Triangle);
+slide.AddConnector(draft, done, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Elbow, EndArrow = OfficeLineMarkerKind.Triangle });
 deck.Save();
 ```
 
@@ -301,6 +301,7 @@ presentation.SaveCopy("updated.pptx");
 Set `OnReport` on the load options when an import gate needs parser diagnostics and a conversion-loss result:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint.Legacy;
 
 OfficeIMO.OfficeConversionReport report = null!;
@@ -325,6 +326,7 @@ package type and VBA, including encrypted path saves. Associated no-format strea
 macro-enabled package type and VBA as well.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint.Legacy;
 
 using var presentation = PowerPointDocument.Create("simple-deck.ppt");
@@ -467,7 +469,7 @@ text.TextMargins(OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength
     OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4));
 text.ApplyParagraphStyle(new PowerPointParagraphStyle(
     hanging: OfficeIMO.OfficeLength.Points(18),
-    spaceAfter: OfficeIMO.OfficeLength.Points(6), lineSpacingMultiplier: 1.15));
+    spaceAfter: OfficeIMO.OfficeLength.Points(6), lineSpacing: OfficeLineSpacing.Multiple(1.15)));
 text.Paragraphs[0].Runs[0].CharacterSpacing = OfficeIMO.OfficeLength.Points(0.25);
 ```
 
@@ -487,6 +489,7 @@ paragraph.TabStops(new[] {
 ### Images and SVGs
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 
@@ -514,13 +517,13 @@ that method's default position or size; an explicit zero remains zero.
 slide.AddRectangle(
         OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1),
         OfficeIMO.OfficeLength.Centimeters(3), OfficeIMO.OfficeLength.Centimeters(1))
-    .Fill("#E7F7FF")
-    .Stroke("#007ACC");
+    .Fill(OfficeColor.Parse("#E7F7FF"))
+    .Stroke(OfficeColor.Parse("#007ACC"));
 
 slide.AddLine(
         OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(3),
         OfficeIMO.OfficeLength.Centimeters(8), OfficeIMO.OfficeLength.Centimeters(3))
-    .Stroke("#404040");
+    .Stroke(OfficeColor.Parse("#404040"));
 ```
 
 ### Slide masters and layouts
@@ -587,6 +590,7 @@ connectors; it does not avoid obstacles.
 ### Tables from data
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 var rows = new[] {
@@ -1117,6 +1121,7 @@ The concrete `PowerPointDocument`, `PowerPointSlide`, and `PowerPointShape` type
 Forward PDF conversion lives in `OfficeIMO.PowerPoint.Pdf`:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 

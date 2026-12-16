@@ -51,6 +51,7 @@ Word may split visible text across several formatting runs. The binder recognize
 The dictionary overload is explicit and safe for trimmed or NativeAOT applications:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("service-template.docx");
@@ -79,7 +80,7 @@ var values = new Dictionary<string, object?> {
         "logo.png",
         width: global::OfficeIMO.OfficeLength.Pixels(96),
         height: global::OfficeIMO.OfficeLength.Pixels(32),
-        description: "Company logo")
+        altText: "Company logo")
 };
 
 WordTemplateResult result = WordTemplate.Apply(document, values);

@@ -304,11 +304,11 @@ network policy and stream ownership belong to `ExcelImageOptions`:
 ```csharp
 ExcelImage logo = sheet.AddImage(2, 3, "logo.png", new ExcelImageOptions {
     ScalePercent = 20,
-    Description = "Company logo",
-    Title = "Logo"
+    AltText = "Company logo",
+    AltTextTitle = "Logo"
 });
 sheet.AddImage("A1:C15", File.ReadAllBytes("header.png"), new ExcelImageOptions {
-    Placement = ExcelImagePlacement.MoveAndSize
+    Placement = ExcelDrawingPlacement.MoveAndSize
 });
 await sheet.AddImageAsync(4, 2, new Uri("https://example.org/logo.png"));
 ```
@@ -344,28 +344,28 @@ colors they take from the workbook theme, and every value can be changed in plac
 ExcelShape note = sheet.AddShape("E2:H6", new ExcelShapeOptions {
     TextBox = true,
     Fill = OfficeColor.White,
-    OutlineColor = OfficeColor.FromRgb(0x1F, 0x38, 0x64),
+    StrokeColor = OfficeColor.FromRgb(0x1F, 0x38, 0x64),
     TextRuns = new List<ExcelRichTextRun> {
         new("Summary\n") { Bold = true, FontSize = OfficeLength.Points(14) },
         new("Revenue grew 12%")
     }
 });
 sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(300), new ExcelShapeOptions {
-    Preset = OfficePresetShapeType.Line, Width = OfficeLength.Points(200), Height = OfficeLength.Zero,
-    OutlineColor = OfficeColor.Gray, OutlineDashStyle = OfficeStrokeDashStyle.Dash
+    ShapeType = OfficePresetShapeType.Line, Width = OfficeLength.Points(200), Height = OfficeLength.Zero,
+    StrokeColor = OfficeColor.Gray, StrokeDashStyle = OfficeStrokeDashStyle.Dash
 });
 
 foreach (ExcelShape shape in sheet.Shapes) {
-    Console.WriteLine($"{shape.Name}: {shape.Preset} '{shape.Text}' fill {shape.Fill?.Kind}");
+    Console.WriteLine($"{shape.Name}: {shape.ShapeType} '{shape.Text}' fill {shape.Fill?.Kind}");
 }
 note.Text = "Approved";
-note.Preset = OfficePresetShapeType.RoundRectangle;
+note.ShapeType = OfficePresetShapeType.RoundRectangle;
 note.MoveTo(10, 2);
 ```
 
 `Fill` takes a solid color, a linear or path gradient, a preset pattern or a
 stretched picture. `AddConnector` joins two shapes (or two points) with a straight,
-elbow or curved connector, and `GroupDrawings` groups shapes, pictures, connectors
+elbow or curved connector, and `GroupShapes` groups shapes, pictures, connectors
 and groups so they move and resize together:
 
 ```csharp
@@ -376,9 +376,9 @@ ExcelShape end = sheet.AddShape("F8:G10", new ExcelShapeOptions {
     Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.DarkUpwardDiagonal, OfficeColor.Navy, OfficeColor.White)
 });
 ExcelConnector link = sheet.AddConnector(start, end, new ExcelConnectorOptions {
-    Kind = ExcelConnectorKind.Elbow, EndArrow = OfficeLineMarkerKind.Triangle
+    Kind = OfficeConnectorKind.Elbow, EndArrow = OfficeLineMarkerKind.Triangle
 });
-ExcelGroupShape flow = sheet.GroupDrawings(new ExcelDrawingObject[] { start, end, link }, "Flow");
+ExcelGroupShape flow = sheet.GroupShapes(new ExcelDrawingObject[] { start, end, link }, "Flow");
 flow.MoveTo(12, 2);
 flow.Size(OfficeLength.Points(300), OfficeLength.Points(120));
 IReadOnlyList<ExcelDrawingObject> parts = flow.Ungroup();
@@ -387,7 +387,7 @@ IReadOnlyList<ExcelDrawingObject> parts = flow.Ungroup();
 `sheet.Shapes`, `Images` and `Connectors` list the drawings anchored directly on the
 sheet; `sheet.Groups` and `ExcelGroupShape.Children` list what is inside groups. A
 connected shape that is grouped or moved keeps the connector's route as authored until
-Excel reroutes it. A shape drawn with custom geometry reads a null `Preset` until a
+Excel reroutes it. A shape drawn with custom geometry reads a null `ShapeType` until a
 preset is set.
 
 ## Tables and charts from objects
@@ -639,6 +639,7 @@ for a `.xml` path, and for a stream or `ToBytes` when `ExcelSaveOptions.Format`
 is `ExcelFileFormat.SpreadsheetMl2003`.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Excel;
 
 using var workbook = ExcelDocument.Load("archive.xml", new ExcelLoadOptions {
@@ -1179,11 +1180,11 @@ rows can still be faster sequentially.
 
 ### Table totals, headers and print settings
 
-`SetTableTotals` and `SetTableTotalsByName` add the totals row below the data, extending the table by one row, and write a `SUBTOTAL` formula with its calculated value for each column you name; the first column is labelled `Total` when it has no function. A blank last row inside the table is used instead of growing it. When the row below the table holds a value the call throws `InvalidOperationException` rather than overwrite it. `ClearTableTotals` removes the row again. Typed reads with `RowsAs<T>()` skip the totals row of a table that ends the read range.
+`ExcelTable.Totals` adds the totals row below the data, extending the table by one row, and writes a `SUBTOTAL` formula with its calculated value for each column you name; the first column is labelled `Total` when it has no function. A blank last row inside the table is used instead of growing it. When the row below the table holds a value the call throws `InvalidOperationException` rather than overwrite it. `ExcelTable.ClearTotals` removes the row again. Typed reads with `RowsAs<T>()` skip the totals row of a table that ends the read range.
 
 ```csharp
-sheet.AddTable("A1:C501", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleMedium2);
-sheet.SetTableTotalsByName("Orders", new Dictionary<string, ExcelTableTotalsFunction> {
+var orders = sheet.AddTable("A1:C501", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleMedium2);
+orders.Totals(new Dictionary<string, ExcelTableTotalsFunction> {
     ["Amount"] = ExcelTableTotalsFunction.Sum
 });
 // The table is now A1:C502 and C502 holds SUBTOTAL(109,Orders[Amount]).
@@ -1279,7 +1280,7 @@ open it or fetch it.
 
 ```csharp
 ExcelImage picture = sheet.AddImage(2, 1, File.ReadAllBytes("photo.png"),
-    "image/png", width: OfficeIMO.OfficeLength.Pixels(320), height: OfficeIMO.OfficeLength.Pixels(160));
+    new ExcelImageOptions { Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(160) });
 picture.HyperlinkUri = new Uri("https://example.org/photos/1");
 picture.HyperlinkUri = null; // Remove the click link.
 ```
@@ -2429,7 +2430,7 @@ document.Save("invoice.xlsx");
 using var document = ExcelDocument.Load("review.xlsx");
 var sheet = document["Data"];
 
-sheet.SetComment("A1", "Review total", author: "Alice", initials: "AA");
+sheet.AddComment("A1", "Review total", author: "Alice", initials: "AA");
 sheet.UpdateComments(new ExcelCommentFilter { TextContains = "total" }, "Total reviewed", author: "Carol", initials: "CC");
 
 sheet.Range("C2:C100").ConditionalFormat().ColorScale(OfficeColor.Parse("#FFF0F0"), OfficeColor.Parse("#70AD47"));
@@ -2485,12 +2486,12 @@ sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
     [2] = ExcelColumnWidth.Length(OfficeLength.Centimeters(3)),
     [3] = ExcelColumnWidth.Characters(18)
 });
-sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
+sheet.RowHeight(1, OfficeLength.Points(24));
 
 ExcelColumnWidth? columnWidth = sheet.GetColumnDefinitions()[0].Width;
-ExcelColumnWidth? rowHeight = sheet.GetRowDefinitions()[0].Height;
+OfficeLength? rowHeight = sheet.GetRowDefinitions()[0].Height;
 Console.WriteLine(columnWidth?.CharacterCount);
-Console.WriteLine(rowHeight?.PhysicalLength?.ToPoints());
+Console.WriteLine(rowHeight?.ToPoints());
 ```
 
 Indexes are 1-based. The method preserves column styles, visibility and outline
@@ -2668,15 +2669,15 @@ document.Save();
 
 ## Active worksheet
 
-`SetActiveWorksheet` chooses the worksheet that spreadsheet applications show when the workbook opens. `ActiveWorksheet` and `ActiveWorksheetIndex` read it back without building an inspection snapshot.
+Set `ActiveSheet` to choose the worksheet that spreadsheet applications show when the workbook opens. `ActiveSheet` and `ActiveSheetIndex` read it back without building an inspection snapshot.
 
 ```csharp
-document.ActiveWorksheet("Details");
-ExcelSheet? active = document.ActiveWorksheet;
-int index = document.ActiveWorksheetIndex;
+document.ActiveSheet = document["Details"];
+ExcelSheet? active = document.ActiveSheet;
+int index = document.ActiveSheetIndex;
 ```
 
-Both resolve the first workbook view's `activeTab` in workbook-tab order. A missing value selects the first tab, and a value past the last tab selects the last. `ActiveWorksheetIndex` is relative to `Sheets`, which contains worksheets only. When the selected tab is a preserved chartsheet or another non-worksheet tab, or the workbook has no worksheets, the getters report `null` and `-1`. Hidden worksheets cannot be set active.
+Both resolve the first workbook view's `activeTab` in workbook-tab order. A missing value selects the first tab, and a value past the last tab selects the last. `ActiveSheetIndex` is relative to `Sheets`, which contains worksheets only. When the selected tab is a preserved chartsheet or another non-worksheet tab, or the workbook has no worksheets, the getters report `null` and `-1`. Hidden worksheets cannot be set active.
 
 ## Worksheet print areas
 
@@ -2697,6 +2698,7 @@ Explicit row heights and `AutoFitRow`/`AutoFitRows` results are stored in points
 Ranges, worksheets, and workbook batches can be exported as PNG, JPEG, TIFF, lossless WebP, or SVG:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] tiff = sheet.Range("A1:F20").ToImage(new ExcelImageExportOptions {

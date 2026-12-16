@@ -113,6 +113,7 @@ Build rows by hand, or pass objects and let the builder read their properties. `
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Markdown;
 
 Product[] products = {
@@ -130,7 +131,7 @@ document.AddTable(table => table
 document.AddHeading("Stock", 2);
 
 TableBlock stock = document.AddTable(products, new MarkdownTableOptions { AlignNumeric = true });
-stock.Rows.Add(new[] { "Widget C", "4.50", "300" });
+stock.AddRow("Widget C", "4.50", "300");
 
 document.AddHeading("Selected columns", 2);
 document.AddTable(products,

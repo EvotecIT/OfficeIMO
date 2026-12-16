@@ -35,17 +35,17 @@ using OfficeIMO.Pdf;
 
 byte[] logo = File.ReadAllBytes("logo.png");
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+using var document = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
         .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
         .Table(new[] {
             new[] { "Task", "Owner", "Due" },
             new[] { "Rotate certificates", "Platform", "4 Nov" },
             new[] { "Renew backup licence", "Operations", "12 Nov" } })
-        .Image(logo, OfficeLength.Points(120), OfficeLength.Points(48), OfficeAlignment.Right)),
-        new PdfCreateOptions { Theme = OfficeTheme.Modern, CreateOutlineFromHeadings = true })
-    .Meta(title: "Service review", author: "Operations")
-    .Save("Service-review.pdf");
+        .Image(logo, OfficeLength.Points(120), OfficeLength.Points(48), new PdfImageStyle { Alignment = OfficeAlignment.Right })),
+        new PdfCreateOptions { Theme = OfficeTheme.Modern, CreateOutlineFromHeadings = true });
+document.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+document.Save("Service-review.pdf");
 ```
 
 `CreateOutlineFromHeadings` turns headings into bookmarks. For rich text inside a paragraph, use the callback overload:

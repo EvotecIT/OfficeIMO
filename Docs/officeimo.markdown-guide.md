@@ -67,7 +67,7 @@ var rows = new[] {
 var options = new MarkdownTableOptions();
 options.HeaderRenames["Quantity"] = "In stock";
 var table = document.AddTable(rows, options);
-table.Rows.Add(new[] { "Labels", "48" });
+table.AddRow("Labels", "48");
 Console.WriteLine(document.ToMarkdown());
 ```
 
@@ -117,7 +117,7 @@ and `document.ToBytes(writeOptions, cancellationToken)` check it during serializ
 `SaveAsync` passes its token through serialization before writing the destination.
 Custom renderers can use `context.CancellationToken` for their own work.
 
-### Native AST snapshot
+### Native document blocks
 
 ```csharp
 MarkdownNativeDocument native = MarkdownNativeDocument.Parse("""
@@ -126,7 +126,7 @@ MarkdownNativeDocument native = MarkdownNativeDocument.Parse("""
 See **CPU** in [dashboard](https://example.com).
 """);
 
-var snapshot = native.ToSnapshot();
+foreach (var block in native.Blocks) Console.WriteLine(block.GetType().Name);
 ```
 
 ### Front matter, task lists, callouts, details, and TOC

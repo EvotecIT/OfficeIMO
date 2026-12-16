@@ -26,10 +26,12 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Epub;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddEpubHandler(new EpubLoadOptions {
-        PreferSpineOrder = true,
-        IncludeRawHtml = false,
-        MaxChapters = 100
+    .AddEpubHandler(new ReaderEpubOptions {
+        LoadOptions = new EpubLoadOptions {
+            PreferSpineOrder = true,
+            IncludeRawHtml = false,
+            MaxChapters = 100
+        }
     })
     .Build();
 ```
@@ -63,9 +65,11 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Epub;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddEpubHandler(new EpubLoadOptions {
-        FallbackToHtmlScan = true,
-        MaxChapterBytes = 2L * 1024L * 1024L
+    .AddEpubHandler(new ReaderEpubOptions {
+        LoadOptions = new EpubLoadOptions {
+            FallbackToHtmlScan = true,
+            MaxChapterBytes = 2L * 1024L * 1024L
+        }
     })
     .Build();
 
@@ -81,10 +85,12 @@ foreach (string warning in chunks.SelectMany(chunk => chunk.Warnings ?? Array.Em
 
 ```csharp
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddEpubHandler(new EpubLoadOptions {
-        MaxResources = 500,
-        MaxResourceBytes = 4L * 1024L * 1024L,
-        MaxTotalResourceBytes = 32L * 1024L * 1024L
+    .AddEpubHandler(new ReaderEpubOptions {
+        LoadOptions = new EpubLoadOptions {
+            MaxResources = 500,
+            MaxResourceBytes = 4L * 1024L * 1024L,
+            MaxTotalResourceBytes = 32L * 1024L * 1024L
+        }
     })
     .Build();
 OfficeDocumentReadResult document = reader.ReadDocument("book.epub");
@@ -94,7 +100,7 @@ foreach (OfficeDocumentPage chapter in document.Pages) {
 }
 
 foreach (OfficeDocumentAsset asset in document.Assets) {
-    Console.WriteLine($"{asset.Kind}: {asset.FileName} ({asset.LengthBytes} bytes)");
+    Console.WriteLine($"{asset.Kind}: {asset.FileName} ({asset.Length} bytes)");
 }
 ```
 

@@ -178,12 +178,20 @@ RuffSettings ruff = TomlSerializer.Deserialize<RuffSettings>(document.Select("to
 These overloads create metadata by reflection. For trimmed and NativeAOT applications, declare a context and pass its generated metadata. The source generator ships in this package:
 
 ```csharp
-[TomlSerializable(typeof(CargoManifest))]
-internal partial class CargoContext : TomlSerializerContext { }
+using OfficeIMO;
+using OfficeIMO.Toml;
 
+string text = "[package]\nname = \"example\"\nversion = \"1.0.0\"";
 var context = new CargoContext(new TomlSerializerOptions { PropertyNamingPolicy = OfficeNamingPolicy.KebabCaseLower });
 CargoManifest manifest = TomlSerializer.Deserialize(text, context.CargoManifest);
 string toml = TomlSerializer.Serialize(manifest, context.CargoManifest);
+
+public sealed class CargoManifest {
+    public Dictionary<string, string> Package { get; set; } = new();
+}
+
+[TomlSerializable(typeof(CargoManifest))]
+internal partial class CargoContext : TomlSerializerContext { }
 ```
 
 A shape the serializer cannot handle is a build error (`TOML001` to `TOML005`). In a `PublishAot` or `PublishTrimmed` application the reflection overloads are off; set the `TomlSerializerIsReflectionEnabledByDefault` MSBuild property to change this. Every method takes a string, a UTF-8 `Stream`, or a `TextReader`/`TextWriter`; `Deserialize` also takes any `TomlNode` of a loaded document.

@@ -32,6 +32,7 @@ PDF stores positioned page content, not the original Word paragraphs, styles, se
 ## Convert from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Word;
 
@@ -40,7 +41,7 @@ OfficeConversionReport report = null!;
 using var document = pdf.ToWord(new() { OnReport = r => report = r });
 
 File.WriteAllBytes("report.docx", document.ToBytes());
-foreach (PdfConversionWarning warning in result.Report.Warnings) {
+foreach (OfficeDiagnostic warning in report.Diagnostics) {
     Console.WriteLine($"{warning.Code}: {warning.Message}");
 }
 ```

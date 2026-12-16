@@ -1031,7 +1031,7 @@ OfficeDocumentReadResult result = reader.ReadDocument("message.msg");
 
 Console.WriteLine(result.Source.Title);
 foreach (OfficeDocumentAsset attachment in result.Assets) {
-    Console.WriteLine($"{attachment.FileName}: {attachment.LengthBytes}");
+    Console.WriteLine($"{attachment.FileName}: {attachment.Length}");
 }
 ```
 

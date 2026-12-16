@@ -237,7 +237,9 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Publisher;
 
-using var newsletter = PublisherDocument.Create(OfficeLength.Points(792), OfficeLength.Points(612));
+using var newsletter = PublisherDocument.Create(new PublisherCreateOptions {
+    Width = OfficeLength.Points(792), Height = OfficeLength.Points(612)
+});
 var firstPage = newsletter.Pages[0];
 var header = newsletter.AddMasterPage("Newsletter header");
 newsletter.AddTextFrame(header.Id, OfficeLength.Points(36), OfficeLength.Points(18),
@@ -697,7 +699,7 @@ if (table.CanEditBounds)
 
 var addedTable = publication.AddTable(publication.Pages[0].Id, OfficeLength.Points(36), OfficeLength.Points(324),
     new[] { OfficeLength.Points(120D), OfficeLength.Points(120D) }, new[] { OfficeLength.Points(30D), OfficeLength.Points(30D) });
-publication.MergeTableCells(addedTable.Id, 0, 0, rowCount: 1, columnCount: 2);
+publication.MergeTableCells(addedTable.Id, 0, 0, rowSpan: 1, columnSpan: 2);
 publication.ReplaceTableCellParagraphs(addedTable.Id, 0, 0, new[] {
     new OfficeRichTextParagraph(new[] {
         new OfficeRichTextRun("Item", OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial")
@@ -934,8 +936,8 @@ using OfficeIMO;
 var options = new PublisherLoadOptions {
     MaxPages = 100,
     MaxImageBytes = 8 * 1024 * 1024,
+    MaxInputBytes = 32 * 1024 * 1024,
     Limits = new LegacyImportLimits {
-        MaxInputBytes = 32 * 1024 * 1024,
         MaxTextCharacters = 1_000_000
     }
 };

@@ -34,10 +34,11 @@ Use extraction when the output should contain only a specific subset of pages. T
 ## Extract from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("case-file.pdf");
-PdfPageSelector selection = PdfPageSelector.Parse("1-3,5,last");
+OfficePageSelector selection = OfficePageSelector.Parse("1-3,5,last");
 PdfDocument extracted = source.Pages.Extract(selection);
 
 File.WriteAllBytes("case-file.extract.pdf", extracted.ToBytes());

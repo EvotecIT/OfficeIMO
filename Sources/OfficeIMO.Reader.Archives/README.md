@@ -19,15 +19,14 @@ using OfficeIMO.Reader.Archives;
 using OfficeIMO.Archives;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddArchiveHandler(
-        traversalOptions: new ArchiveTraversalOptions {
-        MaxSelectedEntryCount = 1000,
-        MaxPathDepth = 8,
-        MaxExpandedBytes = 100L * 1024L * 1024L
+    .AddArchiveHandler(new ReaderArchiveOptions {
+        Traversal = new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 1000,
+            MaxPathDepth = 8,
+            MaxExpandedBytes = 100L * 1024L * 1024L
         },
-        readerArchiveOptions: new ReaderArchiveOptions {
         MaxEntryCount = 5000
-        })
+    })
     .Build();
 ```
 
@@ -45,15 +44,14 @@ using OfficeIMO.Archives;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddCsvHandler()
     .AddJsonHandler()
-    .AddArchiveHandler(
-        traversalOptions: new ArchiveTraversalOptions {
-        MaxSelectedEntryCount = 500,
-        MaxExpandedBytes = 200L * 1024L * 1024L
+    .AddArchiveHandler(new ReaderArchiveOptions {
+        Traversal = new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 500,
+            MaxExpandedBytes = 200L * 1024L * 1024L
         },
-        readerArchiveOptions: new ReaderArchiveOptions {
         ReadNestedArchives = true,
         MaxNestedDepth = 2
-        })
+    })
     .Build();
 
 foreach (var chunk in reader.Enumerate("evidence.zip", new ReaderOptions {
@@ -72,15 +70,14 @@ using OfficeIMO.Reader.Archives;
 using OfficeIMO.Archives;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddArchiveHandler(
-        traversalOptions: new ArchiveTraversalOptions {
-        MaxSelectedEntryCount = 100,
-        MaxCompressionRatio = 50,
-        MaxEntryBytes = 10L * 1024L * 1024L
+    .AddArchiveHandler(new ReaderArchiveOptions {
+        Traversal = new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = 100,
+            MaxCompressionRatio = 50,
+            MaxEntryBytes = 10L * 1024L * 1024L
         },
-        readerArchiveOptions: new ReaderArchiveOptions {
         ReadNestedArchives = false
-        })
+    })
     .Build();
 
 var chunks = reader.Enumerate("upload.zip").ToList();
@@ -134,7 +131,7 @@ Nothing is extracted to disk. ZIP, 7z, RAR, TAR and ISO files given as a path ar
 
 Temporary files are created with private permissions and removed when enumeration completes, fails, is cancelled or is disposed early. Limits bound logical bytes, not process peak memory: a handler can need more memory than the member it reads.
 
-**Limits.** Archive input and nested settings are on `ReaderArchiveOptions`; member selection is on `ArchiveTraversalOptions`. Both are passed to `AddArchiveHandler`, or through `ReaderAllOptions.Archives` and `ReaderAllOptions.ArchiveTraversal` with `AddAllOfficeIMOHandlers`.
+**Limits.** Archive input and nested settings are on `ReaderArchiveOptions`; member selection is on `ArchiveTraversalOptions`. Set `ReaderArchiveOptions.Traversal` before passing the options to `AddArchiveHandler` or assigning them to `ReaderAllOptions.Archives`.
 
 | Limit | Default | At the limit |
 | --- | --- | --- |
@@ -175,11 +172,11 @@ var reader = new OfficeDocumentReaderBuilder()
                 MaxSelectedBytes = 4 * GiB,
                 MaxExpandedBytes = 4 * GiB,
                 MaxDecompressionWorkBytes = 12 * GiB
-            })
-        },
-        ArchiveTraversal = new ArchiveTraversalOptions {
-            MaxEntryBytes = 512L * 1024 * 1024,
-            MaxExpandedBytes = 4 * GiB
+            }),
+            Traversal = new ArchiveTraversalOptions {
+                MaxEntryBytes = 512L * 1024 * 1024,
+                MaxExpandedBytes = 4 * GiB
+            }
         }
     })
     .Build();

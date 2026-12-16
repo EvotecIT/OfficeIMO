@@ -8,9 +8,10 @@ using OfficeIMO;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Import;
 
-var imported = JupyterImporter.Load("report.qmd", JupyterImportFormat.Quarto);
-using var notebook = imported.Value;
-foreach (var finding in imported.Report.Diagnostics) {
+OfficeConversionReport report = null!;
+using var notebook = JupyterImporter.Load("report.qmd", JupyterImportFormat.Quarto,
+    new JupyterImportOptions { OnReport = value => report = value });
+foreach (var finding in report.Diagnostics) {
     Console.WriteLine(finding.Message);
 }
 notebook.Save("report.ipynb", new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -50,9 +51,9 @@ rendering and native source writing are outside the import profiles. Exporters
 apply their own static MIME and resource policies.
 
 `JupyterImportOptions.Limits` controls input size, cell and output counts and
-parser limits. Review `imported.Report.Diagnostics` for unsupported structures
+parser limits. Review `report.Diagnostics` for unsupported structures
 and approximations. The imported model passes those diagnostics to the standard
-exporters. Call `imported.ThrowIfLoss()` to reject a lossy import before
+exporters. Call `report.ThrowIfLoss()` to reject a lossy import before
 writing an artifact.
 
 ## Pair a Jupytext script with saved results
@@ -62,12 +63,13 @@ using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Import;
 
 using var companion = await JupyterDocument.LoadAsync("analysis.ipynb");
-var imported = await JupyterImporter.LoadAsync(
+using var notebook = await JupyterImporter.LoadAsync(
     "analysis.py",
     JupyterImportFormat.JupytextPercent,
-    new JupyterImportOptions { PairedNotebook = companion });
-using var notebook = imported.Value;
-imported.ThrowIfLoss();
+    new JupyterImportOptions {
+        PairedNotebook = companion,
+        OnReport = report => report.ThrowIfLoss()
+    });
 notebook.Save("updated.ipynb");
 ```
 
@@ -81,8 +83,7 @@ companion. OfficeIMO does not search for sidecars.
 ## Exchange PowerShell source
 
 ```csharp
-var imported = JupyterImporter.Load("report.ps1", JupyterImportFormat.PowerShellScript);
-using var notebook = imported.Value;
+using var notebook = JupyterImporter.Load("report.ps1", JupyterImportFormat.PowerShellScript);
 notebook.Save("report.ipynb");
 notebook.SaveAsPowerShell("roundtrip.ps1", new JupyterPowerShellExportOptions {
     LossPolicy = OfficeLossPolicy.Fail

@@ -57,7 +57,7 @@ using OfficeIMO.Word;
 
 using var document = WordDocument.Create("Letter.docx");
 document.PageSetup.Header.AddParagraph("Northwind Traders");
-document.PageSetup.Footer.AddParagraph("Page ").AddPageNumber(includeTotalPages: true);
+document.PageSetup.Footer.AddParagraph("Page ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
 document.AddImage("logo.png", width: OfficeLength.Centimeters(4));
 document.AddParagraph("Dear customer,");
@@ -92,7 +92,7 @@ using var document = WordDocument.Load("Contract.docx");
 document.ReplaceAll(new Regex(@"(\d{2})/(\d{2})/(\d{4})"), "$3-$2-$1");
 document.ReplaceAll(new Regex(@"\bTBD\b"), match => "to be confirmed");
 document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
-    (match, p) => p.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true));
+    (match, p) => p.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), new WordHyperlinkOptions { ApplyStyle = true }));
 
 WordRange amount = document.Find("1,000 EUR").Ranges[0];
 amount.AddBookmark("Amount");                   // spans exactly "1,000 EUR"; REF fields show it
@@ -149,8 +149,8 @@ heading.ThemeColor = OfficeColorRole.Accent1;   // follows later theme changes
 heading.ThemeFont = WordThemeFont.Major;
 
 WordStyle note = document.Styles.AddParagraphStyle("Note", "Note");
-note.IndentationBefore = OfficeLength.Centimeters(1);
-note.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
+note.IndentStart = OfficeLength.Centimeters(1);
+note.ParagraphFillColor = OfficeColor.Parse("#FFF2CC");
 WordStyle term = document.Styles.AddCharacterStyle("Term", "Key Term");
 term.Bold = true;
 
@@ -341,7 +341,7 @@ notes.StartNumber = 1;
 notes.NumberingRestart = WordNoteNumberRestart.EachSection;
 ```
 
-`AddMacro(path, bytes or stream)` returns the attached `WordMacroProject`.
+`AddVbaProject(path, bytes or stream)` returns the attached `WordVbaProject`.
 Use its `ToBytes`, `Save`, `Modules` and `Remove` members while the document is
 open. Replacing or removing the project invalidates earlier project handles.
 Reading and attaching a project never executes its code.
@@ -358,7 +358,7 @@ using var document = WordDocument.Create();
 WordList list = document.AddCustomList();
 WordListLevel level = list.AddListLevel(1, WordListLevelKind.BulletSquareSymbol, "Arial");
 level.IndentationLeft = OfficeLength.Centimeters(1.25);
-level.IndentationHanging = OfficeLength.Points(18);
+level.HangingIndent = OfficeLength.Points(18);
 list.AddItem("Review the deployment");
 document.Save("custom-list.docx");
 ```
@@ -368,6 +368,7 @@ document.Save("custom-list.docx");
 `WordPaperStyle` applies shared typography, page chrome, covers, metric strips and quiet tables. Configure its colors, fonts and table density once, then use the same style across reports:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Create("assessment.docx");
@@ -393,7 +394,7 @@ Run width and tracking are readable and writable on `WordParagraph`:
 ```csharp
 var text = document.AddParagraph("Condensed text");
 text.CharacterScale = 75; // Percentage, from 1 through 600.
-text.Spacing = 10;        // Twips: 10 adds half a point per glyph.
+text.CharacterSpacing = OfficeLength.Points(0.5);
 ```
 
 Set `CharacterScale` to 100 for an explicit normal-width override, or to `null`
@@ -460,26 +461,27 @@ document.Save();
 
 ## Shapes and lines
 
-Shape dimensions, positions and line weights use `OfficeLength`. `AddShape`
-creates a VML shape; its `Width`, `Height`, nullable `Left`, `Top` and
-`StrokeWeight` properties use the same lengths. `AddShapeDrawing` creates a
-DrawingML shape; `TryGetLayoutSnapshot` reads its persisted frame.
+`AddShape` creates a DrawingML shape. Supply `OfficeLength` values for its
+dimensions, `StrokeWidth` and optional offsets. A shape with a `Left` or `Top`
+offset floats on the page. For a legacy inline rectangle, rounded rectangle,
+ellipse or line, set `WordShapeOptions.Vml` to `true` and omit both offsets.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Create("shapes.docx");
-var shape = document.AddShape(WordShapeType.RoundedRectangle,
+var shape = document.AddShape(OfficePresetShapeType.RoundRectangle,
     OfficeLength.Centimeters(4), OfficeLength.Points(36),
-    fillColor: OfficeColor.Parse("#DDEEFF"));
+    new WordShapeOptions { FillColor = OfficeColor.Parse("#DDEEFF") });
 shape.Left = OfficeLength.Points(18);
 shape.Top = OfficeLength.Points(24);
-shape.StrokeWeight = OfficeLength.Points(1);
+shape.StrokeWidth = OfficeLength.Points(1);
 
-document.AddParagraph().AddShapeDrawing(WordShapeType.Ellipse,
+document.AddParagraph().AddShape(OfficePresetShapeType.Ellipse,
     OfficeLength.Inches(1), OfficeLength.Centimeters(1),
-    OfficeLength.Points(36), OfficeLength.Points(72));
+    new WordShapeOptions { Left = OfficeLength.Points(36), Top = OfficeLength.Points(72) });
 document.AddParagraph().AddLine(OfficeLength.Zero, OfficeLength.Zero,
     OfficeLength.Centimeters(4), OfficeLength.Zero, OfficeColor.Blue);
 document.Save();
@@ -487,13 +489,13 @@ document.Save();
 
 ## Paragraph formatting and inheritance
 
-`AddPageNumber(includeTotalPages: true)` uses its source run's typography for both page fields and the separator. Font family, size and colour can be set before or after adding the fields; unrelated runs keep their own formatting.
+`AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true })` uses its source run's typography for both page fields and the separator. Font family, size and colour can be set before or after adding the fields; unrelated runs keep their own formatting.
 
 For paper tables, call `WordPaperStyle.FitTableColumnsToHeaders(table, relativeWidths)` after populating and styling the header. It fits the requested column ratios within the table/container width while reserving each header's longest word plus padding. Hyphenated labels stay intact. It requires rectangular, unmerged rows and throws if the header minima cannot fit; call it before merging note rows and again after changing page geometry or header typography.
 
-`WordTableOfContent.TitleParagraph` exposes the existing contents heading for ordinary paragraph styling and pagination. For example, set its `Style` to `WordParagraphStyle.Heading2` and `PageBreakBefore` to `true` to begin a dedicated contents page. Refreshing entries retains the authored heading, and PDF conversion honors its paragraph formatting.
+`WordTableOfContents.TitleParagraph` exposes the existing contents heading for ordinary paragraph styling and pagination. For example, set its `Style` to `WordParagraphStyle.Heading2` and `PageBreakBefore` to `true` to begin a dedicated contents page. Refreshing entries retains the authored heading, and PDF conversion honors its paragraph formatting.
 
-Use `LineSpacing = 360` with `LineSpacingRule = OfficeLineSpacingRule.Multiple` for 1.5 lines. `LineSpacingPoints = 18` selects exact spacing when the paragraph has no explicit rule; declare `AtLeast` to use an 18-point minimum. Assigning `null` to `LineSpacingPoints` removes its numeric value and retains an authored rule in DOCX. Word applies a spacing rule only with a numeric value in the same declaration; otherwise the complete value/rule pair is inherited. Native DOC saving carries document-default spacing into root paragraph styles without changing the source styles.
+Set `paragraph.LineSpacing` to `OfficeLineSpacing.Multiple(1.5)` for one and a half lines, `OfficeLineSpacing.Exact(OfficeLength.Points(18))` for a fixed height or `OfficeLineSpacing.AtLeast(OfficeLength.Points(18))` for a minimum height.
 
 Paragraph pagination controls support explicit on, off, and inherited values. Use the nullable `*Override` properties to disable a setting enabled by a paragraph style, or set them to `null` to remove direct formatting:
 
@@ -526,9 +528,9 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 var page = document.Sections[0].PageSetup.Size;
-page.PageSize = WordPaperSize.Tabloid;
+page.PaperSize = WordPaperSize.Tabloid;
 page.Orientation = OfficePageOrientation.Landscape;
-WordPageSizeDefinition? definition = WordPageSize.GetDefinition(WordPaperSize.Tabloid);
+OfficePageSize dimensions = OfficePageSizes.Tabloid;
 ```
 
 Presets include Letter, Legal, Statement, Executive, A3–A6, JIS B4/B5, Tabloid, C sheet, and number 9, number 10, DL, C5, C4, B5 and Monarch envelopes. `WordPaperSize.B5` retains its established JIS dimensions of 182 × 257 mm; `EnvelopeB5` measures 176 × 250 mm. The shared `OfficePageSizes` catalog owns physical dimensions.
@@ -549,11 +551,11 @@ section.PageSetup.Size.Width = OfficeLength.Inches(8.5);
 section.PageSetup.Size.Height = OfficeLength.Inches(11);
 section.PageSetup.Margins.Left = OfficeLength.Centimeters(2.5);
 var paragraph = document.AddParagraph("A measured paragraph");
-paragraph.IndentationFirstLine = OfficeLength.Inches(0.5);
-paragraph.LineSpacingAfter = OfficeLength.Points(8);
+paragraph.FirstLineIndent = OfficeLength.Inches(0.5);
+paragraph.SpacingAfter = OfficeLength.Points(8);
 var row = document.AddTable(1, 1).Rows[0];
 row.MinimumHeight = OfficeLength.Points(20);
-row.Cells[0].MarginLeft = OfficeLength.Millimeters(2);
+row.Cells[0].PaddingLeft = OfficeLength.Millimeters(2);
 document.Save();
 ```
 
@@ -600,7 +602,7 @@ Use `AddTabStop` to configure a paragraph's explicit tab positions in twentieths
 ```csharp
 var paragraph = document.AddParagraph("Label\t12.50");
 document.Settings.DecimalSymbol = ".";
-paragraph.ClearTabStops().AddTabStop(1440, WordTabAlignment.Decimal);
+paragraph.ClearTabStops().AddTabStop(OfficeLength.Inches(1), WordTabAlignment.Decimal);
 ```
 
 `Settings.DecimalSymbol` stores the DOCX document's decimal separator. It accepts one noncontrol Unicode character; assigning `null` removes the explicit setting. OfficeIMO PDF export uses that separator for body and table decimal tabs, so grouping punctuation in values such as `1,234.56` does not become the alignment anchor. Other applications also apply their locale and language handling when rendering decimal tabs.
@@ -735,16 +737,13 @@ var paragraph = document.AddParagraph();
 var image = paragraph.AddImage("logo.png", width: OfficeLength.Pixels(160), height: OfficeLength.Pixels(64));
 ```
 
-Crop an embedded picture using lengths measured on the original image:
+`WordImage.Crop` selects a source rectangle without resizing the displayed frame. Each value is the fraction to remove from that edge. This example removes 10% from the left and 5% from the right.
 
 ```csharp
-image.CropLeft = OfficeLength.Centimeters(0.5);
-image.CropRight = OfficeLength.Centimeters(0.25);
+image.Crop = new OfficeImageSourceCrop(left: 0.1, top: 0, right: 0.05, bottom: 0);
 ```
 
-The physical crop properties use the source image's pixel dimensions and horizontal or vertical resolution. They keep the displayed image scale and resize its frame, so the same crop selects the same source area after resizing. Floating pictures also adjust their anchor to keep the original picture in place, including rotation and mirrors. Assign `null` to restore an edge. `SetCrop(left, top, right, bottom)` applies four `OfficeLength?` values together, validating both axes before changing either.
-
-The `CropLeftRatio`, `CropTopRatio`, `CropRightRatio` and `CropBottomRatio` properties select fractions of the original image: `0.1` means 10% of the original dimension. They leave the displayed frame unchanged. Negative physical crops expand the DOCX frame with empty margins; Word-to-PDF currently reports `NativeImageCropApproximated` for these source outsets. Physical cropping requires a readable embedded source and a floating position that can be resolved without pagination; use the ratio properties when only the source selection should change.
+Set `image.Crop` to `OfficeImageSourceCrop.None` to restore the full source. Imported negative margins read as zero. Word-to-PDF reports `NativeImageCropApproximated` when it approximates source outsets.
 
 Use `image.Clone(destinationParagraph)` to copy an image to another paragraph,
 header, footer, or document. The destination owns its image relationships and fresh DrawingML
@@ -791,7 +790,7 @@ document.AddParagraph("Jump target").AddBookmark("target-section");
 document.AddParagraph()
     .AddHyperlink("Open project site", new Uri("https://github.com/EvotecIT/OfficeIMO"));
 document.AddParagraph()
-    .AddHyperlink("Jump inside document", "target-section", addStyle: true);
+    .AddBookmarkLink("Jump inside document", "target-section", new WordHyperlinkOptions { ApplyStyle = true });
 ```
 
 `AddBookmark` on a paragraph marks a position. To bookmark, comment on or link text that is already in the document, including part of a run or several paragraphs, use a [text range](officeimo.word-guide.md#text-ranges).
@@ -1124,6 +1123,7 @@ password explicitly to null to export an encrypted source as clear XML.
 ### Legacy DOC files
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Legacy;
 
@@ -1213,10 +1213,12 @@ WordPerfect 5 and 6 use separate record grammars. Encrypted documents and malfor
 ### Protection
 
 ```csharp
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word;
 
-document.Settings.ProtectionPassword = "owner-password";
-document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
+document.Settings.Protect(new WordProtectionOptions {
+    Type = WordDocumentProtectionType.ReadOnly,
+    Password = "owner-password"
+});
 ```
 
 ### Editable equations from the shared math model
@@ -1418,7 +1420,7 @@ Create diagrams through a paragraph in the containing story:
 
 ```csharp
 WordSmartArt diagram = document.PageSetup.Header.AddParagraph()
-    .AddSmartArt(WordSmartArtType.BasicProcess);
+    .AddSmartArt(OfficeDiagramKind.Process);
 diagram.SetNodeText(0, "Review");
 WordSmartArtNode approval = diagram.AddNode("Approve");
 approval.Text = "Approve and publish";

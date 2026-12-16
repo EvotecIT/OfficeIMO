@@ -180,9 +180,9 @@ var reader = new OfficeDocumentReaderBuilder()
             MaxInputBytes = 2 * GiB,
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits {
                 MaxInputBytes = 2 * GiB, MaxSelectedBytes = 4 * GiB, MaxExpandedBytes = 4 * GiB, MaxDecompressionWorkBytes = 12 * GiB
-            })
-        },
-        ArchiveTraversal = new ArchiveTraversalOptions { MaxEntryBytes = 512L * 1024 * 1024, MaxExpandedBytes = 4 * GiB }
+            }),
+            Traversal = new ArchiveTraversalOptions { MaxEntryBytes = 512L * 1024 * 1024, MaxExpandedBytes = 4 * GiB }
+        }
     })
     .Build();
 foreach (ReaderChunk chunk in reader.Enumerate("exports.zip"))

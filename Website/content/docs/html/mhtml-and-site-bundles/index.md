@@ -162,7 +162,7 @@ options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = true;
 
 HtmlPdfRenderRequestResult result = await bundle.RenderPdfAsync(
     HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
-File.WriteAllBytes("saved-site.pdf", result.ToBytes());
+File.WriteAllBytes("saved-site.pdf", result.Value.ToBytes());
 ```
 
 ### CLI

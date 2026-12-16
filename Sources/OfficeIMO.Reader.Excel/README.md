@@ -115,8 +115,10 @@ Selected Lotus 1-2-3, Quattro Pro, Multiplan, Works, SYLK (`.slk`), and DIF (`.d
 
 ```csharp
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddExcelAndLegacyHandlers(new SpreadsheetImportOptions {
-        MaxInputBytes = 64 * 1024 * 1024
+    .AddExcelAndLegacyHandlers(new ReaderExcelOptions {
+        LegacyImport = new SpreadsheetImportOptions {
+            MaxInputBytes = 64 * 1024 * 1024
+        }
     })
     .Build();
 

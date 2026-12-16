@@ -34,13 +34,14 @@ Rotation updates the selected pages in a newly written document. It is intended 
 ## Rotate from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("scans.pdf");
-PdfPageSelector pages = PdfPageSelector.Parse("1,3-5,last");
-PdfDocument rotated = source.Pages.Rotate(90, pages);
+OfficePageSelector pages = OfficePageSelector.Parse("1,3-5,last");
+source.Pages.Rotate(90, pages);
 
-File.WriteAllBytes("scans.rotated.pdf", rotated.ToBytes());
+source.Save("scans.rotated.pdf");
 ```
 
 The browser report records the resolved selector, source and output page counts, and rotation angle. The source file is never overwritten.

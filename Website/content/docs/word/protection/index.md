@@ -57,7 +57,7 @@ Reviewers can still edit, but every change is tracked, or they can only add comm
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("contract.docx");
-document.Settings.ProtectionType = WordDocumentProtectionType.TrackedChanges;
+document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.TrackedChanges });
 document.Save("contract-for-review.docx");
 ```
 

@@ -55,14 +55,14 @@ The [PDF API reference](/api/pdf/) is generated from the built assembly and is t
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+using var document = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
         .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
         .Table(new[] {
             new[] { "Task", "Owner", "Due" },
-            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
-    .Meta(title: "Service review", author: "Operations")
-    .Save("Service-review.pdf");
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })));
+document.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+document.Save("Service-review.pdf");
 ```
 
 ## Read text and tables

@@ -79,7 +79,7 @@ PrintGroup(notebook.Name, notebook.Sections, notebook.SectionGroups, 0);
 
 ```powershell
 $options = New-OfficeOneNoteNotebookOptions -IncludeRecycleBin
-$notebook = Open-OfficeOneNote -Path '.\Work notebook.onepkg' -Options $options
+$notebook = Open-OfficeOneNote -Path '.\Work notebook.onepkg' -LoadOptions $options
 $notebook.Sections | ForEach-Object { $_.Pages } | Select-Object Title, LastModifiedUtc
 ```
 
@@ -108,7 +108,7 @@ foreach (OneNoteSectionGroup group in notebook.SectionGroups) {
 
 ```powershell
 $options = New-OfficeOneNoteNotebookOptions -NoSectionContent
-Open-OfficeOneNote -Path '.\Work notebook\Open Notebook.onetoc2' -Options $options
+Open-OfficeOneNote -Path '.\Work notebook\Open Notebook.onetoc2' -LoadOptions $options
 ```
 
 ## Create a notebook and a .onepkg package

@@ -33,18 +33,21 @@ verified: 2026-11-14
 <!-- docs-picture: visio-stencils network.vsdx -->
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Stencils;
 
 using VisioDocument document = VisioDocument.Create("network.vsdx");
 VisioPage page = document.AddPage("Network", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-VisioShape server = page.AddStencilShape(VisioStencils.Network.Get("server"), "server",
-    OfficeLength.Inches(2), OfficeLength.Inches(4), "Application server");
-VisioShape database = page.AddStencilShape(VisioStencils.Network.Get("database"), "database",
-    OfficeLength.Inches(6), OfficeLength.Inches(4), "Orders database");
+VisioShape server = page.AddStencilShape(VisioStencils.Network.Get("server"),
+    OfficeLength.Inches(2), OfficeLength.Inches(4), "Application server", id: "server");
+VisioShape database = page.AddStencilShape(VisioStencils.Network.Get("database"),
+    OfficeLength.Inches(6), OfficeLength.Inches(4), "Orders database", id: "database");
 
-page.AddConnector(server, database, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
+page.AddConnector(server, database, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left
+});
 
 document.Save();
 ```
@@ -104,7 +107,7 @@ Console.WriteLine($"{catalog.Shapes.Count} masters in {catalog.Name}");
 
 using VisioDocument document = VisioDocument.Create("custom.vsdx");
 VisioPage page = document.AddPage("Custom", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-page.AddStencilShape(catalog.Shapes[0], "first", OfficeLength.Inches(3), OfficeLength.Inches(4), catalog.Shapes[0].Name);
+page.AddStencilShape(catalog.Shapes[0], OfficeLength.Inches(3), OfficeLength.Inches(4), catalog.Shapes[0].Name, id: "first");
 document.Save();
 ```
 

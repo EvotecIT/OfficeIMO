@@ -15,6 +15,7 @@ dotnet add package OfficeIMO.Xps
 ## Read and convert
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Xps;
 
@@ -62,7 +63,7 @@ using OfficeIMO.Xps;
 
 XpsDocument document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.OpenXps });
 string font = document.AddFont(File.ReadAllBytes("licensed-font.ttf"));
-XpsPage page = document.AddPage(816, 1056);
+XpsPage page = document.AddPage(OfficePageSizes.Letter);
 page.AddPath("M48,48 H768 V1008 H48 Z", OfficeColor.Parse("#F2F5FA"));
 page.AddText("Quarterly report", font, OfficeLength.Points(21),
     OfficeLength.Pixels(72), OfficeLength.Pixels(112));
@@ -94,7 +95,7 @@ package. Repeated references share their backing document or page.
 XpsDocument document = XpsDocument.Load("report.oxps");
 XpsFixedDocument appendix = document.AddDocument();
 document.Documents[0].MovePageTo(0, appendix, 0);
-appendix.AddPage(816, 1056);
+appendix.AddPage(OfficePageSizes.Letter);
 document.MoveDocument(document.Documents.Count - 1, 0);
 document.Save("reordered.oxps");
 ```

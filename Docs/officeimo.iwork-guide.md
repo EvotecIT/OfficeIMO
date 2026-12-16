@@ -56,6 +56,7 @@ The [native creation evidence](https://github.com/EvotecIT/OfficeIMO/blob/master
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 var document = IWorkPagesDocument.Create(); // US Letter, 72-point body margins
@@ -85,7 +86,7 @@ steps.AddItem("Record reference details", level: 2);
 document.AddParagraph("An ordinary paragraph preserves the counters.");
 steps.AddItem("Review"); // parent 8; the next child starts at 1
 steps.AddRichItem(new[] {
-    new IWorkTextRunData("Important", "Arial", OfficeLength.Points(12), "003366", bold: true),
+    new IWorkTextRunData("Important", "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"), bold: true),
     new IWorkTextRunData(" check", "Arial", OfficeLength.Points(12))
 }, level: 1);
 document.Save("report.pages");
@@ -146,6 +147,7 @@ The [default header/footer reference](../Sources/OfficeIMO.TestAssets/Documents/
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 var spreadsheet = IWorkNumbersDocument.Create();

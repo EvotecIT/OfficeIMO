@@ -140,7 +140,7 @@ var printers = new PrintService(new PrintServiceOptions {
     RequireEncryption = true,
     Credentials = new NetworkCredential("print-service", password)
 });
-await printers.PrintAsync("payslip.pdf", "ipps://printer.local/ipp/print");
+await printers.PrintAsync(PrintRequest.FromFile("payslip.pdf", "ipps://printer.local/ipp/print"));
 ```
 
 - `RequireEncryption` refuses every call that would reach a printer or a remote CUPS scheduler unencrypted, including status and capability queries. Installed queues stay available, and the operating system decides how it connects them to the device.

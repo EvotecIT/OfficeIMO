@@ -55,7 +55,7 @@ using OfficeIMO.PowerPoint;
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
 
 PowerPointDeckPreflightReport report = presentation.InspectPreflight();
-report.SaveJson("deck.preflight.json");
+File.WriteAllText("deck.preflight.json", report.ToJson());
 
 var options = new PowerPointDeckPreflightOptions {
     FailureSeverity = OfficeDiagnosticSeverity.Error

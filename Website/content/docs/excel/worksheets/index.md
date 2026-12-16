@@ -123,7 +123,7 @@ sheet.Cell("A1")
     .Italic()
     .FontSize(OfficeLength.Points(14))
     .FontFamily("Arial")
-    .Color(OfficeColor.Parse("FF0000"));  // Red text
+    .FontColor(OfficeColor.Parse("FF0000"));  // Red text
 
 workbook.Save();
 ```
@@ -139,7 +139,7 @@ var sheet = workbook.AddSheet("Data");
 
 sheet.Range("A1:B1")
     .FillColor(OfficeColor.Parse("4472C4"))   // Blue background
-    .Color(OfficeColor.Parse("FFFFFF"))       // White text
+    .FontColor(OfficeColor.Parse("FFFFFF"))       // White text
     .Border(ExcelBorderStyle.Thin, OfficeColor.Parse("1F3864"));
 
 workbook.Save();
@@ -204,7 +204,7 @@ var sheet = workbook.AddSheet("Data");
 // Set column width
 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(25));
 sheet.ColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Centimeters(3)));
-sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
+sheet.RowHeight(1, OfficeLength.Points(24));
 
 // Auto-fit (requires data to be populated first)
 sheet.AutoFitColumn(1);
@@ -271,7 +271,7 @@ var sheet = workbook.AddSheet("Data");
 sheet.PageSetup.Header.Center.Text = "Monthly Sales Report";
 sheet.PageSetup.Footer.Left.Text = "Page &P of &N";
 sheet.PageSetup.Footer.Right.Text = "&D";
-sheet.PageSetup.Header.Right.Image(File.ReadAllBytes("logo.png"), "image/png");
+sheet.PageSetup.Header.Right.Image(File.ReadAllBytes("logo.png"));
 
 // A different first page
 sheet.PageSetup.DifferentFirstPage = true;

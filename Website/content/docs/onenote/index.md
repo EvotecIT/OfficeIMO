@@ -136,7 +136,7 @@ Console.WriteLine($"{section.Pages.Count} pages");
 
 ```powershell
 $options = New-OfficeOneNoteLoadOptions -MaxInputBytes 67108864
-Open-OfficeOneNote -Path .\Planning.one -Options $options
+Open-OfficeOneNote -Path .\Planning.one -LoadOptions $options
 ```
 
 ## Save in FSSHTTP format

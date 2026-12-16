@@ -39,7 +39,7 @@ sheet.Range("A1:C1")
 
 sheet.Range("B2:B3").NumberFormat("#,##0.00");
 sheet.Range("C2:C3").NumberFormat("0.0%");
-sheet.Cell("A3").Italic().Color(OfficeColor.Parse("595959"));
+sheet.Cell("A3").Italic().FontColor(OfficeColor.Parse("595959"));
 
 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));
 sheet.View.Freeze(topRows: 1);

@@ -1,6 +1,6 @@
 ---
 title: "Building Excel Reports with Parallel Compute"
-description: "Learn how OfficeIMO.Excel uses a parallel threading model to accelerate bulk cell writes, AutoFit, and formula recalculation for large workbooks."
+description: "Build a large worksheet from an array, configure the workbook execution policy and measure AutoFit on your data."
 date: 2025-03-20
 tags: [excel, performance, threading]
 categories: [Tutorial, Deep Dive]
@@ -17,25 +17,22 @@ A typical financial report might contain tens of thousands of rows across multip
 
 ## Enabling Parallel Mode
 
-OfficeIMO.Excel exposes a `ParallelOptions` property on the workbook:
+Use the workbook’s `Execution` property to set the threshold and worker limit for parallel computation.
 
 ```csharp
 using OfficeIMO.Excel;
 
 using var workbook = ExcelDocument.Create("BigReport.xlsx");
 
-workbook.ParallelOptions = new ExcelParallelOptions
-{
-    MaxDegreeOfParallelism = Environment.ProcessorCount,
-    MinRowsPerPartition = 1000
-};
+workbook.Execution.MaxDegreeOfParallelism = Environment.ProcessorCount;
+workbook.Execution.ParallelThreshold = 10_000;
 ```
 
-Setting `MinRowsPerPartition` prevents the scheduler from creating too many tiny work items, which would hurt performance through overhead.
+In automatic mode the threshold helps keep small operations sequential. An operation can have its own threshold in `workbook.Execution.OperationThresholds`.
 
 ## Bulk Cell Writes
 
-The `WriteBulk` API accepts a two-dimensional array and distributes row ranges across threads:
+Prepare a rectangular array, then assign it to the matching range in one call.
 
 ```csharp
 var sheet = workbook.AddSheet("Sales");
@@ -47,25 +44,22 @@ for (int r = 0; r < 50_000; r++)
     data[r, 0] = $"SKU-{r:D6}";
     data[r, 1] = Random.Shared.Next(1, 500);
     data[r, 2] = Math.Round(Random.Shared.NextDouble() * 99.99, 2);
-    data[r, 3] = $"=B{r + 2}*C{r + 2}";
+    data[r, 3] = (int)data[r, 1] * (double)data[r, 2];
     data[r, 4] = DateTime.Today.AddDays(-Random.Shared.Next(0, 365));
 }
 
-// Headers
-sheet.SetRow(0, new object[] { "SKU", "Quantity", "Unit Price", "Total", "Date" });
-
-// Parallel bulk write starting at row 1
-sheet.WriteBulk(data, startRow: 1);
+sheet.Range("A1:E1").Values(new object[,] { { "SKU", "Quantity", "Unit Price", "Total", "Date" } });
+sheet.Range("A2:E50001").Values(data);
 ```
 
-Internally, `WriteBulk` partitions the row range, and each partition writes directly to a separate region of the underlying XML. Because Open XML stores sheet data in row order, there is no contention between threads.
+The array starts at index zero. The first worksheet row contains the headers, so the data starts at A2.
 
 ## Parallel AutoFit
 
-Column width calculation requires measuring the rendered width of every cell in a column. OfficeIMO parallelises this per-column:
+Column width calculation measures cell content. The workbook execution policy controls when it can run in parallel.
 
 ```csharp
-sheet.AutoFitColumns(); // uses workbook.ParallelOptions automatically
+sheet.AutoFitColumns();
 ```
 
 The exact benefit depends on the number of rows, the width of the sheet, the host machine, and the fonts involved in width calculation.
@@ -82,18 +76,20 @@ Treat the feature as something to benchmark on your own workload rather than ass
 
 ## Thread Safety Notes
 
-Each sheet maintains its own write lock, so you can safely populate different sheets from different threads as well:
+Keep changes to a shared workbook on one thread. You can prepare independent arrays in parallel, then apply them in order.
 
 ```csharp
-Parallel.ForEach(sheetConfigs, config =>
-{
-    var sheet = workbook.AddSheet(config.Name);
-    sheet.WriteBulk(config.Data, startRow: 1);
-    sheet.AutoFitColumns();
-});
-```
+var months = new[] { "January", "February", "March" };
+var reports = months.AsParallel().AsOrdered()
+    .Select(month => (Month: month, Data: new object[,] { { "Period", month } }))
+    .ToArray();
 
-Just be sure to call `AddSheet` inside a lock or pre-create the sheets before entering the parallel loop, since the sheet collection itself is not concurrent.
+foreach (var report in reports) {
+    var page = workbook.AddSheet(report.Month);
+    page.Range("A1:B1").Values(report.Data);
+    page.AutoFitColumns();
+}
+```
 
 ## Conclusion
 

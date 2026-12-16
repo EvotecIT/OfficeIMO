@@ -37,6 +37,7 @@ verified: 2026-11-14
 <!-- docs-picture: visio-create service-map.vsdx -->
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
 using VisioDocument document = VisioDocument.Create("service-map.vsdx");
@@ -47,12 +48,14 @@ VisioShape api = page.AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(4
 
 foreach (VisioShape box in new[] { web, api }) {
     box.FillColor = OfficeColor.Parse("3E63DD");
-    box.LineColor = OfficeColor.Parse("3E63DD");
+    box.StrokeColor = OfficeColor.Parse("3E63DD");
     box.TextStyle = new VisioTextStyle { Color = OfficeColor.White, Bold = true };
 }
 
-VisioConnector call = page.AddConnector(web, api, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
-call.EndArrow = EndArrow.Triangle;
+VisioConnector call = page.AddConnector(web, api, new VisioConnectorOptions {
+    Kind = OfficeConnectorKind.Elbow, StartSide = VisioSide.Right, EndSide = VisioSide.Left
+});
+call.EndArrow = OfficeLineMarkerKind.Triangle;
 call.Label = "calls";
 
 document.Save();

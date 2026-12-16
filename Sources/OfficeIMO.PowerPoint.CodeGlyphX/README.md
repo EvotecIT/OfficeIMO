@@ -19,7 +19,7 @@ using OfficeIMO.PowerPoint.CodeGlyphX;
 
 using var presentation = PowerPointDocument.Create("Talk.pptx");
 PowerPointSlide slide = presentation.AddSlide();
-PowerPointLayoutBox content = presentation.SlideSize.GetContentBox(OfficeLength.Inches(0.5));
+OfficeRect content = presentation.SlideSize.GetContentBox(OfficeLength.Inches(0.5));
 slide.AddQrCode("https://evotec.xyz/talks/officeimo", content);
 presentation.Save();
 ```

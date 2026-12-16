@@ -46,11 +46,17 @@ values.Save("values.merged.yaml");
 `YamlSerializer` follows the `System.Text.Json` API. A source generator ships in the package, so trimmed and NativeAOT applications get generated metadata instead of reflection.
 
 ```csharp
-[YamlSerializable(typeof(AppConfig))]
-internal partial class AppYamlContext : YamlSerializerContext { }
+using OfficeIMO.Yaml;
 
 AppConfig? config = YamlSerializer.Deserialize(File.ReadAllText("app.yaml"), AppYamlContext.Default.AppConfig);
 string yaml = YamlSerializer.Serialize(config!, AppYamlContext.Default.AppConfig);
+
+public sealed class AppConfig {
+    public string Name { get; set; } = "";
+}
+
+[YamlSerializable(typeof(AppConfig))]
+internal partial class AppYamlContext : YamlSerializerContext { }
 ```
 
 ## Features

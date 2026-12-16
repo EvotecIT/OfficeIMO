@@ -1624,9 +1624,9 @@ using System.Collections.Generic;
 using System.IO;
 using OfficeIMO.Drawing;
 
-OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);
+OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
 if (font != null) {
-    Console.WriteLine($"Loaded {path}");
+    Console.WriteLine("The default font is available.");
 }
 
 var embedded = new OfficeFontFaceCollection {

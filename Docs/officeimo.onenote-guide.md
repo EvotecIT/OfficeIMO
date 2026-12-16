@@ -117,11 +117,12 @@ An existing empty notebook directory stays in place, keeping its identity, owner
 Ink and math use reusable models from `OfficeIMO.Drawing`; this package only maps those models to OneNote's native object graph and coordinate system.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 var page = new OneNotePage { Title = "Ink and math" };
 var ink = new OneNoteInk {
-    Layout = new OneNoteLayout { X = 1.0, Y = 2.0 }
+    Layout = new OneNoteLayout { X = OfficeLength.Inches(1), Y = OfficeLength.Inches(2) }
 };
 var stroke = new OfficeInkStroke {
     Color = OfficeColor.SteelBlue,

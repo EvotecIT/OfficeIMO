@@ -141,6 +141,6 @@ document.Save("values.formatted.yaml", new YamlSaveOptions {
 
 ```powershell
 $document = Open-OfficeYaml -Path ./values.yaml
-Save-OfficeYaml -Document $document -Path ./values.formatted.yaml -WriteOptions @{ Reformat = $true }
+Save-OfficeYaml -Document $document -Path ./values.formatted.yaml -SaveOptions @{ Reformat = $true }
 Close-OfficeYaml -Document $document
 ```

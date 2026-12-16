@@ -303,7 +303,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
             .Element(element => element
                 .Background(OfficeColor.FromRgb(248, 250, 252))
                 .Border(OfficeColor.FromRgb(148, 163, 184))
-                .Padding(OfficeLength.Points(10))
+                .Padding(OfficeInsets.Uniform(OfficeLength.Points(10)))
                 .KeepTogether()
                 .Content(summary => summary
                     .Paragraph(p => p.AddText("A styled, keep-together summary.")))))
@@ -398,7 +398,8 @@ PdfDocument.Create(document => document
         .Semantic(PdfSemanticRole.Article)
         .Background(OfficeColor.FromRgb(248, 250, 252))
         .Border(OfficeColor.FromRgb(148, 163, 184))
-        .Padding(vertical: OfficeLength.Points(10), horizontal: OfficeLength.Points(12))
+        .Padding(new OfficeInsets(OfficeLength.Points(12), OfficeLength.Points(10),
+            OfficeLength.Points(12), OfficeLength.Points(10)))
         .MaxWidth(OfficeLength.Points(420))
         .Align(OfficeAlignment.Center)
         .KeepTogether()
@@ -767,7 +768,7 @@ fragmentStyle.VerticalAlignments = new List<OfficeTextVerticalAlignment> { Offic
 
 PdfDocument.Create().Compose(document => document.Page(page =>
     page.Content(content => content.Item(item =>
-        item.Table(new[] { new[] { lowerHalf } }, style: fragmentStyle)))))
+        item.Table(new[] { new[] { lowerHalf } }, options: new PdfTableOptions { Style = fragmentStyle })))))
     .Save("cell-fragment.pdf");
 ```
 
@@ -881,11 +882,11 @@ foreach (PdfLogicalPage page in result.Pages) {
 
 string markdown = result.ExtractMarkdown();
 PdfDocumentProperties metadata = result.Metadata;
-PdfDocumentSecurityInfo security = result.Security;
-IReadOnlyList<PdfBookmarkItem> bookmarks = result.Bookmarks;
+PdfDocumentInfo info = pdf.Inspect();
+IReadOnlyList<PdfBookmarkItem> bookmarks = info.Bookmarks;
 IReadOnlyList<PdfLogicalLinkAnnotation> links = result.Links;
-IReadOnlyList<PdfFormField> formFields = result.FormFields;
-IReadOnlyList<PdfAttachmentInfo> attachmentMetadata = result.Attachments;
+IReadOnlyList<PdfFormField> formFields = info.FormFields;
+bool hasAttachments = info.HasEmbeddedFiles;
 
 IReadOnlyList<PdfExtractedImage> images = pdf.Images.Extract();
 IReadOnlyList<PdfImagePlacement> placements = pdf.Images.GetPlacements(OfficePageSelector.FromRange(1, 2));
@@ -985,6 +986,7 @@ string withFields = result.ExtractMarkdown(new PdfLogicalMarkdownOptions {
 `PdfReadPage.ExtractText()` keeps adjacent, smaller-font superscripts and subscripts with a unique base line. For example, the following document extracts as `m-1 tail` followed by `H2O`:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = OfficeIMO.OfficeLength.Points(18) })
@@ -1022,7 +1024,7 @@ IReadOnlyList<PdfImagePlacement> placements = pdf.Images.GetPlacements();
 foreach (PdfImagePlacement placement in placements) {
     Console.WriteLine(
         $"Page {placement.PageNumber}: {placement.Width} x {placement.Height}, " +
-        $"opacity={placement.Opacity}, blend={placement.EffectiveBlendMode}, clipped={placement.Clip is not null}");
+        $"opacity={placement.EffectiveOpacity}, blend={placement.EffectiveBlendMode}, clipped={placement.Clip is not null}");
 }
 
 IReadOnlyList<PdfLogicalParagraphContinuationGroup> paragraphs =
@@ -1307,12 +1309,11 @@ PdfDocument second = PdfDocument.Load("second.pdf", new PdfLoadOptions {
     PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
 });
 
-PdfMergeResult result = first.Append(new[] { second }, new PdfMergeOptions());
-using PdfDocument merged = result.RequireValue();
-
-File.WriteAllBytes("merged.pdf", merged.ToBytes());
-Console.WriteLine(result.Report.OutputHasEncryption); // False
-Console.WriteLine(result.Report.Sources[1].PermissionRestrictionsIgnored); // True
+PdfMergeReport report = null!;
+first.Append(second, new PdfMergeOptions { OnReport = value => report = value });
+first.Save("merged.pdf");
+Console.WriteLine(report.OutputHasEncryption); // False
+Console.WriteLine(report.Sources[1].PermissionRestrictionsIgnored); // True
 ```
 
 `IgnoreRestrictions` is an authenticated permission override, not password recovery. The document must still decrypt with the supplied password; an unknown or incorrect password remains an error. Full rewrites of signed PDFs remain blocked because they would invalidate existing signatures.
@@ -1589,7 +1590,7 @@ highlight.StrokeWidth = 0;
 
 using PdfDocument highlighted = PdfDocument.Load("contract.pdf");
 highlighted.Stamp.Content((canvas, page) => canvas
-    .WithBlendMode(OfficeBlendMode.Multiply, blended =>
+    .BlendMode(OfficeBlendMode.Multiply, blended =>
         blended.Shape(highlight, OfficeLength.Points(72), OfficeLength.Points(140))));
 highlighted.Save("contract-highlighted.pdf");
 ```
@@ -1655,17 +1656,16 @@ PdfDocument document = PdfDocument.Load("contract.pdf");
 PdfImagePlacement logo = document.Images.Find(
     new PdfPageRegion(pageNumber: 1, x: 36, y: 720, width: 180, height: 60)).Single();
 
-PdfImageEditResult updated = document.Images.Replace(
+document.Images.Replace(
     logo,
     File.ReadAllBytes("new-logo.png"),
     new PdfImageEditOptions { Layer = PdfImageEditLayer.AboveExistingContent });
 
-PdfImagePlacement replacement = updated.Document.Images.Find(
+PdfImagePlacement replacement = document.Images.Find(
     new PdfPageRegion(1, 36, 720, 180, 60)).Single();
 
-updated.Document.Images.Move(replacement, deltaX: 12, deltaY: -8)
-    .Document
-    .Save("contract-with-new-logo.pdf");
+document.Images.Move(replacement, deltaX: 12, deltaY: -8);
+document.Save("contract-with-new-logo.pdf");
 ```
 
 `Images.Add(...)` fits a new image to a page region. Replacement and movement preserve position, size, and rotation when the source transform is portable; callers explicitly choose whether rewritten content is above or behind existing page content. The editor fails closed for ambiguous placements and for source clipping, opacity, skew/reflection, unresolved transparency, image-mask, raw payload, or inline-image semantics that cannot be reproduced safely. Exact XObject removal remains available for rotated and skewed placements.
@@ -2177,6 +2177,7 @@ Scanned-page images support managed CCITT Group 3/4 decoding and packed 1-, 2-, 
 Convert a source document to `PdfDocument` and use the same paged-image bridge:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
@@ -2421,7 +2422,8 @@ document.Content.Canvas(canvas => canvas.Structure(
     paragraph => paragraph.Structure(
         PdfCanvasStructureRole.Span,
         span => span.Text(new[] { PdfTextRun.Create("Bonjour") },
-            PdfCanvasTextStructureRole.Span, 36, 36, 160, 24),
+            PdfCanvasTextStructureRole.Span, OfficeLength.Points(36), OfficeLength.Points(36),
+            OfficeLength.Points(160), OfficeLength.Points(24)),
         new PdfCanvasStructureOptions { Language = "fr-FR" })));
 ```
 
@@ -2481,6 +2483,7 @@ Use the optional [OfficeIMO.Invoicing.Pdf adapter](../Sources/OfficeIMO.Invoicin
 ## Convert
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf.Excel;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
@@ -2539,6 +2542,7 @@ The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-s
 ### Choose converter-friendly text fallbacks
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;

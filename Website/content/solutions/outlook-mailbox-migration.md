@@ -18,7 +18,7 @@ using OfficeIMO.Email.Store;
 using EmailStoreSession session = EmailStoreSession.Open("archive.ost");
 
 foreach (EmailStoreItemReference reference in session.EnumerateItems(
-    new EmailStoreEnumerationOptions(maxItems: 10_000))) {
+    new EmailStoreEnumerationOptions { MaxItems = 10_000 })) {
     EmailStoreItem item = session.ReadItem(reference);
     string folderPath = string.Join("/",
         session.FolderCatalog.GetPath(reference.FolderKey).Select(folder => folder.Name));

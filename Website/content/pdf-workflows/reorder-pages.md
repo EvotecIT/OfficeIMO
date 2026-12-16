@@ -34,13 +34,14 @@ Reordering writes pages in the sequence supplied by the caller. That sequence mu
 ## Reorder from .NET
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("scan.pdf");
-PdfPageSelector order = PdfPageSelector.Parse("3,1,2,4-last");
-PdfDocument reordered = source.Pages.Reorder(order).ToDocument();
+OfficePageSelector order = OfficePageSelector.Parse("3,1,2,4-last");
+source.Pages.Reorder(order);
 
-File.WriteAllBytes("scan.reordered.pdf", reordered.ToBytes());
+source.Save("scan.reordered.pdf");
 ```
 
 The operation creates a new document and preserves the page count. Use [extract pages](/pdf/extract-pages/) or [delete pages](/pdf/delete-pages/) when the output should contain only a subset.

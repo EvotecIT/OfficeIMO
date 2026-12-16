@@ -19,7 +19,7 @@ commands:
 verified: 2026-11-14
 ---
 
-Page operations never change the loaded document in place: each call returns a new `PdfDocument`, so you can chain operations and save the result. Pages are numbered from 1, and page selections use the familiar print-dialog syntax: `"1-3,5"`, `"2"`, `"3,1-2"`.
+Edits change the loaded document in memory. Save to a new path to keep the original file. Splitting and extracting create separate documents. Page numbers start at 1. Selections such as `1-3,5` and `3,1-2` preserve the requested order.
 
 ## Merge PDFs
 
@@ -28,10 +28,10 @@ Page operations never change the loaded document in place: each call returns a n
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("agenda.pdf")
-    .Append("minutes.pdf")
-    .Append("appendix.pdf")
-    .Save("board-pack.pdf");
+using var pack = PdfDocument.Load("agenda.pdf");
+pack.Append("minutes.pdf");
+pack.Append("appendix.pdf");
+pack.Save("board-pack.pdf");
 ```
 
 To merge documents that are already loaded, pass them together:
@@ -44,8 +44,14 @@ PdfDocument[] parts = Directory.GetFiles("weekly", "*.pdf")
     .Select(path => PdfDocument.Load(path))
     .ToArray();
 
-using PdfDocument merged = parts[0].Append(parts.Skip(1)).RequireValue();
-merged.Save("monthly.pdf");
+try {
+    if (parts.Length > 0) {
+        if (parts.Length > 1) parts[0].Append(parts.Skip(1));
+        parts[0].Save("monthly.pdf");
+    }
+} finally {
+    foreach (var part in parts) part.Dispose();
+}
 ```
 
 ### PowerShell
@@ -104,11 +110,18 @@ using OfficeIMO.Pdf;
 PdfDocument pdf = PdfDocument.Load("packet.pdf");
 
 pdf.Pages.Extract(OfficePageSelector.FromRange(1, 3)).Save("summary.pdf");
-pdf.Pages.Delete(2).Save("without-page-2.pdf");
-pdf.Pages.Reorder(2, 3, 1).ToDocument().Save("reordered.pdf");
-pdf.Pages.Rotate(90, 2).Save("rotated.pdf");
-pdf.Pages.Duplicate(1).Save("with-copy.pdf");
-pdf.Pages.Move(1, 3).Save("page-3-first.pdf");
+// Start with a fresh copy for each independent edit.
+void Edit(string output, Action<PdfDocument> change) {
+    using var copy = PdfDocument.Load("packet.pdf");
+    change(copy);
+    copy.Save(output);
+}
+
+Edit("without-page-2.pdf", copy => copy.Pages.Remove(OfficePageSelector.From(2)));
+Edit("reordered.pdf", copy => copy.Pages.Reorder(OfficePageSelector.From(2, 3, 1)));
+Edit("rotated.pdf", copy => copy.Pages.Rotate(90, OfficePageSelector.From(2)));
+Edit("with-copy.pdf", copy => copy.Pages.Duplicate(OfficePageSelector.From(1)));
+Edit("page-3-first.pdf", copy => copy.Pages.Move(1, OfficePageSelector.From(3)));
 ```
 
 ### PowerShell

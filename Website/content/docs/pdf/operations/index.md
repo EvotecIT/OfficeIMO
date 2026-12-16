@@ -38,18 +38,19 @@ Console.WriteLine(result.ExtractMarkdown());
 ## Compose existing documents
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
-PdfDocument.Load("Service-review.pdf")
-    .Append("Appendix.pdf")
-    .Pages.Rotate(90, 2)
-    .Save("Review-pack.pdf");
+using var pack = PdfDocument.Load("Service-review.pdf");
+pack.Append("Appendix.pdf");
+pack.Pages.Rotate(90, OfficePageSelector.From(2));
+pack.Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
 ```
 
-Page operations return a new document and do not overwrite the source; save the result to a different path to keep the original. `first.Append(others, options)` combines several loaded documents under an explicit structure policy and returns the merge report with the merged document, and `pdf.Pages.SplitForProduction(...)` splits by page count, boundary text or target size.
+Append and rotate update the loaded document in memory. Save to a different path to keep the original file. Use `PdfMergeOptions.OnReport` to collect the merge report. `pdf.Pages.SplitForProduction(...)` splits by page count, boundary text or target size.
 
 Stamp and watermark operations support text, images and imported pages. Annotation editors, page operations, metadata changes, and optimization produce mutation evidence where signatures or structural constraints matter.
 
@@ -126,7 +127,7 @@ PdfDocument handout = PdfDocument.Create(pdf => pdf.Content(content => content
         new[] { "Count the till", "" },
         new[] { "Set the alarm", "" },
         new[] { "Lock the front door", "" } })),
-    new PdfCreateOptions { Theme = OfficeTheme.Modern, PageSetup = { Size = PdfPageSizes.A5 } });
+    new PdfCreateOptions { Theme = OfficeTheme.Modern, PageSetup = { Size = OfficePageSizes.A5 } });
 
 PrintJob job = PrintJob.Create(handout, new PrintLayoutOptions { PagesPerSheet = 2 });
 File.WriteAllBytes("sheet-1.png", job.RenderSheet(1, dpi: 96).ToBytes());

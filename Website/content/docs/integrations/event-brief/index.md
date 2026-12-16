@@ -137,7 +137,7 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelRow -Row 1 -Height 30 -Bold $true
         Set-OfficeExcelCell -Address A2 -Value $scope
         if ($records.Count) {
-            ExcelTable -InputObject $records -StartRow 4 -Name EventRegister `
+            ExcelTable -InputObject $records -Address A4 -Name EventRegister `
                 -Style TableStyleMedium2
             for ($row = 5; $row -lt 5 + $records.Count; $row++) {
                 Set-OfficeExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated `
