@@ -28,7 +28,7 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
     private int _count;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="ArchiveWriter.Finish"/> or Dispose; file content is copied when it is added.</summary>
+    /// written by <see cref="ArchiveWriter.Complete"/> or Dispose; file content is copied when it is added.</summary>
     public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false)
         : base(ArchiveFormat.Cab, options) {
         CabArchiveWriterOptions settings = options ?? new CabArchiveWriterOptions();

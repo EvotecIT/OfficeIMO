@@ -43,7 +43,7 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     /// <summary>What to do when the destination already holds files: Fail (the default) requires an absent or empty folder;
     /// Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's SkippedFiles lists the files kept.</summary>
     [Parameter]
-    public ArchiveExtractionOverwrite Overwrite { get; set; } = ArchiveExtractionOverwrite.Fail;
+    public ArchiveExtractionConflict Overwrite { get; set; } = ArchiveExtractionConflict.Fail;
 
     /// <summary>Finite extraction limits, an optional password, and opt-in passive prefix limits.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveExtractionOptions))]
@@ -58,7 +58,7 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
             var options = Options ?? new ArchiveExtractionOptions();
             // The caller's options object is restored after the call, so -Entry never changes it.
             Func<string, bool>? includeFile = options.IncludeFile;
-            ArchiveExtractionOverwrite overwrite = options.FileConflict;
+            ArchiveExtractionConflict overwrite = options.FileConflict;
             IProgress<ArchiveProgress>? reporter = options.Progress;
             var progress = new OfficeArchiveProgress(this, "Expand archive");
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Overwrite))) options.FileConflict = Overwrite;

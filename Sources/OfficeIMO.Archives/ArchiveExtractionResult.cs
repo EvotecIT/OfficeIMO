@@ -88,6 +88,6 @@ public sealed class ArchiveExtractionResult {
     /// in place because the destination already held them.</summary>
     public IReadOnlyList<string> SkippedFiles { get; }
     /// <summary>Relative paths of the symbolic and hard links created under
-    /// <see cref="ArchiveExtractionLinks.Create"/>, in ordinal order.</summary>
+    /// <see cref="ArchiveExtractionLink.Create"/>, in ordinal order.</summary>
     public IReadOnlyList<string> Links { get; }
 }

@@ -59,8 +59,8 @@ public sealed class ArchiveSkippedMember {
 }
 
 /// <summary>What <see cref="ArchiveRecovery.Recover"/> recovered and what it skipped.</summary>
-public sealed class ArchiveRecoveryReport {
-    internal ArchiveRecoveryReport(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, IReadOnlyList<ArchiveRecoveredMember> members,
+public sealed class ArchiveRecoveryResult {
+    internal ArchiveRecoveryResult(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, IReadOnlyList<ArchiveRecoveredMember> members,
         IReadOnlyList<ArchiveSkippedRange> skippedRanges, IReadOnlyList<ArchiveSkippedMember> skippedMembers, string? decodingError,
         long? decodingErrorOffset) {
         SourceFormat = sourceFormat; OutputFormat = outputFormat; Members = members; SkippedRanges = skippedRanges;
@@ -120,13 +120,13 @@ public static partial class ArchiveRecovery {
     /// <param name="options">Input, entry, expansion, entry-count and work limits, allowed formats, the ZIP legacy code
     /// page and the password for encrypted 7z and RAR members; the defaults apply when null.</param>
     /// <param name="writerOptions">Settings for the repaired archive, shared or for its format
-    /// (<see cref="ArchiveRecoveryReport.OutputFormat"/>), such as the compression level.</param>
+    /// (<see cref="ArchiveRecoveryResult.OutputFormat"/>), such as the compression level.</param>
     /// <param name="cancellationToken">Cancels the scan and the write.</param>
     /// <returns>The recovered members and what was skipped.</returns>
     /// <exception cref="NotSupportedException">The format is not detected, or it is a single compressed file rather than an
     /// archive.</exception>
     /// <exception cref="OfficeLimitExceededException">A configured limit is exceeded.</exception>
-    public static ArchiveRecoveryReport Recover(Stream source, Stream destination, ArchiveFormat? format = null,
+    public static ArchiveRecoveryResult Recover(Stream source, Stream destination, ArchiveFormat? format = null,
         ArchiveExtractionOptions? options = null, ArchiveWriterOptions? writerOptions = null, CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
@@ -164,7 +164,7 @@ public static partial class ArchiveRecovery {
             sink => RecoverListed(data, kind, requested, limits, sink, cancellationToken), cancellationToken);
     }
 
-    private static ArchiveRecoveryReport Write(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, Stream destination,
+    private static ArchiveRecoveryResult Write(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, Stream destination,
         ArchiveWriterOptions settings, ArchiveLimits limits, ArchiveBlockBudget work, Func<Sink, (string? Error, long? Offset)> scan,
         CancellationToken token) {
         (string? Error, long? Offset) decoding;
@@ -173,9 +173,9 @@ public static partial class ArchiveRecovery {
             sink = new Sink(writer, settings.CreatePaths(), limits, work, outputFormat.Container);
             decoding = scan(sink);
             token.ThrowIfCancellationRequested();
-            writer.Finish();
+            writer.Complete();
         }
-        return new ArchiveRecoveryReport(sourceFormat, outputFormat, sink.Members.AsReadOnly(), sink.SkippedRanges.AsReadOnly(),
+        return new ArchiveRecoveryResult(sourceFormat, outputFormat, sink.Members.AsReadOnly(), sink.SkippedRanges.AsReadOnly(),
             sink.SkippedMembers.OrderBy(member => member.Ordinal).ToList().AsReadOnly(), decoding.Error, decoding.Offset);
     }
 

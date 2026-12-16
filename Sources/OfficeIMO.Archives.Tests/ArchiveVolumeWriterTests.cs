@@ -23,12 +23,14 @@ public sealed class ArchiveVolumeWriterTests {
     public void SplitZipVolumesKeepEveryHeaderWholeAndReadAsOneArchive(ArchiveCompression compression, bool descriptors) {
         using var fixture = new ArchiveFixtures();
         string target = Path.Combine(fixture.Root, "set.zip");
-        TestArchives.Write(ArchiveFormat.Zip, target, Entries(),
+        OfficeConversionReport report = TestArchives.Write(ArchiveFormat.Zip, target, Entries(),
             new ZipArchiveWriterOptions { Compression = compression, DataDescriptors = descriptors, VolumeSize = VolumeSize });
 
         string[] volumes = Directory.GetFiles(fixture.Root, "set.*").OrderBy(path => path.EndsWith(".zip", StringComparison.Ordinal))
             .ThenBy(path => path, StringComparer.Ordinal).ToArray();
         Assert.True(volumes.Length > 2);
+        Assert.Equal(volumes, report.OutputFiles);
+        Assert.Equal(Entries().Length, report.ItemsWritten);
         Assert.Equal(Enumerable.Range(1, volumes.Length - 1).Select(index => "set.z" + index.ToString("D2")).Append("set.zip"),
             volumes.Select(Path.GetFileName));
         Assert.All(volumes, volume => Assert.InRange(new FileInfo(volume).Length, 1, VolumeSize));

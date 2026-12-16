@@ -198,7 +198,7 @@ using (ArchiveWriter cab = ArchiveWriter.Create(Path.Combine(root, "written.cab"
     foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory(source)) {
         if (!entry.IsDirectory) cab.Add(entry); // CAB stores files only
     }
-    cab.Finish();
+    cab.Complete();
 }
 ```
 

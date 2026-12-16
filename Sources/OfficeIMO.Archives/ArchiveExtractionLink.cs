@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>What extraction does with selected symbolic and hard link members.</summary>
-public enum ArchiveExtractionLinks {
+public enum ArchiveExtractionLink {
     /// <summary>A selected link member fails the extraction before anything is published. The default.</summary>
     Refuse,
     /// <summary>Selected link members are left out of the result.</summary>
@@ -13,7 +13,7 @@ public enum ArchiveExtractionLinks {
 }
 
 /// <summary>Which archived Unix permission bits extraction applies to regular files on supported .NET Unix hosts.</summary>
-public enum ArchiveExtractionPermissions {
+public enum ArchiveExtractionPermission {
     /// <summary>Files keep the filesystem defaults. The default.</summary>
     None,
     /// <summary>Applies the three execute bits; other bits keep the filesystem defaults.</summary>

@@ -1,13 +1,13 @@
 namespace OfficeIMO.Archives.Tests;
 
-public sealed class ArchiveExtractionOverwriteTests {
+public sealed class ArchiveExtractionConflictTests {
     private static readonly DateTimeOffset ArchiveTime = new(2022, 6, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData(ArchiveExtractionOverwrite.Skip, "existing", "existing")]
-    [InlineData(ArchiveExtractionOverwrite.Overwrite, "archived", "archived")]
-    [InlineData(ArchiveExtractionOverwrite.OverwriteIfNewer, "existing", "archived")]
-    public void MergingPoliciesDecidePerFile(ArchiveExtractionOverwrite policy, string newerExisting, string olderExisting) {
+    [InlineData(ArchiveExtractionConflict.Skip, "existing", "existing")]
+    [InlineData(ArchiveExtractionConflict.Overwrite, "archived", "archived")]
+    [InlineData(ArchiveExtractionConflict.OverwriteIfNewer, "existing", "archived")]
+    public void MergingPoliciesDecidePerFile(ArchiveExtractionConflict policy, string newerExisting, string olderExisting) {
         using var fixture = new ArchiveFixtures();
         string archive = Path.Combine(fixture.Root, "merge.zip");
         TestArchives.Write(ArchiveFormat.Zip, archive, new[] {
@@ -46,7 +46,7 @@ public sealed class ArchiveExtractionOverwriteTests {
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination));
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination,
-            new ArchiveExtractionOptions { FileConflict = ArchiveExtractionOverwrite.Overwrite }));
+            new ArchiveExtractionOptions { FileConflict = ArchiveExtractionConflict.Overwrite }));
         Assert.Equal("a file named like the folder", File.ReadAllText(Path.Combine(fixture.Destination, "docs")));
     }
 
@@ -67,7 +67,7 @@ public sealed class ArchiveExtractionOverwriteTests {
         File.SetLastWriteTimeUtc(target, archived.AddDays(1));
 
         ArchiveExtractionResult result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            FileConflict = ArchiveExtractionOverwrite.OverwriteIfNewer, IncludeFile = path => path == member
+            FileConflict = ArchiveExtractionConflict.OverwriteIfNewer, IncludeFile = path => path == member
         });
 
         Assert.Contains(member, result.SkippedFiles);

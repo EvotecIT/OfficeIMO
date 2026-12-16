@@ -44,7 +44,7 @@ public sealed class SevenZipArchiveWriterTests {
 
         using var fixtures = new ArchiveFixtures();
         first.Position = 0;
-        ArchiveReader.Extract(first, fixtures.Destination, new() { UnixPermissions = ArchiveExtractionPermissions.Execute });
+        ArchiveReader.Extract(first, fixtures.Destination, new() { UnixPermissions = ArchiveExtractionPermission.Execute });
         string emptyDirectory = Path.Combine(fixtures.Destination, "tree", "empty-dir");
         string file = Path.Combine(fixtures.Destination, "tree", "café.bin");
         Assert.True(Directory.Exists(emptyDirectory));

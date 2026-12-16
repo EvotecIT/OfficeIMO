@@ -116,6 +116,7 @@ public sealed class TarWrapperTests {
         byte[] whole = ReadFixture(fixture);
         byte[] truncated = whole.Take(whole.Length / 2).ToArray();
         OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadTar(truncated));
+        Assert.Contains(codec, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

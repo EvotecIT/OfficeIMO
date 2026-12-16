@@ -34,7 +34,7 @@ internal static partial class ArchiveExtractor {
         using var archive = SevenZipArchive.Open(source, limits, token);
         var selected = new List<SevenZipArchiveEntry>();
         Func<SevenZipArchiveEntry, bool>? select = null;
-        if (limits.Links != ArchiveExtractionLinks.Refuse) {
+        if (limits.Links != ArchiveExtractionLink.Refuse) {
             // Links leave the file selection; their targets are the member content, read separately.
             var links = archive.List().Where(entry => entry.Kind == ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath))
                 .ToDictionary(entry => entry.RelativePath, StringComparer.Ordinal);

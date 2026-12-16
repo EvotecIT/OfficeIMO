@@ -94,7 +94,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip
     foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site")) {
         writer.Add(entry);
     }
-    writer.Finish();
+    writer.Complete();
 }
 
 using (ArchiveReader archive = ArchiveReader.Open("site.zip")) {

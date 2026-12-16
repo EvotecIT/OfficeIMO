@@ -58,7 +58,7 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
-The format is detected from bytes, not the file name. By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `Overwrite` to `ArchiveExtractionOverwrite.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
+The format is detected from bytes, not the file name. By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `Overwrite` to `ArchiveExtractionConflict.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
 
 On Linux and macOS, `UnixPermissions` restores execute bits (`Execute`) or all read, write and execute bits (`All`); setuid, setgid and sticky bits are never applied. Archives with links are refused unless `Links` is `Skip` or `Create`. `Create` adds symbolic and hard links once the files are in place, and only when each target is relative and stays inside the destination without passing through another link.
 
@@ -85,14 +85,14 @@ using OfficeIMO.Archives;
 using (ArchiveWriter writer = ArchiveWriter.Create("site.tar.gz", ArchiveFormat.TarGZip)) {
     foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site"))
         writer.Add(entry);
-    writer.Finish();
+    writer.Complete();
 }
 
 using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Zip,
     new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch() })) {
     writer.Add(ArchiveWriteEntry.Directory("data"));
     writer.Add(ArchiveWriteEntry.File("data/summary.csv", () => File.OpenRead("summary.csv")));
-    writer.Finish();
+    writer.Complete();
 }
 ```
 

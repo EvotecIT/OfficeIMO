@@ -90,7 +90,7 @@ internal static partial class ComicWriter {
             Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
         }, leaveOpen: true);
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, token);
-        writer.Finish();
+        writer.Complete();
     }
 
     private static long ExpandedLimit(long maximumInputBytes, long maximumOutputBytes) =>

@@ -14,7 +14,7 @@ public sealed class CabArchiveWriterTests {
             new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }, leaveOpen: true)) {
             writer.Add(ArchiveWriteEntry.File("first", first));
             writer.Add(ArchiveWriteEntry.File("second", second));
-            writer.Finish();
+            writer.Complete();
         }
 
         byte[] cabinet = output.ToArray();

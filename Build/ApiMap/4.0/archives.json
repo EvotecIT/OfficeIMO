@@ -310,12 +310,12 @@
         "ArchiveWriteEntry.File",
         "ArchiveWriterOptions.ArchiveWriterOptions"
       ],
-      "replacement": "`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`.",
+      "replacement": "`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Complete`, which returns an `OfficeConversionReport`. A path writer replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`.",
       "renames": [
         {
           "old": "ZipArchiveWriter.Create(path, entries, options)",
           "new": "ArchiveWriter.Create(path, ArchiveFormat.Zip, options)",
-          "note": "Then `writer.Add(entry)` for each entry and `writer.Finish()`."
+          "note": "Then `writer.Add(entry)` for each entry and `writer.Complete()`."
         },
         {
           "old": "TarArchiveWriter.Create(path, entries, options)",
@@ -372,7 +372,7 @@
       "example": {
         "language": "csharp",
         "before": "using var writer = new ZipArchiveWriter(stream, options, leaveOpen: true);\nwriter.AddFile(\"readme.txt\", content);",
-        "after": "using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen: true);\nwriter.Add(ArchiveWriteEntry.File(\"readme.txt\", content));\nwriter.Finish();"
+        "after": "using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen: true);\nwriter.Add(ArchiveWriteEntry.File(\"readme.txt\", content));\nwriter.Complete();"
       }
     },
     {
@@ -401,7 +401,7 @@
       "id": "archive-extraction-permissions-and-links",
       "title": "Archive extraction permissions and links",
       "action": "change",
-      "replacement": "`ArchiveExtractionOptions.RestoreUnixExecutePermissions = true` → `UnixPermissions = ArchiveExtractionPermissions.Execute`; `All` restores the read and write bits too. Extraction refuses selected symbolic or hard links unless `Links` is `Skip` or `Create`, or `IncludeFile` leaves them out. ZIP symbolic links written by Unix tools were extracted as small text files before; they now need one of those settings."
+      "replacement": "`ArchiveExtractionOptions.RestoreUnixExecutePermissions = true` → `UnixPermissions = ArchiveExtractionPermission.Execute`; `All` restores the read and write bits too. Extraction refuses selected symbolic or hard links unless `Links` is `ArchiveExtractionLink.Skip` or `ArchiveExtractionLink.Create`, or `IncludeFile` leaves them out. ZIP symbolic links written by Unix tools were extracted as small text files before; they now need one of those settings."
     },
     {
       "id": "gzip-streams",
@@ -469,9 +469,10 @@
         "ArchiveExtractionOptions.Overwrite"
       ],
       "new": [
-        "ArchiveExtractionOptions.FileConflict"
+        "ArchiveExtractionOptions.FileConflict",
+        "ArchiveExtractionConflict"
       ],
-      "replacement": "The property is named `FileConflict`, like the file-conflict setting of every save. It keeps the `ArchiveExtractionOverwrite` values, which add the merge policies `Skip` and `OverwriteIfNewer`.",
+      "replacement": "The property is named `FileConflict`, like the file-conflict setting of every save, and takes an `ArchiveExtractionConflict`. Extraction writes a folder rather than one file, so its values add the merge policies `Skip` and `OverwriteIfNewer` and have no `Rename`.",
       "renames": [
         {
           "old": "options.Overwrite",
@@ -487,6 +488,64 @@
         "ArchiveReader.GetPortablePaths"
       ],
       "replacement": "`GetPortablePaths(normalizeContainedZipPaths = false, cancellationToken = default)` takes the flag before the token. Calls that passed the token positionally name it: `archive.GetPortablePaths(cancellationToken: token)`."
+    },
+    {
+      "id": "archive-writer-complete",
+      "title": "Archive writers finish with `Complete`",
+      "action": "rename",
+      "old": [
+        "ArchiveWriter.Finish",
+        "ArchiveWriter.FinishAsync"
+      ],
+      "new": [
+        "ArchiveWriter.Complete",
+        "ArchiveWriter.CompleteAsync"
+      ],
+      "replacement": "Streaming writers finish with `Complete` across OfficeIMO. `Complete(cancellationToken)` and `CompleteAsync(cancellationToken)` return an `OfficeConversionReport` with the format, the number of entries and, for a path writer, the published file or volumes in `OutputFiles`. Disposing an unfinished writer still completes it.",
+      "renames": [
+        {
+          "old": "writer.Finish()",
+          "new": "writer.Complete()"
+        },
+        {
+          "old": "await writer.FinishAsync(token)",
+          "new": "await writer.CompleteAsync(token)"
+        }
+      ]
+    },
+    {
+      "id": "archive-parameter-names",
+      "title": "Archive input parameters are named `path`, `stream` and `bytes`",
+      "action": "rename",
+      "old": [
+        "ArchiveInspector.ReadMsiMetadata",
+        "ZstandardDictionary.Load",
+        "ZstandardDictionary.LoadRaw"
+      ],
+      "new": [
+        "ArchiveReader.ReadMsiMetadata",
+        "ZstandardDictionary.Load",
+        "ZstandardDictionary.LoadRaw"
+      ],
+      "replacement": "Only calls that pass these arguments by name change. `ZstandardDictionary.Load` and `LoadRaw` take a `ReadOnlyMemory<byte>`, which a byte array converts to, and a trailing cancellation token.",
+      "renames": [
+        {
+          "old": "ReadMsiMetadata(packagePath: path, ...)",
+          "new": "ReadMsiMetadata(path: path, ...)"
+        },
+        {
+          "old": "ReadMsiMetadata(source: stream, ...)",
+          "new": "ReadMsiMetadata(stream: stream, ...)"
+        },
+        {
+          "old": "ZstandardDictionary.Load(dictionary: bytes, options)",
+          "new": "ZstandardDictionary.Load(bytes: bytes, options, cancellationToken)"
+        },
+        {
+          "old": "ZstandardDictionary.LoadRaw(content: bytes, options)",
+          "new": "ZstandardDictionary.LoadRaw(bytes: bytes, options, cancellationToken)"
+        }
+      ]
     }
   ]
 }

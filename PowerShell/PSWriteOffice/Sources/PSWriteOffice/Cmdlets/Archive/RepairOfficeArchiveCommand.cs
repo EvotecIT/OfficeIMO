@@ -21,7 +21,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz
 /// $report.SkippedRanges | Format-Table Offset, Length, Reason</code></example>
 [Cmdlet(VerbsDiagnostic.Repair, "OfficeArchive", SupportsShouldProcess = true)]
-[OutputType(typeof(ArchiveRecoveryReport))]
+[OutputType(typeof(ArchiveRecoveryResult))]
 public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
@@ -56,7 +56,7 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
             string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
             string destination = ResolveOutputPath(OutputPath);
             if (!ShouldProcess(destination, "Write the members recovered from " + source)) return;
-            ArchiveRecoveryReport? report = null;
+            ArchiveRecoveryResult? report = null;
             OfficeCompressedFile.Write(destination, Force, output => {
                 using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                 report = ArchiveRecovery.Recover(input, output, Format, Options,

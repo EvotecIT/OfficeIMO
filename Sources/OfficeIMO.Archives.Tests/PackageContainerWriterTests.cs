@@ -120,7 +120,7 @@ public sealed class PackageContainerWriterTests {
             } else {
                 Assert.Throws<IOException>(() => writer.Add(ArchiveWriteEntry.File("second.txt", () => new FailingAfterOneBlock())));
             }
-            Assert.Throws<InvalidOperationException>(() => writer.Finish());
+            Assert.Throws<InvalidOperationException>(() => writer.Complete());
         }
         Assert.Equal(0, destination.Length);
     }

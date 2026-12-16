@@ -119,7 +119,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(VolumeSize))) options.VolumeSize = VolumeSize;
             using ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options);
             foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);
-            writer.Finish();
+            writer.Complete();
             foreach (string published in writer.PublishedPaths) WriteObject(new FileInfo(published));
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {

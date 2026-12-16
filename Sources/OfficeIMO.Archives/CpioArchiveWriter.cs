@@ -42,7 +42,7 @@ internal sealed class CpioArchiveWriter : ArchiveWriter {
     private readonly ArchiveWriteBuffer _buffer;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="ArchiveWriter.Finish"/> or Dispose; file content is copied when it is added.</summary>
+    /// written by <see cref="ArchiveWriter.Complete"/> or Dispose; file content is copied when it is added.</summary>
     public CpioArchiveWriter(Stream destination, CpioArchiveWriterOptions? options = null, bool leaveOpen = false)
         : base(ArchiveFormat.Cpio, options) {
         CpioArchiveWriterOptions settings = options ?? new CpioArchiveWriterOptions();

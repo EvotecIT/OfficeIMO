@@ -31,7 +31,7 @@ public sealed class ArchiveWriterContractTests {
         using var actual = new MemoryStream();
         await using (ArchiveWriter writer = ArchiveWriter.Create(actual, format, leaveOpen: true)) {
             foreach (ArchiveWriteEntry entry in Entries(name)) await writer.AddAsync(entry);
-            await writer.FinishAsync();
+            await writer.CompleteAsync();
         }
 
         Assert.Equal(expected.ToArray(), actual.ToArray());
@@ -55,7 +55,7 @@ public sealed class ArchiveWriterContractTests {
         using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip, new ArchiveWriterOptions { MaxOutputBytes = 1024 })) {
             Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => {
                 writer.Add(ArchiveWriteEntry.File("large.bin", new byte[4096], compression: ArchiveCompression.Stored));
-                writer.Finish();
+                writer.Complete();
             }).LimitName);
         }
         Assert.Equal(published, File.ReadAllBytes(path));
@@ -164,7 +164,7 @@ public sealed class ArchiveWriterContractTests {
         await Assert.ThrowsAsync<IOException>(() => writer.AddAsync(
             ArchiveWriteEntry.File("broken.txt", () => throw new IOException("The source is unavailable."))));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.FinishAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => writer.CompleteAsync());
         Assert.Throws<InvalidOperationException>(() => writer.Add(ArchiveWriteEntry.File("late.txt", new byte[] { 2 })));
         await writer.DisposeAsync();
         Assert.False(File.Exists(path));
