@@ -318,23 +318,23 @@ namespace OfficeIMO.Tests {
         public void StencilGalleryDocumentCreatesPagedCategoryReviewDocument() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioStencilCatalog catalog = VisioStencilCatalog.Create("Review Catalog", builder => {
-                builder.AddWithMetadata("review.worker", "Worker", "Process", "Compute", OfficeLength.Inches(1.6), OfficeLength.Inches(0.9), keywords: new[] {
+                builder.Add("review.worker", "Worker", "Process", "Compute", OfficeLength.Inches(1.6), OfficeLength.Inches(0.9), keywords: new[] {
                     "service"
                 }, aliases: new[] {
                     "processor"
                 }, tags: new[] {
                     "runtime"
                 });
-                builder.AddWithMetadata("review.runtime", "Runtime", "Rectangle", "Compute", OfficeLength.Inches(1.6), OfficeLength.Inches(0.9), keywords: new[] {
+                builder.Add("review.runtime", "Runtime", "Rectangle", "Compute", OfficeLength.Inches(1.6), OfficeLength.Inches(0.9), keywords: new[] {
                     "container"
                 });
-                builder.AddWithMetadata("review.api", "API", "Process", "Integration", OfficeLength.Inches(1.7), OfficeLength.Inches(0.9), keywords: new[] {
+                builder.Add("review.api", "API", "Process", "Integration", OfficeLength.Inches(1.7), OfficeLength.Inches(0.9), keywords: new[] {
                     "gateway"
                 });
-                builder.AddWithMetadata("review.queue", "Queue", "Data", "Integration", OfficeLength.Inches(1.5), OfficeLength.Inches(0.85), keywords: new[] {
+                builder.Add("review.queue", "Queue", "Data", "Integration", OfficeLength.Inches(1.5), OfficeLength.Inches(0.85), keywords: new[] {
                     "broker"
                 });
-                builder.AddWithMetadata("review.topic", "Topic", "Data", "Integration", OfficeLength.Inches(1.5), OfficeLength.Inches(0.85), keywords: new[] {
+                builder.Add("review.topic", "Topic", "Data", "Integration", OfficeLength.Inches(1.5), OfficeLength.Inches(0.85), keywords: new[] {
                     "event"
                 });
             });
@@ -384,8 +384,8 @@ namespace OfficeIMO.Tests {
         public void StencilGalleryDocumentRestoresExistingMasterPreferenceAndReservesOverviewIds() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioStencilCatalog catalog = VisioStencilCatalog.Create("Review Catalog", builder => {
-                builder.AddWithMetadata("review.api", "API", "Process", "A/B", OfficeLength.Inches(1.7), OfficeLength.Inches(0.9));
-                builder.AddWithMetadata("review.worker", "Worker", "Process", "A B", OfficeLength.Inches(1.6), OfficeLength.Inches(0.9));
+                builder.Add("review.api", "API", "Process", "A/B", OfficeLength.Inches(1.7), OfficeLength.Inches(0.9));
+                builder.Add("review.worker", "Worker", "Process", "A B", OfficeLength.Inches(1.6), OfficeLength.Inches(0.9));
             });
             VisioDocument document = VisioDocument.Create(filePath);
             document.UseMastersByDefault = false;
@@ -420,8 +420,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CustomStencilCatalogBuilderCreatesSearchablePaletteAndPlaceableShapes() {
             VisioStencilCatalog catalog = VisioStencilCatalog.Create("Custom Infrastructure", builder => {
-                builder.Add("custom.cache", "Cache", "Process", "Infrastructure", OfficeLength.Inches(1.8), OfficeLength.Inches(0.9), "redis", "memory-store");
-                builder.AddWithMetadata(
+                builder.Add("custom.cache", "Cache", "Process", "Infrastructure", OfficeLength.Inches(1.8), OfficeLength.Inches(0.9), keywords: new[] { "redis", "memory-store" });
+                builder.Add(
                     "custom.archive",
                     "Object Archive",
                     "Data",
@@ -467,7 +467,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void StencilMetadataCanSetSourceAttributionWithoutOptionalPreviewData() {
             var catalog = VisioStencilCatalog.Create("Infrastructure", builder => {
-                builder.AddWithMetadata("infra.api", "API", "Process", "Infrastructure",
+                builder.Add("infra.api", "API", "Process", "Infrastructure",
                     OfficeLength.Inches(1.8), OfficeLength.Inches(0.9), sourceAttribution: "Design team");
             });
             var shape = Assert.Single(catalog.Shapes);
@@ -481,8 +481,8 @@ namespace OfficeIMO.Tests {
         public void StencilCatalogManifestRoundTripsMetadataAndLoadedCatalogCanPlaceShapes() {
             string manifestPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".officeimo-visio-stencils.xml");
             VisioStencilCatalog source = VisioStencilCatalog.Create("Reusable Infrastructure", builder => {
-                builder.Add("infra.api", "API", "Process", "Infrastructure", OfficeLength.Inches(1.8), OfficeLength.Inches(0.9), "service", "http");
-                builder.AddWithMetadata(
+                builder.Add("infra.api", "API", "Process", "Infrastructure", OfficeLength.Inches(1.8), OfficeLength.Inches(0.9), keywords: new[] { "service", "http" });
+                builder.Add(
                     "infra.queue",
                     "Queue",
                     "Data",
@@ -536,7 +536,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void StencilCatalogManifestPreservesLicensingAndUnsupportedState() {
             VisioStencilCatalog source = VisioStencilCatalog.Create(
-                "Licensed package", builder => { builder.AddWithMetadata(
+                "Licensed package", builder => { builder.Add(
                     "external.unsupported",
                     "Unsupported package master",
                     "VendorMaster",
@@ -582,7 +582,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void StencilCatalogManifestDropsSourcePackagePathsByDefault() {
-            VisioStencilCatalog source = VisioStencilCatalog.Create("Untrusted Catalog", builder => builder.AddWithMetadata(
+            VisioStencilCatalog source = VisioStencilCatalog.Create("Untrusted Catalog", builder => builder.Add(
                     "external.master",
                     "External Master",
                     "ExternalMaster",
@@ -618,7 +618,7 @@ namespace OfficeIMO.Tests {
             string manifestPath = Path.Combine(baseDirectory, "catalog.xml");
 
             try {
-                VisioStencilCatalog source = VisioStencilCatalog.Create("Untrusted Catalog", builder => builder.AddWithMetadata(
+                VisioStencilCatalog source = VisioStencilCatalog.Create("Untrusted Catalog", builder => builder.Add(
                         "external.master",
                         "External Master",
                         "ExternalMaster",

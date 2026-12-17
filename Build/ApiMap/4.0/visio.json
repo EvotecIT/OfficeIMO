@@ -1624,6 +1624,19 @@
         "Participant"
       ],
       "replacement": "Change `Branch(from, label, to)` to `Connect(from, to, label: label)`. The target now precedes the label. Use `Participant(id, text)` for a service in a sequence diagram."
+    },
+    {
+      "id": "stencil-add",
+      "title": "Include metadata when adding stencil shapes",
+      "action": "merge",
+      "old": [
+        "VisioStencilCatalogBuilder.AddWithMetadata",
+        "VisioStencilCatalogBuilder.Add(..., params string[])"
+      ],
+      "new": [
+        "VisioStencilCatalogBuilder.Add"
+      ],
+      "replacement": "Rename `AddWithMetadata` to `Add`. Pass keyword strings together as `keywords: new[] { \"host\", \"server\" }`. The optional metadata arguments follow that collection. Recompile even when the call omits keywords."
     }
   ]
 }

@@ -1087,3 +1087,7 @@ Use `paragraph.ApplyStyle(style)` and `paragraph.ApplyCharacterStyle(characterSt
 ## Place a table or text box horizontally
 
 Use `WordHorizontalPlacement.Inside` or `.Outside` for text boxes and floating tables, including the PowerShell text box command. The new numbers match the table values. Migrate stored text box values by name, as 3 and 4 have exchanged meanings.
+
+## Insert an empty list item
+
+Use `list.AddItem(wordParagraph: paragraph, level: level)` to insert the first item after a paragraph. Later anchored additions follow the last list item. Use `list.AddItem()` for an empty item or supply text as the first argument. Replace method groups bound to the paragraph overload with lambdas.

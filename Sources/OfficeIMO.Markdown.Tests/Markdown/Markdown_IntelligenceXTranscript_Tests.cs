@@ -546,7 +546,7 @@ flowchart LR
 
         [Fact]
         public void IntelligenceXMarkdownRenderer_Can_Parse_Typed_Visual_Fence_Options() {
-            var parsed = IntelligenceXMarkdownRenderer.ParseVisualFenceOptions(
+            var parsed = IntelligenceXVisualFenceOptions.Parse(
                 "ix-chart {#quarterly-summary .wide .accent title=\"Quarterly Revenue\" pinned theme=\"amber\" variant=compact view=timeline maxItems=12}");
 
             Assert.Equal("ix-chart", parsed.Language);
@@ -565,7 +565,7 @@ flowchart LR
         [Fact]
         public void IntelligenceXMarkdownRenderer_Can_Parse_Typed_Visual_Fence_Options_From_Shared_Fence_Info() {
             var fenceInfo = MarkdownCodeFenceInfo.Parse("ix-network title=\"Relationship Map\" pin mode=graph limit=8");
-            var parsed = IntelligenceXMarkdownRenderer.ParseVisualFenceOptions(fenceInfo);
+            var parsed = IntelligenceXVisualFenceOptions.FromFenceInfo(fenceInfo);
 
             Assert.Equal("ix-network", parsed.Language);
             Assert.Equal("Relationship Map", parsed.Title);

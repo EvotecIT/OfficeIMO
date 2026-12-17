@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel {
             int count = 1,
             ExcelMutationPlanOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default) =>
-            PlanInsertRows(firstRow, count, options).ApplyWithDiagnostics(cancellationToken);
+            PlanInsertRows(firstRow, count, options).Apply(cancellationToken);
 
         /// <summary>Plans and transactionally deletes rows with bounded rollback and post-edit diagnostics.</summary>
         public ExcelMutationResult DeleteRowsTransactional(
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
             int count = 1,
             ExcelMutationPlanOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default) =>
-            PlanDeleteRows(firstRow, count, options).ApplyWithDiagnostics(cancellationToken);
+            PlanDeleteRows(firstRow, count, options).Apply(cancellationToken);
 
         internal void ApplyStructuralRowMutationPlan(
             ExcelRowMutationKind kind,

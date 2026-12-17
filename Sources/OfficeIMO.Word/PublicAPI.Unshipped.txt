@@ -694,6 +694,8 @@
 *REMOVED*OfficeIMO.Word.WordLineSpacingRule.AtLeast = 2 -> OfficeIMO.Word.WordLineSpacingRule
 *REMOVED*OfficeIMO.Word.WordLineSpacingRule.Auto = 0 -> OfficeIMO.Word.WordLineSpacingRule
 *REMOVED*OfficeIMO.Word.WordLineSpacingRule.Exact = 1 -> OfficeIMO.Word.WordLineSpacingRule
+*REMOVED*OfficeIMO.Word.WordList.AddItem(OfficeIMO.Word.WordParagraph? wordParagraph, int level = 0) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordList.AddItem(string? text, int level = 0, OfficeIMO.Word.WordParagraph? wordParagraph = null) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordList.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordListLevel.IndentationHanging.get -> OfficeIMO.OfficeLength
@@ -704,6 +706,7 @@
 *REMOVED*OfficeIMO.Word.WordListLevelAlignment.Center = 1 -> OfficeIMO.Word.WordListLevelAlignment
 *REMOVED*OfficeIMO.Word.WordListLevelAlignment.Left = 0 -> OfficeIMO.Word.WordListLevelAlignment
 *REMOVED*OfficeIMO.Word.WordListLevelAlignment.Right = 2 -> OfficeIMO.Word.WordListLevelAlignment
+*REMOVED*OfficeIMO.Word.WordListScope.Item(string? text, int level = 0, OfficeIMO.Word.WordParagraph? wordParagraph = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordListScope.Underline(OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.get -> bool
@@ -2167,6 +2170,7 @@ OfficeIMO.Word.WordLineNumbering.Restart.set -> void
 OfficeIMO.Word.WordLineNumbering.Start.get -> int
 OfficeIMO.Word.WordLineNumbering.Start.set -> void
 OfficeIMO.Word.WordLineNumberingFluent
+OfficeIMO.Word.WordList.AddItem(string? text = null, int level = 0, OfficeIMO.Word.WordParagraph? wordParagraph = null) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordList.Underline.get -> bool
 OfficeIMO.Word.WordList.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
@@ -2175,6 +2179,7 @@ OfficeIMO.Word.WordListLevel.Alignment.get -> OfficeIMO.OfficeHorizontalAlignmen
 OfficeIMO.Word.WordListLevel.Alignment.set -> void
 OfficeIMO.Word.WordListLevel.HangingIndent.get -> OfficeIMO.OfficeLength
 OfficeIMO.Word.WordListLevel.HangingIndent.set -> void
+OfficeIMO.Word.WordListScope.Item(string? text = null, int level = 0, OfficeIMO.Word.WordParagraph? wordParagraph = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.Underline(bool value = true) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordListScope.UnderlineStyle(OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordListScope!

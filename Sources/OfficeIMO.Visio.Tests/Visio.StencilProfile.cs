@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             document.UseMastersByDefault = true;
             VisioStencilCatalog catalog = VisioStencilCatalog.Create("Profile Catalog", builder => builder
-                .AddWithMetadata(
+                .Add(
                     "profile.cache",
                     "Cache",
                     "Process",
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(),
                 Guid.NewGuid() + ".vsdx");
             VisioStencilCatalog catalog = VisioStencilCatalog.Create(
-                "Delimited Metadata", builder => builder.AddWithMetadata(
+                "Delimited Metadata", builder => builder.Add(
                     "profile.messaging",
                     "Messaging",
                     "Process",
@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             document.UseMastersByDefault = true;
             VisioStencilCatalog catalog = VisioStencilCatalog.Create("Mixed", builder => builder
-                .AddWithMetadata("shared.cache", "Cache", "Process", "Infrastructure", OfficeLength.Inches(1.4), OfficeLength.Inches(0.8)));
+                .Add("shared.cache", "Cache", "Process", "Infrastructure", OfficeLength.Inches(1.4), OfficeLength.Inches(0.8)));
             VisioPage page = document.AddPage("Mixed", OfficeLength.Inches(8), OfficeLength.Inches(5));
             page.AddStencilShapeAtPin(catalog, "shared.cache", "master-cache", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), "Master");
             VisioShape geometry = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Geometry");

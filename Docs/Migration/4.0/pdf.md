@@ -1221,3 +1221,15 @@ Replace `scope.Section(page => ...)` with `scope.Page(page => ...)`. Replace `co
 ## Supply a cell for table summaries
 
 Supply a first string or `PdfTableCell` before additional cells, or pass a nonempty array as `cells:`. Omit the call when there is no summary row.
+
+## Select one whitespace mode
+
+Replace `PreserveTextWhitespace = true` with `TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted` and false with `PdfTextWhitespaceMode.Collapse`. Use `Preserve` to keep spaces within a line while discarding excess spaces at a wrap. Copy the enum value directly. Omit the setting to inherit converter defaults.
+
+## Align a cell icon
+
+Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for icons. Leave the property null to follow the cell. Map by name and recompile property and fluent calls.
+
+## Reuse the shared text dictionary
+
+Import `OfficeIMO.Drawing` and replace `PdfHyphenationLexicon` with `OfficeTextHyphenationLexicon` and `PdfTextHyphenationCallback` with `OfficeTextHyphenationCallback`. Keep the same entries and breakpoint functions. Recompile PDF options, document and page builder calls, including lambdas.

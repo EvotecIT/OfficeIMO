@@ -70,14 +70,14 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
         table.Rows[0].Cells[0]
-            .BackgroundColor(headerBackground)
+            .BackgroundColorIndex(headerBackground)
             .PreferredWidth(RtfTableWidth.Percent(25));
         table.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
         table.Rows[0].Cells[0].AddParagraph("Name");
         table.Rows[0].Cells[1]
             .PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(72)))
             .AddParagraph("Value");
-        table.Rows[1].Cells[0].BackgroundColor(bodyBackground);
+        table.Rows[1].Cells[0].BackgroundColorIndex(bodyBackground);
         table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         table.Rows[1].Cells[0].AddParagraph("Pulse");
         table.Rows[1].Cells[1].AddParagraph("72");
@@ -266,7 +266,7 @@ public partial class RtfHtmlConverterTests {
         int background = document.AddColor(255, 242, 204);
         RtfTable table = document.AddTable(1, 1);
         RtfTableCell cell = table.Rows[0].Cells[0];
-        cell.BackgroundColor(background)
+        cell.BackgroundColorIndex(background)
             .PreferredWidth(RtfTableWidth.Percent(30))
             .NoWrap();
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
@@ -315,7 +315,7 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = document.AddTable(1, 1);
         RtfTableRow row = table.Rows[0];
         row.Alignment(OfficeHorizontalAlignment.Right)
-            .BackgroundColor(background)
+            .BackgroundColorIndex(background)
             .Padding(top: OfficeLength.Points(3), left: OfficeLength.Points(6), bottom: OfficeLength.Points(5), right: OfficeLength.Points(4));
         row.PreferredWidth = RtfTableWidth.Percent(80);
         row.HeightTwips = 480;

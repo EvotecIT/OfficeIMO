@@ -470,8 +470,6 @@ document.Content.Paragraph(p => p.AddText("  First   second"));
 document.Save("preserved-spacing.pdf");
 ```
 
-The existing `PreserveTextWhitespace` property remains available. Setting it to `true` selects `Preformatted`; setting it to `false` selects `Collapse`.
-
 Paragraphs can use a fallback font size independently of the document default:
 
 ```csharp
@@ -598,7 +596,7 @@ Rules can also be composed inside footnote separator callbacks. For example, `ne
 
 ```csharp
 byte[] statusIcon = File.ReadAllBytes("status.png");
-var hyphenation = new PdfHyphenationLexicon(new[] {
+var hyphenation = new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(new[] {
     "auto-ma-tion",
     "ty-pog-ra-phy",
     "re-port-ing"

@@ -902,3 +902,7 @@ Use `run.Baseline = OfficeTextBaseline.Superscript` to raise text. The column st
 ## Choose an underline style on a named or tabular style
 
 Use `new ExcelStyleDefinition { UnderlineStyle = OfficeTextDecorationStyle.Double }` or call `.UnderlineStyle(style)`. On a cell or range, `Underline` remains a boolean switch.
+
+## Apply a row mutation once
+
+Use `var result = plan.Apply(cancellationToken)` to get diagnostics. A standalone `plan.Apply();` still compiles. Rebuild binaries because the parameter list and return type changed. Use `() => plan.Apply()` for an Action. Plans are single-use.

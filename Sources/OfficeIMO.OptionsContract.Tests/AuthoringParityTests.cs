@@ -1,10 +1,82 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using OfficeIMO.Pdf;
+using OfficeIMO.Drawing;
+using OfficeIMO.Rtf;
+using OfficeIMO.MarkdownRenderer.IntelligenceX;
 
 namespace OfficeIMO.OptionsContract.Tests;
 
 public sealed class AuthoringParityTests {
+    [Fact]
+    public void ImageOptimizationCopiesEverySupportedResamplingMode() {
+        foreach (var mode in Enum.GetValues<OfficeRasterResamplingMode>()) {
+            Assert.Equal(mode, new Word.WordImageOptimizationOptions { ResamplingMode = mode }.Clone().ResamplingMode);
+            Assert.Equal(mode, new PdfImageOptimizationOptions { ResamplingMode = mode }.Clone().ResamplingMode);
+        }
+        var invalid = (OfficeRasterResamplingMode)int.MaxValue;
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Word.WordImageOptimizationOptions { ResamplingMode = invalid }.Clone());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageOptimizationOptions { ResamplingMode = invalid }.Clone());
+    }
+
+    [Fact]
+    public void PdfWhitespaceSurvivesReassignmentAndCloningWithOneSetting() {
+        var settings = new PdfCreateOptions();
+        Assert.DoesNotContain(typeof(PdfCreateOptions).GetProperties(), p => p.Name == "PreserveTextWhitespace");
+        foreach (var mode in Enum.GetValues<PdfTextWhitespaceMode>()) {
+            settings.TextWhitespaceMode(mode);
+            var copy = settings.Clone();
+            copy.TextWhitespaceMode = settings.TextWhitespaceMode;
+            Assert.Equal(mode, copy.TextWhitespaceMode);
+        }
+    }
+
+    [Fact]
+    public void NullClearsRtfColorsWithoutChoosingAnIndexOverload() {
+        var paragraph = new RtfParagraph();
+        var run = paragraph.AddText("A");
+        var row = new RtfTable().AddRow();
+        var cell = row.AddCell();
+        paragraph.BackgroundColor(OfficeColor.Black).BackgroundColor(null);
+        run.CharacterBackgroundColor(OfficeColor.Black).CharacterBackgroundColor(null);
+        row.BackgroundColor(OfficeColor.Black).BackgroundColor(null);
+        cell.BackgroundColor(OfficeColor.Black).BackgroundColor(null);
+        Assert.Null(paragraph.BackgroundColor);
+        Assert.Null(run.CharacterBackgroundColor);
+        Assert.Null(row.BackgroundColor);
+        Assert.Null(cell.BackgroundColor);
+    }
+
+    [Fact]
+    public void WordListAcceptsEmptyTextAndNamedInsertionPoint() {
+        using var document = Word.WordDocument.Create();
+        var list = document.AddList(Word.WordListStyle.Numbered);
+        var anchor = document.AddParagraph("Anchor");
+        document.AddParagraph("Last");
+        var empty = list.AddItem(wordParagraph: anchor);
+        list.AddItem("Middle", wordParagraph: anchor);
+        var other = document.AddList(Word.WordListStyle.Bulleted);
+        Assert.True(string.IsNullOrEmpty(other.AddItem(null).Text));
+        Assert.True(string.IsNullOrEmpty(empty.Text));
+        Assert.Equal(new[] { "Anchor", "Middle", "Last" }, document.Paragraphs.Select(p => p.Text).Where(s => !string.IsNullOrEmpty(s)));
+    }
+
+    [Fact]
+    public void MarkdownNullInputsBindWithoutCallerCasts() {
+        Assert.Empty(IntelligenceXVisualFenceOptions.Parse(null).Language);
+        Assert.Empty(IntelligenceXVisualFenceOptions.FromFenceInfo(null).Language);
+        var visitor = new CountingVisitor();
+        visitor.Visit(null);
+        visitor.VisitMany(null);
+        visitor.VisitMany([Markdown.MarkdownDocument.Create()]);
+        Assert.Equal(1, visitor.Documents);
+    }
+
+    private sealed class CountingVisitor : Markdown.MarkdownVisitor {
+        public int Documents { get; private set; }
+        protected override void VisitDocument(Markdown.MarkdownDocument document) => Documents++;
+    }
+
     [Fact]
     public void CancellationCanBeSuppliedByTheSameNamedArgument() {
         var offenders = OptionsContractTests.PublicMethods()

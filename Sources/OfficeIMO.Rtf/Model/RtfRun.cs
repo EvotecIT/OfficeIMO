@@ -362,7 +362,7 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
     }
 
     /// <summary>Sets character background shading to a one-based color table index.</summary>
-    [PowerForge.Fluent.FluentMutator]
+    [PowerForge.Fluent.FluentMutator("CharacterBackgroundColorIndex")]
     internal RtfRun SetCharacterBackgroundColor(int? colorIndex) {
         CharacterBackgroundColorIndex = colorIndex;
         return this;

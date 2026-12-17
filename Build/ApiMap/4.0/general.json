@@ -1179,9 +1179,9 @@
         "PdfEmbeddedFontFallbackSet.TryPlanTextRuns",
         "PdfUnderstandingSemanticElement",
         "VisioStencilShape",
-        "VisioStencilCatalogBuilder.AddWithMetadata"
+        "VisioStencilCatalogBuilder.Add"
       ],
-      "replacement": "Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.AddWithMetadata` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.",
+      "replacement": "Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.Add` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.",
       "renames": [
         {
           "old": "OfficeConversionCapability (16 parameters)",
@@ -1265,7 +1265,7 @@
         },
         {
           "old": "VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)",
-          "new": "VisioStencilCatalogBuilder.AddWithMetadata",
+          "new": "VisioStencilCatalogBuilder.Add",
           "note": "Metadata after defaultHeight is optional."
         }
       ]

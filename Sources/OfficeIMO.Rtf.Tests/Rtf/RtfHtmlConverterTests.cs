@@ -190,7 +190,7 @@ public partial class RtfHtmlConverterTests {
     public void RtfDocument_ToHtml_Renders_Paragraph_Background_Color() {
         RtfDocument document = RtfDocument.Create();
         int background = document.AddColor(230, 242, 255);
-        document.AddParagraph("Assessment").BackgroundColor(background);
+        document.AddParagraph("Assessment").BackgroundColorIndex(background);
         document.AddParagraph("Plain");
 
         string html = document.ToHtml(new RtfHtmlExportOptions {

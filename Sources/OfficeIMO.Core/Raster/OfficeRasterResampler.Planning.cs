@@ -15,9 +15,7 @@ internal static partial class OfficeRasterResampler {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeRasterGuards.EnsureOutputPixels(sourceWidth, sourceHeight, "Source dimensions exceed the managed image limit.");
         OfficeRasterGuards.EnsureOutputPixels(width, height, "Raster resize dimensions exceed the managed image limit.");
-        if (mode < OfficeRasterResamplingMode.NearestNeighbor || mode > OfficeRasterResamplingMode.Welch) {
-            throw new ArgumentOutOfRangeException(nameof(mode));
-        }
+        ValidateMode(mode, nameof(mode));
         bool simple = (sourceWidth == width && sourceHeight == height) ||
             mode == OfficeRasterResamplingMode.NearestNeighbor || mode == OfficeRasterResamplingMode.Bilinear;
         long workingSetBytes;

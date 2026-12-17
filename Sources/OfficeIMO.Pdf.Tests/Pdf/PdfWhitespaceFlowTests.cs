@@ -87,9 +87,9 @@ public sealed class PdfWhitespaceFlowTests {
     }
 
     [Fact]
-    public void PreformattedBooleanRetainsItsLiteralOverflowBehavior() {
+    public void PreformattedModeRetainsItsLiteralOverflowBehavior() {
         PdfCreateOptions options = Options(PdfTextWhitespaceMode.Collapse);
-        options.PreserveTextWhitespace = true;
+        options.TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted;
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
             .Paragraph(p => p.AddText("ALPHA" + new string(' ', 60) + "BETA")).ToBytes());
         var letters = pdf.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();

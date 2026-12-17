@@ -39,7 +39,7 @@ public class RtfParagraphFormattingTests {
         int topColor = document.AddColor(0x44, 0x72, 0xC4);
         int leftColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph boxed = document.AddParagraph("Boxed");
-        boxed.BackgroundColor(fill)
+        boxed.BackgroundColorIndex(fill)
             .Border(RtfParagraphBorderSide.Top, RtfBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: topColor)
             .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: leftColor)
             .Border(RtfParagraphBorderSide.Bottom, RtfBorderStyle.Dotted)
@@ -160,7 +160,7 @@ public class RtfParagraphFormattingTests {
         int topColor = document.AddColor(0x44, 0x72, 0xC4);
         int leftColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph paragraph = document.AddParagraph("Boxed");
-        paragraph.BackgroundColor(fill)
+        paragraph.BackgroundColorIndex(fill)
             .Border(RtfParagraphBorderSide.Top, RtfBorderStyle.Single, width: OfficeLength.Points(1.5), colorIndex: topColor)
             .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(1), colorIndex: leftColor);
 

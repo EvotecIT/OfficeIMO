@@ -468,7 +468,7 @@ public class RtfPdfConverterTests {
 
         RtfTableRow header = table.Rows[0];
         header.RepeatHeader = true;
-        header.BackgroundColor(rowFill);
+        header.BackgroundColorIndex(rowFill);
         header.Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(7), bottom: OfficeLength.Points(8), right: OfficeLength.Points(9));
         header.TopBorder.Style = RtfBorderStyle.Single;
         header.TopBorder.Width = OfficeLength.Points(0.4);
@@ -476,7 +476,7 @@ public class RtfPdfConverterTests {
 
         RtfTableCell styledCell = header.Cells[0];
         styledCell.AddParagraph("Styled");
-        styledCell.BackgroundColor(cellFill);
+        styledCell.BackgroundColorIndex(cellFill);
         styledCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         styledCell.Padding(top: OfficeLength.Points(10), left: OfficeLength.Points(11), bottom: OfficeLength.Points(12), right: OfficeLength.Points(13));
         styledCell.TopBorder.Style = RtfBorderStyle.Single;

@@ -474,10 +474,7 @@ public static class OfficeImageOptimizer {
         if (request.Mode < OfficeImageOptimizationMode.Downsample || request.Mode > OfficeImageOptimizationMode.DownsampleAndRecompress) {
             throw new ArgumentOutOfRangeException(nameof(request.Mode));
         }
-        if (request.ResamplingMode < OfficeRasterResamplingMode.NearestNeighbor ||
-            request.ResamplingMode > OfficeRasterResamplingMode.Welch) {
-            throw new ArgumentOutOfRangeException(nameof(request.ResamplingMode));
-        }
+        OfficeRasterResampler.ValidateMode(request.ResamplingMode, nameof(request.ResamplingMode));
         if (request.ResamplingColorSpace < OfficeRasterResamplingColorSpace.EncodedSrgb ||
             request.ResamplingColorSpace > OfficeRasterResamplingColorSpace.LinearLight) {
             throw new ArgumentOutOfRangeException(nameof(request.ResamplingColorSpace));

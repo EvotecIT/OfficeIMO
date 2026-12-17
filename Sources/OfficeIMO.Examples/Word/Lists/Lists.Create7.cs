@@ -109,7 +109,7 @@ namespace OfficeIMO.Examples.Word {
                 // add list, and add all items
                 var listInsideTableColumn4 = table.Rows[0].Cells[2].AddList(WordListStyle.Bulleted);
 
-                listInsideTableColumn4.AddItem(table.Rows[1].Cells[2].Paragraphs[0]); // convert to list item
+                listInsideTableColumn4.AddItem(wordParagraph: table.Rows[1].Cells[2].Paragraphs[0]); // convert to list item
 
                 Console.WriteLine("Table List (2) ElementsCount: " + listInsideTableColumn4.ListItems.Count);
                 listInsideTableColumn4.AddItem("Test 1 - Column 2");

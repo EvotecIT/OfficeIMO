@@ -137,7 +137,7 @@ public static partial class HtmlRtfConverterExtensions {
                     action: RtfConversionAction.Substituted);
             }
             if (region.BackgroundColor.HasValue) {
-                paragraph.BackgroundColor(document.AddColor(
+                paragraph.BackgroundColorIndex(document.AddColor(
                     region.BackgroundColor.Value.R,
                     region.BackgroundColor.Value.G,
                     region.BackgroundColor.Value.B));

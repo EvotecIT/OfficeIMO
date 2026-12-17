@@ -144,15 +144,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Post-edit result after a successful application.</summary>
         public ExcelMutationResult? Result { get; private set; }
 
-        /// <summary>
-        /// Revalidates and applies the planned operation exactly once.
-        /// </summary>
-        public void Apply() {
-            ApplyWithDiagnostics();
-        }
-
         /// <summary>Revalidates and transactionally applies the plan, returning package diagnostics.</summary>
-        public ExcelMutationResult ApplyWithDiagnostics(CancellationToken cancellationToken = default) {
+        public ExcelMutationResult Apply(CancellationToken cancellationToken = default) {
             if (Interlocked.CompareExchange(ref _applyState, 1, 0) != 0) {
                 throw new InvalidOperationException(
                     "This Excel mutation plan is already being applied, was applied successfully, or a previous attempt failed.");

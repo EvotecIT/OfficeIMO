@@ -540,7 +540,7 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     }
 
     /// <summary>Sets paragraph background shading to a one-based color table index.</summary>
-    [PowerForge.Fluent.FluentMutator]
+    [PowerForge.Fluent.FluentMutator("BackgroundColorIndex")]
     internal RtfParagraph SetBackgroundColor(int? colorIndex) {
         BackgroundColorIndex = colorIndex;
         return this;

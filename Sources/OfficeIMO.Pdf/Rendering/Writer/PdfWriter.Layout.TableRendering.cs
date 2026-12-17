@@ -550,7 +550,12 @@ internal static partial class PdfWriter {
                     double contentTop = frame.Top - padTop;
                     double contentWidth = Math.Max(0D, contentRight - contentLeft);
                     double contentHeight = Math.Max(0D, contentTop - contentBottom);
-                    OfficeAlignment horizontalAlign = icon.HorizontalAlignment ?? GetTableCellAlignment(style, rowIndex, column, cell.Text);
+                    OfficeAlignment horizontalAlign = icon.HorizontalAlignment switch {
+                        OfficeHorizontalAlignment.Left => OfficeAlignment.Left,
+                        OfficeHorizontalAlignment.Center => OfficeAlignment.Center,
+                        OfficeHorizontalAlignment.Right => OfficeAlignment.Right,
+                        _ => GetTableCellAlignment(style, rowIndex, column, cell.Text)
+                    };
                     OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, column);
                     double iconX = horizontalAlign switch {
                         OfficeAlignment.Center => contentLeft + Math.Max(0D, (contentWidth - iconSize) / 2D),

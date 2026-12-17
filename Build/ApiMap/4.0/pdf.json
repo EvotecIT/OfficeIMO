@@ -3005,6 +3005,45 @@
         "AddContinuationHeaderRow"
       ],
       "replacement": "Supply a first string or `PdfTableCell` before additional cells, or pass a nonempty array as `cells:`. Omit the call when there is no summary row."
+    },
+    {
+      "id": "whitespace-mode",
+      "title": "Select one whitespace mode",
+      "action": "merge",
+      "old": [
+        "PdfCreateOptions.PreserveTextWhitespace",
+        "PdfCreateOptionsFluent.PreserveTextWhitespace"
+      ],
+      "new": [
+        "PdfCreateOptions.TextWhitespaceMode"
+      ],
+      "replacement": "Replace `PreserveTextWhitespace = true` with `TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted` and false with `PdfTextWhitespaceMode.Collapse`. Use `Preserve` to keep spaces within a line while discarding excess spaces at a wrap. Copy the enum value directly. Omit the setting to inherit converter defaults."
+    },
+    {
+      "id": "icon-position",
+      "title": "Align a cell icon",
+      "action": "change",
+      "old": [
+        "PdfCellIcon.HorizontalAlignment (OfficeAlignment?)"
+      ],
+      "new": [
+        "PdfCellIcon.HorizontalAlignment"
+      ],
+      "replacement": "Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for icons. Leave the property null to follow the cell. Map by name and recompile property and fluent calls."
+    },
+    {
+      "id": "shared-hyphenation",
+      "title": "Reuse the shared text dictionary",
+      "action": "merge",
+      "old": [
+        "PdfHyphenationLexicon",
+        "PdfTextHyphenationCallback"
+      ],
+      "new": [
+        "OfficeTextHyphenationLexicon",
+        "OfficeTextHyphenationCallback"
+      ],
+      "replacement": "Import `OfficeIMO.Drawing` and replace `PdfHyphenationLexicon` with `OfficeTextHyphenationLexicon` and `PdfTextHyphenationCallback` with `OfficeTextHyphenationCallback`. Keep the same entries and breakpoint functions. Recompile PDF options, document and page builder calls, including lambdas."
     }
   ]
 }

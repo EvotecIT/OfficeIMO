@@ -178,7 +178,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
     }
 
     /// <summary>Sets row background shading to a one-based color table index.</summary>
-    [PowerForge.Fluent.FluentMutator]
+    [PowerForge.Fluent.FluentMutator("BackgroundColorIndex")]
     internal RtfTableRow SetBackgroundColor(int? colorIndex) {
         BackgroundColorIndex = colorIndex;
         return this;

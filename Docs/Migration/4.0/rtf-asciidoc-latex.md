@@ -426,3 +426,7 @@ Use the same positioning values on paragraph frames and table rows. Paragraph, c
 | `RtfTableVerticalPosition` | `RtfFrameVerticalPosition` |
 | `RtfParagraphBorderStyle` | `RtfBorderStyle` |
 | `RtfTableCellBorderStyle` | `RtfBorderStyle` |
+
+## Distinguish a color from a table index
+
+Replace `SetBackgroundColor(index)` with `BackgroundColorIndex(index)` on paragraphs, rows and cells. Replace `SetCharacterBackgroundColor(index)` with `CharacterBackgroundColorIndex(index)` on runs. Both take a one-based color table index. For an `OfficeColor`, use `BackgroundColor(color)` or `CharacterBackgroundColor(color)`. Passing null clears the color without a cast.

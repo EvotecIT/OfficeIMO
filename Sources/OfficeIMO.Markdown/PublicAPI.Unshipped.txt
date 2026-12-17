@@ -444,6 +444,7 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown
 *REMOVED*static OfficeIMO.Markdown.TableCellFluent.Alignment(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.Markdown.MarkdownColumnAlignment value) -> OfficeIMO.Markdown.TableCell!
 *REMOVED*static OfficeIMO.Markdown.TableCellFluent.BackgroundColor(this OfficeIMO.Markdown.TableCell! tableCell, string? value) -> OfficeIMO.Markdown.TableCell!
 *REMOVED*static OfficeIMO.Markdown.TableCellFluent.TextColor(this OfficeIMO.Markdown.TableCell! tableCell, string? value) -> OfficeIMO.Markdown.TableCell!
+*REMOVED*virtual OfficeIMO.Markdown.MarkdownVisitor.Visit(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownObject!>? nodes) -> void
 OfficeIMO.Markdown.ImageBlock.AltText.get -> string?
 OfficeIMO.Markdown.ImageBlock.ImageBlock(string! path, string? altText = null, string? title = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) -> void
 OfficeIMO.Markdown.ImageBlock.PlainAltText.get -> string?
@@ -533,3 +534,4 @@ static OfficeIMO.Markdown.MarkdownDocument.Create(System.IO.Stream! stream, Offi
 static OfficeIMO.Markdown.MarkdownLoadOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.MarkdownLoadOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownTableOptionsFluent.ColumnAlignment(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+virtual OfficeIMO.Markdown.MarkdownVisitor.VisitMany(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownObject!>? nodes) -> void

@@ -624,6 +624,8 @@
 *REMOVED*OfficeIMO.Excel.ExcelRichTextRun.VerticalTextAlignment.get -> OfficeIMO.Excel.ExcelVerticalTextAlignment?
 *REMOVED*OfficeIMO.Excel.ExcelRichTextRun.VerticalTextAlignment.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelRowLayoutOptions.Height.get -> OfficeIMO.Excel.ExcelColumnWidth?
+*REMOVED*OfficeIMO.Excel.ExcelRowMutationPlan.Apply() -> void
+*REMOVED*OfficeIMO.Excel.ExcelRowMutationPlan.ApplyWithDiagnostics(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelMutationResult!
 *REMOVED*OfficeIMO.Excel.ExcelSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelSaveOptions.DisableFastPackageWriter.get -> bool
@@ -2049,6 +2051,7 @@ OfficeIMO.Excel.ExcelRichTextRun.Baseline.get -> OfficeIMO.OfficeTextBaseline?
 OfficeIMO.Excel.ExcelRichTextRun.Baseline.set -> void
 OfficeIMO.Excel.ExcelRichTextRun.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Excel.ExcelRowLayoutOptions.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Excel.ExcelRowMutationPlan.Apply(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelMutationResult!
 OfficeIMO.Excel.ExcelSaveOptions.DefaultFontMaximumDigitWidth.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelSaveOptions.DefaultFontMaximumDigitWidth.set -> void
 OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.get -> bool

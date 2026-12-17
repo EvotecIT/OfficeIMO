@@ -552,7 +552,7 @@ Implement the four storage methods with a final `CancellationToken cancellationT
 
 ## Optional arguments replace forwarding overloads
 
-Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.AddWithMetadata` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.
+Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.Add` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -572,7 +572,7 @@ Rebuild callers that used shorter overloads. Ordinary calls can omit the same tr
 | `PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)` | `PdfEmbeddedFontFallbackSet.TryPlanTextRuns` | Pass shapingMode to override UnicodeScalar. |
 | `PdfUnderstandingSemanticElement (4 parameters)` | `PdfUnderstandingSemanticElement` | An omitted level stays unspecified. |
 | `VisioStencilShape (10 to 14 parameters)` | `VisioStencilShape` | Metadata after defaultHeight is optional. |
-| `VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)` | `VisioStencilCatalogBuilder.AddWithMetadata` | Metadata after defaultHeight is optional. |
+| `VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)` | `VisioStencilCatalogBuilder.Add` | Metadata after defaultHeight is optional. |
 
 ## Create documents and bind destinations
 

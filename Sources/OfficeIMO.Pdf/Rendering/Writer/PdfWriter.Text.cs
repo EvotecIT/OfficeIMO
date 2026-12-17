@@ -12,7 +12,7 @@ internal static partial class PdfWriter {
     private static readonly char[] DecimalTabAnchorChars = new[] { '.', ',' };
     private static readonly char[] LongTokenDelimiterBreakChars = new[] { '-', '.', '_', '/', '\\', ':', '|' };
     private static int[] GetValidHyphenationBreakpoints(string token, PdfCreateOptions? options) {
-        PdfTextHyphenationCallback? callback = options?.TextHyphenationCallbackSnapshot;
+        OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback = options?.TextHyphenationCallbackSnapshot;
         if (callback == null || string.IsNullOrEmpty(token)) {
             return Array.Empty<int>();
         }

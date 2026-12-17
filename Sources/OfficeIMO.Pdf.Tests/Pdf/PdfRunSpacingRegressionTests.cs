@@ -40,7 +40,7 @@ public sealed class PdfRunSpacingRegressionTests {
     [InlineData(100D, -4D, 2, true)]
     public void CondensedRunWithSpaces_PreservesSignedSeparatorAdvances(double scaling, double spacing, int separatorCount, bool preserveWhitespace) {
         PdfCreateOptions options = Options();
-        options.PreserveTextWhitespace = preserveWhitespace;
+        options.TextWhitespaceMode = preserveWhitespace ? PdfTextWhitespaceMode.Preformatted : PdfTextWhitespaceMode.Collapse;
         var run = new PdfTextRun("MMMM" + new string(' ', separatorCount) + "MMMM", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
             .WithHorizontalTextScaling(scaling).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)

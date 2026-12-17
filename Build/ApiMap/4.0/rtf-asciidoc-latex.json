@@ -1252,6 +1252,24 @@
           "new": "RtfBorderStyle"
         }
       ]
+    },
+    {
+      "id": "fluent-index",
+      "title": "Distinguish a color from a table index",
+      "action": "rename",
+      "old": [
+        "RtfParagraph.SetBackgroundColor(int?)",
+        "RtfTableCell.SetBackgroundColor(int?)",
+        "RtfTableRow.SetBackgroundColor(int?)",
+        "RtfRun.SetCharacterBackgroundColor(int?)",
+        "BackgroundColor(int?)",
+        "CharacterBackgroundColor(int?)"
+      ],
+      "new": [
+        "BackgroundColorIndex",
+        "CharacterBackgroundColorIndex"
+      ],
+      "replacement": "Replace `SetBackgroundColor(index)` with `BackgroundColorIndex(index)` on paragraphs, rows and cells. Replace `SetCharacterBackgroundColor(index)` with `CharacterBackgroundColorIndex(index)` on runs. Both take a one-based color table index. For an `OfficeColor`, use `BackgroundColor(color)` or `CharacterBackgroundColor(color)`. Passing null clears the color without a cast."
     }
   ]
 }

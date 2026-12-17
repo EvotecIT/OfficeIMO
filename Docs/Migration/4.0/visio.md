@@ -595,3 +595,7 @@ When supplying an ID, change `Edge(id, from, to, label)` to `NamedEdge(id, from,
 ## Connect flowchart branches and add participants
 
 Change `Branch(from, label, to)` to `Connect(from, to, label: label)`. The target now precedes the label. Use `Participant(id, text)` for a service in a sequence diagram.
+
+## Include metadata when adding stencil shapes
+
+Rename `AddWithMetadata` to `Add`. Pass keyword strings together as `keywords: new[] { "host", "server" }`. The optional metadata arguments follow that collection. Recompile even when the call omits keywords.

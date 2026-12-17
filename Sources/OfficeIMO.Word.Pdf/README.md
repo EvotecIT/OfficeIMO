@@ -469,9 +469,7 @@ do not shift centered or right-aligned text.
 The converter selects `PdfTextWhitespaceMode.Preserve` unless the supplied
 `PdfCreateOptions` explicitly sets a whitespace policy. Set `TextWhitespaceMode` to
 `Collapse` to normalize flow spacing, or to `Preformatted` for literal spacing.
-The existing `PreserveTextWhitespace = true` setting selects `Preformatted` and
-an explicit `false` selects `Collapse`. Options are cloned before export, so the
-converter does not change the caller's settings.
+The converter clones your options before export and leaves the original settings unchanged.
 
 Use `WordPdfExportOptions` when callers need to override page geometry, metadata, page-number behavior, font family, table-border fallback, profile presets, or text fallback policy. `PdfOptions.TextFallbacks` uses the shared `PdfTextFallbackFeatures` enum. The balanced resource default enables installed fonts but denies arbitrary local and remote reads; use `PdfResourcePolicy.CreatePortableDeterministic()` for reproducible or untrusted conversion and `CreateTrustedHost()` only when local or remote resource access is intentional. Profiles do not inject page numbers; set `IncludePageNumbers = true` explicitly when generated numbering is desired. Use `ToPdf(options)` or the report returned by `SaveAsPdf()` when diagnostics matter; unsupported Word features and preserved header/footer overflow become actionable operation results instead of mutable option state. Available embeddable Word families use shared named PDF resources and are not limited to three compatibility slots. Unavailable or non-embeddable families fall back to a mapped PDF font with an explicit warning.
 

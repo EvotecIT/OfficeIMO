@@ -386,13 +386,13 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Sets or clears the generated text hyphenation callback used for long unspaced tokens.</summary>
-    internal PdfDocument TextHyphenation(PdfTextHyphenationCallback? callback) {
+    internal PdfDocument TextHyphenation(OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback) {
         _options.SetTextHyphenation(callback);
         return this;
     }
 
     /// <summary>Uses or clears an immutable first-party word hyphenation dictionary.</summary>
-    internal PdfDocument TextHyphenationDictionary(PdfHyphenationLexicon? dictionary) {
+    internal PdfDocument TextHyphenationDictionary(OfficeIMO.Drawing.OfficeTextHyphenationLexicon? dictionary) {
         _options.UseTextHyphenationDictionary(dictionary);
         return this;
     }

@@ -2021,6 +2021,19 @@
         "ExcelStyleDefinition.UnderlineStyle"
       ],
       "replacement": "Use `new ExcelStyleDefinition { UnderlineStyle = OfficeTextDecorationStyle.Double }` or call `.UnderlineStyle(style)`. On a cell or range, `Underline` remains a boolean switch."
+    },
+    {
+      "id": "apply-row-plan",
+      "title": "Apply a row mutation once",
+      "action": "merge",
+      "old": [
+        "ExcelRowMutationPlan.ApplyWithDiagnostics",
+        "ExcelRowMutationPlan.Apply() (void)"
+      ],
+      "new": [
+        "ExcelRowMutationPlan.Apply"
+      ],
+      "replacement": "Use `var result = plan.Apply(cancellationToken)` to get diagnostics. A standalone `plan.Apply();` still compiles. Rebuild binaries because the parameter list and return type changed. Use `() => plan.Apply()` for an Action. Plans are single-use."
     }
   ]
 }

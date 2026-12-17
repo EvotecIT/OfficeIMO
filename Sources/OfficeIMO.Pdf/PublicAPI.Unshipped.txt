@@ -85,6 +85,7 @@ OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxPages.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumPages.init -> void
 *REMOVED*OfficeIMO.Pdf.PdfAttachmentEditResult.ToDocument() -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfAttachmentInfo.SizeBytes.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon
 OfficeIMO.Pdf.PdfBatesNumberingOptions.MinDigits.get -> int
 OfficeIMO.Pdf.PdfBatesNumberingOptions.MinDigits.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfBatesNumberingOptions.MinimumDigits.get -> int
@@ -131,6 +132,7 @@ OfficeIMO.Pdf.PdfCellBorder.HiddenLeftRowSegments.get -> System.Collections.Gene
 *REMOVED*OfficeIMO.Pdf.PdfCellBorder.HiddenRightRowSegments.get -> System.Collections.Generic.HashSet<int>?
 OfficeIMO.Pdf.PdfCellBorder.HiddenRightRowSegments.get -> System.Collections.Generic.ISet<int>?
 *REMOVED*OfficeIMO.Pdf.PdfCellBorder.HiddenTopColumnSegments.get -> System.Collections.Generic.HashSet<int>?
+*REMOVED*OfficeIMO.Pdf.PdfCellIcon.HorizontalAlignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Pdf.PdfCellBorder.HiddenTopColumnSegments.get -> System.Collections.Generic.ISet<int>?
 *REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign
 *REMOVED*OfficeIMO.Pdf.PdfCellVerticalAlign.Bottom = 2 -> OfficeIMO.Pdf.PdfCellVerticalAlign
@@ -229,6 +231,7 @@ OfficeIMO.Pdf.PdfConversionProofOptions.LossPolicy.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.Summary.get -> string!
 *REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.ThrowIfFailed() -> void
 *REMOVED*OfficeIMO.Pdf.PdfConversionProofReport.WarningSummary.get -> OfficeIMO.Pdf.PdfConversionReportSummary!
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.PdfHyphenationLexicon(System.Collections.Generic.IEnumerable<string!>! hyphenatedWords, char breakMarker = '-', int minimumPrefixLength = 2, int minimumSuffixLength = 2) -> void
 OfficeIMO.Pdf.PdfConversionReportSummary.SeverityCounts.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.OfficeDiagnosticSeverity, int>!
 *REMOVED*OfficeIMO.Pdf.PdfConversionReportSummary.SeverityCounts.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.PdfConversionWarningSeverity, int>!
 OfficeIMO.Pdf.PdfConversionWarning.PdfConversionWarning(string! converter, string! code, string! source, string! message, OfficeIMO.OfficeDiagnosticSeverity severity = OfficeIMO.OfficeDiagnosticSeverity.Warning, OfficeIMO.Pdf.PdfLayoutDiagnostic? layoutDiagnostic = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? details = null) -> void
@@ -243,6 +246,10 @@ OfficeIMO.Pdf.PdfConversionWarning.Severity.get -> OfficeIMO.OfficeDiagnosticSev
 *REMOVED*OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning = 1 -> OfficeIMO.Pdf.PdfConversionWarningSeverity
 *REMOVED*OfficeIMO.Pdf.PdfCreateOptions.AddEmbeddedFile(string! fileName, byte[]! data, string? mimeType = null, OfficeIMO.Pdf.PdfAssociatedFileRelationship relationship = OfficeIMO.Pdf.PdfAssociatedFileRelationship.Unspecified, string? description = null) -> OfficeIMO.Pdf.PdfCreateOptions!
 *REMOVED*OfficeIMO.Pdf.PdfCreateOptions.ClearEncryption() -> OfficeIMO.Pdf.PdfCreateOptions!
+*REMOVED*OfficeIMO.Pdf.PdfCreateOptions.PreserveTextWhitespace.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfCreateOptions.PreserveTextWhitespace.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfCreateOptions.TextHyphenationCallback.get -> OfficeIMO.Pdf.PdfTextHyphenationCallback?
+*REMOVED*OfficeIMO.Pdf.PdfCreateOptions.UseTextHyphenationDictionary(OfficeIMO.Pdf.PdfHyphenationLexicon? dictionary) -> OfficeIMO.Pdf.PdfCreateOptions!
 *REMOVED*OfficeIMO.Pdf.PdfExportProfile
 *REMOVED*OfficeIMO.Pdf.PdfExportProfile.TextOnly = 3 -> OfficeIMO.Pdf.PdfExportProfile
 OfficeIMO.Pdf.PdfCreateOptions.FontFamily.get -> string?
@@ -495,6 +502,7 @@ OfficeIMO.Pdf.PdfDocumentInfo.Bookmarks.get -> System.Collections.Generic.IReadO
 OfficeIMO.Pdf.PdfDocumentInfo.HasBookmarks.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentInfo.HasOutlines.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentInfo.Outlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutlineItem!>!
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.Count.get -> int
 OfficeIMO.Pdf.PdfDocumentMetadata
 OfficeIMO.Pdf.PdfDocumentMetadata.Author.get -> string?
 OfficeIMO.Pdf.PdfDocumentMetadata.Author.set -> void
@@ -718,6 +726,8 @@ OfficeIMO.Pdf.PdfDocumentSecurity.Reencrypt(string! currentOwnerPassword, Office
 *REMOVED*OfficeIMO.Pdf.PdfDocumentSecurityInfo.DocMDPTransformMethod.get -> string?
 *REMOVED*OfficeIMO.Pdf.PdfDocumentSecurityInfo.HasDocMDPPermissions.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentStamper.Content(System.Action<OfficeIMO.Pdf.PdfPageCanvas!, OfficeIMO.Pdf.PdfStampPageContext!>! build, OfficeIMO.Pdf.PdfCanvasStampOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.AsCallback() -> OfficeIMO.Pdf.PdfTextHyphenationCallback!
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.BreakMarker.get -> char
 OfficeIMO.Pdf.PdfDocumentStamper.Content(System.Action<OfficeIMO.Pdf.PdfPageCanvas!, OfficeIMO.Pdf.PdfStampPageContext!>! build, OfficeIMO.Pdf.PdfCanvasStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Pdf.PdfDocumentStamper.Content(System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build, OfficeIMO.Pdf.PdfCanvasStampOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocumentStamper.Content(System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build, OfficeIMO.Pdf.PdfCanvasStampOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
@@ -801,6 +811,7 @@ OfficeIMO.Pdf.PdfFormFillerOptions.Flatten.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfHeaderBuilder.Shape(OfficeIMO.Drawing.OfficeShape! shape, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left) -> OfficeIMO.Pdf.PdfHeaderBuilder!
 *REMOVED*OfficeIMO.Pdf.PdfHeaderFooterImage.Align.get -> OfficeIMO.OfficeAlignment
 *REMOVED*OfficeIMO.Pdf.PdfHeadingStyle.LineSpacing.get -> OfficeIMO.Pdf.PdfLineSpacing?
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.Contains(string! token) -> bool
 OfficeIMO.Pdf.PdfHeaderFooterImage.Alignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Pdf.PdfHeaderFooterImage.Bytes.get -> byte[]!
 *REMOVED*OfficeIMO.Pdf.PdfHeaderFooterImage.Data.get -> byte[]!
@@ -813,6 +824,9 @@ OfficeIMO.Pdf.PdfHeaderFooterImage.Info.get -> OfficeIMO.OfficeImageInfo!
 *REMOVED*OfficeIMO.Pdf.PdfHeaderFooterShape.Align.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Pdf.PdfHeaderFooterShape.Alignment.get -> OfficeIMO.OfficeAlignment
 *REMOVED*OfficeIMO.Pdf.PdfHeaderFooterShape.PdfHeaderFooterShape(OfficeIMO.Drawing.OfficeShape! shape, OfficeIMO.OfficeAlignment align = OfficeIMO.OfficeAlignment.Left) -> void
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.GetBreakpoints(string! token) -> System.Collections.Generic.IReadOnlyList<int>!
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.MinimumPrefixLength.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.MinimumSuffixLength.get -> int
 OfficeIMO.Pdf.PdfImageEditOptions.MaxEncodedImageBytes.get -> long
 OfficeIMO.Pdf.PdfImageEditOptions.MaxEncodedImageBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfImageEditOptions.MaximumEncodedImageBytes.get -> long
@@ -892,6 +906,7 @@ OfficeIMO.Pdf.PdfLoadOptions.AesCryptographyProvider.set -> void
 OfficeIMO.Pdf.PdfLoadOptions.Clone(long? maxInputBytes, string? passwordOverride) -> OfficeIMO.Pdf.PdfLoadOptions!
 *REMOVED*OfficeIMO.Pdf.PdfLoadOptions.Clone(long? maximumInputBytes, string? passwordOverride) -> OfficeIMO.Pdf.PdfLoadOptions!
 *REMOVED*OfficeIMO.Pdf.PdfLoadOptions.IncludeArtifactText.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageBuilder.TextHyphenationDictionary(OfficeIMO.Pdf.PdfHyphenationLexicon? dictionary) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfLoadOptions.IncludeArtifactText.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfLoadOptions.IncludeFormWidgets.init -> void
 OfficeIMO.Pdf.PdfLoadOptions.IncludeFormWidgets.set -> void
@@ -900,6 +915,7 @@ OfficeIMO.Pdf.PdfLoadOptions.IncludeImages.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfLoadOptions.InputLength.init -> void
 OfficeIMO.Pdf.PdfLoadOptions.InputLength.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfLoadOptions.InputMode.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageBuilder.TextHyphenation(OfficeIMO.Pdf.PdfTextHyphenationCallback? callback) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfLoadOptions.InputMode.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfLoadOptions.LayoutOptions.init -> void
 OfficeIMO.Pdf.PdfLoadOptions.LayoutOptions.set -> void
@@ -1431,6 +1447,7 @@ OfficeIMO.Pdf.PdfTableStyle.FixedRowHeights.get -> System.Collections.Generic.IR
 *REMOVED*OfficeIMO.Pdf.PdfTableStyle.FixedRowHeights.get -> System.Collections.Generic.List<OfficeIMO.OfficeLength?>?
 OfficeIMO.Pdf.PdfTableStyle.RowAllowBreakAcrossPages.get -> System.Collections.Generic.IReadOnlyList<bool?>?
 *REMOVED*OfficeIMO.Pdf.PdfTableStyle.RowAllowBreakAcrossPages.get -> System.Collections.Generic.List<bool?>?
+*REMOVED*OfficeIMO.Pdf.PdfTextHyphenationCallback
 OfficeIMO.Pdf.PdfTableStyle.RowMinHeights.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>?
 *REMOVED*OfficeIMO.Pdf.PdfTableStyle.RowMinHeights.get -> System.Collections.Generic.List<OfficeIMO.OfficeLength?>?
 OfficeIMO.Pdf.PdfTableStyle.RowPageBreakBefore.get -> System.Collections.Generic.IReadOnlyList<bool>?
@@ -1569,9 +1586,12 @@ static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.Ima
 *REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<OfficeIMO.Pdf.PdfOutputIntent!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Profile(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfComplianceProfile value) -> OfficeIMO.Pdf.PdfAConversionOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfListStyleFluent.LineSpacing(this OfficeIMO.Pdf.PdfListStyle! pdfListStyle, OfficeIMO.Pdf.PdfLineSpacing? value) -> OfficeIMO.Pdf.PdfListStyle!
+OfficeIMO.Pdf.PdfCreateOptions.TextHyphenationCallback.get -> OfficeIMO.Drawing.OfficeTextHyphenationCallback?
+OfficeIMO.Pdf.PdfCreateOptions.UseTextHyphenationDictionary(OfficeIMO.Drawing.OfficeTextHyphenationLexicon? dictionary) -> OfficeIMO.Pdf.PdfCreateOptions!
 OfficeIMO.Pdf.PdfElementBuilder.Alignment(OfficeIMO.OfficeAlignment alignment) -> OfficeIMO.Pdf.PdfElementBuilder!
 OfficeIMO.Pdf.PdfHeadingStyle.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
 OfficeIMO.Pdf.PdfHeadingStyle.NaturalLineHeightMultiplier.set -> void
+OfficeIMO.Pdf.PdfPageBuilder.TextHyphenationDictionary(OfficeIMO.Drawing.OfficeTextHyphenationLexicon? dictionary) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfTablePageSummary.AddContinuationHeaderRow(OfficeIMO.Pdf.PdfTableCell![]! cells) -> OfficeIMO.Pdf.PdfTablePageSummary!
 static OfficeIMO.Pdf.PdfAExportOptionsFluent.Attachments(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfAAttachmentPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
 static OfficeIMO.Pdf.PdfAExportOptionsFluent.Configure(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<OfficeIMO.Pdf.PdfAExportOptions!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
@@ -1592,6 +1612,7 @@ static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxThreadDepth(this
 static OfficeIMO.Pdf.PdfAnnotationReviewEditor.SetState(byte[]! pdf, int annotationObjectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
 *REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewEditor.SetState(byte[]! pdf, int annotationObjectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference, bool allowResidualDataInAppendOnly, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
 *REMOVED*static OfficeIMO.Pdf.PdfAnnotationUpdateOptionsFluent.BorderStyle(this OfficeIMO.Pdf.PdfAnnotationUpdateOptions! pdfAnnotationUpdateOptions, OfficeIMO.Pdf.PdfAnnotationBorderStyle? value) -> OfficeIMO.Pdf.PdfAnnotationUpdateOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextHyphenation(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfTextHyphenationCallback? callback) -> OfficeIMO.Pdf.PdfCreateOptions!
 OfficeIMO.Pdf.PdfTablePageSummary.AddPageFooterRow(string! first, params string![]! remaining) -> OfficeIMO.Pdf.PdfTablePageSummary!
 static OfficeIMO.Pdf.PdfAnnotationUpdateOptionsFluent.BorderStyle(this OfficeIMO.Pdf.PdfAnnotationUpdateOptions! pdfAnnotationUpdateOptions, OfficeIMO.Pdf.PdfBorderStyle? value) -> OfficeIMO.Pdf.PdfAnnotationUpdateOptions!
 static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf.PdfBatesNumberingOptions! pdfBatesNumberingOptions, int value) -> OfficeIMO.Pdf.PdfBatesNumberingOptions!
@@ -1601,6 +1622,8 @@ static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf
 *REMOVED*static OfficeIMO.Pdf.PdfLineSpacing.Multiple(double multiplier) -> OfficeIMO.Pdf.PdfLineSpacing!
 static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.Alignment(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
 *REMOVED*static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.VerticalAlign(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.Pdf.PdfVerticalAlign value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
+*REMOVED*static OfficeIMO.Pdf.PdfCellIconFluent.HorizontalAlignment(this OfficeIMO.Pdf.PdfCellIcon! pdfCellIcon, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Pdf.PdfCellIcon!
+*REMOVED*static OfficeIMO.Pdf.PdfCreateOptionsFluent.PreserveTextWhitespace(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, bool value = true) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCanvasTextBoxStyleFluent.VerticalAlignment(this OfficeIMO.Pdf.PdfCanvasTextBoxStyle! pdfCanvasTextBoxStyle, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Pdf.PdfCanvasTextBoxStyle!
 static OfficeIMO.Pdf.PdfConversionProofOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfConversionProofOptions! pdfConversionProofOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfConversionProofOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfConversionProofOptionsFluent.RequireLosslessConversion(this OfficeIMO.Pdf.PdfConversionProofOptions! pdfConversionProofOptions, bool value = true) -> OfficeIMO.Pdf.PdfConversionProofOptions!
@@ -1613,6 +1636,7 @@ static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreat
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ResourcePolicy(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfResourcePolicy! value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ResourcePolicy(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfResourcePolicy!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfDocument.Create(System.Action<OfficeIMO.Pdf.PdfDocumentBuilder!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.TextHyphenation(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfDocument.Create(System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
 static OfficeIMO.Pdf.PdfDocument.Create(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
 static OfficeIMO.Pdf.PdfDocument.Create(string! path, System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
@@ -1654,6 +1678,7 @@ static OfficeIMO.Pdf.PdfImageConverterExtensions.SaveAsPdfAsync(this System.Coll
 *REMOVED*static OfficeIMO.Pdf.PdfLineSpacing.Exact(OfficeIMO.OfficeLength height) -> OfficeIMO.Pdf.PdfLineSpacing!
 static OfficeIMO.Pdf.PdfImageConverterExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<string!>! imagePaths, System.IO.Stream! stream, OfficeIMO.Pdf.ImagePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 *REMOVED*static OfficeIMO.Pdf.PdfImageConverterExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<string!>! imagePaths, System.IO.Stream! stream, OfficeIMO.Pdf.PdfImageImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfCellIcon.HorizontalAlignment.get -> OfficeIMO.OfficeHorizontalAlignment?
 static OfficeIMO.Pdf.PdfImageConverterExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<string!>! imagePaths, string! path, OfficeIMO.Pdf.ImagePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 *REMOVED*static OfficeIMO.Pdf.PdfImageConverterExtensions.SaveAsPdfAsync(this System.Collections.Generic.IEnumerable<string!>! imagePaths, string! path, OfficeIMO.Pdf.PdfImageImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.Pdf.PdfImageConverterExtensions.ToPdf(this System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfImageDocumentSource!>! images, OfficeIMO.Pdf.ImagePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
@@ -1884,7 +1909,9 @@ static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxPagesPerPart(this Office
 *REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.PdfOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfProjectionOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Drawing.OfficeRasterDecodeOptions? value) -> OfficeIMO.Pdf.PdfProjectionOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Action<OfficeIMO.Drawing.OfficeRasterDecodeOptions!>! configure) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*virtual OfficeIMO.Pdf.PdfTextHyphenationCallback.Invoke(string! token) -> System.Collections.Generic.IReadOnlyList<int>!
 OfficeIMO.Pdf.PdfTablePageSummary.AddContinuationHeaderRow(string! first, params string![]! remaining) -> OfficeIMO.Pdf.PdfTablePageSummary!
+static OfficeIMO.Pdf.PdfCellIconFluent.HorizontalAlignment(this OfficeIMO.Pdf.PdfCellIcon! pdfCellIcon, OfficeIMO.OfficeHorizontalAlignment? value) -> OfficeIMO.Pdf.PdfCellIcon!
 static OfficeIMO.Pdf.PdfInterleaveSourceFluent.PageSelector(this OfficeIMO.Pdf.PdfInterleaveSource! pdfInterleaveSource, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfInterleaveSource!
 static OfficeIMO.Pdf.PdfListStyleFluent.NaturalLineHeightMultiplier(this OfficeIMO.Pdf.PdfListStyle! pdfListStyle, double value) -> OfficeIMO.Pdf.PdfListStyle!
 static OfficeIMO.Pdf.PdfParagraphStyleFluent.LineSpacing(this OfficeIMO.Pdf.PdfParagraphStyle! pdfParagraphStyle, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.Pdf.PdfParagraphStyle!
@@ -2639,6 +2666,7 @@ OfficeIMO.Pdf.PdfPageCanvas.Outline(string! title, int level, OfficeIMO.OfficeLe
 *REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeature(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, string! item) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
 *REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeatures(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
 *REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeatures(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, params string![]! features) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+OfficeIMO.Pdf.PdfPageBuilder.TextHyphenation(OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback) -> OfficeIMO.Pdf.PdfPageBuilder!
 OfficeIMO.Pdf.PdfParagraph.BaseDirection.set -> void
 OfficeIMO.Pdf.PdfTablePageSummary.AddPageFooterRow(OfficeIMO.Pdf.PdfTableCell! first, params OfficeIMO.Pdf.PdfTableCell![]! remaining) -> OfficeIMO.Pdf.PdfTablePageSummary!
 static OfficeIMO.Pdf.PdfParagraphFluent.BaseDirection(this OfficeIMO.Pdf.PdfParagraph! pdfParagraph, OfficeIMO.Drawing.OfficeTextDirection value) -> OfficeIMO.Pdf.PdfParagraph!

@@ -379,3 +379,11 @@ Pass the same `MarkdownProfile` to `MarkdownLoadOptions.CreateProfile` and `Mark
 ## Read definition term inlines
 
 Read `term.Inlines` for the inline sequence or `term.TermObject` for the semantic term.
+
+## Parse visual fence metadata in one place
+
+Replace renderer parsing helpers with `IntelligenceXVisualFenceOptions.Parse(infoString)` for raw text and `IntelligenceXVisualFenceOptions.FromFenceInfo(fenceInfo)` for parsed metadata. A bare null passed to Parse now selects the string input.
+
+## Visit a sequence of nodes
+
+Use `visitor.VisitMany(nodes)` for a collection. Rename overrides and base calls too. Keep `Visit(node)` for a single node.

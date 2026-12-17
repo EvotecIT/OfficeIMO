@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(
                 2,
                 options: new ExcelMutationPlanOptions { MaxAffectedCells = 2 });
-            ExcelMutationResult result = plan.ApplyWithDiagnostics();
+            ExcelMutationResult result = plan.Apply();
             Assert.Equal(2, result.AffectedCells);
         }
 
