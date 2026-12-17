@@ -4,6 +4,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Markdown;
 
 public partial class MarkdownDocument : IDisposable {
+    private System.IO.Stream? _destinationStream;
+
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
     private string? _filePath;
 
@@ -96,7 +98,9 @@ public partial class MarkdownDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public OfficeConversionReport Save(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -107,6 +111,7 @@ public partial class MarkdownDocument : IDisposable {
         options = MarkdownSaveOptions.Snapshot(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Markdown", path, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken);
         _filePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -125,7 +130,9 @@ public partial class MarkdownDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public Task<OfficeConversionReport> SaveAsync(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -136,6 +143,7 @@ public partial class MarkdownDocument : IDisposable {
         options = MarkdownSaveOptions.Snapshot(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Markdown", path, options, Blocks.Count, saved => Encode(options, saved, cancellationToken), cancellationToken).ConfigureAwait(false);
         _filePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

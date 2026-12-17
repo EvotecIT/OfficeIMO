@@ -14,6 +14,8 @@ namespace OfficeIMO.Excel {
     /// loading and saving spreadsheets.
     /// </summary>
     public sealed partial class ExcelDocument : IDisposable, IAsyncDisposable {
+        private ExcelDocument() { }
+
         private const int StreamBufferSize = 4096;
         private OfficeCopyOnWriteStream? _packageCopyOnWriteStream;
 

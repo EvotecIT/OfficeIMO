@@ -16,7 +16,7 @@ public partial class Word {
         cell.Paragraphs[0].Text = label;
     }
 
-    private static void ConfigurePlacementTable(WordTable table, string label, WordTableAlignment alignment) {
+    private static void ConfigurePlacementTable(WordTable table, string label, OfficeHorizontalAlignment alignment) {
         table.Alignment = alignment;
         foreach (WordTableCell cell in table.Rows[0].Cells) {
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));

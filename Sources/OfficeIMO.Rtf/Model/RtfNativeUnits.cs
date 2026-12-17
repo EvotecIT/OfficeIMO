@@ -109,9 +109,9 @@ public sealed partial class RtfParagraph {
 
     internal int? FirstLineIndentTwips { get => RtfNativeUnits.Twips(FirstLineIndent); set => FirstLineIndent = RtfNativeUnits.FromTwips(value); }
 
-    internal int? SpaceBeforeTwips { get => RtfNativeUnits.Twips(SpaceBefore); set => SpaceBefore = RtfNativeUnits.FromTwips(value); }
+    internal int? SpaceBeforeTwips { get => RtfNativeUnits.Twips(SpacingBefore); set => SpacingBefore = RtfNativeUnits.FromTwips(value); }
 
-    internal int? SpaceAfterTwips { get => RtfNativeUnits.Twips(SpaceAfter); set => SpaceAfter = RtfNativeUnits.FromTwips(value); }
+    internal int? SpaceAfterTwips { get => RtfNativeUnits.Twips(SpacingAfter); set => SpacingAfter = RtfNativeUnits.FromTwips(value); }
 }
 
 public sealed partial class RtfParagraphFrame {
@@ -157,9 +157,9 @@ public sealed partial class RtfStyle {
 
     internal int? FirstLineIndentTwips { get => RtfNativeUnits.Twips(FirstLineIndent); set => FirstLineIndent = RtfNativeUnits.FromTwips(value); }
 
-    internal int? SpaceBeforeTwips { get => RtfNativeUnits.Twips(SpaceBefore); set => SpaceBefore = RtfNativeUnits.FromTwips(value); }
+    internal int? SpaceBeforeTwips { get => RtfNativeUnits.Twips(SpacingBefore); set => SpacingBefore = RtfNativeUnits.FromTwips(value); }
 
-    internal int? SpaceAfterTwips { get => RtfNativeUnits.Twips(SpaceAfter); set => SpaceAfter = RtfNativeUnits.FromTwips(value); }
+    internal int? SpaceAfterTwips { get => RtfNativeUnits.Twips(SpacingAfter); set => SpacingAfter = RtfNativeUnits.FromTwips(value); }
 
     internal double? FontSizePoints { get => FontSize?.ToPoints(); set => FontSize = RtfNativeUnits.FromPoints(value); }
 }

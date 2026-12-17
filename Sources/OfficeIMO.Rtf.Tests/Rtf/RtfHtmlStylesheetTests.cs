@@ -48,8 +48,8 @@ public class RtfHtmlStylesheetTests {
         heading.FirstLineIndentTwips = -180;
         heading.SpaceBeforeTwips = 120;
         heading.SpaceAfterTwips = 240;
-        heading.SpaceBeforeAuto = false;
-        heading.SpaceAfterAuto = true;
+        heading.SpacingBeforeAuto = false;
+        heading.SpacingAfterAuto = true;
         heading.LineSpacing = RtfLineSpacing.Multiple(1.5);
         heading.BackgroundColorIndex = red;
         heading.ShadingForegroundColorIndex = blue;
@@ -122,8 +122,8 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(-180, roundTripHeading.FirstLineIndentTwips);
         Assert.Equal(120, roundTripHeading.SpaceBeforeTwips);
         Assert.Equal(240, roundTripHeading.SpaceAfterTwips);
-        Assert.Equal(false, roundTripHeading.SpaceBeforeAuto);
-        Assert.Equal(true, roundTripHeading.SpaceAfterAuto);
+        Assert.Equal(false, roundTripHeading.SpacingBeforeAuto);
+        Assert.Equal(true, roundTripHeading.SpacingAfterAuto);
         Assert.Equal(360, roundTripHeading.LineSpacingTwips);
         Assert.Equal(true, roundTripHeading.LineSpacingMultiple);
         Assert.Equal(red, roundTripHeading.BackgroundColorIndex);
@@ -181,7 +181,7 @@ public class RtfHtmlStylesheetTests {
             .Direction(RtfTableRowDirection.RightToLeft)
             .CellGap(OfficeLength.Points(6))
             .LeftIndent(OfficeLength.Points(36))
-            .Alignment(RtfTableAlignment.Center)
+            .Alignment(OfficeHorizontalAlignment.Center)
             .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
             .Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9), bottom: OfficeLength.Points(3), right: OfficeLength.Points(4.5))
             .Spacing(top: OfficeLength.Points(1), left: OfficeLength.Points(1.5), bottom: OfficeLength.Points(2), right: OfficeLength.Points(2.5))
@@ -237,7 +237,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(360, roundTripRow.HeightTwips);
         Assert.Equal(120, roundTripRow.CellGapTwips);
         Assert.Equal(720, roundTripRow.LeftIndentTwips);
-        Assert.Equal(RtfTableAlignment.Center, roundTripRow.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, roundTripRow.Alignment);
         Assert.Equal(RtfTableWidthUnit.Twips, roundTripRow.PreferredWidthUnit);
         Assert.Equal(5000, roundTripRow.PreferredWidthValue);
         Assert.Equal(red, roundTripRow.BackgroundColorIndex);

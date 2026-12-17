@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var table = doc.Tables[0];
 
-            Assert.Equal(WordTableAlignment.Center, table.Alignment);
+            Assert.Equal(OfficeHorizontalAlignment.Center, table.Alignment);
         }
 
         [Fact]
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var table = doc.Tables[0];
 
-            Assert.Equal(WordTableAlignment.Right, table.Alignment);
+            Assert.Equal(OfficeHorizontalAlignment.Right, table.Alignment);
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var table = doc.Tables[0];
 
-            Assert.Equal(WordTableAlignment.Center, table.Alignment);
+            Assert.Equal(OfficeHorizontalAlignment.Center, table.Alignment);
         }
 
         [Fact]

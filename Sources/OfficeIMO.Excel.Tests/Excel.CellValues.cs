@@ -551,7 +551,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Null(sheet.FindFirst("3"));
 
-                Assert.Equal(1, sheet.RecalculateSupportedFormulas());
+                Assert.Equal(1, sheet.Calculate());
                 Assert.Equal("A3", sheet.FindFirst("3"));
 
                 sheet.ClearCachedFormulaResults();

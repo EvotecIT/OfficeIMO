@@ -104,11 +104,11 @@ public sealed class OutlookTimeZoneTests {
     public void RoundTripsTypedTimeZonesThroughMsg() {
         byte[] legacyBytes = FromHex(MicrosoftPacificStructure);
         byte[] definitionBytes = FromHex(MicrosoftPacificRecurrenceDefinition);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Pacific appointment",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Pacific appointment")
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2007, 7, 15, 9, 0, 0, TimeSpan.FromHours(-7)),
                 End = new DateTimeOffset(2007, 7, 15, 10, 0, 0, TimeSpan.FromHours(-7)),
                 TimeZoneDescription = "Pacific Standard Time",
@@ -116,8 +116,7 @@ public sealed class OutlookTimeZoneTests {
                 StartTimeZone = OutlookTimeZoneBinary.DecodeDefinition(definitionBytes),
                 EndTimeZone = OutlookTimeZoneBinary.DecodeDefinition(definitionBytes),
                 RecurrenceTimeZone = OutlookTimeZoneBinary.DecodeDefinition(definitionBytes)
-            }
-        };
+            });
 
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument result = new EmailDocumentReader().ReadDocument(msg).Document;

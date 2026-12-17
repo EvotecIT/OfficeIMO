@@ -69,16 +69,16 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     public OfficeLength? FirstLineIndent { get; set; }
 
     /// <summary>Space before paragraph.</summary>
-    public OfficeLength? SpaceBefore { get; set; }
+    public OfficeLength? SpacingBefore { get; set; }
 
     /// <summary>Space after paragraph.</summary>
-    public OfficeLength? SpaceAfter { get; set; }
+    public OfficeLength? SpacingAfter { get; set; }
 
     /// <summary>Whether space before the paragraph is automatically determined by the renderer.</summary>
-    public bool? SpaceBeforeAuto { get; set; }
+    public bool? SpacingBeforeAuto { get; set; }
 
     /// <summary>Whether space after the paragraph is automatically determined by the renderer.</summary>
-    public bool? SpaceAfterAuto { get; set; }
+    public bool? SpacingAfterAuto { get; set; }
 
     /// <summary>Line spacing: automatic, a line multiple, or a minimum or exact line height. Null means not specified.</summary>
     public RtfLineSpacing? LineSpacing {
@@ -511,10 +511,10 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     /// <summary>Sets paragraph spacing before and after this paragraph.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal RtfParagraph SetParagraphSpacing(OfficeLength? before = null, OfficeLength? after = null, bool? beforeAuto = null, bool? afterAuto = null) {
-        SpaceBefore = before;
-        SpaceAfter = after;
-        SpaceBeforeAuto = beforeAuto;
-        SpaceAfterAuto = afterAuto;
+        SpacingBefore = before;
+        SpacingAfter = after;
+        SpacingBeforeAuto = beforeAuto;
+        SpacingAfterAuto = afterAuto;
         return this;
     }
 

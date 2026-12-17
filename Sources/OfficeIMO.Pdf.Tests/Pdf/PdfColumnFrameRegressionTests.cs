@@ -17,7 +17,7 @@ public sealed class PdfColumnFrameRegressionTests {
         } };
         var imageStyle = new PdfImageStyle { ScaleDownToFit = true, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         byte[] image = PdfPngTestImages.CreateRgbPng(0, 160, 96);
-        var line = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
+        var line = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false };
         var document = PdfDocument.Create(options).Columns(content => {
             content.Paragraph(p => p.AddText("Lead"), style: line).Spacer(global::OfficeIMO.OfficeLength.Points(378));
@@ -277,7 +277,7 @@ public sealed class PdfColumnFrameRegressionTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
     };
     private static PdfParagraphStyle Paragraph() => new() {
-        LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
+        LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
     };
     private static PdfMultiColumnOptions Unequal() => new() {
         BalanceLastPage = false, ColumnDefinitions = new[] {

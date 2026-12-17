@@ -116,7 +116,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.StartNumberingValue = 12;
         level.LevelText = "%1.";
-        level.LevelJustification = WordListLevelAlignment.Right;
+        level.Alignment = OfficeHorizontalAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Tab;
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(54D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);

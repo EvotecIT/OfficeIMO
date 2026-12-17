@@ -12,6 +12,14 @@ public sealed partial class OdsDocument : OdfDocument {
     /// <summary>Creates an empty ODF 1.4 spreadsheet.</summary>
     public static OdsDocument Create() => new OdsDocument(OdfPackage.Create(OdfDocumentKind.Spreadsheet), null);
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static OdsDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>Creates an empty ODF 1.4 spreadsheet associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
     public static OdsDocument Create(string path) => (OdsDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Spreadsheet);
 

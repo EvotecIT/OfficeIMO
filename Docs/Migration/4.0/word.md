@@ -340,7 +340,7 @@ Word, and the ODT, RTF, MHTML and XPS exporters that share it:
 - `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.
 - `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.
 - `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.
-- Streaming variants: `ToImages(consumer, options, cancellationToken)` and `ToImagesAsync(asyncConsumer, options, cancellationToken)`.
+- Stream images to a folder with `SaveAsImages(folder, options, cancellationToken)` or `SaveAsImagesAsync`.
 - ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`.
 
 ## Word to PDF options
@@ -1075,3 +1075,7 @@ if (run.VerticalTextAlignment == "Superscript" && paragraph.Alignment == "Center
 // After
 if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == OfficeAlignment.Center) { }
 ```
+
+## Clone a table after itself
+
+Call `table.Clone()` to place the copy immediately after the source table. Overloads taking an anchor still support placement relative to another element.

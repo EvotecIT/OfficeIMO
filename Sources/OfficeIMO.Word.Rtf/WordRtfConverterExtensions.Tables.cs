@@ -55,7 +55,7 @@ public static partial class WordRtfConverterExtensions {
         }
         int? tableLeftPadding = cellGap.HasValue ? null : GetWordTableLeftPadding(source);
         int? tableRightPadding = cellGap.HasValue ? null : GetWordTableRightPadding(source);
-        RtfTableAlignment? tableAlignment = ToRtfTableAlignment(source.Alignment);
+        OfficeHorizontalAlignment? tableAlignment = ToRtfTableAlignment(source.Alignment);
         OfficeXmlNode tableWidthNode = source.PropertiesNode().ModelChild("tblW");
         RtfTableWidthUnit? tableWidthUnit = ToRtfTableWidthUnit(tableWidthNode);
         int? tableWidth = ToRtfPreferredWidthValue(tableWidthNode);
@@ -320,7 +320,7 @@ public static partial class WordRtfConverterExtensions {
             return;
         }
 
-        RtfTableAlignment firstAlignment = source.Rows[0].Alignment!.Value;
+        OfficeHorizontalAlignment firstAlignment = source.Rows[0].Alignment!.Value;
         if (source.Rows.Any(row => row.Alignment!.Value != firstAlignment)) {
             return;
         }
@@ -546,10 +546,10 @@ public static partial class WordRtfConverterExtensions {
         return null;
     }
 
-    private static RtfTableAlignment? ToRtfTableAlignment(WordTableAlignment? value) {
-        if (value == WordTableAlignment.Center) return RtfTableAlignment.Center;
-        if (value == WordTableAlignment.Right) return RtfTableAlignment.Right;
-        if (value == WordTableAlignment.Left) return RtfTableAlignment.Left;
+    private static OfficeHorizontalAlignment? ToRtfTableAlignment(OfficeHorizontalAlignment? value) {
+        if (value == OfficeHorizontalAlignment.Center) return OfficeHorizontalAlignment.Center;
+        if (value == OfficeHorizontalAlignment.Right) return OfficeHorizontalAlignment.Right;
+        if (value == OfficeHorizontalAlignment.Left) return OfficeHorizontalAlignment.Left;
         return null;
     }
 
@@ -571,10 +571,10 @@ public static partial class WordRtfConverterExtensions {
         return WordConverterNodes.TableWidthNumericValue(width) ?? WordConverterNodes.ReadTableWidth(width)?.ToNativeValue();
     }
 
-    private static WordTableAlignment? ToWordTableAlignment(RtfTableAlignment? value) {
-        if (value == RtfTableAlignment.Center) return WordTableAlignment.Center;
-        if (value == RtfTableAlignment.Right) return WordTableAlignment.Right;
-        if (value == RtfTableAlignment.Left) return WordTableAlignment.Left;
+    private static OfficeHorizontalAlignment? ToWordTableAlignment(OfficeHorizontalAlignment? value) {
+        if (value == OfficeHorizontalAlignment.Center) return OfficeHorizontalAlignment.Center;
+        if (value == OfficeHorizontalAlignment.Right) return OfficeHorizontalAlignment.Right;
+        if (value == OfficeHorizontalAlignment.Left) return OfficeHorizontalAlignment.Left;
         return null;
     }
 

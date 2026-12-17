@@ -43,5 +43,5 @@ internal static class IWorkDecimalTabLayout {
     }
 
     private static bool HasDecimalStop(IReadOnlyList<IWorkTabStop>? stops) =>
-        stops?.Any(stop => stop.Alignment == IWorkTabAlignment.Decimal) == true;
+        stops?.Any(stop => stop.Alignment == OfficeTabAlignment.Decimal) == true;
 }

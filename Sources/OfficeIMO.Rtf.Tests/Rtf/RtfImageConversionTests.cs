@@ -13,7 +13,10 @@ public sealed class RtfImageConversionTests {
     public async Task ImageBridgeSelectsPagesAndSavesTheSameReportedEncoding() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw2880\paperh2880\margl144\margr144\margt144\margb144 First\page Second}");
         var options = new RtfImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("2,1,2"), Scale = .5 };
-        var results = await document.ToImagesAsync(options);
+        var converted = await document.ToImagesAsync(options);
+        Assert.Equal("RTF", converted.Report.Source);
+        Assert.Equal(3, converted.Report.ItemsWritten);
+        var results = converted.Value;
         Assert.Equal(3, results.Count);
         Assert.All(results, image => {
             Assert.Equal(OfficeImageExportFormat.Png, image.Format);
@@ -37,7 +40,9 @@ public sealed class RtfImageConversionTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Visible text");
         document.AddImage(new byte[] { 1, 2, 3 }, options: new RtfImageOptions { Format = OfficeImageFormat.Emf });
-        OfficeImageExportResult result = Assert.Single(document.ToImages(new RtfImageExportOptions { Scale = .1 }));
+        var converted = await document.ToImagesAsync(new RtfImageExportOptions { Scale = .1 });
+        Assert.Contains(converted.Report.Diagnostics, finding => finding.Code == "unsupported-image" && finding.LossKind != OfficeConversionLossKind.None);
+        OfficeImageExportResult result = Assert.Single(converted.Value);
         Assert.Contains(result.CreateReport().Diagnostics, finding => finding.Code == "unsupported-image" && finding.LossKind != OfficeConversionLossKind.None);
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-rtf-loss-" + Guid.NewGuid().ToString("N"));
         try {

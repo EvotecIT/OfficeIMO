@@ -57,9 +57,9 @@
         "HtmlImageExportExtensions.RenderImagesAsync"
       ],
       "new": [
-        "ToImagesAsync"
+        "RenderImagesAsync"
       ],
-      "replacement": "`html.RenderImages(request)` → `html.ToImages(request)`, and `RenderImagesAsync` → `ToImagesAsync`."
+      "replacement": "For an explicit render request use `html.RenderImages(request)` or `(await html.RenderImagesAsync(request)).Value`. The async result also carries the report. With export options use `html.ToImages(options)` or `html.ToImagesAsync(options)`."
     },
     {
       "id": "browser-pdf-capture",

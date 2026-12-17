@@ -73,7 +73,7 @@ using OfficeIMO.Pdf;
 using var workbook = ExcelDocument.Load("dashboard.xlsx");
 var options = new ExcelPdfExportOptions {
     IncludeSheetHeadings = true
-}.Profile(PdfExportProfile.Faithful);
+}.Profile(OfficeConversionProfile.Faithful);
 
 options.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.Default;
 options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();

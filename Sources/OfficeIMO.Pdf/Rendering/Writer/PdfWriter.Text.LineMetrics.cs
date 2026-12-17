@@ -42,14 +42,14 @@ internal static partial class PdfWriter {
         if (spacing.LineGridPitch.HasValue)
             return Math.Max(contentHeight, spacing.GetGridAdvance(combined));
         double textAdvance = textAscent + textDescent;
-        if (spacing.Rule == PdfLineSpacingRule.Multiple)
+        if (spacing.Rule == OfficeLineSpacingRule.Multiple)
             textAdvance = bodyAscent == 0D && textDescent == 0D ? 0D
                 : (bodyAscent + textDescent) * spacing.MultipleValue!.Value / natural
                     + Math.Max(0D, textAscent - bodyAscent);
         contentHeight = Math.Max(contentHeight, textAdvance);
         // A taller inline object raises the line's ascent only. Multiple spacing keeps its
         // leading below the baseline, as Word does, so the next line keeps its usual pitch.
-        if (spacing.Rule == PdfLineSpacingRule.Multiple && textAdvance - textAscent > textDescent)
+        if (spacing.Rule == OfficeLineSpacingRule.Multiple && textAdvance - textAscent > textDescent)
             combined = Math.Max(textAscent, inlineAscent) + Math.Max(textAdvance - textAscent, inlineDescent);
         return hasInline && (inlineAscent > textAscent || inlineDescent > textDescent)
             ? Math.Max(contentHeight, combined) : contentHeight;
@@ -65,7 +65,7 @@ internal static partial class PdfWriter {
             GetRichLineInkMetrics(line, options ?? new PdfCreateOptions(), out _, out double descent);
             line.MinimumContentHeight = line.BaselineOffset + descent;
         }
-        if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == PdfLineSpacingRule.Multiple)
+        if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == OfficeLineSpacingRule.Multiple)
             line.FrameFitHeight = ResolveImportedLineFrameFitHeight(line, baseFont, fontSize, options, spacing);
     }
 
@@ -110,9 +110,9 @@ internal static partial class PdfWriter {
         }
         if (spacing?.LineGridPitch != null)
             ascent += spacing.GetGridBaselineExpansion(ascent + descent);
-        else if (spacing?.FontLineBoxMultiplier is double natural && spacing.Rule == PdfLineSpacingRule.Multiple)
+        else if (spacing?.FontLineBoxMultiplier is double natural && spacing.Rule == OfficeLineSpacingRule.Multiple)
             ascent = Math.Max(inlineAscent, ascent - bodyAscent * (1D - Math.Min(1D, spacing.MultipleValue!.Value / natural)));
-        else if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == PdfLineSpacingRule.AtLeast)
+        else if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == OfficeLineSpacingRule.AtLeast)
             ascent = Math.Max(ascent, spacing.Height!.Value.ToPoints() - descent);
         if (ascent == 0D) return fallbackAscent;
         // A line set only in a smaller-ascent face, such as inline code in a table cell, keeps the paragraph

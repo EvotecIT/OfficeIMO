@@ -49,7 +49,7 @@ public static partial class WordPdfConverterExtensions {
                 nativeDefaults, GetNativeParagraphStyleDefaults(paragraph))));
             double naturalLineHeight = visibleParagraphs.Max(paragraph => ResolveNativeParagraphSingleLineHeight(paragraph,
                 nativeDefaults, GetNativeParagraphStyleDefaults(paragraph), nativeFontMap: nativeFontMap));
-            style.LineSpacing = ResolveNativeParagraphLineSpacing(first, GetNativeParagraphStyleDefaults(first),
+            style.LayoutLineSpacing = ResolveNativeParagraphLineSpacing(first, GetNativeParagraphStyleDefaults(first),
                 nativeDefaults).ToPdfLineSpacing(naturalLineHeight);
         }
         style.SpacingAfter = ((ShouldSuppressNativeContextualSpacingAfter(last,

@@ -1,5 +1,13 @@
 #nullable enable
 *REMOVED*OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
+*REMOVED*OfficeIMO.Diff.OfficeTextToken
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.Equals(OfficeIMO.Diff.OfficeTextToken other) -> bool
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.Kind.get -> OfficeIMO.Diff.OfficeTextTokenKind
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.Length.get -> int
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.OfficeTextToken() -> void
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.OfficeTextToken(string! text, int start, OfficeIMO.Diff.OfficeTextTokenKind kind) -> void
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.Start.get -> int
+*REMOVED*OfficeIMO.Diff.OfficeTextToken.Text.get -> string!
 *REMOVED*OfficeIMO.DocumentLoadOptions.CaptureSourcePackageSecurity.get -> bool
 *REMOVED*OfficeIMO.DocumentLoadOptions.CaptureSourcePackageSecurity.set -> void
 *REMOVED*OfficeIMO.DocumentLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions?
@@ -1143,10 +1151,22 @@
 *REMOVED*const OfficeIMO.OfficeDiagnosticCodes.WordChartRenderedAsImage = "word-chart-rendered-as-image" -> string!
 *REMOVED*const OfficeIMO.OfficeDiagnosticCodes.WordChartRenderingApproximation = "word-chart-rendering-approximation" -> string!
 *REMOVED*const OfficeIMO.OfficeVbaProjectInfo.DefaultMaximumProjectBytes = 67108864 -> long
+*REMOVED*override OfficeIMO.Diff.OfficeTextToken.Equals(object? obj) -> bool
+*REMOVED*override OfficeIMO.Diff.OfficeTextToken.GetHashCode() -> int
+*REMOVED*override OfficeIMO.Diff.OfficeTextToken.ToString() -> string!
 *REMOVED*override OfficeIMO.Drawing.OfficeBorderSide.Equals(object? obj) -> bool
 *REMOVED*override OfficeIMO.Drawing.OfficeBorderSide.GetHashCode() -> int
 *REMOVED*override OfficeIMO.Drawing.OfficeImageExportReport.HasLoss.get -> bool
 *REMOVED*override OfficeIMO.OfficeLegacyImportReport.HasLoss.get -> bool
+*REMOVED*static OfficeIMO.Diff.OfficeChangeSet.FromTextDiff(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>! diff, OfficeIMO.Diff.OfficeChangeSetOptions? options = null) -> OfficeIMO.Diff.OfficeChangeSet!
+*REMOVED*static OfficeIMO.Diff.OfficeDiff.CompareCharacters(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeDiff.CompareLines(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeDiff.CompareTokens(System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>! oldTokens, System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>! newTokens, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeDiff.CompareWords(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeTextTokenizer.Characters(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeTextTokenizer.Lines(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeTextTokenizer.Words(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
+*REMOVED*static OfficeIMO.Diff.OfficeUnifiedDiff.Format(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>! lineDiff, string! oldName = "a", string! newName = "b", int contextLines = 3) -> string!
 *REMOVED*static OfficeIMO.Drawing.OfficeBorderBox.Uniform(OfficeIMO.Drawing.OfficeBorderSide side) -> OfficeIMO.Drawing.OfficeBorderBox
 *REMOVED*static OfficeIMO.Drawing.OfficeBorderSide.operator !=(OfficeIMO.Drawing.OfficeBorderSide left, OfficeIMO.Drawing.OfficeBorderSide right) -> bool
 *REMOVED*static OfficeIMO.Drawing.OfficeBorderSide.operator ==(OfficeIMO.Drawing.OfficeBorderSide left, OfficeIMO.Drawing.OfficeBorderSide right) -> bool
@@ -1434,6 +1454,14 @@
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.Drawing.OfficeImageExportResult! result) -> void
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
 OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
+OfficeIMO.Diff.OfficeDiffToken
+OfficeIMO.Diff.OfficeDiffToken.Equals(OfficeIMO.Diff.OfficeDiffToken other) -> bool
+OfficeIMO.Diff.OfficeDiffToken.Kind.get -> OfficeIMO.Diff.OfficeTextTokenKind
+OfficeIMO.Diff.OfficeDiffToken.Length.get -> int
+OfficeIMO.Diff.OfficeDiffToken.OfficeDiffToken() -> void
+OfficeIMO.Diff.OfficeDiffToken.OfficeDiffToken(string! text, int start, OfficeIMO.Diff.OfficeTextTokenKind kind) -> void
+OfficeIMO.Diff.OfficeDiffToken.Start.get -> int
+OfficeIMO.Diff.OfficeDiffToken.Text.get -> string!
 OfficeIMO.DocumentLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.DocumentLoadOptions.OnReport.set -> void
 OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetShapedTextContoursBounded(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
@@ -2508,6 +2536,10 @@ OfficeIMO.OfficeHeadingMode.Omit = 1 -> OfficeIMO.OfficeHeadingMode
 OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.get -> bool
 OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.set -> void
 OfficeIMO.OfficeHiddenDataResult.Quarantined.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeQuarantinedAttachment!>!
+OfficeIMO.OfficeHorizontalAlignment
+OfficeIMO.OfficeHorizontalAlignment.Center = 1 -> OfficeIMO.OfficeHorizontalAlignment
+OfficeIMO.OfficeHorizontalAlignment.Left = 0 -> OfficeIMO.OfficeHorizontalAlignment
+OfficeIMO.OfficeHorizontalAlignment.Right = 2 -> OfficeIMO.OfficeHorizontalAlignment
 OfficeIMO.OfficeHtmlDocumentOptions
 OfficeIMO.OfficeHtmlDocumentOptions.BodyClass.get -> string!
 OfficeIMO.OfficeHtmlDocumentOptions.BodyClass.set -> void
@@ -2881,6 +2913,11 @@ OfficeIMO.OfficeSeries.StrokeWidth.init -> void
 OfficeIMO.OfficeSeries.Trendline.get -> OfficeIMO.OfficeChartTrendline?
 OfficeIMO.OfficeSeries.Trendline.init -> void
 OfficeIMO.OfficeSeries.XValues.init -> void
+OfficeIMO.OfficeTabAlignment
+OfficeIMO.OfficeTabAlignment.Center = 1 -> OfficeIMO.OfficeTabAlignment
+OfficeIMO.OfficeTabAlignment.Decimal = 3 -> OfficeIMO.OfficeTabAlignment
+OfficeIMO.OfficeTabAlignment.Left = 0 -> OfficeIMO.OfficeTabAlignment
+OfficeIMO.OfficeTabAlignment.Right = 2 -> OfficeIMO.OfficeTabAlignment
 OfficeIMO.OfficeTextBaseline
 OfficeIMO.OfficeTextBaseline.Normal = 0 -> OfficeIMO.OfficeTextBaseline
 OfficeIMO.OfficeTextBaseline.Subscript = 2 -> OfficeIMO.OfficeTextBaseline
@@ -3028,6 +3065,9 @@ const OfficeIMO.OfficeLimitOwners.Word = "word" -> string!
 const OfficeIMO.OfficeLimitOwners.Xps = "xps" -> string!
 const OfficeIMO.OfficeLimitOwners.Yaml = "yaml" -> string!
 const OfficeIMO.OfficeVbaProjectInfo.DefaultMaxProjectBytes = 67108864 -> long
+override OfficeIMO.Diff.OfficeDiffToken.Equals(object? obj) -> bool
+override OfficeIMO.Diff.OfficeDiffToken.GetHashCode() -> int
+override OfficeIMO.Diff.OfficeDiffToken.ToString() -> string!
 override OfficeIMO.Drawing.OfficeJpegEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 override OfficeIMO.Drawing.OfficePngEncodeOptions.Format.get -> OfficeIMO.OfficeImageExportFormat
 override OfficeIMO.Drawing.OfficeRasterFilter.ToString() -> string!
@@ -3065,6 +3105,15 @@ override OfficeIMO.OfficeSeries.GetHashCode() -> int
 override OfficeIMO.OfficeSeries.ToString() -> string!
 static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxCells.get -> long
 static OfficeIMO.Data.ObjectFlattenerOptions.DefaultMaxColumns.get -> int
+static OfficeIMO.Diff.OfficeChangeSet.FromTextDiff(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>! diff, OfficeIMO.Diff.OfficeChangeSetOptions? options = null) -> OfficeIMO.Diff.OfficeChangeSet!
+static OfficeIMO.Diff.OfficeDiff.CompareCharacters(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeDiff.CompareLines(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeDiff.CompareTokens(System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeDiffToken>! oldTokens, System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeDiffToken>! newTokens, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeDiff.CompareWords(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeTextTokenizer.Characters(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeTextTokenizer.Lines(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeTextTokenizer.Words(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeDiffToken>!
+static OfficeIMO.Diff.OfficeUnifiedDiff.Format(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>! lineDiff, string! oldName = "a", string! newName = "b", int contextLines = 3) -> string!
 static OfficeIMO.Drawing.OfficeBorderBox.Uniform(OfficeIMO.OfficeBorderSide side) -> OfficeIMO.Drawing.OfficeBorderBox
 static OfficeIMO.Drawing.OfficeChartDrawingRenderer.Render(OfficeIMO.OfficeChartSnapshot! snapshot, OfficeIMO.OfficeChartRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
 static OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling.get -> int

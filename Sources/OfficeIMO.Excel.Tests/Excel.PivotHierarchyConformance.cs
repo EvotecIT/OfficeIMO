@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(PivotHierarchyOraclePath);
             var lookups = document.GetSheet("Lookups");
             lookups.ClearCachedFormulaResults();
-            Assert.Equal(924, lookups.RecalculateSupportedFormulas());
+            Assert.Equal(924, lookups.Calculate());
             for (int row = 1; row <= 924; row++) {
                 var actual = lookups.Cell(row, 2).GetValue().Value;
                 Assert.True(expected[row - 1, 0]?.GetType() == actual?.GetType(), $"B{row}: Excel={expected[row - 1, 0]}; OfficeIMO={actual}");

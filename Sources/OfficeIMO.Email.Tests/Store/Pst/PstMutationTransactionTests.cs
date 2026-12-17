@@ -30,15 +30,13 @@ public sealed class PstMutationTransactionTests {
                 string archiveId = transaction.CreateFolder("Archive", containerClass: "IPF.Note");
                 transaction.RenameFolder(inboxId, "Inbox Renamed");
                 transaction.MoveItem(moveId, archiveId);
-                transaction.ReplaceItem(replaceId, new EmailDocument {
-                    Subject = "Replacement",
-                    MessageClass = "IPM.Note"
-                });
+                transaction.ReplaceItem(replaceId, EmailDocument.Create()
+                    .Subject("Replacement")
+                    .MessageClass("IPM.Note"));
                 transaction.DeleteItem(deleteId);
-                string addedId = transaction.AddItem(archiveId, new EmailDocument {
-                    Subject = "Added",
-                    MessageClass = "IPM.Note"
-                });
+                string addedId = transaction.AddItem(archiveId, EmailDocument.Create()
+                    .Subject("Added")
+                    .MessageClass("IPM.Note"));
 
                 EmailStorePstMutationReport report = transaction.Commit();
                 Assert.Equal(EmailStorePathIdentity.ResolvePhysicalPath(path), report.SourcePath);
@@ -210,7 +208,7 @@ public sealed class PstMutationTransactionTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string duplicate = writer.AddFolder("Deleted Items", containerClass: "IPF.Note");
-                writer.AddItem(duplicate, new EmailDocument { Subject = "Keep duplicate separate" });
+                writer.AddItem(duplicate, EmailDocument.Create().Subject("Keep duplicate separate"));
                 writer.Complete();
             }
             string sourceSystemId;
@@ -642,7 +640,7 @@ public sealed class PstMutationTransactionTests {
             string item = transaction.EnumerateItems().First().Id;
 
             Assert.Throws<InvalidOperationException>(() => transaction.AddItem(
-                searchFolder, new EmailDocument { Subject = "Not searchable" }));
+                searchFolder, EmailDocument.Create().Subject("Not searchable")));
             Assert.Throws<InvalidOperationException>(() => transaction.MoveItem(item, searchFolder));
         } finally {
             TryDelete(path);
@@ -674,10 +672,9 @@ public sealed class PstMutationTransactionTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string parent = writer.AddFolder("Parent");
                 string child = writer.AddFolder("Child", parent);
-                writer.AddItem(child, new EmailDocument {
-                    Subject = "Nested",
-                    MessageClass = "IPM.Note"
-                });
+                writer.AddItem(child, EmailDocument.Create()
+                    .Subject("Nested")
+                    .MessageClass("IPM.Note"));
                 writer.Complete();
             }
 
@@ -948,10 +945,9 @@ public sealed class PstMutationTransactionTests {
             new EmailStorePstWriterOptions { DisplayName = "Mutation source" });
         string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
         foreach (string subject in new[] { "Move me", "Replace me", "Delete me" }) {
-            writer.AddItem(inbox, new EmailDocument {
-                Subject = subject,
-                MessageClass = "IPM.Note"
-            });
+            writer.AddItem(inbox, EmailDocument.Create()
+                .Subject(subject)
+                .MessageClass("IPM.Note"));
         }
         writer.Complete();
     }

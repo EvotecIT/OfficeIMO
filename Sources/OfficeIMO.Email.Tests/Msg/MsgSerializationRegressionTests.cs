@@ -7,7 +7,7 @@ public sealed class MsgSerializationRegressionTests {
     [Fact]
     public void PreservesUnknownMessageFlagBitsWhileUpdatingManagedFlags() {
         const int unknownFlag = 0x20000000;
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Flags" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("Flags");
         source.AddMapiProperty(new MapiProperty(0x0E07, MapiPropertyType.Integer32, unknownFlag));
         source.MessageMetadata.IsDraft = true;
 
@@ -22,10 +22,9 @@ public sealed class MsgSerializationRegressionTests {
 
     [Fact]
     public void ClearingManagedValuesRemovesRetainedMsgProperties() {
-        var source = new EmailDocument {
-            Subject = "retained subject",
-            MessageId = "retained@example.com"
-        };
+        var source = EmailDocument.Create()
+            .Subject("retained subject")
+            .MessageId("retained@example.com");
         source.Body.Text = "retained text";
         source.Body.Html = "<p>retained html</p>";
         source.MessageMetadata.OwnerReactionType = "like";
@@ -67,7 +66,7 @@ public sealed class MsgSerializationRegressionTests {
 
     [Fact]
     public void ClearingAttachmentContentRemovesTheRetainedMsgPayload() {
-        var source = new EmailDocument { Subject = "attachment" };
+        var source = EmailDocument.Create().Subject("attachment");
         source.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             Content = new byte[] { 1, 2, 3, 4 },
@@ -90,7 +89,7 @@ public sealed class MsgSerializationRegressionTests {
 
     [Fact]
     public void SanitizesTransportHeadersBeforeMsgSerialization() {
-        var source = new EmailDocument { Subject = "headers" };
+        var source = EmailDocument.Create().Subject("headers");
         source.AddHeader(new EmailHeader(
             "X-Good\r\nBcc",
             "decoded",
@@ -110,7 +109,7 @@ public sealed class MsgSerializationRegressionTests {
 
     [Fact]
     public void UsesTransportHeaderRecipientsWhenMsgRecipientStoragesAreMissing() {
-        var source = new EmailDocument { Subject = "transport recipients" };
+        var source = EmailDocument.Create().Subject("transport recipients");
         source.AddHeader(new EmailHeader("To", "\"Doe, John\" <john@example.com>"));
         source.AddHeader(new EmailHeader("Cc", "Jane <jane@example.com>"));
         source.AddHeader(new EmailHeader("Bcc", "Hidden <hidden@example.com>"));
@@ -133,7 +132,7 @@ public sealed class MsgSerializationRegressionTests {
     [Fact]
     public void ReusesAggregateParserStateAcrossTnefAttachments() {
         byte[] tnef = CreateMinimalTnef();
-        var source = new EmailDocument { Subject = "aggregate TNEF" };
+        var source = EmailDocument.Create().Subject("aggregate TNEF");
         source.AddAttachment(new EmailAttachment {
             FileName = "one.dat", ContentType = "application/ms-tnef", Content = tnef, Length = tnef.Length
         });
@@ -151,7 +150,7 @@ public sealed class MsgSerializationRegressionTests {
 
     [Fact]
     public void ProjectedSemanticPartsDoNotSetMsgAttachmentMetadata() {
-        var source = new EmailDocument { Subject = "projected content" };
+        var source = EmailDocument.Create().Subject("projected content");
         var semanticPart = new EmailAttachment {
             FileName = "contact.vcf",
             ContentType = "text/vcard",

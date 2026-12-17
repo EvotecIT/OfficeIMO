@@ -13,9 +13,9 @@ public sealed class EmbeddedSemanticLossTests {
     [MemberData(nameof(LossCases))]
     public async Task EmbeddedSemanticAndProtectionLossHonorPolicyBeforeWriting(OfficeLossPolicy policy, string kind) {
         EmailDocument child = Child(kind);
-        var parent = new EmailDocument { Subject = "Parent" };
+        var parent = EmailDocument.Create().Subject("Parent");
         parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
-        var root = new EmailDocument { Subject = "Root" };
+        var root = EmailDocument.Create().Subject("Root");
         root.AddAttachment(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
         EmailFileFormat[] formats = kind == "Protected" || kind == "Incomplete"
             ? new[] { EmailFileFormat.Eml, EmailFileFormat.Emlx, EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }
@@ -67,7 +67,7 @@ public sealed class EmbeddedSemanticLossTests {
             Assert.True(document.MimeSemanticProjectionIsIncomplete);
             return document;
         }
-        var child = new EmailDocument { Subject = kind };
+        var child = EmailDocument.Create().Subject(kind);
         if (kind == "Appointment") { child.OutlookItemKind = OutlookItemKind.Appointment; child.Appointment = new OutlookAppointment(); }
         else if (kind == "Task") { child.OutlookItemKind = OutlookItemKind.Task; child.Task = new OutlookTask { IsRecurring = true }; }
         else if (kind == "Contact") child.OutlookItemKind = OutlookItemKind.Contact;

@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests
                     string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(lookupRows, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(lookupRows, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("A4:C9", grouped.MaterializePivotTable("PivotManualGrouped").OutputRange);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(6, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(6, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);

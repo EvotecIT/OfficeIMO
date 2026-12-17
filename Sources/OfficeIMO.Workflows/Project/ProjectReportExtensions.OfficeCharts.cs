@@ -20,7 +20,7 @@ public static partial class ProjectReportExtensions {
 
     private static void AddWordCharts(WordDocument document, ProjectView view, ProjectWordExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
         int index = 0;
-        ToImages(view, image => {
+        CreateProjectViewImageBatchOperation(view, ChartImageOptions(options)).ExportEach(image => {
             token.ThrowIfCancellationRequested();
             AddRenderingFindings(image, view, findings);
             var paragraph = document.AddParagraph();
@@ -30,12 +30,12 @@ public static partial class ProjectReportExtensions {
                 (view.PageHeight.ToPoints() - 2 * view.PageMargin.ToPoints() - 20) / image.Height);
             using var stream = new MemoryStream(image.Bytes);
             paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(image.Width * scale * 96 / 72), OfficeIMO.OfficeLength.Pixels(image.Height * scale * 96 / 72), new OfficeIMO.Word.WordImageOptions { FileName = "project-chart-" + index + ".png", AltText = view.Title + " · " + ProjectView.KindTitle(view.Kind) + " · page " + index });
-        }, ChartImageOptions(options), token);
+        }, token);
         if (options.IncludeDataTables) document.AddPageBreak();
     }
 
     private static void AddPowerPointCharts(PowerPointDocument presentation, ProjectView view, ProjectPowerPointExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
-        ToImages(view, image => {
+        CreateProjectViewImageBatchOperation(view, ChartImageOptions(options)).ExportEach(image => {
             token.ThrowIfCancellationRequested();
             AddRenderingFindings(image, view, findings);
             if (presentation.Slides.Count >= view.MaxPages) throw new InvalidOperationException("Report exceeds MaxPages.");
@@ -44,6 +44,6 @@ public static partial class ProjectReportExtensions {
             double width = image.Width * scale, height = image.Height * scale;
             using var stream = new MemoryStream(image.Bytes);
             slide.AddImage(stream, OfficeIMO.OfficeLength.Points((view.PageWidth.ToPoints() - width) / 2), OfficeIMO.OfficeLength.Points((view.PageHeight.ToPoints() - height) / 2), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
-        }, ChartImageOptions(options), token);
+        }, token);
     }
 }

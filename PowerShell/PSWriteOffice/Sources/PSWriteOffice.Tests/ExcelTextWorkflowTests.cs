@@ -40,7 +40,7 @@ public sealed class ExcelTextWorkflowTests {
         shell.AddScript("""
             Set-OfficeExcelCell -Document $book -Sheet 2 -Address A1 -Value {
                 Add-OfficeExcelText 'Status: ' -Bold -Italic -Strikethrough -Underline Double -Font Arial -Size 14pt -Color Red
-                Add-OfficeExcelText 'Ready' -Bold:$false -Italic:$false -Strikethrough:$false -Underline None -VerticalAlignment Superscript
+                Add-OfficeExcelText 'Ready' -Bold:$false -Italic:$false -Strikethrough:$false -Underline None -Baseline Superscript
             }
             """);
         Assert.Empty(shell.Invoke());
@@ -64,6 +64,6 @@ public sealed class ExcelTextWorkflowTests {
         Assert.False(runs[1].Italic);
         Assert.False(runs[1].Strikethrough);
         Assert.Equal(OfficeTextDecorationStyle.None, runs[1].UnderlineStyle);
-        Assert.Equal(OfficeTextBaseline.Superscript, runs[1].VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Superscript, runs[1].Baseline);
     }
 }

@@ -20,11 +20,10 @@ public sealed class PstWriterScaleTests {
         string path = Path.Combine(Path.GetTempPath(),
             string.Concat("officeimo-scale-", Guid.NewGuid().ToString("N"), ".pst"));
         try {
-            var document = new EmailDocument {
-                Subject = "Synthetic scale message",
-                MessageClass = "IPM.Note",
-                Date = new DateTimeOffset(2026, 7, 17, 0, 0, 0, TimeSpan.Zero)
-            };
+            var document = EmailDocument.Create()
+                .Subject("Synthetic scale message")
+                .MessageClass("IPM.Note")
+                .Date(new DateTimeOffset(2026, 7, 17, 0, 0, 0, TimeSpan.Zero));
             document.Body.Text = "A small deterministic body proves high item cardinality without a private corpus.";
             using var writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions {

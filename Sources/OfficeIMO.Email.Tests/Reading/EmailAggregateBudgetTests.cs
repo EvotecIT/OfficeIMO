@@ -8,7 +8,7 @@ public sealed class EmailAggregateBudgetTests {
     [InlineData(EmailFileFormat.OutlookMsg)]
     [InlineData(EmailFileFormat.Tnef)]
     public void AggregateBudgetIsReportedForArtifactAndAttachment(EmailFileFormat format) {
-        var document = new EmailDocument { Subject = "budget", OutlookItemKind = OutlookItemKind.Message };
+        var document = EmailDocument.Create().Subject("budget").OutlookItemKind(OutlookItemKind.Message);
         document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin", ContentType = "application/octet-stream",
             Content = Encoding.UTF8.GetBytes("aggregate payload")

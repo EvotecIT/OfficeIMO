@@ -981,14 +981,14 @@ Indents are named after the edge they start from. They still measure from the le
 
 ## PDF paragraph, heading and list line height
 
-Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = PdfLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.
+Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = OfficeLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.
 
 ```csharp
 // Before
 var style = new PdfParagraphStyle { LineHeight = 1.4 };
 
 // After
-var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.4) };
+var style = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.4) };
 ```
 
 ## PDF spacing before
@@ -1201,3 +1201,11 @@ Set the BaseDirection property or call the fluent extension. Both validate the d
 ## Use the rewrite preservation report for one source and result
 
 The scenario matrix is internal test infrastructure. Run the rewrite, then compare the source and result with the document proof API. For a batch, collect one report per document.
+
+## Shared line spacing and PDF profiles
+
+Use `OfficeLineSpacing.Multiple(1.4)`, `Exact(height)` or `AtLeast(height)` for paragraph, heading and list styles. Set `NaturalLineHeightMultiplier` on the style for the natural height used with a minimum. Use `OfficeConversionProfile` for PDF output profiles.
+
+## Element and free-text alignment
+
+Call `.Alignment(OfficeAlignment.Center)` on a PDF element. Use the named argument `textAlignment` for the text inside a free-text annotation. The separate `alignment` argument still positions the block.

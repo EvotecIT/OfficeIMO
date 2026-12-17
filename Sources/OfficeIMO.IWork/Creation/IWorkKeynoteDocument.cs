@@ -6,6 +6,8 @@ namespace OfficeIMO.IWork;
 /// <summary>Creates native Keynote presentations containing positioned text, PNG/JPEG images and scalar tables.</summary>
 /// <remarks>This creation model does not modify loaded iWork packages. Instances are not thread safe.</remarks>
 public sealed partial class IWorkKeynoteDocument {
+    private System.IO.Stream? _destinationStream;
+
     private readonly List<IWorkKeynoteSlideBuilder> _slides = new();
 
     private IWorkKeynoteDocument(float widthPoints, float heightPoints) {
@@ -39,7 +41,9 @@ public sealed partial class IWorkKeynoteDocument {
     /// <returns>What was written. A new package drops nothing.</returns>
     /// <remarks>At least one slide is required. Bounds apply before output is returned; no font files are embedded.</remarks>
     public OfficeConversionReport Save(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Saves the presentation to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -50,6 +54,7 @@ public sealed partial class IWorkKeynoteDocument {
         options = IWorkKeynoteSaveOptions.Snapshot(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Keynote", path, options, _slides.Count, saved => IWorkKeynotePackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -68,7 +73,9 @@ public sealed partial class IWorkKeynoteDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A new package drops nothing.</returns>
     public Task<OfficeConversionReport> SaveAsync(IWorkKeynoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the presentation to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -79,6 +86,7 @@ public sealed partial class IWorkKeynoteDocument {
         options = IWorkKeynoteSaveOptions.Snapshot(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Keynote", path, options, _slides.Count, saved => IWorkKeynotePackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

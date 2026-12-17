@@ -104,7 +104,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
     }
 
     private static byte[] CreateOneNote() {
-        var section = new OneNoteSection { Name = Heading };
+        var section = OneNoteSection.Create().Name(Heading);
         for (int pageIndex = 0; pageIndex < 12; pageIndex++) {
             var page = new OneNotePage { Title = pageIndex == 0 ? Heading : $"Records {pageIndex + 1}" };
             int first = (pageIndex * 10) + 1;

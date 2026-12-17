@@ -663,11 +663,11 @@ internal static partial class RtfHtmlWriter {
         }
     }
 
-    private static string FormatTableAlignment(RtfTableAlignment alignment) {
+    private static string FormatTableAlignment(OfficeHorizontalAlignment alignment) {
         switch (alignment) {
-            case RtfTableAlignment.Center:
+            case OfficeHorizontalAlignment.Center:
                 return "center";
-            case RtfTableAlignment.Right:
+            case OfficeHorizontalAlignment.Right:
                 return "right";
             default:
                 return "left";

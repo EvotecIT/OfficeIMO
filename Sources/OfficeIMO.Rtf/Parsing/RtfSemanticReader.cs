@@ -409,8 +409,8 @@ internal static partial class RtfSemanticReader {
             paragraph.FirstLineIndentTwips = state.FirstLineIndentTwips;
             paragraph.SpaceBeforeTwips = state.SpaceBeforeTwips;
             paragraph.SpaceAfterTwips = state.SpaceAfterTwips;
-            paragraph.SpaceBeforeAuto = state.SpaceBeforeAuto;
-            paragraph.SpaceAfterAuto = state.SpaceAfterAuto;
+            paragraph.SpacingBeforeAuto = state.SpacingBeforeAuto;
+            paragraph.SpacingAfterAuto = state.SpacingAfterAuto;
             paragraph.LineSpacingTwips = state.LineSpacingTwips;
             paragraph.LineSpacingMultiple = state.LineSpacingMultiple;
             paragraph.BackgroundColorIndex = state.BackgroundColorIndex;

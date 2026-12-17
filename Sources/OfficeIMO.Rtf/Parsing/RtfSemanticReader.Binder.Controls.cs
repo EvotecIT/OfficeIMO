@@ -419,10 +419,10 @@ internal static partial class RtfSemanticReader {
                     state.SpaceAfterTwips = control.Parameter;
                     return;
                 case "sbauto":
-                    state.SpaceBeforeAuto = !control.HasParameter || control.Parameter != 0;
+                    state.SpacingBeforeAuto = !control.HasParameter || control.Parameter != 0;
                     return;
                 case "saauto":
-                    state.SpaceAfterAuto = !control.HasParameter || control.Parameter != 0;
+                    state.SpacingAfterAuto = !control.HasParameter || control.Parameter != 0;
                     return;
                 case "sl":
                     state.LineSpacingTwips = control.Parameter;

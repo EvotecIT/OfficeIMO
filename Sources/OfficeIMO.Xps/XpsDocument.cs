@@ -4,7 +4,10 @@ using OfficeIMO.Core.Internal.IO;
 namespace OfficeIMO.Xps;
 
 /// <summary>A portable XPS/OpenXPS document sequence. Retains unmodified native package parts.</summary>
-public sealed partial class XpsDocument {
+public sealed partial class XpsDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private string? _filePath;
     /// <summary>Gets the associated path, or null for an in-memory document.</summary>
     public string? FilePath => _filePath;
@@ -75,6 +78,34 @@ public sealed partial class XpsDocument {
         long maxInputBytes = options.SnapshotMaxInputBytes();
         return LoadSnapshot(stream, maxInputBytes, options.SnapshotLimits(), cancellationToken);
     });
+
+    /// <summary>Asynchronously snapshots a bounded file and binds the document to its full path.</summary>
+    public static async Task<XpsDocument> LoadAsync(string path, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        string fullPath = Path.GetFullPath(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+        var document = await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+        document._filePath = fullPath;
+        return document;
+    }
+
+    /// <summary>Reads asynchronously from the current position to EOF, leaving the caller's stream open.</summary>
+    public static Task<XpsDocument> LoadAsync(Stream stream, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Xps, options?.OnReport, async () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            options ??= new XpsLoadOptions();
+            long maxInputBytes = options.SnapshotMaxInputBytes();
+            var limits = options.SnapshotLimits();
+            byte[] bytes;
+            try {
+                bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, maxInputBytes).ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+                throw Limit(nameof(XpsLoadOptions.MaxInputBytes), maxInputBytes, null, "XPS input byte limit exceeded.", exception);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            using var input = new MemoryStream(bytes, writable: false);
+            return ReadPackage(input, maxInputBytes, limits, cancellationToken);
+        });
 
     private static XpsDocument LoadSnapshot(Stream stream, long maxInputBytes, XpsReadLimits limits, CancellationToken cancellationToken) {
         byte[] bytes;

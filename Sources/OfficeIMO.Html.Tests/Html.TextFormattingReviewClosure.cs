@@ -453,7 +453,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.DoesNotContain(styled.Report.Diagnostics,
             diagnostic => diagnostic.Code is "ONENOTE_MARKDOWN_FORMATTING_SIMPLIFIED" or "ONENOTE_HTML_FORMATTING_SIMPLIFIED");
 
-        paragraph.Style.SpaceBefore = OfficeLength.Inches(6);
+        paragraph.Style.SpacingBefore = OfficeLength.Inches(6);
         HtmlTextConversionResult spaced = section.ConvertToHtmlWithEvidence();
         Assert.Contains(spaced.Report.Diagnostics,
             diagnostic => diagnostic.Code == "ONENOTE_HTML_FORMATTING_SIMPLIFIED"
@@ -461,7 +461,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     }
 
     private static OneNoteSection CreateOneNoteSection(out OneNoteParagraph paragraph) {
-        var section = new OneNoteSection { Name = "Review" };
+        var section = OneNoteSection.Create().Name("Review");
         var page = new OneNotePage { Title = "Review" };
         paragraph = new OneNoteParagraph();
         page.DirectContent.Add(paragraph);

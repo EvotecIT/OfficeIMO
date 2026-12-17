@@ -24,7 +24,7 @@ public class PdfPanelInsetTests {
         };
         void Compose(PdfContentBuilder content) => content.Panel(panel => panel.Paragraph(
             p => p.AddText(string.Join("\n", Enumerable.Range(1, 15).Select(i => $"Marker{i:D3}"))),
-            style: new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(20)), SpacingAfter = OfficeLength.Points(0), WidowControl = false }), style);
+            style: new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(20)), SpacingAfter = OfficeLength.Points(0), WidowControl = false }), style);
         if (row) document.Row(columns => columns.RelativeColumn(Compose));
         else document.Panel(panel => Compose(panel), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0)), BorderWidth = OfficeLength.Points(0) });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());

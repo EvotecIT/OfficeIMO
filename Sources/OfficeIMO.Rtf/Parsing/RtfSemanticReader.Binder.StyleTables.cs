@@ -280,15 +280,15 @@ internal static partial class RtfSemanticReader {
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trql":
-                    tableRowFormat.Alignment = RtfTableAlignment.Left;
+                    tableRowFormat.Alignment = OfficeHorizontalAlignment.Left;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trqc":
-                    tableRowFormat.Alignment = RtfTableAlignment.Center;
+                    tableRowFormat.Alignment = OfficeHorizontalAlignment.Center;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trqr":
-                    tableRowFormat.Alignment = RtfTableAlignment.Right;
+                    tableRowFormat.Alignment = OfficeHorizontalAlignment.Right;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trbrdrt":

@@ -35,7 +35,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
     public OfficeLength? LeftIndent { get; set; }
 
     /// <summary>Optional row alignment represented by <c>\trql</c>, <c>\trqc</c>, or <c>\trqr</c>.</summary>
-    public RtfTableAlignment? Alignment { get; set; }
+    public OfficeHorizontalAlignment? Alignment { get; set; }
 
     /// <summary>Preferred table width: a length, a percentage or automatic, carried by <c>\trwWidth</c>. Null means not specified.</summary>
     public RtfTableWidth? PreferredWidth {
@@ -158,7 +158,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
 
     /// <summary>Sets the row alignment.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetAlignment(RtfTableAlignment? alignment) {
+    internal RtfTableRow SetAlignment(OfficeHorizontalAlignment? alignment) {
         Alignment = alignment;
         return this;
     }

@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Rich Escapement");
                     sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Raised") {
                         FontFamily = "Arial",
-                        VerticalTextAlignment = OfficeTextBaseline.Superscript
+                        Baseline = OfficeTextBaseline.Superscript
                     });
 
                     document.Save(xlsOutputPath);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(LegacyXlsFontEscapement.Superscript, font.Escapement);
 
                 ExcelRichTextRun projectedRun = Assert.Single(result.Document.Sheets[0].Cell(1, 1).GetRichText());
-                Assert.Equal(OfficeTextBaseline.Superscript, projectedRun.VerticalTextAlignment);
+                Assert.Equal(OfficeTextBaseline.Superscript, projectedRun.Baseline);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);

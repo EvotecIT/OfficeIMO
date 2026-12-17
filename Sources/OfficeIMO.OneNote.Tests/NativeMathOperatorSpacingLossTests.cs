@@ -11,7 +11,7 @@ public sealed class NativeMathOperatorSpacingLossTests {
     public void NativeWriterRejectsOperatorMetadataBeforeWritingDestination(string entryPoint) {
         const string mathMl = "<math><mrow><mi>x</mi><mo lspace='.5em'>+</mo><mi>y</mi></mrow></math>";
         OfficeMathExpression expression = OfficeMathMarkup.FromMathMl(mathMl);
-        var section = new OneNoteSection { Name = "Operator metadata" };
+        var section = OneNoteSection.Create().Name("Operator metadata");
         var page = new OneNotePage { Title = "Math" };
         section.AddPage(page);
         if (entryPoint == "block-expression") {

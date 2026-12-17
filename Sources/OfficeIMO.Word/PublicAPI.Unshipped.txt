@@ -475,6 +475,7 @@
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions! options) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport() -> OfficeIMO.Word.WordFieldUpdateReport!
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport(OfficeIMO.Word.WordFieldUpdateOptions! options) -> OfficeIMO.Word.WordFieldUpdateReport!
+*REMOVED*OfficeIMO.Word.WordDocument.WordDocument() -> void
 *REMOVED*OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 *REMOVED*OfficeIMO.Word.WordDocumentScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 *REMOVED*OfficeIMO.Word.WordDocumentScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
@@ -690,6 +691,12 @@
 *REMOVED*OfficeIMO.Word.WordList.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordListLevel.IndentationHanging.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Word.WordListLevel.IndentationHanging.set -> void
+*REMOVED*OfficeIMO.Word.WordListLevel.LevelJustification.get -> OfficeIMO.Word.WordListLevelAlignment
+*REMOVED*OfficeIMO.Word.WordListLevel.LevelJustification.set -> void
+*REMOVED*OfficeIMO.Word.WordListLevelAlignment
+*REMOVED*OfficeIMO.Word.WordListLevelAlignment.Center = 1 -> OfficeIMO.Word.WordListLevelAlignment
+*REMOVED*OfficeIMO.Word.WordListLevelAlignment.Left = 0 -> OfficeIMO.Word.WordListLevelAlignment
+*REMOVED*OfficeIMO.Word.WordListLevelAlignment.Right = 2 -> OfficeIMO.Word.WordListLevelAlignment
 *REMOVED*OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordListScope.Underline(OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.get -> bool
@@ -1028,8 +1035,10 @@
 *REMOVED*OfficeIMO.Word.WordTabStopInfo.Leader.get -> string?
 *REMOVED*OfficeIMO.Word.WordTable.AddComment(string! author, string! initials, string! comment) -> OfficeIMO.Word.WordComment!
 *REMOVED*OfficeIMO.Word.WordTable.AddRow(int cellsCount = 0) -> OfficeIMO.Word.WordTableRow!
+*REMOVED*OfficeIMO.Word.WordTable.Alignment.get -> OfficeIMO.Word.WordTableAlignment?
 *REMOVED*OfficeIMO.Word.WordTable.AllowRowToBreakAcrossPages.get -> bool
 *REMOVED*OfficeIMO.Word.WordTable.AllowRowToBreakAcrossPages.set -> void
+*REMOVED*OfficeIMO.Word.WordTable.CloneAfterSelf() -> OfficeIMO.Word.WordTable!
 *REMOVED*OfficeIMO.Word.WordTable.ConditionalFormattingFirstColumn.get -> bool?
 *REMOVED*OfficeIMO.Word.WordTable.ConditionalFormattingFirstColumn.set -> void
 *REMOVED*OfficeIMO.Word.WordTable.ConditionalFormattingFirstRow.get -> bool?
@@ -1053,6 +1062,10 @@
 *REMOVED*OfficeIMO.Word.WordTable.RepeatHeaderRowAtTheTopOfEachPage.get -> bool
 *REMOVED*OfficeIMO.Word.WordTable.RepeatHeaderRowAtTheTopOfEachPage.set -> void
 *REMOVED*OfficeIMO.Word.WordTable.SetCellText(int rowIndex, int columnIndex, string? text, bool bold = false) -> OfficeIMO.Word.WordTable!
+*REMOVED*OfficeIMO.Word.WordTableAlignment
+*REMOVED*OfficeIMO.Word.WordTableAlignment.Center = 1 -> OfficeIMO.Word.WordTableAlignment
+*REMOVED*OfficeIMO.Word.WordTableAlignment.Left = 0 -> OfficeIMO.Word.WordTableAlignment
+*REMOVED*OfficeIMO.Word.WordTableAlignment.Right = 2 -> OfficeIMO.Word.WordTableAlignment
 *REMOVED*OfficeIMO.Word.WordTableBuilder
 *REMOVED*OfficeIMO.Word.WordTableBuilder.Columns(int count) -> OfficeIMO.Word.WordTableBuilder!
 *REMOVED*OfficeIMO.Word.WordTableBuilder.Configure(System.Action<OfficeIMO.Word.WordTableScope!>! configure) -> OfficeIMO.Word.WordTableBuilder!
@@ -1131,6 +1144,7 @@
 *REMOVED*OfficeIMO.Word.WordTableRowBuilder.Cell(string! text, System.Action<OfficeIMO.Word.WordTableCellScope!>? configure = null) -> OfficeIMO.Word.WordTableRowBuilder!
 *REMOVED*OfficeIMO.Word.WordTableRowScope.AllowRowToBreakAcrossPages(bool value = true) -> OfficeIMO.Word.WordTableRowScope!
 *REMOVED*OfficeIMO.Word.WordTableRowScope.RepeatHeaderRowAtTheTopOfEachPage(bool value = true) -> OfficeIMO.Word.WordTableRowScope!
+*REMOVED*OfficeIMO.Word.WordTableScope.Alignment(OfficeIMO.Word.WordTableAlignment? value) -> OfficeIMO.Word.WordTableScope!
 *REMOVED*OfficeIMO.Word.WordTableScope.AllowRowToBreakAcrossPages(bool value = true) -> OfficeIMO.Word.WordTableScope!
 *REMOVED*OfficeIMO.Word.WordTableScope.ConditionalFormattingFirstColumn(bool? value = true) -> OfficeIMO.Word.WordTableScope!
 *REMOVED*OfficeIMO.Word.WordTableScope.ConditionalFormattingFirstRow(bool? value = true) -> OfficeIMO.Word.WordTableScope!
@@ -1334,6 +1348,7 @@
 *REMOVED*static OfficeIMO.Word.WordList.AddPictureBulletList(OfficeIMO.Word.WordDocument! document, string! imagePath) -> OfficeIMO.Word.WordList!
 *REMOVED*static OfficeIMO.Word.WordListFluent.Underline(this OfficeIMO.Word.WordList! wordList, OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordList!
 *REMOVED*static OfficeIMO.Word.WordListLevelFluent.IndentationHanging(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
+*REMOVED*static OfficeIMO.Word.WordListLevelFluent.LevelJustification(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.Word.WordListLevelAlignment value) -> OfficeIMO.Word.WordListLevel!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.FailOnLoss(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, bool value = true) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.MaxLegacyInputBytes(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, int value) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Word.WordLoadOptions!
@@ -1439,6 +1454,7 @@
 *REMOVED*static OfficeIMO.Word.WordTableCellFluent.MarginTop(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCell!
 *REMOVED*static OfficeIMO.Word.WordTableCellFluent.ShadingFillColor(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordTableCell!
 *REMOVED*static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
+*REMOVED*static OfficeIMO.Word.WordTableFluent.Alignment(this OfficeIMO.Word.WordTable! wordTable, OfficeIMO.Word.WordTableAlignment? value) -> OfficeIMO.Word.WordTable!
 *REMOVED*static OfficeIMO.Word.WordTableFluent.AllowRowToBreakAcrossPages(this OfficeIMO.Word.WordTable! wordTable, bool value = true) -> OfficeIMO.Word.WordTable!
 *REMOVED*static OfficeIMO.Word.WordTableFluent.ConditionalFormattingFirstColumn(this OfficeIMO.Word.WordTable! wordTable, bool? value = true) -> OfficeIMO.Word.WordTable!
 *REMOVED*static OfficeIMO.Word.WordTableFluent.ConditionalFormattingFirstRow(this OfficeIMO.Word.WordTable! wordTable, bool? value = true) -> OfficeIMO.Word.WordTable!
@@ -2099,6 +2115,8 @@ OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, int l
 OfficeIMO.Word.WordList.Underline.get -> bool
 OfficeIMO.Word.WordList.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordList.UnderlineStyle.set -> void
+OfficeIMO.Word.WordListLevel.Alignment.get -> OfficeIMO.OfficeHorizontalAlignment
+OfficeIMO.Word.WordListLevel.Alignment.set -> void
 OfficeIMO.Word.WordListLevel.HangingIndent.get -> OfficeIMO.OfficeLength
 OfficeIMO.Word.WordListLevel.HangingIndent.set -> void
 OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
@@ -2475,6 +2493,7 @@ OfficeIMO.Word.WordTable.AddColumn(int? index = null) -> System.Collections.Gene
 OfficeIMO.Word.WordTable.AddComment(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
 OfficeIMO.Word.WordTable.AddRow(int? index = null) -> OfficeIMO.Word.WordTableRow!
 OfficeIMO.Word.WordTable.AddRowFromTemplate(OfficeIMO.Word.WordTableRow! row) -> OfficeIMO.Word.WordTableRow!
+OfficeIMO.Word.WordTable.Alignment.get -> OfficeIMO.OfficeHorizontalAlignment?
 OfficeIMO.Word.WordTable.AllowRowBreakAcrossPages.get -> bool
 OfficeIMO.Word.WordTable.AllowRowBreakAcrossPages.set -> void
 OfficeIMO.Word.WordTable.BandedColumns.get -> bool
@@ -2551,6 +2570,7 @@ OfficeIMO.Word.WordTableRow.RepeatHeaderRow.get -> bool
 OfficeIMO.Word.WordTableRow.RepeatHeaderRow.set -> void
 OfficeIMO.Word.WordTableRowScope.AllowRowBreakAcrossPages(bool value = true) -> OfficeIMO.Word.WordTableRowScope!
 OfficeIMO.Word.WordTableRowScope.RepeatHeaderRow(bool value = true) -> OfficeIMO.Word.WordTableRowScope!
+OfficeIMO.Word.WordTableScope.Alignment(OfficeIMO.OfficeHorizontalAlignment? value) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTableScope.AllowRowBreakAcrossPages(bool value = true) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTableScope.BandedColumns(bool value = true) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTableScope.BandedRows(bool value = true) -> OfficeIMO.Word.WordTableScope!
@@ -2742,6 +2762,7 @@ static OfficeIMO.Word.WordLineNumberingFluent.Restart(this OfficeIMO.Word.WordLi
 static OfficeIMO.Word.WordLineNumberingFluent.Start(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordListFluent.Underline(this OfficeIMO.Word.WordList! wordList, bool value = true) -> OfficeIMO.Word.WordList!
 static OfficeIMO.Word.WordListFluent.UnderlineStyle(this OfficeIMO.Word.WordList! wordList, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordList!
+static OfficeIMO.Word.WordListLevelFluent.Alignment(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeHorizontalAlignment value) -> OfficeIMO.Word.WordListLevel!
 static OfficeIMO.Word.WordListLevelFluent.HangingIndent(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
 static OfficeIMO.Word.WordLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Word.WordLoadOptionsFluent.Configure(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.Word.WordLoadOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
@@ -2846,6 +2867,7 @@ static OfficeIMO.Word.WordTableCellFluent.PaddingLeft(this OfficeIMO.Word.WordTa
 static OfficeIMO.Word.WordTableCellFluent.PaddingRight(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCell!
 static OfficeIMO.Word.WordTableCellFluent.PaddingTop(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordTableCell!
 static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
+static OfficeIMO.Word.WordTableFluent.Alignment(this OfficeIMO.Word.WordTable! wordTable, OfficeIMO.OfficeHorizontalAlignment? value) -> OfficeIMO.Word.WordTable!
 static OfficeIMO.Word.WordTableFluent.AllowRowBreakAcrossPages(this OfficeIMO.Word.WordTable! wordTable, bool value = true) -> OfficeIMO.Word.WordTable!
 static OfficeIMO.Word.WordTableFluent.BandedColumns(this OfficeIMO.Word.WordTable! wordTable, bool value = true) -> OfficeIMO.Word.WordTable!
 static OfficeIMO.Word.WordTableFluent.BandedRows(this OfficeIMO.Word.WordTable! wordTable, bool value = true) -> OfficeIMO.Word.WordTable!

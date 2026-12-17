@@ -890,3 +890,11 @@ The accessibility option matches the `AltText` name used by pictures, charts and
 | Before | After |
 | --- | --- |
 | `new ExcelAccessibilityOptions { RequireAlternativeText = false }` | `new ExcelAccessibilityOptions { RequireAltText = false }` |
+
+## Calculate cached formula results
+
+Use `workbook.Calculate()` or `sheet.Calculate()`. Each returns the number of updated formula cells and leaves unsupported formulas for the spreadsheet application.
+
+## Excel rich text baseline
+
+Use `run.Baseline = OfficeTextBaseline.Superscript` to raise text. The column style builder uses `.Baseline(...)` and the visual snapshot exposes `Baseline`.

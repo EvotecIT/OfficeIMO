@@ -16,6 +16,8 @@ namespace OfficeIMO.Word {
     /// </code>
     /// </example>
     public sealed partial class WordDocument : IDisposable, IAsyncDisposable {
+        private WordDocument() { }
+
         internal int? _tableOfContentIndex;
         internal WordTableOfContentsStyle? _tableOfContentStyle;
         // The table of contents this instance created, refreshed on save; loaded TOCs keep their stored entries.

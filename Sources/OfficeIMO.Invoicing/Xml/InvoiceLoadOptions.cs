@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Limits for reading invoice XML with <see cref="InvoiceParser"/> or <see cref="InvoiceSourceDocument"/>.</summary>
@@ -27,9 +29,13 @@ public sealed class InvoiceLoadOptions {
 
     /// <summary>Copies the bytes after checking the size limit.</summary>
     internal byte[] Capture(ReadOnlyMemory<byte> bytes) {
-        if (bytes.Length == 0 || bytes.Length > MaxInputBytes)
-            throw new InvalidDataException("Invoice XML must contain between 1 byte and " + MaxInputBytes + " bytes.");
+        ValidateLength(bytes.Length);
         return bytes.ToArray();
+    }
+
+    private void ValidateLength(int length) {
+        if (length == 0 || length > MaxInputBytes)
+            throw new InvalidDataException("Invoice XML must contain between 1 byte and " + MaxInputBytes + " bytes.");
     }
 
     /// <summary>Reads the rest of a stream from its current position, consuming at most the limit plus one byte. The stream stays open.</summary>
@@ -45,7 +51,18 @@ public sealed class InvoiceLoadOptions {
             buffer.Write(chunk, 0, count);
             if (buffer.Length > MaxInputBytes) throw new InvalidDataException("Invoice XML exceeds the maximum byte length.");
         }
-        return Capture(buffer.ToArray());
+        ValidateLength((int)buffer.Length);
+        return buffer.ToArray();
+    }
+
+    /// <summary>Reads the remaining invoice XML asynchronously without taking ownership of the stream.</summary>
+    internal async Task<byte[]> CaptureAsync(Stream stream, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, MaxInputBytes).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        ValidateLength(bytes.Length);
+        return bytes;
     }
 
     /// <summary>Reads a file, checking its length before buffering.</summary>

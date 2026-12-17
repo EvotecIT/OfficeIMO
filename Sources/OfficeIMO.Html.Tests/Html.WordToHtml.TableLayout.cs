@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests {
     public partial class HtmlWordToHtml {
         // A centred or right-aligned Word table came out against the left margin.
         [Theory]
-        [InlineData(WordTableAlignment.Center, "margin-left:auto;margin-right:auto")]
-        [InlineData(WordTableAlignment.Right, "margin-left:auto")]
-        public void Test_WordToHtml_AlignedTableSitsWhereWordPutsIt(WordTableAlignment alignment, string margins) {
+        [InlineData(OfficeHorizontalAlignment.Center, "margin-left:auto;margin-right:auto")]
+        [InlineData(OfficeHorizontalAlignment.Right, "margin-left:auto")]
+        public void Test_WordToHtml_AlignedTableSitsWhereWordPutsIt(OfficeHorizontalAlignment alignment, string margins) {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
             table.Alignment = alignment;
@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             string? style = SingleTable(document).GetAttribute("style");
 
             Assert.Contains(margins + ";", style, StringComparison.Ordinal);
-            if (alignment == WordTableAlignment.Right) {
+            if (alignment == OfficeHorizontalAlignment.Right) {
                 Assert.DoesNotContain("margin-right", style, StringComparison.Ordinal);
             }
         }
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_CentredTableIgnoresItsIndent() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
-            table.Alignment = WordTableAlignment.Center;
+            table.Alignment = OfficeHorizontalAlignment.Center;
             var properties = table.PropertiesNode();
             var indent = properties.Append(properties.CreateElement(WordXml.W, "tblInd"));
             indent.SetAttribute(WordXml.W, "w", "720");
@@ -44,11 +44,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_AlignedTableRoundTripsItsAlignment() {
             using WordDocument document = WordDocument.Create();
-            document.AddTable(1, 2).Alignment = WordTableAlignment.Center;
+            document.AddTable(1, 2).Alignment = OfficeHorizontalAlignment.Center;
 
             using WordDocument roundTrip = HtmlConversionDocument.Parse(document.ToHtml()).ToWord(new HtmlWordExportOptions());
 
-            Assert.Equal(WordTableAlignment.Center, Assert.Single(roundTrip.Tables).Alignment);
+            Assert.Equal(OfficeHorizontalAlignment.Center, Assert.Single(roundTrip.Tables).Alignment);
         }
 
         // The share was of the first section's text column, so a table in a landscape section was too wide.

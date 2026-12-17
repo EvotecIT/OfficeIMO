@@ -32,8 +32,8 @@ internal sealed partial class RtfWriteContext {
         source.DirectKeepLinesTogether != resolved.DirectKeepLinesTogether || source.DirectSuppressLineNumbers != resolved.DirectSuppressLineNumbers ||
         source.LeftIndentTwips != resolved.LeftIndentTwips || source.RightIndentTwips != resolved.RightIndentTwips ||
         source.FirstLineIndentTwips != resolved.FirstLineIndentTwips || HasMaterializedParagraphSpacing(source, resolved, before: true) ||
-        HasMaterializedParagraphSpacing(source, resolved, before: false) || source.SpaceBeforeAuto != resolved.SpaceBeforeAuto ||
-        source.SpaceAfterAuto != resolved.SpaceAfterAuto ||
+        HasMaterializedParagraphSpacing(source, resolved, before: false) || source.SpacingBeforeAuto != resolved.SpacingBeforeAuto ||
+        source.SpacingAfterAuto != resolved.SpacingAfterAuto ||
         (!source.UseParsedParagraphDefaults && (source.LineSpacingTwips != resolved.LineSpacingTwips ||
             source.LineSpacingMultiple != resolved.LineSpacingMultiple)) || source.BackgroundColorIndex != resolved.BackgroundColorIndex ||
         source.ShadingForegroundColorIndex != resolved.ShadingForegroundColorIndex || source.ShadingPatternPercent != resolved.ShadingPatternPercent ||
@@ -48,7 +48,7 @@ internal sealed partial class RtfWriteContext {
     private bool HasMaterializedParagraphSpacing(RtfParagraph source, RtfParagraph resolved, bool before) {
         int? original = before ? source.SpaceBeforeTwips : source.SpaceAfterTwips;
         int? effective = before ? resolved.SpaceBeforeTwips : resolved.SpaceAfterTwips;
-        bool? automatic = before ? resolved.SpaceBeforeAuto : resolved.SpaceAfterAuto;
+        bool? automatic = before ? resolved.SpacingBeforeAuto : resolved.SpacingAfterAuto;
         if (original == effective) return false;
         // Writing an implicit parsed zero does not flatten style inheritance.
         // Preserve the diagnostic when an actual style supplied even that zero.

@@ -7,13 +7,12 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailMimeWriterTests {
     [Fact]
     public void DeterministicWriterRoundTripsEnvelopeBodiesAndAttachments() {
-        EmailDocument document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            Subject = "Zażółć",
-            From = new EmailAddress("sender@example.com", "José"),
-            MessageId = "stable@example.com",
-            Date = new DateTimeOffset(2026, 7, 10, 15, 0, 0, TimeSpan.FromHours(2))
-        };
+        EmailDocument document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .Subject("Zażółć")
+            .From(new EmailAddress("sender@example.com", "José"))
+            .MessageId("stable@example.com")
+            .Date(new DateTimeOffset(2026, 7, 10, 15, 0, 0, TimeSpan.FromHours(2)));
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "Receiver")));
         document.Body.Text = "plain";
         document.Body.Html = "<strong>html</strong>";
@@ -82,10 +81,9 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void PreservesUtf8AddressSpecsForInternationalizedEmail() {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            From = new EmailAddress("josé@example.com")
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .From(new EmailAddress("josé@example.com"));
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("δοκιμή@example.com")));
         document.Body.Text = "body";
@@ -102,9 +100,9 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void WritesAndReadsEmbeddedMessages() {
-        EmailDocument child = new EmailDocument { Format = EmailFileFormat.Eml, Subject = "Child" };
+        EmailDocument child = EmailDocument.Create().Format(EmailFileFormat.Eml).Subject("Child");
         child.Body.Text = "inside";
-        EmailDocument parent = new EmailDocument { Format = EmailFileFormat.Eml, Subject = "Parent" };
+        EmailDocument parent = EmailDocument.Create().Format(EmailFileFormat.Eml).Subject("Parent");
         parent.Body.Text = "outside";
         parent.AddAttachment(new EmailAttachment {
             FileName = "child.eml",
@@ -121,7 +119,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void AppliesConfiguredBase64LineLengthToTextBodies() {
-        var document = new EmailDocument { Subject = "line length" };
+        var document = EmailDocument.Create().Subject("line length");
         document.Body.Text = new string('x', 120);
 
         byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions { Base64LineLength = 20 })
@@ -137,7 +135,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void WritesDefaultBase64AttachmentLinesAndRoundTripsPayload() {
         byte[] payload = Enumerable.Range(0, 4096).Select(index => (byte)(index * 31)).ToArray();
-        var document = new EmailDocument { Subject = "base64 attachment" };
+        var document = EmailDocument.Create().Subject("base64 attachment");
         document.Body.Text = "body";
         document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
@@ -160,10 +158,9 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void QuotesAddressSpecialsAndPreventsMessageIdHeaderInjection() {
-        var document = new EmailDocument {
-            From = new EmailAddress("john@example.com", "Doe, John"),
-            MessageId = "safe@example.com\r\nX-Injected: yes"
-        };
+        var document = EmailDocument.Create()
+            .From(new EmailAddress("john@example.com", "Doe, John"))
+            .MessageId("safe@example.com\r\nX-Injected: yes");
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("jane@example.com", "Doe, Jane")));
         document.AddAttachment(new EmailAttachment {
@@ -191,7 +188,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void FoldsLongInternationalHeadersIntoCompliantEncodedWords() {
         string subject = string.Concat(Enumerable.Repeat("日本語の長い件名", 12));
-        var document = new EmailDocument { Subject = subject };
+        var document = EmailDocument.Create().Subject(subject);
         document.Body.Text = "body";
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(document);
@@ -209,7 +206,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void FoldsLongAsciiHeadersWithoutChangingTheirValues() {
         string subject = new string('a', 1200);
-        var document = new EmailDocument { Subject = subject };
+        var document = EmailDocument.Create().Subject(subject);
         document.Body.Text = "body";
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(document);
@@ -226,7 +223,7 @@ public sealed class EmailMimeWriterTests {
     public void PreservesRetainedStructuredHeaderSyntaxWithoutEncodedWords() {
         const string received = "from relay.example.test by destination.example.test with ESMTPS id 1234567890 for <reader@example.test>; Fri, 10 Jul 2026 12:30:00 +0000";
         const string signature = "v=1; a=rsa-sha256; d=example.test; s=mail; h=from:to:subject:date:message-id; bh=YWJjZGVmZ2hpamtsbW5vcA==; b=cXdlcnR5dWlvcGFzZGZnaGprbA==";
-        var document = new EmailDocument { Subject = "structured headers" };
+        var document = EmailDocument.Create().Subject("structured headers");
         document.Body.Text = "body";
         document.AddHeader(new EmailHeader("Received", received, received));
         document.AddHeader(new EmailHeader("DKIM-Signature", signature, signature));
@@ -246,7 +243,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void FoldsLongRecipientListsWithoutChangingRecipients() {
-        var document = new EmailDocument { Subject = "recipient folding" };
+        var document = EmailDocument.Create().Subject("recipient folding");
         document.Body.Text = "body";
         for (int index = 0; index < 24; index++) {
             document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
@@ -269,7 +266,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void FoldsLongUnicodeFileNamesIntoRfc2231Continuations() {
         string fileName = string.Concat(Enumerable.Repeat("資料-zażółć-", 40), "report.bin");
-        var document = new EmailDocument { Subject = "filename continuations" };
+        var document = EmailDocument.Create().Subject("filename continuations");
         document.Body.Text = "body";
         document.AddAttachment(new EmailAttachment {
             FileName = fileName,
@@ -291,7 +288,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void EmitsRetainedMapiThreadingMetadataWhenTransportHeadersAreAbsent() {
-        var source = new EmailDocument { Subject = "thread metadata" };
+        var source = EmailDocument.Create().Subject("thread metadata");
         source.Body.Text = "body";
         source.MessageMetadata.InternetReferences = "<root@example.test> <parent@example.test>";
         source.MessageMetadata.InReplyToId = "<parent@example.test>";
@@ -315,7 +312,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void GroupsReferencedCidResourcesInsideMultipartRelated() {
-        var document = new EmailDocument { Subject = "related resources" };
+        var document = EmailDocument.Create().Subject("related resources");
         document.Body.Html = "<html><img src=\"cid:logo\"></html>";
         document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
@@ -347,7 +344,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void GroupsOnlyTheExactPercentDecodedCidResource() {
-        var document = new EmailDocument { Subject = "exact related resource" };
+        var document = EmailDocument.Create().Subject("exact related resource");
         document.Body.Html = "<html><img src=\"cid:logo%40example.com\"></html>";
         document.AddAttachment(new EmailAttachment {
             FileName = "exact.png",
@@ -382,7 +379,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void GroupsReferencedContentLocationResourcesInsideMultipartRelated() {
-        var document = new EmailDocument { Subject = "location related resource" };
+        var document = EmailDocument.Create().Subject("location related resource");
         document.Body.Html = "<picture><source srcset=\"image001.png 1x, image002.png 2x\"></picture>";
         document.AddAttachment(new EmailAttachment {
             FileName = "image001.png",
@@ -422,7 +419,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void WritesRtfOnlyBodyAsAPreservedMimeAlternative() {
         string rtf = string.Concat("{\\rtf1\\ansi RTF-only body ", (char)0xE9, "\\par}");
-        var document = new EmailDocument { Subject = "RTF body" };
+        var document = EmailDocument.Create().Subject("RTF body");
         document.Body.Rtf = rtf;
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
@@ -437,9 +434,8 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void WritesDateHeadersWithRfcNumericTimeZones() {
-        var document = new EmailDocument {
-            Date = new DateTimeOffset(2026, 7, 10, 15, 0, 0, TimeSpan.FromMinutes(150))
-        };
+        var document = EmailDocument.Create()
+            .Date(new DateTimeOffset(2026, 7, 10, 15, 0, 0, TimeSpan.FromMinutes(150)));
         document.Body.Text = "body";
 
         string eml = Encoding.ASCII.GetString(new EmailDocumentWriter().ToBytes(document));
@@ -451,9 +447,8 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void RoundTripsQuotedPairsInDisplayNames() {
         const string displayName = "John \\\"JD\\\" \\\\ Smith";
-        var document = new EmailDocument {
-            From = new EmailAddress("john@example.com", displayName)
-        };
+        var document = EmailDocument.Create()
+            .From(new EmailAddress("john@example.com", displayName));
         document.Body.Text = "body";
 
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(
@@ -490,7 +485,7 @@ public sealed class EmailMimeWriterTests {
 
     [Fact]
     public void PreservesUnrepresentedRetainedRecipientAlongsideStructuredRecipients() {
-        var document = new EmailDocument { Subject = "retained" };
+        var document = EmailDocument.Create().Subject("retained");
         document.Body.Text = "body";
         document.AddHeader(new EmailHeader("To", "Header Only <header@example.com>"));
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc,

@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
     private string? _filePath;
+    private Stream? _destinationStream;
     private IDisposable? _conversionInput;
 
     // A converter may retain a snapshot for running content laid out when the PDF is written.
@@ -13,6 +14,13 @@ public sealed partial class PdfDocument {
 
     /// <summary>Gets the associated path, or null for a document created or loaded in memory.</summary>
     public string? FilePath => _filePath;
+
+    /// <summary>Creates an empty PDF bound to a writable, seekable stream. Saving replaces its contents.
+    /// The caller owns the stream. Saving to a path switches subsequent saves to that path.</summary>
+    public static PdfDocument Create(Stream stream, PdfCreateOptions? options = null) {
+        OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        return new PdfDocument(options) { _destinationStream = stream };
+    }
 
     /// <summary>Creates an empty PDF associated with a path. The file is written on Save.</summary>
     public static PdfDocument Create(string path, PdfCreateOptions? options = null) =>
@@ -72,12 +80,14 @@ public sealed partial class PdfDocument {
         return bytes;
     }
 
-    /// <summary>Saves to the associated path.</summary>
+    /// <summary>Saves to the associated path or stream.</summary>
     /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
     public OfficeConversionReport Save(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(_filePath ?? throw new InvalidOperationException("The document has no associated path or stream."), options, cancellationToken);
 
     /// <summary>Atomically saves the native document to a file and associates that path.</summary>
     /// <param name="path">Destination path.</param>
@@ -92,10 +102,11 @@ public sealed partial class PdfDocument {
         OfficeFileCommit.Write(fullPath, output => report = WriteNativeWithLossCheck(output, options, cancellationToken),
             cancellationToken, ResolveConflictPolicy(options));
         _filePath = fullPath;
+        _destinationStream = null;
         return report!.WithOutputPath(fullPath);
     }
 
-    /// <summary>Writes native PDF to a caller-owned stream. The associated path does not change.</summary>
+    /// <summary>Writes native PDF to a caller-owned stream. The associated destination does not change.</summary>
     /// <param name="stream">Writable destination stream.</param>
     /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
@@ -107,12 +118,14 @@ public sealed partial class PdfDocument {
         return SaveNativeStream(stream, PdfSaveOptions.CreateEffective(options), cancellationToken);
     }
 
-    /// <summary>Asynchronously saves to the associated path.</summary>
+    /// <summary>Asynchronously saves to the associated path or stream.</summary>
     /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>The pages written and what the PDF could not represent. The page count is 0 when an opened file is written back without counting its pages.</returns>
     public Task<OfficeConversionReport> SaveAsync(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(_filePath ?? throw new InvalidOperationException("The document has no associated path or stream."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the native document to a file and associates that path.</summary>
     /// <param name="path">Destination path.</param>
@@ -127,10 +140,11 @@ public sealed partial class PdfDocument {
         await OfficeFileCommit.WriteAsync(fullPath, output => report = WriteNativeWithLossCheck(output, options, cancellationToken),
             ResolveConflictPolicy(options), cancellationToken).ConfigureAwait(false);
         _filePath = fullPath;
+        _destinationStream = null;
         return report!.WithOutputPath(fullPath);
     }
 
-    /// <summary>Asynchronously writes native PDF to a caller-owned stream. The associated path does not change.</summary>
+    /// <summary>Asynchronously writes native PDF to a caller-owned stream. The associated destination does not change.</summary>
     /// <param name="stream">Writable destination stream.</param>
     /// <param name="options">Save settings, or null for the defaults, which refuse a save that would lose content.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>

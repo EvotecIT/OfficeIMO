@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Load(PivotLayoutOraclePath);
             var lookup = document.GetSheet("Lookups");
             lookup.ClearCachedFormulaResults();
-            Assert.Equal(324, lookup.RecalculateSupportedFormulas());
+            Assert.Equal(324, lookup.Calculate());
             for (int row = 1; row <= 324; row++) AssertPivotLookupOracleValue(expected[row - 1, 0], lookup.Cell(row, 2).GetValue().Value);
         }
 
@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid, string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 var lookup = document.GetSheet("Lookups");
                 lookup.ClearCachedFormulaResults();
-                Assert.Equal(324, lookup.RecalculateSupportedFormulas());
+                Assert.Equal(324, lookup.Calculate());
                 for (int index = 0; index < 27; index++)
                     AssertPivotLookupOracleValue(expected[index, 0], lookup.Cell(profile * 27 + index + 1, 2).GetValue().Value);
                 document.Save(output);

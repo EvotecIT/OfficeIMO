@@ -5,7 +5,7 @@ public sealed class EmailCompositionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RepliesRetainSingleInReplyToAncestorWhenReferencesIsAbsent(bool retainedHeader) {
-        var original = new EmailDocument { From = new EmailAddress("sender@example.test"), MessageId = "<parent@example.test>" };
+        var original = EmailDocument.Create().From(new EmailAddress("sender@example.test")).MessageId("<parent@example.test>");
         if (retainedHeader) original.AddHeader(new EmailHeader("In-Reply-To", "<root@example.test>"));
         else original.MessageMetadata.InReplyToId = "<root@example.test>";
         var reply = EmailComposer.Reply(original, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { QuoteOriginal = false });
@@ -13,7 +13,7 @@ public sealed class EmailCompositionTests {
     }
     [Fact]
     public void ReplyAllUsesReplyToDeduplicatesAndExcludesOwnAliasesAndBcc() {
-        var source = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Topic", MessageId = "<parent@example.test>" };
+        var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject("Topic").MessageId("<parent@example.test>");
         source.Body.Text = "Original body";
         source.AddHeader(new EmailHeader("DKIM-Signature", "old"));
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test", "Reply")));
@@ -50,7 +50,7 @@ public sealed class EmailCompositionTests {
 
     [Fact]
     public void ReplyAndForwardKeepDistinctRecipientAndThreadingPolicies() {
-        var source = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Re: Topic", MessageId = "<parent@example.test>" };
+        var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject("Re: Topic").MessageId("<parent@example.test>");
         source.Body.Text = "Body";
         EmailDocument reply = EmailComposer.Reply(source, new EmailAddress("me@example.test"), "Reply").Document;
         Assert.Equal("Re: Topic", reply.Subject);
@@ -64,7 +64,7 @@ public sealed class EmailCompositionTests {
 
     [Fact]
     public void QuoteAndReferencesAreBoundedAndHtmlOnlyContentIsReported() {
-        var source = new EmailDocument { From = new EmailAddress("author@example.test"), MessageId = "<parent@example.test>" };
+        var source = EmailDocument.Create().From(new EmailAddress("author@example.test")).MessageId("<parent@example.test>");
         source.Body.Text = "A\U0001f600Z";
         source.MessageMetadata.InternetReferences = "<one@example.test> <two@example.test>";
         var result = EmailComposer.Reply(source, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { MaxQuoteChars = 2, MaxReferences = 1 });
@@ -79,7 +79,7 @@ public sealed class EmailCompositionTests {
 
     [Fact]
     public void UnresolvedExchangeReplyTargetRequiresExplicitResolutionAndNeverFallsBackSilently() {
-        var source = new EmailDocument { From = new EmailAddress("author@example.test") };
+        var source = EmailDocument.Create().From(new EmailAddress("author@example.test"));
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("/o=organization/cn=user") { AddressType = "EX" }));
         var result = EmailComposer.Reply(source, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { QuoteOriginal = false });
         Assert.Empty(result.Document.Recipients);

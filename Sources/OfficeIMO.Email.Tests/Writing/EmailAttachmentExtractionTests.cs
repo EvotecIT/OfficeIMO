@@ -7,9 +7,9 @@ public sealed class EmailAttachmentExtractionTests {
     public void EmbeddedExportsShareTheOperationWideAttachmentVisitBudget() {
         InDirectory(root => {
             var sources = new List<CountingSource>();
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             for (int message = 0; message < 8; message++) {
-                var child = new EmailDocument();
+                var child = EmailDocument.Create();
                 for (int index = 0; index < 2; index++) {
                     var source = new CountingSource(bytes: 0);
                     sources.Add(source);
@@ -30,11 +30,11 @@ public sealed class EmailAttachmentExtractionTests {
     public void EmbeddedSerializationCannotResetTheDepthBudget() {
         InDirectory(root => {
             var source = new CountingSource(bytes: 0);
-            var deep = new EmailDocument();
+            var deep = EmailDocument.Create();
             deep.AddAttachment(new EmailAttachment { ContentSource = source });
-            var nested = new EmailDocument();
+            var nested = EmailDocument.Create();
             nested.AddAttachment(new EmailAttachment { EmbeddedDocument = deep });
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxDepth = 1 });
             Assert.True(result.Truncated);
@@ -50,11 +50,11 @@ public sealed class EmailAttachmentExtractionTests {
     public void SynchronousExtractionDoesNotExposeBlockedCallerContextToAsyncSources(bool embedded) {
         InDirectory(root => {
             var source = new ContextAwareSource();
-            var payload = new EmailDocument();
+            var payload = EmailDocument.Create();
             payload.AddAttachment(new EmailAttachment { FileName = "content.bin", ContentSource = source });
             var document = payload;
             if (embedded) {
-                document = new EmailDocument();
+                document = EmailDocument.Create();
                 document.AddAttachment(new EmailAttachment { EmbeddedDocument = payload });
             }
             var previous = SynchronizationContext.Current;
@@ -75,9 +75,9 @@ public sealed class EmailAttachmentExtractionTests {
         Directory.CreateDirectory(root);
         try {
             var source = new CountingSource(bytes: 80, seekable: false);
-            var nested = new EmailDocument { Subject = "Source once" };
+            var nested = EmailDocument.Create().Subject("Source once");
             nested.AddAttachment(new EmailAttachment { FileName = "content.dat", ContentSource = source });
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             var result = await document.ExtractAttachmentsAsync(root);
             var entry = Assert.Single(result.Entries);
@@ -95,10 +95,10 @@ public sealed class EmailAttachmentExtractionTests {
     public void BlockedEmbeddedSignaturesDoNotOpenPayloadSources() {
         InDirectory(root => {
             var source = new CountingSource();
-            var nested = new EmailDocument();
+            var nested = EmailDocument.Create();
             nested.AddHeader(new EmailHeader("DKIM-Signature", "original"));
             nested.AddAttachment(new EmailAttachment { ContentSource = source });
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             var result = document.ExtractAttachments(root);
             var entry = Assert.Single(result.Entries);
@@ -113,9 +113,9 @@ public sealed class EmailAttachmentExtractionTests {
         InDirectory(root => {
             var first = new CountingSource(bytes: 20000, seekable: false);
             var second = new CountingSource(bytes: 20000, seekable: false);
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             foreach (var source in new[] { first, second }) {
-                var nested = new EmailDocument();
+                var nested = EmailDocument.Create();
                 var payload = new EmailAttachment { ContentType = "multipart/mixed", ContentSource = source };
                 payload.ContentTypeParameters["boundary"] = "retained";
                 nested.AddAttachment(payload);
@@ -137,11 +137,11 @@ public sealed class EmailAttachmentExtractionTests {
         InDirectory(root => {
             using var cancellation = new CancellationTokenSource();
             var source = new CountingSource(cancellation, bytes: 20000, seekable: false);
-            var nested = new EmailDocument();
+            var nested = EmailDocument.Create();
             var payload = new EmailAttachment { ContentType = "multipart/mixed", ContentSource = source };
             payload.ContentTypeParameters["boundary"] = "retained";
             nested.AddAttachment(payload);
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
             Assert.Throws<OperationCanceledException>(() => document.ExtractAttachments(root,
                 new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 4096 }, cancellation.Token));
@@ -153,7 +153,7 @@ public sealed class EmailAttachmentExtractionTests {
     [Fact]
     public void PortableNamesPreventTraversalCollisionsAndReservedNamesWithHashEvidence() {
         InDirectory(root => {
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             string[] names = { "../outside.txt", "CON", "same.txt", "same.txt", new string('\u4e2d', 250) + ".txt" };
             foreach (string name in names) document.AddAttachment(new EmailAttachment { FileName = name, Content = new byte[] { 1, 2, 3 } });
             var result = document.ExtractAttachments(root);
@@ -178,10 +178,10 @@ public sealed class EmailAttachmentExtractionTests {
     [Fact]
     public void EmbeddedMessagesReopenAndNestedPathsAreRecordedWithoutMutatingSource() {
         InDirectory(root => {
-            var nested = new EmailDocument { Subject = "Nested" };
+            var nested = EmailDocument.Create().Subject("Nested");
             nested.Body.Text = "Body";
             nested.AddAttachment(new EmailAttachment { FileName = "nested.txt", Content = Encoding.UTF8.GetBytes("payload") });
-            var parent = new EmailDocument();
+            var parent = EmailDocument.Create();
             parent.AddAttachment(new EmailAttachment { FileName = "original.msg", EmbeddedDocument = nested });
             var result = parent.ExtractAttachments(root, new EmailAttachmentExtractionOptions { RecurseEmbeddedMessages = true });
             Assert.Equal(new[] { "0", "0/0" }, result.Entries.Select(item => item.SourcePath));
@@ -199,7 +199,7 @@ public sealed class EmailAttachmentExtractionTests {
     public void UnknownLengthSourceStopsAtBudgetAndDisposesWithoutCommittingPartialFile() {
         InDirectory(root => {
             var content = new CountingSource();
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { FileName = "large.dat", ContentSource = content });
             document.AddAttachment(new EmailAttachment { FileName = "later.dat", Content = new byte[] { 1 } });
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { MaxAttachmentBytes = 20, MaxTotalBytes = 20 });
@@ -215,9 +215,9 @@ public sealed class EmailAttachmentExtractionTests {
     [Fact]
     public void MissingLinkedAndHiddenContentIsVisibleAndDepthAndCountLimitsStopTraversal() {
         InDirectory(root => {
-            var nested = new EmailDocument();
+            var nested = EmailDocument.Create();
             nested.AddAttachment(new EmailAttachment { Content = new byte[] { 1 } });
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { LinkedPath = "must-not-open" });
             document.AddAttachment(new EmailAttachment { IsHidden = true, Content = new byte[] { 2 } });
             document.AddAttachment(new EmailAttachment { EmbeddedDocument = nested });
@@ -238,7 +238,7 @@ public sealed class EmailAttachmentExtractionTests {
         InDirectory(root => {
             using var cancellation = new CancellationTokenSource();
             var content = new CountingSource(cancellation);
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { ContentSource = content });
             Assert.Throws<OperationCanceledException>(() => document.ExtractAttachments(root, cancellationToken: cancellation.Token));
             Assert.True(content.Stream!.Disposed);
@@ -249,9 +249,9 @@ public sealed class EmailAttachmentExtractionTests {
     [Fact]
     public void HiddenEmbeddedMessageDoesNotLeakNestedAttachments() {
         InDirectory(root => {
-            var hidden = new EmailDocument();
+            var hidden = EmailDocument.Create();
             hidden.AddAttachment(new EmailAttachment { Content = new byte[] { 1 } });
-            var document = new EmailDocument();
+            var document = EmailDocument.Create();
             document.AddAttachment(new EmailAttachment { IsHidden = true, EmbeddedDocument = hidden });
             var result = document.ExtractAttachments(root, new EmailAttachmentExtractionOptions { RecurseEmbeddedMessages = true });
             Assert.Null(Assert.Single(result.Entries).OutputPath);

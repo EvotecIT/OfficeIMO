@@ -579,7 +579,7 @@ public static partial class HtmlExcelConverterExtensions {
 
     private static ExcelRichTextRun ToExcelRun(HtmlSemanticRun source) {
         var run = new ExcelRichTextRun(source.Text) {
-            VerticalTextAlignment = source.Baseline switch {
+            Baseline = source.Baseline switch {
                 OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
                 OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
                 _ => (OfficeTextBaseline?)null

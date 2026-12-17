@@ -82,8 +82,8 @@ internal static partial class RtfSemanticReader {
             int? numberFormat = null;
             int? numberFormatN = null;
             int? startAt = null;
-            RtfListLevelAlignment? alignment = null;
-            RtfListLevelAlignment? alignmentN = null;
+            OfficeHorizontalAlignment? alignment = null;
+            OfficeHorizontalAlignment? alignmentN = null;
             RtfListLevelFollowCharacter? followCharacter = null;
             int? space = null;
             int? indent = null;
@@ -172,14 +172,14 @@ internal static partial class RtfSemanticReader {
             return level;
         }
 
-        private static RtfListLevelAlignment? ToListLevelAlignment(int? value) {
+        private static OfficeHorizontalAlignment? ToListLevelAlignment(int? value) {
             switch (value) {
                 case 0:
-                    return RtfListLevelAlignment.Left;
+                    return OfficeHorizontalAlignment.Left;
                 case 1:
-                    return RtfListLevelAlignment.Center;
+                    return OfficeHorizontalAlignment.Center;
                 case 2:
-                    return RtfListLevelAlignment.Right;
+                    return OfficeHorizontalAlignment.Right;
                 default:
                     return null;
             }

@@ -17,7 +17,7 @@ public sealed class SynthesizedTaskPayloadTests {
                 Assert.True(leaf.Protection.IsProtected);
                 code = "EMAIL_PROTECTED_CONTENT_REWRITE";
             } else if (kind == "ArchiveMetadata") {
-                leaf = new EmailDocument { Subject = "Source metadata" };
+                leaf = EmailDocument.Create().Subject("Source metadata");
                 leaf.Properties["Emlx:Metadata:remote-id"] = "42";
                 code = "EMAIL_EMLX_METADATA_NOT_REPRESENTED";
             } else {
@@ -94,7 +94,7 @@ public sealed class SynthesizedTaskPayloadTests {
         var writer = new EmailDocumentWriter();
         Assert.True(writer.AnalyzeConversion(root, EmailFileFormat.OutlookMsg).CanWrite);
         Assert.Null(task.Task.GlobalId);
-        task.AddAttachment(new EmailAttachment { EmbeddedDocument = new EmailDocument { Subject = "Depth two" } });
+        task.AddAttachment(new EmailAttachment { EmbeddedDocument = EmailDocument.Create().Subject("Depth two") });
         var bounded = new EmailDocumentWriter(new EmailSaveOptions { MaxNestedMessageDepth = 1 });
         foreach (EmailFileFormat format in new[] { EmailFileFormat.OutlookMsg, EmailFileFormat.OutlookTemplate, EmailFileFormat.Tnef }) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => bounded.AnalyzeConversion(root, format));
@@ -144,13 +144,13 @@ public sealed class SynthesizedTaskPayloadTests {
         Assert.Equal(0, unused.AsyncOpenCount);
     }
 
-    private static EmailDocument Request() => new EmailDocument {
-        OutlookItemKind = OutlookItemKind.Task, Subject = "Task request",
-        TaskCommunication = OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Task, Subject = "Assigned work",
-            Task = new OutlookTask { GlobalId = new Guid("759228F7-84D3-49D6-865E-F8655ADFC1DC") }
-        })
-    };
+    private static EmailDocument Request() => EmailDocument.Create()
+        .OutlookItemKind(OutlookItemKind.Task)
+.Subject("Task request")
+        .TaskCommunication(OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Task)
+.Subject("Assigned work")
+            .Task(new OutlookTask { GlobalId = new Guid("759228F7-84D3-49D6-865E-F8655ADFC1DC") })));
 
     private sealed class AsyncSource : IEmailContentSource {
         private readonly byte[] _bytes;

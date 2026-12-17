@@ -3,7 +3,7 @@ namespace OfficeIMO.OneNote.Tests;
 public sealed class OutlineLayoutDetailTests {
     [Fact]
     public void HiddenTextIndentsListSpacingAndLockedColumnsRoundTrip() {
-        var section = new OneNoteSection { Name = "Layout" };
+        var section = OneNoteSection.Create().Name("Layout");
         var page = new OneNotePage { Title = "Details" };
         var outline = new OneNoteOutline { ListSpacingHalfInches = 0.5 };
         foreach (double indent in new[] { 0.25, 1.0, 1.5 }) outline.IndentDistancesHalfInches.Add(indent);
@@ -40,7 +40,7 @@ public sealed class OutlineLayoutDetailTests {
 
     [Fact]
     public void ClearedLockedColumnsIndentsAndListSpacingStayClearedAfterSaving() {
-        var section = new OneNoteSection { Name = "Layout" };
+        var section = OneNoteSection.Create().Name("Layout");
         var page = new OneNotePage { Title = "Details" };
         var outline = new OneNoteOutline { ListSpacingHalfInches = 0.5 };
         outline.IndentDistancesHalfInches.Add(1.0);
@@ -79,7 +79,7 @@ public sealed class OutlineLayoutDetailTests {
 
     [Fact]
     public void HiddenMathRunsStayHidden() {
-        var section = new OneNoteSection { Name = "Math" };
+        var section = OneNoteSection.Create().Name("Math");
         var page = new OneNotePage { Title = "Formula" };
         var paragraph = new OneNoteParagraph();
         paragraph.AddMath(OfficeIMO.Drawing.OfficeMath.Radical(OfficeIMO.Drawing.OfficeMath.Identifier("x"), OfficeIMO.Drawing.OfficeMath.Number("3")))
@@ -98,7 +98,7 @@ public sealed class OutlineLayoutDetailTests {
 
     [Fact]
     public void IndentDistancesBeyondTheNativeFloatAreRejected() {
-        var section = new OneNoteSection { Name = "Layout" };
+        var section = OneNoteSection.Create().Name("Layout");
         var page = new OneNotePage { Title = "Details" };
         var outline = new OneNoteOutline();
         outline.IndentDistancesHalfInches.Add(double.MaxValue);
@@ -112,7 +112,7 @@ public sealed class OutlineLayoutDetailTests {
 
     [Fact]
     public void ListSpacingOutsideTheNativeRangeIsRejected() {
-        var section = new OneNoteSection { Name = "Layout" };
+        var section = OneNoteSection.Create().Name("Layout");
         var page = new OneNotePage { Title = "Details" };
         page.Outlines.Add(new OneNoteOutline { ListSpacingHalfInches = 25 });
         section.AddPage(page);

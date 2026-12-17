@@ -33,7 +33,7 @@ namespace OfficeIMO.Examples.Word {
                 if (levels.Count > 1) {
                     Console.WriteLine(levels[1].LevelIndex);
                     Console.WriteLine(levels[1].LeftIndent.ToCentimeters());
-                    Console.WriteLine(levels[1].LevelJustification);
+                    Console.WriteLine(levels[1].Alignment);
                     Console.WriteLine(levels[1].StartNumberingValue);
                 }
                 if (levels.Count > 2) {
@@ -134,7 +134,7 @@ namespace OfficeIMO.Examples.Word {
                 wordList3.Numbering.AddLevel(level33);
                 var level34 = new WordListLevel(WordListLevelKind.LowerRoman);
                 level34.StartNumberingValue = 4;
-                level34.LevelJustification = WordListLevelAlignment.Right;
+                level34.Alignment = OfficeHorizontalAlignment.Right;
                 wordList3.Numbering.AddLevel(level34);
                 var level35 = new WordListLevel(WordListLevelKind.LowerRomanBracket);
                 wordList3.Numbering.AddLevel(level35);

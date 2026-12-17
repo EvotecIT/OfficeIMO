@@ -51,8 +51,8 @@ public sealed class EmailArchiveAnalysisTests {
     [InlineData(EmailFileFormat.OutlookMsg)]
     [InlineData(EmailFileFormat.Tnef)]
     public void ExplicitParentOnlyReadRetainsMetadataAndDefaultReadsRetainEmbeddedMessages(EmailFileFormat format) {
-        var child = new EmailDocument { Subject = "child" }; child.Body.Text = "nested";
-        var source = new EmailDocument { Subject = "parent" }; source.Body.Text = "parent";
+        var child = EmailDocument.Create().Subject("child"); child.Body.Text = "nested";
+        var source = EmailDocument.Create().Subject("parent"); source.Body.Text = "parent";
         source.AddAttachment(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = child });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, format);
         var parent = new EmailDocumentReader(new EmailLoadOptions {
@@ -166,7 +166,7 @@ public sealed class EmailArchiveAnalysisTests {
     }
 
     private static EmailDocument Message(string subject, int month, byte[]? attachment = null) {
-        var message = new EmailDocument { Subject = subject, Date = new DateTimeOffset(2026, month, 1, 9, 0, 0, TimeSpan.Zero), From = new EmailAddress("a@example.test") };
+        var message = EmailDocument.Create().Subject(subject).Date(new DateTimeOffset(2026, month, 1, 9, 0, 0, TimeSpan.Zero)).From(new EmailAddress("a@example.test"));
         message.Body.Text = subject + " body";
         if (attachment != null) message.AddAttachment(new EmailAttachment { FileName = "data.bin", ContentType = "application/octet-stream", Content = attachment, Length = attachment.Length });
         return message;

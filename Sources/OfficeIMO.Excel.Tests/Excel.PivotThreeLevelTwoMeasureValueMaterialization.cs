@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(26, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(26, lookups.Calculate());
                 document.Save(importedOutput);
             }
 

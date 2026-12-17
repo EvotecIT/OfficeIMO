@@ -864,7 +864,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("Calc", workbookInspection.Formulas[0].SheetName);
 
                 double nowBefore = DateTime.Now.ToOADate();
-                Assert.Equal(66, document.RecalculateSupportedFormulas());
+                Assert.Equal(66, document.Calculate());
                 ExcelFormulaInspection afterRecalculate = document.InspectFormulas();
                 double nowAfter = DateTime.Now.ToOADate();
                 Assert.Equal(1, afterRecalculate.MissingCachedResults);
@@ -1591,7 +1591,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(3, 1).Formula("SUM(" + new string('A', 9000) + ")");
                 sheet.Cell(4, 1).Formula("SUM(Calc!A1:A2)");
 
-                Assert.Equal(0, document.RecalculateSupportedFormulas());
+                Assert.Equal(0, document.Calculate());
                 Assert.False(sheet.TryGetCachedFormulaValue(2, 1, out _));
                 Assert.False(sheet.TryGetCachedFormulaValue(3, 1, out _));
                 Assert.False(sheet.TryGetCachedFormulaValue(4, 1, out _));
@@ -1620,7 +1620,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(3, 2).Formula("C3+0");
                 sheet.AddComment(3, 1, "moves with Two", author: "Tester");
 
-                Assert.Equal(2, document.RecalculateSupportedFormulas());
+                Assert.Equal(2, document.Calculate());
                 sheet.Range("A1:B3").SortByColumn(2, ascending: true, hasHeader: true);
 
                 Assert.Equal("Two", sheet.Cell(2, 1).GetValue<string>());

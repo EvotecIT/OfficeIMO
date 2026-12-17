@@ -222,14 +222,13 @@ public sealed class EmailStoreRecoveryAndSplitTests {
         writer.Complete();
     }
 
-    private static EmailDocument Document(string subject, string messageId, int day) => new EmailDocument {
-        Subject = subject,
-        MessageId = messageId,
-        From = new EmailAddress("sender@example.test", "Sender"),
-        Date = new DateTimeOffset(2026, 2, day, 9, 0, 0, TimeSpan.Zero),
-        ReceivedDate = new DateTimeOffset(2026, 2, day, 10, 0, 0, TimeSpan.Zero),
-        Body = { Text = string.Concat("Body for ", subject) }
-    };
+    private static EmailDocument Document(string subject, string messageId, int day) => EmailDocument.Create()
+        .Subject(subject)
+        .MessageId(messageId)
+        .From(new EmailAddress("sender@example.test", "Sender"))
+        .Date(new DateTimeOffset(2026, 2, day, 9, 0, 0, TimeSpan.Zero))
+        .ReceivedDate(new DateTimeOffset(2026, 2, day, 10, 0, 0, TimeSpan.Zero))
+        .Body(mailBody => { mailBody.Text = string.Concat("Body for ", subject); });
 
     private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
         System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(

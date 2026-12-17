@@ -100,26 +100,26 @@ public sealed class PdfShortNumberingTabTests {
     }
 
     [Theory]
-    [InlineData("body", WordListLevelAlignment.Right, WordListLevelSuffix.Nothing)]
-    [InlineData("body", WordListLevelAlignment.Center, WordListLevelSuffix.Nothing)]
-    [InlineData("body", WordListLevelAlignment.Right, WordListLevelSuffix.Space)]
-    [InlineData("body", WordListLevelAlignment.Center, WordListLevelSuffix.Space)]
-    [InlineData("table", WordListLevelAlignment.Right, WordListLevelSuffix.Nothing)]
-    [InlineData("table", WordListLevelAlignment.Center, WordListLevelSuffix.Nothing)]
-    [InlineData("table", WordListLevelAlignment.Right, WordListLevelSuffix.Space)]
-    [InlineData("table", WordListLevelAlignment.Center, WordListLevelSuffix.Space)]
-    [InlineData("header", WordListLevelAlignment.Right, WordListLevelSuffix.Nothing)]
-    [InlineData("header", WordListLevelAlignment.Center, WordListLevelSuffix.Nothing)]
-    [InlineData("header", WordListLevelAlignment.Right, WordListLevelSuffix.Space)]
-    [InlineData("header", WordListLevelAlignment.Center, WordListLevelSuffix.Space)]
+    [InlineData("body", OfficeHorizontalAlignment.Right, WordListLevelSuffix.Nothing)]
+    [InlineData("body", OfficeHorizontalAlignment.Center, WordListLevelSuffix.Nothing)]
+    [InlineData("body", OfficeHorizontalAlignment.Right, WordListLevelSuffix.Space)]
+    [InlineData("body", OfficeHorizontalAlignment.Center, WordListLevelSuffix.Space)]
+    [InlineData("table", OfficeHorizontalAlignment.Right, WordListLevelSuffix.Nothing)]
+    [InlineData("table", OfficeHorizontalAlignment.Center, WordListLevelSuffix.Nothing)]
+    [InlineData("table", OfficeHorizontalAlignment.Right, WordListLevelSuffix.Space)]
+    [InlineData("table", OfficeHorizontalAlignment.Center, WordListLevelSuffix.Space)]
+    [InlineData("header", OfficeHorizontalAlignment.Right, WordListLevelSuffix.Nothing)]
+    [InlineData("header", OfficeHorizontalAlignment.Center, WordListLevelSuffix.Nothing)]
+    [InlineData("header", OfficeHorizontalAlignment.Right, WordListLevelSuffix.Space)]
+    [InlineData("header", OfficeHorizontalAlignment.Center, WordListLevelSuffix.Space)]
     public void AlignedNumberingAnchorsIncludeTheSpaceSuffixAndRetainItsText(
-        string scope, WordListLevelAlignment alignment, WordListLevelSuffix suffix) {
+        string scope, OfficeHorizontalAlignment alignment, WordListLevelSuffix suffix) {
         using WordDocument document = WordDocument.Create();
         WordList list = scope == "header" ? document.PageSetup.Header.AddList(WordListStyle.Custom) : document.AddCustomList();
         ConfigureShortNumbering(document, list, false);
         WordListLevel level = list.Numbering.Levels[0];
         level.StartNumberingValue(9); level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D); level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = alignment; level.LevelSuffix = suffix;
+        level.Alignment = alignment; level.LevelSuffix = suffix;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties!.FontSize = new FontSize { Val = "36" });
         WordTableCell? cell = scope == "table" ? document.AddTable(1, 1).Rows[0].Cells[0] : null;
         WordParagraph first = cell == null ? list.AddItem("FIRST") : cell.Paragraphs[0];
@@ -137,7 +137,7 @@ public sealed class PdfShortNumberingTabTests {
         string visible = string.Concat(letters.Select(letter => letter.Value));
         double shift = letters[visible.IndexOf("SECOND", StringComparison.Ordinal)].StartBaseLine.X -
             letters[visible.IndexOf("FIRST", StringComparison.Ordinal)].StartBaseLine.X;
-        Assert.InRange(Math.Abs(shift - (alignment == WordListLevelAlignment.Center ? 5.4D : 0D)), 0D, 0.03D);
+        Assert.InRange(Math.Abs(shift - (alignment == OfficeHorizontalAlignment.Center ? 5.4D : 0D)), 0D, 0.03D);
         if (suffix == WordListLevelSuffix.Space) {
             string text = OfficeIMO.Pdf.PdfReadDocument.Open(bytes,
                 new OfficeIMO.Pdf.PdfLoadOptions { IncludeArtifactText = true }).ExtractText();

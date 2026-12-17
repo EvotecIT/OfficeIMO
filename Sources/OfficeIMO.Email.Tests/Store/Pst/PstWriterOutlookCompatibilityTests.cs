@@ -13,11 +13,11 @@ public sealed class PstWriterOutlookCompatibilityTests {
             byte[] payload = OfficeIMO.Core.Internal.OfficeCompoundFileWriter.Write(new[] {
                 new OfficeIMO.Core.Internal.OfficeCompoundStream("CONTENTS", expected)
             });
-            var embedded = new EmailDocument { Subject = "Nested OLE" };
+            var embedded = EmailDocument.Create().Subject("Nested OLE");
             embedded.AddAttachment(new EmailAttachment {
                 FileName = "nested.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
             });
-            var direct = new EmailDocument { Subject = "Direct OLE" };
+            var direct = EmailDocument.Create().Subject("Direct OLE");
             direct.AddAttachment(new EmailAttachment {
                 FileName = "direct.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
             });
@@ -132,7 +132,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 string folder = writer.AddFolder("Inbox");
-                var document = new EmailDocument { Subject = "Before resume" };
+                var document = EmailDocument.Create().Subject("Before resume");
                 document.AddAttachment(new EmailAttachment {
                     FileName = "multi-block.bin",
                     Content = Enumerable.Range(0, 20_000).Select(index =>
@@ -187,7 +187,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 string folder = writer.AddFolder("Inbox");
-                var document = new EmailDocument { Subject = "Before interrupted migration" };
+                var document = EmailDocument.Create().Subject("Before interrupted migration");
                 document.AddAttachment(new EmailAttachment {
                     FileName = "multi-block.bin",
                     Content = Enumerable.Range(0, 20_000).Select(index =>
@@ -302,11 +302,10 @@ public sealed class PstWriterOutlookCompatibilityTests {
     }
 
     private static EmailDocument CreateDocument() {
-        var document = new EmailDocument {
-            Subject = "Outlook interoperability subject",
-            MessageClass = "IPM.Note",
-            From = new EmailAddress("sender@example.test", "Sender")
-        };
+        var document = EmailDocument.Create()
+            .Subject("Outlook interoperability subject")
+            .MessageClass("IPM.Note")
+            .From(new EmailAddress("sender@example.test", "Sender"));
         document.Body.Text = "Outlook interoperability body";
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));

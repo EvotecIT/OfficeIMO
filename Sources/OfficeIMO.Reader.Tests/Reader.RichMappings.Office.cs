@@ -338,7 +338,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointTable table = presentation.AddSlide().AddTable(2,1);
-            table.HeaderRow = false;
+            table.FirstRow = false;
             table.GetCell(0, 0).Text = "First value";
             table.GetCell(1, 0).Text = "Second value";
             presentation.Save();

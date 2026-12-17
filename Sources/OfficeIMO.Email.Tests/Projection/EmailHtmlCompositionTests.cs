@@ -6,7 +6,7 @@ public sealed class EmailHtmlCompositionTests {
     [InlineData(1)]
     [InlineData(2)]
     public void AuthoredEncodingAndCompleteDocumentRespectTheProjectionBound(int mode) {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = "quoted body";
         var options = new EmailHtmlCompositionOptions { MaxProjectionChars = 512 };
         var from = new EmailAddress("me@example.test");
@@ -22,7 +22,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void OutlookConditionalCommentsCannotCarryResourcesIntoAnIndependentDraft() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = "<p>Original<!--[if mso]><v:rect><v:fill src='https://example.test/pixel'/></v:rect><![endif]--></p>";
         var draft = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply").Document;
         Assert.DoesNotContain("example.test/pixel", draft.Body.Html);
@@ -37,7 +37,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void QuotationRemovesAutomaticRefreshInTheSharedMailSafetyProjection() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = "<p>Original</p><meta http-equiv='refresh' content='0; url=https://example.test/redirect'>";
         Assert.DoesNotContain("http-equiv", EmailBodyProjection.Create(source).Html);
         Assert.DoesNotContain("http-equiv", EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply").Document.Body.Html);
@@ -47,7 +47,7 @@ public sealed class EmailHtmlCompositionTests {
     [InlineData("<input type='image' src='data:image/png;base64,iVBORw0KGgo='>")]
     [InlineData("<table background='data:image/png;base64,iVBORw0KGgo='><tr><td>Cell</td></tr></table>")]
     public void QuotationOmitsResourceAttributesAndImageInputsWithEvidence(string html) {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = html;
         var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply");
         Assert.DoesNotContain("data:image", result.Document.Body.Html);
@@ -58,7 +58,7 @@ public sealed class EmailHtmlCompositionTests {
     [InlineData("abc")]
     [InlineData("&&&")]
     public void PlainSourceCharacterBudgetDoesNotBoundItsEncodedIntermediate(string body) {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = body;
         var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply", new EmailHtmlCompositionOptions { MaxSourceChars = 3 });
         Assert.Contains("> " + body, result.Document.Body.Text);
@@ -66,7 +66,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void BodylessMessagesDoNotAcquireFabricatedIndexOrQuoteText() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         var index = EmailIndexText.Create(source);
         Assert.Equal(EmailBodySourceKind.None, index.SourceKind);
         Assert.Empty(index.FullText);
@@ -79,7 +79,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void LargeEncodedPlainBodyReachesTextFallbackBeforeRichProjection() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = new string('&', 500_000);
         var result = EmailHtmlComposer.Reply(source, new EmailAddress("me@example.test"), "Reply");
         Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_COMPOSITION_TEXT_QUOTE_FALLBACK");
@@ -88,7 +88,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void RtfOriginalAndGeneratedHtmlHaveSeparateCharacterBudgets() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Rtf = "{\\rtf1 abc}";
         var index = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxSourceChars = source.Body.Rtf.Length, PreferPlainText = false });
         Assert.Equal(EmailBodySourceKind.Rtf, index.SourceKind);
@@ -101,7 +101,7 @@ public sealed class EmailHtmlCompositionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RichRepliesEncodeAuthoredTextOmitResourcesAndReuseRecipientThreadingPolicy(bool all) {
-        var original = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Topic", MessageId = "<parent@example.test>" };
+        var original = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject("Topic").MessageId("<parent@example.test>");
         original.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("me@example.test")));
         original.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("other@example.test")));
         original.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("private@example.test")));
@@ -136,7 +136,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void LargeRichQuoteFallsBackToBoundedTextWithoutBrokenMarkup() {
-        var original = new EmailDocument();
+        var original = EmailDocument.Create();
         original.Body.Html = "<p><b>abc\ud83d\ude00more text</b></p>";
         var result = EmailHtmlComposer.Forward(original, new EmailAddress("me@example.test"), "Forward", new EmailHtmlCompositionOptions {
             Composition = new EmailCompositionOptions { MaxQuoteChars = 4 }
@@ -153,7 +153,7 @@ public sealed class EmailHtmlCompositionTests {
 
     [Fact]
     public void NoQuotePolicyDoesNotParseOriginalAndStillEncodesAuthoredText() {
-        var original = new EmailDocument();
+        var original = EmailDocument.Create();
         original.Body.Html = new string('x', 100);
         var result = EmailHtmlComposer.Reply(original, new EmailAddress("me@example.test"), "<script>authored</script>", new EmailHtmlCompositionOptions {
             MaxSourceChars = 1, Composition = new EmailCompositionOptions { QuoteOriginal = false }

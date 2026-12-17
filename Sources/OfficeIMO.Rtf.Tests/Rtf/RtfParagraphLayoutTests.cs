@@ -29,8 +29,8 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(2, layout.OutlineLevel);
         Assert.Equal(120, layout.SpaceBeforeTwips);
         Assert.Equal(240, layout.SpaceAfterTwips);
-        Assert.True(layout.SpaceBeforeAuto);
-        Assert.False(layout.SpaceAfterAuto);
+        Assert.True(layout.SpacingBeforeAuto);
+        Assert.False(layout.SpacingAfterAuto);
         Assert.Equal(360, layout.LineSpacingTwips);
         Assert.False(layout.LineSpacingMultiple);
 
@@ -48,8 +48,8 @@ public class RtfParagraphLayoutTests {
         Assert.Null(plain.OutlineLevel);
         Assert.Null(plain.SpaceBeforeTwips);
         Assert.Null(plain.SpaceAfterTwips);
-        Assert.Null(plain.SpaceBeforeAuto);
-        Assert.Null(plain.SpaceAfterAuto);
+        Assert.Null(plain.SpacingBeforeAuto);
+        Assert.Null(plain.SpacingAfterAuto);
         Assert.Null(plain.LineSpacingTwips);
         Assert.Null(plain.LineSpacingMultiple);
     }
@@ -110,8 +110,8 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(2, layout.OutlineLevel);
         Assert.Equal(120, layout.SpaceBeforeTwips);
         Assert.Equal(240, layout.SpaceAfterTwips);
-        Assert.True(layout.SpaceBeforeAuto);
-        Assert.False(layout.SpaceAfterAuto);
+        Assert.True(layout.SpacingBeforeAuto);
+        Assert.False(layout.SpacingAfterAuto);
         Assert.Equal(360, layout.LineSpacingTwips);
         Assert.False(layout.LineSpacingMultiple);
 
@@ -143,8 +143,8 @@ public class RtfParagraphLayoutTests {
         Assert.Null(plain.OutlineLevel);
         Assert.Null(plain.SpaceBeforeTwips);
         Assert.Null(plain.SpaceAfterTwips);
-        Assert.Null(plain.SpaceBeforeAuto);
-        Assert.Null(plain.SpaceAfterAuto);
+        Assert.Null(plain.SpacingBeforeAuto);
+        Assert.Null(plain.SpacingAfterAuto);
         Assert.Null(plain.LineSpacingTwips);
         Assert.Null(plain.LineSpacingMultiple);
     }
@@ -188,8 +188,8 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(2, rtfParagraph.OutlineLevel);
         Assert.Equal(120, rtfParagraph.SpaceBeforeTwips);
         Assert.Equal(240, rtfParagraph.SpaceAfterTwips);
-        Assert.True(rtfParagraph.SpaceBeforeAuto);
-        Assert.False(rtfParagraph.SpaceAfterAuto);
+        Assert.True(rtfParagraph.SpacingBeforeAuto);
+        Assert.False(rtfParagraph.SpacingAfterAuto);
         Assert.Equal(-360, rtfParagraph.LineSpacingTwips);
         Assert.False(rtfParagraph.LineSpacingMultiple);
         Assert.Contains(@"\pagebb", rtf, StringComparison.Ordinal);

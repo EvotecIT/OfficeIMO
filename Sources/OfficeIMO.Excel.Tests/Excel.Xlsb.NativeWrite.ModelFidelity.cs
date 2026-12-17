@@ -108,7 +108,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         Assert.Equal("'Other'!A1*2", sheet.GetFormulaText(2, 1));
         Assert.Equal("SUM('Data:Third'!A1)", sheet.GetFormulaText(3, 1));
         Assert.Equal("SUM(Inputs)+'Third'!A1", sheet.GetFormulaText(4, 1));
-        reloaded.RecalculateSupportedFormulas();
+        reloaded.Calculate();
         Assert.True(sheet.TryGetCellText(2, 1, out string doubled));
         Assert.Equal("4", doubled);
     }

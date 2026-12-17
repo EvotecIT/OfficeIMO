@@ -10,6 +10,16 @@ public sealed class PublicTypeNameTests {
     private const string SharedLegacyNamespace = "OfficeIMO.Legacy";
 
     [Fact]
+    public void TopLevelTypesFromOnePackageCanBeImportedTogether() {
+        // CLR names include generic arity. Nested names are scoped by the declaring type.
+        var collisions = PublicTypes().Where(type => !type.IsNested)
+            .GroupBy(type => (type.Assembly, type.Name))
+            .Where(group => group.Count() > 1)
+            .Select(group => string.Join(", ", group.Select(type => type.FullName))).ToArray();
+        Assert.True(collisions.Length == 0, "Ambiguous public names:" + Environment.NewLine + string.Join(Environment.NewLine, collisions));
+    }
+
+    [Fact]
     public void BinaryFormatTypesAreNamedAfterTheirFormat() {
         // A type for a binary format belongs in OfficeIMO.<Format>.Legacy and carries the format's name, such as XlsChartSheet.
         string[] offenders = PublicTypes()

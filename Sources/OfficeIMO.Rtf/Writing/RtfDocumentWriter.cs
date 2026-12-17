@@ -380,8 +380,8 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\fi", paragraph.FirstLineIndentTwips);
         AppendOptionalTwips(builder, @"\sb", paragraph.SpaceBeforeTwips);
         AppendOptionalTwips(builder, @"\sa", paragraph.SpaceAfterTwips);
-        AppendOptionalBinary(builder, @"\sbauto", paragraph.SpaceBeforeAuto);
-        AppendOptionalBinary(builder, @"\saauto", paragraph.SpaceAfterAuto);
+        AppendOptionalBinary(builder, @"\sbauto", paragraph.SpacingBeforeAuto);
+        AppendOptionalBinary(builder, @"\saauto", paragraph.SpacingAfterAuto);
         AppendOptionalTwips(builder, @"\sl", paragraph.LineSpacingTwips);
         AppendOptionalBinary(builder, @"\slmult", paragraph.LineSpacingMultiple);
         AppendOptionalTwips(builder, @"\cbpat", paragraph.BackgroundColorIndex);

@@ -20,7 +20,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         OfficeImageExportResult result = document.ToImage(options.WithFormat(format));
-        OfficeImageExportResult asyncResult = await document.ToImageAsync(options.WithFormat(format));
+        OfficeImageExportResult asyncResult = (await document.ToImageAsync(options.WithFormat(format))).Value;
 
         Assert.Equal(format, result.Format);
         Assert.Equal(format, asyncResult.Format);
@@ -76,7 +76,7 @@ public sealed partial class HtmlRenderingTests {
 
         OfficeImageExportResult jpegResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Jpeg });
         jpegResult.Save(jpeg);
-        OfficeImageExportResult tiffResult = await document.ToImageAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Tiff });
+        OfficeImageExportResult tiffResult = (await document.ToImageAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Tiff })).Value;
         await tiffResult.SaveAsync(tiff);
         OfficeImageExportResult webpResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Webp });
         webpResult.Save(webp);

@@ -88,7 +88,7 @@ public sealed class AgentEmailContentSearchTests {
             string input = root;
             if (kind == "maildir-msg") {
                 File.Delete(Path.Combine(root, "000.eml"));
-                var message = new EmailDocument { Subject = "decoded limit" };
+                var message = EmailDocument.Create().Subject("decoded limit");
                 message.Body.Text = "body needle with more than one byte";
                 Directory.CreateDirectory(Path.Combine(root, "new"));
                 File.WriteAllBytes(Path.Combine(root, "new", "message"), message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));

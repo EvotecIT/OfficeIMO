@@ -53,13 +53,13 @@ public sealed class AppleMailboxPackageTests {
     [InlineData(true)]
     public void SelectedAggregateAttachmentsUseSessionOwnedStreamingSources(bool package) {
         using var tree = new MailboxTree();
-        var document = new EmailDocument { Subject = "Aggregate streaming" };
+        var document = EmailDocument.Create().Subject("Aggregate streaming");
         document.Body.Text = "Body";
         byte[] expected = Enumerable.Range(0, 65536).Select(index => (byte)index).ToArray();
         document.AddAttachment(new EmailAttachment { FileName = "payload.bin", Content = expected });
         string path = System.IO.Path.Combine(tree.Path, package ? "Exported.mbox/mbox" : "source.mbox");
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(document));
         using (var output = File.Create(path)) new EmailMailboxWriter().Write(mailbox, output);
         IEmailContentSource content;

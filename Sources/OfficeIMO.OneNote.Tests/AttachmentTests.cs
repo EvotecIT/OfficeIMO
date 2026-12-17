@@ -197,7 +197,7 @@ public sealed class AttachmentTests {
     }
 
     private static OneNoteSection Section(byte[] large, byte[] small) {
-        var section = new OneNoteSection { Name = "Files" };
+        var section = OneNoteSection.Create().Name("Files");
         var page = new OneNotePage { Title = "Attachments" };
         page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(large) });
         page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "small.bin", Bytes = OneNoteBinaryPayload.FromBytes(small) });

@@ -261,7 +261,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         var options = Options();
         options.CreateOutlineFromHeadings = true;
         var style = new PdfHeadingStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(12D), Bold = false, LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
+            FontSize = global::OfficeIMO.OfficeLength.Points(12D), Bold = false, LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), KeepWithNext = false,
             AnchoredCanvas = PictureStyle(topAndBottom ? PdfImageTextWrapKind.TopAndBottom :
                 PdfImageTextWrapKind.Square).AnchoredCanvas
@@ -354,7 +354,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
     };
 
     private static PdfParagraphStyle TextStyle() => new PdfParagraphStyle {
-        FontSize = global::OfficeIMO.OfficeLength.Points(12D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
+        FontSize = global::OfficeIMO.OfficeLength.Points(12D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false
     };
 

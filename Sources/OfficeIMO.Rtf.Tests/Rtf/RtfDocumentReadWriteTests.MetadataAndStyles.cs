@@ -254,8 +254,8 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(-180, style.FirstLineIndentTwips);
         Assert.Equal(120, style.SpaceBeforeTwips);
         Assert.Equal(240, style.SpaceAfterTwips);
-        Assert.Equal(true, style.SpaceBeforeAuto);
-        Assert.Equal(false, style.SpaceAfterAuto);
+        Assert.Equal(true, style.SpacingBeforeAuto);
+        Assert.Equal(false, style.SpacingAfterAuto);
         Assert.Equal(360, style.LineSpacingTwips);
         Assert.Equal(true, style.LineSpacingMultiple);
         Assert.Equal(1, style.BackgroundColorIndex);
@@ -291,7 +291,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(false, row.AutoFit);
         Assert.Equal(RtfTableRowDirection.RightToLeft, row.Direction);
         Assert.Equal(720, row.LeftIndentTwips);
-        Assert.Equal(RtfTableAlignment.Center, row.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, row.Alignment);
         Assert.Equal(RtfTableWidthUnit.Twips, row.PreferredWidthUnit);
         Assert.Equal(5000, row.PreferredWidthValue);
         Assert.Equal(1, row.BackgroundColorIndex);

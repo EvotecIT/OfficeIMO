@@ -18,11 +18,11 @@ public sealed class PdfPaginationResourceBoundaryTests {
         });
         if (list) {
             document.RichNumbered(new[] { new PdfListItem("x") }, style: new PdfListStyle {
-                LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0), ItemSpacing = OfficeLength.Points(0)
+                LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0), ItemSpacing = OfficeLength.Points(0)
             });
         } else {
             document.Paragraph(paragraph => paragraph.AddText("x"), style: new PdfParagraphStyle {
-                LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0), WidowControl = false
+                LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(height)), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0), WidowControl = false
             });
         }
 

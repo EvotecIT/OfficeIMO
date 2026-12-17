@@ -11,8 +11,8 @@ internal static partial class RtfHtmlWriter {
         AddNullableBool(values, "adjustRightIndent", paragraph.AdjustRightIndent);
         AddNullableBool(values, "snapToLineGrid", paragraph.SnapToLineGrid);
         AddNullableBool(values, "widowControl", paragraph.WidowControl);
-        AddNullableBool(values, "spaceBeforeAuto", paragraph.SpaceBeforeAuto);
-        AddNullableBool(values, "spaceAfterAuto", paragraph.SpaceAfterAuto);
+        AddNullableBool(values, "spaceBeforeAuto", paragraph.SpacingBeforeAuto);
+        AddNullableBool(values, "spaceAfterAuto", paragraph.SpacingAfterAuto);
         AddTabStops(values, "tab", paragraph.TabStops);
 
         if (values.Count == 0) {

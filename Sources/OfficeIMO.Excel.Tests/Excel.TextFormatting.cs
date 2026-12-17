@@ -110,7 +110,7 @@ public class ExcelTextFormattingTests {
                 sheet.Cell(1, 1).Value("mixed CASE").Bold().TransformTextCase(OfficeTextCase.TitleCase);
                 sheet.Cell(2, 1).RichText(
                     new ExcelRichTextRun("Styled") { Bold = true, UnderlineStyle = OfficeTextDecorationStyle.Double },
-                    new ExcelRichTextRun(" TEXT") { Italic = true, VerticalTextAlignment = OfficeTextBaseline.Subscript });
+                    new ExcelRichTextRun(" TEXT") { Italic = true, Baseline = OfficeTextBaseline.Subscript });
                 sheet.Cell(3, 1).Value(42);
                 sheet.Cell(4, 1).Formula("A3+1");
 
@@ -127,7 +127,7 @@ public class ExcelTextFormattingTests {
             Assert.True(runs[0].Underline);
             Assert.Equal(OfficeTextDecorationStyle.Double, runs[0].UnderlineStyle);
             Assert.True(runs[1].Italic);
-            Assert.Equal(OfficeTextBaseline.Subscript, runs[1].VerticalTextAlignment);
+            Assert.Equal(OfficeTextBaseline.Subscript, runs[1].Baseline);
             Assert.Equal(42D, reloadedSheet.Cell(3, 1).GetValue<double>());
             Assert.Equal("A3+1", reloadedSheet.Cell(4, 1).GetValue().Formula);
         } finally {

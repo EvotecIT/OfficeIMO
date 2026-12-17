@@ -77,8 +77,8 @@ internal static partial class RtfSemanticReader {
         public int? FirstLineIndentTwips { get; set; }
         public int? SpaceBeforeTwips { get; set; }
         public int? SpaceAfterTwips { get; set; }
-        public bool? SpaceBeforeAuto { get; set; }
-        public bool? SpaceAfterAuto { get; set; }
+        public bool? SpacingBeforeAuto { get; set; }
+        public bool? SpacingAfterAuto { get; set; }
         public int? LineSpacingTwips { get; set; }
         public bool? LineSpacingMultiple { get; set; }
         public int? BackgroundColorIndex { get; set; }
@@ -181,8 +181,8 @@ internal static partial class RtfSemanticReader {
                 FirstLineIndentTwips = FirstLineIndentTwips,
                 SpaceBeforeTwips = SpaceBeforeTwips,
                 SpaceAfterTwips = SpaceAfterTwips,
-                SpaceBeforeAuto = SpaceBeforeAuto,
-                SpaceAfterAuto = SpaceAfterAuto,
+                SpacingBeforeAuto = SpacingBeforeAuto,
+                SpacingAfterAuto = SpacingAfterAuto,
                 LineSpacingTwips = LineSpacingTwips,
                 LineSpacingMultiple = LineSpacingMultiple,
                 BackgroundColorIndex = BackgroundColorIndex,
@@ -290,8 +290,8 @@ internal static partial class RtfSemanticReader {
             FirstLineIndentTwips = null;
             SpaceBeforeTwips = null;
             SpaceAfterTwips = null;
-            SpaceBeforeAuto = null;
-            SpaceAfterAuto = null;
+            SpacingBeforeAuto = null;
+            SpacingAfterAuto = null;
             LineSpacingTwips = null;
             LineSpacingMultiple = null;
             BackgroundColorIndex = null;

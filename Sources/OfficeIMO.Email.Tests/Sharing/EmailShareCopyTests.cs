@@ -10,7 +10,7 @@ public sealed class EmailShareCopyTests {
     [InlineData("Resent-Date")]
     [InlineData("Resent-Message-ID")]
     public void ResentEnvelopeHeadersCannotBypassFieldSelectionInSavedArtifact(string headerName) {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = "Reviewed text";
         source.AddHeader(new EmailHeader(headerName, "private@example.test"));
         var options = new EmailShareCopyOptions();
@@ -27,7 +27,7 @@ public sealed class EmailShareCopyTests {
     }
     [Fact]
     public void AggregateAttachmentBudgetAndRetainedTextBoundsApplyToSelectedFields() {
-        var source = new EmailDocument { From = new EmailAddress("long-address@example.test") };
+        var source = EmailDocument.Create().From(new EmailAddress("long-address@example.test"));
         source.AddAttachment(new EmailAttachment { Content = new byte[4] });
         source.AddAttachment(new EmailAttachment { Content = new byte[4] });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 4, MaxTotalAttachmentBytes = 7 };
@@ -43,7 +43,7 @@ public sealed class EmailShareCopyTests {
     }
     [Fact]
     public void UnknownLengthAttachmentReadIsBoundedAndCancellationClosesItsSource() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         var content = new ObservedSource();
         source.AddAttachment(new EmailAttachment { ContentSource = content });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 10 };
@@ -60,7 +60,7 @@ public sealed class EmailShareCopyTests {
 
     [Fact]
     public void ExplicitConcealedHtmlCleanupUsesSharedSelectionOwnerWithoutChangingSource() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = "<p>Public</p><p style='display:none'>Concealed private text</p>";
         var inspection = OfficeIMO.Html.HtmlContentSafety.Inspect(source.Body.Html);
         var selection = new OfficeIMO.ContentSafety.OfficeContentCleanupSelection(inspection.Findings
@@ -104,7 +104,7 @@ public sealed class EmailShareCopyTests {
 
     [Fact]
     public void ExplicitFieldPolicyReplacesAddressesAndNamesWithoutEnvelopeHeaderBypasses() {
-        var source = new EmailDocument { From = new EmailAddress("secret@example.test", "Secret", "Raw-secret"), Subject = "Subject" };
+        var source = EmailDocument.Create().From(new EmailAddress("secret@example.test", "Secret", "Raw-secret")).Subject("Subject");
         source.Body.Text = "Private body";
         source.AddHeader(new EmailHeader("From", "bypass@example.test"));
         source.AddHeader(new EmailHeader("DKIM-Signature", "signature"));
@@ -140,9 +140,9 @@ public sealed class EmailShareCopyTests {
 
     [Fact]
     public void SelectionRefusesUnavailableLinkedAndEmbeddedContentAndEnforcesDecodedBudgets() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.AddAttachment(new EmailAttachment { LinkedPath = "must-not-open" });
-        source.AddAttachment(new EmailAttachment { EmbeddedDocument = new EmailDocument() });
+        source.AddAttachment(new EmailAttachment { EmbeddedDocument = EmailDocument.Create() });
         source.AddAttachment(new EmailAttachment { Content = new byte[4] });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 3 };
         options.AttachmentIndexes.Add(0);
@@ -155,7 +155,7 @@ public sealed class EmailShareCopyTests {
 
     [Fact]
     public void HtmlBridgeProjectsSelectedTextAndPreservesCallerPolicy() {
-        var source = new EmailDocument { Subject = "Private subject" };
+        var source = EmailDocument.Create().Subject("Private subject");
         source.Body.Html = "<p>Public text</p><blockquote>Private history</blockquote><script>hidden-script</script>";
         var options = new EmailShareCopyOptions { ReplacementSubject = "Shared" };
         var result = EmailHtmlShareCopy.Create(source, options, new EmailIndexTextOptions { ExcludeQuotes = true });

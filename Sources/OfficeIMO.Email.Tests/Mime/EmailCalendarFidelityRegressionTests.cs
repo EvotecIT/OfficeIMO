@@ -82,14 +82,13 @@ public sealed class EmailCalendarFidelityRegressionTests {
 
     [Fact]
     public void BlocksPartiallyUnmatchedAppointmentAttendeeDisplays() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero),
                 RequiredAttendees = "Alice; Bob"
-            }
-        };
+            });
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("alice@example.com", "Alice")));
 

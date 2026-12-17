@@ -844,9 +844,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(wordTable1.Alignment == null);
 
-                wordTable1.Alignment = WordTableAlignment.Center;
+                wordTable1.Alignment = OfficeHorizontalAlignment.Center;
 
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 wordTable1.Width = WordTableWidth.Percent((3000) / 50d);
 
@@ -895,7 +895,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable1.Rows[2].Cells[4].Paragraphs[0].Text == "This cell is outside a bit");
                 Assert.True(wordTable1.Rows[2].Cells[4].TextDirection == WordTextDirection.TopToBottomLeftToRightRotated);
 
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 Assert.True(wordTable1.AllowTextWrap == true);
                 Assert.True(wordTable1.Position.VerticalAnchor == WordTableVerticalAnchor.Text);
@@ -936,7 +936,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithTablesAndMoreOptions.docx"))) {
                 var wordTable1 = document.Tables[0];
 
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 Assert.True(wordTable1.AllowTextWrap == true);
                 Assert.True(wordTable1.Position.VerticalAnchor == WordTableVerticalAnchor.Text);
@@ -1088,11 +1088,11 @@ namespace OfficeIMO.Tests {
                 wordTable1.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
                 wordTable1.Rows[1].Cells[0].Paragraphs[0].Text = "Test 1 - ok longer text, no autosize right?";
                 wordTable1.Width = WordTableWidth.Percent((2000) / 50d);
-                wordTable1.Alignment = WordTableAlignment.Center;
+                wordTable1.Alignment = OfficeHorizontalAlignment.Center;
 
                 Assert.True(wordTable1.Width?.ToNativeValue() == 2000);
                 Assert.True(wordTable1.Width?.Kind == WordTableWidthKind.Percent);
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 document.AddParagraph();
                 document.AddParagraph();
@@ -1574,7 +1574,7 @@ namespace OfficeIMO.Tests {
 
             var anchorParagraph = document.AddParagraph("Anchor");
 
-            var cloneAfterSelf = table.CloneAfterSelf();
+            var cloneAfterSelf = table.Clone();
             Assert.NotNull(cloneAfterSelf);
 
             var cloneBeforeSelf = table.CloneBeforeSelf();

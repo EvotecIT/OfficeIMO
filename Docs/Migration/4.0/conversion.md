@@ -357,3 +357,7 @@ var runner = IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);
 ## `OfficeDocument.RemoveHiddenData` takes the file conflict policy
 
 The file-to-file overload has an optional `fileConflict` parameter, `OfficeFileConflictPolicy.Replace` by default, so source code compiles unchanged. Recompile code built against 3.x. Pass `OfficeFileConflictPolicy.Fail` to keep an existing output file.
+
+## Async images and streamed output
+
+Read `(await source.ToImagesAsync(options)).Value` for rendered images and `.Report` for diagnostics. The same pattern applies to single images. This covers DjVu, EPUB, HTML, RTF, XPS, Project views and Access report pages. Use `SaveAsImages(folder, options)` or its async form for incremental folder output. For custom processing, iterate the returned images or render bounded selections instead of passing a consumer delegate.

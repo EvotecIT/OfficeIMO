@@ -39,11 +39,10 @@ public sealed class EmailMimeMetadataTests {
 
     [Fact]
     public void RoundTripsPortableMessageMetadataThroughStandardMimeHeaders() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "Metadata",
-            From = new EmailAddress("sender@example.com")
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("Metadata")
+            .From(new EmailAddress("sender@example.com"));
         source.MessageMetadata.Importance = EmailMessageImportance.High;
         source.MessageMetadata.Priority = EmailMessagePriority.Urgent;
         source.MessageMetadata.Sensitivity = 2;
@@ -74,7 +73,7 @@ public sealed class EmailMimeMetadataTests {
 
     [Fact]
     public void ReportsOpaqueMapiMetadataDuringEmlConversionWithoutBlockingCommonContent() {
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Mapi" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("Mapi");
         source.AddMapiProperty(new MapiProperty(0x66aa, MapiPropertyType.Binary, new byte[] { 1 }));
 
         EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions {
@@ -89,7 +88,7 @@ public sealed class EmailMimeMetadataTests {
 
     [Fact]
     public void FormatsReceiptDestinationsAsMailboxHeaders() {
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Receipts" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("Receipts");
         source.MessageMetadata.ReadReceiptRequested = true;
         source.MessageMetadata.ReadReceiptDestination = "Żaneta <read@example.com>";
         source.MessageMetadata.DeliveryReceiptRequested = true;

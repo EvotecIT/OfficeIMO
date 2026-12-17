@@ -113,7 +113,7 @@ public static partial class OfficeConverter {
                 if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 if (settings.Theme != null) document.ApplyTheme(settings.Theme);
                 if (id is "doc-pdf" or "docx-pdf") {
-                    WordPdfExportOptions options = settings.WordPdf ?? new WordPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+                    WordPdfExportOptions options = settings.WordPdf ?? new WordPdfExportOptions().Profile(settings.OutputProfile); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "docx-html") {
                     WordHtmlExportOptions options = settings.WordHtml ?? new(); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
@@ -134,7 +134,7 @@ public static partial class OfficeConverter {
                 using ExcelDocument document = await ExcelDocument.LoadAsync(input, ExcelInputOptions(settings), token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
                 if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
-                ExcelPdfExportOptions options = settings.ExcelPdf ?? new ExcelPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+                ExcelPdfExportOptions options = settings.ExcelPdf ?? new ExcelPdfExportOptions().Profile(settings.OutputProfile); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                 result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 break;
             }
@@ -152,7 +152,7 @@ public static partial class OfficeConverter {
                 if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 if (id == "pptx-html") result = await ConvertPowerPointHtmlAsync(document, output, settings, token).ConfigureAwait(false);
                 else {
-                    PowerPointPdfExportOptions options = settings.PowerPointPdf ?? new PowerPointPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+                    PowerPointPdfExportOptions options = settings.PowerPointPdf ?? new PowerPointPdfExportOptions().Profile(settings.OutputProfile); if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;
@@ -327,14 +327,6 @@ public static partial class OfficeConverter {
 
         return matchCount == 1 ? single : null;
     }
-
-    private static PdfExportProfile ExportProfile(OfficeConversionProfile profile) => profile switch {
-        OfficeConversionProfile.Faithful => PdfExportProfile.Faithful,
-        OfficeConversionProfile.Lightweight => PdfExportProfile.Lightweight,
-        OfficeConversionProfile.PrintReady => PdfExportProfile.PrintReady,
-        OfficeConversionProfile.TextOnly => PdfExportProfile.TextOnly,
-        _ => throw new ArgumentOutOfRangeException(nameof(profile))
-    };
 
     private static Task WriteTextAsync(Stream stream, string text, CancellationToken token) =>
         OfficeRuntimeCompatibility.WriteAllAsync(stream, Encoding.UTF8.GetBytes(text), token);

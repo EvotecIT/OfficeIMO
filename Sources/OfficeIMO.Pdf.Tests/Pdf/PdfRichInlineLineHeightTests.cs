@@ -44,7 +44,7 @@ public sealed class PdfRichInlineLineHeightTests {
     public void CompressedTextOnlySpacingRetainsItsAuthoredAdvance() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8) })
             .Paragraph(p => { p.AddText("A\n").FontSize(global::OfficeIMO.OfficeLength.Points(24)); p.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(8)); },
-                style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Multiple(.5) }).ToBytes();
+                style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = OfficeLineSpacing.Multiple(.5) }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var first = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A");
         var next = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "B");
@@ -61,7 +61,7 @@ public sealed class PdfRichInlineLineHeightTests {
         var box = PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(32), background: global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2, .5, .8), baselineOffset: global::OfficeIMO.OfficeLength.Points(-20)));
         var runs = boxFirst ? new[] { box, text, new PdfTextRun("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(8)) }
             : new[] { text, box, new PdfTextRun("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(8)) };
-        var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = spacing ?? PdfLineSpacing.Multiple(1.4),
+        var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LayoutLineSpacing = spacing ?? PdfLineSpacing.Multiple(1.4),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         var document = PdfDocument.Create(options);
         if (frame == "flow") document.Paragraph(p => p.AddRuns(runs), style: style);
@@ -70,7 +70,7 @@ public sealed class PdfRichInlineLineHeightTests {
             new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LineHeight = global::OfficeIMO.OfficeLength.Points(11.2), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 Background = null, BorderColor = null }));
         else {
-            var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8), lineSpacing: style.LineSpacing) });
+            var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8), lineSpacing: style.LayoutLineSpacing) });
             var tableStyle = PdfTableStyles.Minimal();
             tableStyle.HeaderRowCount = 0; tableStyle.FontSize = global::OfficeIMO.OfficeLength.Points(8);
             tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0); tableStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);

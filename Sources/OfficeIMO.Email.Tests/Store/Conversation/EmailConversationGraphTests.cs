@@ -173,12 +173,11 @@ public sealed class EmailConversationGraphTests {
 
     private static ConversationItem Item(string id, string folderId, string subject,
         string? messageId, int day, Action<EmailDocument>? configure = null) {
-        var document = new EmailDocument {
-            Subject = subject,
-            MessageId = messageId,
-            Date = new DateTimeOffset(2026, 1, day, 9, 0, 0, TimeSpan.Zero),
-            ReceivedDate = new DateTimeOffset(2026, 1, day, 10, 0, 0, TimeSpan.Zero)
-        };
+        var document = EmailDocument.Create()
+            .Subject(subject)
+            .MessageId(messageId)
+            .Date(new DateTimeOffset(2026, 1, day, 9, 0, 0, TimeSpan.Zero))
+            .ReceivedDate(new DateTimeOffset(2026, 1, day, 10, 0, 0, TimeSpan.Zero));
         configure?.Invoke(document);
         return new ConversationItem(id, folderId, document);
     }

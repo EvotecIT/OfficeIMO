@@ -71,8 +71,8 @@ Lengths in the RTF model are `OfficeLength` values with no unit in the name: ind
 | `RtfParagraph.LeftIndentTwips` | `RtfParagraph.LeftIndent` |  |
 | `RtfParagraph.RightIndentTwips` | `RtfParagraph.RightIndent` |  |
 | `RtfParagraph.FirstLineIndentTwips` | `RtfParagraph.FirstLineIndent` |  |
-| `RtfParagraph.SpaceBeforeTwips` | `RtfParagraph.SpaceBefore` |  |
-| `RtfParagraph.SpaceAfterTwips` | `RtfParagraph.SpaceAfter` |  |
+| `RtfParagraph.SpaceBeforeTwips` | `RtfParagraph.SpacingBefore` |  |
+| `RtfParagraph.SpaceAfterTwips` | `RtfParagraph.SpacingAfter` |  |
 | `RtfParagraphFrame.WidthTwips` | `RtfParagraphFrame.Width` |  |
 | `RtfParagraphFrame.HeightTwips` | `RtfParagraphFrame.Height` |  |
 | `RtfParagraphFrame.HorizontalPositionTwips` | `RtfParagraphFrame.HorizontalOffset` |  |
@@ -89,8 +89,8 @@ Lengths in the RTF model are `OfficeLength` values with no unit in the name: ind
 | `RtfStyle.LeftIndentTwips` | `RtfStyle.LeftIndent` |  |
 | `RtfStyle.RightIndentTwips` | `RtfStyle.RightIndent` |  |
 | `RtfStyle.FirstLineIndentTwips` | `RtfStyle.FirstLineIndent` |  |
-| `RtfStyle.SpaceBeforeTwips` | `RtfStyle.SpaceBefore` |  |
-| `RtfStyle.SpaceAfterTwips` | `RtfStyle.SpaceAfter` |  |
+| `RtfStyle.SpaceBeforeTwips` | `RtfStyle.SpacingBefore` |  |
+| `RtfStyle.SpaceAfterTwips` | `RtfStyle.SpacingAfter` |  |
 | `RtfTableCell.RightBoundaryTwips` | `RtfTableCell.RightBoundary` |  |
 | `RtfTableCell.PaddingTopTwips` | `RtfTableCell.PaddingTop` |  |
 | `RtfTableCell.PaddingLeftTwips` | `RtfTableCell.PaddingLeft` |  |

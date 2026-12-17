@@ -227,7 +227,7 @@ internal sealed class ProjectNativeNotes {
         if (effective.Alignment != OfficeAlignment.Left || effective.ListId is > 0 || effective.ListText != null
             || effective.TabStops.Count > 0 || effective.LeftIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.RightIndent.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
-            || effective.SpaceBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpaceAfter.GetValueOrDefault() != OfficeLength.Zero
+            || effective.SpacingBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpacingAfter.GetValueOrDefault() != OfficeLength.Zero
             || effective.BackgroundColor.HasValue || effective.StyleId is > 0) return true;
 
         int? defaultFont = document.Settings.DefaultFontId ?? document.Fonts.FirstOrDefault()?.Id;

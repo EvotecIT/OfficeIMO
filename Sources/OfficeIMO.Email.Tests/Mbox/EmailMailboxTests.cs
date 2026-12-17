@@ -28,12 +28,11 @@ public sealed class EmailMailboxTests {
     [InlineData("From attacker@example.test\u007Ftrailer")]
     public void WriterRegeneratesAnUnsafeRawEnvelopeLineWithoutInjectingASeparator(
         string unsafeRawFromLine) {
-        var mailbox = new EmailMailbox();
-        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-            From = new EmailAddress("sender@example.test"),
-            Date = new DateTimeOffset(2026, 7, 17, 9, 0, 0, TimeSpan.Zero),
-            Subject = "Safe envelope"
-        }) {
+        var mailbox = EmailMailbox.Create();
+        mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+            .From(new EmailAddress("sender@example.test"))
+            .Date(new DateTimeOffset(2026, 7, 17, 9, 0, 0, TimeSpan.Zero))
+            .Subject("Safe envelope")) {
             RawFromLine = unsafeRawFromLine
         });
         using var output = new MemoryStream();
@@ -51,7 +50,7 @@ public sealed class EmailMailboxTests {
 
     [Fact]
     public void MailboxToStreamMatchesToBytesAndStartsAtBeginning() {
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
 
         using MemoryStream stream = new System.IO.MemoryStream(mailbox.ToBytes());
 
@@ -124,13 +123,13 @@ public sealed class EmailMailboxTests {
     [Fact]
     public void BoundsAggregateMailboxOutputAcrossIndividuallyValidMessages() {
         var messageOptions = new EmailSaveOptions { MaxOutputBytes = 220 };
-        var first = new EmailDocument { Subject = "first" };
+        var first = EmailDocument.Create().Subject("first");
         first.Body.Text = new string('a', 40);
-        var second = new EmailDocument { Subject = "second" };
+        var second = EmailDocument.Create().Subject("second");
         second.Body.Text = new string('b', 40);
         Assert.True(new EmailDocumentWriter(messageOptions).ToBytes(first).Length < 220);
         Assert.True(new EmailDocumentWriter(messageOptions).ToBytes(second).Length < 220);
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(first));
         mailbox.AddMessage(new EmailMailboxEntry(second));
 
@@ -144,9 +143,9 @@ public sealed class EmailMailboxTests {
     [Fact]
     public void StreamsCumulativeMailboxOutputBeyondThePerMessageLimit() {
         var messageOptions = new EmailSaveOptions { MaxOutputBytes = 220 };
-        var first = new EmailDocument { Subject = "first" };
+        var first = EmailDocument.Create().Subject("first");
         first.Body.Text = new string('a', 40);
-        var second = new EmailDocument { Subject = "second" };
+        var second = EmailDocument.Create().Subject("second");
         second.Body.Text = new string('b', 40);
         var entries = new[] { new EmailMailboxEntry(first), new EmailMailboxEntry(second) };
         using var output = new MemoryStream();
@@ -170,9 +169,9 @@ public sealed class EmailMailboxTests {
 
     [Fact]
     public void MailboxWriterReturnsPerMessageDiagnostics() {
-        var document = new EmailDocument { Subject = "lossy attachment" };
+        var document = EmailDocument.Create().Subject("lossy attachment");
         document.AddAttachment(new EmailAttachment { FileName = "missing.bin", Length = 12 });
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(document));
 
         using var output = new MemoryStream();
@@ -185,11 +184,10 @@ public sealed class EmailMailboxTests {
 
     [Fact]
     public void Mailbox_writer_preserves_structured_child_loss_evidence() {
-        var document = new EmailDocument {
-            Subject = "Journal item",
-            OutlookItemKind = OutlookItemKind.Journal
-        };
-        var mailbox = new EmailMailbox();
+        var document = EmailDocument.Create()
+            .Subject("Journal item")
+            .OutlookItemKind(OutlookItemKind.Journal);
+        var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(document));
         using var output = new MemoryStream();
         EmailSaveReport result = new EmailMailboxWriter(
@@ -209,8 +207,8 @@ public sealed class EmailMailboxTests {
     [InlineData(false)]
     [InlineData(true)]
     public void WriteEntriesReplacesASeekableStreamOnlyWhenEveryEntryIsWritten(bool blocked) {
-        var message = new EmailDocument { Subject = "New" };
-        var contact = new EmailDocument { OutlookItemKind = OutlookItemKind.Contact, MessageClass = "IPM.Contact", Subject = "Contact" };
+        var message = EmailDocument.Create().Subject("New");
+        var contact = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).MessageClass("IPM.Contact").Subject("Contact");
         var entries = new List<EmailMailboxEntry> { new EmailMailboxEntry(message) };
         if (blocked) entries.Add(new EmailMailboxEntry(contact));
         byte[] old = new byte[20_000];

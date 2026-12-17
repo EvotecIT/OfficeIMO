@@ -214,18 +214,18 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     /// Applies a high-level export profile by setting the PowerPoint PDF options that correspond to that profile.
     /// </summary>
     [PowerForge.Fluent.FluentMutator("Profile")]
-    internal PowerPointPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+    internal PowerPointPdfExportOptions UseProfile(OfficeConversionProfile profile) {
         // Profiles choose drawn content; they keep the caller's speaker-notes and hidden-shape choices.
         const PowerPointPdfContent drawn = PowerPointPdfContent.Pictures | PowerPointPdfContent.AutoShapes
             | PowerPointPdfContent.TextBoxes | PowerPointPdfContent.SlideBackgrounds | PowerPointPdfContent.Tables
             | PowerPointPdfContent.Charts | PowerPointPdfContent.SmartArt | PowerPointPdfContent.HiddenSlides;
         PowerPointPdfContent selected = profile switch {
-            PdfCore.PdfExportProfile.Faithful or PdfCore.PdfExportProfile.PrintReady => PowerPointPdfContent.Pictures
+            OfficeConversionProfile.Faithful or OfficeConversionProfile.PrintReady => PowerPointPdfContent.Pictures
                 | PowerPointPdfContent.AutoShapes | PowerPointPdfContent.TextBoxes | PowerPointPdfContent.SlideBackgrounds
                 | PowerPointPdfContent.Tables | PowerPointPdfContent.Charts | PowerPointPdfContent.SmartArt,
-            PdfCore.PdfExportProfile.Lightweight => PowerPointPdfContent.AutoShapes | PowerPointPdfContent.TextBoxes
+            OfficeConversionProfile.Lightweight => PowerPointPdfContent.AutoShapes | PowerPointPdfContent.TextBoxes
                 | PowerPointPdfContent.Tables | PowerPointPdfContent.SmartArt,
-            PdfCore.PdfExportProfile.TextOnly => PowerPointPdfContent.TextBoxes | PowerPointPdfContent.Tables,
+            OfficeConversionProfile.TextOnly => PowerPointPdfContent.TextBoxes | PowerPointPdfContent.Tables,
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unsupported PDF export profile.")
         };
         Content = (Content & ~drawn) | selected;

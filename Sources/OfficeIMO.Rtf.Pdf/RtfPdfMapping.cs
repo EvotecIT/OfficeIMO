@@ -59,8 +59,8 @@ internal static class RtfPdfMapping {
         int? firstLineIndent = paragraph.FirstLineIndentTwips;
         int? spaceBefore = paragraph.SpaceBeforeTwips;
         int? spaceAfter = paragraph.SpaceAfterTwips;
-        bool? spaceBeforeAuto = paragraph.SpaceBeforeAuto;
-        bool? spaceAfterAuto = paragraph.SpaceAfterAuto;
+        bool? spaceBeforeAuto = paragraph.SpacingBeforeAuto;
+        bool? spaceAfterAuto = paragraph.SpacingAfterAuto;
         int? lineSpacing = paragraph.LineSpacingTwips;
         bool? lineSpacingMultiple = paragraph.LineSpacingMultiple;
         bool keepTogether = paragraph.KeepLinesTogether;
@@ -103,7 +103,7 @@ internal static class RtfPdfMapping {
             pdfStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         }
 
-        pdfStyle.LineSpacing = ToPdfLineSpacing(lineSpacing, lineSpacingMultiple);
+        pdfStyle.LayoutLineSpacing = ToPdfLineSpacing(lineSpacing, lineSpacingMultiple);
         bool exact = lineSpacing.HasValue && lineSpacing.Value < 0 && lineSpacingMultiple != true;
         if (!exact && PdfCore.PdfWriter.TryResolveImportedLineBoxFloor(runs,
                 options.DefaultFont, options,
@@ -111,7 +111,7 @@ internal static class RtfPdfMapping {
             pdfStyle.FontSize = global::OfficeIMO.OfficeLength.Points(layoutFontSize);
             double multiple = lineSpacing.HasValue && lineSpacing.Value != 0 && lineSpacingMultiple == true
                 ? Math.Max(0.1D, Math.Abs((double)lineSpacing.Value) / 240D) : 1D;
-            pdfStyle.LineSpacing = lineSpacing.HasValue && lineSpacing.Value > 0 && lineSpacingMultiple != true
+            pdfStyle.LayoutLineSpacing = lineSpacing.HasValue && lineSpacing.Value > 0 && lineSpacingMultiple != true
                 ? PdfCore.PdfLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(lineSpacing.Value / 20D), naturalMultiplier)
                     .WithFontLineBoxBaseline(naturalMultiplier)
                 : PdfCore.PdfLineSpacing.Multiple(naturalMultiplier * multiple)

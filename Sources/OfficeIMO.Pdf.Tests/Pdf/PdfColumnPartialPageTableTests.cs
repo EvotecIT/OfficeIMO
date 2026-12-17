@@ -144,7 +144,7 @@ public sealed class PdfColumnPartialPageTableTests {
         foreach (int index in Enumerable.Range(1, 12)) Assert.Single(words, word => word.Text == $"Before{index:D3}");
         Assert.Single(words, word => word.Text == "AfterColumns");
     }
-    private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing=PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
+    private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing=OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
         SpacingBefore=global::OfficeIMO.OfficeLength.Points(0), SpacingAfter=global::OfficeIMO.OfficeLength.Points(0), WidowControl=false };
     private static PdfTableStyle TableStyle() => new() { HeaderRowCount=0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
         FontSize=global::OfficeIMO.OfficeLength.Points(12), LineHeight=20D/12D, BorderWidth=global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth=global::OfficeIMO.OfficeLength.Points(0), SpacingBefore=global::OfficeIMO.OfficeLength.Points(0), SpacingAfter=global::OfficeIMO.OfficeLength.Points(0),

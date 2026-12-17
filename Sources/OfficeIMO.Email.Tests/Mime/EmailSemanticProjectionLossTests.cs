@@ -296,15 +296,14 @@ public sealed class EmailSemanticProjectionLossTests {
     [InlineData(false)]
     [InlineData(true)]
     public void BlocksNonSmtpCalendarRecipientsAndOmitsInvalidMailtoValues(bool task) {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = task ? OutlookItemKind.Task : OutlookItemKind.Appointment,
-            Subject = "Portable attendee",
-            Task = task ? new OutlookTask() : null,
-            Appointment = task ? null : new OutlookAppointment {
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(task ? OutlookItemKind.Task : OutlookItemKind.Appointment)
+            .Subject("Portable attendee")
+            .Task(task ? new OutlookTask() : null)
+            .Appointment(task ? null : new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
-            }
-        };
+            });
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("/o=Example/ou=Exchange/cn=Recipients/cn=Reader", "Reader") { AddressType = "EX" }));
 
@@ -327,16 +326,15 @@ public sealed class EmailSemanticProjectionLossTests {
     [InlineData(true)]
     public void BlocksNonSmtpCalendarOrganizersAndOmitsInvalidMailtoValues(bool task) {
         const string organizerAddress = "owner@example.com";
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = task ? OutlookItemKind.Task : OutlookItemKind.Appointment,
-            Subject = "Portable organizer",
-            From = new EmailAddress(organizerAddress, "Owner") { AddressType = "EX" },
-            Task = task ? new OutlookTask { Owner = organizerAddress } : null,
-            Appointment = task ? null : new OutlookAppointment {
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(task ? OutlookItemKind.Task : OutlookItemKind.Appointment)
+            .Subject("Portable organizer")
+            .From(new EmailAddress(organizerAddress, "Owner") { AddressType = "EX" })
+            .Task(task ? new OutlookTask { Owner = organizerAddress } : null)
+            .Appointment(task ? null : new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
-            }
-        };
+            });
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.Eml);
@@ -387,12 +385,11 @@ public sealed class EmailSemanticProjectionLossTests {
 
     [Fact]
     public void BlocksDistributionListConversionToIndividualVcard() {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Contact,
-            MessageClass = "IPM.DistList",
-            Contact = new OutlookContact { DisplayName = "Engineering" }
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Contact)
+            .MessageClass("IPM.DistList")
+            .Contact(new OutlookContact { DisplayName = "Engineering" });
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             document, EmailFileFormat.Eml);

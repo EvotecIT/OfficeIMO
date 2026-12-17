@@ -760,13 +760,13 @@ namespace OfficeIMO.Word.Pdf {
                         };
                         useAlignedMarkerColumn = true;
                     } else if (inlineMarkerColumnWidth.HasValue &&
-                        (markerInfo.Value.LevelJustification == WordListLevelAlignment.Right ||
-                         markerInfo.Value.LevelJustification == WordListLevelAlignment.Center)) {
+                        (markerInfo.Value.Alignment == OfficeHorizontalAlignment.Right ||
+                         markerInfo.Value.Alignment == OfficeHorizontalAlignment.Center)) {
                         double markerFontSize = markerInfo.Value.MarkerFontSize ?? textStyle.FontSize ?? nativeDefaults.FontSize;
                         NativeTextSpacing markerSpacing = ResolveNativeListMarkerTextSpacing(markerInfo.Value, textStyle.ListMarkerTextSpacing);
                         double markerWidth = EstimateNativeListMarkerWidth(marker.Value.Marker, markerFontSize, markerSpacing);
                         double markerColumnWidth = Math.Max(markerWidth, Math.Max(0D, inlineMarkerColumnWidth.Value));
-                        leadingMarkerOffset = markerInfo.Value.LevelJustification == WordListLevelAlignment.Right
+                        leadingMarkerOffset = markerInfo.Value.Alignment == OfficeHorizontalAlignment.Right
                             ? Math.Max(0D, markerColumnWidth - markerWidth)
                             : Math.Max(0D, (markerColumnWidth - markerWidth) / 2D);
                         double suffixWidth = markerInfo.Value.LevelSuffix == WordListLevelSuffix.Space
@@ -1292,7 +1292,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Like body text, the line box follows the sizes of the visible runs, not the style's size.
                 FontSize = paragraphStyle.FontSize,
                 LineHeight = paragraphStyle.LineHeight ?? nativeDefaults.ParagraphLineHeight,
-                LineSpacing = paragraphStyle.LineSpacing,
+                LayoutLineSpacing = paragraphStyle.LayoutLineSpacing,
                 SpacingBefore = paragraphStyle.SpacingBefore,
                 SpacingAfter = paragraphStyle.SpacingAfter ?? global::OfficeIMO.OfficeLength.Points(0D),
                 Bold = false,

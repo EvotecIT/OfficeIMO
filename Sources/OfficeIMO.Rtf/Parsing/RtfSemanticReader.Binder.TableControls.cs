@@ -286,19 +286,19 @@ internal static partial class RtfSemanticReader {
                     return true;
                 case "trql":
                     if (_currentRow != null) {
-                        _currentRow.Alignment = RtfTableAlignment.Left;
+                        _currentRow.Alignment = OfficeHorizontalAlignment.Left;
                     }
 
                     return true;
                 case "trqc":
                     if (_currentRow != null) {
-                        _currentRow.Alignment = RtfTableAlignment.Center;
+                        _currentRow.Alignment = OfficeHorizontalAlignment.Center;
                     }
 
                     return true;
                 case "trqr":
                     if (_currentRow != null) {
-                        _currentRow.Alignment = RtfTableAlignment.Right;
+                        _currentRow.Alignment = OfficeHorizontalAlignment.Right;
                     }
 
                     return true;

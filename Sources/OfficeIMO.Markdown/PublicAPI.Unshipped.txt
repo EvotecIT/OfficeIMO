@@ -457,7 +457,6 @@ OfficeIMO.Markdown.MarkdownHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlSt
 OfficeIMO.Markdown.MarkdownLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Markdown.MarkdownNativeTableAlignmentCell.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Markdown.MarkdownNativeTableCell.Alignment.get -> OfficeIMO.OfficeAlignment?
-OfficeIMO.Markdown.MarkdownTableBuilder.Align(params OfficeIMO.OfficeAlignment?[]! alignments) -> OfficeIMO.Markdown.MarkdownTableBuilder!
 OfficeIMO.Markdown.MarkdownTableBuilder.AlignAll(OfficeIMO.OfficeAlignment? alignment) -> OfficeIMO.Markdown.MarkdownTableBuilder!
 OfficeIMO.Markdown.MarkdownTableBuilder.AlignByHeaders(OfficeIMO.OfficeAlignment? alignment, params string![]! headerNames) -> OfficeIMO.Markdown.MarkdownTableBuilder!
 OfficeIMO.Markdown.MarkdownTableVisualStyle.BandedRows.get -> bool
@@ -514,3 +513,5 @@ OfficeIMO.Markdown.TableBlock.Rows.get -> System.Collections.Generic.IReadOnlyLi
 *REMOVED*static OfficeIMO.Markdown.MarkdownChangelogScaffold.Changelog(string? projectName = null) -> OfficeIMO.Markdown.MarkdownDocument!
 *REMOVED*static OfficeIMO.Markdown.MarkdownContributingScaffold.Contributing(string? projectName = null) -> OfficeIMO.Markdown.MarkdownDocument!
 *REMOVED*static OfficeIMO.Markdown.MarkdownScaffold.Readme(string! projectName, System.Action<OfficeIMO.Markdown.MarkdownReadmeOptions!>! configure) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Markdown.MarkdownTableBuilder.ColumnAlignments(params OfficeIMO.OfficeAlignment?[]! alignments) -> OfficeIMO.Markdown.MarkdownTableBuilder!
+static OfficeIMO.Markdown.MarkdownDocument.Create(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownCreateOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!

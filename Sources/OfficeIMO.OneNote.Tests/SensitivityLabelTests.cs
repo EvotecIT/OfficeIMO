@@ -61,7 +61,7 @@ public sealed class SensitivityLabelTests {
     }
 
     private static byte[] SectionBytes() {
-        var section = new OneNoteSection { Name = "Labelled" };
+        var section = OneNoteSection.Create().Name("Labelled");
         section.AddPage(new OneNotePage { Title = "Labelled" });
         return section.ToBytes();
     }

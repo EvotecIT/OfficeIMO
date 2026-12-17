@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
             textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
             PowerPointParagraph second = textBox.AddParagraph("PowerPoint spaced second");
             PowerPointSlideVisualInfo unspaced = slide.CreateVisualSnapshot();
-            textBox.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(18));
-            second.SpaceBefore(global::OfficeIMO.OfficeLength.Points(6));
+            textBox.Paragraphs[0].SpacingAfter(global::OfficeIMO.OfficeLength.Points(18));
+            second.SpacingBefore(global::OfficeIMO.OfficeLength.Points(6));
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage();

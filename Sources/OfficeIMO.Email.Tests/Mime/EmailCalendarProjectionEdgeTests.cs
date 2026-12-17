@@ -97,14 +97,13 @@ public sealed class EmailCalendarProjectionEdgeTests {
 
     [Fact]
     public void PreservesLiteralPercentSequencesInCalendarMailboxes() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Percent mailbox",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Percent mailbox")
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
-            }
-        };
+            });
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("user%2Ctag@example.com")));
 

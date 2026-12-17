@@ -70,16 +70,16 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Evaluates supported formulas on this sheet and writes cached results.
         /// </summary>
-        public int RecalculateSupportedFormulas() {
+        public int Calculate() {
             using var context = new FormulaCalculationContext();
-            int count = RecalculateSupportedFormulas(context);
+            int count = Calculate(context);
             if (count > 0) WriteLock(_excelDocument.RefreshStoredChartValues);
             return count;
         }
 
         private int _formulaCellCountHint;
 
-        internal int RecalculateSupportedFormulas(FormulaCalculationContext context) {
+        internal int Calculate(FormulaCalculationContext context) {
             MaterializePendingDirectCellValues();
 
             int count = 0;

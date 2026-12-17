@@ -71,8 +71,8 @@ public sealed partial class HtmlRenderingTests {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(3D))
         };
 
-        IReadOnlyList<OfficeImageExportResult> results = await document.ToImagesAsync(
-            options.WithFormat(OfficeImageExportFormat.Svg));
+        IReadOnlyList<OfficeImageExportResult> results = (await document.ToImagesAsync(
+            options.WithFormat(OfficeImageExportFormat.Svg))).Value;
 
         Assert.True(results.Count >= 2);
         Assert.Equal(

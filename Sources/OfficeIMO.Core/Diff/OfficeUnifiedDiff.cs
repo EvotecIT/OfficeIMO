@@ -18,7 +18,7 @@ public static class OfficeUnifiedDiff {
         Format(OfficeDiff.CompareLines(oldText, newText, options, cancellationToken), oldName, newName, contextLines);
 
     /// <summary>Writes a unified diff for a line diff produced by <see cref="OfficeDiff.CompareLines"/>.</summary>
-    public static string Format(OfficeDiffResult<OfficeTextToken> lineDiff, string oldName = "a", string newName = "b", int contextLines = 3) {
+    public static string Format(OfficeDiffResult<OfficeDiffToken> lineDiff, string oldName = "a", string newName = "b", int contextLines = 3) {
         if (lineDiff is null) throw new ArgumentNullException(nameof(lineDiff));
         if (contextLines < 0) throw new ArgumentOutOfRangeException(nameof(contextLines));
         if (lineDiff.AreEqual) return string.Empty;

@@ -286,10 +286,9 @@ using EmailStorePstWriter writer = EmailStorePstWriter.Create(
     new EmailStorePstWriterOptions { DisplayName = "Project archive" });
 
 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
-writer.AddItem(inbox, new EmailDocument {
-    Subject = "Created without Outlook",
-    MessageClass = "IPM.Note"
-});
+writer.AddItem(inbox, EmailDocument.Create()
+    .Subject("Created without Outlook")
+    .MessageClass("IPM.Note"));
 
 EmailStorePstWriteReport report = writer.Complete();
 ```
@@ -342,10 +341,9 @@ using EmailStorePstMutationTransaction mutation =
             backupPath: "archive.before-mutation.pst"));
 
 string projectFolder = mutation.CreateFolder("Project", mutation.RootFolderId);
-string newItem = mutation.AddItem(projectFolder, new EmailDocument {
-    Subject = "Added through a verified rewrite",
-    MessageClass = "IPM.Note"
-});
+string newItem = mutation.AddItem(projectFolder, EmailDocument.Create()
+    .Subject("Added through a verified rewrite")
+    .MessageClass("IPM.Note"));
 
 EmailStoreItemReference existing = mutation.EnumerateItems().First();
 mutation.MoveItem(existing.Id, projectFolder);

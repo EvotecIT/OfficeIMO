@@ -1,5 +1,4 @@
 using OfficeIMO.Core.Internal;
-#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Access;
@@ -13,23 +12,10 @@ public static partial class AccessReportExtensions {
         AccessImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "Access", () => Images(pages, options, cancellationToken).Export(cancellationToken));
 
-    /// <summary>Delivers each accepted image in order without collecting the entire batch in memory.</summary>
-    /// <remarks>Cancellation or a later failure does not retract images already delivered to the consumer.</remarks>
-    public static void ToImages(this IEnumerable<AccessReportPage> pages, OfficeImageExportConsumer consumer,
-        AccessImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "Access", consumer, each =>
-            Images(pages, options, cancellationToken).ExportEach(each, cancellationToken));
-
     /// <summary>Renders selected pages asynchronously in selector order.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this IEnumerable<AccessReportPage> pages,
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this IEnumerable<AccessReportPage> pages,
         AccessImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "Access", () => Images(pages, options, cancellationToken).ExportAsync(cancellationToken));
-
-    /// <summary>Awaits the consumer for each accepted image before delivering the next.</summary>
-    public static Task ToImagesAsync(this IEnumerable<AccessReportPage> pages, OfficeImageExportAsyncConsumer consumer,
-        AccessImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Access", consumer, each =>
-            Images(pages, options, cancellationToken).ExportEachAsync(each, cancellationToken));
 
     /// <summary>Saves selected pages to individual files and returns aggregate conversion evidence.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

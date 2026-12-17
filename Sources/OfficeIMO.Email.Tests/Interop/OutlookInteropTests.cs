@@ -44,18 +44,17 @@ public sealed class OutlookInteropTests {
 
     private static void ValidateOfficeImoStandardsFilesInOutlook(string directory, dynamic session) {
         DateTimeOffset start = new DateTimeOffset(2026, 10, 4, 9, 0, 0, TimeSpan.Zero);
-        var appointment = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            MessageClass = "IPM.Appointment",
-            Subject = "OfficeIMO Outlook iCalendar",
-            Appointment = new OutlookAppointment {
+        var appointment = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .MessageClass("IPM.Appointment")
+            .Subject("OfficeIMO Outlook iCalendar")
+            .Appointment(new OutlookAppointment {
                 Start = start,
                 End = start.AddHours(1),
                 ReminderIsSet = true,
                 ReminderDeltaMinutes = 15
-            }
-        };
+            });
         EmailDocument projectedAppointment = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(appointment, EmailFileFormat.Eml)).Document;
         EmailAttachment calendar = Assert.Single(projectedAppointment.Attachments,
@@ -63,17 +62,16 @@ public sealed class OutlookInteropTests {
         string calendarPath = Path.Combine(directory, "officeimo.ics");
         File.WriteAllBytes(calendarPath, Assert.IsType<byte[]>(calendar.Content));
 
-        var contact = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Contact,
-            MessageClass = "IPM.Contact",
-            Subject = "OfficeIMO Outlook vCard",
-            Contact = new OutlookContact {
+        var contact = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Contact)
+            .MessageClass("IPM.Contact")
+            .Subject("OfficeIMO Outlook vCard")
+            .Contact(new OutlookContact {
                 DisplayName = "OfficeIMO Outlook vCard",
                 GivenName = "OfficeIMO",
                 Surname = "vCard"
-            }
-        };
+            });
         contact.Contact.Email1.Address = "officeimo.vcard@example.com";
         EmailDocument projectedContact = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(contact, EmailFileFormat.Eml)).Document;
@@ -103,29 +101,25 @@ public sealed class OutlookInteropTests {
     private static void ValidateOfficeImoFilesInOutlook(string directory, dynamic session) {
         DateTimeOffset start = new DateTimeOffset(2026, 10, 4, 9, 0, 0, TimeSpan.Zero);
         var documents = new[] {
-            new EmailDocument {
-                Format = EmailFileFormat.OutlookMsg,
-                OutlookItemKind = OutlookItemKind.Message,
-                Subject = "OfficeIMO Outlook mail"
-            },
-            new EmailDocument {
-                Format = EmailFileFormat.OutlookMsg,
-                OutlookItemKind = OutlookItemKind.Appointment,
-                Subject = "OfficeIMO Outlook appointment",
-                Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room 42" }
-            },
-            new EmailDocument {
-                Format = EmailFileFormat.OutlookMsg,
-                OutlookItemKind = OutlookItemKind.Contact,
-                Subject = "OfficeIMO Outlook contact",
-                Contact = new OutlookContact { DisplayName = "OfficeIMO Contact", GivenName = "OfficeIMO", Surname = "Contact" }
-            },
-            new EmailDocument {
-                Format = EmailFileFormat.OutlookMsg,
-                OutlookItemKind = OutlookItemKind.Task,
-                Subject = "OfficeIMO Outlook task",
-                Task = new OutlookTask { Start = start, Due = start.AddDays(1), PercentComplete = 0.25 }
-            }
+            EmailDocument.Create()
+                .Format(EmailFileFormat.OutlookMsg)
+                .OutlookItemKind(OutlookItemKind.Message)
+                .Subject("OfficeIMO Outlook mail"),
+            EmailDocument.Create()
+                .Format(EmailFileFormat.OutlookMsg)
+                .OutlookItemKind(OutlookItemKind.Appointment)
+                .Subject("OfficeIMO Outlook appointment")
+                .Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room 42" }),
+            EmailDocument.Create()
+                .Format(EmailFileFormat.OutlookMsg)
+                .OutlookItemKind(OutlookItemKind.Contact)
+                .Subject("OfficeIMO Outlook contact")
+                .Contact(new OutlookContact { DisplayName = "OfficeIMO Contact", GivenName = "OfficeIMO", Surname = "Contact" }),
+            EmailDocument.Create()
+                .Format(EmailFileFormat.OutlookMsg)
+                .OutlookItemKind(OutlookItemKind.Task)
+                .Subject("OfficeIMO Outlook task")
+                .Task(new OutlookTask { Start = start, Due = start.AddDays(1), PercentComplete = 0.25 })
         };
 
         for (int index = 0; index < documents.Length; index++) {

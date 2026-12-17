@@ -161,11 +161,10 @@ public sealed class ImageExportProviderVisualBaselineTests {
     }
 
     private static byte[] RenderEmail() {
-        var email = new EmailDocument {
-            Subject = "Design review approved",
-            From = new EmailAddress("studio@example.com", "Studio"),
-            Date = new DateTimeOffset(2026, 8, 9, 9, 30, 0, TimeSpan.Zero)
-        };
+        var email = EmailDocument.Create()
+            .Subject("Design review approved")
+            .From(new EmailAddress("studio@example.com", "Studio"))
+            .Date(new DateTimeOffset(2026, 8, 9, 9, 30, 0, TimeSpan.Zero));
         email.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader")));

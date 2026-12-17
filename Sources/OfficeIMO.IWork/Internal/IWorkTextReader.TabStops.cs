@@ -28,7 +28,7 @@ internal static partial class IWorkTextReader {
             float? position = value.GetFloat(1);
             if (!position.HasValue || !IsFinite(position.Value) || position.Value < 0
                 || !positions.Add(position.Value)) return false;
-            result.Add(new IWorkTabStop(position.Value, (IWorkTabAlignment)value.GetUnsigned(2).GetValueOrDefault()));
+            result.Add(new IWorkTabStop(position.Value, (OfficeTabAlignment)value.GetUnsigned(2).GetValueOrDefault()));
         }
         tabs = Array.AsReadOnly(result.OrderBy(tab => tab.PositionPoints).ToArray());
         return true;

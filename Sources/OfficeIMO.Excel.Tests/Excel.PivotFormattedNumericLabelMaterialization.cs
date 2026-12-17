@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests
                     Assert.Equal("0.0", grouped.Cell(6, 1).GetStyle().NumberFormatCode);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(lookupRows, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(lookupRows, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);
@@ -447,7 +447,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("#,##0", grouped.Cell(5, 1).GetStyle().NumberFormatCode);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(4, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(4, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);

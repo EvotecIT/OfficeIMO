@@ -8,16 +8,16 @@ namespace OfficeIMO.Tests;
 
 public sealed class PdfTableCompatibilityPlacementTests {
     [Theory]
-    [InlineData(WordCompatibilityMode.Word2003, WordTableAlignment.Left, true, 0, 72)]
-    [InlineData(WordCompatibilityMode.Word2007, WordTableAlignment.Right, true, 0, 252)]
-    [InlineData(WordCompatibilityMode.Word2010, WordTableAlignment.Right, false, 0, 226.8)]
-    [InlineData(WordCompatibilityMode.Word2003, WordTableAlignment.Center, true, 720, 162)]
-    [InlineData(WordCompatibilityMode.Word2013, WordTableAlignment.Center, false, 720, 149.4)]
-    [InlineData(WordCompatibilityMode.Word2013, WordTableAlignment.Right, true, 720, 234)]
-    [InlineData(WordCompatibilityMode.Word2013, WordTableAlignment.Left, true, 0, 90)]
-    [InlineData(WordCompatibilityMode.Word2013, WordTableAlignment.Left, false, 0, 77.4)]
+    [InlineData(WordCompatibilityMode.Word2003, OfficeHorizontalAlignment.Left, true, 0, 72)]
+    [InlineData(WordCompatibilityMode.Word2007, OfficeHorizontalAlignment.Right, true, 0, 252)]
+    [InlineData(WordCompatibilityMode.Word2010, OfficeHorizontalAlignment.Right, false, 0, 226.8)]
+    [InlineData(WordCompatibilityMode.Word2003, OfficeHorizontalAlignment.Center, true, 720, 162)]
+    [InlineData(WordCompatibilityMode.Word2013, OfficeHorizontalAlignment.Center, false, 720, 149.4)]
+    [InlineData(WordCompatibilityMode.Word2013, OfficeHorizontalAlignment.Right, true, 720, 234)]
+    [InlineData(WordCompatibilityMode.Word2013, OfficeHorizontalAlignment.Left, true, 0, 90)]
+    [InlineData(WordCompatibilityMode.Word2013, OfficeHorizontalAlignment.Left, false, 0, 77.4)]
     public void InlineOriginUsesCompatibilityAndFirstCellMarginWithoutChangingTheGrid(
-        WordCompatibilityMode mode, WordTableAlignment alignment, bool firstCellMargin, int indent, double firstX) {
+        WordCompatibilityMode mode, OfficeHorizontalAlignment alignment, bool firstCellMargin, int indent, double firstX) {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = mode;
         WordTable table = document.AddTable(1, 2);

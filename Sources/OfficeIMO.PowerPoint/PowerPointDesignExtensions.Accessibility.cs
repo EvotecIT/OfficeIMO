@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
                         : CreateAccessibleTitle(textBox.Text, "Text");
                 } else if (shape is PowerPointTable table) {
                     table.SetLanguage(language);
-                    table.HeaderRow = true;
+                    table.FirstRow = true;
                     table.AltTextTitle ??= "Data table";
                     table.AltText ??= "Data table with " + table.Rows + " row(s) and " + table.Columns + " column(s).";
                 } else if (shape is PowerPointChart chart) {

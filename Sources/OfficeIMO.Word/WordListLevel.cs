@@ -220,7 +220,7 @@ namespace OfficeIMO.Word {
         /// other office suites and strict producers) map to left/right for left-to-right lists;
         /// paragraph-only values such as <c>both</c> fall back to left, as Word does.
         /// </summary>
-        internal static WordListLevelAlignment? ReadLevelJustification(string? token) {
+        internal static OfficeHorizontalAlignment? ReadLevelJustification(string? token) {
             if (string.IsNullOrWhiteSpace(token)) {
                 return null;
             }
@@ -228,12 +228,12 @@ namespace OfficeIMO.Word {
             switch (token!.Trim()) {
                 case "left":
                 case "start":
-                    return WordListLevelAlignment.Left;
+                    return OfficeHorizontalAlignment.Left;
                 case "right":
                 case "end":
-                    return WordListLevelAlignment.Right;
+                    return OfficeHorizontalAlignment.Right;
                 case "center":
-                    return WordListLevelAlignment.Center;
+                    return OfficeHorizontalAlignment.Center;
                 case "both":
                 case "distribute":
                 case "mediumKashida":
@@ -241,7 +241,7 @@ namespace OfficeIMO.Word {
                 case "lowKashida":
                 case "thaiDistribute":
                 case "numTab":
-                    return WordListLevelAlignment.Left;
+                    return OfficeHorizontalAlignment.Left;
                 default:
                     return null;
             }
@@ -343,7 +343,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the level justification.
         /// </summary>
-        public WordListLevelAlignment LevelJustification {
+        public OfficeHorizontalAlignment Alignment {
             get => ReadLevelJustification(ReadValue(GetValueElement("lvlJc", "left"), "left", static token => ReadLevelJustification(token) != null))!.Value;
             set {
                 string token = value.ToOpenXmlToken();

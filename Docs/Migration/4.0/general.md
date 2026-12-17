@@ -573,3 +573,11 @@ Rebuild callers that used shorter overloads. Ordinary calls can omit the same tr
 | `PdfUnderstandingSemanticElement (4 parameters)` | `PdfUnderstandingSemanticElement` | An omitted level stays unspecified. |
 | `VisioStencilShape (10 to 14 parameters)` | `VisioStencilShape` | Metadata after defaultHeight is optional. |
 | `VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)` | `VisioStencilCatalogBuilder.AddWithMetadata` | Metadata after defaultHeight is optional. |
+
+## Create documents and bind destinations
+
+Use `Create()` in place of public constructors for Word, Excel, Visio, email messages, mailboxes and OneNote sections. Set properties on the returned document. Open an existing EPUB with `EpubDocument.Load` and author books with `EpubPublication.Create`. A path factory also accepts a writable, seekable stream. The caller owns that stream. Jupyter now remembers the destination of a successful path save for later `Save()` calls.
+
+## Paragraph spacing in authoring APIs
+
+Use `SpacingBefore` and `SpacingAfter` on PowerPoint, OneNote, iWork and RTF paragraphs and styles. Update named arguments to `spacingBefore` and `spacingAfter`, PowerPoint style methods to `WithSpacingBefore` and `WithSpacingAfter`, and the two RTF automatic spacing flags to `SpacingBeforeAuto` and `SpacingAfterAuto`.

@@ -366,11 +366,11 @@
         },
         {
           "old": "IWorkPagesParagraphLayout.SpaceAfterPoints",
-          "new": "IWorkPagesParagraphLayout.SpaceAfter"
+          "new": "IWorkPagesParagraphLayout.SpacingAfter"
         },
         {
           "old": "IWorkPagesParagraphLayout.SpaceBeforePoints",
-          "new": "IWorkPagesParagraphLayout.SpaceBefore"
+          "new": "IWorkPagesParagraphLayout.SpacingBefore"
         },
         {
           "old": "IWorkPagesTable.FontSizePoints",
@@ -390,11 +390,11 @@
         },
         {
           "old": "IWorkParagraphStyle.SpaceAfterPoints",
-          "new": "IWorkParagraphStyle.SpaceAfter"
+          "new": "IWorkParagraphStyle.SpacingAfter"
         },
         {
           "old": "IWorkParagraphStyle.SpaceBeforePoints",
-          "new": "IWorkParagraphStyle.SpaceBefore"
+          "new": "IWorkParagraphStyle.SpacingBefore"
         },
         {
           "old": "IWorkTabStop.PositionPoints",

@@ -272,8 +272,8 @@ public partial class RtfDocumentReadWriteTests {
         RtfListLevel level = Assert.Single(definition.Levels);
         Assert.Equal(0, level.NumberFormat);
         Assert.Equal(2, level.NumberFormatN);
-        Assert.Equal(RtfListLevelAlignment.Right, level.Alignment);
-        Assert.Equal(RtfListLevelAlignment.Center, level.AlignmentN);
+        Assert.Equal(OfficeHorizontalAlignment.Right, level.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, level.AlignmentN);
         Assert.Equal(RtfListLevelFollowCharacter.Space, level.FollowCharacter);
         Assert.Equal(7, level.StartAt);
         Assert.Equal(120, level.SpaceTwips);

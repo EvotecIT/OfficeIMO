@@ -12,8 +12,24 @@ public sealed class PdfHeadingStyle {
     private string? _fontFamily;
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
 
+    private PdfStyleLineSpacing _spacing;
+
     /// <summary>Line spacing. When null the writer uses the built-in heading line height.</summary>
-    public PdfLineSpacing? LineSpacing { get; set; }
+    public OfficeLineSpacing? LineSpacing {
+        get => _spacing.Value;
+        set => _spacing.Value = value;
+    }
+
+    /// <summary>Natural line height divided by font size for minimum line spacing. Defaults to 1.4.</summary>
+    public double NaturalLineHeightMultiplier {
+        get => _spacing.NaturalMultiplier;
+        set => _spacing.NaturalMultiplier = value;
+    }
+
+    internal PdfLineSpacing? LayoutLineSpacing {
+        get => _spacing.Layout;
+        set => _spacing.Layout = value;
+    }
 
     /// <summary>Heading font size in points. When null the writer uses the built-in size for the heading level.</summary>
     public global::OfficeIMO.OfficeLength? FontSize {
@@ -133,7 +149,7 @@ public sealed class PdfHeadingStyle {
             JustifyLastLine = JustifyLastLine,
             AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
             FontSize = FontSize,
-            LineSpacing = LineSpacing,
+            _spacing = _spacing,
             LineHeight = LineHeight,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
@@ -156,7 +172,7 @@ public sealed class PdfHeadingStyle {
     }
 
     internal double GetLeading(double fontSize) {
-        return LineSpacing?.GetAdvance(fontSize) ?? fontSize * (LineHeight ?? 1.25D);
+        return LayoutLineSpacing?.GetAdvance(fontSize) ?? fontSize * (LineHeight ?? 1.25D);
     }
 
     internal double GetSpacingAfter(double leading) {

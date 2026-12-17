@@ -61,7 +61,7 @@ public static partial class ExcelHtmlConverterExtensions {
         bool strikethrough = run.StrikethroughSpecified ? run.Strikethrough : cellStyle.Strikethrough;
         bool splitDecorations = RequiresIndependentExcelDecorations(underlineStyle, strikethrough);
         AppendExcelDecorations(css, underlineStyle, strikethrough, emitNone: true, splitDecorations: splitDecorations);
-        OfficeTextBaseline? verticalTextAlignment = run.VerticalTextAlignment ?? cellStyle.Baseline;
+        OfficeTextBaseline? verticalTextAlignment = run.Baseline ?? cellStyle.Baseline;
         AppendCss(css, "vertical-align", verticalTextAlignment switch {
             OfficeTextBaseline.Superscript => "super",
             OfficeTextBaseline.Subscript => "sub",

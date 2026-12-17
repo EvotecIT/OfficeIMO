@@ -368,7 +368,7 @@ public sealed class PstReaderTests {
         }
 
         static EmailDocument Message(string subject, int attachmentCount, byte[] content) {
-            var message = new EmailDocument { Subject = subject };
+            var message = EmailDocument.Create().Subject(subject);
             for (int index = 0; index < attachmentCount; index++) {
                 message.AddAttachment(new EmailAttachment { FileName = $"attachment-{index}.bin", Content = content });
             }

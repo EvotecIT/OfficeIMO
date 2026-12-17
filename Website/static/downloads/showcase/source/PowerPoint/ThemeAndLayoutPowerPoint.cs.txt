@@ -67,7 +67,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     "Margins and spacing stay consistent"
                 });
                 bodyPlaceholder.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1));
-                bodyPlaceholder.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+                bodyPlaceholder.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
             } else {
                 // The slide has no body placeholder of its own: place the text in the layout's body area instead.
                 PowerPointLayoutPlaceholderInfo? layoutBody = second.GetLayoutPlaceholder(PowerPointPlaceholderType.Body);

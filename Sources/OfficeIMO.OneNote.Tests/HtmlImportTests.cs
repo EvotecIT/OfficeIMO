@@ -109,7 +109,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteHtmlExportExposesTheSharedTextResultContract() {
-        var section = new OneNoteSection { Name = "Notes" };
+        var section = OneNoteSection.Create().Name("Notes");
         section.AddPage(new OneNotePage { Title = "Page" });
 
         HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence();
@@ -120,7 +120,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteHtmlExportGroupsConsecutiveListItemsIntoOneList() {
-        var section = new OneNoteSection { Name = "Lists" };
+        var section = OneNoteSection.Create().Name("Lists");
         var page = new OneNotePage { Title = "Page" };
         foreach (string text in new[] { "First", "Second" }) {
             var paragraph = new OneNoteParagraph {
@@ -140,7 +140,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteHtmlExportNestsConsecutiveListLevelsUnderTheirParentItem() {
-        var section = new OneNoteSection { Name = "Nested lists" };
+        var section = OneNoteSection.Create().Name("Nested lists");
         var page = new OneNotePage { Title = "Page" };
         foreach ((string text, int level, bool ordered) in new[] {
             ("Parent", 0, false),
@@ -166,7 +166,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteHtmlExportAppliesContentDepthLimitToNestedLists() {
-        var section = new OneNoteSection { Name = "Bounded lists" };
+        var section = OneNoteSection.Create().Name("Bounded lists");
         var page = new OneNotePage { Title = "Page" };
         foreach ((string text, int level) in new[] { ("Parent", 0), ("Child", 1), ("Deep", 2), ("Sibling", 0) }) {
             var paragraph = new OneNoteParagraph {
@@ -188,7 +188,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteSemanticHtmlPreservesOrderedListOrdinals() {
-        var section = new OneNoteSection { Name = "Ordinals" };
+        var section = OneNoteSection.Create().Name("Ordinals");
         var page = new OneNotePage { Title = "Page" };
         foreach ((string text, bool restart, int? displayIndex) in new[] {
                      ("Four", true, (int?)4), ("Five", false, (int?)null), ("Nine", true, (int?)9) }) {
@@ -212,7 +212,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteSemanticHtmlRoundTripPreservesArgbAlpha() {
-        var section = new OneNoteSection { Name = "Alpha" };
+        var section = OneNoteSection.Create().Name("Alpha");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun {
@@ -264,7 +264,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteHtmlExportClosesParagraphBeforeRenderingChildBlocks() {
-        var section = new OneNoteSection { Name = "Structure" };
+        var section = OneNoteSection.Create().Name("Structure");
         var page = new OneNotePage { Title = "Page" };
         var parent = new OneNoteParagraph();
         parent.Runs.Add(new OneNoteTextRun { Text = "Parent" });
@@ -282,7 +282,7 @@ public sealed class HtmlImportTests {
 
     [Fact]
     public void OneNoteHtmlRoundTripReconstructsStructuredInlineMath() {
-        var section = new OneNoteSection { Name = "Math" };
+        var section = OneNoteSection.Create().Name("Math");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
         OfficeIMO.Drawing.OfficeMathExpression expected = OfficeIMO.Drawing.OfficeMath.Fraction(

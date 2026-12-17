@@ -34,7 +34,7 @@ public partial class Excel
                 sheet.Cell(4, 4).Formula("B4-C4");
                 int replacements = document.ApplyTemplate(new Dictionary<string, object?> { ["ReportTitle"] = "Executive revenue report" });
                 Assert.Equal(1, replacements);
-                Assert.Equal(2, document.RecalculateSupportedFormulas());
+                Assert.Equal(2, document.Calculate());
                 Assert.True(sheet.TryGetCachedFormulaValue(3, 4, out string? eastMargin));
                 Assert.Equal("70", eastMargin);
                 sheet.AddTable("A2:D4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4);

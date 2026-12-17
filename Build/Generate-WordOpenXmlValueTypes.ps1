@@ -14,7 +14,6 @@ $types = @(
     'WordHighlightColor'
     'WordTableHorizontalAlignment'
     'WordTableHorizontalAnchor'
-    'WordListLevelAlignment'
     'WordListLevelSuffix'
     'WordLineSpacingRule'
     'WordCellMerge'
@@ -25,7 +24,6 @@ $types = @(
     'WordTabLeader'
     'WordTabAlignment'
     'WordTableOverlap'
-    'WordTableAlignment'
     'WordTableWidthUnit'
     'WordThemeColor'
     'WordTableVerticalPositionAlignment'
@@ -38,6 +36,7 @@ $sharedTypes = @(
     'OfficeChartLegendPosition'
     'OfficePresetShapeType'
     'OfficePageOrientation'
+    'OfficeHorizontalAlignment'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `

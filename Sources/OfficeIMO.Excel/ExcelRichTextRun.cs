@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
             }
         }
         /// <summary>Gets or sets the run vertical text alignment.</summary>
-        public OfficeTextBaseline? VerticalTextAlignment { get; set; }
+        public OfficeTextBaseline? Baseline { get; set; }
         /// <summary>Gets or sets whether the run font uses outline text.</summary>
         public bool Outline { get; set; }
         /// <summary>Gets or sets whether the run font uses shadow text.</summary>
@@ -138,7 +138,7 @@ namespace OfficeIMO.Excel {
             };
             if (Value("vertAlign") is string alignment
                 && ExcelTextFormattingTokens.TryParseOpenXmlValue(alignment, out OfficeTextBaseline vertical)) {
-                result.VerticalTextAlignment = vertical;
+                result.Baseline = vertical;
             }
             if (Property("b").Exists) result.Bold = Enabled(Property("b"));
             if (Property("i").Exists) result.Italic = Enabled(Property("i"));
@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel {
                 Color = Color,
                 FontFamily = FontFamily,
                 FontSize = FontSize,
-                VerticalTextAlignment = VerticalTextAlignment,
+                Baseline = Baseline,
                 Outline = Outline,
                 Shadow = Shadow,
                 Condense = Condense,
@@ -178,7 +178,7 @@ namespace OfficeIMO.Excel {
 
         internal static void AppendFontMetadata(OfficeXmlNode properties, ExcelRichTextRun run) {
             OfficeXmlNode Append(string name) => properties.Append(properties.CreateElement(OfficeXmlNamespaces.SpreadsheetML, name));
-            if (run.VerticalTextAlignment is { } alignment) Append("vertAlign").SetAttribute("val", alignment.ToOpenXmlToken());
+            if (run.Baseline is { } alignment) Append("vertAlign").SetAttribute("val", alignment.ToOpenXmlToken());
             if (run.Outline) Append("outline");
             if (run.Shadow) Append("shadow");
             if (run.Condense) Append("condense");

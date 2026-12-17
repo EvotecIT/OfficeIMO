@@ -518,7 +518,7 @@ internal static partial class PdfWriter {
                         ? lineXOrigin + lineWidthUsed - xCursor - s.InlineElement.Width.ToPoints()
                         : lineXOrigin + xCursor;
                     bool pictureClip = BeginImportedPictureClip(sb, s.InlineElement,
-                        (block.Style ?? opts.DefaultParagraphStyleSnapshot)?.LineSpacing, inlineX, lineY,
+                        (block.Style ?? opts.DefaultParagraphStyleSnapshot)?.LayoutLineSpacing, inlineX, lineY,
                         startY + GetAscenderForOptions(baselineFont ?? ChooseNormal(opts.DefaultFont), fontSize, opts), opts.PageWidth.ToPoints());
                     AppendInlineElement(
                         s.InlineElement is PdfInlineImage { TableTextRotation: not 0 }

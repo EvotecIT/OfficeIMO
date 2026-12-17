@@ -13,7 +13,7 @@ public sealed class PstWriterIndexCorrectnessTests {
                 string first = writer.AddFolder("First");
                 string second = writer.AddFolder("Second");
                 for (int index = 0; index < expected.Length; index++) {
-                    writer.AddItem((index & 1) == 0 ? first : second, new EmailDocument { Subject = expected[index] });
+                    writer.AddItem((index & 1) == 0 ? first : second, EmailDocument.Create().Subject(expected[index]));
                 }
                 Assert.Equal(expected.Length, writer.Complete().ItemCount);
             }

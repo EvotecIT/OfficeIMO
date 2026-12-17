@@ -248,8 +248,11 @@ public sealed class EmailExportWorkflowTests : IDisposable {
     }
 
     private static EmailDocument CreateMessage(string subject) {
-        var document = new EmailDocument { Subject = subject, From = new EmailAddress("alice@example.test", "Alice"),
-            Date = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero), MessageId = "invoice@example.test" };
+        var document = EmailDocument.Create()
+.Subject(subject)
+.From(new EmailAddress("alice@example.test", "Alice"))
+            .Date(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero))
+.MessageId("invoice@example.test");
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.test")));
         document.Body.Text = "Invoice body";
         document.Body.Html = "<p>Invoice body</p><img src=\"cid:logo\">";

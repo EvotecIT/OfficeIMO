@@ -1456,11 +1456,11 @@ var options = new WordImageExportOptions {
 options.RasterEncoding.Jpeg.Quality = 90;
 OfficeConversionReport report = document.SaveAsImage("page-1.jpg", options);
 
-document.ToImages(page => File.WriteAllBytes($"page-{page.SequenceIndex + 1}.png", page.Bytes),
+document.SaveAsImages("pages",
     new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("1-3") });
 ```
 
-`ToImage` and `SaveAsImage` render the page chosen by `PageSelector`, or the first page when no selector is set; a selector that names several pages throws. `ToImages(consumer, options)` and `ToImagesAsync(asyncConsumer, options)` stream each page in order without keeping earlier payloads.
+`ToImage` and `SaveAsImage` render the page chosen by `PageSelector`, or the first page when no selector is set; a selector that names several pages throws. `SaveAsImages(folder, options)` and `SaveAsImagesAsync(folder, options)` write pages in order without keeping earlier payloads.
 
 Image export shares Word-to-PDF pagination, line breaks, fonts, headings and table borders. Paragraphs and cells flow across pages without preview ellipsis. `WordImageExportOptions.LayoutOptions` accepts the same `WordPdfExportOptions` as PDF conversion. For PDF and images from one conversion, use the [page-image route](../Sources/OfficeIMO.Word.Pdf/README.md#page-images-with-pdf-pagination).
 

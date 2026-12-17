@@ -97,7 +97,7 @@ public class ExcelFormulaRecalculationBenchmarks {
 
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
-    public int OfficeIMO() => _officeImo!.RecalculateSupportedFormulas();
+    public int OfficeIMO() => _officeImo!.Calculate();
 
     [Benchmark]
     [BenchmarkCategory("library:ClosedXML", "case:Default")]

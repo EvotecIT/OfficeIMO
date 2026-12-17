@@ -218,7 +218,7 @@ internal static partial class RtfHtmlReader {
                 _row.ShadingPattern = style.ShadingPattern.Value;
             }
 
-            if (style.TextAlignment.HasValue && TryMapTableAlignment(style.TextAlignment.Value, out RtfTableAlignment alignment)) {
+            if (style.TextAlignment.HasValue && TryMapTableAlignment(style.TextAlignment.Value, out OfficeHorizontalAlignment alignment)) {
                 _row.Alignment = alignment;
             }
 
@@ -249,7 +249,7 @@ internal static partial class RtfHtmlReader {
             }
 
             string? align = GetAttribute(token, "align");
-            if (!string.IsNullOrWhiteSpace(align) && TryParseTableAlign(align!, out RtfTableAlignment alignment)) {
+            if (!string.IsNullOrWhiteSpace(align) && TryParseTableAlign(align!, out OfficeHorizontalAlignment alignment)) {
                 _row.Alignment = alignment;
             }
 
@@ -415,37 +415,37 @@ internal static partial class RtfHtmlReader {
             }
         }
 
-        private static bool TryParseTableAlign(string value, out RtfTableAlignment alignment) {
+        private static bool TryParseTableAlign(string value, out OfficeHorizontalAlignment alignment) {
             switch (value.Trim().ToLowerInvariant()) {
                 case "center":
                 case "middle":
-                    alignment = RtfTableAlignment.Center;
+                    alignment = OfficeHorizontalAlignment.Center;
                     return true;
                 case "right":
-                    alignment = RtfTableAlignment.Right;
+                    alignment = OfficeHorizontalAlignment.Right;
                     return true;
                 case "left":
-                    alignment = RtfTableAlignment.Left;
+                    alignment = OfficeHorizontalAlignment.Left;
                     return true;
                 default:
-                    alignment = RtfTableAlignment.Left;
+                    alignment = OfficeHorizontalAlignment.Left;
                     return false;
             }
         }
 
-        private static bool TryMapTableAlignment(OfficeAlignment textAlignment, out RtfTableAlignment alignment) {
+        private static bool TryMapTableAlignment(OfficeAlignment textAlignment, out OfficeHorizontalAlignment alignment) {
             switch (textAlignment) {
                 case OfficeAlignment.Center:
-                    alignment = RtfTableAlignment.Center;
+                    alignment = OfficeHorizontalAlignment.Center;
                     return true;
                 case OfficeAlignment.Right:
-                    alignment = RtfTableAlignment.Right;
+                    alignment = OfficeHorizontalAlignment.Right;
                     return true;
                 case OfficeAlignment.Left:
-                    alignment = RtfTableAlignment.Left;
+                    alignment = OfficeHorizontalAlignment.Left;
                     return true;
                 default:
-                    alignment = RtfTableAlignment.Left;
+                    alignment = OfficeHorizontalAlignment.Left;
                     return false;
             }
         }

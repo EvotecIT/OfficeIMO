@@ -9,21 +9,21 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(0, WordTableAlignment.Left, 0, 225D)]
-    [InlineData(0, WordTableAlignment.Center, 0, 225D)]
-    [InlineData(0, WordTableAlignment.Right, 0, 225D)]
-    [InlineData(0, WordTableAlignment.Left, 12, 225D)]
-    [InlineData(1, WordTableAlignment.Left, 0, 226.25D)]
-    [InlineData(1, WordTableAlignment.Center, 0, 226.25D)]
-    [InlineData(1, WordTableAlignment.Right, 0, 226.25D)]
-    [InlineData(1, WordTableAlignment.Left, 12, 226.25D)]
-    [InlineData(2, WordTableAlignment.Left, 0, 225D)]
-    [InlineData(2, WordTableAlignment.Center, 0, 225D)]
-    [InlineData(2, WordTableAlignment.Right, 0, 225D)]
-    [InlineData(3, WordTableAlignment.Left, 0, 225D)]
-    [InlineData(4, WordTableAlignment.Left, 12, 181D)]
+    [InlineData(0, OfficeHorizontalAlignment.Left, 0, 225D)]
+    [InlineData(0, OfficeHorizontalAlignment.Center, 0, 225D)]
+    [InlineData(0, OfficeHorizontalAlignment.Right, 0, 225D)]
+    [InlineData(0, OfficeHorizontalAlignment.Left, 12, 225D)]
+    [InlineData(1, OfficeHorizontalAlignment.Left, 0, 226.25D)]
+    [InlineData(1, OfficeHorizontalAlignment.Center, 0, 226.25D)]
+    [InlineData(1, OfficeHorizontalAlignment.Right, 0, 226.25D)]
+    [InlineData(1, OfficeHorizontalAlignment.Left, 12, 226.25D)]
+    [InlineData(2, OfficeHorizontalAlignment.Left, 0, 225D)]
+    [InlineData(2, OfficeHorizontalAlignment.Center, 0, 225D)]
+    [InlineData(2, OfficeHorizontalAlignment.Right, 0, 225D)]
+    [InlineData(3, OfficeHorizontalAlignment.Left, 0, 225D)]
+    [InlineData(4, OfficeHorizontalAlignment.Left, 12, 181D)]
     public void SaveAsPdf_FixedTablePreservesAuthoredWidthAndAlignmentBeyondTheTextFrame(
-        int widthCase, WordTableAlignment alignment, int indentPoints, double expectedWidth) {
+        int widthCase, OfficeHorizontalAlignment alignment, int indentPoints, double expectedWidth) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
         table.LayoutMode = WordTableLayoutMode.Fixed;
@@ -50,21 +50,21 @@ public partial class Word {
         var letters = pdf.GetPage(1).Letters;
         var left = Assert.Single(letters, letter => letter.Value == "L");
         var right = Assert.Single(letters, letter => letter.Value == "R");
-        double expectedX = 72 + indentPoints + (alignment == WordTableAlignment.Center
-            ? (181 - expectedWidth) / 2 : alignment == WordTableAlignment.Right ? 181 - expectedWidth : 0);
+        double expectedX = 72 + indentPoints + (alignment == OfficeHorizontalAlignment.Center
+            ? (181 - expectedWidth) / 2 : alignment == OfficeHorizontalAlignment.Right ? 181 - expectedWidth : 0);
         Assert.Equal(expectedX, left.StartBaseLine.X, 3);
         Assert.Equal(expectedWidth / 2, right.StartBaseLine.X - left.StartBaseLine.X, 3);
         Assert.Equal(originalXml, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
-    [InlineData(WordTableAlignment.Left, 85.5D, 225D)]
-    [InlineData(WordTableAlignment.Center, 63D, 225D)]
-    [InlineData(WordTableAlignment.Right, 40.5D, 225D)]
-    [InlineData(WordTableAlignment.Left, 85.5D, 450D)]
-    [InlineData(WordTableAlignment.Center, -49.5D, 450D)]
-    [InlineData(WordTableAlignment.Right, -184.5D, 450D)]
-    public void SaveAsPdf_FixedTableWidthIncludesTheOuterCellSpacing(WordTableAlignment alignment, double expectedX, double width) {
+    [InlineData(OfficeHorizontalAlignment.Left, 85.5D, 225D)]
+    [InlineData(OfficeHorizontalAlignment.Center, 63D, 225D)]
+    [InlineData(OfficeHorizontalAlignment.Right, 40.5D, 225D)]
+    [InlineData(OfficeHorizontalAlignment.Left, 85.5D, 450D)]
+    [InlineData(OfficeHorizontalAlignment.Center, -49.5D, 450D)]
+    [InlineData(OfficeHorizontalAlignment.Right, -184.5D, 450D)]
+    public void SaveAsPdf_FixedTableWidthIncludesTheOuterCellSpacing(OfficeHorizontalAlignment alignment, double expectedX, double width) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
         table.LayoutMode = WordTableLayoutMode.Fixed;

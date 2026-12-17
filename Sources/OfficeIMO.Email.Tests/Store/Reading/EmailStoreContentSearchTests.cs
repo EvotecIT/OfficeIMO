@@ -247,7 +247,7 @@ public sealed class EmailStoreContentSearchTests {
             "common needle in the third body\r\n");
         RtfDocument rtf = RtfDocument.Create();
         rtf.AddParagraph("Unicode snowman ☃ searchable RTF body");
-        var rtfMessage = new EmailDocument { Subject = "Fourth" };
+        var rtfMessage = EmailDocument.Create().Subject("Fourth");
         rtfMessage.Body.Rtf = rtf.ToRtf();
         File.WriteAllBytes(Path.Combine(root, "04.eml"),
             new EmailDocumentWriter().ToBytes(rtfMessage, EmailFileFormat.Eml));

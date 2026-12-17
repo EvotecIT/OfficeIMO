@@ -732,8 +732,8 @@ internal static class RtfToMarkdownConverter {
         if (paragraph.Direction.HasValue || paragraph.StyleId.HasValue) features.Add("direction-or-style");
         if (paragraph.RightIndentTwips.HasValue || paragraph.FirstLineIndentTwips.HasValue ||
             (paragraph.ListKind == RtfListKind.None && paragraph.LeftIndentTwips.HasValue)) features.Add("indentation");
-        if (paragraph.SpaceBeforeTwips.HasValue || paragraph.SpaceAfterTwips.HasValue || paragraph.SpaceBeforeAuto.HasValue ||
-            paragraph.SpaceAfterAuto.HasValue || paragraph.LineSpacingTwips.HasValue || paragraph.LineSpacingMultiple.HasValue) features.Add("spacing");
+        if (paragraph.SpaceBeforeTwips.HasValue || paragraph.SpaceAfterTwips.HasValue || paragraph.SpacingBeforeAuto.HasValue ||
+            paragraph.SpacingAfterAuto.HasValue || paragraph.LineSpacingTwips.HasValue || paragraph.LineSpacingMultiple.HasValue) features.Add("spacing");
         if (paragraph.BackgroundColorIndex.HasValue || paragraph.ShadingForegroundColorIndex.HasValue ||
             paragraph.ShadingPatternPercent.HasValue || paragraph.ShadingPattern != RtfShadingPattern.None) features.Add("shading");
         if (paragraph.TopBorder.HasAnyValue || paragraph.LeftBorder.HasAnyValue || paragraph.BottomBorder.HasAnyValue ||

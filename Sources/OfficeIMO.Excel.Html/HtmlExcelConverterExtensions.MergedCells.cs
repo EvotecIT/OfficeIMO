@@ -300,9 +300,9 @@ public static partial class HtmlExcelConverterExtensions {
         if (HasDecorationDeclaration(css)) run.Strikethrough = HasDecoration(css, "line-through");
         TryGetCss(css, "vertical-align", out string verticalAlign);
         if (!string.IsNullOrEmpty(verticalAlign)) {
-            if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = OfficeTextBaseline.Superscript;
-            if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = OfficeTextBaseline.Subscript;
-            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) run.VerticalTextAlignment = OfficeTextBaseline.Normal;
+            if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) run.Baseline = OfficeTextBaseline.Superscript;
+            if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) run.Baseline = OfficeTextBaseline.Subscript;
+            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) run.Baseline = OfficeTextBaseline.Normal;
         }
         TryGetCss(css, "font-family", out string fontFamily);
         if (!string.IsNullOrEmpty(fontFamily)) run.FontFamily = HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty;

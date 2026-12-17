@@ -236,13 +236,13 @@ namespace OfficeIMO.Word.Pdf {
                 // A Word marker inherits the source text colour when its numbering level leaves it unset.
                 // Make that resolved colour explicit so PDF authoring-theme defaults do not replace it.
                 MarkerColor = ParseNativeColor(info.MarkerColorHex) ?? markerTextStyle.MarkerColor ?? global::OfficeIMO.OfficeColor.Black,
-                MarkerAlignment = MapNativeListMarkerAlign(info.LevelJustification) ?? global::OfficeIMO.OfficeAlignment.Left,
+                MarkerAlignment = MapNativeListMarkerAlign(info.Alignment) ?? global::OfficeIMO.OfficeAlignment.Left,
                 MarkerBold = info.MarkerBold ?? markerTextStyle.Bold,
                 MarkerItalic = info.MarkerItalic ?? markerTextStyle.Italic
             };
 
             style.LineHeight = lineHeight;
-            style.LineSpacing = lineSpacing.ToPdfLineSpacing(naturalLineHeight);
+            style.LayoutLineSpacing = lineSpacing.ToPdfLineSpacing(naturalLineHeight);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults));
 
             var spacingInLines = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults);
@@ -364,9 +364,9 @@ namespace OfficeIMO.Word.Pdf {
             WordDocumentTraversal.ResolveTextListMarkerSuffix(suffix);
 
         private static double GetNativeMarkerAnchorShift(WordDocumentTraversal.ListInfo info, double width) =>
-            info.LevelJustification switch {
-                WordListLevelAlignment.Right => width,
-                WordListLevelAlignment.Center => width / 2D,
+            info.Alignment switch {
+                OfficeHorizontalAlignment.Right => width,
+                OfficeHorizontalAlignment.Center => width / 2D,
                 _ => 0D
             };
 
@@ -474,7 +474,7 @@ namespace OfficeIMO.Word.Pdf {
 
             return NullableDoubleEquals((left.FontSize?.ToPoints()), (right.FontSize?.ToPoints())) &&
                    NullableDoubleEquals(left.LineHeight, right.LineHeight) &&
-                   NativeLineSpacingsEquivalent(left.LineSpacing, right.LineSpacing) &&
+                   NativeLineSpacingsEquivalent(left.LayoutLineSpacing, right.LayoutLineSpacing) &&
                    DoubleEquals(left.IndentStart.ToPoints(), right.IndentStart.ToPoints()) &&
                    NullableDoubleEquals((left.MarkerGap?.ToPoints()), (right.MarkerGap?.ToPoints())) &&
                    NullableDoubleEquals((left.MarkerWidth?.ToPoints()), (right.MarkerWidth?.ToPoints())) &&
@@ -568,7 +568,7 @@ namespace OfficeIMO.Word.Pdf {
             return value == "left" ? global::OfficeIMO.OfficeAlignment.Left : null;
         }
 
-        private static global::OfficeIMO.OfficeAlignment? MapNativeListMarkerAlign(WordListLevelAlignment? value) =>
+        private static global::OfficeIMO.OfficeAlignment? MapNativeListMarkerAlign(OfficeHorizontalAlignment? value) =>
             MapNativeListMarkerAlign(value?.ToOpenXmlToken());
 
         private static List<WordParagraph> GetNativeRuns(WordParagraph paragraph, bool includeInlineContentControls = false,

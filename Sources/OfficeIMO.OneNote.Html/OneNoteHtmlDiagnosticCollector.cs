@@ -75,7 +75,7 @@ internal static class OneNoteHtmlDiagnosticCollector {
                 count += CountUnrepresentedFormatting(child, options, depth + 1);
             }
         } else if (element is OneNoteParagraph paragraph) {
-            if (paragraph.Style.SpaceBefore.HasValue || paragraph.Style.SpaceAfter.HasValue ||
+            if (paragraph.Style.SpacingBefore.HasValue || paragraph.Style.SpacingAfter.HasValue ||
                 paragraph.Style.ExactLineSpacing.HasValue) count++;
             foreach (OneNoteElement child in paragraph.Children) {
                 count += CountUnrepresentedFormatting(child, options, depth + 1);

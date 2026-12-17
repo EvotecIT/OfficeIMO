@@ -54,9 +54,9 @@ public sealed class PdfConverterOptionsApiTests {
             IncludeImages = true,
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
         };
-        options.Profile(PdfExportProfile.Faithful);
+        options.Profile(OfficeConversionProfile.Faithful);
 
-        MarkdownPdfExportOptions returned = options.Profile(PdfExportProfile.TextOnly);
+        MarkdownPdfExportOptions returned = options.Profile(OfficeConversionProfile.TextOnly);
 
         Assert.Same(options, returned);
         Assert.False(options.IncludeImages);
@@ -70,8 +70,8 @@ public sealed class PdfConverterOptionsApiTests {
     [Fact]
     public void MarkdownProfilesDoNotDependOnPreviouslyAppliedProfile() {
         var reused = new MarkdownPdfExportOptions();
-        reused.Profile(PdfExportProfile.TextOnly).Profile(PdfExportProfile.Lightweight);
-        var fresh = new MarkdownPdfExportOptions().Profile(PdfExportProfile.Lightweight);
+        reused.Profile(OfficeConversionProfile.TextOnly).Profile(OfficeConversionProfile.Lightweight);
+        var fresh = new MarkdownPdfExportOptions().Profile(OfficeConversionProfile.Lightweight);
 
         Assert.Equal(fresh.IncludeImages, reused.IncludeImages);
         Assert.Equal(fresh.Theme?.Name, reused.Theme?.Name);
@@ -86,7 +86,7 @@ public sealed class PdfConverterOptionsApiTests {
             DefaultTableBorders = false
         };
 
-        OfficeIMO.Word.Pdf.WordPdfExportOptions returned = options.Profile(PdfExportProfile.PrintReady);
+        OfficeIMO.Word.Pdf.WordPdfExportOptions returned = options.Profile(OfficeConversionProfile.PrintReady);
 
         Assert.Same(options, returned);
         Assert.False(options.IncludePageNumbers);
@@ -97,7 +97,7 @@ public sealed class PdfConverterOptionsApiTests {
     public void ExcelProfileMapsLightweightChoices() {
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions();
 
-        OfficeIMO.Excel.Pdf.ExcelPdfExportOptions returned = options.Profile(PdfExportProfile.Lightweight);
+        OfficeIMO.Excel.Pdf.ExcelPdfExportOptions returned = options.Profile(OfficeConversionProfile.Lightweight);
 
         Assert.Same(options, returned);
         const OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures media = OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HeaderFooterImages |
@@ -110,8 +110,8 @@ public sealed class PdfConverterOptionsApiTests {
     [Fact]
     public void ExcelProfilesDoNotDependOnPreviouslyAppliedProfile() {
         var reused = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions();
-        reused.Profile(PdfExportProfile.TextOnly).UseProfile(PdfExportProfile.PrintReady);
-        var fresh = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().Profile(PdfExportProfile.PrintReady);
+        reused.Profile(OfficeConversionProfile.TextOnly).UseProfile(OfficeConversionProfile.PrintReady);
+        var fresh = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().Profile(OfficeConversionProfile.PrintReady);
 
         Assert.Equal(GetExcelProfileState(fresh), GetExcelProfileState(reused));
     }
@@ -120,7 +120,7 @@ public sealed class PdfConverterOptionsApiTests {
     public void PowerPointProfileMapsTextOnlyChoices() {
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions();
 
-        OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions returned = options.Profile(PdfExportProfile.TextOnly);
+        OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions returned = options.Profile(OfficeConversionProfile.TextOnly);
 
         Assert.Same(options, returned);
         Assert.Equal(OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.TextBoxes | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Tables,
@@ -131,7 +131,7 @@ public sealed class PdfConverterOptionsApiTests {
 
     [Fact]
     public void ConverterProfilesRejectUnknownValues() {
-        var profile = (PdfExportProfile)999;
+        var profile = (OfficeConversionProfile)999;
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new MarkdownPdfExportOptions().Profile(profile));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeIMO.Word.Pdf.WordPdfExportOptions().Profile(profile));

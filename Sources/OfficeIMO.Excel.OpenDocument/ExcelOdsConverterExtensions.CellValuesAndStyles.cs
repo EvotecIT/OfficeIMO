@@ -322,6 +322,6 @@ public static partial class ExcelOdsConverterExtensions {
         run.Bold || run.Italic || run.Underline || run.Strikethrough ||
         (run.UnderlineStyle.HasValue && run.UnderlineStyle.Value != OfficeTextDecorationStyle.None) ||
         run.Color.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) ||
-        run.FontSize.HasValue || run.VerticalTextAlignment.HasValue || run.Outline || run.Shadow ||
+        run.FontSize.HasValue || run.Baseline.HasValue || run.Outline || run.Shadow ||
         run.Condense || run.Extend || run.FontFamilyClassification.HasValue || run.FontCharacterSet.HasValue;
 }

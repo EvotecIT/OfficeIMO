@@ -10,15 +10,14 @@ public sealed class MsgMetadataRoundTripTests {
     public void RoundTripsMessageRecipientAndAttachmentMetadata() {
         DateTimeOffset created = new DateTimeOffset(2026, 7, 11, 8, 15, 0, TimeSpan.Zero);
         DateTimeOffset modified = created.AddMinutes(5);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = "IPM.Note",
-            Subject = "RE: Metadata",
-            From = new EmailAddress("owner@example.com", "Owner") { AddressType = "SMTP" },
-            ReceivedBy = new EmailAddress("reader@example.com", "Reader") { AddressType = "SMTP" },
-            ReceivedRepresenting = new EmailAddress("team@example.com", "Team") { AddressType = "SMTP" },
-            OutlookCodePage = 1250
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass("IPM.Note")
+            .Subject("RE: Metadata")
+            .From(new EmailAddress("owner@example.com", "Owner") { AddressType = "SMTP" })
+            .ReceivedBy(new EmailAddress("reader@example.com", "Reader") { AddressType = "SMTP" })
+            .ReceivedRepresenting(new EmailAddress("team@example.com", "Team") { AddressType = "SMTP" })
+            .OutlookCodePage(1250);
         source.MessageMetadata.SubjectPrefix = "RE: ";
         source.MessageMetadata.NormalizedSubject = "Metadata";
         source.MessageMetadata.ConversationTopic = "Metadata thread";
@@ -135,11 +134,10 @@ public sealed class MsgMetadataRoundTripTests {
     [Fact]
     public void PreservesUntouchedString8BytesAcrossReadWrite() {
         byte[] shiftJis = new byte[] { 0x93, 0xFA, 0x96, 0x7B };
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "String8",
-            OutlookCodePage = 932
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("String8")
+            .OutlookCodePage(932);
         source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本") {
             RawData = shiftJis
         });
@@ -160,11 +158,10 @@ public sealed class MsgMetadataRoundTripTests {
 
     [Fact]
     public void EncodesNewString8AndHtmlValuesWithTheDeclaredCodePage() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "Code page",
-            OutlookCodePage = 932
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("Code page")
+            .OutlookCodePage(932);
         source.Body.Html = "<p>日本</p>";
         source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本"));
 

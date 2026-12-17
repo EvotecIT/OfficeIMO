@@ -22,7 +22,7 @@ public sealed class PdfFontLineAlignmentTests {
             p.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
             p.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));
         }, style: new PdfParagraphStyle {
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30)).WithFixedLineBoxBaseline(24).WithFontAlignment(alignment, .12D)
+                LayoutLineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30)).WithFixedLineBoxBaseline(24).WithFontAlignment(alignment, .12D)
             });
         using var pdf = PdfPigDocument.Open(doc.ToBytes());
         var letters = pdf.GetPage(1).Letters;

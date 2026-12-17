@@ -37,7 +37,7 @@ public static class PdfTextRedline {
             MaxWorkUnits = options.MaxWorkUnits,
             Timeout = options.Timeout
         };
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareTokens(oldText.Tokens, newText.Tokens, diffOptions, cancellationToken);
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareTokens(oldText.Tokens, newText.Tokens, diffOptions, cancellationToken);
         OfficeChangeSet draft = OfficeChangeSet.FromTextDiff(diff, new OfficeChangeSetOptions {
             DetectMoves = options.DetectMoves,
             MinimumMoveLength = options.MinMoveLength
@@ -329,11 +329,11 @@ internal readonly struct PdfRedlineCaret {
 
 /// <summary>Reading-order word tokens of one PDF with the page geometry of each token.</summary>
 internal sealed class PdfRedlineText {
-    private readonly List<OfficeTextToken> _tokens = new List<OfficeTextToken>();
+    private readonly List<OfficeDiffToken> _tokens = new List<OfficeDiffToken>();
     private readonly List<TokenBox?> _boxes = new List<TokenBox?>();
     private readonly StringBuilder _text = new StringBuilder();
 
-    internal IReadOnlyList<OfficeTextToken> Tokens => _tokens;
+    internal IReadOnlyList<OfficeDiffToken> Tokens => _tokens;
 
     internal string PlainText => _text.ToString();
 
@@ -383,7 +383,7 @@ internal sealed class PdfRedlineText {
     }
 
     private void AddSeparator(string separator) {
-        _tokens.Add(new OfficeTextToken(separator, _text.Length, OfficeTextTokenKind.Whitespace));
+        _tokens.Add(new OfficeDiffToken(separator, _text.Length, OfficeTextTokenKind.Whitespace));
         _boxes.Add(null);
         _text.Append(separator);
     }
@@ -400,7 +400,7 @@ internal sealed class PdfRedlineText {
         }
 
         // Split the PDF word into word and punctuation tokens so "fox." -> "fox," marks only the comma.
-        foreach (OfficeTextToken part in OfficeTextTokenizer.Words(value)) {
+        foreach (OfficeDiffToken part in OfficeTextTokenizer.Words(value)) {
             if (part.Kind == OfficeTextTokenKind.Whitespace) {
                 AddSeparator(" ");
                 continue;
@@ -408,7 +408,7 @@ internal sealed class PdfRedlineText {
 
             double left = word.XStart + (width * part.Start / value.Length);
             double right = word.XStart + (width * (part.Start + part.Length) / value.Length);
-            _tokens.Add(new OfficeTextToken(part.Text, _text.Length, part.Kind));
+            _tokens.Add(new OfficeDiffToken(part.Text, _text.Length, part.Kind));
             _boxes.Add(new TokenBox(pageNumber, lineKey, left, bottom, right, top, word.BaselineY, fontSize));
             _text.Append(part.Text);
         }

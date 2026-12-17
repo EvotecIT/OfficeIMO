@@ -1875,15 +1875,15 @@ namespace OfficeIMO.Word.Html {
                     tableStyles.Add($"width:{tableWidth}");
                 }
                 // A centred or right-aligned table sits there in Word, which ignores its indent.
-                WordTableAlignment? tableAlignment = table.Alignment;
-                if (tableAlignment == WordTableAlignment.Center) {
+                OfficeHorizontalAlignment? tableAlignment = table.Alignment;
+                if (tableAlignment == OfficeHorizontalAlignment.Center) {
                     tableStyles.Add("margin-left:auto");
                     tableStyles.Add("margin-right:auto");
-                } else if (tableAlignment == WordTableAlignment.Right) {
+                } else if (tableAlignment == OfficeHorizontalAlignment.Right) {
                     tableStyles.Add("margin-left:auto");
                 }
                 var tableIndent = table.PropertiesNode().WChild("tblInd");
-                if (tableAlignment is null or WordTableAlignment.Left &&
+                if (tableAlignment is null or OfficeHorizontalAlignment.Left &&
                     tableIndent.WInt32("w") is int indentTwips && indentTwips != 0 &&
                     (tableIndent.WAttr("type") is null or "dxa")) {
                     // tblInd lines the table up with indented paragraphs around it.

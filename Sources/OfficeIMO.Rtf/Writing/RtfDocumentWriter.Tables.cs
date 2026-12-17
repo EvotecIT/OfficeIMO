@@ -43,8 +43,8 @@ internal static partial class RtfDocumentWriter {
             WriteTableRowPositioning(builder, row);
             if (row.Alignment.HasValue) {
                 builder.Append(row.Alignment.Value switch {
-                    RtfTableAlignment.Center => @"\trqc",
-                    RtfTableAlignment.Right => @"\trqr",
+                    OfficeHorizontalAlignment.Center => @"\trqc",
+                    OfficeHorizontalAlignment.Right => @"\trqr",
                     _ => @"\trql"
                 });
             }

@@ -87,7 +87,7 @@ using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Pdf;
 
 using var presentation = PowerPointDocument.Load("complex-deck.pptx");
-var options = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);
+var options = new PowerPointPdfExportOptions().Profile(OfficeConversionProfile.Faithful);
 
 options.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.Default;
 options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();

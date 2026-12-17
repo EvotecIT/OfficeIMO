@@ -56,10 +56,10 @@ public sealed class HtmlApiConsistencyTests {
         HtmlConversionDocument pngResultDocument = await HtmlConversionDocument.LoadAsync(pngResultSource);
         HtmlConversionDocument svgResultDocument = await HtmlConversionDocument.LoadAsync(svgResultSource);
         Assert.NotEmpty((await pdfDocument.ToPdfAsync(options)).Value.ToBytes());
-        Assert.NotEmpty((await pngDocument.ToImageAsync(options)).Bytes);
+        Assert.NotEmpty((await pngDocument.ToImageAsync(options)).Value.Bytes);
         Assert.StartsWith("<svg", (await svgDocument.ToSvgAsync(options)).Value, StringComparison.Ordinal);
-        Assert.Equal(OfficeImageExportFormat.Png, (await pngResultDocument.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png))).Format);
-        Assert.Equal(OfficeImageExportFormat.Svg, (await svgResultDocument.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Svg))).Format);
+        Assert.Equal(OfficeImageExportFormat.Png, (await pngResultDocument.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png))).Value.Format);
+        Assert.Equal(OfficeImageExportFormat.Svg, (await svgResultDocument.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Svg))).Value.Format);
     }
 
     [Fact]

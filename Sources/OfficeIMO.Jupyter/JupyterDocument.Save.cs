@@ -3,6 +3,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Jupyter;
 
 public sealed partial class JupyterDocument {
+    private System.IO.Stream? _destinationStream;
+
     private const int FlushThreshold = 128 * 1024;
 
     /// <summary>Saves the notebook back to the file it was opened from.</summary>
@@ -10,7 +12,9 @@ public sealed partial class JupyterDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what nbformat 4 could not carry.</returns>
     public OfficeConversionReport Save(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(RequirePath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(RequirePath(), options, cancellationToken);
 
     /// <summary>Saves the notebook to a file. The file is replaced only once the whole notebook is written.</summary>
     /// <param name="path">Destination path.</param>
@@ -24,6 +28,8 @@ public sealed partial class JupyterDocument {
         JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
         OfficeFileCommit.WriteAtomically(destination, output => Write(output, effective, cancellationToken), cancellationToken,
             OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
+        _path = destination;
+        _destinationStream = null;
         return saved.ToPath(destination, _cells.Count);
     }
 
@@ -44,7 +50,9 @@ public sealed partial class JupyterDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what nbformat 4 could not carry.</returns>
     public Task<OfficeConversionReport> SaveAsync(JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(RequirePath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(RequirePath(), options, cancellationToken);
 
     /// <summary>Asynchronously saves the notebook to a file. The file is replaced only once the whole notebook is written.</summary>
     /// <param name="path">Destination path.</param>
@@ -58,6 +66,8 @@ public sealed partial class JupyterDocument {
         JupyterSaveOptions effective = PrepareSave(options, saved, cancellationToken);
         await OfficeFileCommit.WriteAtomicallyAsync(destination, (output, token) => WriteAsync(output, effective, token), cancellationToken,
             OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict))).ConfigureAwait(false);
+        _path = destination;
+        _destinationStream = null;
         return saved.ToPath(destination, _cells.Count);
     }
 

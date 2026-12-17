@@ -57,6 +57,14 @@ public sealed partial class YamlDocument : IDisposable {
     /// </example>
     public static YamlDocument Create() => new YamlDocument(string.Empty, YamlTextEncoding.Utf8, byteOrderMark: false, YamlDuplicateKeyPolicy.LastWins, strict: false);
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static YamlDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>
     /// Creates an empty document in memory associated with a path, without writing a file. <see cref="Save(YamlSaveOptions?, System.Threading.CancellationToken)"/> writes
     /// it there.

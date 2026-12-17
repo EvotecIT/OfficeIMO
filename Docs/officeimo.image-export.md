@@ -4,7 +4,7 @@ OfficeIMO image export is a first-party, dependency-free pipeline shared by Draw
 
 ## Ownership
 
-`OfficeIMO.Core` owns the reusable contract, exposed through the `OfficeIMO.Drawing` namespace:
+`OfficeIMO.Core` owns the reusable contract, with result types in `OfficeIMO` and rendering services in `OfficeIMO.Drawing`.
 
 - PNG, JPEG, TIFF, SVG, and WebP encoding;
 - validated `OfficeImageExportResult` metadata;
@@ -59,7 +59,9 @@ Add TrueType faces to `options.Fonts` when typography must not depend on install
 
 ## Results and selection
 
-`ToImage` returns one `OfficeImageExportResult`; `ToImages` returns or streams a sequence of those results. The plural name describes cardinality. Read `Bytes`, `Width`, `Height`, `MimeType`, `Source` and `Diagnostics` from the result, or call `CreateReport()` for common conversion evidence. `ExportImage` and `ExportImages` are removed; they do not form a second API family.
+`ToImage` returns one `OfficeImageExportResult`. `ToImages` returns a list in selection order. Read `Bytes`, `Width`, `Height`, `MimeType`, `Source` and `Diagnostics` from each result. Set `OnReport` on the options to receive the synchronous conversion report.
+
+`ToImageAsync` and `ToImagesAsync` return the encoded result or list in `Value` and the conversion evidence in `Report`. These async methods leave `OnReport` unused. To write a batch without holding every image in memory, use `SaveAsImages` or `SaveAsImagesAsync`.
 
 ```csharp
 OfficeImageExportResult image = presentation.Slides[0].ToImage();
@@ -91,11 +93,11 @@ OfficeConversionReport chapters = await epub.SaveAsImagesAsync("chapters",
         Format = OfficeImageExportFormat.Png
     });
 
-OfficeImageExportResult message = await email.ToImageAsync(
+OfficeImageExportResult message = (await email.ToImageAsync(
     new EmailImageExportOptions {
         Mode = HtmlRenderMode.Continuous,
         Format = OfficeImageExportFormat.Png
-    });
+    })).Value;
 ```
 
 Load EPUB with `IncludeRawHtml = true` and `IncludeResourceData = true` for the best result. Email resolves allowed CID/content-location MIME resources through the HTML resource pipeline. ODT/ODS/ODP diagnostics are attached to the resulting Word/Excel/PowerPoint image diagnostics.

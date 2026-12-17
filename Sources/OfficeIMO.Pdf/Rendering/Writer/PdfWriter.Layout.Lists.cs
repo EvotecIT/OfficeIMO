@@ -131,7 +131,7 @@ internal static partial class PdfWriter {
                     size,
                     leading,
                     currentOpts,
-                    style?.LineSpacing,
+                    style?.LayoutLineSpacing,
                     wordJustificationMode,
                     cancellationToken);
                 double firstLineWidth = textLayout.Lines.Count > 0

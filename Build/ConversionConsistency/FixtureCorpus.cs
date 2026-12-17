@@ -63,7 +63,7 @@ internal static partial class FixtureCorpus {
             presentation.Save(Path.Combine(output, "service-review.pptx"));
             using (var converted = presentation.ToOdp()) converted.Save(Path.Combine(output, "service-review.odp"));
         }
-        var section = new OneNoteSection { Name = "Service review" };
+        var section = OneNoteSection.Create().Name("Service review");
         for (int number = 1; number <= 2; number++) {
             var page = new OneNotePage { Title = "SERVICE REVIEW " + number };
             var paragraph = new OneNoteParagraph();

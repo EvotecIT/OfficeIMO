@@ -152,7 +152,7 @@ public sealed class PdfWhitespaceFlowTests {
             Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(136D), global::OfficeIMO.OfficeLength.Points(240D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
         },
-        DefaultParagraphStyle = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)) },
+        DefaultParagraphStyle = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)) },
         TextWhitespaceMode = mode
     };
 

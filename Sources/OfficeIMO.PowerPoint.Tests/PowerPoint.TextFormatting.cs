@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
                 box.ApplyTextStyle(new PowerPointTextStyle(fontSize: global::OfficeIMO.OfficeLength.Points(20), bold: true, color: OfficeColor.Parse("336699")));
                 box.ApplyParagraphStyle(new PowerPointParagraphStyle(
                     lineSpacing: OfficeLineSpacing.Multiple(1.2),
-                    spaceAfter: global::OfficeIMO.OfficeLength.Points(4),
+                    spacingAfter: global::OfficeIMO.OfficeLength.Points(4),
                     leftMargin: global::OfficeIMO.OfficeLength.Points(18),
                     indent: global::OfficeIMO.OfficeLength.Points(-18)));
                 presentation.Save();
@@ -327,8 +327,8 @@ namespace OfficeIMO.Tests {
             PowerPointTableCell cell = slide.AddTable(1, 1).GetCell(0, 0);
             paragraph.Indent = global::OfficeIMO.OfficeLength.Emus(-12701);
             paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Emus(25401);
-            paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Emus(63);
-            paragraph.SpaceAfter = global::OfficeIMO.OfficeLength.Emus(64);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Emus(63);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Emus(64);
             Assert.Equal(-12701, paragraph.ReadFixtureParagraph().ParagraphProperties!.Indent!.Value);
             Assert.Equal(25401, paragraph.ReadFixtureParagraph().ParagraphProperties.LeftMargin!.Value);
             Assert.Equal(0, paragraph.ReadFixtureParagraph().ParagraphProperties.SpaceBefore!.SpacingPoints!.Val!.Value);
@@ -358,7 +358,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(18), restored.FontSize);
             Assert.Equal(global::OfficeIMO.OfficeLength.Emus(91441), restored.TextMarginLeft);
             Assert.Equal(global::OfficeIMO.OfficeLength.Emus(-12701), restored.Paragraphs[0].Indent);
-            Assert.Equal(global::OfficeIMO.OfficeLength.Emus(127), restored.Paragraphs[0].SpaceAfter);
+            Assert.Equal(global::OfficeIMO.OfficeLength.Emus(127), restored.Paragraphs[0].SpacingAfter);
             Assert.Equal(global::OfficeIMO.OfficeLength.Emus(12701), reopened.Slides[0].Tables.Single().GetCell(0, 0).PaddingTop);
             restored.Paragraphs[0].Indent = null;
             restored.TextMarginLeft = null;

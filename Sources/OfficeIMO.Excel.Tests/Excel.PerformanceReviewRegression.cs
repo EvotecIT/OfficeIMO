@@ -1714,7 +1714,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(1, 1).Value(2d);
             sheet.Cell(2, 1).Value(3d);
             sheet.Cell(3, 1).Formula("SUM(A1:A2)");
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(sheet.TryGetCachedFormulaValue(3, 1, out string? cachedValue));
             Assert.Equal("5", cachedValue);
 
@@ -1743,7 +1743,7 @@ namespace OfficeIMO.Tests
 
             sheet.Cell(131, 1).Formula("SUM(A1:A130)");
 
-            Assert.Equal(1, document.RecalculateSupportedFormulas());
+            Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(131, 1, out string? value));
             Assert.Equal("8515", value);
         }

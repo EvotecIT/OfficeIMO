@@ -59,7 +59,7 @@ public sealed class EmailStoreOutputLimitTests {
             File.WriteAllText(path, "existing");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path, new EmailStorePstWriterOptions { MaxOutputBytes = 4_096 })) {
                 Assert.Throws<OfficeLimitExceededException>(() => {
-                    writer.AddItem(writer.AddFolder("Inbox"), new EmailDocument { Subject = "Too large" });
+                    writer.AddItem(writer.AddFolder("Inbox"), EmailDocument.Create().Subject("Too large"));
                     writer.Complete();
                 });
             }
@@ -95,9 +95,9 @@ public sealed class EmailStoreOutputLimitTests {
     }
 
     private static byte[] CreateMailbox() {
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         foreach (string subject in new[] { "First", "Second" }) {
-            mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument { Subject = subject, Body = { Text = subject + " body" } }));
+            mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create().Subject(subject).Body(mailBody => { mailBody.Text = subject + " body"; })));
         }
         return mailbox.ToBytes();
     }

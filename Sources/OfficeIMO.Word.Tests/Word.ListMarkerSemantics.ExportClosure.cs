@@ -74,7 +74,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = WordListLevelAlignment.Right;
+        level.Alignment = OfficeHorizontalAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
         WordTable table = document.AddTable(2, 1);
         WordParagraph nineItem = table.Rows[0].Cells[0].Paragraphs[0];
@@ -241,9 +241,9 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Theory]
-    [InlineData(WordListLevelAlignment.Right)]
-    [InlineData(WordListLevelAlignment.Center)]
-    public void PdfHeaderNumberingHonorsLevelJustification(WordListLevelAlignment alignment) {
+    [InlineData(OfficeHorizontalAlignment.Right)]
+    [InlineData(OfficeHorizontalAlignment.Center)]
+    public void PdfHeaderNumberingHonorsLevelJustification(OfficeHorizontalAlignment alignment) {
         using WordDocument document = WordDocument.Create();
         _ = document.PageSetup.Header;
         WordList list = document.AddCustomList();
@@ -251,7 +251,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = alignment;
+        level.Alignment = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
         WordNodeXml.Edit<Level>(document, level.Node, markup => {
             NumberingSymbolRunProperties markerProperties = markup.GetFirstChild<NumberingSymbolRunProperties>() ??
@@ -271,9 +271,9 @@ public sealed partial class WordListMarkerSemanticsTests {
         PdfTextSpan ten = Assert.Single(spans, span => span.Text == "10.");
         PdfTextSpan nineText = Assert.Single(spans, span => span.Text.Contains("HeaderNine", StringComparison.Ordinal));
         PdfTextSpan tenText = Assert.Single(spans, span => span.Text.Contains("HeaderTen", StringComparison.Ordinal));
-        double expectedStartShift = alignment == WordListLevelAlignment.Right ? 10D : 5D;
+        double expectedStartShift = alignment == OfficeHorizontalAlignment.Right ? 10D : 5D;
         Assert.InRange(nine.X - ten.X, expectedStartShift - 1D, expectedStartShift + 1D);
-        double expectedTextShift = alignment == WordListLevelAlignment.Right ? 0D : expectedStartShift;
+        double expectedTextShift = alignment == OfficeHorizontalAlignment.Right ? 0D : expectedStartShift;
         Assert.InRange(tenText.X - nineText.X, expectedTextShift - 1D, expectedTextShift + 1D);
     }
 
@@ -335,16 +335,16 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Theory]
-    [InlineData(WordListLevelAlignment.Right)]
-    [InlineData(WordListLevelAlignment.Center)]
-    public void TextBoxNumberingHonorsLevelJustificationInPdf(WordListLevelAlignment alignment) {
+    [InlineData(OfficeHorizontalAlignment.Right)]
+    [InlineData(OfficeHorizontalAlignment.Center)]
+    public void TextBoxNumberingHonorsLevelJustificationInPdf(OfficeHorizontalAlignment alignment) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = alignment;
+        level.Alignment = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
         WordNodeXml.Edit<Level>(document, level.Node, markup => {
             NumberingSymbolRunProperties markerProperties = markup.GetFirstChild<NumberingSymbolRunProperties>() ??
@@ -363,11 +363,11 @@ public sealed partial class WordListMarkerSemanticsTests {
         PdfTextSpan pdfTen = Assert.Single(spans, span => span.Text == "10.");
         PdfTextSpan pdfNineText = Assert.Single(spans, span => span.Text.Contains("TextBoxNine", StringComparison.Ordinal));
         PdfTextSpan pdfTenText = Assert.Single(spans, span => span.Text.Contains("TextBoxTen", StringComparison.Ordinal));
-        double expectedStartShift = alignment == WordListLevelAlignment.Right ? 10D : 5D;
+        double expectedStartShift = alignment == OfficeHorizontalAlignment.Right ? 10D : 5D;
         Assert.InRange(pdfNine.X - pdfTen.X, expectedStartShift - 1D, expectedStartShift + 1D);
         // With no suffix, centered markers end at different body positions;
         // right-aligned markers share their right edge and body position.
-        double expectedBodyShift = alignment == WordListLevelAlignment.Center
+        double expectedBodyShift = alignment == OfficeHorizontalAlignment.Center
             ? (pdfTen.Advance - pdfNine.Advance) / 2D : 0D;
         Assert.InRange(Math.Abs(pdfTenText.X - pdfNineText.X - expectedBodyShift), 0D, 0.05D);
     }

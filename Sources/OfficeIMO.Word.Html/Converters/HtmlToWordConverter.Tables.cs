@@ -597,30 +597,30 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static WordTableAlignment? ResolveTableAlignment(string? alignAttr, string? marginLeft, string? marginRight) {
+        private static OfficeHorizontalAlignment? ResolveTableAlignment(string? alignAttr, string? marginLeft, string? marginRight) {
             if (!string.IsNullOrWhiteSpace(alignAttr)) {
                 var attr = alignAttr!.Trim().ToLowerInvariant();
                 if (attr == "center" || attr == "middle") {
-                    return WordTableAlignment.Center;
+                    return OfficeHorizontalAlignment.Center;
                 }
                 if (attr == "right") {
-                    return WordTableAlignment.Right;
+                    return OfficeHorizontalAlignment.Right;
                 }
                 if (attr == "left") {
-                    return WordTableAlignment.Left;
+                    return OfficeHorizontalAlignment.Left;
                 }
             }
 
             bool leftAuto = IsCssAuto(marginLeft);
             bool rightAuto = IsCssAuto(marginRight);
             if (leftAuto && rightAuto) {
-                return WordTableAlignment.Center;
+                return OfficeHorizontalAlignment.Center;
             }
             if (leftAuto) {
-                return WordTableAlignment.Right;
+                return OfficeHorizontalAlignment.Right;
             }
             if (rightAuto) {
-                return WordTableAlignment.Left;
+                return OfficeHorizontalAlignment.Left;
             }
 
             return null;

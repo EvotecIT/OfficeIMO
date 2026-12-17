@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(13, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(13, lookups.Calculate());
                 document.Save(importedOutput);
             }
 
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(13, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(13, lookups.Calculate());
                 document.Save(importedOutput);
             }
 

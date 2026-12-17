@@ -102,7 +102,7 @@ internal static partial class DocumentFeatureShowcase {
         text.AddBullet("Keep the main point visible.");
         text.AddBullet("Group the supporting details.");
         text.AddBullet("Leave enough room to read.");
-        text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.25), spaceAfter: global::OfficeIMO.OfficeLength.Points(12));
+        text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.25), spacingAfter: global::OfficeIMO.OfficeLength.Points(12));
         PowerPointTextBox note = slide.AddTextBox("Editable text\n\nSearch, select, and revise the content in the slide.",global::OfficeIMO.OfficeLength.Centimeters(22),global::OfficeIMO.OfficeLength.Centimeters(5),global::OfficeIMO.OfficeLength.Centimeters(9.5),global::OfficeIMO.OfficeLength.Centimeters(10));
         note.FillColor = OfficeColor.Parse("EAF1FB");
         note.Color = OfficeColor.Parse("17365D");

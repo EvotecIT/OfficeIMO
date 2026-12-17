@@ -41,7 +41,7 @@ public static class EmailHtmlShareCopy {
                 MaxInputBytes = Math.Min(int.MaxValue, maximum * 4L), MaxPreviewCharacters = 1 };
             var cleaned = HtmlContentSafety.RemoveSelected(source.Body.Html!, cleanupSelection, inspection);
             removed = cleaned.Changes.Count;
-            bodySource = new EmailDocument();
+            bodySource = EmailDocument.Create();
             bodySource.Body.Html = Encoding.UTF8.GetString(cleaned.Output);
         }
         if (effective.ReplacementBodyText == null) {

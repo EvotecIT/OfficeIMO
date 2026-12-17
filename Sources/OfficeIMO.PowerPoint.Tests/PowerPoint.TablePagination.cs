@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(4, result.PageCount);
                     Assert.Equal(new[] { 0, 1, 2, 3 }, configuredPages);
                     Assert.All(result.Tables, table => {
-                        Assert.True(table.HeaderRow);
+                        Assert.True(table.FirstRow);
                         Assert.Equal("Id", table.GetCell(0, 0).Text);
                         Assert.Equal("Name", table.GetCell(0, 1).Text);
                     });

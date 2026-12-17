@@ -979,6 +979,18 @@
         "MarkdownDocument.AddCode"
       ],
       "replacement": "Create the document with `MarkdownDocument.Create()` and add sections with the Markdown builder. The sample templates, including badge setup, are in `Sources/OfficeIMO.Examples/Markdown/Scaffold`."
+    },
+    {
+      "id": "column-alignments",
+      "title": "Table column alignment",
+      "action": "rename",
+      "old": [
+        "MarkdownTableBuilder.Align"
+      ],
+      "new": [
+        "MarkdownTableBuilder.ColumnAlignments"
+      ],
+      "replacement": "Use `.ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Right)` to specify the alignment of each column."
     }
   ]
 }

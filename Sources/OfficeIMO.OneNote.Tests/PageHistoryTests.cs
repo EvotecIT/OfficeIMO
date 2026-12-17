@@ -45,7 +45,7 @@ public sealed class PageHistoryTests {
 
     [Fact]
     public void NewSectionsHaveNoRetainedRevisions() {
-        var section = new OneNoteSection { Name = "New" };
+        var section = OneNoteSection.Create().Name("New");
         var page = new OneNotePage { Title = "Draft" };
         section.AddPage(page);
 

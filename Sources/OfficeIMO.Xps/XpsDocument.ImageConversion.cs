@@ -13,7 +13,7 @@ public static class XpsDocumentImageConversionExtensions {
         OfficeImageReportDelivery.Images(options, "XPS", () => CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this XpsDocument document,
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this XpsDocument document,
         OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "XPS", () => CreateOperation(document, options).ExportAsync(cancellationToken));
 

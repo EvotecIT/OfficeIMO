@@ -20,7 +20,7 @@ public partial class PdfDocumentVisualQualityTests {
             }
         };
         var document = PdfDocument.Create(options);
-        var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(200)) };
+        var style = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(200)) };
         if (columns) document.Columns(flow => flow.Paragraph(p => p.AddText("A"), style: style));
         else document.Paragraph(p => p.AddText("A"), style: style);
         var exception = Assert.Throws<ArgumentException>(() => document.ToBytes());

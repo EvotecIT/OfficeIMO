@@ -3,8 +3,18 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Rtf;
 
 public sealed partial class RtfDocument : IDisposable {
+    private System.IO.Stream? _destinationStream;
+
     /// <summary>Gets the associated destination set by path creation, loading or a successful file save.</summary>
     public string? FilePath { get; private set; }
+
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static RtfDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
 
     /// <summary>Creates an empty document associated with a path, without writing it.</summary>
     public static RtfDocument Create(string path) {
@@ -23,7 +33,9 @@ public sealed partial class RtfDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public OfficeConversionReport Save(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(GetAssociatedPath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(GetAssociatedPath(), options, cancellationToken);
 
     /// <summary>Saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -34,6 +46,7 @@ public sealed partial class RtfDocument : IDisposable {
         options = RtfSaveOptions.CreateEffective(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath("RTF", path, options, Blocks.Count, saved => EncodeFile(options, saved, cancellationToken), cancellationToken);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -52,7 +65,9 @@ public sealed partial class RtfDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public Task<OfficeConversionReport> SaveAsync(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(GetAssociatedPath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(GetAssociatedPath(), options, cancellationToken);
 
     /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -63,6 +78,7 @@ public sealed partial class RtfDocument : IDisposable {
         options = RtfSaveOptions.CreateEffective(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("RTF", path, options, Blocks.Count, saved => EncodeFile(options, saved, cancellationToken), cancellationToken).ConfigureAwait(false);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

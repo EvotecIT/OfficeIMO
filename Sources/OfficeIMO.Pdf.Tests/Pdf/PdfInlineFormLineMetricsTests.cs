@@ -78,7 +78,7 @@ public sealed class PdfInlineFormLineMetricsTests {
         }
         var runs = new[] { PdfTextRun.Create("P", fontSize: global::OfficeIMO.OfficeLength.Points(10)), content, PdfTextRun.Create("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(10)) };
         PdfLineSpacing? spacing = exactSpacing ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)) : null;
-        var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = spacing };
+        var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LayoutLineSpacing = spacing };
         var document = PdfDocument.Create(options);
         if (frame == "flow") document.Paragraph(paragraph => paragraph.AddRuns(runs), style: style);
         else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column =>

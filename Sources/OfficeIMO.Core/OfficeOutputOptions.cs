@@ -51,10 +51,10 @@ public abstract class OfficeOutputOptions {
     public IProgress<OfficeProgress>? Progress { get; set; }
 
     /// <summary>
-    /// Receives the report of a call that does not return it: <c>Save</c>, <c>SaveAs…</c> and async document conversions
-    /// return the report and don't use this callback, while calls that return only their value, such as <c>ToWord</c>,
-    /// <c>ToImages</c>, <c>ToImagesAsync</c>, <c>ToBytes</c> and <c>Load</c>, pass it here. It runs once for each such call, also when nothing was lost, and before a refused conversion
-    /// throws. An exception thrown by the callback reaches the caller.
+    /// Receives the report of a call that returns only its value, such as <c>ToWord</c>, <c>ToImages</c>, <c>ToBytes</c>
+    /// and <c>Load</c>. It runs once per call, even when nothing was lost, and before a refused conversion throws.
+    /// An exception thrown by the callback reaches the caller. Saves and async document conversions such as
+    /// <c>ToImagesAsync</c> return their reports directly and leave this callback unused.
     /// </summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
 

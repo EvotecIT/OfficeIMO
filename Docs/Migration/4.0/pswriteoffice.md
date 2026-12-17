@@ -507,3 +507,7 @@ $options = New-OfficeHtmlRtfOptions -Font Arial
 $options = New-OfficeHtmlWordOptions -Font Arial
 Convert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $options
 ```
+
+## Excel text baseline
+
+Replace `-VerticalAlignment Superscript` on `Add-OfficeExcelText` with `-Baseline Superscript`. Use `Subscript` for lowered text.

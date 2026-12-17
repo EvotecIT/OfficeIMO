@@ -438,7 +438,7 @@
         "OfficeOutputOptions.LossPolicy",
         "WordDocument.GetEstimatedPageCount"
       ],
-      "replacement": "Word, and the ODT, RTF, MHTML and XPS exporters that share it:\n\n- `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.\n- `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.\n- `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.\n- Streaming variants: `ToImages(consumer, options, cancellationToken)` and `ToImagesAsync(asyncConsumer, options, cancellationToken)`.\n- ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`."
+      "replacement": "Word, and the ODT, RTF, MHTML and XPS exporters that share it:\n\n- `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.\n- `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.\n- `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.\n- Stream images to a folder with `SaveAsImages(folder, options, cancellationToken)` or `SaveAsImagesAsync`.\n- ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`."
     },
     {
       "id": "word-pdf-options",
@@ -2393,6 +2393,18 @@
         "before": "if (run.VerticalTextAlignment == \"Superscript\" && paragraph.Alignment == \"Center\") { }",
         "after": "if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == OfficeAlignment.Center) { }"
       }
+    },
+    {
+      "id": "clone-after-table",
+      "title": "Clone a table after itself",
+      "action": "merge",
+      "old": [
+        "WordTable.CloneAfterSelf"
+      ],
+      "new": [
+        "WordTable.Clone"
+      ],
+      "replacement": "Call `table.Clone()` to place the copy immediately after the source table. Overloads taking an anchor still support placement relative to another element."
     }
   ]
 }

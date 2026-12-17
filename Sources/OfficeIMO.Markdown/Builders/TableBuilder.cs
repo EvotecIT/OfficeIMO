@@ -528,7 +528,7 @@ public sealed partial class MarkdownTableBuilder {
     }
 
     /// <summary>Sets column alignments for the table header/columns.</summary>
-    public MarkdownTableBuilder Align(params OfficeAlignment?[] alignments) { _table.AlignmentList.Clear(); _table.AlignmentList.AddRange(alignments); return this; }
+    public MarkdownTableBuilder ColumnAlignments(params OfficeAlignment?[] alignments) { _table.AlignmentList.Clear(); _table.AlignmentList.AddRange(alignments); return this; }
     /// <summary>Sets a uniform alignment for all columns (applied to header + cells).</summary>
     public MarkdownTableBuilder AlignAll(OfficeAlignment? alignment) {
         int cols = _table.Headers.Count > 0 ? _table.Headers.Count : (_table.Rows.Count > 0 ? _table.Rows[0].Count : 0);

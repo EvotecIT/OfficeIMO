@@ -218,13 +218,12 @@ public sealed class EmailStoreTableQueryTests {
 
         private static EmailStoreItemReference Reference(string id, string folderId,
             string subject, int day, bool isRead) {
-            var document = new EmailDocument {
-                MessageClass = "IPM.Note",
-                Subject = subject,
-                From = new EmailAddress(string.Concat(id, "@example.test"), id.ToUpperInvariant()),
-                Date = new DateTimeOffset(2026, 1, day, 9, 0, 0, TimeSpan.Zero),
-                ReceivedDate = new DateTimeOffset(2026, 1, day, 10, 0, 0, TimeSpan.Zero)
-            };
+            var document = EmailDocument.Create()
+                .MessageClass("IPM.Note")
+                .Subject(subject)
+                .From(new EmailAddress(string.Concat(id, "@example.test"), id.ToUpperInvariant()))
+                .Date(new DateTimeOffset(2026, 1, day, 9, 0, 0, TimeSpan.Zero))
+                .ReceivedDate(new DateTimeOffset(2026, 1, day, 10, 0, 0, TimeSpan.Zero));
             var summary = new EmailStoreItemSummary(document, hasAttachments: false, isRead: isRead);
             return new EmailStoreItemReference(id, folderId, false, false, summary);
         }

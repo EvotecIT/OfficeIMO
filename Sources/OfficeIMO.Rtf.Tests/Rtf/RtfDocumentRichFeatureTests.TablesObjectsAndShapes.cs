@@ -46,7 +46,7 @@ public partial class RtfDocumentRichFeatureTests {
         table.Rows[0].HeightTwips = 520;
         table.Rows[0].CellGapTwips = 240;
         table.Rows[0].LeftIndentTwips = 720;
-        table.Rows[0].Alignment = RtfTableAlignment.Center;
+        table.Rows[0].Alignment = OfficeHorizontalAlignment.Center;
         table.Rows[0].PreferredWidth = RtfTableWidth.Percent(100);
         table.Rows[0].Shading(shadeColor, foregroundColorIndex: patternColor, patternValue: 7, patternPercent: 6250, pattern: RtfShadingPattern.DiagonalCross);
         table.Rows[0].Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9), bottom: OfficeLength.Points(12), right: OfficeLength.Points(15));
@@ -112,7 +112,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(520, readRow.HeightTwips);
         Assert.Equal(240, readRow.CellGapTwips);
         Assert.Equal(720, readRow.LeftIndentTwips);
-        Assert.Equal(RtfTableAlignment.Center, readRow.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, readRow.Alignment);
         Assert.Equal(RtfTableWidthUnit.Percent, readRow.PreferredWidthUnit);
         Assert.Equal(5000, readRow.PreferredWidthValue);
         Assert.Equal(shadeColor, readRow.BackgroundColorIndex);
@@ -424,9 +424,9 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(rtf, read.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(read.Blocks));
         Assert.Equal(360, table.Rows[0].LeftIndentTwips);
-        Assert.Equal(RtfTableAlignment.Left, table.Rows[0].Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Left, table.Rows[0].Alignment);
         Assert.Equal(720, table.Rows[1].LeftIndentTwips);
-        Assert.Equal(RtfTableAlignment.Right, table.Rows[1].Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Right, table.Rows[1].Alignment);
     }
 
     [Fact]

@@ -262,8 +262,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                                 $run = PowerPointText "Large item $index" -Size $size -Font Verdana -Bold -PassThru
                                 if ($nativeEdits) { $run.FontSize = [OfficeIMO.OfficeLength]::Points(72); $run.FontFamily = 'Verdana' }
                             }
-                            $item.SpaceBefore = [OfficeIMO.OfficeLength]::Points(14)
-                            $item.SpaceAfter = [OfficeIMO.OfficeLength]::Points(18)
+                            $item.SpacingBefore = [OfficeIMO.OfficeLength]::Points(14)
+                            $item.SpacingAfter = [OfficeIMO.OfficeLength]::Points(18)
                             $item.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Multiple(1.3)
                         }
                     }
@@ -272,8 +272,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                         $script:large = PowerPointText ('Large styled sentence. ' * 9).TrimEnd() -Size $size -Font Verdana -Bold -PassThru
                     }
                     if ($nativeEdits) { $large.FontSize = [OfficeIMO.OfficeLength]::Points(72); $large.FontFamily = 'Verdana' }
-                    $paragraph.SpaceBefore = [OfficeIMO.OfficeLength]::Points(14)
-                    $paragraph.SpaceAfter = [OfficeIMO.OfficeLength]::Points(18)
+                    $paragraph.SpacingBefore = [OfficeIMO.OfficeLength]::Points(14)
+                    $paragraph.SpacingAfter = [OfficeIMO.OfficeLength]::Points(18)
                     $paragraph.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Multiple(1.3)
                 }
             }
@@ -285,8 +285,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
         var paragraphs = frames.SelectMany(b => b.Paragraphs).ToList();
         foreach (var paragraph in paragraphs) {
             Assert.All(paragraph.Runs, r => { Assert.Equal(72, r.FontSize?.ToPoints()); Assert.Equal("Verdana", r.FontFamily); Assert.True(r.Bold); });
-            Assert.Equal(14, paragraph.SpaceBefore?.ToPoints());
-            Assert.Equal(18, paragraph.SpaceAfter?.ToPoints());
+            Assert.Equal(14, paragraph.SpacingBefore?.ToPoints());
+            Assert.Equal(18, paragraph.SpacingAfter?.ToPoints());
             Assert.Equal(1.3, paragraph.LineSpacing?.MultipleValue);
         }
         foreach (var frame in frames) {

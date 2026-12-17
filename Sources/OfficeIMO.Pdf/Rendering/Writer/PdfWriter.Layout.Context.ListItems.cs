@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
             double spacingBefore = itemIndex == 0 ? prepared.SpacingBefore : 0D;
             double spacingAfter = itemIndex == prepared.Items.Count - 1 ? prepared.SpacingAfter : prepared.ItemSpacing;
             string? bookmarkName = item.BookmarkName;
-            PdfLineSpacing? lineSpacing = prepared.Style?.LineSpacing;
+            PdfLineSpacing? lineSpacing = prepared.Style?.LayoutLineSpacing;
 
             double markerOffset = markerX - currentOpts.MarginLeft.ToPoints();
             double textOffset = textX - currentOpts.MarginLeft.ToPoints();

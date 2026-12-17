@@ -1207,6 +1207,11 @@ public sealed class DocBookDocumentTests {
             using var stream = File.OpenRead(path);
             Assert.Equal("Path", (await DocBookDocument.LoadAsync(stream)).Title);
             Assert.Equal("Path", DocBookDocument.Load(path).Title);
+            int reports = 0;
+            using var reopened = await DocBookDocument.LoadAsync(path, new DocBookLoadOptions { OnReport = _ => reports++ });
+            Assert.Equal("Path", reopened.Title);
+            Assert.Equal(Path.GetFullPath(path), reopened.FilePath);
+            Assert.Equal(1, reports);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 

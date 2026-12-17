@@ -1312,6 +1312,18 @@
           "new": "context.AddVisualFrame(bounds, imagePath)"
         }
       ]
+    },
+    {
+      "id": "table-first-row",
+      "title": "Table header styling",
+      "action": "merge",
+      "old": [
+        "PowerPointTable.HeaderRow"
+      ],
+      "new": [
+        "PowerPointTable.FirstRow"
+      ],
+      "replacement": "Use `table.FirstRow = true` to turn on first-row styling. Both properties used the same presentation attribute."
     }
   ]
 }

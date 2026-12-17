@@ -53,7 +53,7 @@ public sealed class IdentityStabilityTests {
     [InlineData(OneNoteStorageFormat.RevisionStore)]
     [InlineData(OneNoteStorageFormat.FileSynchronizationPackage)]
     public void IndependentlyEditedSharedAuthorsReceiveStableDistinctIdentities(OneNoteStorageFormat storageFormat) {
-        var section = new OneNoteSection { Name = "Authors" };
+        var section = OneNoteSection.Create().Name("Authors");
         var page = new OneNotePage { Title = "Authors" };
         var shared = new OneNoteAuthor { Name = "Shared author" };
         OneNoteParagraph first = Paragraph("First");
@@ -93,7 +93,7 @@ public sealed class IdentityStabilityTests {
 
     private static OneNoteSection CreateSection(string name) {
         DateTime created = new DateTime(2026, 7, 16, 8, 0, 0, DateTimeKind.Utc);
-        var section = new OneNoteSection { Name = name };
+        var section = OneNoteSection.Create().Name(name);
         var page = new OneNotePage {
             Title = name + " page",
             CreatedUtc = created,

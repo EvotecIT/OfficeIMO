@@ -25,7 +25,7 @@ public sealed class PdfRunningContentTests {
                 if (index > 0) paragraph.AddLineBreak();
                 paragraph.AddText("A");
             }
-        }, style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40)), WidowControl = false });
+        }, style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40)), WidowControl = false });
         for (int replay = 0; replay < 2; replay++) {
             using var pdf = PdfPigDocument.Open(document.ToBytes());
             Assert.Equal(3, pdf.NumberOfPages);
@@ -50,7 +50,7 @@ public sealed class PdfRunningContentTests {
         document.Footer(footer => footer.Content(content => content.Spacer(global::OfficeIMO.OfficeLength.Points(96)), global::OfficeIMO.OfficeLength.Points(36)));
         document.Options.AllowRunningContentTextFallback(isHeader: true);
         document.Paragraph(paragraph => { paragraph.AddText("ALPHA"); paragraph.AddLineBreak(); paragraph.AddText("BETA"); }, style: new PdfParagraphStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(48)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+            FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(48)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             WidowControl = false, AllowFirstLineOverlapWithRunningFooter = allowOverlap
         });
 

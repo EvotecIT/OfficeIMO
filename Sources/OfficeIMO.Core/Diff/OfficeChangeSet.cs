@@ -185,7 +185,7 @@ public sealed class OfficeChangeSet {
     public int Count(OfficeChangeKind kind) => Changes.Count(change => change.Kind == kind);
 
     /// <summary>Builds a change set from a word, line or character diff.</summary>
-    public static OfficeChangeSet FromTextDiff(OfficeDiffResult<OfficeTextToken> diff, OfficeChangeSetOptions? options = null) {
+    public static OfficeChangeSet FromTextDiff(OfficeDiffResult<OfficeDiffToken> diff, OfficeChangeSetOptions? options = null) {
         if (diff is null) throw new ArgumentNullException(nameof(diff));
         options ??= new OfficeChangeSetOptions();
         var drafts = new List<Draft>();
@@ -232,12 +232,12 @@ public sealed class OfficeChangeSet {
         return pageNumber(start < tokenCount ? start : tokenCount - 1);
     }
 
-    private static void TrimWhitespace(IReadOnlyList<OfficeTextToken> tokens, ref int start, ref int end) {
+    private static void TrimWhitespace(IReadOnlyList<OfficeDiffToken> tokens, ref int start, ref int end) {
         while (start < end && string.IsNullOrWhiteSpace(tokens[start].Text)) start++;
         while (end > start && string.IsNullOrWhiteSpace(tokens[end - 1].Text)) end--;
     }
 
-    private static string Join(IReadOnlyList<OfficeTextToken> tokens, int start, int end) {
+    private static string Join(IReadOnlyList<OfficeDiffToken> tokens, int start, int end) {
         var builder = new StringBuilder();
         for (int index = start; index < end; index++) builder.Append(tokens[index].Text);
         return builder.ToString();

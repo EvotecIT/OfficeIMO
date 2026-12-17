@@ -111,8 +111,8 @@ public sealed class ReaderReviewRegressionTests {
     [InlineData("documents")]
     [InlineData("bytes")]
     public void NativeEmbeddedEmailMessagesConsumeNestedBudgets(string limit) {
-        var child = new EmailDocument { Subject = "Child" }; child.Body.Text = "nested body";
-        var parent = new EmailDocument { Subject = "Parent" }; parent.Body.Text = "root body";
+        var child = EmailDocument.Create().Subject("Child"); child.Body.Text = "nested body";
+        var parent = EmailDocument.Create().Subject("Parent"); parent.Body.Text = "root body";
         parent.AddAttachment(new EmailAttachment { FileName = "child.eml", ContentType = "message/rfc822", EmbeddedDocument = child });
         byte[] bytes = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Eml);
         var limits = limit == "depth" ? new ReaderResourceLimits { MaxNestedDepth = 0 }
@@ -126,8 +126,8 @@ public sealed class ReaderReviewRegressionTests {
     [InlineData(EmailFileFormat.Eml)]
     [InlineData(EmailFileFormat.OutlookMsg)]
     public void NativeEmbeddedEmailRetainsRichChildAndRespectsDepthAcrossGrandchildren(EmailFileFormat format) {
-        var child = new EmailDocument { Subject = "Child" }; child.Body.Text = "nested body";
-        var parent = new EmailDocument { Subject = "Parent" }; parent.Body.Text = "root body";
+        var child = EmailDocument.Create().Subject("Child"); child.Body.Text = "nested body";
+        var parent = EmailDocument.Create().Subject("Parent"); parent.Body.Text = "root body";
         parent.AddAttachment(new EmailAttachment { FileName = "child.eml", ContentType = "message/rfc822", EmbeddedDocument = child });
         var writer = new EmailDocumentWriter();
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler().Build();
@@ -141,16 +141,16 @@ public sealed class ReaderReviewRegressionTests {
         Assert.Contains(nested.Document.Metadata, entry => entry.Name == "Subject" && entry.Value == "Child");
         Assert.All(nested.Document.Chunks, chunk => Assert.Equal(nested.Document.Source.SourceId, chunk.SourceId));
         Assert.All(result.Chunks, chunk => Assert.Equal(result.Source.SourceId, chunk.SourceId));
-        child.AddAttachment(new EmailAttachment { FileName = "grandchild.eml", ContentType = "message/rfc822", EmbeddedDocument = new EmailDocument { Subject = "Grandchild" } });
+        child.AddAttachment(new EmailAttachment { FileName = "grandchild.eml", ContentType = "message/rfc822", EmbeddedDocument = EmailDocument.Create().Subject("Grandchild") });
         Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(writer.ToBytes(parent, format), name,
             Options(new ReaderResourceLimits { MaxNestedDepth = 1 })));
     }
 
     [Fact]
     public void EmbeddedEmailAttachmentsKeepDistinctAssetIdsAndPayloads() {
-        var child = new EmailDocument { Subject = "Child" }; child.Body.Text = "child body";
+        var child = EmailDocument.Create().Subject("Child"); child.Body.Text = "child body";
         child.AddAttachment(new EmailAttachment { FileName = "notes.txt", ContentType = "text/plain", Content = Encoding.UTF8.GetBytes("notes") });
-        var parent = new EmailDocument { Subject = "Parent" }; parent.Body.Text = "root body";
+        var parent = EmailDocument.Create().Subject("Parent"); parent.Body.Text = "root body";
         parent.AddAttachment(new EmailAttachment { FileName = "child.eml", ContentType = "message/rfc822", EmbeddedDocument = child });
         var result = new OfficeDocumentReaderBuilder().AddEmailHandler().Build()
             .ReadDocument(new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Eml), "parent.eml");
@@ -206,7 +206,7 @@ public sealed class ReaderReviewRegressionTests {
 
     [Fact]
     public void EmailHashesIncludeSourceIdentityAndUseTheCoreFramedContract() {
-        var document = new EmailDocument { Subject = "Same" }; document.Body.Text = "Same body";
+        var document = EmailDocument.Create().Subject("Same"); document.Body.Text = "Same body";
         byte[] bytes = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml);
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler().Build();
         var first = reader.ReadDocument(bytes, "one.eml");

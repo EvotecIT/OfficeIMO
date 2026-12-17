@@ -232,20 +232,20 @@ namespace OfficeIMO.Excel.Pdf {
         /// Applies a high-level export profile by setting the Excel PDF options that correspond to that profile.
         /// </summary>
         [PowerForge.Fluent.FluentMutator("Profile")]
-        internal ExcelPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+        internal ExcelPdfExportOptions UseProfile(OfficeConversionProfile profile) {
             const ExcelPdfWorksheetFeatures richContent = ExcelPdfWorksheetFeatures.HeaderFooterImages
                 | ExcelPdfWorksheetFeatures.Hyperlinks | ExcelPdfWorksheetFeatures.Images | ExcelPdfWorksheetFeatures.Charts;
             switch (profile) {
-                case PdfCore.PdfExportProfile.Faithful:
-                case PdfCore.PdfExportProfile.PrintReady:
+                case OfficeConversionProfile.Faithful:
+                case OfficeConversionProfile.PrintReady:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas;
                     WorksheetFeatures = ExcelPdfWorksheetFeatures.All;
                     break;
-                case PdfCore.PdfExportProfile.Lightweight:
+                case OfficeConversionProfile.Lightweight:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
                     WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~richContent;
                     break;
-                case PdfCore.PdfExportProfile.TextOnly:
+                case OfficeConversionProfile.TextOnly:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
                     WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(richContent | ExcelPdfWorksheetFeatures.CellStyles);
                     break;

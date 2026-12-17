@@ -53,7 +53,7 @@ public sealed class EmailStoreItemContentAvailabilityTests {
     [Fact]
     public void TreatsAnEmptyBodyAsCompleteInANonCachedStore() {
         var item = new EmailStoreItem(
-            "pst:00008004", "pst:00008022", new EmailDocument(),
+            "pst:00008004", "pst:00008022", EmailDocument.Create(),
             loadedParts: EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies,
             format: EmailStoreFormat.Pst);
 
@@ -65,7 +65,7 @@ public sealed class EmailStoreItemContentAvailabilityTests {
     }
 
     private static EmailDocument CreateDocumentWithMissingAttachment() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(new EmailAttachment {
             FileName = "remote.bin",
             Length = 4096,

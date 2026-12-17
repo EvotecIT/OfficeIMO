@@ -26,7 +26,7 @@ byte[] pdf = html.RenderPdf(request).Value.ToBytes();
 
 ## HTML images with a render request
 
-`html.RenderImages(request)` → `html.ToImages(request)`, and `RenderImagesAsync` → `ToImagesAsync`.
+For an explicit render request use `html.RenderImages(request)` or `(await html.RenderImagesAsync(request)).Value`. The async result also carries the report. With export options use `html.ToImages(options)` or `html.ToImagesAsync(options)`.
 
 ## Browser PDF capture
 

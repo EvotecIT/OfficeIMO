@@ -31,10 +31,10 @@ public sealed class PdfColumnStartContinuationTests {
         byte[] bytes = PdfDocument.Create(Options()).Paragraph(p => p.AddText(Markers("Prelude", 12)), style: ParagraphStyle())
             .Columns(columns => {
                 if (kind == "paragraph") {
-                    var style = ParagraphStyle(); style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(120));
+                    var style = ParagraphStyle(); style.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(120));
                     columns.Paragraph(p => p.AddText("Marker001"), style: style);
                 } else columns.NumberedList(new[] { new PdfListItem("Marker001") }, style: new PdfListStyle {
-                    LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(120)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0)
+                    LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(120)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0)
                 });
             }, ColumnOptions()).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
@@ -53,13 +53,13 @@ public sealed class PdfColumnStartContinuationTests {
         byte[] bytes = PdfDocument.Create(Options()).Paragraph(p => p.AddText(Markers("Prelude", 12)), style: ParagraphStyle())
             .Columns(columns => {
                 if (kind == "heading") columns.H1("Marker001", style: new PdfHeadingStyle {
-                    FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+                    FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                 });
                 else if (kind == "paragraph") {
                     var style = ParagraphStyle(); style.KeepWithNext = true;
                     columns.Paragraph(p => p.AddText("Marker001"), style: style);
                 } else if (kind == "list") columns.NumberedList(new[] { new PdfListItem("Marker001") }, style: new PdfListStyle {
-                    LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
+                    LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
                 });
                 else columns.Panel(content => content.Paragraph(p => p.AddText("Marker001"), style: ParagraphStyle()), new PdfPanelStyle {
                     Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
@@ -116,7 +116,7 @@ public sealed class PdfColumnStartContinuationTests {
         byte[] bytes = PdfDocument.Create(Options()).Columns(columns => {
             columns.Paragraph(p => p.AddText(Markers("Prelude", 32)), style: ParagraphStyle());
             if (kind == "heading") columns.H1("Marker001", style: new PdfHeadingStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+                FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             });
             else AddKeptContent(columns, kind, 4);
             int count = kind == "heading" ? 9 : 6;
@@ -138,7 +138,7 @@ public sealed class PdfColumnStartContinuationTests {
             content.Paragraph(p => p.AddText(Markers("Marker", count)), style: style);
         } else if (kind == "list") content.NumberedList(Enumerable.Range(1, count)
             .Select(index => new PdfListItem($"Marker{index:D3}")), style: new PdfListStyle {
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
             });
         else if (kind == "panel") content.Panel(panel => panel.Paragraph(p => p.AddText(Markers("Marker", count)), style: ParagraphStyle()),
             new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
@@ -157,7 +157,7 @@ public sealed class PdfColumnStartContinuationTests {
         Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(400)),
         Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
     }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false, MaxGeneratedPages = 4 };
-    private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
+    private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false };
     private static PdfMultiColumnOptions ColumnOptions() => new() { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true };
 }

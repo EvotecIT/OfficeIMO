@@ -24,7 +24,7 @@ public sealed class EmailStoreHtmlBodyTextProjector : IEmailStoreBodyTextProject
         ArgumentNullException.ThrowIfNull(document);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCharacters);
         cancellationToken.ThrowIfCancellationRequested();
-        var view = new EmailDocument();
+        var view = EmailDocument.Create();
         switch (bodyField) {
             case EmailStoreContentSearchFields.TextBody: view.Body.Text = document.Body.Text; break;
             case EmailStoreContentSearchFields.HtmlBody: view.Body.Html = document.Body.Html; break;

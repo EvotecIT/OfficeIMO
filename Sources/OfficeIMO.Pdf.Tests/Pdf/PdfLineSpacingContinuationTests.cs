@@ -43,7 +43,8 @@ public sealed class PdfLineSpacingContinuationTests {
             p.AddText(atBoundary ? "E" : "B\nC\nD\nE\nF\nG\nH\nI\nJ").FontSize(global::OfficeIMO.OfficeLength.Points(8));
         }, style: new PdfParagraphStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(8), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
-            LineSpacing = multiple ? PdfLineSpacing.Multiple(1) : PdfLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20), 1)
+            NaturalLineHeightMultiplier = 1,
+            LineSpacing = multiple ? OfficeLineSpacing.Multiple(1) : OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20))
         }), new PdfMultiColumnOptions {
             ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(12), BalanceParagraphLines = true, BalanceLastPage = !atBoundary,
             ColumnDefinitions = atBoundary ? new[] {

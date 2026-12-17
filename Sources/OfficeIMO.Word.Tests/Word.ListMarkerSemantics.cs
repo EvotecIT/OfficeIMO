@@ -342,7 +342,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Equal("FF0000", info.MarkerColorHex);
         Assert.Equal(900, info.LeftIndentTwips);
         Assert.Equal(300, info.HangingIndentTwips);
-        Assert.Equal(WordListLevelAlignment.Right, info.LevelJustification);
+        Assert.Equal(OfficeHorizontalAlignment.Right, info.Alignment);
         Assert.Equal(WordListLevelSuffix.Space, info.LevelSuffix);
         Assert.Equal("◆", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
     }

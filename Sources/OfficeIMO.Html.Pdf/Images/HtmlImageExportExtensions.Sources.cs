@@ -24,7 +24,7 @@ public static partial class HtmlImageExportExtensions {
         HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) {
         HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
         resolved.Format = OfficeImageExportFormat.Svg;
-        OfficeImageExportResult result = await document.ToImageAsync(resolved, cancellationToken).ConfigureAwait(false);
-        return new OfficeConversionResult<string>(Encoding.UTF8.GetString(result.Bytes), result.CreateReport());
+        var result = await document.ToImageAsync(resolved, cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<string>(Encoding.UTF8.GetString(result.Value.Bytes), result.Report);
     }
 }

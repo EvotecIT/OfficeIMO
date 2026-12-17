@@ -13,16 +13,12 @@ public static class PublisherDocumentImageConversionExtensions {
         OfficeImageReportDelivery.Images(options, "Publisher", () => CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Renders selected source pages asynchronously and returns the images with their fidelity report.</summary>
-    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this PublisherDocument document,
-        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        var timer = Stopwatch.StartNew();
-        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
-        IReadOnlyList<OfficeImageExportResult> images = await OfficeImageReportDelivery.ImagesAsync(options, "Publisher",
-            () => CreateOperation(document, options).ExportAsync(cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
-            OfficeImageExportEvidence.CreateReport("Publisher", format, images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
-    }
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this PublisherDocument document,
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeImageReportDelivery.ImagesAsync(options, "Publisher", () => {
+            cancellationToken.ThrowIfCancellationRequested();
+            return CreateOperation(document, options).ExportAsync(cancellationToken);
+        });
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

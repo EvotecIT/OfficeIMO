@@ -23,9 +23,9 @@ public partial class Word {
     public void SaveAsPdf_LogicalTableAlignmentUsesEffectiveDirection(string token, bool rightToLeft, bool inherited) {
         using WordDocument document = WordDocument.Create();
         WordTable left = AddNativeInputTable(document, "PhysicalLeft");
-        left.Alignment = WordTableAlignment.Left;
+        left.Alignment = OfficeHorizontalAlignment.Left;
         WordTable right = AddNativeInputTable(document, "PhysicalRight");
-        right.Alignment = WordTableAlignment.Right;
+        right.Alignment = OfficeHorizontalAlignment.Right;
         WordTable logical = AddNativeInputTable(document, "LogicalCell");
         logical.Edit(t => t.TableProperties!.AddChild(new W.BiDiVisual { Val = rightToLeft ? W.OnOffOnlyValues.On : W.OnOffOnlyValues.Off }, true));
         W.TableJustification declaration = new();
@@ -43,7 +43,7 @@ public partial class Word {
             });
         } else {
             logical.Edit(t => t.TableProperties!.TableJustification = declaration);
-            Assert.Equal((token == "end") != rightToLeft ? WordTableAlignment.Right : WordTableAlignment.Left,
+            Assert.Equal((token == "end") != rightToLeft ? OfficeHorizontalAlignment.Right : OfficeHorizontalAlignment.Left,
                 logical.Alignment);
         }
 

@@ -6,9 +6,9 @@ namespace OfficeIMO.Email.Tests;
 public sealed class TnefResourceLimitTests {
     [Fact]
     public void RejectsEmbeddedMessagePayloadBeyondTheAttachmentLimit() {
-        var child = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "embedded" };
+        var child = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("embedded");
         child.Body.Text = new string('x', 2048);
-        var parent = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "parent" };
+        var parent = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("parent");
         parent.AddAttachment(new EmailAttachment { FileName = "child.dat", EmbeddedDocument = child });
         byte[] bytes = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Tnef);
 
@@ -198,11 +198,10 @@ public sealed class TnefResourceLimitTests {
 
     [Fact]
     public void RoundTripsLegacyCodePageAcrossTnefAttributesAndMapiBytes() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.Tnef,
-            OutlookCodePage = 932,
-            Subject = "日本語の件名"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.Tnef)
+            .OutlookCodePage(932)
+            .Subject("日本語の件名");
         source.Body.Html = "<p>日本語の本文</p>";
 
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(

@@ -95,13 +95,13 @@ public partial class PdfPageFootnoteTests {
             document.Content.Heading(2, "OwnerBody", paragraph => paragraph.AddRuns(new[] { run }),
                 OfficeAlignment.Left, null, new PdfHeadingStyle {
                     FontSize = global::OfficeIMO.OfficeLength.Points(8), Font = PdfStandardFont.Helvetica, Bold = false,
-                    LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
+                    LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
                     KeepWithNext = false
                 });
         } else if (owner == "list") {
             document.Content.NumberedList(new[] { PdfListItem.Rich(new[] { run }) }, style: new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(8), MarkerFontSize = global::OfficeIMO.OfficeLength.Points(8), MarkerFont = PdfStandardFont.Helvetica,
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
                 ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = false, KeepWithNext = false
             });
         } else {
@@ -141,18 +141,18 @@ public partial class PdfPageFootnoteTests {
         var spacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D);
         if (owner == "paragraph") {
             document.Content.Paragraph("OwnerBody", style: new PdfParagraphStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(10), LineSpacing = spacing, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
+                FontSize = global::OfficeIMO.OfficeLength.Points(10), LayoutLineSpacing = spacing, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
                 WidowControl = false
             });
         } else if (owner == "heading") {
             document.Content.Heading("OwnerBody", 2, style: new PdfHeadingStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(10), Font = PdfStandardFont.Helvetica, Bold = false,
-                LineSpacing = spacing, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8), KeepWithNext = false
+                LayoutLineSpacing = spacing, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8), KeepWithNext = false
             });
         } else if (owner == "list") {
             document.Content.NumberedList(new[] { "OwnerBody" }, style: new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(10), MarkerFontSize = global::OfficeIMO.OfficeLength.Points(10), MarkerFont = PdfStandardFont.Helvetica,
-                LineSpacing = spacing, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0),
+                LayoutLineSpacing = spacing, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0),
                 KeepTogether = false, KeepWithNext = false
             });
         } else {
@@ -190,7 +190,7 @@ public partial class PdfPageFootnoteTests {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: BodyAfterStyle(0));
         document.Content.Paragraph("FirstBody\nLastBody", style: new PdfParagraphStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(10), LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D),
+            FontSize = global::OfficeIMO.OfficeLength.Points(10), LayoutLineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8), WidowControl = false, KeepTogether = keepTogether
         });
 
@@ -215,7 +215,7 @@ public partial class PdfPageFootnoteTests {
 
     private static PdfParagraphStyle BodyAfterStyle(double after) => new() {
         FontSize = global::OfficeIMO.OfficeLength.Points(8),
-        LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)),
+        LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)),
         WidowControl = false,
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(after)

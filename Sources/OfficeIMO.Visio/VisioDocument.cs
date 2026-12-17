@@ -10,6 +10,8 @@ namespace OfficeIMO.Visio {
     /// Represents a Visio document containing pages.
     /// </summary>
     public sealed partial class VisioDocument {
+        private VisioDocument() { }
+
         private enum BuiltinGeometryKind {
             Rectangle,
             Ellipse,

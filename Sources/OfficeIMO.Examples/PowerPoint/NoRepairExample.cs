@@ -43,7 +43,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 "Typed helpers for layouts and measurements",
                 "Speaker notes and slide transitions"
             });
-            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             if (File.Exists(imagePath)) {
                 features.AddImage(imagePath, rightColumn.Left, rightColumn.Top, rightColumn.Width, rightColumn.Height);
@@ -72,7 +72,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 });
             table.ApplyStyle(PowerPointTableStylePreset.Default);
             table.ColumnWidthsEvenly();
-            table.HeaderRow = true;
+            table.FirstRow = true;
             table.BandedRows = true;
 
             OfficeChartData chartData = new OfficeChartData(rows.Select(r => r.Product), new[] {

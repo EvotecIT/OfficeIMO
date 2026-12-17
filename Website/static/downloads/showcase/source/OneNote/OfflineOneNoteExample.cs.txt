@@ -7,7 +7,8 @@ namespace OfficeIMO.Examples.OneNote;
 
 internal static class OfflineOneNoteExample {
     internal static void Example(string folderPath) {
-        var section = new global::OfficeIMO.OneNote.OneNoteSection { Name = "Offline planning" };
+        var section = global::OfficeIMO.OneNote.OneNoteSection.Create();
+        section.Name = "Offline planning";
         var page = new global::OfficeIMO.OneNote.OneNotePage { Title = "Release checklist" };
 
         var introduction = new global::OfficeIMO.OneNote.OneNoteParagraph();

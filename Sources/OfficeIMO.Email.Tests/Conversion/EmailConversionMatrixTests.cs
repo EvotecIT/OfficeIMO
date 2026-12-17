@@ -162,14 +162,13 @@ public sealed class EmailConversionMatrixTests {
 
     private static EmailDocument CreateDocument(OutlookItemKind kind) {
         DateTimeOffset start = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = kind,
-            Subject = "Matrix " + kind,
-            MessageId = "matrix-" + kind.ToString().ToLowerInvariant() + "@example.com",
-            Date = start,
-            From = new EmailAddress("sender@example.com", "Sender")
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(kind)
+            .Subject("Matrix " + kind)
+            .MessageId("matrix-" + kind.ToString().ToLowerInvariant() + "@example.com")
+            .Date(start)
+            .From(new EmailAddress("sender@example.com", "Sender"));
         if (kind == OutlookItemKind.Message) {
             document.Body.Text = "Matrix body";
             document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,

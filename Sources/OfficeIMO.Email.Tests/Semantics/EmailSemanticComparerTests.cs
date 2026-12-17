@@ -169,15 +169,14 @@ public sealed class EmailSemanticComparerTests {
     }
 
     private static EmailDocument CreateDocument(byte[] payload) {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Message,
-            MessageClass = "IPM.Note",
-            Subject = "semantic subject",
-            MessageId = "semantic@example.test",
-            Date = new DateTimeOffset(2026, 7, 17, 5, 0, 0, TimeSpan.Zero),
-            From = new EmailAddress("sender@example.test", "Sender")
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Message)
+            .MessageClass("IPM.Note")
+            .Subject("semantic subject")
+            .MessageId("semantic@example.test")
+            .Date(new DateTimeOffset(2026, 7, 17, 5, 0, 0, TimeSpan.Zero))
+            .From(new EmailAddress("sender@example.test", "Sender"));
         document.Body.Text = "semantic body";
         document.AddHeader(new EmailHeader("X-Test", "value", "raw value"));
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,

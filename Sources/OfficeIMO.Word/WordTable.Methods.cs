@@ -500,19 +500,6 @@ namespace OfficeIMO.Word {
         /// </code>
         /// </example>
         public WordTable Clone() {
-            return CloneAfterSelf();
-        }
-
-        /// <summary>
-        /// Clones the table and inserts the clone after the current table.
-        /// </summary>
-        /// <returns>The cloned <see cref="WordTable"/>.</returns>
-        /// <example>
-        /// <code>
-        /// WordTable copy = table.CloneAfterSelf();
-        /// </code>
-        /// </example>
-        public WordTable CloneAfterSelf() {
             return CloneRelativeTo(TableNode, after: true);
         }
 

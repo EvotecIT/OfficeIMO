@@ -29,7 +29,7 @@ internal static partial class PdfWriter {
             }
 
             if (closingSpace.RequiresFullAdvance ||
-                listStyle?.LineSpacing?.FontLineBoxMultiplier != null && listStyle.LineSpacing.Rule == PdfLineSpacingRule.Multiple) {
+                listStyle?.LayoutLineSpacing?.FontLineBoxMultiplier != null && listStyle.LayoutLineSpacing.Rule == OfficeLineSpacingRule.Multiple) {
                 prepared ??= PrepareListLayout(list, frameWidth, fontSize, topLevelSpacing: true);
                 TableCellTextLayout first = prepared.Items[0].TextLayout;
                 return (spacingBefore + (first.LineCount == 0 ? 0D :

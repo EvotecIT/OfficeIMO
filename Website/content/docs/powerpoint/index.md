@@ -50,7 +50,7 @@ OfficeRect[] halves = content
 PowerPointTextBox body = slide.AddTextBox(string.Empty, halves[0]);
 body.AddList(["Customer portal 2.4 is live", "Onboarding guide covers single sign-on", "Two open incidents, both with an owner", "Response time is down for a third week"]);
 body.FontSize = OfficeLength.Points(24);
-body.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.1), spaceAfter: OfficeLength.Points(14));
+body.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.1), spacingAfter: OfficeLength.Points(14));
 
 Week[] weeks = [new("Week 45", 310), new("Week 46", 270), new("Week 47", 240), new("Week 48", 190)];
 slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(weeks, nameof(Week.Name), nameof(Week.Milliseconds)), new PowerPointChartOptions {

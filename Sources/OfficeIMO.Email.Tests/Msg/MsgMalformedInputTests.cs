@@ -10,10 +10,10 @@ public sealed class MsgMalformedInputTests {
         const string bodyStream = "__substg1.0_1000001F";
         const string propertiesStream = "__properties_version1.0";
         const uint sentDateTag = 0x00390040;
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg, Subject = "Readable subject",
-            Date = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero)
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+.Subject("Readable subject")
+            .Date(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
         DateTimeOffset createdDate = new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
         source.MessageMetadata.CreatedDate = createdDate;
         source.Body.Text = "Portable body";
@@ -44,10 +44,9 @@ public sealed class MsgMalformedInputTests {
 
     [Fact]
     public void CorruptNamedPropertyGuidIsDiagnosedWithoutDroppingStandardMessageData() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "survives"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("survives");
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
             name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
@@ -67,10 +66,9 @@ public sealed class MsgMalformedInputTests {
 
     [Fact]
     public void OutOfRangeNamedPropertyIndexIsDiagnosedWithoutDroppingStandardMessageData() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "standard data survives"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("standard data survives");
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
             name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
@@ -91,7 +89,7 @@ public sealed class MsgMalformedInputTests {
 
     [Fact]
     public void TruncatedCompoundFileReturnsStructuredErrors() {
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "truncated" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("truncated");
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(valid.Take(100).ToArray());
@@ -103,11 +101,10 @@ public sealed class MsgMalformedInputTests {
 
     [Fact]
     public void ProtectedPayloadMetadataSurvivesWhenAttachmentBytesAreSkipped() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = "IPM.Note.SMIME",
-            Subject = "protected"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass("IPM.Note.SMIME")
+            .Subject("protected");
         source.AddAttachment(new EmailAttachment {
             FileName = "smime.p7m",
             ContentType = "application/pkcs7-mime",

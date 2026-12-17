@@ -99,8 +99,8 @@ public sealed class AddOfficePowerPointParagraphCommand : PowerPointTextPlacemen
             var paragraph = body != null ? body.Box.AddParagraph() : textScope!.StartParagraph();
             paragraph.Text = Content == null ? Text : string.Empty;
             if (Alignment.HasValue) paragraph.Alignment = PowerPointTextFormatting.Alignment(Alignment.Value);
-            if (SpacingBefore.HasValue) paragraph.SpaceBefore = SpacingBefore.Value;
-            if (SpacingAfter.HasValue) paragraph.SpaceAfter = SpacingAfter.Value;
+            if (SpacingBefore.HasValue) paragraph.SpacingBefore = SpacingBefore.Value;
+            if (SpacingAfter.HasValue) paragraph.SpacingAfter = SpacingAfter.Value;
             if (Content != null) {
                 paragraph.ClearInlineContent();
                 var inline = body != null ? new PowerPointTextScope(scope!, paragraph) : new PowerPointTextScope(textScope!, paragraph);

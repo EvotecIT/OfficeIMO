@@ -263,7 +263,7 @@ public sealed class ReaderEmailStoreModularTests {
         byte[] payload = Encoding.UTF8.GetBytes(text);
         byte[] source;
         if (extension == ".emlx") {
-            var document = new EmailDocument { Subject = "Streaming attachment" };
+            var document = EmailDocument.Create().Subject("Streaming attachment");
             document.AddAttachment(new EmailAttachment {
                 FileName = "note.txt", ContentType = "text/plain", Content = payload
             });
@@ -317,7 +317,7 @@ public sealed class ReaderEmailStoreModularTests {
             "officeimo-reader-store-items-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
-            var html = new EmailDocument { Subject = "HTML item" };
+            var html = EmailDocument.Create().Subject("HTML item");
             html.Body.Html = "<html><body><p>Visible semantic HTML</p>" +
                 "<script>hidden-script-marker</script></body></html>";
             File.WriteAllBytes(Path.Combine(folder, "01-html.eml"),
@@ -325,7 +325,7 @@ public sealed class ReaderEmailStoreModularTests {
 
             RtfDocument rtf = RtfDocument.Create();
             rtf.AddParagraph("Visible semantic RTF");
-            var rtfMessage = new EmailDocument { Subject = "RTF item" };
+            var rtfMessage = EmailDocument.Create().Subject("RTF item");
             rtfMessage.Body.Rtf = rtf.ToRtf();
             File.WriteAllBytes(Path.Combine(folder, "02-rtf.eml"),
                 new EmailDocumentWriter().ToBytes(rtfMessage, EmailFileFormat.Eml));

@@ -47,7 +47,7 @@ public sealed class NotebookSaveSafetyTests {
             string source = Path.Combine(directory, "Source");
             string destination = Path.Combine(directory, "Destination");
             var notebook = new OneNoteNotebook { Name = "Source" };
-            notebook.AddSection(new OneNoteSection { Name = "Missing" });
+            notebook.AddSection(OneNoteSection.Create().Name("Missing"));
             notebook.SaveToDirectory(source);
             File.Delete(Path.Combine(source, "Missing.one"));
 
@@ -71,7 +71,7 @@ public sealed class NotebookSaveSafetyTests {
         try {
             var notebook = new OneNoteNotebook { Name = "Source" };
             var group = new OneNoteSectionGroup { Name = "Group" };
-            group.AddSection(new OneNoteSection { Name = "Notes" });
+            group.AddSection(OneNoteSection.Create().Name("Notes"));
             notebook.AddSectionGroup(group);
             notebook.SaveToDirectory(directory);
             string groupDirectory = Path.Combine(directory, "Group");

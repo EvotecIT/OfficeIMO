@@ -29,14 +29,14 @@ public partial class PdfDocumentVisualQualityTests {
                 height: 44,
                 borderColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.8D),
                 fillColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95D, 0.98D, 1D),
-                textAlign: OfficeAlignment.Center,
+                textAlignment: OfficeAlignment.Center,
                 padding: 4D,
                 lineHeight: 11D)
             .HighlightAnnotation("Flow highlight", width: 120, height: 12, color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0.9D, 0.1D))
             .Canvas(canvas => canvas
                 .Text("Canvas text", global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(28))
                 .TextAnnotation("Canvas note", global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), PdfTextAnnotationIcon.Help, global::OfficeIMO.OfficeColor.FromNormalizedRgb(0D, 0.5D, 1D))
-                .FreeTextAnnotation("Canvas free text wraps as a right aligned reviewer callout", global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(48), borderColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.8D), fillColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95D, 0.98D, 1D), textAlign: OfficeAlignment.Right, padding: global::OfficeIMO.OfficeLength.Points(5D), lineHeight: OfficeLength.Inches(1D / 6D))
+                .FreeTextAnnotation("Canvas free text wraps as a right aligned reviewer callout", global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(48), borderColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.8D), fillColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95D, 0.98D, 1D), textAlignment: OfficeAlignment.Right, padding: global::OfficeIMO.OfficeLength.Points(5D), lineHeight: OfficeLength.Inches(1D / 6D))
                 .HighlightAnnotation("Canvas highlight", global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0.9D, 0.1D)))
             .ToBytes();
 
@@ -130,7 +130,7 @@ public partial class PdfDocumentVisualQualityTests {
                 height: 44,
                 borderColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.8D),
                 fillColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95D, 0.98D, 1D),
-                textAlign: OfficeAlignment.Center,
+                textAlignment: OfficeAlignment.Center,
                 padding: 4D,
                 lineHeight: 11D)
             .HighlightAnnotation("Flattened highlight", width: 120, height: 14, color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0.9D, 0.1D))
@@ -168,7 +168,7 @@ public partial class PdfDocumentVisualQualityTests {
                 height: 44,
                 borderColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.8D),
                 fillColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95D, 0.98D, 1D),
-                textAlign: OfficeAlignment.Center,
+                textAlignment: OfficeAlignment.Center,
                 padding: 4D,
                 lineHeight: 11D)
             .HighlightAnnotation("Existing highlight appearance", width: 120, height: 14, color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0.9D, 0.1D))
@@ -883,7 +883,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 0, 20));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, fontSize: 0));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, alignment: OfficeAlignment.Justify));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, textAlign: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, textAlignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, padding: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().FreeTextAnnotation("note", 120, 20, lineHeight: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().HighlightAnnotation("note", 0, 20));
@@ -892,7 +892,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().Canvas(canvas => canvas.TextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), width: global::OfficeIMO.OfficeLength.Points(0))));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation(" ", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20))));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20))));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), textAlign: OfficeAlignment.Justify)));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), textAlignment: OfficeAlignment.Justify)));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), padding: global::OfficeIMO.OfficeLength.Points(-1))));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().Canvas(canvas => canvas.FreeTextAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), lineHeight: OfficeLength.Zero)));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().Canvas(canvas => canvas.HighlightAnnotation("note", global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20))));

@@ -439,7 +439,7 @@ internal sealed class PdfTableCellParagraph {
     /// <summary>Projects the same captured cell paragraph into the shared contained-flow planner.</summary>
     internal RichParagraphBlock ToBlock() {
         var style = new PdfParagraphStyle {
-            FontSize = FontSize, LineSpacing = LineSpacing, LineHeight = LineHeight,
+            FontSize = FontSize, LayoutLineSpacing = LineSpacing, LineHeight = LineHeight,
             SpacingBefore = SpacingBefore, SpacingAfter = SpacingAfter,
             IndentStart = LeftIndent, IndentEnd = RightIndent, FirstLineIndent = FirstLineIndent,
             DefaultTabStopWidth = DefaultTabStopWidth, WidowControl = WidowControl ?? false,

@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests.Pdf {
                 ascentOnly.ContributesLineBoxDescent = false;
                 var style = new PdfParagraphStyle {
                     FontSize = global::OfficeIMO.OfficeLength.Points(11D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
-                    LineSpacing = PdfLineSpacing.Multiple(1.5D).WithFontLineBoxBaseline(1.5D).WithLineGrid(18D)
+                    LayoutLineSpacing = PdfLineSpacing.Multiple(1.5D).WithFontLineBoxBaseline(1.5D).WithLineGrid(18D)
                 };
                 return PdfDocument.Create(options)
                     .Paragraph(paragraph => paragraph.AddRuns(new[] {
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests.Pdf {
                 paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
                 paragraph.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));
             },
-                style: new PdfParagraphStyle { LineSpacing = spacing })));
+                style: new PdfParagraphStyle { LayoutLineSpacing = spacing })));
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
             Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             Assert.Equal(2, letters.Length);
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests.Pdf {
                 paragraph.RunDefaults.FontFamily = "Natural device metrics";
                 paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
                 paragraph.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));
-            }, style: new PdfParagraphStyle { LineSpacing = spacing });
+            }, style: new PdfParagraphStyle { LayoutLineSpacing = spacing });
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
             IReadOnlyList<Letter> letters = pdf.GetPage(1).Letters;
             Letter first = Assert.Single(letters, letter => letter.Value == "A");

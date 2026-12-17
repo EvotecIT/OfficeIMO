@@ -53,7 +53,7 @@ public sealed class CabinetReaderTests {
     public void ReadsPackagesWhoseUtf8MemberNamesLackTheUtf8Attribute() {
         // OneNote for Microsoft 365 writes UTF-8 CFFILE names without _A_NAME_IS_UTF (0x80).
         var notebook = new OneNoteNotebook { Name = "マイ ノートブック" };
-        var section = new OneNoteSection { Name = "セクション1" };
+        var section = OneNoteSection.Create().Name("セクション1");
         section.AddPage(new OneNotePage { Title = "Page" });
         notebook.AddSection(section);
         byte[] package = notebook.ToBytes();

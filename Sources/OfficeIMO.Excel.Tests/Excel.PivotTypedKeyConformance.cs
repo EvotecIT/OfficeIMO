@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests
                 }
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(count, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(count, lookups.Calculate());
                 for (int row = 0; row < count; row++) AssertPivotLookupOracleValue(expected[row, 0], lookups.Cell(row + 1, 2).GetValue().Value);
                 document.Save(output);
             }

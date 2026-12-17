@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "AdvancedDocument2.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var table = document.AddTable(1, 3);
-                table.Alignment = WordTableAlignment.Right;
+                table.Alignment = OfficeHorizontalAlignment.Right;
                 table.Width = WordTableWidth.Percent(100);
                 table.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(75)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(100)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(75)) };
 

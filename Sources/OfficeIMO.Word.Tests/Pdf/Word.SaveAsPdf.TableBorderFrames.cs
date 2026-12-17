@@ -80,9 +80,9 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordTableAlignment.Center, 185.9D)]
-    [InlineData(WordTableAlignment.Right, 281.65D)]
-    public void SaveAsPdf_SpacedTableAlignsItsWholeFrame(WordTableAlignment alignment, double firstTextX) {
+    [InlineData(OfficeHorizontalAlignment.Center, 185.9D)]
+    [InlineData(OfficeHorizontalAlignment.Right, 281.65D)]
+    public void SaveAsPdf_SpacedTableAlignsItsWholeFrame(OfficeHorizontalAlignment alignment, double firstTextX) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 2, 2, 120);
         table.Alignment = alignment;

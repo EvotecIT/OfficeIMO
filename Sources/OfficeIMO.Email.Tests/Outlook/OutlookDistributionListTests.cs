@@ -25,12 +25,11 @@ public sealed class OutlookDistributionListTests {
         var list = new OutlookDistributionList { Name = "Project Team" };
         list.Add(new EmailAddress("alice@example.test", "Alice"));
         list.Add(new EmailAddress("bob@example.test", "Bob"));
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.DistributionList,
-            Subject = "Project Team",
-            DistributionList = list
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.DistributionList)
+            .Subject("Project Team")
+            .DistributionList(list);
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument result = new EmailDocumentReader().ReadDocument(bytes).Document;

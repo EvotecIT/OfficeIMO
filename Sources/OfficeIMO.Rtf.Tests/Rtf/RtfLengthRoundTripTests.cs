@@ -35,8 +35,8 @@ public class RtfLengthRoundTripTests {
         RtfParagraph readParagraph = read.Paragraphs[0];
         Assert.Equal(OfficeLength.Points(36), readParagraph.LeftIndent);
         Assert.Equal(OfficeLength.Points(-18), readParagraph.FirstLineIndent);
-        Assert.Equal(OfficeLength.Points(6), readParagraph.SpaceBefore);
-        Assert.Equal(OfficeLength.Points(12.25), readParagraph.SpaceAfter);
+        Assert.Equal(OfficeLength.Points(6), readParagraph.SpacingBefore);
+        Assert.Equal(OfficeLength.Points(12.25), readParagraph.SpacingAfter);
         Assert.Equal(RtfLineSpacing.Exact(OfficeLength.Points(15)), readParagraph.LineSpacing);
         Assert.Equal(OfficeLength.Inches(1.25), Assert.Single(readParagraph.TabStops).Position);
         RtfRun run = Assert.Single(readParagraph.Runs);

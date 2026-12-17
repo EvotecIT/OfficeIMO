@@ -27,8 +27,8 @@ namespace OfficeIMO.Tests {
             PowerPointParagraph first = cell.Paragraphs.Single();
             PowerPointParagraph second = cell.AddParagraph("Cell spaced second");
             PowerPointSlideVisualInfo unspaced = slide.CreateVisualSnapshot();
-            first.SpaceAfter(global::OfficeIMO.OfficeLength.Points(16));
-            second.SpaceBefore(global::OfficeIMO.OfficeLength.Points(4));
+            first.SpacingAfter(global::OfficeIMO.OfficeLength.Points(16));
+            second.SpacingBefore(global::OfficeIMO.OfficeLength.Points(4));
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage();

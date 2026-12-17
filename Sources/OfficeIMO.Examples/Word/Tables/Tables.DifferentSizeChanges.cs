@@ -25,7 +25,7 @@ internal static partial class Tables {
             // Setting width=100 with Pct is invalid (should be 5000 for 100%)
             // Word will likely treat this strangely or default
             wordTable1.Width = WordTableWidth.Percent(2);
-            wordTable1.Alignment = WordTableAlignment.Center;
+            wordTable1.Alignment = OfficeHorizontalAlignment.Center;
             Console.WriteLine($"Table 2 - Invalid Pct Width Layout: {wordTable1.LayoutMode}");
             document.AddParagraph();
 

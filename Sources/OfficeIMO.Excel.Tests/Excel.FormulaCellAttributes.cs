@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             });
 
             using var document = ExcelDocument.Load(new MemoryStream(bytes, false));
-            Assert.Equal(1, document.Sheets[0].RecalculateSupportedFormulas());
+            Assert.Equal(1, document.Sheets[0].Calculate());
 
             Assert.True(document.Sheets[0].TryGetCachedFormulaValue(1, 1, out string? value));
             Assert.Equal("2", value);
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
 
             using var document = ExcelDocument.Load(new MemoryStream(bytes, false));
             document.Sheets[0].Cell(2, 1).Value(7d);
-            document.Sheets[0].RecalculateSupportedFormulas();
+            document.Sheets[0].Calculate();
 
             Assert.Equal(7d, document.Sheets[0].Cell(2, 2).GetValue().Value);
         }

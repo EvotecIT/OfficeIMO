@@ -11,7 +11,7 @@ public static partial class HtmlOneNoteConverterExtensions {
     internal static HtmlToOneNoteSectionResult ConvertToOneNoteSectionWithEvidence(this HtmlConversionDocument document, HtmlOneNoteExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
         HtmlOneNoteExportOptions resolved = HtmlOneNoteExportOptions.CreateEffective(options);
-        var section = new OneNoteSection { Name = CleanName(resolved.SectionName, "Imported") };
+        var section = OneNoteSection.Create().Name(CleanName(resolved.SectionName, "Imported"));
         var result = new HtmlToOneNoteSectionResult(section);
         HtmlSemanticDocument semanticDocument = document.SemanticDocument;
         AngleSharp.Html.Dom.IHtmlDocument sourceDocument = document.CreateNativeDocumentForConversion();

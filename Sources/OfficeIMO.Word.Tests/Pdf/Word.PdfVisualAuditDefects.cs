@@ -200,11 +200,11 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("start", WordListLevelAlignment.Left)]
-    [InlineData("end", WordListLevelAlignment.Right)]
-    [InlineData("center", WordListLevelAlignment.Center)]
-    [InlineData("both", WordListLevelAlignment.Left)]
-    public void SaveAsPdf_AcceptsEveryListLevelJustificationToken(string token, WordListLevelAlignment expected) {
+    [InlineData("start", OfficeHorizontalAlignment.Left)]
+    [InlineData("end", OfficeHorizontalAlignment.Right)]
+    [InlineData("center", OfficeHorizontalAlignment.Center)]
+    [InlineData("both", OfficeHorizontalAlignment.Left)]
+    public void SaveAsPdf_AcceptsEveryListLevelJustificationToken(string token, OfficeHorizontalAlignment expected) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Item");
@@ -216,7 +216,7 @@ public partial class Word {
                     "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
         });
 
-        Assert.Equal(expected, list.Numbering.Levels[0].LevelJustification);
+        Assert.Equal(expected, list.Numbering.Levels[0].Alignment);
         using PdfPigDocument pdf = OpenAuditPdf(document);
         Assert.Contains("Item", pdf.GetPage(1).Text);
     }

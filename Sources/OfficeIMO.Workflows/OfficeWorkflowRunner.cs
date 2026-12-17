@@ -724,14 +724,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         }
     }
 
-    private static PdfExportProfile ToPdfExportProfile(OfficeConversionProfile profile) => profile switch {
-        OfficeConversionProfile.Faithful => PdfExportProfile.Faithful,
-        OfficeConversionProfile.Lightweight => PdfExportProfile.Lightweight,
-        OfficeConversionProfile.PrintReady => PdfExportProfile.PrintReady,
-        OfficeConversionProfile.TextOnly => PdfExportProfile.TextOnly,
-        _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unsupported output profile.")
-    };
-
     private static PdfOptimizationProfile ToOptimizationProfile(OfficeConversionProfile profile) => profile switch {
         OfficeConversionProfile.Faithful => PdfOptimizationProfile.Balanced,
         OfficeConversionProfile.Lightweight => PdfOptimizationProfile.MaximumCompression,

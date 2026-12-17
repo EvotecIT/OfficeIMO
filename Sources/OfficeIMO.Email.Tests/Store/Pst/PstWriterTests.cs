@@ -95,7 +95,7 @@ public sealed class PstWriterTests {
     public void Unmapped_named_property_is_preserved_under_a_diagnostic_placeholder_mapping() {
         string path = TemporaryPstPath();
         try {
-            var document = new EmailDocument { Subject = "Unknown named property" };
+            var document = EmailDocument.Create().Subject("Unknown named property");
             document.AddMapiProperty(new MapiProperty(0x8000,
                 MapiPropertyType.Unicode, "preserved-value"));
             EmailStorePstWriteReport report;
@@ -137,7 +137,7 @@ public sealed class PstWriterTests {
         const string expected = "Use password é & ready\nNext\nline & item";
         string path = TemporaryPstPath();
         try {
-            var document = new EmailDocument { Subject = "HTML-only body", MessageClass = "IPM.Note" };
+            var document = EmailDocument.Create().Subject("HTML-only body").MessageClass("IPM.Note");
             document.Body.Html = html;
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 writer.AddItem(writer.AddFolder("Mailbox"), document);
@@ -160,12 +160,11 @@ public sealed class PstWriterTests {
     public void Message_recipient_attachment_named_and_multi_value_properties_round_trip() {
         string path = TemporaryPstPath();
         try {
-            var document = new EmailDocument {
-                Subject = "Round-trip subject",
-                MessageClass = "IPM.Note",
-                From = new EmailAddress("sender@example.test", "Sender"),
-                Date = new DateTimeOffset(2025, 1, 2, 3, 4, 5, TimeSpan.Zero)
-            };
+            var document = EmailDocument.Create()
+                .Subject("Round-trip subject")
+                .MessageClass("IPM.Note")
+                .From(new EmailAddress("sender@example.test", "Sender"))
+                .Date(new DateTimeOffset(2025, 1, 2, 3, 4, 5, TimeSpan.Zero));
             document.Body.Text = "Plain body";
             document.Body.Html = "<p>HTML body</p>";
             document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
@@ -222,7 +221,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string folder = writer.AddFolder("Mailbox");
                 for (int index = 0; index < 2; index++) {
-                    var document = new EmailDocument { Subject = "Item " + index };
+                    var document = EmailDocument.Create().Subject("Item " + index);
                     document.AddAttachment(new EmailAttachment {
                         FileName = "payload.bin",
                         Content = new byte[] { 1, 2, 3, 4, 5, 6 },
@@ -305,11 +304,10 @@ public sealed class PstWriterTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
                 string folder = writer.AddFolder("Mailbox");
-                var document = new EmailDocument {
-                    Subject = privateSubject,
-                    From = new EmailAddress(privateAddress),
-                    MessageClass = "IPM.Note"
-                };
+                var document = EmailDocument.Create()
+                    .Subject(privateSubject)
+                    .From(new EmailAddress(privateAddress))
+                    .MessageClass("IPM.Note");
                 document.AddAttachment(new EmailAttachment {
                     FileName = privateFileName,
                     Content = new byte[] { 1, 2, 3, 4 },
@@ -354,8 +352,8 @@ public sealed class PstWriterTests {
         byte[] key = Enumerable.Range(1, 32).Select(value => checked((byte)value)).ToArray();
         var options = new EmailSemanticComparisonOptions { DigestKey = key };
         EmailSemanticComparisonReport comparison = EmailSemanticComparer.Compare(
-            new EmailDocument { Subject = privateSource },
-            new EmailDocument { Subject = privateDestination }, options);
+            EmailDocument.Create().Subject(privateSource),
+            EmailDocument.Create().Subject(privateDestination), options);
         Assert.False(comparison.IsMatch);
 
         try {
@@ -415,7 +413,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
                 string folder = writer.AddFolder("Mailbox");
-                var document = new EmailDocument { Subject = "verification failure" };
+                var document = EmailDocument.Create().Subject("verification failure");
                 document.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin",
                     Content = new byte[] { 1, 2, 3, 4 },
@@ -465,13 +463,13 @@ public sealed class PstWriterTests {
                     Progress = progress
                 })) {
                 folderId = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
-                writer.AddItem(folderId, new EmailDocument { Subject = "first" });
+                writer.AddItem(folderId, EmailDocument.Create().Subject("first"));
                 Assert.True(File.Exists(checkpoint));
             }
             Assert.False(File.Exists(path));
 
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint, progress)) {
-                resumed.AddItem(folderId, new EmailDocument { Subject = "second" });
+                resumed.AddItem(folderId, EmailDocument.Create().Subject("second"));
                 EmailStorePstWriteReport report = resumed.Complete();
                 Assert.Equal(2, report.ItemCount);
             }
@@ -510,7 +508,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = int.MaxValue })) {
                 string folder = writer.AddFolder("Inbox");
-                writer.AddItem(folder, new EmailDocument { Subject = "first" });
+                writer.AddItem(folder, EmailDocument.Create().Subject("first"));
                 writer.Checkpoint(expectedState);
             }
 
@@ -616,7 +614,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter sourceWriter = EmailStorePstWriter.Create(source)) {
                 string folder = sourceWriter.AddFolder("Inbox");
                 for (int index = 1; index <= 3; index++) {
-                    sourceWriter.AddItem(folder, new EmailDocument { Subject = "Message " + index });
+                    sourceWriter.AddItem(folder, EmailDocument.Create().Subject("Message " + index));
                 }
                 sourceWriter.Complete();
             }
@@ -673,7 +671,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 folderId = writer.AddFolder("Legacy folder");
-                var document = new EmailDocument { Subject = "before upgrade" };
+                var document = EmailDocument.Create().Subject("before upgrade");
                 for (int index = 0; index < 1010; index++) {
                     document.AddAttachment(new EmailAttachment {
                         FileName = $"attachment-{index:D4}.bin",
@@ -686,7 +684,7 @@ public sealed class PstWriterTests {
             if (legacyVersionOne) DowngradeCheckpointToVersionOne(checkpoint);
 
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint)) {
-                resumed.AddItem(folderId, new EmailDocument { Subject = "after upgrade" });
+                resumed.AddItem(folderId, EmailDocument.Create().Subject("after upgrade"));
                 resumed.Complete();
             }
 
@@ -719,7 +717,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
-                var document = new EmailDocument { Subject = "Legacy Free Map allocation" };
+                var document = EmailDocument.Create().Subject("Legacy Free Map allocation");
                 const int attachmentBytes = 33 * 1024 * 1024;
                 document.AddAttachment(new EmailAttachment {
                     FileName = "crossing.bin",
@@ -799,7 +797,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
                 string folder = writer.AddFolder("Mailbox");
-                writer.AddItem(folder, new EmailDocument { Subject = "checkpointed" });
+                writer.AddItem(folder, EmailDocument.Create().Subject("checkpointed"));
                 writer.Checkpoint();
             }
             Assert.True(File.Exists(checkpoint));
@@ -944,7 +942,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
                 string folder = writer.AddFolder("Inbox");
-                writer.AddItem(folder, new EmailDocument { Subject = "preflight" });
+                writer.AddItem(folder, EmailDocument.Create().Subject("preflight"));
                 writer.Complete();
             }
             File.WriteAllText(existingManifest, "keep");
@@ -990,7 +988,7 @@ public sealed class PstWriterTests {
             Directory.CreateDirectory(destinationDirectory);
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(sourcePath)) {
                 string folder = writer.AddFolder("Inbox");
-                writer.AddItem(folder, new EmailDocument { Subject = "alias preflight" });
+                writer.AddItem(folder, EmailDocument.Create().Subject("alias preflight"));
                 writer.Complete();
             }
             try {
@@ -1038,15 +1036,13 @@ public sealed class PstWriterTests {
         try {
             byte[] payload = Enumerable.Range(0, 100_000)
                 .Select(index => unchecked((byte)index)).ToArray();
-            var embedded = new EmailDocument {
-                Subject = "Embedded subject",
-                MessageClass = "IPM.Note"
-            };
+            var embedded = EmailDocument.Create()
+                .Subject("Embedded subject")
+                .MessageClass("IPM.Note");
             embedded.Body.Text = "Embedded body";
-            var document = new EmailDocument {
-                Subject = "Parent subject",
-                MessageClass = "IPM.Note"
-            };
+            var document = EmailDocument.Create()
+                .Subject("Parent subject")
+                .MessageClass("IPM.Note");
             document.Body.Rtf = "{\\rtf1\\ansi Parent RTF body}";
             document.AddAttachment(new EmailAttachment {
                 FileName = "large.bin",
@@ -1063,10 +1059,9 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 folderId = writer.AddFolder("Mailbox");
                 writer.AddItem(folderId, document);
-                writer.AddItem(folderId, new EmailDocument {
-                    Subject = "Associated configuration",
-                    MessageClass = "IPM.Configuration.Test"
-                }, isAssociated: true);
+                writer.AddItem(folderId, EmailDocument.Create()
+                    .Subject("Associated configuration")
+                    .MessageClass("IPM.Configuration.Test"), isAssociated: true);
                 writer.Complete();
             }
 

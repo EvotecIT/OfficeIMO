@@ -3,10 +3,25 @@ using OfficeIMO.Email.Store;
 namespace OfficeIMO.Email;
 
 public sealed partial class EmailDocument : IDisposable {
+    private System.IO.Stream? _destinationStream;
+
+    internal EmailDocument() { }
+
+    /// <summary>Creates an empty message in memory without associating a file.</summary>
+    public static EmailDocument Create() => new EmailDocument();
+
     private IDisposable? _contentResources;
 
     /// <summary>Gets the file this message was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; internal set; }
+
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static EmailDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
 
     /// <summary>Creates an empty message associated with a file. The file is written on save.</summary>
     public static EmailDocument Create(string path) {
@@ -206,7 +221,9 @@ public sealed partial class EmailDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public EmailSaveReport Save(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
     /// Saves the message to a file, which becomes the associated file. The extension selects the format unless
@@ -235,6 +252,7 @@ public sealed partial class EmailDocument : IDisposable {
             OfficeFileCommit.CommitTemporaryFile(stagingPath, path, conflict);
             stagingPath = string.Empty;
             FilePath = Path.GetFullPath(path);
+            _destinationStream = null;
             return Completed(result, progress, FilePath);
         } finally {
             DeleteStagedFile(stagingPath);
@@ -269,7 +287,9 @@ public sealed partial class EmailDocument : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public Task<EmailSaveReport> SaveAsync(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
     /// Asynchronously saves the message to a file, which becomes the associated file. The extension selects the format unless
@@ -298,6 +318,7 @@ public sealed partial class EmailDocument : IDisposable {
             OfficeFileCommit.CommitTemporaryFile(stagingPath, path, conflict);
             stagingPath = string.Empty;
             FilePath = Path.GetFullPath(path);
+            _destinationStream = null;
             return Completed(result, progress, FilePath);
         } finally {
             DeleteStagedFile(stagingPath);

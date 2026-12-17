@@ -150,7 +150,7 @@ public partial class HtmlWordGapClosure {
             });
         WordTable table = Assert.Single(document.Tables);
 
-        Assert.Equal(WordTableAlignment.Center, table.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, table.Alignment);
     }
 
     [Fact]

@@ -82,7 +82,7 @@ public sealed class MsgLocaleTests {
     }
 
     private static EmailDocument CreateMessage(string subject, int? locale) {
-        var document = new EmailDocument { Subject = subject, MessageClass = "IPM.Note" };
+        var document = EmailDocument.Create().Subject(subject).MessageClass("IPM.Note");
         document.Body.Text = "Synthetic body for " + subject;
         document.MessageMetadata.LocaleId = locale;
         if (locale.HasValue) {

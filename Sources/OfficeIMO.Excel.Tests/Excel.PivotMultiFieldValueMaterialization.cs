@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests
                     string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(7, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(7, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(7, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(7, lookups.Calculate());
                 document.Save(importedOutput);
             }
 
@@ -288,7 +288,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(7, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(7, lookups.Calculate());
                 document.Save(importedOutput);
             }
 
@@ -440,7 +440,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid, string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(10, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(10, lookups.Calculate());
                 document.Save(importedOutput);
             }
 

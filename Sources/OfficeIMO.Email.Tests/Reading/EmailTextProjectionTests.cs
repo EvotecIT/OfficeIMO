@@ -24,7 +24,7 @@ public sealed class EmailTextProjectionTests {
     [Fact]
     public void ReaderBodyAndAttachmentChunksRecombineWithoutBreakingUnicodeScalars() {
         string text = new string('x', 255) + "😀" + "suffix";
-        var document = new EmailDocument { Subject = new string('y', 255) + "😀" };
+        var document = EmailDocument.Create().Subject(new string('y', 255) + "😀");
         document.Body.Text = text;
         document.AddAttachment(new EmailAttachment { FileName = "text.txt", ContentType = "text/plain", Content = Encoding.UTF8.GetBytes(text) });
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().Build();

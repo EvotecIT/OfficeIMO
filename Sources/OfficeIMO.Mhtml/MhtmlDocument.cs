@@ -8,7 +8,10 @@ namespace OfficeIMO.Mhtml;
 /// <summary>
 /// Represents an MHTML web archive as an HTML document plus its decoded MIME related resources.
 /// </summary>
-public sealed partial class MhtmlDocument {
+public sealed partial class MhtmlDocument : IDisposable {
+    /// <summary>Releases the archive's underlying MIME document.</summary>
+    public void Dispose() => _mimeDocument.Dispose();
+
     private static readonly Uri FallbackBaseUri = new Uri("mhtml://archive/");
     private readonly EmailDocument _mimeDocument;
     private readonly IReadOnlyList<MhtmlResource> _resources;
@@ -146,7 +149,7 @@ public sealed partial class MhtmlDocument {
     public static MhtmlDocument Load(string path, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mhtml, options?.OnReport, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
+        using EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocument(path, cancellationToken);
         return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
@@ -154,7 +157,7 @@ public sealed partial class MhtmlDocument {
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
     public static MhtmlDocument Load(Stream stream, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Mhtml, options?.OnReport, () => {
-        EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
+        using EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocument(stream, cancellationToken);
         return new MhtmlDocument(result, null, options?.HtmlOptions);
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
@@ -163,7 +166,7 @@ public sealed partial class MhtmlDocument {
     public static Task<MhtmlDocument> LoadAsync(string path, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Mhtml, options?.OnReport, async () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
+        using EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
@@ -171,7 +174,7 @@ public sealed partial class MhtmlDocument {
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
     public static Task<MhtmlDocument> LoadAsync(Stream stream, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Mhtml, options?.OnReport, async () => {
-        EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
+        using EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, null, options?.HtmlOptions);
     }, static document => document.MimeDiagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message)));
@@ -409,11 +412,10 @@ public sealed partial class MhtmlDocument {
 
     private static EmailDocument CreateMimeDocument(string html, IEnumerable<MhtmlResource> resources,
         string? contentLocation, string? rootContentId, string? subject) {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            OutlookItemKind = OutlookItemKind.Message,
-            Subject = subject
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .OutlookItemKind(OutlookItemKind.Message)
+            .Subject(subject);
         document.Body.Html = html;
         document.Body.HtmlCharset = "utf-8";
         document.Body.HtmlContentId = rootContentId;

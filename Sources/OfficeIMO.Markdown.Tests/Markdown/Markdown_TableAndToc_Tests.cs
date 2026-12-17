@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 new { Name = "Bob", Score = 15 }
             };
             var md = MarkdownDocument.Create();
-            md.AddTable(t => t.FromAny(rows).Align(OfficeAlignment.Left, OfficeAlignment.Right));
+            md.AddTable(t => t.FromAny(rows).ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Right));
             var text = md.ToMarkdown();
             // Alignment row should contain :--- and ---:
             Assert.Contains("| :--- | ---: |", text.Replace("\r", ""));

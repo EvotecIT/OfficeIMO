@@ -16,7 +16,7 @@ internal static class OneNoteBenchmarkCorpus {
         ?? throw new ArgumentException("Unknown OneNote benchmark scale: " + name, nameof(name));
 
     internal static OneNoteSection CreateSection(int pageCount) {
-        var section = new OneNoteSection { Name = "Benchmark section" };
+        var section = OneNoteSection.Create().Name("Benchmark section");
         for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
             section.AddPage(CreatePage(pageIndex));
         }

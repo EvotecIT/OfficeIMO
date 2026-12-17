@@ -31,7 +31,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 "Slides start with the standard Office layout",
                 "You can customize theme, transitions, and layout later"
             });
-            notes.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.1), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            notes.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.1), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             presentation.Save();
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);

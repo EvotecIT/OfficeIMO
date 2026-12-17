@@ -14,7 +14,7 @@ public sealed class ArchiveLossPolicyTests {
                 if (kind == "Mapi" && format != EmailFileFormat.Eml && format != EmailFileFormat.Emlx) continue;
                 if (kind.StartsWith("Tnef", StringComparison.Ordinal) &&
                     format != EmailFileFormat.OutlookMsg && format != EmailFileFormat.OutlookTemplate) continue;
-                var child = new EmailDocument { Subject = "Nested source" };
+                var child = EmailDocument.Create().Subject("Nested source");
                 child.Body.Text = "Nested content";
                 if (kind == "Emlx") child.Properties["Emlx:Metadata:remote-id"] = "42";
                 else if (kind == "Olm") child.Properties["Olm:RawXml"] = "<source/>";
@@ -27,9 +27,9 @@ public sealed class ArchiveLossPolicyTests {
                     payload.AddTnefAttribute(new TnefAttribute(TnefAttributeLevel.Attachment, 0x0006F001, new byte[] { 7, 8 }));
                     child.AddAttachment(payload);
                 }
-                var parent = new EmailDocument { Subject = "Parent" };
+                var parent = EmailDocument.Create().Subject("Parent");
                 parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
-                var root = new EmailDocument { Subject = "Root" };
+                var root = EmailDocument.Create().Subject("Root");
                 root.AddAttachment(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
                 if (format == EmailFileFormat.Emlx) root.Properties["Emlx:Metadata:remote-id"] = "root";
                 var options = new EmailSaveOptions { LossPolicy = policy };
@@ -57,9 +57,9 @@ public sealed class ArchiveLossPolicyTests {
 
     [Fact]
     public void ExactEmbeddedMimePayloadReuseDoesNotAnalyzeAnUnusedProjection() {
-        var child = new EmailDocument { Subject = "Unused projection" };
+        var child = EmailDocument.Create().Subject("Unused projection");
         child.Properties["Olm:RawXml"] = "<source/>";
-        var root = new EmailDocument { Subject = "Exact embedded bytes" };
+        var root = EmailDocument.Create().Subject("Exact embedded bytes");
         byte[] payload = System.Text.Encoding.ASCII.GetBytes("Subject: Preserved payload\r\n\r\nBody\r\n");
         var attachment = new EmailAttachment {
             EmbeddedDocument = child, Content = payload, Length = payload.Length,
@@ -79,7 +79,7 @@ public sealed class ArchiveLossPolicyTests {
     [InlineData(OfficeLossPolicy.Report)]
     public async Task SourceMetadataAndPartialContentHonorPolicyBeforeWriting(OfficeLossPolicy policy) {
         foreach (string kind in new[] { "Emlx", "Olm", "Mapi", "Partial" }) {
-            var document = new EmailDocument { Subject = "Retained archive properties" };
+            var document = EmailDocument.Create().Subject("Retained archive properties");
             document.Body.Text = "Body";
             if (kind == "Emlx") document.Properties["Emlx:RawMetadata"] = new byte[] { 1 };
             else if (kind == "Olm") document.Properties["Olm:RawXml"] = "<source/>";

@@ -3,7 +3,10 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>A standalone iCalendar stream containing one or more VCALENDAR objects.</summary>
-public sealed partial class IcsDocument {
+public sealed partial class IcsDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private const string DefaultProductId = "-//OfficeIMO//OfficeIMO.Email//EN";
     private readonly List<ContentLineComponent> _calendars = new List<ContentLineComponent>();
 

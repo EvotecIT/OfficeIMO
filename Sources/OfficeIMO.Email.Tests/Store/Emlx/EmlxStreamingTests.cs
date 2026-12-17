@@ -121,7 +121,7 @@ public sealed class EmlxStreamingTests {
     }
 
     private static EmailDocument Document(byte[]? content) {
-        var document = new EmailDocument { Subject = "Streaming EMLX" };
+        var document = EmailDocument.Create().Subject("Streaming EMLX");
         document.Body.Text = "Body";
         document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin", ContentType = "application/octet-stream", Content = content,

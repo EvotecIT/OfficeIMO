@@ -27,7 +27,7 @@ internal sealed partial class WordMl2003Projection {
             ("em", "val") => static token => ContainsName("none dot comma circle underDot", token),
             ("tab", "val") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTabAlignment _),
             ("tab", "leader") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTabLeader _),
-            ("jc", "val") when parent is "tblPr" or "tblPrEx" or "trPr" => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableAlignment _),
+            ("jc", "val") when parent is "tblPr" or "tblPrEx" or "trPr" => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeHorizontalAlignment _),
             ("jc", "val") => static token => WordParagraphAlignmentTokens.TryParse(token, out _),
             ("textDirection", "val") => static token => WordTextDirectionTokens.TryParse(token, out _),
             ("textAlignment", "val") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordVerticalCharacterAlignment _),
@@ -61,7 +61,7 @@ internal sealed partial class WordMl2003Projection {
             ("view", "val") => static token => ContainsName("none print outline masterPages normal web", token),
             ("zoom", "val") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordZoomPreset _),
             ("characterSpacingControl", "val") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordCharacterSpacing _),
-            ("lvlJc", "val") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordListLevelAlignment _),
+            ("lvlJc", "val") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeHorizontalAlignment _),
             _ when attribute == "val" && parent is "pBdr" or "tblBorders" or "tcBorders" or "pgBorders" => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordBorderStyle _),
             _ when attribute == "type" && parent is "tblCellMar" or "tcMar" => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableWidthUnit _),
             _ => null

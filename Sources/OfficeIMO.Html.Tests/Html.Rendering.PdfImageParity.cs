@@ -79,7 +79,7 @@ public sealed partial class HtmlRenderingTests {
         var secondPage = selectedOptions.WithFormat(OfficeImageExportFormat.Png);
         secondPage.PageSelector = OfficePageSelector.Parse("2");
         Assert.Equal(all[1].Bytes, document.ToImage(secondPage).Bytes);
-        Assert.Equal(all[1].Bytes, (await document.ToImageAsync(secondPage)).Bytes);
+        Assert.Equal(all[1].Bytes, (await document.ToImageAsync(secondPage)).Value.Bytes);
         Assert.Throws<ArgumentException>(() => document.ToImage(selectedOptions.WithFormat(OfficeImageExportFormat.Png)));
         var selectedRetained = HtmlRenderEngine.Execute(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(selectedOptions)).WithPageSet(HtmlRenderPageSet.Page(1)));
@@ -100,7 +100,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(new HtmlRenderOptions {
                 ViewportWidth = 240D, Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false
             }));
-        var actual = Assert.Single(document.ToImages(request));
+        var actual = Assert.Single(document.RenderImages(request));
         var continuous = request.Options;
         continuous.Mode = HtmlRenderMode.Continuous;
         var expected = Assert.Single(document.ToImages(continuous.WithFormat(OfficeImageExportFormat.Png)));

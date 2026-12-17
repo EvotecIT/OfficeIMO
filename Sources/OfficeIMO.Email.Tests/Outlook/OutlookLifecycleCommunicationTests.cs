@@ -7,12 +7,12 @@ public sealed class OutlookLifecycleCommunicationTests {
     [Fact]
     public void MeetingCounterProposalRoundTripsTypedEnvelopeThroughMsg() {
         DateTimeOffset start = new DateTimeOffset(2026, 11, 3, 9, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "New time",
-            Appointment = new OutlookAppointment { Start = start, End = start.AddMinutes(30) },
-            MeetingCommunication = new OutlookMeetingCommunication {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("New time")
+            .Appointment(new OutlookAppointment { Start = start, End = start.AddMinutes(30) })
+            .MeetingCommunication(new OutlookMeetingCommunication {
                 Kind = OutlookMeetingCommunicationKind.ResponseTentative,
                 IsCounterProposal = true,
                 ProposedStart = start.AddHours(2),
@@ -22,8 +22,7 @@ public sealed class OutlookLifecycleCommunicationTests {
                 IsSilent = false,
                 ReplyAt = start.AddMinutes(-5),
                 ReplyName = "Attendee"
-            }
-        };
+            });
 
         EmailDocument result = RoundTrip(source, EmailFileFormat.OutlookMsg);
 
@@ -47,24 +46,23 @@ public sealed class OutlookLifecycleCommunicationTests {
         DateTimeOffset change = new DateTimeOffset(2026, 11, 4, 8, 30, 0, TimeSpan.Zero);
         byte[] globalObjectId = Enumerable.Range(1, 40).Select(value => (byte)value).ToArray();
         byte[] cleanGlobalObjectId = Enumerable.Range(41, 40).Select(value => (byte)value).ToArray();
-        var source = new EmailDocument {
-            Format = format,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Updated meeting",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(format)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Updated meeting")
+            .Appointment(new OutlookAppointment {
                 Start = change.AddDays(1),
                 End = change.AddDays(1).AddHours(1),
                 GlobalObjectId = globalObjectId,
                 CleanGlobalObjectId = cleanGlobalObjectId
-            },
-            MeetingCommunication = new OutlookMeetingCommunication {
+            })
+            .MeetingCommunication(new OutlookMeetingCommunication {
                 Kind = OutlookMeetingCommunicationKind.RequestOrUpdate,
                 RequestType = OutlookMeetingRequestType.FullUpdate | OutlookMeetingRequestType.OutOfDate,
                 IntendedBusyStatus = 2,
                 OwnerCriticalChange = change,
                 AttendeeCriticalChange = change.AddMinutes(1)
-            }
-        };
+            });
 
         EmailDocument result = RoundTrip(source, format);
 
@@ -85,22 +83,20 @@ public sealed class OutlookLifecycleCommunicationTests {
     [InlineData(EmailFileFormat.Tnef)]
     public void TaskRequestWritesCanonicalFirstHiddenEmbeddedTask(EmailFileFormat format) {
         Guid globalId = new Guid("759228F7-84D3-49D6-865E-F8655ADFC1DC");
-        var embedded = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Assigned work",
-            Task = new OutlookTask {
+        var embedded = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Assigned work")
+            .Task(new OutlookTask {
                 Status = 1,
                 PercentComplete = 0.25,
                 GlobalId = globalId,
                 CommunicationMode = OutlookTaskCommunicationMode.EmbeddedRequest
-            }
-        };
-        var source = new EmailDocument {
-            Format = format,
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Task request",
-            TaskCommunication = OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, embedded)
-        };
+            });
+        var source = EmailDocument.Create()
+            .Format(format)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Task request")
+            .TaskCommunication(OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, embedded));
         source.AddAttachment(new EmailAttachment { FileName = "ordinary.txt", Content = new byte[] { 1, 2, 3 } });
 
         EmailDocument result = RoundTrip(source, format);
@@ -123,11 +119,11 @@ public sealed class OutlookLifecycleCommunicationTests {
     public void TaskLifecyclePropertiesRoundTripWithTypedAliases() {
         DateTimeOffset update = new DateTimeOffset(2026, 11, 5, 16, 0, 0, TimeSpan.Zero);
         Guid globalId = new Guid("0AD10E9F-2FF8-40B1-900A-E7FC939A8F26");
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Lifecycle",
-            Task = new OutlookTask {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Lifecycle")
+            .Task(new OutlookTask {
                 IsAccepted = true,
                 HistoryKind = OutlookTaskHistoryKind.Accepted,
                 LastUpdate = update,
@@ -135,8 +131,7 @@ public sealed class OutlookLifecycleCommunicationTests {
                 LastDelegate = "Assigner",
                 CommunicationMode = OutlookTaskCommunicationMode.Accepted,
                 GlobalId = globalId
-            }
-        };
+            });
 
         OutlookTask task = RoundTrip(source, EmailFileFormat.OutlookMsg).Task!;
 
@@ -151,33 +146,29 @@ public sealed class OutlookLifecycleCommunicationTests {
 
     [Fact]
     public void TaskCommunicationParticipatesInSemanticComparisonAndReportsEmlLoss() {
-        var embedded = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = "IPM.Task",
-            Subject = "Semantic task",
-            Task = new OutlookTask { GlobalId = new Guid("090515F8-E8ED-4C8B-AEB5-2562C5889982") }
-        };
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = "IPM.TaskRequest",
-            Subject = "Semantic request",
-            TaskCommunication = OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, embedded)
-        };
+        var embedded = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass("IPM.Task")
+            .Subject("Semantic task")
+            .Task(new OutlookTask { GlobalId = new Guid("090515F8-E8ED-4C8B-AEB5-2562C5889982") });
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass("IPM.TaskRequest")
+            .Subject("Semantic request")
+            .TaskCommunication(OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, embedded));
 
-        var changedEmbedded = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = "IPM.Task",
-            Subject = "Changed semantic task",
-            Task = new OutlookTask { GlobalId = new Guid("61D84FE1-B66C-4B2D-BC31-C33DE6193F3D") }
-        };
-        var changed = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = "IPM.TaskRequest",
-            Subject = source.Subject,
-            TaskCommunication = OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, changedEmbedded)
-        };
+        var changedEmbedded = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass("IPM.Task")
+            .Subject("Changed semantic task")
+            .Task(new OutlookTask { GlobalId = new Guid("61D84FE1-B66C-4B2D-BC31-C33DE6193F3D") });
+        var changed = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass("IPM.TaskRequest")
+            .Subject(source.Subject)
+            .TaskCommunication(OutlookTaskCommunication.Create(OutlookTaskCommunicationKind.Request, changedEmbedded));
         EmailSemanticComparisonReport comparison = EmailSemanticComparer.Compare(source, changed);
         EmailConversionReport conversion = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
 
@@ -195,12 +186,11 @@ public sealed class OutlookLifecycleCommunicationTests {
     [InlineData("IPM.TaskRequest.Decline", OutlookTaskCommunicationKind.Decline)]
     [InlineData("IPM.TaskRequest.Update", OutlookTaskCommunicationKind.Update)]
     public void TaskCommunicationClassesAreRecognized(string messageClass, OutlookTaskCommunicationKind expected) {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = messageClass,
-            Task = new OutlookTask()
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass(messageClass)
+            .Task(new OutlookTask());
 
         EmailDocument result = RoundTrip(source, EmailFileFormat.OutlookMsg);
 

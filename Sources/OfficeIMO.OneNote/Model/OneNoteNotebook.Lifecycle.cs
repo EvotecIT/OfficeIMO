@@ -3,6 +3,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OneNote;
 
 public sealed partial class OneNoteNotebook {
+    private System.IO.Stream? _destinationStream;
+
     private const string PackageFormat = "ONEPKG";
 
     /// <summary>Gets the <c>.onepkg</c> file the notebook was loaded from or last saved to, or null.</summary>
@@ -10,6 +12,14 @@ public sealed partial class OneNoteNotebook {
 
     /// <summary>Creates an empty notebook in memory.</summary>
     public static OneNoteNotebook Create() => new OneNoteNotebook();
+
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static OneNoteNotebook Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
 
     /// <summary>Creates an empty notebook associated with a <c>.onepkg</c> path without writing it. Its name is the file name.</summary>
     /// <param name="path">The package <see cref="Save(OneNoteSaveOptions?, CancellationToken)"/> writes to.</param>
@@ -66,7 +76,9 @@ public sealed partial class OneNoteNotebook {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A save that cannot write the content throws.</returns>
     public OfficeConversionReport Save(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The notebook has no associated package file. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The notebook has no associated package file. Save to a path first."), options, cancellationToken);
 
     /// <summary>Saves the notebook as a <c>.onepkg</c> package, which becomes the associated file.</summary>
     /// <param name="path">Destination package path.</param>
@@ -77,6 +89,7 @@ public sealed partial class OneNoteNotebook {
         options = OneNoteSaveOptions.Snapshot(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath(PackageFormat, path, options, CountSections(), saved => OneNotePackageWriter.Serialize(this, options), cancellationToken);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -92,13 +105,16 @@ public sealed partial class OneNoteNotebook {
 
     /// <summary>Asynchronously saves the notebook as a <c>.onepkg</c> package to its associated file.</summary>
     public Task<OfficeConversionReport> SaveAsync(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The notebook has no associated package file. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The notebook has no associated package file. Save to a path first."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the notebook as a <c>.onepkg</c> package, which becomes the associated file.</summary>
     public async Task<OfficeConversionReport> SaveAsync(string path, OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) {
         options = OneNoteSaveOptions.Snapshot(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync(PackageFormat, path, options, CountSections(), saved => OneNotePackageWriter.Serialize(this, options), cancellationToken).ConfigureAwait(false);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

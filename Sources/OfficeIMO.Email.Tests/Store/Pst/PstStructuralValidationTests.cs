@@ -100,7 +100,7 @@ public sealed class PstStructuralValidationTests {
     public void ReportsUndersizedUnicodePstEofAndStillChecksThePhysicalFreeMap() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pst-eof-" + Guid.NewGuid().ToString("N") + ".pst");
         try {
-            var message = new EmailDocument { Subject = "Cross the first periodic FMap" };
+            var message = EmailDocument.Create().Subject("Cross the first periodic FMap");
             byte[] attachment = new byte[32 * 1024 * 1024];
             message.AddAttachment(new EmailAttachment { FileName = "payload.bin", Content = attachment, Length = attachment.Length });
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {

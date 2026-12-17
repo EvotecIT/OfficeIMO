@@ -526,7 +526,7 @@ namespace OfficeIMO.Excel {
                 bool strikethrough = run.StrikethroughSpecified
                     ? run.Strikethrough
                     : cell.Style.Strikethrough;
-                OfficeTextBaseline baseline = MapExcelBaseline(run.VerticalTextAlignment ?? cell.Style.Baseline);
+                OfficeTextBaseline baseline = MapExcelBaseline(run.Baseline ?? cell.Style.Baseline);
                 runs.Add(new OfficeRichTextRun(
                     run.Text,
                     OfficeLength.Points(fontSize),

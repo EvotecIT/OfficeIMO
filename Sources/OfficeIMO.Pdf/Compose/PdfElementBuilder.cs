@@ -70,7 +70,7 @@ public sealed class PdfElementBuilder {
     }
 
     /// <summary>Aligns a constrained element within the available content width.</summary>
-    public PdfElementBuilder Align(OfficeAlignment alignment) {
+    public PdfElementBuilder Alignment(OfficeAlignment alignment) {
         _style.Alignment = alignment;
         _hasLayoutDecoration = true;
         return this;

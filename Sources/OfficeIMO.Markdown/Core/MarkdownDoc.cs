@@ -37,6 +37,16 @@ public partial class MarkdownDocument : MarkdownObject {
         return document;
     }
 
+#pragma warning disable RS0026 // A required stream distinguishes this factory from path and in-memory creation.
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static MarkdownDocument Create(System.IO.Stream stream, MarkdownCreateOptions? options = null) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create(options);
+        document._destinationStream = stream;
+        return document;
+    }
+#pragma warning restore RS0026
+
     /// <summary>Creates a Markdown document associated with a path, without writing the file.</summary>
     public static MarkdownDocument Create(string path, MarkdownCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

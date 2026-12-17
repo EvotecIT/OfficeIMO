@@ -100,8 +100,8 @@ internal static partial class RtfHtmlReader {
             style.FirstLineIndentTwips = ReadInt(values, prefix + ".firstLineIndent");
             style.SpaceBeforeTwips = ReadInt(values, prefix + ".spaceBefore");
             style.SpaceAfterTwips = ReadInt(values, prefix + ".spaceAfter");
-            style.SpaceBeforeAuto = ReadBool(values, prefix + ".spaceBeforeAuto");
-            style.SpaceAfterAuto = ReadBool(values, prefix + ".spaceAfterAuto");
+            style.SpacingBeforeAuto = ReadBool(values, prefix + ".spaceBeforeAuto");
+            style.SpacingAfterAuto = ReadBool(values, prefix + ".spaceAfterAuto");
             style.LineSpacingTwips = ReadInt(values, prefix + ".lineSpacing");
             style.LineSpacingMultiple = ReadBool(values, prefix + ".lineSpacingMultiple");
             style.BackgroundColorIndex = ReadInt(values, prefix + ".backgroundColor");

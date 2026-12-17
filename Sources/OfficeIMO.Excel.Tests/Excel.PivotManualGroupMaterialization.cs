@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests
                     string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(6, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(6, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);

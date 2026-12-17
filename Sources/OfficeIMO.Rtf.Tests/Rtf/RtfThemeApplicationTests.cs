@@ -65,7 +65,7 @@ public sealed class RtfThemeApplicationTests {
         Assert.True(tables[0].Rows[0].RepeatHeader);
         Assert.False(tables[1].Rows[0].RepeatHeader);
         Assert.Equal(-600, tables[0].Rows[1].HeightTwips);
-        Assert.Equal(RtfTableAlignment.Right, tables[0].Rows[1].Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Right, tables[0].Rows[1].Alignment);
         Assert.Equal(new int?[] { 2500, 5000 }, tables[0].Rows[1].Cells.Select(cell => cell.RightBoundaryTwips));
         Assert.Equal(RtfTableCellMerge.First, tables[0].Rows[1].Cells[0].HorizontalMerge);
         Assert.Equal(RtfTableCellMerge.Continue, tables[0].Rows[1].Cells[1].HorizontalMerge);

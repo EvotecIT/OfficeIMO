@@ -116,7 +116,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         else {
             PowerPointParagraph next = box.AddParagraph("LATER");
             if (flow == "alignment") next.Alignment = OfficeAlignment.Right;
-            else box.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(4));
+            else box.Paragraphs[0].SpacingAfter(global::OfficeIMO.OfficeLength.Points(4));
         }
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().RenderingProfile(profile));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());

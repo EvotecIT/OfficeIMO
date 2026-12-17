@@ -97,10 +97,10 @@ public sealed class IWorkParagraphStyle {
     public OfficeLength? RightIndent => IWorkUnits.FromPoints(RightIndentPoints);
     internal double? SpaceBeforePoints { get; }
     /// <summary>Gets spacing before the paragraph.</summary>
-    public OfficeLength? SpaceBefore => IWorkUnits.FromPoints(SpaceBeforePoints);
+    public OfficeLength? SpacingBefore => IWorkUnits.FromPoints(SpaceBeforePoints);
     internal double? SpaceAfterPoints { get; }
     /// <summary>Gets spacing after the paragraph.</summary>
-    public OfficeLength? SpaceAfter => IWorkUnits.FromPoints(SpaceAfterPoints);
+    public OfficeLength? SpacingAfter => IWorkUnits.FromPoints(SpaceAfterPoints);
     /// <summary>Gets positive relative line spacing, including the qualified single-line default of an empty source declaration; null when absent, cleared or unqualified.</summary>
     public double? LineSpacingMultiplier { get; }
     /// <summary>Gets qualified custom tabs; null means unspecified and an empty list clears inherited source tabs.</summary>

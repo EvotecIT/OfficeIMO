@@ -452,7 +452,7 @@ public sealed class NotebookWriterTests {
     }
 
     private static OneNoteSection CreateSection(string name, string title) {
-        var section = new OneNoteSection { Name = name };
+        var section = OneNoteSection.Create().Name(name);
         var page = new OneNotePage { Title = title };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = title + " content" });

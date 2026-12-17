@@ -11,6 +11,14 @@ public sealed partial class OdpDocument : OdfDocument {
     /// <summary>Creates an empty ODF 1.4 presentation.</summary>
     public static OdpDocument Create() => new OdpDocument(OdfPackage.Create(OdfDocumentKind.Presentation), null);
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static OdpDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>Creates an empty ODF 1.4 presentation associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
     public static OdpDocument Create(string path) => (OdpDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Presentation);
 

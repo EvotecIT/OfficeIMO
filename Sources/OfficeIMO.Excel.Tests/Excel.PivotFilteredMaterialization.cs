@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests
 
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(selections.Length, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(selections.Length, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests
                 AssertPivotLookupOracleValue(expectedLookups[8, 0], sheet.GetPivotData("PivotFiltered", "Metric", blank).Value);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(9, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(9, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);

@@ -16,12 +16,11 @@ public sealed class LibPffPstWriterInteropTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
                 new EmailStorePstWriterOptions { DisplayName = "OfficeIMO libpff Interop" })) {
                 string folder = writer.AddFolder("OfficeIMO Synthetic");
-                var document = new EmailDocument {
-                    Subject = "OfficeIMO synthetic libpff item",
-                    MessageClass = "IPM.Note",
-                    Date = new DateTimeOffset(2026, 7, 17, 0, 0, 0, TimeSpan.Zero),
-                    From = new EmailAddress("sender@example.test", "Independent sender")
-                };
+                var document = EmailDocument.Create()
+                    .Subject("OfficeIMO synthetic libpff item")
+                    .MessageClass("IPM.Note")
+                    .Date(new DateTimeOffset(2026, 7, 17, 0, 0, 0, TimeSpan.Zero))
+                    .From(new EmailAddress("sender@example.test", "Independent sender"));
                 document.Body.Text = "OfficeIMO libpff semantic body";
                 document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                     new EmailAddress("recipient@example.test", "Independent recipient")));

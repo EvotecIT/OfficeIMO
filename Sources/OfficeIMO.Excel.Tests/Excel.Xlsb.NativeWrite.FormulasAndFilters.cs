@@ -26,7 +26,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         ExcelSheet data = reloaded["Data"];
         Assert.Equal(formula, data.GetFormulaText(1, 2));
         if (value == null) return; // OfficeIMO does not evaluate implicit array arithmetic.
-        data.RecalculateSupportedFormulas();
+        data.Calculate();
         Assert.True(data.TryGetCellText(1, 2, out string actual));
         Assert.Equal(value, actual);
     }
@@ -53,7 +53,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         Assert.True(future.Hidden?.Value);
         ExcelSheet data = reloaded["Data"];
         Assert.Equal("SUMPRODUCT(A1:A3,Weights)", data.GetFormulaText(1, 2));
-        data.RecalculateSupportedFormulas();
+        data.Calculate();
         Assert.True(data.TryGetCellText(1, 2, out string weighted));
         Assert.Equal("14", weighted);
     }
@@ -126,7 +126,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         Assert.Contains(reloaded.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>(),
             name => name.Name?.Value == function && name.Text == "#NAME?" && name.Hidden?.Value == true);
         if (value == null) return;
-        data.RecalculateSupportedFormulas();
+        data.Calculate();
         Assert.True(data.TryGetCellText(1, 2, out string actual));
         Assert.Equal(value, actual);
     }

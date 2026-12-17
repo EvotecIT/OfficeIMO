@@ -51,7 +51,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
     [Fact]
     public void Fresh_workbooks_and_document_level_calculation_settings_apply_to_native_saves() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).Formula("1+2"); sheet.RecalculateSupportedFormulas();
+        sheet.Cell(1, 1).Formula("1+2"); sheet.Calculate();
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
         Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));

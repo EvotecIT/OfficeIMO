@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel {
             FontName = fontName;
             FontSize = fontSize;
             UnderlineStyle = underlineStyle;
-            VerticalTextAlignment = verticalTextAlignment;
+            Baseline = verticalTextAlignment;
             BoldSpecified = boldSpecified;
             ItalicSpecified = italicSpecified;
             UnderlineSpecified = underlineSpecified;
@@ -285,7 +285,7 @@ namespace OfficeIMO.Excel {
         internal bool StrikethroughSpecified { get; }
 
         /// <summary>Native Excel run baseline, when specified.</summary>
-        public OfficeTextBaseline? VerticalTextAlignment { get; }
+        public OfficeTextBaseline? Baseline { get; }
 
         /// <summary>Run font color in ARGB hexadecimal form, when specified.</summary>
         public string? FontColorArgb { get; }

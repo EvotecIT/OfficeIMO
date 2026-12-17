@@ -47,7 +47,7 @@ public sealed class EmailParentOnlyReaderContractsTests {
 
     [Fact]
     public void EmlxTemporaryAttachmentsBelongToTheLoadedDocument() {
-        using var source = new EmailDocument();
+        using var source = EmailDocument.Create();
         source.Body.Text = "body";
         byte[] payload = { 1, 2, 3 };
         source.AddAttachment(new EmailAttachment { FileName = "payload.bin", ContentType = "application/octet-stream", Content = payload });
@@ -104,12 +104,12 @@ public sealed class EmailParentOnlyReaderContractsTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-parent-artifact-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {
-            var child = new EmailDocument();
+            var child = EmailDocument.Create();
             child.Body.Text = "opaque child scope marker";
             byte[] childPayload = child.ToBytes();
             byte[] artifact = Encoding.ASCII.GetBytes(extension == "emlx" ? childPayload.Length + "\n"
                 : "From sender@example.test Wed Sep 30 12:00:00 2026\n").Concat(childPayload).ToArray();
-            var parent = new EmailDocument();
+            var parent = EmailDocument.Create();
             parent.Body.Text = "parent scope marker";
             parent.AddAttachment(new EmailAttachment {
                 FileName = "child." + extension, ContentType = "application/octet-stream", Content = artifact

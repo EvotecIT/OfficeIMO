@@ -33,8 +33,8 @@ public sealed partial class RtfDocument {
             result.FirstLineIndentTwips ??= style.FirstLineIndentTwips;
             result.SpaceBeforeTwips ??= style.SpaceBeforeTwips;
             result.SpaceAfterTwips ??= style.SpaceAfterTwips;
-            result.SpaceBeforeAuto ??= style.SpaceBeforeAuto;
-            result.SpaceAfterAuto ??= style.SpaceAfterAuto;
+            result.SpacingBeforeAuto ??= style.SpacingBeforeAuto;
+            result.SpacingAfterAuto ??= style.SpacingAfterAuto;
             if (!result.UseParsedParagraphDefaults) {
                 result.LineSpacingTwips ??= style.LineSpacingTwips;
                 result.LineSpacingMultiple ??= style.LineSpacingMultiple;
@@ -62,8 +62,8 @@ public sealed partial class RtfDocument {
             // A style reference in an RTF stream does not replace the active
             // paragraph's spacing state. Keep the source's nullable controls
             // intact and express implicit gaps and single spacing only in this view.
-            if (result.SpaceBeforeAuto != true) result.SpaceBeforeTwips ??= 0;
-            if (result.SpaceAfterAuto != true) result.SpaceAfterTwips ??= 0;
+            if (result.SpacingBeforeAuto != true) result.SpaceBeforeTwips ??= 0;
+            if (result.SpacingAfterAuto != true) result.SpaceAfterTwips ??= 0;
             if (!result.LineSpacingTwips.HasValue) {
                 result.LineSpacingTwips = 240;
                 result.LineSpacingMultiple = true;

@@ -12,7 +12,7 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
     [Fact]
     public void UnsupportedPayloadIsNotOpenedAndUnavailablePayloadHasItsOwnOutcome() {
         var source = new RefusingContentSource();
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(new EmailAttachment { FileName = "opaque.unsupported", ContentSource = source });
         document.AddAttachment(new EmailAttachment { FileName = "unavailable.txt" });
         using var input = new MemoryStream();
@@ -35,7 +35,7 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
                 return new[] { new ReaderChunk { Text = "Extracted body", Location = new ReaderLocation { SourceBlockKind = "text" } } };
             }
         }).Build();
-        var document = new EmailDocument { Subject = "Outcome evidence" };
+        var document = EmailDocument.Create().Subject("Outcome evidence");
         foreach (string name in new[] { "succeeded", "failed", "empty" })
             document.AddAttachment(new EmailAttachment { FileName = name + ".outcome", Content = new byte[] { 1 }, ContentType = "application/octet-stream" });
         byte[] bytes = document.ToBytes();
@@ -85,7 +85,7 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
             Id = "attachment-cancellation-test", Kind = ReaderInputKind.Text, Extensions = new[] { ".cancel" },
             ReadStream = (stream, name, options, token) => throw new OperationCanceledException()
         }).Build();
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(new EmailAttachment { FileName = "attachment.cancel", Content = new byte[] { 1 } });
         using var input = new MemoryStream(document.ToBytes());
         Assert.Throws<OperationCanceledException>(() => reader.ReadDocument(input, "source.eml"));

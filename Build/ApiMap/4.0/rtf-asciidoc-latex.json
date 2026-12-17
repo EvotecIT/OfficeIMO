@@ -279,11 +279,11 @@
         },
         {
           "old": "RtfParagraph.SpaceBeforeTwips",
-          "new": "RtfParagraph.SpaceBefore"
+          "new": "RtfParagraph.SpacingBefore"
         },
         {
           "old": "RtfParagraph.SpaceAfterTwips",
-          "new": "RtfParagraph.SpaceAfter"
+          "new": "RtfParagraph.SpacingAfter"
         },
         {
           "old": "RtfParagraphFrame.WidthTwips",
@@ -351,11 +351,11 @@
         },
         {
           "old": "RtfStyle.SpaceBeforeTwips",
-          "new": "RtfStyle.SpaceBefore"
+          "new": "RtfStyle.SpacingBefore"
         },
         {
           "old": "RtfStyle.SpaceAfterTwips",
-          "new": "RtfStyle.SpaceAfter"
+          "new": "RtfStyle.SpacingAfter"
         },
         {
           "old": "RtfTableCell.RightBoundaryTwips",

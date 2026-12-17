@@ -326,8 +326,8 @@ public partial class RtfDocumentRichFeatureTests {
         style.FirstLineIndentTwips = -180;
         style.SpaceBeforeTwips = 120;
         style.SpaceAfterTwips = 240;
-        style.SpaceBeforeAuto = false;
-        style.SpaceAfterAuto = true;
+        style.SpacingBeforeAuto = false;
+        style.SpacingAfterAuto = true;
         style.LineSpacing = RtfLineSpacing.Multiple(1.5);
         style.BackgroundColorIndex = red;
         style.ShadingForegroundColorIndex = blue;
@@ -384,8 +384,8 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(-180, readStyle.FirstLineIndentTwips);
         Assert.Equal(120, readStyle.SpaceBeforeTwips);
         Assert.Equal(240, readStyle.SpaceAfterTwips);
-        Assert.Equal(false, readStyle.SpaceBeforeAuto);
-        Assert.Equal(true, readStyle.SpaceAfterAuto);
+        Assert.Equal(false, readStyle.SpacingBeforeAuto);
+        Assert.Equal(true, readStyle.SpacingAfterAuto);
         Assert.Equal(360, readStyle.LineSpacingTwips);
         Assert.Equal(true, readStyle.LineSpacingMultiple);
         Assert.Equal(red, readStyle.BackgroundColorIndex);
@@ -417,7 +417,7 @@ public partial class RtfDocumentRichFeatureTests {
             .Direction(RtfTableRowDirection.RightToLeft)
             .CellGap(OfficeLength.Points(6))
             .LeftIndent(OfficeLength.Points(36))
-            .Alignment(RtfTableAlignment.Center)
+            .Alignment(OfficeHorizontalAlignment.Center)
             .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
             .Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9))
             .Spacing(top: OfficeLength.Points(1))
@@ -478,7 +478,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(1440, readRow.HorizontalPositionTwips);
         Assert.Equal(RtfTableVerticalPosition.Bottom, readRow.VerticalPosition);
         Assert.Equal(80, readRow.TextWrapLeftTwips);
-        Assert.Equal(RtfTableAlignment.Center, readRow.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, readRow.Alignment);
         Assert.Equal(RtfTableCellBorderStyle.Single, readRow.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), readRow.TopBorder.Width);
         Assert.Equal(red, readRow.TopBorder.ColorIndex);

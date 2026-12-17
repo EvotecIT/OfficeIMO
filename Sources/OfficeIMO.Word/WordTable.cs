@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
         /// Gets or sets the horizontal alignment of the table within the page.
         /// Logical start/end values read from a document resolve using the table's declared direction.
         /// </summary>
-        public WordTableAlignment? Alignment {
+        public OfficeHorizontalAlignment? Alignment {
             get {
                 OfficeXmlNode properties = this.PropertiesNode();
                 OfficeXmlNode justification = properties.WChild("jc");

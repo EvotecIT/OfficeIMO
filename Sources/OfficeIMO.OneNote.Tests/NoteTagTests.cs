@@ -97,7 +97,7 @@ public sealed class NoteTagTests {
 
     [Fact]
     public void WrittenTagsReadBackWithKindStateNameAndSymbol() {
-        var section = new OneNoteSection { Name = "Tags" };
+        var section = OneNoteSection.Create().Name("Tags");
         var page = new OneNotePage { Title = "Tasks" };
         var outline = new OneNoteOutline();
         outline.Children.Add(Paragraph("Ship it", new OneNoteTag { ActionItemType = 0, Shape = 3, Label = "To Do", IsCheckable = true, IsCompleted = true }));
@@ -133,7 +133,7 @@ public sealed class NoteTagTests {
 
     [Fact]
     public void MarkdownReportsCustomTagLabelsThatTheSymbolReplaces() {
-        var section = new OneNoteSection { Name = "Tags" };
+        var section = OneNoteSection.Create().Name("Tags");
         var page = new OneNotePage { Title = "Tasks" };
         var outline = new OneNoteOutline();
         outline.Children.Add(Paragraph("Call back", new OneNoteTag { ActionItemType = 40, Shape = 13, Label = "Urgent customer escalation" }));

@@ -181,7 +181,7 @@ public sealed class PowerPointTableBuilder {
         foreach (PowerPointTableRowBuilder row in _rows) row.Seal();
 
         PowerPointTable table = create(rowCount, columns);
-        table.HeaderRow = _header != null;
+        table.FirstRow = _header != null;
         int rowIndex = 0;
         if (_header != null) Fill(table, rowIndex++, _header);
         foreach (PowerPointTableRowBuilder row in _rows) Fill(table, rowIndex++, row);

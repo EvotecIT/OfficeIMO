@@ -1,0 +1,36 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Email",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.IWork",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Workflows",
+    "PSWriteOffice"
+  ],
+  "description": "Document factories accept caller-owned streams alongside file paths. Async image conversions return the image and its fidelity report together. Word, Excel, PowerPoint and PDF share more formatting names and types. Jupyter can return Markdown asynchronously and HTML manuscripts can be written directly to EPUB.",
+  "breaking": [
+    "core/physical-and-tab-alignment",
+    "core/diff-token",
+    "general/document-creation-and-destinations",
+    "general/paragraph-spacing-names",
+    "conversion/image-export-results",
+    "word/clone-after-table",
+    "excel/calculate-supported-formulas",
+    "excel/baseline-names",
+    "pswriteoffice/excel-text-baseline",
+    "powerpoint/table-first-row",
+    "pdf/shared-line-spacing-and-profile",
+    "pdf/alignment-setter",
+    "markdown/column-alignments"
+  ]
+}

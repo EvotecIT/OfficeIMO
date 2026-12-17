@@ -16,7 +16,7 @@ public sealed class MailboxCommandTests {
             string destination = Path.Combine(directory, "Migrated archive");
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(source)) {
                 string inbox = writer.AddFolder("Example");
-                var message = new EmailDocument { Subject = "Mailbox transport proof" };
+                var message = EmailDocument.Create().Subject("Mailbox transport proof");
                 message.Body.Text = "One message for the mailbox command.";
                 writer.AddItem(inbox, message);
                 writer.Complete();

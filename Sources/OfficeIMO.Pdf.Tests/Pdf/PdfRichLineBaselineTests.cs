@@ -66,7 +66,7 @@ public sealed class PdfRichLineBaselineTests {
         if (namedFont) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B', 'C')));
         var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
-            LineSpacing = PdfLineSpacing.Multiple(1.4) };
+            LineSpacing = OfficeLineSpacing.Multiple(1.4) };
         Action<PdfParagraph> text = p => {
             if (namedFont) { p.RunDefaults.FontFamily = family; p.RunDefaults.StandardFont = null; }
             if (mixed) { p.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(8); p.AddText("A\n"); p.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(24); p.AddText("B\n"); p.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(8); p.AddText("C"); }
@@ -86,7 +86,7 @@ public sealed class PdfRichLineBaselineTests {
             var runs = mixed
                 ? new[] { Run("A\n", 8), Run("B\n", 24), Run("C", 8) }
                 : new[] { Run("A", 24) };
-            var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8), lineSpacing: style.LineSpacing) },
+            var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8), lineSpacing: style.LayoutLineSpacing) },
                 linkUri: frame == "linked-table" ? "https://example.com/cell" : null);
             var tableStyle = PdfTableStyles.Minimal();
             tableStyle.HeaderRowCount = 0; tableStyle.FontSize = global::OfficeIMO.OfficeLength.Points(8);

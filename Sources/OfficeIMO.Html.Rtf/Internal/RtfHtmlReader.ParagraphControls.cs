@@ -17,8 +17,8 @@ internal static partial class RtfHtmlReader {
             paragraph.AdjustRightIndent = ReadBool(values, "adjustRightIndent");
             paragraph.SnapToLineGrid = ReadBool(values, "snapToLineGrid");
             paragraph.WidowControl = ReadBool(values, "widowControl");
-            paragraph.SpaceBeforeAuto = ReadBool(values, "spaceBeforeAuto");
-            paragraph.SpaceAfterAuto = ReadBool(values, "spaceAfterAuto");
+            paragraph.SpacingBeforeAuto = ReadBool(values, "spaceBeforeAuto");
+            paragraph.SpacingAfterAuto = ReadBool(values, "spaceAfterAuto");
 
             IReadOnlyList<RtfTabStop> tabStops = ReadTabStops(values, "tab");
             if (tabStops.Count > 0) {

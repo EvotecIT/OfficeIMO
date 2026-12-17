@@ -5,12 +5,16 @@ namespace OfficeIMO.Csv;
 
 public sealed partial class CsvDocument
 {
+    private System.IO.Stream? _destinationStream;
+
     /// <summary>Saves the document back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null to keep the document's dialect and encoding.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>The rows written and the characters the encoding could not represent.</returns>
     public OfficeConversionReport Save(CsvSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(AssociatedPath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(AssociatedPath(), options, cancellationToken);
 
     /// <summary>Saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path. A compression extension such as .gz selects the compression.</param>
@@ -31,6 +35,7 @@ public sealed partial class CsvDocument
             return rows;
         }));
         FilePath = Path.GetFullPath(path);
+        _destinationStream = null;
         return report;
     }
 
@@ -59,7 +64,9 @@ public sealed partial class CsvDocument
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>The rows written and the characters the encoding could not represent.</returns>
     public Task<OfficeConversionReport> SaveAsync(CsvSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(AssociatedPath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(AssociatedPath(), options, cancellationToken);
 
     /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path. A compression extension such as .gz selects the compression.</param>
@@ -76,6 +83,7 @@ public sealed partial class CsvDocument
         CsvEncodingLoss? loss = CsvEncodingLoss.Track(options);
         long rows = await WritePathAsync(path, options, cancellationToken).ConfigureAwait(false);
         FilePath = Path.GetFullPath(path);
+        _destinationStream = null;
         if (loss?.Occurred == true) saved.Add(OfficeOutputBytes.EncodingLoss(options.Encoding!, "CSV"));
         return saved.ToPath(path, rows);
     }

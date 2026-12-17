@@ -208,11 +208,11 @@ internal static partial class RtfDocumentWriter {
         level.Numbers = null;
     }
 
-    private static int ToRtfListLevelAlignmentValue(RtfListLevelAlignment? alignment) {
+    private static int ToRtfListLevelAlignmentValue(OfficeHorizontalAlignment? alignment) {
         switch (alignment) {
-            case RtfListLevelAlignment.Center:
+            case OfficeHorizontalAlignment.Center:
                 return 1;
-            case RtfListLevelAlignment.Right:
+            case OfficeHorizontalAlignment.Right:
                 return 2;
             default:
                 return 0;

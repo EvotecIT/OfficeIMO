@@ -3,7 +3,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailIndexTextTests {
     [Fact]
     public void SharedBodySourceBudgetRejectsBeforeGeneratedHtmlIsParsed() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = new string('&', 100);
         var policy = OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
         policy.Limits.MaxInputCharacters = 1;
@@ -14,7 +14,7 @@ public sealed class EmailIndexTextTests {
 
     [Fact]
     public void PlainTextRegionsRetainQuotesAndSignatureUntilExplicitlyExcluded() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = "Hello\r\n> Previous reply\r\n-- \r\nAlex";
         var full = EmailIndexText.Create(source);
         Assert.Equal("Hello\n> Previous reply\n-- \nAlex\n", full.FullText);
@@ -30,7 +30,7 @@ public sealed class EmailIndexTextTests {
 
     [Fact]
     public void HtmlUsesOwnedSafeProjectionAndMaintainsInlineAndBlockBoundaries() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = "<p>Hello <b>world</b> &amp; friends</p><div class='gmail_quote'>Old <b>reply</b></div>" +
             "<div class='gmail_signature'>Alex</div><script>secret-script</script><style>secret-style</style>";
         var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeQuotes = true, ExcludeSignatures = true });
@@ -46,7 +46,7 @@ public sealed class EmailIndexTextTests {
     [InlineData(4, "abc")]
     [InlineData(5, "abc\ud83d\ude00")]
     public void ClippingPreservesScalarBoundariesAndRegionOffsets(int maximum, string expected) {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = "abc\ud83d\ude00def";
         var result = EmailIndexText.Create(source, new EmailIndexTextOptions { MaxTextChars = maximum });
         Assert.True(result.Truncated);
@@ -57,7 +57,7 @@ public sealed class EmailIndexTextTests {
 
     [Fact]
     public void PrefersPlainTextAndRejectsOversizedSelectedInputBeforeParsing() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Text = "plain";
         source.Body.Html = "<p>HTML alternative</p>";
         Assert.Equal("plain\n", EmailIndexText.Create(source).FullText);
@@ -68,7 +68,7 @@ public sealed class EmailIndexTextTests {
 
     [Fact]
     public void BodyOnlyProjectionDoesNotOpenInlineContentAndQuoteAncestryWins() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = "<blockquote>Old <span class='moz-signature'>Signature</span></blockquote><p>New</p><img src='cid:logo'>";
         source.AddAttachment(new EmailAttachment { ContentId = "logo", IsInline = true, ContentSource = new ForbiddenSource() });
         var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeQuotes = true });
@@ -79,7 +79,7 @@ public sealed class EmailIndexTextTests {
 
     [Fact]
     public void ExcludedInlineSignatureDoesNotJoinAdjacentIndexWords() {
-        var source = new EmailDocument();
+        var source = EmailDocument.Create();
         source.Body.Html = "<p>Before<span class='gmail_signature'>Private signature</span>After</p>";
         var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeSignatures = true });
         Assert.Equal("Before\nAfter\n", result.SelectedText);

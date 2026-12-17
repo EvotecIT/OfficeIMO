@@ -367,3 +367,7 @@ Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPo
 ## Markdown repository templates move to the examples
 
 Create the document with `MarkdownDocument.Create()` and add sections with the Markdown builder. The sample templates, including badge setup, are in `Sources/OfficeIMO.Examples/Markdown/Scaffold`.
+
+## Table column alignment
+
+Use `.ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Right)` to specify the alignment of each column.

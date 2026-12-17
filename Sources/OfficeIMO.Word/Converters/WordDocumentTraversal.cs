@@ -141,11 +141,11 @@ namespace OfficeIMO.Word {
             /// <param name="markerColorHex">Marker color from the numbering level, when defined.</param>
             /// <param name="levelJustification">Marker justification from the numbering level, when defined.</param>
             /// <param name="levelSuffix">Marker suffix from the numbering level, when defined.</param>
-            public ListInfo(int level, bool ordered, int start, WordNumberFormat? format, string? text, int? leftIndentTwips = null, int? hangingIndentTwips = null, string? markerFontFamily = null, bool? markerBold = null, bool? markerItalic = null, string? markerColorHex = null, WordListLevelAlignment? levelJustification = null, WordListLevelSuffix? levelSuffix = null)
+            public ListInfo(int level, bool ordered, int start, WordNumberFormat? format, string? text, int? leftIndentTwips = null, int? hangingIndentTwips = null, string? markerFontFamily = null, bool? markerBold = null, bool? markerItalic = null, string? markerColorHex = null, OfficeHorizontalAlignment? levelJustification = null, WordListLevelSuffix? levelSuffix = null)
                 : this(level, ordered, markerVisible: true, start, format, text, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize: null, levelJustification, levelSuffix, pictureBulletId: null) {
             }
 
-            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, WordListLevelAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false) {
+            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false) {
                 Level = level;
                 Ordered = ordered;
                 MarkerVisible = markerVisible;
@@ -161,7 +161,7 @@ namespace OfficeIMO.Word {
                 MarkerFontSize = markerFontSize;
                 MarkerCharacterScale = markerCharacterScale;
                 MarkerCharacterSpacingTwips = markerCharacterSpacingTwips;
-                LevelJustification = levelJustification;
+                Alignment = levelJustification;
                 LevelSuffix = levelSuffix;
                 PictureBulletId = pictureBulletId;
                 LevelTabStops = levelTabStops;
@@ -204,7 +204,7 @@ namespace OfficeIMO.Word {
             /// <summary>Marker character spacing from the effective numbering level, in twentieths of a point, when defined.</summary>
             public int? MarkerCharacterSpacingTwips { get; }
             /// <summary>Marker justification from the numbering level, when defined.</summary>
-            public WordListLevelAlignment? LevelJustification { get; }
+            public OfficeHorizontalAlignment? Alignment { get; }
             /// <summary>Marker suffix from the numbering level, when defined.</summary>
             public WordListLevelSuffix? LevelSuffix { get; }
             /// <summary>Picture-bullet identifier from the effective numbering level, when defined.</summary>
@@ -287,7 +287,7 @@ namespace OfficeIMO.Word {
             double? markerFontSize = null;
             long? markerCharacterScale = null;
             int? markerCharacterSpacingTwips = null;
-            WordListLevelAlignment? levelJustification = null;
+            OfficeHorizontalAlignment? levelJustification = null;
             WordListLevelSuffix? levelSuffix = null;
             int? pictureBulletId = null;
             OfficeXmlNode levelTabStops = default;
@@ -317,7 +317,7 @@ namespace OfficeIMO.Word {
                 markerFontSize = levelDefinition.MarkerFontSize;
                 markerCharacterScale = levelDefinition.MarkerCharacterScale;
                 markerCharacterSpacingTwips = levelDefinition.MarkerCharacterSpacingTwips;
-                levelJustification = levelDefinition.LevelJustification;
+                levelJustification = levelDefinition.Alignment;
                 levelSuffix = levelDefinition.LevelSuffix;
                 pictureBulletId = levelDefinition.PictureBulletId;
                 levelTabStops = levelDefinition.LevelTabStops;
@@ -530,7 +530,7 @@ namespace OfficeIMO.Word {
                 double? markerFontSize,
                 long? markerCharacterScale,
                 int? markerCharacterSpacingTwips,
-                WordListLevelAlignment? levelJustification,
+                OfficeHorizontalAlignment? levelJustification,
                 WordListLevelSuffix? levelSuffix,
                 int? pictureBulletId,
                 int? restartLevel,
@@ -550,7 +550,7 @@ namespace OfficeIMO.Word {
                 MarkerFontSize = markerFontSize;
                 MarkerCharacterScale = markerCharacterScale;
                 MarkerCharacterSpacingTwips = markerCharacterSpacingTwips;
-                LevelJustification = levelJustification;
+                Alignment = levelJustification;
                 LevelSuffix = levelSuffix;
                 PictureBulletId = pictureBulletId;
                 RestartLevel = restartLevel;
@@ -572,7 +572,7 @@ namespace OfficeIMO.Word {
             internal double? MarkerFontSize { get; }
             internal long? MarkerCharacterScale { get; }
             internal int? MarkerCharacterSpacingTwips { get; }
-            internal WordListLevelAlignment? LevelJustification { get; }
+            internal OfficeHorizontalAlignment? Alignment { get; }
             internal WordListLevelSuffix? LevelSuffix { get; }
             internal int? PictureBulletId { get; }
             // Word uses the abstract level's restart rule and ignores it in a full override.

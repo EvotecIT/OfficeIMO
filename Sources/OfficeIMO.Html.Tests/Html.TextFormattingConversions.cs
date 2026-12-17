@@ -249,7 +249,7 @@ public class HtmlTextFormattingConversionTests {
             new ExcelRichTextRun("Sub") {
                 Italic = true,
                 Strikethrough = true,
-                VerticalTextAlignment = OfficeTextBaseline.Subscript
+                Baseline = OfficeTextBaseline.Subscript
             });
 
         string html = source.ToHtml(new ExcelHtmlExportOptions());
@@ -278,7 +278,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Equal(OfficeTextDecorationStyle.SingleAccounting, runs[0].UnderlineStyle);
         Assert.Equal("Aptos", runs[0].FontFamily);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(13D), runs[0].FontSize);
-        Assert.Equal(OfficeTextBaseline.Subscript, runs[1].VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Subscript, runs[1].Baseline);
         Assert.True(runs[1].Strikethrough);
     }
 
@@ -405,7 +405,7 @@ public class HtmlTextFormattingConversionTests {
             Assert.True(run.Bold);
             Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
             Assert.True(run.Strikethrough);
-            Assert.Equal(OfficeTextBaseline.Superscript, run.VerticalTextAlignment);
+            Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
             Assert.Equal("Aptos", run.FontFamily);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(15D), run.FontSize);
         });
@@ -424,7 +424,7 @@ public class HtmlTextFormattingConversionTests {
                 Italic = false,
                 Underline = false,
                 Strikethrough = false,
-                VerticalTextAlignment = OfficeTextBaseline.Normal
+                Baseline = OfficeTextBaseline.Normal
             })
             .Bold().Italic().Underline().Strikethrough().Superscript();
         sheet.Cell(2, 1).Value("Plain script").Subscript();
@@ -448,7 +448,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.False(directOff.Italic);
         Assert.False(directOff.Underline);
         Assert.False(directOff.Strikethrough);
-        Assert.Equal(OfficeTextBaseline.Normal, directOff.VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Normal, directOff.Baseline);
         Assert.Equal(OfficeTextBaseline.Superscript, actual.Cell(1, 1).GetStyle().Baseline);
         Assert.Equal(OfficeTextBaseline.Subscript, actual.Cell(2, 1).GetStyle().Baseline);
     }
@@ -849,7 +849,7 @@ public class HtmlTextFormattingConversionTests {
 
     [Fact]
     public void OneNoteSemanticHtmlRoundTripRetainsNativeRunTypography() {
-        var source = new OneNoteSection { Name = "Text" };
+        var source = OneNoteSection.Create().Name("Text");
         var page = new OneNotePage { Title = "Styled" };
         var paragraph = new OneNoteParagraph();
         var authored = new OneNoteTextRun { Text = "Styled" };

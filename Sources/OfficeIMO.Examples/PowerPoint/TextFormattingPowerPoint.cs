@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointParagraph heading = text.AddParagraph("Formatting demo", p => {
                 p.Alignment = OfficeAlignment.Left;
-                p.SpaceAfter = global::OfficeIMO.OfficeLength.Points(6);
+                p.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6);
             });
             PowerPointTextStyle.Subtitle.WithColor(OfficeColor.Parse("1F4E79")).Apply(heading);
 
@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             text.AddBullet("Bulleted item two");
             text.AddNumberedItem("First step");
             text.AddNumberedItem("Second step");
-            text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             PowerPointTextBox callout = slide.AddTextBox(
                 "Auto-fit + margins keep text readable.",                global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Height.ToCentimeters()));

@@ -30,7 +30,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///         Set-OfficeExcelCell B3 {
 ///             ExcelText 'Cutover risk: '
 ///             ExcelText 'High' -Bold -Color Danger -Size 12pt
-///             ExcelText '1' -VerticalAlignment Superscript
+///             ExcelText '1' -Baseline Superscript
 ///         }
 ///         Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'
 ///     }
@@ -78,11 +78,11 @@ public sealed class AddOfficeExcelTextCommand : PSCmdlet {
 
     /// <summary>Normal, superscript or subscript positioning for the text run.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public OfficeTextBaseline? VerticalAlignment { get; set; }
+    public OfficeTextBaseline? Baseline { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var run = new ExcelRichTextRun(Text) { Color = Color, FontFamily = Font, FontSize = Size, VerticalTextAlignment = VerticalAlignment };
+        var run = new ExcelRichTextRun(Text) { Color = Color, FontFamily = Font, FontSize = Size, Baseline = Baseline };
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) run.Bold = Bold;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Italic))) run.Italic = Italic;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Strikethrough))) run.Strikethrough = Strikethrough;

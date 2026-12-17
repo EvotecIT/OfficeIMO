@@ -8,7 +8,7 @@ public sealed class EmlxStoreWriterTests {
     public void DocumentSavesAndLoadsEmlxByExtension() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-emlx-" + Guid.NewGuid().ToString("N") + ".emlx");
         try {
-            var document = new EmailDocument { Subject = "Saved as EMLX" };
+            var document = EmailDocument.Create().Subject("Saved as EMLX");
             document.Body.Text = "EMLX body";
 
             EmailSaveReport saved = document.Save(path);
@@ -25,7 +25,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void Writer_reports_the_outer_emlx_artifact_contract() {
-        var document = new EmailDocument { Subject = "EMLX result" };
+        var document = EmailDocument.Create().Subject("EMLX result");
         using var output = new MemoryStream();
 
         EmailSaveReport result = new EmailStoreEmlxWriter().Write(document, output);
@@ -40,10 +40,9 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void Blocked_inner_eml_write_reports_a_blocked_emlx_operation() {
-        var document = new EmailDocument {
-            Subject = "Blocked journal",
-            OutlookItemKind = OutlookItemKind.Journal
-        };
+        var document = EmailDocument.Create()
+            .Subject("Blocked journal")
+            .OutlookItemKind(OutlookItemKind.Journal);
         using var output = new MemoryStream();
 
         EmailSaveReport result = new EmailStoreEmlxWriter().Write(document, output);
@@ -56,12 +55,11 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void WriteThenReadPreservesMessageAndAppleMetadata() {
-        var document = new EmailDocument {
-            Subject = "EMLX write test",
-            MessageId = "emlx-write@example.com",
-            Date = new DateTimeOffset(2026, 7, 17, 8, 30, 0, TimeSpan.Zero),
-            ReceivedDate = new DateTimeOffset(2026, 7, 17, 8, 31, 0, TimeSpan.Zero)
-        };
+        var document = EmailDocument.Create()
+            .Subject("EMLX write test")
+            .MessageId("emlx-write@example.com")
+            .Date(new DateTimeOffset(2026, 7, 17, 8, 30, 0, TimeSpan.Zero))
+            .ReceivedDate(new DateTimeOffset(2026, 7, 17, 8, 31, 0, TimeSpan.Zero));
         document.Body.Text = "EMLX body";
         document.MessageMetadata.IsRead = true;
         document.MessageMetadata.IsDraft = true;
@@ -108,7 +106,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void RewriteUsesPreservedAttachmentCountWhenAttachmentsAreNotMaterialized() {
-        var document = new EmailDocument { Subject = "Partial EMLX" };
+        var document = EmailDocument.Create().Subject("Partial EMLX");
         document.Properties["Emlx:Flag:AttachmentCount"] = 37;
         document.Properties["Emlx:IsPartial"] = true;
 
@@ -125,7 +123,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void RewriteUsesMaterializedAttachmentCountAfterDocumentEdits() {
-        var document = new EmailDocument { Subject = "Edited EMLX" };
+        var document = EmailDocument.Create().Subject("Edited EMLX");
         document.Properties["Emlx:Flag:AttachmentCount"] = 37;
         document.AddAttachment(new EmailAttachment {
             FileName = "current.bin",
@@ -145,7 +143,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void WriterEnforcesCompleteArtifactLimit() {
-        var document = new EmailDocument { Subject = "Bounded EMLX" };
+        var document = EmailDocument.Create().Subject("Bounded EMLX");
         document.Body.Text = new string('x', 2048);
         var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { IncludeMetadata = false, MaxOutputBytes = 128 });
 
@@ -157,7 +155,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void WriterBoundsMetadataBeforeMaterializingTheMessage() {
-        var document = new EmailDocument { Subject = new string('x', 2048) };
+        var document = EmailDocument.Create().Subject(new string('x', 2048));
         var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxOutputBytes = 128 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
@@ -169,7 +167,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void WriterNormalizesXmlForbiddenMetadataTextToInvalidDataException() {
-        var document = new EmailDocument { Subject = "invalid\u0001subject" };
+        var document = EmailDocument.Create().Subject("invalid\u0001subject");
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             new EmailStoreEmlxWriter().ToBytes(document));
@@ -179,7 +177,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void DefaultWriterMetadataDepthRoundTripsAtTheDefaultReaderLimit() {
-        var document = new EmailDocument { Subject = "Bounded metadata" };
+        var document = EmailDocument.Create().Subject("Bounded metadata");
         document.Properties["Emlx:Metadata:nested"] = CreateNestedMetadata(dictionaryDepth: 31);
 
         byte[] bytes = new EmailStoreEmlxWriter().ToBytes(document);
@@ -192,7 +190,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void DefaultWriterRejectsMetadataBeyondTheDefaultReaderLimit() {
-        var document = new EmailDocument { Subject = "Too-deep metadata" };
+        var document = EmailDocument.Create().Subject("Too-deep metadata");
         document.Properties["Emlx:Metadata:nested"] = CreateNestedMetadata(dictionaryDepth: 32);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
@@ -209,7 +207,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void WriterMetadataPropertyLimitMatchesReaderCountingAtTheBoundary() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Properties["Emlx:Metadata:items"] = new object?[] { "one", "two", "three" };
         var boundaryWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxMetadataProperties = 5 });
 

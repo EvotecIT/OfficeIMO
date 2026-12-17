@@ -7,7 +7,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailContentSourceTests {
     [Fact]
     public void Completed_writer_reports_serialization_time_attachment_loss() {
-        var document = new EmailDocument { Subject = "Missing attachment content" };
+        var document = EmailDocument.Create().Subject("Missing attachment content");
         document.AddAttachment(new EmailAttachment {
             FileName = "missing.bin",
             ContentType = "application/octet-stream",
@@ -30,7 +30,7 @@ public sealed class EmailContentSourceTests {
     public void WritersConsumeReopenableAttachmentSources(EmailFileFormat format) {
         byte[] payload = Encoding.UTF8.GetBytes("lazy attachment");
         var source = new CountingContentSource(payload);
-        var document = new EmailDocument { Format = format, Subject = "lazy" };
+        var document = EmailDocument.Create().Format(format).Subject("lazy");
         document.AddAttachment(new EmailAttachment {
             FileName = "lazy.txt",
             ContentType = "text/plain",
@@ -376,7 +376,7 @@ public sealed class EmailContentSourceTests {
 
     private static EmailDocument CreateStreamingDocument(IEmailContentSource source, int payloadLength,
         EmailFileFormat format) {
-        var document = new EmailDocument { Format = format, Subject = "streaming" };
+        var document = EmailDocument.Create().Format(format).Subject("streaming");
         document.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             ContentType = "application/octet-stream",
@@ -386,13 +386,10 @@ public sealed class EmailContentSourceTests {
         return document;
     }
 
-    private static EmailDocument CreateBoundaryCollisionDocument() => new EmailDocument {
-        Format = EmailFileFormat.Eml,
-        Subject = "boundary collision scan",
-        Body = {
-            Html = "<html><body><p>Body</p></body></html>"
-        }
-    };
+    private static EmailDocument CreateBoundaryCollisionDocument() => EmailDocument.Create()
+        .Format(EmailFileFormat.Eml)
+        .Subject("boundary collision scan")
+        .Body(mailBody => { mailBody.Html = "<html><body><p>Body</p></body></html>"; });
 
     private static EmailDocument ReadQuotedPrintableBoundaryDocument(string encodedPayload) {
         string message = "Subject: boundary collision scan\r\nMIME-Version: 1.0\r\n" +

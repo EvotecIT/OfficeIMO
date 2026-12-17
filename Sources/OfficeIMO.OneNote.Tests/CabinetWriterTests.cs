@@ -64,7 +64,7 @@ public sealed class CabinetWriterTests {
     [Fact]
     public void PackagesCanBeWrittenWithMsZipAndReopen() {
         var notebook = new OneNoteNotebook { Name = "Packed" };
-        var section = new OneNoteSection { Name = "Notes" };
+        var section = OneNoteSection.Create().Name("Notes");
         var page = new OneNotePage { Title = "Compressed" };
         var outline = new OneNoteOutline();
         outline.Children.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = string.Concat(Enumerable.Repeat("repeated text ", 2_000)) } } });

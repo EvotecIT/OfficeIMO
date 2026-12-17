@@ -51,7 +51,7 @@ public sealed class HtmlImageFontCoverageTests {
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((text + " ").Select(character => (int)character).ToArray()));
 
         byte[] synchronous = pdfRoute ? (document.ToPdf(options)).ToBytes() : document.ToImage(options).Bytes;
-        byte[] asynchronous = pdfRoute ? (await document.ToPdfAsync(options)).Value.ToBytes() : (await document.ToImageAsync(options)).Bytes;
+        byte[] asynchronous = pdfRoute ? (await document.ToPdfAsync(options)).Value.ToBytes() : (await document.ToImageAsync(options)).Value.Bytes;
 
         Assert.NotEmpty(synchronous);
         Assert.NotEmpty(asynchronous);

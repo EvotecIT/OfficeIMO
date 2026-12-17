@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 "Build tables and charts from data",
                 "Use themes, transitions, and speaker notes"
             });
-            agenda.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            agenda.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             presentation.Save();
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);

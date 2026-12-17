@@ -56,18 +56,18 @@ internal static class EmailToolkitSmoke {
             EmailStoreContentSearchReport search = store.SearchContent(new EmailStoreContentQuery(new[] { "Searchable toolkit" }));
             Require(search.Results.Count == 2 && search.Results[0].ResumeAfter.Value.Length > 0, "content search and checkpoint");
 
-            var appointment = new EmailDocument {
-                OutlookItemKind = OutlookItemKind.Appointment, Subject = "Package meeting",
-                Appointment = new OutlookAppointment {
+            var appointment = EmailDocument.Create()
+                .OutlookItemKind(OutlookItemKind.Appointment)
+.Subject("Package meeting")
+                .Appointment(new OutlookAppointment {
                     Start = new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero),
                     End = new DateTimeOffset(2026, 10, 1, 10, 0, 0, TimeSpan.Zero)
-                }
-            };
+                });
             Require(IcsDocument.Load(EmailPortableContentExport.ToCalendar(appointment).ToBytes())
                 .GetComponents("VEVENT").Count() == 1, "calendar export");
             var contact = new OutlookContact { DisplayName = "Package contact" };
             contact.Email1.Address = "contact@example.test";
-            var contactDocument = new EmailDocument { OutlookItemKind = OutlookItemKind.Contact, Contact = contact };
+            var contactDocument = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact);
             Require(VCardDocument.Load(EmailPortableContentExport.ToVCard(contactDocument).ToBytes()).Cards.Count == 1,
                 "contact export");
             EmailContactReviewResult contacts = EmailContactConsolidation.Review(new[] { new EmailContactSource("package:one", contactDocument) });

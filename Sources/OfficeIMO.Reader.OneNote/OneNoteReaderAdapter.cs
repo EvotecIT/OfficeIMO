@@ -188,8 +188,8 @@ internal static partial class OneNoteReaderAdapter {
         CancellationToken cancellationToken) {
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, CreateProjectionValidationOptions(native));
         string notebookName = string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : OneNoteTextProjection.Normalize(notebook.Name);
-        var aggregate = new OneNoteSection { Name = notebookName, SourcePath = notebook.SourcePath };
-        var metadataAggregate = new OneNoteSection { Name = notebookName, SourcePath = notebook.SourcePath };
+        var aggregate = OneNoteSection.Create().Name(notebookName).SourcePath(notebook.SourcePath);
+        var metadataAggregate = OneNoteSection.Create().Name(notebookName).SourcePath(notebook.SourcePath);
         foreach (OneNoteDiagnostic diagnostic in notebook.Diagnostics) aggregate.DiagnosticList.Add(diagnostic);
         var hierarchy = new List<string>();
         NotebookSectionScope[] scopes = EnumerateNotebookSections(notebook, notebookName).ToArray();

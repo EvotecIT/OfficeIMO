@@ -16,7 +16,7 @@ public partial class PdfPageFootnoteTests {
             : new[] { PdfTextRun.Create($"PLAIN{index}" + (index < 9 ? "\n" : "")) }).ToArray();
         var note = document.Content.DefineFootnote(body => body.Paragraph(paragraph => paragraph.AddRuns(runs),
             style: new PdfParagraphStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(10), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)), WidowControl = false,
+                FontSize = global::OfficeIMO.OfficeLength.Points(10), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)), WidowControl = false,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {

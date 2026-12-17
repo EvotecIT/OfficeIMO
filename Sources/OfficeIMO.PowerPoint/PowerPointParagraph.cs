@@ -373,7 +373,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Gets or sets space before the paragraph as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? SpaceBefore {
+        public global::OfficeIMO.OfficeLength? SpacingBefore {
             get => FromSpacingPoints(SpacingValue("spcBef", "spcPts"));
             set => SetSpacing("spcBef", "spcPts", value == null ? null : ToSpacingPoints(value.Value));
         }
@@ -382,15 +382,15 @@ namespace OfficeIMO.PowerPoint {
         /// Sets space before the paragraph and returns the paragraph for chaining.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetSpaceBefore(global::OfficeIMO.OfficeLength value) {
-            SpaceBefore = value;
+        internal PowerPointParagraph SetSpacingBefore(global::OfficeIMO.OfficeLength value) {
+            SpacingBefore = value;
             return this;
         }
 
         /// <summary>
         /// Gets or sets space after the paragraph as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? SpaceAfter {
+        public global::OfficeIMO.OfficeLength? SpacingAfter {
             get => FromSpacingPoints(SpacingValue("spcAft", "spcPts"));
             set => SetSpacing("spcAft", "spcPts", value == null ? null : ToSpacingPoints(value.Value));
         }
@@ -399,8 +399,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets space after the paragraph and returns the paragraph for chaining.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetSpaceAfter(global::OfficeIMO.OfficeLength value) {
-            SpaceAfter = value;
+        internal PowerPointParagraph SetSpacingAfter(global::OfficeIMO.OfficeLength value) {
+            SpacingAfter = value;
             return this;
         }
 

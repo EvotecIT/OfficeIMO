@@ -194,7 +194,7 @@ public sealed class HostConversionRouteTests {
         try {
             string source = Path.Combine(directory, inputName);
             string output = Path.Combine(directory, outputName);
-            var message = new EmailDocument { Format = sourceFormat, Subject = Marker };
+            var message = EmailDocument.Create().Format(sourceFormat).Subject(Marker);
             message.Body.Text = "Message body.";
             message.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("copy@example.test")));
             byte[] attachment = [1, 2, 3];
@@ -233,12 +233,11 @@ public sealed class HostConversionRouteTests {
         try {
             string source = Path.Combine(directory, "note.msg");
             string output = Path.Combine(directory, "note.eml");
-            var note = new EmailDocument {
-                Format = EmailFileFormat.OutlookMsg,
-                OutlookItemKind = OutlookItemKind.Note,
-                Subject = Marker,
-                Note = new OutlookNote()
-            };
+            var note = EmailDocument.Create()
+                .Format(EmailFileFormat.OutlookMsg)
+                .OutlookItemKind(OutlookItemKind.Note)
+                .Subject(Marker)
+                .Note(new OutlookNote());
             note.Body.Text = "A sticky note.";
             File.WriteAllBytes(source, note.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }));
             using var error = new StringWriter();
@@ -274,7 +273,7 @@ public sealed class HostConversionRouteTests {
         try {
             string source = Path.Combine(directory, "winmail.dat");
             string output = Path.Combine(directory, "message.msg");
-            var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = Marker };
+            var message = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject(Marker);
             message.Body.Text = "Message body.";
             message.AddTnefAttribute(new TnefAttribute(TnefAttributeLevel.Message, 0x0006F001, [7, 8]));
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Tnef }));
@@ -299,7 +298,7 @@ public sealed class HostConversionRouteTests {
         try {
             string source = Path.Combine(directory, "winmail.dat");
             string output = Path.Combine(directory, "message.msg");
-            var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = Marker };
+            var message = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject(Marker);
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Tnef }));
             // Write a complete attribute envelope carrying February 31 or an incomplete date record.
             byte[] date = [0xEA, 0x07, 2, 0, (byte)(incomplete ? 28 : 31), 0, 12, 0, 0, 0, 0, 0, 1, 0];
@@ -330,7 +329,7 @@ public sealed class HostConversionRouteTests {
         try {
             string source = Path.Combine(directory, "winmail.dat");
             string output = Path.Combine(directory, "message.msg");
-            var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = Marker };
+            var message = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject(Marker);
             message.Body.Text = "Message body.";
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Tnef }));
             var service = new OfficeImoAgentService();

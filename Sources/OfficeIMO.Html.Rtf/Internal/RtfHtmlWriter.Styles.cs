@@ -83,8 +83,8 @@ internal static partial class RtfHtmlWriter {
         AddNullableInt(values, prefix + ".firstLineIndent", style.FirstLineIndentTwips);
         AddNullableInt(values, prefix + ".spaceBefore", style.SpaceBeforeTwips);
         AddNullableInt(values, prefix + ".spaceAfter", style.SpaceAfterTwips);
-        AddNullableBool(values, prefix + ".spaceBeforeAuto", style.SpaceBeforeAuto);
-        AddNullableBool(values, prefix + ".spaceAfterAuto", style.SpaceAfterAuto);
+        AddNullableBool(values, prefix + ".spaceBeforeAuto", style.SpacingBeforeAuto);
+        AddNullableBool(values, prefix + ".spaceAfterAuto", style.SpacingAfterAuto);
         AddNullableInt(values, prefix + ".lineSpacing", style.LineSpacingTwips);
         AddNullableBool(values, prefix + ".lineSpacingMultiple", style.LineSpacingMultiple);
         AddNullableInt(values, prefix + ".backgroundColor", style.BackgroundColorIndex);

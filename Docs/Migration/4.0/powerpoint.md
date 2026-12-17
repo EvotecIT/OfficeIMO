@@ -627,3 +627,7 @@ Pass the data and bounds to the composition methods. The layout engine uses the 
 | `context.AddLogoWall(logos, bounds, options)` | `context.AddLogoWall(logos, bounds)` |
 | `context.AddMetricStrip(metrics, bounds, variant)` | `context.AddMetricStrip(metrics, bounds)` |
 | `context.AddVisualFrame(bounds, imagePath, variant)` | `context.AddVisualFrame(bounds, imagePath)` |
+
+## Table header styling
+
+Use `table.FirstRow = true` to turn on first-row styling. Both properties used the same presentation attribute.

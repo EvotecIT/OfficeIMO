@@ -42,12 +42,11 @@ public sealed class EmailMimeCompatibilityTests {
 
     [Fact]
     public void MimeKitReadsOfficeImoDeterministicOutput() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            From = new EmailAddress("sender@example.com", "José Sender"),
-            Subject = "OfficeIMO żółć",
-            MessageId = "officeimo@example.com"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .From(new EmailAddress("sender@example.com", "José Sender"))
+            .Subject("OfficeIMO żółć")
+            .MessageId("officeimo@example.com");
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("receiver@example.com", "Receiver")));
         source.Body.Text = "plain body";

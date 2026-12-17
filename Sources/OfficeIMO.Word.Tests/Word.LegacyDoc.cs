@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
             WordTable table = Assert.Single(result.Document.Tables);
-            Assert.Equal(WordTableAlignment.Center, table.Alignment);
+            Assert.Equal(OfficeHorizontalAlignment.Center, table.Alignment);
         }
 
         [Fact]
@@ -8525,7 +8525,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table.Alignment = WordTableAlignment.Right;
+                    table.Alignment = OfficeHorizontalAlignment.Right;
                     table.Rows[0].Cells[0].AddParagraph("Right table", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -8540,7 +8540,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
-                Assert.Equal(WordTableAlignment.Right, reloadedTable.Alignment);
+                Assert.Equal(OfficeHorizontalAlignment.Right, reloadedTable.Alignment);
                 Assert.Equal("Right table", Assert.Single(reloadedTable.Rows).Cells[0].Paragraphs[0].Text);
             } finally {
                 DeleteIfExists(docPath);
@@ -8646,7 +8646,7 @@ namespace OfficeIMO.Tests {
 
                     WordTable directTable = document.AddTable(1, 1, WordTableStyle.TableNormal);
                     directTable.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
-                    directTable.Alignment = WordTableAlignment.Center;
+                    directTable.Alignment = OfficeHorizontalAlignment.Center;
                     directTable.StyleDetails!.TableIndentation = global::OfficeIMO.OfficeLength.Points(12);
                     directTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2160) * 635)));
                     directTable.LayoutMode = WordTableLayoutMode.AutoFit;
@@ -8669,7 +8669,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloaded.Tables.Count);
 
                 WordTable styledReloaded = reloaded.Tables[0];
-                Assert.Equal(WordTableAlignment.Right, styledReloaded.Alignment);
+                Assert.Equal(OfficeHorizontalAlignment.Right, styledReloaded.Alignment);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(36), styledReloaded.StyleDetails!.TableIndentation);
                 Assert.Equal(WordTableWidthKind.Percent, styledReloaded.Width?.Kind);
                 Assert.Equal(3750, styledReloaded.Width?.ToNativeValue());
@@ -8681,7 +8681,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1440, styledRow.Cells[1].Width?.ToNativeValue());
 
                 WordTable directReloaded = reloaded.Tables[1];
-                Assert.Equal(WordTableAlignment.Center, directReloaded.Alignment);
+                Assert.Equal(OfficeHorizontalAlignment.Center, directReloaded.Alignment);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(12), directReloaded.StyleDetails!.TableIndentation);
                 Assert.Equal(WordTableWidthKind.Length, directReloaded.Width?.Kind);
                 Assert.Equal(2160, directReloaded.Width?.ToNativeValue());

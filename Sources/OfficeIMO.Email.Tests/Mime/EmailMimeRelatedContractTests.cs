@@ -25,7 +25,7 @@ public sealed class EmailMimeRelatedContractTests {
 
     [Fact]
     public void WriterPreservesExplicitRelatedPartsAndHtmlRootIdentity() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.Html = "<html><body>archive</body></html>";
         document.Body.HtmlContentId = "root";
         document.Body.HtmlContentLocation = "https://example.test/page.html";
@@ -57,7 +57,7 @@ public sealed class EmailMimeRelatedContractTests {
 
     [Fact]
     public void WriterCanPreserveRelatedHtmlRootWithoutResources() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.Html = "<html><body>saved</body></html>";
         document.Body.HtmlContentId = "root";
         document.Body.IsHtmlRelatedRoot = true;

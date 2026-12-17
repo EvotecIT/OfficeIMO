@@ -69,7 +69,7 @@ public sealed class OneNoteCommandTests {
         Directory.CreateDirectory(outside);
         try {
             byte[] payload = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
-            var section = new OneNoteSection { Name = "Files" };
+            var section = OneNoteSection.Create().Name("Files");
             var page = new OneNotePage { Title = "Attachments" };
             page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(payload) });
             section.AddPage(page);
@@ -108,7 +108,7 @@ public sealed class OneNoteCommandTests {
         try {
             byte[] inside = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
             byte[] secret = Encoding.ASCII.GetBytes("outside the allowed root");
-            var section = new OneNoteSection { Name = "Files" };
+            var section = OneNoteSection.Create().Name("Files");
             var page = new OneNotePage { Title = "Attachments" };
             page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(inside) });
             section.AddPage(page);
@@ -141,7 +141,7 @@ public sealed class OneNoteCommandTests {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-tool-onenote-limit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try {
-            var section = new OneNoteSection { Name = "Files" };
+            var section = OneNoteSection.Create().Name("Files");
             var page = new OneNotePage { Title = "Attachments" };
             page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(new byte[4096]) });
             section.AddPage(page);

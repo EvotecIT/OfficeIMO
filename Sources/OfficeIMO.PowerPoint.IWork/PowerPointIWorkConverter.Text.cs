@@ -50,7 +50,7 @@ public static partial class PowerPointIWorkConverter {
             ApplyParagraphStyle(paragraph, sourceParagraph,
                 listState.StartsAtSourceLabel(sourceParagraph));
             // The first paragraph has no preceding paragraph in an auto-height frame.
-            if (suppressLeadingSpace) paragraph.SpaceBefore = null;
+            if (suppressLeadingSpace) paragraph.SpacingBefore = null;
             WriteParagraphContent(paragraph, sourceParagraph, cancellationToken, resolveHyperlink);
         }
         if (anchor != null) {
@@ -125,15 +125,15 @@ public static partial class PowerPointIWorkConverter {
         }
         if (style.FirstLineIndentPoints.HasValue) paragraph.Indent = global::OfficeIMO.OfficeLength.Points(style.FirstLineIndentPoints.Value);
         if (style.LeftIndentPoints.HasValue) paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(style.LeftIndentPoints.Value);
-        if (style.SpaceBeforePoints.HasValue) paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Points(style.SpaceBeforePoints.Value);
-        if (style.SpaceAfterPoints.HasValue) paragraph.SpaceAfter = global::OfficeIMO.OfficeLength.Points(style.SpaceAfterPoints.Value);
+        if (style.SpaceBeforePoints.HasValue) paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(style.SpaceBeforePoints.Value);
+        if (style.SpaceAfterPoints.HasValue) paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(style.SpaceAfterPoints.Value);
         if (style.LineSpacingMultiplier.HasValue) paragraph.LineSpacing = OfficeLineSpacing.Multiple(style.LineSpacingMultiplier.Value);
         if (style.TabStops != null) paragraph.TabStops(style.TabStops.Select(tab => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(tab.PositionPoints),
             tab.Alignment switch {
-                IWorkTabAlignment.Center => PowerPointTabAlignment.Center,
-                IWorkTabAlignment.Right => PowerPointTabAlignment.Right,
-                IWorkTabAlignment.Decimal => PowerPointTabAlignment.Decimal,
-                _ => PowerPointTabAlignment.Left
+                OfficeTabAlignment.Center => OfficeTabAlignment.Center,
+                OfficeTabAlignment.Right => OfficeTabAlignment.Right,
+                OfficeTabAlignment.Decimal => OfficeTabAlignment.Decimal,
+                _ => OfficeTabAlignment.Left
             })));
     }
 

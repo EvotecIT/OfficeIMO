@@ -248,7 +248,7 @@ namespace OfficeIMO.Excel {
             }
             if (!string.IsNullOrWhiteSpace(run.FontFamily)) Value("rFont", run.FontFamily);
             if (run.FontSize is OfficeLength size) Add("sz").SetDoubleAttribute("val", size.ToPoints());
-            if (run.VerticalTextAlignment is OfficeTextBaseline alignment) Value("vertAlign", alignment.ToOpenXmlToken());
+            if (run.Baseline is OfficeTextBaseline alignment) Value("vertAlign", alignment.ToOpenXmlToken());
             if (run.Outline) Add("outline");
             if (run.Shadow) Add("shadow");
             if (run.Condense) Add("condense");

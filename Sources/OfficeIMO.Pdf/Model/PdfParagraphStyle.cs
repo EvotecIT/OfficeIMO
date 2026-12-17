@@ -28,8 +28,24 @@ public sealed class PdfParagraphStyle {
         }
     }
 
+    private PdfStyleLineSpacing _spacing;
+
     /// <summary>Line spacing. When null the writer uses the default line height.</summary>
-    public PdfLineSpacing? LineSpacing { get; set; }
+    public OfficeLineSpacing? LineSpacing {
+        get => _spacing.Value;
+        set => _spacing.Value = value;
+    }
+
+    /// <summary>Natural line height divided by font size for minimum line spacing. Defaults to 1.4.</summary>
+    public double NaturalLineHeightMultiplier {
+        get => _spacing.NaturalMultiplier;
+        set => _spacing.NaturalMultiplier = value;
+    }
+
+    internal PdfLineSpacing? LayoutLineSpacing {
+        get => _spacing.Layout;
+        set => _spacing.Layout = value;
+    }
 
     /// <summary>Imported line advance multiplier relative to the paragraph font size, used when <see cref="LineSpacing"/> is null.</summary>
     internal double? LineHeight {
@@ -177,7 +193,7 @@ public sealed class PdfParagraphStyle {
             UseWordJustificationSpacing = UseWordJustificationSpacing,
             CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
             FontSize = FontSize,
-            LineSpacing = LineSpacing,
+            _spacing = _spacing,
             LineHeight = LineHeight,
             IndentStart = IndentStart,
             IndentEnd = IndentEnd,

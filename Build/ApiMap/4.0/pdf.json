@@ -2311,11 +2311,11 @@
       "new": [
         "LineSpacing"
       ],
-      "replacement": "Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = PdfLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.",
+      "replacement": "Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = OfficeLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.",
       "example": {
         "language": "csharp",
         "before": "var style = new PdfParagraphStyle { LineHeight = 1.4 };",
-        "after": "var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.4) };"
+        "after": "var style = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.4) };"
       }
     },
     {
@@ -2926,6 +2926,36 @@
         "PdfDocumentProof.AssertRewritePreserved"
       ],
       "replacement": "The scenario matrix is internal test infrastructure. Run the rewrite, then compare the source and result with the document proof API. For a batch, collect one report per document."
+    },
+    {
+      "id": "shared-line-spacing-and-profile",
+      "title": "Shared line spacing and PDF profiles",
+      "action": "change",
+      "old": [
+        "PdfLineSpacing",
+        "PdfLineSpacingRule",
+        "PdfExportProfile"
+      ],
+      "new": [
+        "OfficeLineSpacing",
+        "OfficeLineSpacingRule",
+        "OfficeConversionProfile"
+      ],
+      "replacement": "Use `OfficeLineSpacing.Multiple(1.4)`, `Exact(height)` or `AtLeast(height)` for paragraph, heading and list styles. Set `NaturalLineHeightMultiplier` on the style for the natural height used with a minimum. Use `OfficeConversionProfile` for PDF output profiles."
+    },
+    {
+      "id": "alignment-setter",
+      "title": "Element and free-text alignment",
+      "action": "rename",
+      "old": [
+        "PdfElementBuilder.Align",
+        "FreeTextAnnotation"
+      ],
+      "new": [
+        "PdfElementBuilder.Alignment",
+        "FreeTextAnnotation"
+      ],
+      "replacement": "Call `.Alignment(OfficeAlignment.Center)` on a PDF element. Use the named argument `textAlignment` for the text inside a free-text annotation. The separate `alignment` argument still positions the block."
     }
   ]
 }

@@ -36,7 +36,7 @@ public sealed class ReproducibleWriterTests {
             var notebook = new OneNoteNotebook { Name = "Notebook" };
             notebook.AddSection(CreateSection());
             var group = new OneNoteSectionGroup { Name = "Group" };
-            group.AddSection(new OneNoteSection { Name = "Nested" });
+            group.AddSection(OneNoteSection.Create().Name("Nested"));
             notebook.AddSectionGroup(group);
             return notebook;
         }
@@ -91,13 +91,13 @@ public sealed class ReproducibleWriterTests {
     [InlineData(OneNoteStorageFormat.FileSynchronizationPackage)]
     public void SeededNotebookEditsKeepRetainedAndNewFileIdentitiesDistinct(OneNoteStorageFormat storageFormat) {
         var notebook = new OneNoteNotebook { Name = "Notebook" };
-        notebook.AddSection(new OneNoteSection { Name = "A" });
-        var retained = new OneNoteSection { Name = "B" }; notebook.AddSection(retained);
+        notebook.AddSection(OneNoteSection.Create().Name("A"));
+        var retained = OneNoteSection.Create().Name("B"); notebook.AddSection(retained);
         var options = Options(storageFormat);
         OneNoteTableOfContentsWriter.Write(notebook, options);
         var retainedId = retained.Id;
         notebook.RemoveSection(notebook.Sections[0]);
-        var added = new OneNoteSection { Name = "C" }; notebook.AddSection(added);
+        var added = OneNoteSection.Create().Name("C"); notebook.AddSection(added);
         byte[] changed = OneNoteTableOfContentsWriter.Write(notebook, options);
         Assert.Equal(retainedId, retained.Id); Assert.NotEqual(retained.Id, added.Id);
         Assert.Equal(changed, OneNoteTableOfContentsWriter.Write(notebook, options));
@@ -140,7 +140,7 @@ public sealed class ReproducibleWriterTests {
     };
 
     private static OneNoteSection CreateSection() {
-        var section = new OneNoteSection { Name = "Reproducible section" };
+        var section = OneNoteSection.Create().Name("Reproducible section");
         var page = new OneNotePage { Title = "Reproducible page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Stable content" });

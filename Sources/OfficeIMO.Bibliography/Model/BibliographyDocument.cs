@@ -4,7 +4,10 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Bibliography;
 
 /// <summary>An editable, format-neutral, source-backed bibliography.</summary>
-public sealed partial class BibliographyDocument {
+public sealed partial class BibliographyDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private readonly string? _originalText;
     private readonly byte[]? _originalBytes;
     private readonly string _baselineFingerprint;

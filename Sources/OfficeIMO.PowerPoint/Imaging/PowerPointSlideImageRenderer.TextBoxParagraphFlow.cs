@@ -274,8 +274,8 @@ namespace OfficeIMO.PowerPoint {
                     lineHeight,
                     height,
                     paintedHeight,
-                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceBefore?.ToPoints() ?? 0D)),
-                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D)),
+                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
+                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D)),
                     measuredWidth,
                     clipped,
                     paragraph.ExactLineSpacing.HasValue);
@@ -299,8 +299,8 @@ namespace OfficeIMO.PowerPoint {
                     lineHeight,
                     height,
                     paintedHeight,
-                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceBefore?.ToPoints() ?? 0D)),
-                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D)),
+                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
+                    Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D)),
                     measuredWidth,
                     clipped,
                     paragraph.ExactLineSpacing.HasValue);

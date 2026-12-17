@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Totals", table.Name);
             Assert.Equal(2d, table.Left.ToCentimeters(), 3);
             Assert.Equal(12d, table.Width.ToCentimeters(), 3);
-            Assert.False(table.HeaderRow);
+            Assert.False(table.FirstRow);
             Assert.True(table.BandedRows);
             Assert.Throws<InvalidOperationException>(() => table.ApplyStyle("No such table style"));
         }
