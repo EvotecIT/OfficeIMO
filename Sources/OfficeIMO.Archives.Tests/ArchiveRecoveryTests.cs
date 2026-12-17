@@ -36,7 +36,7 @@ public sealed class ArchiveRecoveryTests {
         ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, format);
         repaired.Position = 0;
         ArchiveReader inspection = ArchiveReader.Open(repaired);
-        var files = inspection.ReadFiles().ToDictionary(file => file.Entry.Path, file => file.Data.ToArray());
+        var files = inspection.ReadFiles().ToDictionary(file => file.Entry.Path, file => file.Bytes.ToArray());
         return (report, files, inspection);
     }
 

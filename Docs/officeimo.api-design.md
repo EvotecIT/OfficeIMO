@@ -124,7 +124,7 @@ Text and tables share another set:
 ### Images
 
 - A live image returns its payload with `ToBytes()` (a copy) and `OpenRead()`. A read-only snapshot exposes `Bytes`. The media type is `ContentType`, the size `long Length`, and the format `OfficeImageFormat`.
-- Other binary payloads follow the same rule: an editable one, such as an RTF object or embedded font, has `ToBytes()`, `OpenRead()` and `ReplaceData(bytes)`; a read-only one, such as `EpubResource` or `OfficeFontFace`, has `Bytes`. A type that mirrors a record of a file format keeps the record's field names, as `TnefAttribute` does with `Level`, `Tag` and `Data`.
+- Other binary payloads follow the same rule: an editable one, such as an RTF object or embedded font, has `ToBytes()`, `OpenRead()` and `ReplaceData(bytes)`; a read-only one, such as `ArchiveEntryData`, `EpubResource` or `OfficeFontFace`, has `Bytes`. A type that mirrors a record of a file format keeps the record's field names, as `TnefAttribute` does with `Level`, `Tag` and `Data`.
 - Every image, chart and visual type and options carries the accessibility trio: `AltText` (the description), `AltTextTitle` (the accessible title, separate because a chart's `Title` is its visible title) and `bool Decorative`.
 - Crop has one model: `OfficeImageSourceCrop`, edge fractions of the source image, exposed as `Crop { get; set; }`. Its default value means no crop.
 

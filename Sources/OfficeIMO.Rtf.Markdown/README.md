@@ -12,7 +12,7 @@ var options = new RtfMarkdownExportOptions {
     ImagePathFactory = (_, index) => $"media/image-{index + 1}.png",
     ImageExporter = (image, _, path) => {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllBytes(path, image.Data);
+        File.WriteAllBytes(path, image.ToBytes());
     }
 };
 

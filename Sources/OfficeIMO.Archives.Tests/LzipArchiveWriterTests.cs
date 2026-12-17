@@ -61,7 +61,7 @@ public sealed class LzipArchiveWriterTests {
         Assert.Equal(ArchiveFormat.Lzip, ArchiveReader.Detect(packed));
         using ArchiveReader inspection = ArchiveReader.Open(packed);
         Assert.Equal(ArchiveFormat.TarLzip, inspection.Format);
-        Assert.Equal(Input(), inspection.ReadFiles().Single().Data.ToArray());
+        Assert.Equal(Input(), inspection.ReadFiles().Single().Bytes.ToArray());
     }
 
     internal static byte[] Input() {

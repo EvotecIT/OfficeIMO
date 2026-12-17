@@ -95,7 +95,7 @@ public sealed class PackageContainerWriterTests {
 
         destination.Position = 0;
         using ArchiveReader inspection = ArchiveReader.Open(destination);
-        Assert.All(inspection.ReadFiles(), file => Assert.Equal(Payload, Encoding.ASCII.GetString(file.Data.ToArray())));
+        Assert.All(inspection.ReadFiles(), file => Assert.Equal(Payload, Encoding.ASCII.GetString(file.Bytes.ToArray())));
         Assert.Equal(2, inspection.ReadFiles().Count);
     }
 

@@ -157,7 +157,7 @@ internal static class ContainerLanes {
 
     private static IReadOnlyList<(string, byte[])> OfficeRead(byte[] data) {
         using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
-        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Data.ToArray())).ToList();
+        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Bytes.ToArray())).ToList();
     }
 
     private static byte[] SioZip(ContainerInput input, CompressionLevel level) {

@@ -134,11 +134,13 @@ fail, and so does a package without baseline files.
   gone. A package whose API was never recorded at a release lists all of it here, with an empty shipped file.
 - A declaration that exists only on some frameworks goes in `PublicAPI/<target-framework>/PublicAPI.Unshipped.txt` of
   each of them, which the build reads next to the shared file. When the released API itself differed by framework,
-  `PublicAPI/<target-framework>/PublicAPI.Shipped.txt` replaces the shared shipped file for that framework.
+  `PublicAPI/<target-framework>/PublicAPI.Shipped.txt` replaces the shared shipped file for that framework, so it
+  lists that framework's complete released API, shared declarations included.
 
 Review an intentional API change with its C# map entry, and run all supported framework builds. `net472` builds only
 on Windows. After a release, move the accepted declarations from each unshipped file to the shipped file next to it
-and drop the `*REMOVED*` lines with the declarations they name.
+and drop the `*REMOVED*` lines with the declarations they name. Where a framework has its own shipped file, also add the
+shared declarations to it and apply the shared removals, because it replaces the shared file for that framework.
 
 To add the files for a new package, build it once, then again with an error log, and turn the RS0016 results into the unshipped file:
 

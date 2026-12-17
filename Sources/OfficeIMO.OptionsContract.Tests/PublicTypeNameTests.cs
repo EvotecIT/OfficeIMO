@@ -56,10 +56,12 @@ public sealed class PublicTypeNameTests {
     [Fact]
     public void BinaryPayloadsAreNotNamedData() {
         // A live payload has ToBytes and OpenRead; a read-only one has Bytes. TnefAttribute mirrors the fields of a TNEF record.
-        string[] payloads = PublicTypes().Where(static type => type.GetProperty("Data", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)?.PropertyType == typeof(byte[]))
+        string[] payloads = PublicTypes().Where(static type => IsBinary(type.GetProperty("Data", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)?.PropertyType))
             .Select(static type => type.FullName!).ToArray();
 
         Assert.Equal(["OfficeIMO.Email.TnefAttribute"], payloads);
+
+        static bool IsBinary(Type? type) => type == typeof(byte[]) || type == typeof(ReadOnlyMemory<byte>) || type == typeof(Memory<byte>);
     }
 
     private static IEnumerable<Type> PublicTypes() =>

@@ -145,7 +145,7 @@ OfficeIMO.Archives.ArchiveEntry.UnixDeviceNumber.get -> ulong?
 OfficeIMO.Archives.ArchiveEntry.UnixLinkCount.get -> uint?
 OfficeIMO.Archives.ArchiveEntry.UnixMode.get -> int?
 OfficeIMO.Archives.ArchiveEntryData
-OfficeIMO.Archives.ArchiveEntryData.Data.get -> System.ReadOnlyMemory<byte>
+OfficeIMO.Archives.ArchiveEntryData.Bytes.get -> System.ReadOnlyMemory<byte>
 OfficeIMO.Archives.ArchiveEntryData.Entry.get -> OfficeIMO.Archives.ArchiveEntry!
 OfficeIMO.Archives.ArchiveEntryKind
 OfficeIMO.Archives.ArchiveEntryKind.Directory = 1 -> OfficeIMO.Archives.ArchiveEntryKind
