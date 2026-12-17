@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfRoundedCornerTests {
     private static List<PdfTableCell[]> Callout() => new() {
         new[] {
-            new PdfTableCell(new[] {
+            PdfTableCell.RichTextCell(new[] {
                 new PdfTextRun("Callout title", bold: true, color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1, 0.1, 0.1), fontSize: global::OfficeIMO.OfficeLength.Points(11)),
                 new PdfTextRun("\n", color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1, 0.1, 0.1), fontSize: global::OfficeIMO.OfficeLength.Points(5)),
                 new PdfTextRun("Body with ", color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2, 0.2, 0.2), fontSize: global::OfficeIMO.OfficeLength.Points(10)),

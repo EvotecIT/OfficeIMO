@@ -162,7 +162,7 @@ public static partial class HtmlExcelConverterExtensions {
             else cell.Underline(run.Underline);
         }
         if (run.StrikethroughSpecified) cell.Strikethrough(run.Strikethrough);
-        if (run.VerticalTextAlignment.HasValue) cell.Baseline(run.VerticalTextAlignment.Value);
+        if (run.Baseline.HasValue) cell.Baseline(run.Baseline.Value);
         if (!string.IsNullOrWhiteSpace(run.FontFamily)) cell.FontFamily(run.FontFamily!);
         if (run.FontSize.HasValue) cell.FontSize(run.FontSize.Value);
         if (run.Color.HasValue) cell.FontColor(run.Color.Value);

@@ -6,11 +6,8 @@ public sealed class OdfSecurityInfo {
         SourceIsEncrypted = sourceIsEncrypted;
     }
 
-    /// <summary>Whether the package loaded or most recently saved by this document is encrypted.</summary>
+    /// <summary>Whether the current package is encrypted. Independent copies, byte serialization and flat XML output leave this state unchanged.</summary>
     public bool SourceIsEncrypted { get; }
-
-    /// <summary>Whether encrypted source content was successfully decrypted into the editable model.</summary>
-    public bool IsDecrypted => SourceIsEncrypted;
 
     /// <summary>Encryption profile implemented for password-protected ODF packages.</summary>
     public string SupportedProfile => "AES-256-CBC / PBKDF2-HMAC-SHA1 / SHA-256 start key / SHA-256-1K checksum";

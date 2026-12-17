@@ -19,7 +19,7 @@ public partial class PdfPageFootnoteTests {
             materialized = true;
             return new[] {
                 new[] { new PdfTableCell("PlainFirstBatch") },
-                new[] { new PdfTableCell(new[] { PdfTextRun.Create("LazyReference").WithFootnoteReference(note) }) }
+                new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("LazyReference").WithFootnoteReference(note) }) }
             };
         }, batchSize: 1, style: LazyFootnoteTableStyle());
         Assert.False(materialized);

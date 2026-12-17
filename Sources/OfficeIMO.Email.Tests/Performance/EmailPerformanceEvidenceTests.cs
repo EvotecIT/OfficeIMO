@@ -19,10 +19,9 @@ public sealed class EmailPerformanceEvidenceTests {
 
     [Fact]
     public void MegabyteMimeRead_StaysInsideLinearAllocationAndTimeEnvelopes() {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            Subject = "large-body"
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .Subject("large-body");
         document.Body.Text = new string('x', 1024 * 1024);
         byte[] source = new EmailDocumentWriter().ToBytes(document);
         var reader = new EmailDocumentReader(new EmailLoadOptions { MaxInputBytes = 8L * 1024L * 1024L });
@@ -45,14 +44,13 @@ public sealed class EmailPerformanceEvidenceTests {
 
     [Fact]
     public void FiveHundredMessageMboxRead_StaysInsideAggregateAllocationAndTimeEnvelopes() {
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         for (int index = 0; index < 500; index++) {
-            var document = new EmailDocument {
-                Format = EmailFileFormat.Eml,
-                Subject = string.Concat("message-", index.ToString(CultureInfo.InvariantCulture)),
-                From = new EmailAddress("sender@example.test"),
-                Date = new DateTimeOffset(2026, 7, 10, 12, 0, 0, TimeSpan.Zero)
-            };
+            var document = EmailDocument.Create()
+                .Format(EmailFileFormat.Eml)
+                .Subject(string.Concat("message-", index.ToString(CultureInfo.InvariantCulture)))
+                .From(new EmailAddress("sender@example.test"))
+                .Date(new DateTimeOffset(2026, 7, 10, 12, 0, 0, TimeSpan.Zero));
             document.Body.Text = string.Concat("body-", index.ToString(CultureInfo.InvariantCulture));
             mailbox.AddMessage(new EmailMailboxEntry(document) { EnvelopeSender = "sender@example.test" });
         }
@@ -119,10 +117,9 @@ public sealed class EmailPerformanceEvidenceTests {
 
     [Fact]
     public void MegabyteMsgRead_StaysInsideAllocationAndTimeEnvelopes() {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "large-msg"
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("large-msg");
         document.Body.Text = "body";
         document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",

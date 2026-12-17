@@ -40,7 +40,7 @@ namespace OfficeIMO.Examples.Pdf {
                     p.Margin(global::OfficeIMO.OfficeLength.Points(36));
                     p.DefaultTextStyle(s => s.FontSize(global::OfficeIMO.OfficeLength.Points(11)));
                     p.Content(c => c
-                        .Column(col => col.Item().H1("Lorem Ipsum — Two Columns"))
+                        .Item(col => col.H1("Lorem Ipsum — Two Columns"))
                         .Row(row => {
                             row.PercentColumn(50, col => col.Paragraph(pr => pr.AddText(longText)));
                             row.PercentColumn(50, col => col.Paragraph(pr => pr.AddText(longText)));

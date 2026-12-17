@@ -25,13 +25,17 @@ public sealed class EpubFallbackImageExportContracts {
         EpubDocument read = EpubDocument.Load(new MemoryStream(package), new EpubLoadOptions { IncludeRawHtml = true });
         Assert.False(read.ReadSummary.IsComplete);
         var options = new EpubImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
-        int accepted = 0;
-        OfficeConversionException error = asynchronous ?
-            await Assert.ThrowsAsync<OfficeConversionException>(() => read.ToImagesAsync((_, _) => { accepted++; return Task.CompletedTask; }, options)) :
-            Assert.Throws<OfficeConversionException>(() => read.ToImages(_ => accepted++, options));
-        Assert.Equal(0, accepted);
-        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
-            diagnostic.Code == (cycle ? "EPUB_IMAGE_EPUB_SPINE_FALLBACK_CYCLE" : "EPUB_IMAGE_EPUB_SPINE_FALLBACK_MISSING"));
+        string folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try {
+            OfficeConversionException error = asynchronous ?
+                await Assert.ThrowsAsync<OfficeConversionException>(() => read.SaveAsImagesAsync(folder, options)) :
+                Assert.Throws<OfficeConversionException>(() => read.SaveAsImages(folder, options));
+            Assert.Empty(Directory.GetFiles(folder));
+            Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
+                diagnostic.Code == (cycle ? "EPUB_IMAGE_EPUB_SPINE_FALLBACK_CYCLE" : "EPUB_IMAGE_EPUB_SPINE_FALLBACK_MISSING"));
+        } finally {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static readonly XNamespace Opf = "http://www.idpf.org/2007/opf";

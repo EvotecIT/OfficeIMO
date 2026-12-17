@@ -150,7 +150,7 @@ public partial class HtmlWordGapClosure {
             });
         WordTable table = Assert.Single(document.Tables);
 
-        Assert.Equal(WordTableAlignment.Center, table.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, table.Alignment);
     }
 
     [Fact]
@@ -280,7 +280,7 @@ public partial class HtmlWordGapClosure {
     public void WordTableCell_AddHtml_BelowTableCaptionReusesTheTrailingParagraph() {
         using WordDocument document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        var options = new HtmlWordExportOptions { TableCaptionPosition = WordHtmlTableCaptionPosition.Below };
+        var options = new HtmlWordExportOptions { TableCaptionPosition = WordCaptionPosition.Below };
 
         cell.AddHtml(
             HtmlConversionDocument.Parse(

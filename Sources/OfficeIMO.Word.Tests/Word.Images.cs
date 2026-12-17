@@ -803,7 +803,7 @@ namespace OfficeIMO.Tests {
                 img.ColorReplacement = OfficeIMO.OfficeColor.Lime;
                 img.DuotoneColor1 = OfficeIMO.OfficeColor.Black;
                 img.DuotoneColor2 = OfficeIMO.OfficeColor.White;
-                img.GrayScale = true;
+                img.Grayscale = true;
                 img.LuminanceBrightness = 65;
                 img.LuminanceContrast = 30;
                 img.TintAmount = 50;
@@ -822,7 +822,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeColor.Parse("00FF00"), img.ColorReplacement);
                 Assert.Equal(OfficeColor.Parse("000000"), img.DuotoneColor1);
                 Assert.Equal(OfficeColor.Parse("FFFFFF"), img.DuotoneColor2);
-                Assert.True(img.GrayScale == true);
+                Assert.True(img.Grayscale == true);
                 Assert.Equal(65, img.LuminanceBrightness);
                 Assert.Equal(30, img.LuminanceContrast);
                 Assert.Equal(50, img.TintAmount);

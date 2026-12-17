@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(1, table.RowCount);
             Assert.Equal(2, table.ColumnCount);
-            Assert.False(table.HeaderRow);
+            Assert.False(table.FirstRow);
         }
 
         [Fact]
@@ -300,14 +300,14 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(2,2);
-                table.HeaderRow = false;
+                table.FirstRow = false;
                 table.BandedRows = false;
                 presentation.Save();
             }
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                 PowerPointTable table = presentation.Slides.Single().Tables.First();
-                Assert.False(table.HeaderRow);
+                Assert.False(table.FirstRow);
                 Assert.False(table.BandedRows);
             }
 

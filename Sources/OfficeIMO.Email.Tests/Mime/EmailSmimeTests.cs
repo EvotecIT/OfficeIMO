@@ -123,11 +123,10 @@ public sealed class EmailSmimeTests {
             "Outlook retained clear-signed body");
         byte[] signature = OfficeSecurityProvider.Default.SignCmsDetached(signedEntity, certificate);
         byte[] protectedEntity = CreateClearSignedMimeEntity(signedEntity, signature);
-        var source = new EmailDocument {
-            Format = format,
-            MessageClass = "IPM.Note.SMIME.MultipartSigned",
-            Subject = "Outlook clear signed"
-        };
+        var source = EmailDocument.Create()
+            .Format(format)
+            .MessageClass("IPM.Note.SMIME.MultipartSigned")
+            .Subject("Outlook clear signed");
         source.AddAttachment(new EmailAttachment {
             FileName = "SMIME.p7m",
             ContentType = "multipart/signed",
@@ -397,12 +396,11 @@ public sealed class EmailSmimeTests {
     }
 
     private static EmailDocument CreateOutboundDocument(string body) {
-        var document = new EmailDocument {
-            Subject = "Protected outbound",
-            From = new EmailAddress("sender@example.test"),
-            Date = new DateTimeOffset(2026, 8, 19, 10, 0, 0, TimeSpan.Zero),
-            MessageId = "officeimo-smime@example.test"
-        };
+        var document = EmailDocument.Create()
+            .Subject("Protected outbound")
+            .From(new EmailAddress("sender@example.test"))
+            .Date(new DateTimeOffset(2026, 8, 19, 10, 0, 0, TimeSpan.Zero))
+            .MessageId("officeimo-smime@example.test");
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test")));
         document.Body.Text = body;
         return document;

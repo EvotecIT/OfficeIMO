@@ -4,7 +4,7 @@ namespace OfficeIMO.Markdown.Pdf;
 public static class MarkdownPdfSemanticBlocks {
     /// <summary>Creates Markdown reader options with the PDF visual fenced-block mappings registered.</summary>
     public static MarkdownLoadOptions CreateReaderOptions(
-        MarkdownLoadOptions.MarkdownDialectProfile profile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO) {
+        MarkdownProfile profile = MarkdownProfile.OfficeIMO) {
         MarkdownLoadOptions options = MarkdownLoadOptions.CreateProfile(profile);
         ConfigureReaderOptions(options);
         return options;

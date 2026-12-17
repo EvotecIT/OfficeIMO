@@ -447,15 +447,15 @@ public static partial class WordRtfConverterExtensions {
     }
 
     // Vertical alignments are w:vAlign tokens.
-    private static RtfSectionVerticalAlignment? ToRtfSectionVerticalAlignment(string? alignment) {
-        if (alignment == "top") return RtfSectionVerticalAlignment.Top;
-        if (alignment == "center") return RtfSectionVerticalAlignment.Center;
-        if (alignment == "bottom") return RtfSectionVerticalAlignment.Bottom;
-        if (alignment == "both") return RtfSectionVerticalAlignment.Justified;
+    private static OfficeSectionVerticalAlignment? ToRtfSectionVerticalAlignment(string? alignment) {
+        if (alignment == "top") return OfficeSectionVerticalAlignment.Top;
+        if (alignment == "center") return OfficeSectionVerticalAlignment.Center;
+        if (alignment == "bottom") return OfficeSectionVerticalAlignment.Bottom;
+        if (alignment == "both") return OfficeSectionVerticalAlignment.Justified;
         return null;
     }
 
-    private static void ApplySectionVerticalAlignment(RtfSectionVerticalAlignment? alignment, WordSection destination) {
+    private static void ApplySectionVerticalAlignment(OfficeSectionVerticalAlignment? alignment, WordSection destination) {
         string? wordAlignment = ToWordSectionVerticalAlignment(alignment);
         if (wordAlignment == null) {
             return;
@@ -468,11 +468,11 @@ public static partial class WordRtfConverterExtensions {
         sectionProperties.Append(verticalAlignment);
     }
 
-    private static string? ToWordSectionVerticalAlignment(RtfSectionVerticalAlignment? alignment) {
-        if (alignment == RtfSectionVerticalAlignment.Top) return "top";
-        if (alignment == RtfSectionVerticalAlignment.Center) return "center";
-        if (alignment == RtfSectionVerticalAlignment.Bottom) return "bottom";
-        if (alignment == RtfSectionVerticalAlignment.Justified) return "both";
+    private static string? ToWordSectionVerticalAlignment(OfficeSectionVerticalAlignment? alignment) {
+        if (alignment == OfficeSectionVerticalAlignment.Top) return "top";
+        if (alignment == OfficeSectionVerticalAlignment.Center) return "center";
+        if (alignment == OfficeSectionVerticalAlignment.Bottom) return "bottom";
+        if (alignment == OfficeSectionVerticalAlignment.Justified) return "both";
         return null;
     }
 

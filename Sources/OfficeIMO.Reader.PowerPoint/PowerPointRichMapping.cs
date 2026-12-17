@@ -293,7 +293,7 @@ internal static partial class PowerPointRichMapping {
         IReadOnlyList<IReadOnlyList<string>> cellTexts = table.Rows
             .Select(row => (IReadOnlyList<string>)row.Cells.Select(static cell => cell.Text).ToArray())
             .ToArray();
-        return MapPowerPointTable(table.Name, table.ColumnCount, table.HeaderRow, cellTexts, location, tableIndex, maxRows);
+        return MapPowerPointTable(table.Name, table.ColumnCount, table.FirstRow, cellTexts, location, tableIndex, maxRows);
     }
 
     private static ReaderTable MapPowerPointTable(string? name, int gridColumnCount, bool headerRow,

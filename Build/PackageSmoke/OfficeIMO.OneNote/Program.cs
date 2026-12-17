@@ -5,7 +5,7 @@ using OfficeIMO.OneNote.Pdf;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.OneNote;
 
-var section = new OneNoteSection { Name = "Packed section" };
+var section = OneNoteSection.Create().Name("Packed section");
 var page = new OneNotePage { Title = "Packed page" };
 var paragraph = new OneNoteParagraph();
 var bold = new OneNoteTextRun { Text = "Packed OneNote content" };

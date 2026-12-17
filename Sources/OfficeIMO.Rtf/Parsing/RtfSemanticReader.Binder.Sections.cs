@@ -90,19 +90,19 @@ internal static partial class RtfSemanticReader {
                     return true;
                 case "vertalt":
                     if (!_hasSemanticSections) return false;
-                    EnsureCurrentSection().VerticalAlignment = RtfSectionVerticalAlignment.Top;
+                    EnsureCurrentSection().VerticalAlignment = OfficeSectionVerticalAlignment.Top;
                     return true;
                 case "vertalc":
                     if (!_hasSemanticSections) return false;
-                    EnsureCurrentSection().VerticalAlignment = RtfSectionVerticalAlignment.Center;
+                    EnsureCurrentSection().VerticalAlignment = OfficeSectionVerticalAlignment.Center;
                     return true;
                 case "vertalb":
                     if (!_hasSemanticSections) return false;
-                    EnsureCurrentSection().VerticalAlignment = RtfSectionVerticalAlignment.Bottom;
+                    EnsureCurrentSection().VerticalAlignment = OfficeSectionVerticalAlignment.Bottom;
                     return true;
                 case "vertalj":
                     if (!_hasSemanticSections) return false;
-                    EnsureCurrentSection().VerticalAlignment = RtfSectionVerticalAlignment.Justified;
+                    EnsureCurrentSection().VerticalAlignment = OfficeSectionVerticalAlignment.Justified;
                     return true;
                 case "ltrsect":
                     if (!_hasSemanticSections) return false;

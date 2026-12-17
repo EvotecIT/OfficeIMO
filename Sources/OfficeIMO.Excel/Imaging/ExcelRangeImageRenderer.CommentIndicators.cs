@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
                     strikethrough: run.Strikethrough,
                     underlineStyle: MapExcelUnderlineStyle(run.UnderlineStyle),
                     strikethroughStyle: run.Strikethrough ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None,
-                    baseline: MapExcelBaseline(run.VerticalTextAlignment)));
+                    baseline: MapExcelBaseline(run.Baseline)));
             }
 
             return runs.Count == 0 ? Array.Empty<OfficeRichTextRun>() : runs.AsReadOnly();

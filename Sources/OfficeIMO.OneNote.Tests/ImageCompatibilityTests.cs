@@ -90,7 +90,7 @@ public sealed class ImageCompatibilityTests {
     }
 
     private static OneNoteWriteGraph CreateImageGraph() {
-        var section = new OneNoteSection { Name = "Images" };
+        var section = OneNoteSection.Create().Name("Images");
         var page = new OneNotePage { Title = "Web fallback" };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "preview.png",

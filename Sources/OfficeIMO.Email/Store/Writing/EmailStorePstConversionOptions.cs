@@ -83,7 +83,7 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
             MaxNestedMessageDepth = MaxNestedMessageDepth,
             DisplayName = DisplayName,
             VerifyAfterWrite = VerifyAfterWrite,
-            VerificationOptions = VerificationOptions,
+            VerificationOptions = VerificationOptions?.Copy(),
             VerificationManifestPath = VerificationManifestPath,
             MaxVerificationIssues = MaxVerificationIssues,
             CheckpointPath = CheckpointPath,
@@ -147,6 +147,8 @@ public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
             verification?.MaxDifferences.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             digestKeyFingerprint,
             MaxOutputBytes);
+        // Preserve existing fingerprints for the default verification policy.
+        if (verification?.IncludeEmbeddedMessageContent == false) value += "|omit-embedded";
         return EmailHashing.ComputeSha256HexLower(value);
     }
 }

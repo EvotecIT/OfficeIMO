@@ -97,19 +97,12 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private OfficeEmbeddedPayloadInfo CreatePayloadInfo(PayloadHandle handle, bool includeSha256, bool readLength) {
+        private OfficeEmbeddedPayloadInfo CreatePayloadInfo(PayloadHandle handle) {
             ExcelPackage package = Package;
             ExcelPackagePart part = handle.Edge.Part;
-            long length = -1;
-            string? sha256 = null;
-            if (readLength || includeSha256) {
-                byte[] bytes = package.ReadBytes(part);
-                length = bytes.LongLength;
-                if (includeSha256) sha256 = Sha256Hex(bytes);
-            }
             return new OfficeEmbeddedPayloadInfo(handle.Id, handle.Kind, handle.OwnerPartUri, handle.Edge.RelationshipId, part.Name,
                 package.ContentTypeOf(part) ?? string.Empty, Path.GetFileName(part.Name.Replace('/', Path.DirectorySeparatorChar)),
-                length, sha256);
+                -1, null);
         }
 
         private static string Sha256Hex(byte[] bytes) =>
@@ -117,7 +110,7 @@ namespace OfficeIMO.Excel {
 
         private OfficeEmbeddedPayloadSource CreatePayloadSource(PayloadHandle handle, Action<Action>? executeRead = null) {
             // An unopened part's length stays unknown rather than reading an unrequested payload.
-            OfficeEmbeddedPayloadInfo info = CreatePayloadInfo(handle, includeSha256: false, readLength: false);
+            OfficeEmbeddedPayloadInfo info = CreatePayloadInfo(handle);
             ExcelPackage package = Package;
             return new OfficeEmbeddedPayloadSource(info, token => {
                 token.ThrowIfCancellationRequested();
@@ -140,20 +133,9 @@ namespace OfficeIMO.Excel {
             return inspection.OpenRead(0, cancellationToken);
         }
 
-        private IReadOnlyList<OfficeEmbeddedPayloadInfo> ReadMaterializedEmbeddedPayloads(bool includeSha256) =>
-            FindEmbeddedPayloadHandles().Select(handle => CreatePayloadInfo(handle, includeSha256, readLength: true)).ToArray();
-
         private byte[] ReadPayloadBytes(ExcelPackagePart part, long? maxBytes) {
             using Stream stream = Package.OpenRead(part);
             return OfficeStreamReader.ReadAllBytes(stream, maxBytes);
-        }
-
-        private byte[] ExtractMaterializedEmbeddedPayload(string id, long? maxBytes) =>
-            ReadPayloadBytes(FindEmbeddedPayloadHandle(id).Edge.Part, maxBytes);
-
-        private void SaveMaterializedEmbeddedPayload(string id, string path, long? maxBytes) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            OfficeFileCommit.WriteAllBytes(path, ExtractMaterializedEmbeddedPayload(id, maxBytes));
         }
 
         private void ReplaceMaterializedEmbeddedPayload(string id, byte[] bytes) {
@@ -259,12 +241,6 @@ namespace OfficeIMO.Excel {
         private byte[]? ReadMaterializedMacroBytes(long? maxBytes) {
             ExcelPartRef part = VbaProjectPart;
             return part.IsNone ? null : ReadPayloadBytes(part.PackagePart!, maxBytes);
-        }
-
-        private void SaveMaterializedMacroBytes(string path, long? maxBytes) {
-            if (ReadMaterializedMacroBytes(maxBytes) is not { } bytes) return;
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            OfficeFileCommit.WriteAllBytes(path, bytes);
         }
 
         private byte[]? ReadMaterializedVbaProject(long maximumBytes) => ReadMaterializedMacroBytes(maximumBytes);

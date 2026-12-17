@@ -509,8 +509,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasedashboard-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseDashboard.cs.txt",
-      "bytes": 13990,
-      "sha256": "2e0a71f16d1d47c26da6a7535f0b114731147f24a42982d02bc2a57b9993bda9",
+      "bytes": 13996,
+      "sha256": "2f8724190951a88fce8ed0b6b5774f71e7343f061b4c12d21e78cc04516ffad7",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18343,
-      "sha256": "9075dc38019feab7a807fec3f771e69c3f01f0655d7e0a735f1f09a6fe2575fa",
+      "bytes": 18363,
+      "sha256": "f65183fe4c2e299b017c66a1647c7cbbf8e61d9025c26e7eb81edc5c7535ed74",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -565,8 +565,8 @@
     {
       "id": "source-officeimo-examples-onenote-offlineonenoteexample-cs",
       "path": "/downloads/showcase/source/OneNote/OfflineOneNoteExample.cs.txt",
-      "bytes": 3278,
-      "sha256": "99e535f15ddb94d0bd1e883ee74e4be6b0a6bf1f3cdd58cafd8fbaddcba97738",
+      "bytes": 3296,
+      "sha256": "df1e0084d4b862392c8beb6fb983cb691598eb7f8b46781dc023595ed627f864",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -973,8 +973,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-powerpoint-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
-      "bytes": 8567,
-      "sha256": "f85f8f12615ae4c10e51b58af0486197830a554cd5c617650c574027fcfaddbb",
+      "bytes": 8569,
+      "sha256": "64277b65b326e200c403300b3f7fdaf1a838a05259dc4a4f3b9a18e8f80b0229",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1077,8 +1077,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-themeandlayoutpowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
-      "bytes": 8312,
-      "sha256": "2525bf887957ca0dddca96d5dbf887e6c9757cb6ccd147b96ed18a7ebb20a32c",
+      "bytes": 8314,
+      "sha256": "af65de74ff0073bd87db03072043153348e51de89badd79a72b069acb805bfd4",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1101,8 +1101,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasestatement-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseStatement.cs.txt",
-      "bytes": 11850,
-      "sha256": "2e1ae198f549b0865eb1d3e9d02807e1dba171b6a01b4efd82b226fd54393ff5",
+      "bytes": 11859,
+      "sha256": "56185da5f93ff0877e5e65874ab7901744613d8ccea4a52532f6298784bf1905",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1125,8 +1125,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-rowcolumns-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.RowColumns.cs.txt",
-      "bytes": 6901,
-      "sha256": "4c88183286e3159f4797dea952bb07b503e91d14c900125b92a925b7482ead52",
+      "bytes": 6876,
+      "sha256": "0b788d647df02bdbe7af058da2be61374ebe631b7e7de55e606a83b8a89cd467",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 3806,
-      "sha256": "4d3153650c500f7421cc5943d498c35f7b703529e6593672c5bb51f74b20552c",
+      "bytes": 3801,
+      "sha256": "a3a1a6edafb3df8520a94381bed6d33992029c3aca1f484d21436270fc63cf37",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3213,8 +3213,8 @@
     {
       "id": "visio-triage-flow-source",
       "path": "/downloads/showcase/workflows/visio-triage-flow/TriageFlow.cs.txt",
-      "bytes": 1179,
-      "sha256": "197984747d673cf76c800c8dad920cff99fe05d0210f1cc217f64a1b4f6393d8",
+      "bytes": 1187,
+      "sha256": "caec4ff1c768c260fdb8a522677759bdd08093283c9f1072898a1e6a1b01d183",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 3890,
-      "sha256": "7bfbef6382117f567cc4142f7631c5182d614976d6565464d769a9a40c5f47ef",
+      "bytes": 3885,
+      "sha256": "30b699c287b9a8620bb4de53f0c1898c4e628c2edbd1aa5becd92eeda5e26a37",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

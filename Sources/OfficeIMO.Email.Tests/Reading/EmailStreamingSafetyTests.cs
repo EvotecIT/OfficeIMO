@@ -126,7 +126,7 @@ public sealed class EmailStreamingSafetyTests {
 
     [Fact]
     public void TruncatedTnefReturnsDiagnosticsWithoutRetainingTemporaryContent() {
-        var document = new EmailDocument { Subject = "truncated" };
+        var document = EmailDocument.Create().Subject("truncated");
         document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             ContentType = "application/octet-stream",
@@ -186,12 +186,11 @@ public sealed class EmailStreamingSafetyTests {
     }
 
     private static EmailDocument CreatePortableDocument() {
-        var document = new EmailDocument {
-            Subject = "deterministic synthetic message",
-            MessageClass = "IPM.Note",
-            Date = new DateTimeOffset(2026, 7, 17, 12, 0, 0, TimeSpan.Zero),
-            From = new EmailAddress("sender@example.test", "Sender")
-        };
+        var document = EmailDocument.Create()
+            .Subject("deterministic synthetic message")
+            .MessageClass("IPM.Note")
+            .Date(new DateTimeOffset(2026, 7, 17, 12, 0, 0, TimeSpan.Zero))
+            .From(new EmailAddress("sender@example.test", "Sender"));
         document.Body.Text = "deterministic body";
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));

@@ -92,10 +92,9 @@ public sealed class CompressedRtfTests {
     [Fact]
     public void MsgRoundTripProjectsRtfAndIsReadableByMsgReaderOracle() {
         const string rtf = "{\\rtf1\\ansi\\ansicpg1252\\pard OfficeIMO RTF body\\par}";
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "RTF"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("RTF");
         source.Body.Rtf = rtf;
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
@@ -119,10 +118,9 @@ public sealed class CompressedRtfTests {
     public void MsgReadProjectsOutlookEncapsulatedHtmlThroughOfficeImoRtf(string bodyText, string expectedHtml) {
         // Only text marked with htmlrtf is excluded from the reconstructed HTML.
         string rtf = @"{\rtf1\ansi\fromhtml1{\*\htmltag <p><b>Rich</b> message</p>}" + bodyText + "}";
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "HTML in RTF"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("HTML in RTF");
         source.Body.Rtf = rtf;
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(

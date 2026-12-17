@@ -135,7 +135,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
 
     internal bool HasEncryption => _documentInfo.Security.HasEncryption;
 
-    internal bool HasCertifiedRestrictions => _documentInfo.Security.HasDocMDPPermissions || _documentInfo.Security.HasUsageRights;
+    internal bool HasCertifiedRestrictions => _documentInfo.Security.HasDocMdpPermissions || _documentInfo.Security.HasUsageRights;
 
     internal string? SecurityWarning {
         get {
@@ -146,7 +146,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             if (security.HasEncryption) {
                 return "This PDF is encrypted. Page edits are disabled unless OfficeIMO can safely preserve its security contract.";
             }
-            if (security.HasDocMDPPermissions || security.HasUsageRights) {
+            if (security.HasDocMdpPermissions || security.HasUsageRights) {
                 return "This PDF carries certification or usage-rights restrictions. Destructive page edits are disabled.";
             }
             if (!CanMutatePages) {

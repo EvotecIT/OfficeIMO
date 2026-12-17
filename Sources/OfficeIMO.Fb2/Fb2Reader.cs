@@ -50,11 +50,15 @@ internal static partial class Fb2Reader {
             payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, maxInputBytes);
         }
 
+        return Parse(payload, cancellationToken);
+    });
+
+    internal static XElement Parse(byte[] payload, CancellationToken cancellationToken) {
         XDocument document = ReadXml(payload, cancellationToken);
         XElement root = document.Root ?? throw new InvalidDataException("The FictionBook document has no root element.");
         if (root.Name != Fb + "FictionBook") throw new InvalidDataException("The document root is not FictionBook 2.");
         return root;
-    });
+    }
 
     private static XDocument ReadXml(byte[] payload, CancellationToken token) {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

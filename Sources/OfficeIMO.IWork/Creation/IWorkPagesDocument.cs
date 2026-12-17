@@ -7,6 +7,8 @@ namespace OfficeIMO.IWork;
 /// <remarks>Instances are not thread safe. This model does not modify loaded packages or measure pagination.</remarks>
 [PowerForge.Fluent.Fluent]
 public sealed partial class IWorkPagesDocument {
+    private System.IO.Stream? _destinationStream;
+
     private readonly List<IWorkPagesParagraphData> _paragraphs = new();
     private readonly List<IWorkPagesTable> _tables = new();
     private readonly List<IWorkPagesImage> _images = new();
@@ -164,7 +166,9 @@ public sealed partial class IWorkPagesDocument {
     /// <returns>What was written. A new package drops nothing.</returns>
     /// <remarks>At least one body block is required. No font files are embedded; native fonts and pagination apply.</remarks>
     public OfficeConversionReport Save(IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -175,6 +179,7 @@ public sealed partial class IWorkPagesDocument {
         options = IWorkPagesSaveOptions.Snapshot(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Pages", path, options, _bodyBlocks.Count, saved => IWorkPagesPackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -193,7 +198,9 @@ public sealed partial class IWorkPagesDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A new package drops nothing.</returns>
     public Task<OfficeConversionReport> SaveAsync(IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -204,6 +211,7 @@ public sealed partial class IWorkPagesDocument {
         options = IWorkPagesSaveOptions.Snapshot(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Pages", path, options, _bodyBlocks.Count, saved => IWorkPagesPackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

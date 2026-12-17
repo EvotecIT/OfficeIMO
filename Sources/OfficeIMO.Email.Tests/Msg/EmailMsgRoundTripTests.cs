@@ -10,7 +10,7 @@ public sealed class EmailMsgRoundTripTests {
     // truncate the currency to 0.2899.
     [Fact]
     public void CurrencyPropertiesGivenAsDoublesKeepTheirDecimalValue() {
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Currency" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("Currency");
         source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.Currency, 0.29d));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
@@ -21,22 +21,20 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void RoundTripsMessageRecipientsAttachmentsEmbeddedMessagesAndUnknownProperties() {
-        EmailDocument child = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "Embedded",
-            MessageClass = "IPM.Note"
-        };
+        EmailDocument child = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("Embedded")
+            .MessageClass("IPM.Note");
         child.Body.Text = "inside";
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "MSG subject",
-            MessageClass = "IPM.Note",
-            From = new EmailAddress("from@example.com", "From Person"),
-            Sender = new EmailAddress("sender@example.com", "Sender Person"),
-            MessageId = "id@example.com",
-            Date = new DateTimeOffset(2026, 7, 10, 12, 30, 0, TimeSpan.Zero),
-            ReceivedDate = new DateTimeOffset(2026, 7, 10, 12, 31, 0, TimeSpan.Zero)
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("MSG subject")
+            .MessageClass("IPM.Note")
+            .From(new EmailAddress("from@example.com", "From Person"))
+            .Sender(new EmailAddress("sender@example.com", "Sender Person"))
+            .MessageId("id@example.com")
+            .Date(new DateTimeOffset(2026, 7, 10, 12, 30, 0, TimeSpan.Zero))
+            .ReceivedDate(new DateTimeOffset(2026, 7, 10, 12, 31, 0, TimeSpan.Zero));
         source.Body.Text = "plain body";
         source.Body.Html = "<p>html body</p>";
         source.AddHeader(new EmailHeader("X-Test", "value"));
@@ -86,11 +84,10 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void OutputIsReadableByMsgReaderOracle() {
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "Oracle subject",
-            From = new EmailAddress("sender@example.com", "Sender")
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("Oracle subject")
+            .From(new EmailAddress("sender@example.com", "Sender"));
         source.Body.Text = "Oracle body";
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("receiver@example.com", "Receiver")));
         source.AddAttachment(new EmailAttachment {
@@ -112,10 +109,9 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void OutputContainsRequiredMsgRootAndNamedPropertyMappingStorage() {
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "MSG structure"
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("MSG structure");
         source.Body.Text = "MSG body";
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
@@ -163,7 +159,7 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void StringPropertyStreamsContainAdvertisedTerminators() {
-        var source = new EmailDocument { Subject = "Terminated subject" };
+        var source = EmailDocument.Create().Subject("Terminated subject");
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         using MemoryStream stream = new MemoryStream(bytes);
@@ -191,7 +187,7 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void NamedPropertyLookupStreamsGroupHashCollisions() {
-        EmailDocument source = new EmailDocument { Subject = "NameID collisions" };
+        EmailDocument source = EmailDocument.Create().Subject("NameID collisions");
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Integer32, 1,
             name: new MapiNamedProperty(MsgProjection.PsetidTask, 0x8006)));
         source.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Integer32, 2,
@@ -214,7 +210,7 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void ReaderCanSkipMsgAttachmentBytes() {
-        EmailDocument source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "skip" };
+        EmailDocument source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("skip");
         source.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = new byte[] { 1, 2, 3 }, Length = 3 });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
@@ -228,7 +224,7 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void ReaderCanSkipOleStorageBytesWhileKeepingDeclaredLength() {
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "skip OLE" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("skip OLE");
         var attachment = new EmailAttachment { FileName = "object.bin", MapiAttachMethod = 6 };
         attachment.StructuredStorageStreams["Contents"] = new byte[] { 1, 2, 3, 4 };
         source.AddAttachment(attachment);
@@ -245,7 +241,7 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void WriterRetainsOpaqueMethodSixContentInsideObjectStorage() {
         byte[] opaque = Encoding.ASCII.GetBytes("not-a-readable-compound-payload");
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "opaque OLE" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("opaque OLE");
         source.AddAttachment(new EmailAttachment {
             FileName = "object.ole",
             MapiAttachMethod = 6,
@@ -268,7 +264,7 @@ public sealed class EmailMsgRoundTripTests {
     [Fact]
     public void WriterRetainsOpaqueMethodFiveContentInsideObjectStorage() {
         byte[] opaque = Encoding.ASCII.GetBytes("not-a-readable-embedded-message");
-        var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "opaque embedded" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("opaque embedded");
         source.AddAttachment(new EmailAttachment {
             FileName = "embedded.msg",
             MapiAttachMethod = 5,
@@ -307,7 +303,7 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void MissingStructuredAttachmentStreamsProduceDataLossDiagnostics() {
-        var source = new EmailDocument { Subject = "missing structured payload" };
+        var source = EmailDocument.Create().Subject("missing structured payload");
         source.AddAttachment(new EmailAttachment {
             FileName = "object.ole",
             MapiAttachMethod = 6,
@@ -323,7 +319,7 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void MissingEmbeddedMsgDocumentProducesDataLossDiagnostics() {
-        var source = new EmailDocument { Subject = "missing embedded payload" };
+        var source = EmailDocument.Create().Subject("missing embedded payload");
         source.AddAttachment(new EmailAttachment {
             FileName = "embedded.msg",
             MapiAttachMethod = 5
@@ -340,10 +336,10 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void NestedMsgChildrenAreNotProjectedAsParentFallbackAttachments() {
-        var embedded = new EmailDocument { Subject = "embedded" };
+        var embedded = EmailDocument.Create().Subject("embedded");
         embedded.AddAttachment(new EmailAttachment { FileName = "one.bin", Content = new byte[] { 1 }, Length = 1 });
         embedded.AddAttachment(new EmailAttachment { FileName = "two.bin", Content = new byte[] { 2 }, Length = 1 });
-        var source = new EmailDocument { Subject = "parent" };
+        var source = EmailDocument.Create().Subject("parent");
         source.AddAttachment(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(
@@ -356,9 +352,9 @@ public sealed class EmailMsgRoundTripTests {
 
     [Fact]
     public void RetainsDepthLimitedEmbeddedMsgAsOpaqueStorageForLaterWriting() {
-        var child = new EmailDocument { Subject = "depth-limited child" };
+        var child = EmailDocument.Create().Subject("depth-limited child");
         child.Body.Text = "inside";
-        var parent = new EmailDocument { Subject = "parent" };
+        var parent = EmailDocument.Create().Subject("parent");
         parent.AddAttachment(new EmailAttachment { FileName = "child.msg", EmbeddedDocument = child });
         byte[] source = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.OutlookMsg);
 

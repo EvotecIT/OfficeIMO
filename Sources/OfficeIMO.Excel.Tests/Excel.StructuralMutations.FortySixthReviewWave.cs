@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             Assert.All(sheet.GetFormulaCells(), formula =>
                 Assert.True(formula.State.HasFlag(ExcelFormulaState.Dirty)));
 
-            Assert.Equal(1, sheet.RecalculateSupportedFormulas());
+            Assert.Equal(1, sheet.Calculate());
 
             ExcelFormulaCellInfo recalculated = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
             ExcelFormulaCellInfo failed = sheet.GetFormulaCells().Single(item => item.CellReference == "C1");

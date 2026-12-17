@@ -11,7 +11,7 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 ## SYNTAX
 ### Alignment (Default)
 ```powershell
-Set-OfficeVisioShapeLayout [[-InputObject] <Object>] [-Page <VisioPage>] [-ShapeId <string[]>] [-Layer <string>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <VisioVerticalAlignment>] [-Distribute <VisioDistributionAxis>] [-PassThru] [<CommonParameters>]
+Set-OfficeVisioShapeLayout [[-InputObject] <Object>] [-Page <VisioPage>] [-ShapeId <string[]>] [-Layer <string>] [-HorizontalAlignment <OfficeHorizontalAlignment>] [-VerticalAlignment <VisioVerticalAlignment>] [-Distribute <VisioDistributionAxis>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Grid
@@ -112,10 +112,10 @@ Accept wildcard characters: False
 Horizontal alignment inside the selected shapes' bounds.
 
 ```yaml
-Type: OfficeAlignment
+Type: OfficeHorizontalAlignment
 Parameter Sets: Alignment
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End, Distribute
+Possible values: Left, Center, Right
 
 Required: False
 Position: named

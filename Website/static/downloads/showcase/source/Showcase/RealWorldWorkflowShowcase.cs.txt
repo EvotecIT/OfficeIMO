@@ -60,7 +60,7 @@ internal static class RealWorldWorkflowShowcase {
 
         document.Save();
         string pdfPath = Path.Combine(output, "customer-delivery-summary.pdf");
-        document.SaveAsPdf(pdfPath, new OfficeIMO.Word.Pdf.WordPdfExportOptions().Profile(PdfExportProfile.Faithful));
+        document.SaveAsPdf(pdfPath, new OfficeIMO.Word.Pdf.WordPdfExportOptions().Profile(OfficeConversionProfile.Faithful));
         Console.WriteLine($"✓ PDF: {pdfPath}");
     }
 
@@ -168,13 +168,13 @@ internal static class RealWorldWorkflowShowcase {
         title.Bold = true;
         title.FontSize = OfficeLength.Points(22);
         title.ForegroundColor = accent;
-        title.SpaceAfter = OfficeLength.Points(3);
+        title.SpacingAfter = OfficeLength.Points(3);
         RtfStyle heading = document.AddStyle(2, "Heading 1");
         heading.Bold = true;
         heading.FontSize = OfficeLength.Points(14);
         heading.ForegroundColor = accent;
-        heading.SpaceBefore = OfficeLength.Points(12);
-        heading.SpaceAfter = OfficeLength.Points(4);
+        heading.SpacingBefore = OfficeLength.Points(12);
+        heading.SpacingAfter = OfficeLength.Points(4);
 
         // Footer with a live page number.
         RtfParagraph footer = document.AddFooter().AddParagraph("Change approval memo - CHG-2041 - page ");
@@ -264,7 +264,7 @@ internal static class RealWorldWorkflowShowcase {
         File.WriteAllText(sourcePath, document.ToMarkdown(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         MarkdownPdfExportOptions options = new MarkdownPdfExportOptions {
             Theme = theme
-        }.Profile(PdfExportProfile.Faithful);
+        }.Profile(OfficeConversionProfile.Faithful);
         string pdfPath = Path.Combine(output, "release-readiness-report.pdf");
         document.SaveAsPdf(pdfPath, options);
         Console.WriteLine($"✓ PDF: {pdfPath}");

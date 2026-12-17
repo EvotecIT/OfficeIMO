@@ -129,10 +129,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         ///     Get or set Relative Horizontal Alignment From Anchor
         /// </summary>
-        public WordTableHorizontalAlignment? TablePositionXAlignment {
+        public WordHorizontalPlacement? TablePositionXAlignment {
             get {
                 string? token = Position.WAttr("tblpXSpec");
-                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableHorizontalAlignment value), value, token);
+                return token == null ? null : WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordHorizontalPlacement value), value, token);
             }
             set => EditPosition().SetAttribute(W, "tblpXSpec", value?.ToOpenXmlToken());
         }

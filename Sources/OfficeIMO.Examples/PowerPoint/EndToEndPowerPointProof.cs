@@ -138,7 +138,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     .ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg })
                     .Save(Path.Combine(outputFolder, stem + ".svg"));
             }
-            var pdfOptions = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);
+            var pdfOptions = new PowerPointPdfExportOptions().Profile(OfficeConversionProfile.Faithful);
             OfficeConversionReport pdfResult = presentation.SaveAsPdf(pdfPath, pdfOptions);
             presentation.SaveAsPdf(handoutPath, new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.Handouts,

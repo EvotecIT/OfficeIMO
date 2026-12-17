@@ -34,7 +34,7 @@ public static class OfficeDiffHtmlReport {
     /// <summary>Renders the comparison as a complete HTML document.</summary>
     public static string SideBySide(string? oldText, string? newText, OfficeDiffHtmlOptions? options = null, CancellationToken cancellationToken = default) {
         options ??= new OfficeDiffHtmlOptions();
-        OfficeDiffResult<OfficeTextToken> lines = OfficeDiff.CompareLines(oldText, newText, options.DiffOptions, cancellationToken);
+        OfficeDiffResult<OfficeDiffToken> lines = OfficeDiff.CompareLines(oldText, newText, options.DiffOptions, cancellationToken);
         var rows = BuildRows(lines, options, cancellationToken);
 
         var html = new StringBuilder();
@@ -58,7 +58,7 @@ public static class OfficeDiffHtmlReport {
         return html.ToString();
     }
 
-    private static List<string> BuildRows(OfficeDiffResult<OfficeTextToken> lines, OfficeDiffHtmlOptions options, CancellationToken cancellationToken) {
+    private static List<string> BuildRows(OfficeDiffResult<OfficeDiffToken> lines, OfficeDiffHtmlOptions options, CancellationToken cancellationToken) {
         var rows = new List<string>();
         IReadOnlyList<OfficeDiffEdit> edits = lines.Edits;
         for (int editIndex = 0; editIndex < edits.Count; editIndex++) {
@@ -103,14 +103,14 @@ public static class OfficeDiffHtmlReport {
         return rows;
     }
 
-    private static string EqualRow(OfficeDiffResult<OfficeTextToken> lines, int oldIndex, int newIndex) =>
+    private static string EqualRow(OfficeDiffResult<OfficeDiffToken> lines, int oldIndex, int newIndex) =>
         "<tr><td class=\"num\">" + (oldIndex + 1).ToString(CultureInfo.InvariantCulture) + "</td><td>" + Encode(Trim(lines.Old[oldIndex].Text)) +
         "</td><td class=\"num\">" + (newIndex + 1).ToString(CultureInfo.InvariantCulture) + "</td><td>" + Encode(Trim(lines.New[newIndex].Text)) + "</td></tr>\n";
 
-    private static string ChangedRow(OfficeTextToken oldLine, int oldIndex, OfficeTextToken newLine, int newIndex, OfficeDiffOptions? diffOptions, CancellationToken cancellationToken) {
+    private static string ChangedRow(OfficeDiffToken oldLine, int oldIndex, OfficeDiffToken newLine, int newIndex, OfficeDiffOptions? diffOptions, CancellationToken cancellationToken) {
         var wordOptions = diffOptions?.Clone() ?? new OfficeDiffOptions();
         wordOptions.SemanticCleanup = true;
-        OfficeDiffResult<OfficeTextToken> words = OfficeDiff.CompareWords(Trim(oldLine.Text), Trim(newLine.Text), wordOptions, cancellationToken);
+        OfficeDiffResult<OfficeDiffToken> words = OfficeDiff.CompareWords(Trim(oldLine.Text), Trim(newLine.Text), wordOptions, cancellationToken);
         var oldCell = new StringBuilder();
         var newCell = new StringBuilder();
         foreach (OfficeDiffEdit edit in words.Edits) {
@@ -150,7 +150,7 @@ public static class OfficeDiffHtmlReport {
 
     private static string Page(OfficeChangeAnchor? anchor) => anchor?.PageNumber?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
 
-    private static string Concat(IReadOnlyList<OfficeTextToken> tokens, int start, int length) {
+    private static string Concat(IReadOnlyList<OfficeDiffToken> tokens, int start, int length) {
         var builder = new StringBuilder();
         for (int index = start; index < start + length; index++) builder.Append(tokens[index].Text);
         return builder.ToString();

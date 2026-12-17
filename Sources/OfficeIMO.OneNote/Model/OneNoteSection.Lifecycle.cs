@@ -3,11 +3,23 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OneNote;
 
 public sealed partial class OneNoteSection {
+    private System.IO.Stream? _destinationStream;
+
+    internal OneNoteSection() { }
+
     /// <summary>Gets the associated filesystem path, separate from package-entry provenance in SourcePath.</summary>
     public string? FilePath { get; private set; }
 
     /// <summary>Creates an empty native section in memory.</summary>
     public static OneNoteSection Create() => new OneNoteSection();
+
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static OneNoteSection Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
 
     /// <summary>Creates an empty section associated with a path without writing it.</summary>
     public static OneNoteSection Create(string path) {
@@ -45,7 +57,9 @@ public sealed partial class OneNoteSection {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A save that cannot write the content throws.</returns>
     public OfficeConversionReport Save(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Saves the section to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -56,6 +70,7 @@ public sealed partial class OneNoteSection {
         options = OneNoteSaveOptions.Snapshot(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath("OneNote", path, options, Pages.Count, saved => OneNoteSectionWriter.WriteForFile(this, path, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -74,7 +89,9 @@ public sealed partial class OneNoteSection {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A save that cannot write the content throws.</returns>
     public Task<OfficeConversionReport> SaveAsync(OneNoteSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the section to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -85,6 +102,7 @@ public sealed partial class OneNoteSection {
         options = OneNoteSaveOptions.Snapshot(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("OneNote", path, options, Pages.Count, saved => OneNoteSectionWriter.WriteForFile(this, path, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

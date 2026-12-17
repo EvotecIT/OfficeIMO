@@ -39,7 +39,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     cell.PaddingTop = cell.PaddingBottom = OfficeLength.Points(3);
                     cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(5.5);
                     foreach (RtfTableCellBorder border in new[] { cell.TopBorder, cell.LeftBorder, cell.BottomBorder, cell.RightBorder }) {
-                        border.Style = RtfTableCellBorderStyle.Single;
+                        border.Style = RtfBorderStyle.Single;
                         border.Width = OfficeLength.Points(0.2);
                         border.Color = line;
                     }
@@ -51,7 +51,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             }
 
             void Heading(string text, double size = 14) {
-                var paragraph = document.AddParagraph(text); paragraph.SpaceBefore = OfficeLength.Points(11); paragraph.SpaceAfter = OfficeLength.Points(7);
+                var paragraph = document.AddParagraph(text); paragraph.SpacingBefore = OfficeLength.Points(11); paragraph.SpacingAfter = OfficeLength.Points(7);
                 foreach (var run in paragraph.Runs) { run.FontSize = OfficeLength.Points(size); run.Bold = true; run.ForegroundColor = navy; }
             }
         }

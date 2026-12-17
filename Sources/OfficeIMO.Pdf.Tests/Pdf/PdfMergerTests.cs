@@ -366,7 +366,7 @@ public class PdfMergerTests {
                 foreach (var extraPage in extraPages) {
                     compose.Page(page => {
                         page.Size(extraPage.Size);
-                        page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText(extraPage.Text))));
+                        page.Content(content => content.Item(column => column.Paragraph(p => p.AddText(extraPage.Text))));
                     });
                 }
             });
@@ -387,7 +387,7 @@ public class PdfMergerTests {
                 height: 44,
                 borderColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.2D, 0.4D, 0.8D),
                 fillColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.95D, 0.98D, 1D),
-                textAlign: OfficeAlignment.Center)
+                textAlignment: OfficeAlignment.Center)
             .HighlightAnnotation("Merge highlight", width: 120, height: 14, color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 0.9D, 0.1D))
             .ToBytes();
     }

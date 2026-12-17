@@ -29,7 +29,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         document.RemoveSheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).Value("New worksheet host");
-        added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.RecalculateSupportedFormulas();
+        added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.Calculate();
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(document.Sheets.Select(sheet => sheet.Name), loaded.Sheets.Select(sheet => sheet.Name));
@@ -66,7 +66,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         seed.SetNamedRange("DeletedTarget", "'First'!A1", save: false);
         seed.SetNamedRange("GlobalThird", "'Third'!A1", save: false);
         using var editable = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
-        editable.GetSheet("Third").Cell(2, 1).Formula("GlobalThird+1"); editable.RecalculateSupportedFormulas();
+        editable.GetSheet("Third").Cell(2, 1).Formula("GlobalThird+1"); editable.Calculate();
         using var document = ExcelDocument.Load(new MemoryStream(editable.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         document.MoveSheet(document.GetSheet("Second"), 0); document.RemoveSheet("First");
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });

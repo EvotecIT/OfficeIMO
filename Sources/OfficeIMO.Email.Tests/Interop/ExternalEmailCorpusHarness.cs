@@ -306,7 +306,7 @@ internal static class ExternalEmailCorpusHarness {
         Check(entries.Length == oracleCount, string.Concat("Mailbox message count differs from MimeKit (",
             entries.Length, " vs ", oracleCount, ")."));
 
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         foreach (EmailMailboxEntryReadResult entry in entries) mailbox.AddMessage(entry.Entry);
         byte[] rewritten = new EmailMailboxWriter(new EmailMailboxSaveOptions {
             MessageOptions = new EmailSaveOptions { PreserveRawSource = true }

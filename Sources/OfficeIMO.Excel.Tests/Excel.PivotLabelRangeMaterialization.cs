@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests
                     string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(diagnostic => diagnostic.Message)));
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(7, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(7, lookups.Calculate());
                 document.Save(output);
             }
             using var reopened = ExcelDocumentReader.Open(output);

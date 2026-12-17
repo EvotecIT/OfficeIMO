@@ -5,7 +5,7 @@ public sealed class PstRecipientPropertyTests {
     public void ReopensAdditionalRecipientPropertiesOnlyOnTheirSourceRow() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-recipient-properties-" + Guid.NewGuid().ToString("N") + ".pst");
         try {
-            var document = new EmailDocument { Subject = "Recipient properties", MessageClass = "IPM.Note" };
+            var document = EmailDocument.Create().Subject("Recipient properties").MessageClass("IPM.Note");
             var first = new EmailRecipient(EmailRecipientKind.To, new EmailAddress("one@example.test"));
             first.MapiProperties.Add(new MapiProperty(0x0E0F, MapiPropertyType.Boolean, true));
             first.MapiProperties.Add(new MapiProperty(0x3A20, MapiPropertyType.Unicode, "First"));

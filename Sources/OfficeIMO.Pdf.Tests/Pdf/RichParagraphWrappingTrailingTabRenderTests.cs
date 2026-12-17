@@ -301,7 +301,7 @@ public partial class RichParagraphWrappingTests {
             var style = new PdfParagraphStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(12D), LineHeight = 1.2D, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
                 TextWhitespaceMode = PdfTextWhitespaceMode.Preserve, WidowControl = true,
-                LineSpacing = exact ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)) : null
+                LineSpacing = exact ? OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)) : null
             };
             style.AddTabStop(global::OfficeIMO.OfficeLength.Points(stop), leader: PdfTabLeaderStyle.Underscores);
             var runs = new System.Collections.Generic.List<PdfTextRun>();

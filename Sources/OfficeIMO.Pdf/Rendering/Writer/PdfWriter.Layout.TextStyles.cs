@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
         !string.IsNullOrEmpty(linkUri) || !string.IsNullOrEmpty(linkDestinationName);
 
     private static double GetParagraphLeading(PdfParagraphStyle? style, double fontSize) {
-        if (style?.LineSpacing != null) return style.LineSpacing.GetAdvance(fontSize);
+        if (style?.LayoutLineSpacing != null) return style.LayoutLineSpacing.GetAdvance(fontSize);
         double multiplier = style?.LineHeight ?? 1.4;
         if (multiplier <= 0 || double.IsNaN(multiplier) || double.IsInfinity(multiplier)) {
             throw new ArgumentException("Paragraph line height must be a positive finite value.");
@@ -124,10 +124,7 @@ internal static partial class PdfWriter {
         if (block.Style == null || defaults == null) return block.Style ?? defaults;
         PdfListStyle style = block.Style.Clone();
         style.FontSize ??= defaults.FontSize;
-        if (style.LineSpacing == null && style.LineHeight == null) {
-            style.LineSpacing = defaults.LineSpacing;
-            style.LineHeight = defaults.LineHeight;
-        }
+        style.InheritLineSpacing(defaults);
         style.MarkerGap ??= defaults.MarkerGap;
         style.MarkerWidth ??= defaults.MarkerWidth;
         style.SpacingAfter ??= defaults.SpacingAfter;

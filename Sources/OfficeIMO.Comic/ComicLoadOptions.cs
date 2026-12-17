@@ -10,7 +10,7 @@ public sealed class ComicLoadOptions {
     /// name when this is null; loading from a stream uses <c>comic.cbz</c>, and a RAR5 volume set uses <c>comic.cbr</c>.</summary>
     public string? SourceName { get; set; }
 
-    /// <summary>Maximum compressed input bytes, 128 MiB by default; CBT, CB7 and RAR-backed CBR accept a higher explicit limit.</summary>
+    /// <summary>Maximum compressed input bytes. Single-archive document loads are capped at 128 MiB.</summary>
     public long MaxInputBytes { get; set; } = ComicDocument.MaxInputBytes;
 
     /// <summary>Password for a comic with supported archive encryption.</summary>

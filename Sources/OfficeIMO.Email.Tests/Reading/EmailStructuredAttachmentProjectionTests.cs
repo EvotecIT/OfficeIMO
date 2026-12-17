@@ -11,7 +11,7 @@ public sealed class EmailStructuredAttachmentProjectionTests {
         byte[] content = Encoding.GetEncoding(28591).GetBytes("<meta charset='iso-8859-1'><p>café</p>");
         var attachment = new EmailAttachment { FileName = "body.html", ContentType = "text/html", Content = content };
         attachment.ContentTypeParameters["charset"] = "iso-8859-1";
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(attachment);
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddHtmlHandler().Build();
         using var stream = new MemoryStream(document.ToBytes());
@@ -25,7 +25,7 @@ public sealed class EmailStructuredAttachmentProjectionTests {
     public void RtfAttachmentRetainsItsByteEncodingForTheRtfOwner() {
         byte[] content = Encoding.ASCII.GetBytes("{\\rtf1\\ansi\\ansicpg1252 caf")
             .Concat(new byte[] { 0xe9 }).Concat(Encoding.ASCII.GetBytes("}" )).ToArray();
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(new EmailAttachment { FileName = "body.rtf", ContentType = "text/rtf", Content = content });
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddRtfHandler().Build();
         using var stream = new MemoryStream(document.ToBytes());

@@ -21,16 +21,8 @@ public sealed partial class PdfContentBuilder {
         _doc.Heading(level, title, build, alignment, color, style);
         return this;
     }
-    /// <summary>Returns this content receiver for readable grouping in fluent chains.</summary>
-    public PdfContentBuilder Item() => this;
     /// <summary>Adds a logical group of content without introducing layout behavior.</summary>
     public PdfContentBuilder Item(System.Action<PdfContentBuilder> build) {
-        Guard.NotNull(build, nameof(build));
-        build(this);
-        return this;
-    }
-    /// <summary>Adds a vertical content sequence using this same universal receiver.</summary>
-    public PdfContentBuilder Column(System.Action<PdfContentBuilder> build) {
         Guard.NotNull(build, nameof(build));
         build(this);
         return this;
@@ -67,9 +59,7 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds a deferred explicit-cell table whose rows are materialized in bounded batches.</summary>
     /// <remarks>Minimum first-page and final-page body row groups can enlarge a batch so its pagination constraints remain intact.</remarks>
     public PdfContentBuilder DeferredTable(System.Func<System.Collections.Generic.IEnumerable<PdfTableCell[]>> rowFactory, int batchSize = 256, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) { _doc.AddDeferredTable(rowFactory, batchSize, alignment, style); return this; }
-    /// <summary>Adds a two-column key/value table.</summary>
-    public PdfContentBuilder KeyValueTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string?>> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
-    /// <summary>Adds a two-column key/value table with rich row values.</summary>
+    /// <summary>Adds a two-column key/value table with plain or rich row values.</summary>
     public PdfContentBuilder KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
     /// <summary>Adds page-canvas drawing commands to the current flow.</summary>
     public PdfContentBuilder Canvas(System.Action<PdfPageCanvas> build) { _doc.Canvas(build); return this; }
@@ -158,7 +148,7 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds a PDF text annotation at the current flow position.</summary>
     public PdfContentBuilder TextAnnotation(string contents, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null, OfficeAlignment? alignment = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfTextAnnotationIcon icon = PdfTextAnnotationIcon.Comment, global::OfficeIMO.OfficeColor? color = null, bool open = false) { _doc.TextAnnotation(contents, (width ?? global::OfficeIMO.OfficeLength.Points(18D)).ToPoints(), (height ?? global::OfficeIMO.OfficeLength.Points(18D)).ToPoints(), alignment, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), icon, color, open); return this; }
     /// <summary>Adds a PDF free-text annotation at the current flow position.</summary>
-    public PdfContentBuilder FreeTextAnnotation(string contents, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? alignment = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, global::OfficeIMO.OfficeLength? borderWidth = null, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? padding = null, OfficeLength? lineHeight = null) { _doc.FreeTextAnnotation(contents, width.ToPoints(), height.ToPoints(), alignment, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), (fontSize ?? global::OfficeIMO.OfficeLength.Points(10D)).ToPoints(), textColor, borderColor, (borderWidth ?? global::OfficeIMO.OfficeLength.Points(1D)).ToPoints(), fillColor, textAlign, (padding ?? global::OfficeIMO.OfficeLength.Points(3D)).ToPoints(), lineHeight?.ToPoints()); return this; }
+    public PdfContentBuilder FreeTextAnnotation(string contents, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? alignment = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, global::OfficeIMO.OfficeLength? borderWidth = null, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlignment = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? padding = null, OfficeLength? lineHeight = null) { _doc.FreeTextAnnotation(contents, width.ToPoints(), height.ToPoints(), alignment, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), (fontSize ?? global::OfficeIMO.OfficeLength.Points(10D)).ToPoints(), textColor, borderColor, (borderWidth ?? global::OfficeIMO.OfficeLength.Points(1D)).ToPoints(), fillColor, textAlignment, (padding ?? global::OfficeIMO.OfficeLength.Points(3D)).ToPoints(), lineHeight?.ToPoints()); return this; }
     /// <summary>Adds a PDF highlight annotation rectangle at the current flow position.</summary>
     public PdfContentBuilder HighlightAnnotation(string contents, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? alignment = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, global::OfficeIMO.OfficeColor? color = null) { _doc.HighlightAnnotation(contents, width.ToPoints(), height.ToPoints(), alignment, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), color); return this; }
     /// <summary>Adds a shared OfficeIMO.Drawing shape.</summary>

@@ -14,14 +14,13 @@ namespace OfficeIMO.Tests {
             string macroCopyPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsm");
             string rejectedCopyPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             string macroFreePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
-            string extractedMacroPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".bin");
             byte[] vbaProject = CreateVbaProjectPayload();
 
             try {
                 using (ExcelDocument document = ExcelDocument.Create(macroPath)) {
                     document.AddSheet("Macro").Cell(1, 1).Value("Enabled");
                     Assert.Equal(SpreadsheetDocumentType.MacroEnabledWorkbook, document.SdkSnapshot().DocumentType);
-                    document.AddMacro(vbaProject);
+                    document.AddVbaProject(vbaProject);
 
                     OfficeVbaProjectInfo info = document.InspectVbaProject(includeSha256: true)!;
                     Assert.Equal(vbaProject.Length, info.Length);
@@ -30,7 +29,7 @@ namespace OfficeIMO.Tests {
                     Assert.Throws<InvalidDataException>(() =>
                         document.InspectVbaProject(includeSha256: false,
                             maxBytes: info.Length - 1));
-                    Assert.Equal(vbaProject, document.ExtractMacros());
+                    Assert.Equal(vbaProject, document.GetVbaProjectBytes());
                     document.Save();
                 }
 
@@ -40,21 +39,20 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (ExcelDocument document = ExcelDocument.Load(macroPath)) {
-                    Assert.True(document.HasMacros);
+                    Assert.True(document.HasVbaProject);
                     OfficeVbaProjectInfo ownedInfo = document.InspectVbaProject(includeSha256: true)!;
                     Assert.Equal(new[] { "Module1", "ThisWorkbook" }, ownedInfo.ModuleNames);
-                    Assert.Equal(vbaProject, document.ExtractMacros(ownedInfo.Length));
-                    Assert.Throws<InvalidDataException>(() => document.ExtractMacros(ownedInfo.Length - 1));
-                    document.SaveMacros(extractedMacroPath, ownedInfo.Length);
-                    Assert.Equal(vbaProject, File.ReadAllBytes(extractedMacroPath));
+                    Assert.Equal(vbaProject, document.GetVbaProjectBytes(ownedInfo.Length));
+                    Assert.Throws<InvalidDataException>(() => document.GetVbaProjectBytes(ownedInfo.Length - 1));
                     Assert.True(document.IsPackageDeferred);
                     Assert.Empty(document.DeferredPackageOpenings);
                     document.SaveCopy(macroCopyPath);
                     Assert.Throws<InvalidOperationException>(() => document.SaveCopy(rejectedCopyPath));
                     Assert.False(File.Exists(rejectedCopyPath));
                     Assert.Throws<InvalidOperationException>(() => document.Save(macroFreePath));
-                    document.RemoveMacros();
-                    Assert.False(document.HasMacros);
+                    Assert.True(document.RemoveVbaProject());
+                    Assert.False(document.RemoveVbaProject());
+                    Assert.False(document.HasVbaProject);
                     document.Save(macroFreePath);
                 }
 
@@ -69,7 +67,6 @@ namespace OfficeIMO.Tests {
                 TryDelete(macroCopyPath);
                 TryDelete(rejectedCopyPath);
                 TryDelete(macroFreePath);
-                TryDelete(extractedMacroPath);
             }
         }
 
@@ -147,19 +144,27 @@ namespace OfficeIMO.Tests {
 
                 string payloadId;
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                    OfficeEmbeddedPayloadInfo info = Assert.Single(document.GetEmbeddedPayloads(includeSha256: true));
+                    OfficeEmbeddedPayloadInfo info = Assert.Single(document.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
                     payloadId = info.Id;
                     Assert.Equal(OfficeEmbeddedPayloadKind.EmbeddedPackage, info.Kind);
                     Assert.Equal(original.Length, info.Length);
                     Assert.Equal(64, info.Sha256!.Length);
-                    Assert.Equal(original, document.ExtractEmbeddedPayload(info.Id));
-                    Assert.Throws<InvalidDataException>(() => document.ExtractEmbeddedPayload(info.Id, original.Length - 1));
+                    using (Stream payload = document.OpenEmbeddedPayload(info.Id, original.Length)) {
+                        using var copy = new MemoryStream();
+                        payload.CopyTo(copy);
+                        Assert.Equal(original, copy.ToArray());
+                    }
+                    Assert.Throws<OfficeLimitExceededException>(() => document.OpenEmbeddedPayload(info.Id, original.Length - 1));
                     document.ReplaceEmbeddedPayload(info.Id, replacement);
                     document.Save();
                 }
 
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                    Assert.Equal(replacement, document.ExtractEmbeddedPayload(payloadId));
+                    using (Stream payload = document.OpenEmbeddedPayload(payloadId, replacement.Length)) {
+                        using var copy = new MemoryStream();
+                        payload.CopyTo(copy);
+                        Assert.Equal(replacement, copy.ToArray());
+                    }
                     ExcelFeatureReport featureReport = document.InspectFeatures();
                     Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, Assert.Single(featureReport.FindFeatures("Embedded packages")).SupportLevel);
                     Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, Assert.Single(featureReport.FindFeatures("OLE objects")).SupportLevel);

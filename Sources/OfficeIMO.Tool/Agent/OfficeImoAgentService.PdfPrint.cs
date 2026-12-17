@@ -24,7 +24,7 @@ internal sealed partial class OfficeImoAgentService {
         else if (pageCount > 10_000) throw new AgentUsageException("Print-plan selection is limited to 10000 pages.");
         static OfficeLength? Length(double? points) => points is { } value ? OfficeLength.Points(value) : null;
         PrintPlan plan = PrintPlan.Create(document, new PrintLayoutOptions {
-            Pages = selector, PagesPerSheet = pagesPerSheet, Margin = OfficeLength.Points(margin),
+            PageSelector = selector, PagesPerSheet = pagesPerSheet, Margin = OfficeLength.Points(margin),
             MarginLeft = Length(marginLeft), MarginTop = Length(marginTop), MarginRight = Length(marginRight), MarginBottom = Length(marginBottom),
             CustomScalePercent = customScalePercent,
             Alignment = alignment.ToLowerInvariant() switch {

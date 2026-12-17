@@ -48,7 +48,7 @@ OfficeConversionReport report = comic.SaveAsCbz("comic.cbz");
 The report identifies omitted files, including files whose names start with `.` and files
 under `__MACOSX/`. Set `LossPolicy = OfficeLossPolicy.Fail` on the options to reject reported omissions before writing.
 
-For larger comics, raise `MaxInputBytes` on `ComicLoadOptions` and `MaxOutputBytes` on `ComicCbzExportOptions`.
+Single-archive document loads read up to 128 MiB of compressed input. Set a smaller budget with `ComicLoadOptions.MaxInputBytes`.
 The conversion route (`MaxInputBytes` and `MaxOutputBytes` on `OfficeConversionOptions`) stages CBT, CB7 and RAR-backed CBR
 on disk and validates one image at a time; the CLI uses it.
 

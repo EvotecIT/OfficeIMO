@@ -20,12 +20,12 @@ public sealed class HtmlMarkdownExportOptions : OfficeOutputOptions {
     public static HtmlMarkdownExportOptions CreateOfficeIMOProfile() => new HtmlMarkdownExportOptions();
 
     /// <summary>Creates conversion options for the requested Markdown output profile.</summary>
-    public static HtmlMarkdownExportOptions CreateProfile(MarkdownOutputProfile profile) =>
+    public static HtmlMarkdownExportOptions CreateProfile(MarkdownProfile profile) =>
         profile switch {
-            MarkdownOutputProfile.OfficeIMO => CreateOfficeIMOProfile(),
-            MarkdownOutputProfile.CommonMark => CreateCommonMarkProfile(),
-            MarkdownOutputProfile.GitHubFlavoredMarkdown => CreateGitHubFlavoredMarkdownProfile(),
-            MarkdownOutputProfile.Portable => CreatePortableProfile(),
+            MarkdownProfile.OfficeIMO => CreateOfficeIMOProfile(),
+            MarkdownProfile.CommonMark => CreateCommonMarkProfile(),
+            MarkdownProfile.GitHubFlavoredMarkdown => CreateGitHubFlavoredMarkdownProfile(),
+            MarkdownProfile.Portable => CreatePortableProfile(),
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unknown HTML-to-Markdown output profile.")
         };
 

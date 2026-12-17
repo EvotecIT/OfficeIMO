@@ -107,7 +107,7 @@ public sealed class PowerPointOdpReviewWaveTests {
         PowerPointParagraph paragraph = box.Paragraphs.Single();
         paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(24);
         paragraph.Indent = global::OfficeIMO.OfficeLength.Points(-12);
-        paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Points(8);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(8);
         using var fixture = new PowerPointPptxFixture(source);
         fixture.Package.PresentationPart!.SlideParts.Single().Slide!
             .Descendants<A.ParagraphProperties>().First().DefaultTabSize = 914400;

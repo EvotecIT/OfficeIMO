@@ -82,7 +82,7 @@ public partial class HtmlWordGapClosure {
         cell.AddHtml(
             HtmlConversionDocument.Parse(
                 """<table><caption>Nested caption</caption><tr><td>Value</td></tr></table>"""),
-            new HtmlWordExportOptions { TableCaptionPosition = WordHtmlTableCaptionPosition.Below });
+            new HtmlWordExportOptions { TableCaptionPosition = WordCaptionPosition.Below });
 
         Paragraph caption = Assert.Single(
             cell.Xml().Elements<Paragraph>(),

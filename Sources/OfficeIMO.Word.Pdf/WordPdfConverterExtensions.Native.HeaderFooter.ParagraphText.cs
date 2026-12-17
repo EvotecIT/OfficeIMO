@@ -111,9 +111,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeTextSpacing markerSpacing = ResolveNativeListMarkerTextSpacing(info, textStyle.ListMarkerTextSpacing);
             double markerWidth = EstimateNativeListMarkerWidth(marker, markerFontSize, markerSpacing);
             double markerColumnWidth = Math.Max(markerWidth, Math.Max(0D, textOffset - markerOffset));
-            double alignmentOffset = info.LevelJustification switch {
-                WordListLevelAlignment.Right => Math.Max(0D, markerColumnWidth - markerWidth),
-                WordListLevelAlignment.Center => Math.Max(0D, (markerColumnWidth - markerWidth) / 2D),
+            double alignmentOffset = info.Alignment switch {
+                OfficeHorizontalAlignment.Right => Math.Max(0D, markerColumnWidth - markerWidth),
+                OfficeHorizontalAlignment.Center => Math.Max(0D, (markerColumnWidth - markerWidth) / 2D),
                 _ => 0D
             };
             double resolvedMarkerOffset = Math.Min(
@@ -121,7 +121,7 @@ namespace OfficeIMO.Word.Pdf {
                 markerOffset + alignmentOffset);
             string suffix = ResolveNativeHeaderFooterListMarkerSuffix(
                 info.LevelSuffix,
-                info.LevelJustification,
+                info.Alignment,
                 marker,
                 markerFontSize,
                 resolvedMarkerOffset,
@@ -133,13 +133,13 @@ namespace OfficeIMO.Word.Pdf {
 
         private static string ResolveNativeHeaderFooterListMarkerSuffix(
             WordListLevelSuffix? suffix,
-            WordListLevelAlignment? justification,
+            OfficeHorizontalAlignment? justification,
             string marker,
             double markerFontSize,
             double markerOffset,
             double textOffset, NativeTextSpacing textSpacing = default) {
-            bool leftJustified = justification != WordListLevelAlignment.Right &&
-                                 justification != WordListLevelAlignment.Center;
+            bool leftJustified = justification != OfficeHorizontalAlignment.Right &&
+                                 justification != OfficeHorizontalAlignment.Center;
             if (leftJustified && suffix == WordListLevelSuffix.Nothing) {
                 return string.Empty;
             }
@@ -467,12 +467,12 @@ namespace OfficeIMO.Word.Pdf {
             return string.IsNullOrWhiteSpace(ommlText) ? null : ommlText;
         }
 
-        private static NativeHeaderFooterZone MapNativeTextBoxHeaderFooterZone(WordTextBoxHorizontalAlignment alignment) {
+        private static NativeHeaderFooterZone MapNativeTextBoxHeaderFooterZone(WordHorizontalPlacement alignment) {
             switch (alignment) {
-                case WordTextBoxHorizontalAlignment.Center:
+                case WordHorizontalPlacement.Center:
                     return NativeHeaderFooterZone.Center;
-                case WordTextBoxHorizontalAlignment.Right:
-                case WordTextBoxHorizontalAlignment.Outside:
+                case WordHorizontalPlacement.Right:
+                case WordHorizontalPlacement.Outside:
                     return NativeHeaderFooterZone.Right;
                 default:
                     return NativeHeaderFooterZone.Left;

@@ -20,17 +20,17 @@ internal static partial class RtfSemanticReader {
                     pendingTableCell.CurrentBorderSide = null;
                     return true;
                 case "brdrs":
-                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfTableCellBorderStyle.Single);
+                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfBorderStyle.Single);
                 case "brdrdb":
-                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfTableCellBorderStyle.Double);
+                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfBorderStyle.Double);
                 case "brdrdot":
-                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfTableCellBorderStyle.Dotted);
+                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfBorderStyle.Dotted);
                 case "brdrdash":
-                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfTableCellBorderStyle.Dashed);
+                    return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide, RtfBorderStyle.Dashed);
                 case "brdrnil":
                 case "brdrnone":
                     return ApplyStyleTableBorderStyle(tableRowFormat, pendingTableCell, currentTableRowBorderSide,
-                        RtfTableCellBorderStyle.None, explicitReset: control.Name == "brdrnone");
+                        RtfBorderStyle.None, explicitReset: control.Name == "brdrnone");
                 case "brdrw":
                     return ApplyStyleTableBorderWidth(tableRowFormat, pendingTableCell, currentTableRowBorderSide, control.Parameter);
                 case "brdrcf":
@@ -180,87 +180,87 @@ internal static partial class RtfSemanticReader {
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tphcol":
-                    tableRowFormat.HorizontalAnchor = RtfTableHorizontalAnchor.Column;
+                    tableRowFormat.HorizontalAnchor = RtfFrameHorizontalAnchor.Column;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tphmrg":
-                    tableRowFormat.HorizontalAnchor = RtfTableHorizontalAnchor.Margin;
+                    tableRowFormat.HorizontalAnchor = RtfFrameHorizontalAnchor.Margin;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tphpg":
-                    tableRowFormat.HorizontalAnchor = RtfTableHorizontalAnchor.Page;
+                    tableRowFormat.HorizontalAnchor = RtfFrameHorizontalAnchor.Page;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tpvmrg":
-                    tableRowFormat.VerticalAnchor = RtfTableVerticalAnchor.Margin;
+                    tableRowFormat.VerticalAnchor = RtfFrameVerticalAnchor.Margin;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tpvpara":
-                    tableRowFormat.VerticalAnchor = RtfTableVerticalAnchor.Paragraph;
+                    tableRowFormat.VerticalAnchor = RtfFrameVerticalAnchor.Paragraph;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tpvpg":
-                    tableRowFormat.VerticalAnchor = RtfTableVerticalAnchor.Page;
+                    tableRowFormat.VerticalAnchor = RtfFrameVerticalAnchor.Page;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposx":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.Absolute, control.Parameter);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.Absolute, control.Parameter);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposnegx":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.NegativeAbsolute, control.Parameter);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.NegativeAbsolute, control.Parameter);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposxl":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.Left, null);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.Left, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposxc":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.Center, null);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.Center, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposxr":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.Right, null);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.Right, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposxi":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.Inside, null);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.Inside, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposxo":
-                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfTableHorizontalPosition.Outside, null);
+                    SetStyleTableRowHorizontalPosition(tableRowFormat, RtfFrameHorizontalPosition.Outside, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposy":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Absolute, control.Parameter);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Absolute, control.Parameter);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposnegy":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.NegativeAbsolute, control.Parameter);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.NegativeAbsolute, control.Parameter);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposyt":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Top, null);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Top, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposyc":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Center, null);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Center, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposyb":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Bottom, null);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Bottom, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposyil":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Inline, null);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Inline, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposyin":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Inside, null);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Inside, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tposyoutv":
-                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfTableVerticalPosition.Outside, null);
+                    SetStyleTableRowVerticalPosition(tableRowFormat, RtfFrameVerticalPosition.Outside, null);
                     kind = RtfStyleKind.Table;
                     return true;
                 case "tdfrmtxtLeft":
@@ -280,15 +280,15 @@ internal static partial class RtfSemanticReader {
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trql":
-                    tableRowFormat.Alignment = RtfTableAlignment.Left;
+                    tableRowFormat.Alignment = OfficeHorizontalAlignment.Left;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trqc":
-                    tableRowFormat.Alignment = RtfTableAlignment.Center;
+                    tableRowFormat.Alignment = OfficeHorizontalAlignment.Center;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trqr":
-                    tableRowFormat.Alignment = RtfTableAlignment.Right;
+                    tableRowFormat.Alignment = OfficeHorizontalAlignment.Right;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "trbrdrt":
@@ -486,7 +486,7 @@ internal static partial class RtfSemanticReader {
             RtfTableRowBorderSide side) {
             currentTableRowBorderSide = side;
             cell.CurrentBorderSide = null;
-            row.GetBorder(side).Style = RtfTableCellBorderStyle.Single;
+            row.GetBorder(side).Style = RtfBorderStyle.Single;
         }
 
         private static void BeginStyleTableCellBorder(
@@ -495,14 +495,14 @@ internal static partial class RtfSemanticReader {
             RtfTableCellBorderSide side) {
             currentTableRowBorderSide = null;
             cell.CurrentBorderSide = side;
-            cell.GetBorder(side).Style = RtfTableCellBorderStyle.Single;
+            cell.GetBorder(side).Style = RtfBorderStyle.Single;
         }
 
         private static bool ApplyStyleTableBorderStyle(
             RtfTableRow row,
             PendingTableCellProperties cell,
             RtfTableRowBorderSide? rowSide,
-            RtfTableCellBorderStyle style,
+            RtfBorderStyle style,
             bool explicitReset = false) {
             RtfTableCellBorder? cellBorder = cell.GetCurrentBorder();
             if (cellBorder != null) {
@@ -623,12 +623,12 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private static void SetStyleTableRowHorizontalPosition(RtfTableRow row, RtfTableHorizontalPosition position, int? value) {
+        private static void SetStyleTableRowHorizontalPosition(RtfTableRow row, RtfFrameHorizontalPosition position, int? value) {
             row.HorizontalPosition = position;
             row.HorizontalPositionTwips = value;
         }
 
-        private static void SetStyleTableRowVerticalPosition(RtfTableRow row, RtfTableVerticalPosition position, int? value) {
+        private static void SetStyleTableRowVerticalPosition(RtfTableRow row, RtfFrameVerticalPosition position, int? value) {
             row.VerticalPosition = position;
             row.VerticalPositionTwips = value;
         }

@@ -456,12 +456,11 @@ public sealed class PstMergeTests {
     }
 
     private static EmailDocument CreateDocument(string identity) {
-        var document = new EmailDocument {
-            Subject = identity,
-            MessageClass = "IPM.Note",
-            Date = new DateTimeOffset(2026, 7, 17, 0, 0, 0, TimeSpan.Zero),
-            From = new EmailAddress("sender@example.test", "Sender")
-        };
+        var document = EmailDocument.Create()
+            .Subject(identity)
+            .MessageClass("IPM.Note")
+            .Date(new DateTimeOffset(2026, 7, 17, 0, 0, 0, TimeSpan.Zero))
+            .From(new EmailAddress("sender@example.test", "Sender"));
         document.Body.Text = string.Concat("body-", identity);
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));

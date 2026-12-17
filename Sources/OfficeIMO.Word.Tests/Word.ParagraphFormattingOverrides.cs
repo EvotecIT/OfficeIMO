@@ -43,7 +43,7 @@ public partial class Word {
             definition.OutlineLevel = 2;
             foreach (OnOffType property in CreateAdditionalParagraphFlags(true)) definition.Node.WChild("pPr").InsertOrdered(WordNodeXml.Node(property), WPPrView.Order);
             document.AddParagraph("Before styled override");
-            WordParagraph paragraph = document.AddParagraph("Styled direct off").Style(definition);
+            WordParagraph paragraph = document.AddParagraph("Styled direct off").ApplyStyle(definition);
             SetParagraphOverrides(paragraph, false);
             paragraph.OutlineLevel = 9;
             paragraph.Edit(paragraphXml => {
@@ -130,7 +130,7 @@ public partial class Word {
             definition.FontFamily = "Arial";
             definition.SpacingAfter = global::OfficeIMO.OfficeLength.Emus(200L * 635);
             Assert.Empty(new OpenXmlValidator().Validate(ReadNativeStyle(definition)));
-            document.AddParagraph("Uses controlled style").Style(definition);
+            document.AddParagraph("Uses controlled style").ApplyStyle(definition);
             document.Save();
         }
 

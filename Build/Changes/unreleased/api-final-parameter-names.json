@@ -17,7 +17,7 @@
     "OfficeIMO.Workflows",
     "OfficeIMO.Xps"
   ],
-  "description": "Load, create and save methods name their parameters the same way in every package: `path`, `stream`, `bytes` and `options`. Word and Excel take one `SaveMacros(path, maxBytes)`, `ExcelCreateOptions.FileConflict` replaces `Overwrite`, `XpsDocument.Create` takes `XpsCreateOptions`, and CII invoice saves take save options and return a report. XML Spreadsheet 2003 workbooks save back to the same format without refusing the column widths they were read with.",
+  "description": "Load, create and save methods name their parameters the same way in every package: `path`, `stream`, `bytes` and `options`. Word and Excel use `GetVbaProjectBytes(maxBytes)` to read VBA projects, `ExcelCreateOptions.FileConflict` replaces `Overwrite`, `XpsDocument.Create` takes `XpsCreateOptions`, and CII invoice saves take save options and return a report. XML Spreadsheet 2003 workbooks save back to the same format without refusing the column widths they were read with.",
   "breaking": [
     "general/load-and-save-parameter-names",
     "word/word-save-macros",

@@ -53,7 +53,7 @@ internal static class PdfPlainTextConverter {
             else if (!char.IsLowSurrogate(value)) column += count;
         }
         PdfCreateOptions pdfOptions = settings.PdfOptions;
-        pdfOptions.PreserveTextWhitespace = true;
+        pdfOptions.TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted;
         pdfOptions.MaxGeneratedPages = Math.Min(pdfOptions.MaxGeneratedPages ?? settings.MaxPages, settings.MaxPages);
         var report = new PdfConversionReport();
         pdfOptions.ReportDiagnosticsTo(report);

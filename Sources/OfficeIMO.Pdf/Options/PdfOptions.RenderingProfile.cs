@@ -82,6 +82,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (mode == OfficeRenderingProfileApplyMode.Replace) {
+            ClearPresetFonts();
             ClearNamedFontFamilies();
             ClearEmbeddedStandardFontMappings();
             _embeddedFontFallbacks = null;
@@ -145,6 +146,19 @@ public sealed partial class PdfCreateOptions {
                 regularProfileCandidates,
                 profileOwnedFallbackNames);
         if (effectiveFamilies.Count > 0 && combinedCandidates.Length > 0) {
+            if (_presetRunFonts != null && _embeddedFontFallbacks?.UsesNamedFontFamilies == false && existingFallbacks != null) {
+                // Promotion can rename a preset to avoid a private family. Track only the
+                // names allocated here, leaving any reusable private family caller-owned.
+                ReleasePreviousFallbackFontSlots(_embeddedFontFallbacks);
+                _presetRunFonts = new HashSet<string>(existingFallbacks.FontFamilyNames, StringComparer.OrdinalIgnoreCase);
+                foreach (var candidate in existingFallbacks.Candidates) {
+                    if (HasNamedFontFamily(candidate.FontName)) continue;
+                    RegisterNamedFontFamily(candidate.FontFamilySnapshot);
+                    RegisterNamedFallbackPlan(candidate);
+                    (_automaticFallbackOwnedNamedFamilyKeys ??= new HashSet<string>(StringComparer.Ordinal))
+                        .Add(NormalizeNamedFontFamilyKey(candidate.FontName));
+                }
+            }
             EnsureNamedFallbackCandidatesRegistered(combinedCandidates);
 
             // The named families above may include complete styled profile families.

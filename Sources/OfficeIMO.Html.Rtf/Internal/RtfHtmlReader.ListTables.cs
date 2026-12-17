@@ -64,8 +64,8 @@ internal static partial class RtfHtmlReader {
             var level = new RtfListLevel(index, ReadEnum(values, prefix + ".kind", RtfListKind.Decimal));
             level.NumberFormat = ReadInt(values, prefix + ".numberFormat");
             level.NumberFormatN = ReadInt(values, prefix + ".numberFormatN");
-            level.Alignment = ReadEnum<RtfListLevelAlignment>(values, prefix + ".alignment");
-            level.AlignmentN = ReadEnum<RtfListLevelAlignment>(values, prefix + ".alignmentN");
+            level.Alignment = ReadEnum<OfficeHorizontalAlignment>(values, prefix + ".alignment");
+            level.AlignmentN = ReadEnum<OfficeHorizontalAlignment>(values, prefix + ".alignmentN");
             level.FollowCharacter = ReadEnum<RtfListLevelFollowCharacter>(values, prefix + ".followCharacter");
             level.StartAt = ReadInt(values, prefix + ".startAt");
             level.SpaceTwips = ReadInt(values, prefix + ".spaceTwips");

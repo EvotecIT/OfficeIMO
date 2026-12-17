@@ -7,13 +7,12 @@ public sealed class OutlookMessageSemanticsTests {
     [Fact]
     public void RoundTripsFollowUpReminderAndVotingThroughMsg() {
         DateTimeOffset start = new DateTimeOffset(2026, 10, 1, 8, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Message,
-            MessageClass = "IPM.Note",
-            Subject = "Decision",
-            OutlookCodePage = 1252
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Message)
+            .MessageClass("IPM.Note")
+            .Subject("Decision")
+            .OutlookCodePage(1252);
         source.MessageMetadata.FollowUp.Flagged("Call", start, start.AddDays(2), OutlookFollowUpIcon.Red);
         source.MessageMetadata.FollowUp.Title = "Decision follow-up";
         source.MessageMetadata.FollowUp.FlagString = 1;
@@ -75,11 +74,10 @@ public sealed class OutlookMessageSemanticsTests {
     [Fact]
     public void CompletedFollowUpWritesConsistentCompletionProperties() {
         DateTimeOffset completed = new DateTimeOffset(2026, 10, 2, 9, 30, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = "IPM.Note",
-            Subject = "Completed"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass("IPM.Note")
+            .Subject("Completed");
         source.MessageMetadata.FollowUp.MarkComplete(completed);
 
         EmailDocument result = new EmailDocumentReader().ReadDocument(
@@ -96,11 +94,10 @@ public sealed class OutlookMessageSemanticsTests {
 
     [Fact]
     public void InvalidVotingStreamIsRetainedAndReported() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = "IPM.Note",
-            Subject = "Malformed voting"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass("IPM.Note")
+            .Subject("Malformed voting");
         source.MessageMetadata.Voting.RawVerbStream = new byte[] { 0x02, 0x01, 0x01 };
 
         EmailReadResult read = new EmailDocumentReader().ReadDocument(
@@ -117,13 +114,12 @@ public sealed class OutlookMessageSemanticsTests {
     [Fact]
     public void TaskCompletionUsesTaskDateCompletedNotMessageFlagCompletion() {
         DateTimeOffset completed = new DateTimeOffset(2026, 10, 3, 0, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = "IPM.Task",
-            Subject = "Task",
-            Task = new OutlookTask { CompletedAt = completed, Status = 2, IsComplete = true, PercentComplete = 1 }
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass("IPM.Task")
+            .Subject("Task")
+            .Task(new OutlookTask { CompletedAt = completed, Status = 2, IsComplete = true, PercentComplete = 1 });
 
         EmailDocument result = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg)).Document;

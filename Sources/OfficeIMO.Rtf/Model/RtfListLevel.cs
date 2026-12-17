@@ -25,10 +25,10 @@ public sealed partial class RtfListLevel {
     public int? NumberFormatN { get; set; }
 
     /// <summary>List marker alignment from <c>\leveljc</c>.</summary>
-    public RtfListLevelAlignment? Alignment { get; set; }
+    public OfficeHorizontalAlignment? Alignment { get; set; }
 
     /// <summary>Bidirectional-aware list marker alignment from <c>\leveljcn</c>.</summary>
-    public RtfListLevelAlignment? AlignmentN { get; set; }
+    public OfficeHorizontalAlignment? AlignmentN { get; set; }
 
     /// <summary>Character that follows the list marker.</summary>
     public RtfListLevelFollowCharacter? FollowCharacter { get; set; }

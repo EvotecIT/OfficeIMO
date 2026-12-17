@@ -131,8 +131,8 @@ public partial class PdfPageFootnoteTests {
         style.MinimumBodyRowsOnLastPage = 0;
         document.Content.Table(new[] {
             new[] {
-                new PdfTableCell(TableReferenceLines(12, 8, "LRef", earlierAuthored), rowSpan: 2),
-                new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(firstAdmitted), PdfTextRun.Create("\nRightFirstTail") })
+                PdfTableCell.RichTextCell(TableReferenceLines(12, 8, "LRef", earlierAuthored), rowSpan: 2),
+                PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(firstAdmitted), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
         }, new PdfTableOptions { Style = style });

@@ -48,7 +48,7 @@ public sealed class CorruptionSafetyTests {
 
     [Fact]
     public void WriterHonorsOutputBoundBeforeReturningAnArtifact() {
-        var section = new OneNoteSection { Name = "Bounded" };
+        var section = OneNoteSection.Create().Name("Bounded");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Bounded content" });
@@ -93,7 +93,7 @@ public sealed class CorruptionSafetyTests {
 
     [Fact]
     public void OversizedTextRunBoundariesAreBoundedFormatErrors() {
-        var section = new OneNoteSection { Name = "Malformed runs" };
+        var section = OneNoteSection.Create().Name("Malformed runs");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "first" });

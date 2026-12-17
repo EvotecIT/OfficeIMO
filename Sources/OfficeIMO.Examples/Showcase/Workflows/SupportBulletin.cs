@@ -40,7 +40,7 @@ internal static class SupportBulletin {
                 cell.PaddingTop = cell.PaddingBottom = OfficeLength.Points(3);
                 cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(5.5);
                 foreach (RtfTableCellBorder border in new[] { cell.TopBorder, cell.LeftBorder, cell.BottomBorder, cell.RightBorder }) {
-                    border.Style = RtfTableCellBorderStyle.Single;
+                    border.Style = RtfBorderStyle.Single;
                     border.Width = OfficeLength.Points(0.2);
                     border.Color = line;
                 }
@@ -53,8 +53,8 @@ internal static class SupportBulletin {
 
         void Heading(string text, double size = 14) {
             var paragraph = document.AddParagraph(text);
-            paragraph.SpaceBefore = OfficeLength.Points(8);
-            paragraph.SpaceAfter = OfficeLength.Points(5);
+            paragraph.SpacingBefore = OfficeLength.Points(8);
+            paragraph.SpacingAfter = OfficeLength.Points(5);
             foreach (var run in paragraph.Runs) {
                 run.FontSize = OfficeLength.Points(size);
                 run.Bold = true;

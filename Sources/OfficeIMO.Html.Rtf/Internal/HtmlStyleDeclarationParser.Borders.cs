@@ -12,7 +12,7 @@ internal static partial class HtmlStyleDeclarationParser {
         bool hasWidth = false;
         bool hasColor = false;
         foreach (string part in parts) {
-            if (!hasStyle && TryParseBorderStyle(part, out RtfTableCellBorderStyle style)) {
+            if (!hasStyle && TryParseBorderStyle(part, out RtfBorderStyle style)) {
                 border.Style = style;
                 hasStyle = true;
                 continue;
@@ -41,26 +41,26 @@ internal static partial class HtmlStyleDeclarationParser {
         };
     }
 
-    private static bool TryParseBorderStyle(string value, out RtfTableCellBorderStyle style) {
+    private static bool TryParseBorderStyle(string value, out RtfBorderStyle style) {
         switch (value) {
             case "none":
             case "hidden":
-                style = RtfTableCellBorderStyle.None;
+                style = RtfBorderStyle.None;
                 return true;
             case "double":
-                style = RtfTableCellBorderStyle.Double;
+                style = RtfBorderStyle.Double;
                 return true;
             case "dotted":
-                style = RtfTableCellBorderStyle.Dotted;
+                style = RtfBorderStyle.Dotted;
                 return true;
             case "dashed":
-                style = RtfTableCellBorderStyle.Dashed;
+                style = RtfBorderStyle.Dashed;
                 return true;
             case "solid":
-                style = RtfTableCellBorderStyle.Single;
+                style = RtfBorderStyle.Single;
                 return true;
             default:
-                style = RtfTableCellBorderStyle.None;
+                style = RtfBorderStyle.None;
                 return false;
         }
     }

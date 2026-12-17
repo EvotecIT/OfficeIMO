@@ -50,7 +50,7 @@ public sealed class NewOfficeEmailCommand : OfficeLifecycleCmdlet<EmailDocument>
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        RunDocument(Path, true, Force, path => path == null ? new EmailDocument() : EmailDocument.Create(path),
+        RunDocument(Path, true, Force, path => path == null ? EmailDocument.Create() : EmailDocument.Create(path),
             (document, path, allowLoss) => document.Save(path, new EmailSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
     }
 

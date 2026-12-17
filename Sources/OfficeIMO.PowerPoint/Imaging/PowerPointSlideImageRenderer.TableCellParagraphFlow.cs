@@ -106,7 +106,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static bool ShouldRenderTableCellParagraphFlow(IReadOnlyList<PowerPointParagraph> paragraphs) =>
             paragraphs.Any(paragraph => !string.IsNullOrEmpty(paragraph.BulletCharacter) || paragraph.IsNumbered ||
-                paragraph.SpaceBefore.HasValue || paragraph.SpaceAfter.HasValue ||
+                paragraph.SpacingBefore.HasValue || paragraph.SpacingAfter.HasValue ||
                 paragraph.ExactLineSpacing.HasValue || paragraph.LineSpacingMultiple.HasValue) ||
             paragraphs.Count > 1;
 
@@ -136,8 +136,8 @@ namespace OfficeIMO.PowerPoint {
                     results.Add(new PowerPointParagraphDrawing(string.Empty, richRuns, OfficeFontInfo.Default,
                         OfficeColor.Black, alignment, indent, lineHeight, Math.Max(lineHeight, layout.Height),
                         OfficeDrawingTextLayout.PaintedHeight(layout),
-                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceBefore?.ToPoints() ?? 0D)),
-                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D)),
+                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
+                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D)),
                         layout.Width, layout.Clipped, absoluteLineHeight: true));
                 } else if (ShouldRenderParagraphRichText(richRuns, marker)) {
                     height = EstimateParagraphRichTextHeight(richRuns, maxFontSize, lineHeight, textWidth, indent, out paintedHeight, measure);
@@ -151,8 +151,8 @@ namespace OfficeIMO.PowerPoint {
                         lineHeight,
                         height,
                         paintedHeight,
-                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceBefore?.ToPoints() ?? 0D)),
-                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D))));
+                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
+                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D))));
                 } else {
                     string text = CreateParagraphPlainText(paragraph, marker);
                     OfficeFontInfo font = ResolveTableCellParagraphFont(cell, paragraph, mapping);
@@ -167,8 +167,8 @@ namespace OfficeIMO.PowerPoint {
                         lineHeight,
                         height,
                         paintedHeight,
-                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceBefore?.ToPoints() ?? 0D)),
-                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpaceAfter?.ToPoints() ?? 0D))));
+                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingBefore?.ToPoints() ?? 0D)),
+                        Math.Max(0D, mapping.MapVerticalLength(paragraph.SpacingAfter?.ToPoints() ?? 0D))));
                 }
             }
 

@@ -32,7 +32,7 @@ internal static partial class RtfPdfConverter {
             (section.ColumnCount ?? Math.Max(1, section.Columns.Count)) == 1 &&
             section.Columns.Count == 0 && !section.ColumnSeparator &&
             section.Direction != RtfTextDirection.RightToLeft &&
-            section.VerticalAlignment is null or RtfSectionVerticalAlignment.Top &&
+            section.VerticalAlignment is null or OfficeSectionVerticalAlignment.Top &&
             // A stored distance/start/restart does not enable line numbers.
             // Word commonly writes linex0 even while numbering is inactive.
             section.LineNumbering.CountBy is null or 0 &&

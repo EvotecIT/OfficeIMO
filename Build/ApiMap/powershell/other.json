@@ -1437,7 +1437,7 @@
             },
             {
               "name": "HorizontalAlignment",
-              "type": "OfficeAlignment",
+              "type": "OfficeHorizontalAlignment",
               "mandatory": false
             },
             {

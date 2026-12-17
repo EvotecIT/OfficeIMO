@@ -240,7 +240,7 @@
         },
         {
           "old": "PdfPrintPlanRequest.Pages",
-          "new": "PrintLayoutOptions.Pages",
+          "new": "PrintLayoutOptions.PageSelector",
           "note": "An `OfficePageSelector`, for example `OfficePageSelector.Parse(\"1-3\")`."
         },
         {

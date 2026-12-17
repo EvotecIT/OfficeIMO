@@ -220,9 +220,9 @@ public sealed class PdfPageBuilder {
     /// <summary>Sets or clears the page-scoped generated text line-break callback used for long unspaced tokens.</summary>
     public PdfPageBuilder TextLineBreaks(Func<string, IReadOnlyList<int>>? callback) { Options.SetTextLineBreaks(callback); return this; }
     /// <summary>Sets or clears the page-scoped generated text hyphenation callback used for long unspaced tokens.</summary>
-    public PdfPageBuilder TextHyphenation(PdfTextHyphenationCallback? callback) { Options.SetTextHyphenation(callback); return this; }
+    public PdfPageBuilder TextHyphenation(OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback) { Options.SetTextHyphenation(callback); return this; }
     /// <summary>Uses or clears an immutable first-party word hyphenation dictionary.</summary>
-    public PdfPageBuilder TextHyphenationDictionary(PdfHyphenationLexicon? dictionary) { Options.UseTextHyphenationDictionary(dictionary); return this; }
+    public PdfPageBuilder TextHyphenationDictionary(OfficeIMO.Drawing.OfficeTextHyphenationLexicon? dictionary) { Options.UseTextHyphenationDictionary(dictionary); return this; }
     /// <summary>Configures default text style for the page.</summary>
     public PdfPageBuilder DefaultTextStyle(System.Action<PdfTextStyleBuilder> style) { Guard.NotNull(style, nameof(style)); var s = new PdfTextStyleBuilder(Options); style(s); return this; }
     /// <summary>Configures default text style for the page from a reusable text style object.</summary>

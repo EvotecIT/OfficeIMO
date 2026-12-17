@@ -53,9 +53,9 @@ public sealed partial class ConversionJobViewModel {
 
     internal OfficeConversionOptions CreateConversionOptions() {
         var options = new OfficeConversionOptions {
-            WordPdf = Route.Route.Id is "docx-pdf" or "doc-pdf" ? new WordPdfExportOptions().Profile(PdfProfile) : null,
-            ExcelPdf = IsWorksheetExport ? new ExcelPdfExportOptions().Profile(PdfProfile) : null,
-            PowerPointPdf = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(PdfProfile) : null,
+            WordPdf = Route.Route.Id is "docx-pdf" or "doc-pdf" ? new WordPdfExportOptions().Profile(OutputProfile) : null,
+            ExcelPdf = IsWorksheetExport ? new ExcelPdfExportOptions().Profile(OutputProfile) : null,
+            PowerPointPdf = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(OutputProfile) : null,
             PdfLoad = SupportsPageSelection && !string.IsNullOrWhiteSpace(PageRanges)
                 ? new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(PageRanges) } : null,
             PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, PageImages = { Scale = (double)RasterDpi / 96D } } : null,
@@ -71,13 +71,5 @@ public sealed partial class ConversionJobViewModel {
         if (options.ExcelPdf != null) options.ExcelPdf.WorksheetLayout = WorksheetLayout;
         return options;
     }
-
-    private PdfExportProfile PdfProfile => OutputProfile switch {
-        OfficeConversionProfile.Faithful => PdfExportProfile.Faithful,
-        OfficeConversionProfile.Lightweight => PdfExportProfile.Lightweight,
-        OfficeConversionProfile.PrintReady => PdfExportProfile.PrintReady,
-        OfficeConversionProfile.TextOnly => PdfExportProfile.TextOnly,
-        _ => throw new ArgumentOutOfRangeException(nameof(OutputProfile), OutputProfile, "Unsupported PDF export profile.")
-    };
 
 }

@@ -94,7 +94,7 @@ public static partial class ExcelPdfConverterExtensions {
         IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations,
         PdfCore.PdfStandardFont defaultFontFamily) {
         global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, null);
-        pdf.Section(page => {
+        pdf.Page(page => {
             ApplyWorksheetPageSetup(page, null, options);
             foreach (PositionedWorksheetGrid grid in grids) {
                 options.CancellationToken.ThrowIfCancellationRequested();

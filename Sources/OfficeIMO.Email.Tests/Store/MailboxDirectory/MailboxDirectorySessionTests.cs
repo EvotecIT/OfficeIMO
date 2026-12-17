@@ -331,7 +331,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     public void CanonicalMaildirFlagsProjectIntoMessageMetadataAndProperties(string parentDirectoryName) {
         string? flags = MailboxDirectoryStoreSessionBackend.ParseMaildirFlags(
             "maildir-message:2,DFPRST", parentDirectoryName);
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
 
         MailboxDirectoryStoreSessionBackend.ApplyMaildirFlags(document, flags);
 

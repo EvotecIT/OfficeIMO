@@ -4,20 +4,6 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
-    /// <summary>Gets inert embedded package, OLE and ActiveX descriptors from the loaded presentation.</summary>
-    public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(bool includeSha256 = false) {
-        ThrowIfDisposed();
-        if (GetPackagePayloads(default) is { } payloads) {
-            return payloads.Select(info => ReadPackagePayloadInfo(info, includeSha256)).ToArray();
-        }
-        using OfficeOpcEditablePackage package = OpenPayloadSnapshot(CapturePackageBytes(), default);
-        payloads = CollectSnapshotPayloads(package, default);
-        return payloads.Select(info => {
-            using Stream content = package.OpenPartContentStream(info.PartUri, CancellationToken.None);
-            return ReadPayloadContent(info, content, includeSha256);
-        }).ToArray();
-    }
-
     private static List<OfficeEmbeddedPayloadInfo> CollectSnapshotPayloads(OfficeOpcEditablePackage package, CancellationToken cancellationToken) =>
         CollectPackagePayloads(visit => TryVisitPackageGraph(package, cancellationToken, visit))
         ?? throw new InvalidDataException("The presentation has invalid package relationships.");

@@ -14,6 +14,14 @@ public sealed partial class CsvDocument {
     /// <summary>Creates an empty in-memory CSV document.</summary>
     public static CsvDocument Create() => new CsvDocument();
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static CsvDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>Creates an empty document associated with a path without writing a file.</summary>
     public static CsvDocument Create(string path) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

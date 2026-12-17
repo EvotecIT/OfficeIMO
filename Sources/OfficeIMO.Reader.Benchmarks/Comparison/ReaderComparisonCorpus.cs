@@ -107,7 +107,7 @@ internal static class ReaderComparisonCorpus {
             PowerPointTextBox text = slide.AddTextBox("Quarterly evidence");
             text.AddBullet("Presentation list marker");
             PowerPointTable table = slide.AddTable(2, 2);
-            table.HeaderRow = true;
+            table.FirstRow = true;
             table.GetCell(0, 0).Text = "Measure";
             table.GetCell(0, 1).Text = "Value";
             table.GetCell(1, 0).Text = "Presentation table marker";
@@ -296,12 +296,11 @@ internal static class ReaderComparisonCorpus {
     }
 
     private static ReaderComparisonCase CreateMsg() {
-        var message = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "MSG evidence subject",
-            From = new EmailAddress("sender@example.com", "Evidence Sender"),
-            Date = new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero)
-        };
+        var message = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("MSG evidence subject")
+            .From(new EmailAddress("sender@example.com", "Evidence Sender"))
+            .Date(new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero));
         message.Body.Text = "MSG body retention marker";
         message.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,

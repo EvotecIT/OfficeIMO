@@ -103,7 +103,7 @@ public sealed class EmailDataArtifactTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pstPath)) {
                 string inbox = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox,
                     containerClass: "IPF.Note");
-                writer.AddItem(inbox, new EmailDocument { MessageClass = "IPM.Note", Subject = "Stored" });
+                writer.AddItem(inbox, EmailDocument.Create().MessageClass("IPM.Note").Subject("Stored"));
                 writer.Complete();
             }
             string oabPath = Path.Combine(directory, "udetails.oab");

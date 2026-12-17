@@ -48,7 +48,7 @@ public sealed class NativeMacKeychainTests(Xunit.Abstractions.ITestOutputHelper 
             signed.CheckSignature(verifySignatureOnly: true);
             Assert.Equal(content, signed.ContentInfo.Content);
 
-            var document = new EmailDocument { Subject = "Synthetic Keychain", Body = { Text = "Zażółć 日本語" } };
+            var document = EmailDocument.Create().Subject("Synthetic Keychain").Body(mailBody => { mailBody.Text = "Zażółć 日本語"; });
             EmailSmimeCreationResult message = EmailSmime.SignAndEncrypt(document, native,
                 new[] { fixture.PublicCertificate }, OfficeSecurityProvider.Default);
             using EmailReadResult parsed = new EmailDocumentReader().ReadDocument(message.Message);

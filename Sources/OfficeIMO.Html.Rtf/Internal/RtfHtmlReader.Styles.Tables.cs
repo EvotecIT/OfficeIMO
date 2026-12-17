@@ -27,13 +27,13 @@ internal static partial class RtfHtmlReader {
         }
 
         private static void ApplyTableRowBorder(Dictionary<string, string> values, string prefix, RtfTableRowBorder border) {
-            border.Style = ReadEnum(values, prefix + ".style", RtfTableCellBorderStyle.None);
+            border.Style = ReadEnum(values, prefix + ".style", RtfBorderStyle.None);
             border.WidthTwips = ReadInt(values, prefix + ".width");
             border.ColorIndex = ReadInt(values, prefix + ".color");
         }
 
         private static void ApplyTableCellBorder(Dictionary<string, string> values, string prefix, RtfTableCellBorder border) {
-            border.Style = ReadEnum(values, prefix + ".style", RtfTableCellBorderStyle.None);
+            border.Style = ReadEnum(values, prefix + ".style", RtfBorderStyle.None);
             border.WidthTwips = ReadInt(values, prefix + ".width");
             border.ColorIndex = ReadInt(values, prefix + ".color");
         }

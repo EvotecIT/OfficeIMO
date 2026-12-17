@@ -12,8 +12,8 @@ public sealed class EmailWriterReportTests {
     [MemberData(nameof(Formats))]
     public void ToBytesDeliversTheWriterReportOnce(string format) {
         var reports = new List<OfficeConversionReport>();
-        var document = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Report" };
-        var mailbox = new EmailMailbox();
+        var document = EmailDocument.Create().From(new EmailAddress("author@example.test")).Subject("Report");
+        var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(document));
 
         byte[] bytes = format switch {

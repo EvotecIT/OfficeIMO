@@ -242,7 +242,7 @@ public class PdfNestedTableCellFlowTests {
         var linkedRuns = new[] { PdfTextRun.Link("HeaderRun", runUri) };
         PdfTableCell runHeader = orderedCells
             ? Cell(new RichParagraphBlock(linkedRuns, OfficeAlignment.Left, null, ParagraphStyle()))
-            : new PdfTableCell(linkedRuns);
+            : PdfTableCell.RichTextCell(linkedRuns);
         var rows = new List<PdfTableCell[]> { new[] { cellHeader, runHeader } };
         rows.AddRange(Enumerable.Range(0, 30).Select(index => new[] {
             new PdfTableCell("Body" + index.ToString("00")), new PdfTableCell("Peer" + index.ToString("00"))

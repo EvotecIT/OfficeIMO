@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownRendererPresets_CreateStrictPortable_Disables_OfficeImoOnly_Reader_Extensions() {
-            var opts = MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
+            var opts = MarkdownRendererPresets.CreateStrict(MarkdownProfile.Portable);
 
             Assert.Equal(OfficeHtmlStyle.GitHubLike, opts.HtmlOptions.Style);
             Assert.Equal("article.markdown-body", opts.HtmlOptions.CssScopeSelector);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownRendererPresets_CreateIntelligenceXTranscriptPortable_Disables_OfficeImoOnly_Reader_Extensions() {
-            var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
+            var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript(MarkdownProfile.Portable);
 
             Assert.Equal(OfficeHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
             Assert.Equal("#omdRoot article.markdown-body", opts.HtmlOptions.CssScopeSelector);
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownRendererPresets_CreateStrict_Can_Target_CommonMark_Profile() {
-            var opts = MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.CommonMark);
+            var opts = MarkdownRendererPresets.CreateStrict(MarkdownProfile.CommonMark);
 
             Assert.Equal(OfficeHtmlStyle.GitHubLike, opts.HtmlOptions.Style);
             Assert.False(opts.ReaderOptions.FrontMatter);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownRendererPresets_CreateIntelligenceXTranscript_Can_Target_Gfm_Profile() {
-            var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown);
+            var opts = MarkdownRendererPresets.CreateIntelligenceXTranscript(MarkdownProfile.GitHubFlavoredMarkdown);
 
             Assert.Equal(OfficeHtmlStyle.ChatAuto, opts.HtmlOptions.Style);
             Assert.Equal("#omdRoot article.markdown-body", opts.HtmlOptions.CssScopeSelector);
@@ -546,7 +546,7 @@ flowchart LR
 
         [Fact]
         public void IntelligenceXMarkdownRenderer_Can_Parse_Typed_Visual_Fence_Options() {
-            var parsed = IntelligenceXMarkdownRenderer.ParseVisualFenceOptions(
+            var parsed = IntelligenceXVisualFenceOptions.Parse(
                 "ix-chart {#quarterly-summary .wide .accent title=\"Quarterly Revenue\" pinned theme=\"amber\" variant=compact view=timeline maxItems=12}");
 
             Assert.Equal("ix-chart", parsed.Language);
@@ -565,7 +565,7 @@ flowchart LR
         [Fact]
         public void IntelligenceXMarkdownRenderer_Can_Parse_Typed_Visual_Fence_Options_From_Shared_Fence_Info() {
             var fenceInfo = MarkdownCodeFenceInfo.Parse("ix-network title=\"Relationship Map\" pin mode=graph limit=8");
-            var parsed = IntelligenceXMarkdownRenderer.ParseVisualFenceOptions(fenceInfo);
+            var parsed = IntelligenceXVisualFenceOptions.FromFenceInfo(fenceInfo);
 
             Assert.Equal("ix-network", parsed.Language);
             Assert.Equal("Relationship Map", parsed.Title);

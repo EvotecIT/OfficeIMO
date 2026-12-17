@@ -617,7 +617,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        table.HeaderRow = headerRowIncluded;
+        table.FirstRow = headerRowIncluded;
         table.BandedRows = options.BandedRows;
 
         int rowOffset = headerRowIncluded ? 1 : 0;

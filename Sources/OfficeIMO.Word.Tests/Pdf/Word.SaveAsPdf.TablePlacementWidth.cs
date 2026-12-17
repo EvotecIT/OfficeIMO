@@ -42,17 +42,17 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable leftTable = document.AddTable(1, 2);
-            ConfigurePlacementTable(leftTable, "LeftTbl", WordTableAlignment.Left);
+            ConfigurePlacementTable(leftTable, "LeftTbl", OfficeHorizontalAlignment.Left);
 
             document.AddParagraph("between left and center");
 
             WordTable centerTable = document.AddTable(1, 2);
-            ConfigurePlacementTable(centerTable, "CenterTbl", WordTableAlignment.Center);
+            ConfigurePlacementTable(centerTable, "CenterTbl", OfficeHorizontalAlignment.Center);
 
             document.AddParagraph("between center and right");
 
             WordTable rightTable = document.AddTable(1, 2);
-            ConfigurePlacementTable(rightTable, "RightTbl", WordTableAlignment.Right);
+            ConfigurePlacementTable(rightTable, "RightTbl", OfficeHorizontalAlignment.Right);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -87,7 +87,7 @@ public partial class Word {
             { Type = StyleValues.Table, StyleId = "GenericCenteredTable" }));
 
             WordTable leftTable = document.AddTable(1, 2);
-            ConfigurePlacementTable(leftTable, "StyleLeft", WordTableAlignment.Left);
+            ConfigurePlacementTable(leftTable, "StyleLeft", OfficeHorizontalAlignment.Left);
 
             document.AddParagraph("between styled alignment tables");
 
@@ -125,15 +125,15 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable defaultTable = document.AddTable(1, 2);
-            ConfigurePlacementTable(defaultTable, "PosLeft", WordTableAlignment.Left);
+            ConfigurePlacementTable(defaultTable, "PosLeft", OfficeHorizontalAlignment.Left);
 
             document.AddParagraph("between positioned alignment tables");
 
             WordTable positionedTable = document.AddTable(1, 2);
-            ConfigurePlacementTable(positionedTable, "PosCenter", WordTableAlignment.Left);
+            ConfigurePlacementTable(positionedTable, "PosCenter", OfficeHorizontalAlignment.Left);
             positionedTable.Alignment = null;
             positionedTable.Position.HorizontalAnchor = WordTableHorizontalAnchor.Margin;
-            positionedTable.Position.TablePositionXAlignment = WordTableHorizontalAlignment.Center;
+            positionedTable.Position.TablePositionXAlignment = WordHorizontalPlacement.Center;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using PSWriteOffice.Foundation;
 
@@ -44,7 +45,7 @@ public sealed class NewOfficeHtmlWordOptionsCommand : OfficeCmdlet {
     public SwitchParameter PreformattedTextAsTable { get; set; }
     /// <summary>Position of an imported table caption.</summary>
     [Parameter]
-    public WordHtmlTableCaptionPosition TableCaptionPosition { get; set; }
+    public WordCaptionPosition TableCaptionPosition { get; set; }
     /// <summary>How HTML section tags map into Word.</summary>
     [Parameter]
     public WordHtmlSectionTagHandling SectionTagHandling { get; set; }

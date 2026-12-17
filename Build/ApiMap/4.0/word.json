@@ -438,7 +438,7 @@
         "OfficeOutputOptions.LossPolicy",
         "WordDocument.GetEstimatedPageCount"
       ],
-      "replacement": "Word, and the ODT, RTF, MHTML and XPS exporters that share it:\n\n- `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.\n- `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.\n- `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.\n- Streaming variants: `ToImages(consumer, options, cancellationToken)` and `ToImagesAsync(asyncConsumer, options, cancellationToken)`.\n- ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`."
+      "replacement": "Word, and the ODT, RTF, MHTML and XPS exporters that share it:\n\n- `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.\n- `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.\n- `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.\n- Stream images to a folder with `SaveAsImages(folder, options, cancellationToken)` or `SaveAsImagesAsync`.\n- ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`."
     },
     {
       "id": "word-pdf-options",
@@ -1690,7 +1690,7 @@
       "new": [
         "WordDocument.HasVbaProject",
         "WordDocument.AddVbaProject(...)",
-        "WordDocument.GetVbaProjectBytes(long maxBytes = 0)",
+        "WordDocument.GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)",
         "WordDocument.RemoveVbaProject()",
         "WordDocument.GetVbaProject()",
         "WordVbaProject",
@@ -1698,9 +1698,9 @@
         "WordVbaProject.RemoveModule(string name)",
         "WordVbaProject.ToBytes(long maxBytes) / Save(path, long maxBytes)",
         "WordDocument.ReadVbaProject",
-        "WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 0)"
+        "WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)"
       ],
-      "replacement": "`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.",
+      "replacement": "`GetVbaProjectBytes` returns null when there is no project. Both inspection and reading default to 64 MiB. Omit the limit to use that default or supply a positive limit. Zero is rejected. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.",
       "example": {
         "language": "csharp",
         "before": "if (document.HasMacros) document.SaveMacros(\"vbaProject.bin\");",
@@ -2393,6 +2393,69 @@
         "before": "if (run.VerticalTextAlignment == \"Superscript\" && paragraph.Alignment == \"Center\") { }",
         "after": "if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == OfficeAlignment.Center) { }"
       }
+    },
+    {
+      "id": "clone-after-table",
+      "title": "Clone a table after itself",
+      "action": "merge",
+      "old": [
+        "WordTable.CloneAfterSelf"
+      ],
+      "new": [
+        "WordTable.Clone"
+      ],
+      "replacement": "Call `table.Clone()` to place the copy immediately after the source table. Overloads taking an anchor still support placement relative to another element."
+    },
+    {
+      "id": "apply-document-style",
+      "title": "Apply a style defined in the document",
+      "action": "rename",
+      "old": [
+        "WordParagraph.Style(WordStyle)",
+        "WordParagraph.CharacterStyle(WordStyle)"
+      ],
+      "new": [
+        "WordParagraphFluent.ApplyStyle",
+        "WordParagraphFluent.ApplyCharacterStyle"
+      ],
+      "replacement": "Use `paragraph.ApplyStyle(style)` and `paragraph.ApplyCharacterStyle(characterStyle)` for a style from `document.Styles`. Keep `Style` and `CharacterStyle` for built-in enum values, or pass `null` to clear the style."
+    },
+    {
+      "id": "horizontal-placement",
+      "title": "Place a table or text box horizontally",
+      "action": "merge",
+      "old": [
+        "WordTextBoxHorizontalAlignment",
+        "WordTableHorizontalAlignment"
+      ],
+      "new": [
+        "WordHorizontalPlacement"
+      ],
+      "replacement": "Use `WordHorizontalPlacement.Inside` or `.Outside` for text boxes and floating tables, including the PowerShell text box command. The new numbers match the table values. Migrate stored text box values by name, as 3 and 4 have exchanged meanings."
+    },
+    {
+      "id": "list-item-text",
+      "title": "Insert an empty list item",
+      "action": "merge",
+      "old": [
+        "WordList.AddItem(WordParagraph?, int)"
+      ],
+      "new": [
+        "WordList.AddItem"
+      ],
+      "replacement": "Use `list.AddItem(wordParagraph: paragraph, level: level)` to insert the first item after a paragraph. Later anchored additions follow the last list item. Use `list.AddItem()` for an empty item or supply text as the first argument. Replace method groups bound to the paragraph overload with lambdas."
+    },
+    {
+      "id": "repeating-section-items",
+      "title": "Read repeating section values",
+      "action": "merge",
+      "old": [
+        "WordRepeatingSection.ExtractValue()"
+      ],
+      "new": [
+        "WordRepeatingSection.TextItems"
+      ],
+      "replacement": "Replace `section.ExtractValue()` with `section.TextItems` to read text in document order. Assigning an empty sequence leaves one editable blank item."
     }
   ]
 }

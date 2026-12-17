@@ -46,7 +46,7 @@ public sealed class EmailEvidenceWorkflowTests {
     [Fact]
     public void EvidenceZipReopensWithSourceAndAttachmentHashesReadablePdfAndEscapedHtml() {
         using var scope = new MailScope();
-        var message = new EmailDocument { Subject = "Evidence <script>bad()</script>", From = new EmailAddress("sender@example.test") };
+        var message = EmailDocument.Create().Subject("Evidence <script>bad()</script>").From(new EmailAddress("sender@example.test"));
         message.Body.Html = "<p>Readable evidence text</p><script>bad()</script><img src='https://outside.example.test/tracker.png'>";
         byte[] attachment = Encoding.UTF8.GetBytes("attachment bytes");
         message.AddAttachment(new EmailAttachment { FileName = "../notes.txt", Content = attachment, ContentType = "text/plain" });
@@ -115,7 +115,7 @@ public sealed class EmailEvidenceWorkflowTests {
     }
 
     private static EmailDocument Message(string id, int day) {
-        var document = new EmailDocument { Subject = "Discussion", MessageId = id, Date = new DateTimeOffset(2026, 1, day, 9, 0, 0, TimeSpan.Zero) };
+        var document = EmailDocument.Create().Subject("Discussion").MessageId(id).Date(new DateTimeOffset(2026, 1, day, 9, 0, 0, TimeSpan.Zero));
         document.Body.Text = "Discussion body";
         return document;
     }

@@ -434,7 +434,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             cancellationToken: cancellationToken);
         PdfDocumentSecurityInfo security = analysis.Info.Security;
         bool hasProtectedSecurity = security.HasEncryption || security.HasSignatures ||
-                                    security.HasDocMDPPermissions || security.HasUsageRights;
+                                    security.HasDocMdpPermissions || security.HasUsageRights;
         bool canPersist = analysis.Repair.RepairCount > 0 &&
                           analysis.Repair.DetectionOnlyCount == 0 &&
                           mutationPlan.CanExecute &&
@@ -723,14 +723,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 "convert"));
         }
     }
-
-    private static PdfExportProfile ToPdfExportProfile(OfficeConversionProfile profile) => profile switch {
-        OfficeConversionProfile.Faithful => PdfExportProfile.Faithful,
-        OfficeConversionProfile.Lightweight => PdfExportProfile.Lightweight,
-        OfficeConversionProfile.PrintReady => PdfExportProfile.PrintReady,
-        OfficeConversionProfile.TextOnly => PdfExportProfile.TextOnly,
-        _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unsupported output profile.")
-    };
 
     private static PdfOptimizationProfile ToOptimizationProfile(OfficeConversionProfile profile) => profile switch {
         OfficeConversionProfile.Faithful => PdfOptimizationProfile.Balanced,

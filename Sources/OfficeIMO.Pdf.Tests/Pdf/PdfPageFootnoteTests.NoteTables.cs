@@ -76,7 +76,7 @@ public partial class PdfPageFootnoteTests {
             if (line < 23) runs.Add(PdfTextRun.Create("\n"));
         }
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(new[] { new[] {
-            new PdfTableCell(runs, namedDestinationName: "NoteCell"), new PdfTableCell("ShortNeighbor")
+            PdfTableCell.RichTextCell(runs, namedDestinationName: "NoteCell"), new PdfTableCell("ShortNeighbor")
         } }, new PdfTableOptions { Style = NoteGridStyle() }));
         document.Content.Paragraph("PreviousBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(60));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
@@ -143,7 +143,7 @@ public partial class PdfPageFootnoteTests {
         var document = PdfDocument.Create(Options());
         var otherNote = document.Content.DefineFootnote(body => body.Paragraph("OtherNote", style: Style()));
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.Table(new[] { new[] {
-            new PdfTableCell(new[] { PdfTextRun.Create("Recursive").WithFootnoteReference(otherNote) })
+            PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Recursive").WithFootnoteReference(otherNote) })
         } }, new PdfTableOptions { Style = NoteGridStyle() })));
 
         PdfTableStyle style = NoteGridStyle();

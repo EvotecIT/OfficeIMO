@@ -62,9 +62,9 @@ public partial class Word {
         else paragraph = word.AddParagraph();
         paragraph.Text = "  ALPHA   BETA"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12); paragraph.FontFamily = "Arial";
         PdfCreateOptions? pdfOptions = policy == "none" ? null : new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) };
-        if (policy == "collapse") pdfOptions!.PreserveTextWhitespace = false;
-        if (policy == "preformatted") pdfOptions!.PreserveTextWhitespace = true;
-        bool? callerValue = pdfOptions?.PreserveTextWhitespace;
+        if (policy == "collapse") pdfOptions!.TextWhitespaceMode = PdfTextWhitespaceMode.Collapse;
+        if (policy == "preformatted") pdfOptions!.TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted;
+        PdfTextWhitespaceMode? callerValue = pdfOptions?.TextWhitespaceMode;
         string source = WordPartXml.Document(word).OuterXml;
         using var pdf = PdfPigDocument.Open(word.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -73,7 +73,7 @@ public partial class Word {
         var letters = pdf.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         Assert.Equal("ALPHABETA", string.Concat(letters.Select(l => l.Value)));
         Assert.InRange(Math.Abs(letters[5].StartBaseLine.X - letters[0].StartBaseLine.X - 39.348D - separatorCount * 3.336D), 0, .02D);
-        Assert.Equal(callerValue, pdfOptions?.PreserveTextWhitespace);
+        Assert.Equal(callerValue, pdfOptions?.TextWhitespaceMode);
         Assert.Equal(source, WordPartXml.Document(word).OuterXml);
     }
 
@@ -93,11 +93,11 @@ public partial class Word {
         var letters = normal.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         Assert.InRange(letters[0].StartBaseLine.Y - letters[5].StartBaseLine.Y, 12D, 16D);
         Assert.InRange(Math.Abs(letters[5].StartBaseLine.X - 72D), 0, .02D);
-        PdfCreateOptions explicitOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), PreserveTextWhitespace = false }.Clone();
+        PdfCreateOptions explicitOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), TextWhitespaceMode = PdfTextWhitespaceMode.Collapse }.Clone();
         options.PdfOptions = (explicitOptions).KeepingResourcesOf(options.PdfOptions);
         using var collapsed = PdfPigDocument.Open(word.ToPdf(options).ToBytes());
         var collapsedLetters = collapsed.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         Assert.Equal(collapsedLetters[0].StartBaseLine.Y, collapsedLetters[5].StartBaseLine.Y, 3);
-        Assert.False(explicitOptions.PreserveTextWhitespace);
+        Assert.Equal(PdfTextWhitespaceMode.Collapse, explicitOptions.TextWhitespaceMode);
     }
 }

@@ -41,7 +41,7 @@ public sealed partial class MarkdownDocument {
             if (markdown.AlignNumeric) builder.AlignNumericRight();
         }
         // Explicit column alignment takes precedence over heuristics.
-        if (options?.Alignments.Count > 0) builder.Align(options.Alignments.Select(MarkdownTableBuilder.ToMarkdownAlignment).ToArray());
+        if (options?.Alignments.Count > 0) builder.ColumnAlignments(options.Alignments.Select(MarkdownTableBuilder.ToMarkdownAlignment).ToArray());
         TableBlock table = builder.Build();
         Add(table);
         return table;

@@ -20,7 +20,7 @@ internal static partial class NativeAdapters {
                 var imageOptions = Images<OneNoteImageExportOptions>(suite, profile);
                 imageOptions.DefaultFont = new OfficeFontInfo(suite.FontFamily, 11D);
                 var pdfOptions = new OneNotePdfExportOptions {
-                    Mode = OneNotePdfProjectionMode.VisualPages,
+                    Mode = OneNoteProjectionMode.VisualPages,
                     MarkdownOptions = { PdfOptions = new PdfCreateOptions().RenderingProfile(profile) },
                     PageRendering = imageOptions
                 };

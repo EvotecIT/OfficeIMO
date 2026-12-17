@@ -571,7 +571,7 @@ namespace OfficeIMO.Tests {
             other.Cell(2, 2).Value("Row");
             other.Cell(2, 3).Formula("OtherSales[@Amount]+1");
             other.AddTable("A1:C2", hasHeader: true, name: "OtherSales", style: ExcelTableStyle.TableStyleMedium2);
-            Assert.Equal(1, other.RecalculateSupportedFormulas());
+            Assert.Equal(1, other.Calculate());
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
             ExcelFormulaCellInfo sourceFormula = Assert.Single(inspection.Formulas, formula =>

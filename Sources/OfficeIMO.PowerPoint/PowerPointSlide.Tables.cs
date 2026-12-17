@@ -216,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             PowerPointTable table = AddTableAt(totalRows, headers.Count, left, top, width, height);
-            table.HeaderRow = includeHeaders;
+            table.FirstRow = includeHeaders;
             table.BandedRows = true;
 
             int rowIndex = 0;
@@ -309,7 +309,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             PowerPointTable table = AddTableAt(totalRows, columnList.Count, left, top, width, height);
-            table.HeaderRow = includeHeaders;
+            table.FirstRow = includeHeaders;
             table.BandedRows = true;
 
             int rowIndex = 0;

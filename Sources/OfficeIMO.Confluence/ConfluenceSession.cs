@@ -3,7 +3,7 @@ namespace OfficeIMO.Confluence;
 /// <summary>Options shared by Confluence Cloud requests.</summary>
 public sealed class ConfluenceSessionOptions {
     /// <summary>Confluence site URL, for example <c>https://example.atlassian.net/wiki/</c>. Direct API requests use its origin.</summary>
-    public Uri SiteUri { get; set; } = null!;
+    public Uri? SiteUri { get; set; }
     /// <summary>
     /// Atlassian Cloud identifier used by OAuth 2.0 (3LO). When supplied, requests are routed through
     /// <c>https://api.atlassian.com/ex/confluence/{cloudId}/</c> while <see cref="SiteUri"/> remains the human-facing site.
@@ -32,6 +32,7 @@ public sealed class ConfluenceSession {
     public ConfluenceSession(IConfluenceCredentialSource credentialSource, ConfluenceSessionOptions options) {
         CredentialSource = credentialSource ?? throw new ArgumentNullException(nameof(credentialSource));
         ArgumentNullException.ThrowIfNull(options);
+        options = Clone(options);
         if (options.SiteUri == null || !options.SiteUri.IsAbsoluteUri) throw new ArgumentException("An absolute Confluence site URI is required.", nameof(options));
         if (!string.Equals(options.SiteUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Confluence Cloud site URI must use HTTPS.", nameof(options));
         if (!string.IsNullOrEmpty(options.SiteUri.UserInfo)) throw new ArgumentException("Confluence site URI cannot contain embedded credentials.", nameof(options));
@@ -41,9 +42,9 @@ public sealed class ConfluenceSession {
         if (options.RetryBaseDelay < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(options), "Retry base delay cannot be negative.");
         if (options.RetryMaxDelay < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(options), "Retry maximum delay cannot be negative.");
 
-        _options = Clone(options);
+        _options = options;
         ApiBaseUri = string.IsNullOrWhiteSpace(_options.CloudId)
-            ? GetOriginRoot(_options.SiteUri)
+            ? GetOriginRoot(options.SiteUri)
             : new Uri("https://api.atlassian.com/ex/confluence/" + Uri.EscapeDataString(_options.CloudId!) + "/", UriKind.Absolute);
     }
 

@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_PictureColorEffectsAreCssFilters() {
             using WordDocument document = WordDocument.Create();
             WordImage image = AddEffectPicture(document);
-            image.GrayScale = true;
+            image.Grayscale = true;
             image.LuminanceBrightness = 20;
             image.LuminanceContrast = -50;
             var diagnostics = new List<string>();

@@ -6,7 +6,10 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Canonical OfficeIMO HTML conversion document shared by target adapters.
 /// </summary>
-public sealed partial class HtmlConversionDocument {
+public sealed partial class HtmlConversionDocument : IDisposable {
+    /// <summary>Completes the document lifetime. The in-memory model holds no open input stream.</summary>
+    public void Dispose() { }
+
     private IHtmlDocument? _sourceDocument;
     private readonly Lazy<Dom.HtmlDocument> _document;
     private readonly HtmlLoadOptions _options;

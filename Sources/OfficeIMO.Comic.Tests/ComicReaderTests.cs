@@ -7,6 +7,22 @@ namespace OfficeIMO.Comic.Tests;
 public sealed class ComicReaderTests {
     [Theory]
     [InlineData("light.cbz")]
+    [InlineData("light.cbt")]
+    [InlineData("light.cb7")]
+    [InlineData("light.cbr")]
+    public async Task AsyncFileAndStreamUseTheSelectedContainer(string name) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+        using var comic = await ComicDocument.LoadAsync(path);
+        using var input = File.OpenRead(path);
+        using var streamed = await ComicDocument.LoadAsync(input, new ComicLoadOptions { SourceName = name });
+        Assert.Equal(name, comic.SourceName);
+        Assert.Equal(comic.Format, streamed.Format);
+        Assert.Equal(comic.PageCount, streamed.PageCount);
+        Assert.True(input.CanRead);
+    }
+
+    [Theory]
+    [InlineData("light.cbz")]
     [InlineData("light.cbr")]
     [InlineData("light.cb7")]
     [InlineData("light.cbt")]

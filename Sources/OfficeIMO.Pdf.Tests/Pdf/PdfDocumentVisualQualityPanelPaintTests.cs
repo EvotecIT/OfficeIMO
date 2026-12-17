@@ -38,7 +38,7 @@ public partial class PdfDocumentVisualQualityTests {
                 } });
             } else {
                 panel.Panel(inner => inner.Paragraph(p => p.AddText("A\nB"), style: new PdfParagraphStyle {
-                    FontSize = Pt(10), LineSpacing = PdfLineSpacing.Exact(Pt(20)),
+                    FontSize = Pt(10), LineSpacing = OfficeLineSpacing.Exact(Pt(20)),
                     SpacingBefore = Pt(0), SpacingAfter = Pt(0), WidowControl = false
                 }), new PdfPanelStyle {
                     Padding = new global::OfficeIMO.OfficeInsets(Pt(0), Pt(0), Pt(0), Pt(0)), SpacingBefore = Pt(0), SpacingAfter = Pt(0),

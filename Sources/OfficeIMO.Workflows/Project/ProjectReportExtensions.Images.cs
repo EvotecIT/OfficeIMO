@@ -7,31 +7,15 @@ namespace OfficeIMO.Workflows;
 
 public static partial class ProjectReportExtensions {
     /// <summary>Renders selected report pages in <see cref="OfficeImageExportOptions.Format"/>, in selector order.</summary>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this ProjectView view,
-#pragma warning restore RS0026
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "Project", () => CreateProjectViewImageBatchOperation(view, options).Export(cancellationToken));
 
-    /// <summary>Streams selected report pages to <paramref name="consumer"/> without retaining earlier payloads. Pages already delivered stay delivered if a later page fails.</summary>
-    public static void ToImages(this ProjectView view, OfficeImageExportConsumer consumer,
-        ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "Project", consumer, each =>
-            CreateProjectViewImageBatchOperation(view, options).ExportEach(each, cancellationToken));
-
     /// <summary>Renders selected report pages asynchronously.</summary>
-#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this ProjectView view,
-#pragma warning restore RS0026
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this ProjectView view,
         ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "Project", () =>
             CreateProjectViewImageBatchOperation(view, options).ExportAsync(cancellationToken));
-
-    /// <summary>Asynchronously delivers selected report pages with backpressure and cooperative cancellation.</summary>
-    public static Task ToImagesAsync(this ProjectView view, OfficeImageExportAsyncConsumer consumer,
-        ProjectImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Project", consumer, each =>
-            CreateProjectViewImageBatchOperation(view, options).ExportEachAsync(each, cancellationToken));
 
     /// <summary>Saves selected report pages to a folder without retaining payloads and returns aggregate conversion evidence.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

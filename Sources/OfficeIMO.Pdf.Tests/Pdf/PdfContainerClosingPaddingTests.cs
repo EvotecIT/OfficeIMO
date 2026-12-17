@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests.Pdf {
             };
             var paragraphStyle = new PdfParagraphStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false,
-                LineSpacing = PdfLineSpacing.Multiple(lineAdvance / 10D).WithFontLineBoxBaseline(1.4D)
+                LayoutLineSpacing = PdfLineSpacing.Multiple(lineAdvance / 10D).WithFontLineBoxBaseline(1.4D)
             };
             var firstStyle = new PdfPanelStyle {
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), PaddingBottomOverride = padding,
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests.Pdf {
             return PdfDocument.Create(options)
                 .Panel(panel => panel.Paragraph(p => p.AddText("First"), style: paragraphStyle), firstStyle)
                 .Panel(panel => panel.Paragraph(p => p.AddText("Next"), style: new PdfParagraphStyle {
-                    FontSize = global::OfficeIMO.OfficeLength.Points(10D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D))
+                    FontSize = global::OfficeIMO.OfficeLength.Points(10D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D))
                 }), nextStyle).ToBytes();
         }
     }

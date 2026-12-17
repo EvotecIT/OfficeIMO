@@ -16,6 +16,19 @@ public sealed class JupyterMarkdownProjectionTests {
     }
 
     [Fact]
+    public async Task AsyncProjectionPairsTheModelWithItsOwnDiagnostics() {
+        using var notebook = JupyterDocument.Create();
+        notebook.AddMarkdownCell("A notebook with ![missing](attachment:missing.png)");
+        var options = new JupyterMarkdownExportOptions { OnReport = _ => throw new InvalidOperationException("Unexpected callback") };
+        var converted = await notebook.ToMarkdownAsync(options);
+        using var model = converted.Value;
+        Assert.Contains("A notebook", model.ToMarkdown(), StringComparison.Ordinal);
+        Assert.Contains(converted.Report.Diagnostics, finding => finding.Code == "notebook-attachment-unavailable");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            notebook.ToMarkdownAsync(options, new CancellationToken(true)));
+    }
+
+    [Fact]
     public async Task TextExportPreservesAuthoredCellSpellingAndKeepsSavedOutputs() {
         const string source = "Heading  \r\n=======\r\n\r\n*literal dialect*  \r\n<div>retained Markdown source</div>";
         using JupyterDocument notebook = JupyterDocument.Create();

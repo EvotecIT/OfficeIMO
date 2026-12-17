@@ -28,7 +28,7 @@ public sealed class PdfInterleaveSource {
     /// <summary>Optional parser, password, permission, and resource-budget settings.</summary>
     public PdfLoadOptions? ReadOptions { get; set; }
     /// <summary>Optional ordered page selector. All pages are used when omitted.</summary>
-    public OfficePageSelector? Pages { get; set; }
+    public OfficePageSelector? PageSelector { get; set; }
     /// <summary>Reverses the selected page order before interleaving.</summary>
     public bool Reverse { get; set; }
 
@@ -154,7 +154,7 @@ internal static partial class PdfMerger {
             }
             sourceSecurity[sourceIndex] = plan.Preflight.Probe.Security;
             sourcePermissionPolicy[sourceIndex] = plan.Preflight.PermissionPolicy;
-            IReadOnlyList<int> resolved = input.Pages?.Resolve(plannedDocument.Pages.Count) ??
+            IReadOnlyList<int> resolved = input.PageSelector?.Resolve(plannedDocument.Pages.Count) ??
                 Enumerable.Range(1, plannedDocument.Pages.Count).ToArray();
             int[] pageNumbers = resolved.ToArray();
             if (pageNumbers.Length == 0) throw new ArgumentException("Interleave source " + sourceIndex.ToString(CultureInfo.InvariantCulture) + " selected no pages.", nameof(sources));

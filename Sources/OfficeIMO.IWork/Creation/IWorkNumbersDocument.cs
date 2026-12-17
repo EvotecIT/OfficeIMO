@@ -6,6 +6,8 @@ namespace OfficeIMO.IWork;
 /// <summary>Creates template-free native Numbers spreadsheets with positioned scalar tables.</summary>
 /// <remarks>Instances are not thread safe. This creation model does not edit loaded packages or author formulas.</remarks>
 public sealed partial class IWorkNumbersDocument {
+    private System.IO.Stream? _destinationStream;
+
     private readonly List<IWorkNumbersSheetBuilder> _sheets = new();
 
     private IWorkNumbersDocument() => Sheets = _sheets.AsReadOnly();
@@ -29,7 +31,9 @@ public sealed partial class IWorkNumbersDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A new package drops nothing.</returns>
     public OfficeConversionReport Save(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Saves the spreadsheet to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -40,6 +44,7 @@ public sealed partial class IWorkNumbersDocument {
         options = IWorkNumbersSaveOptions.Snapshot(options);
         OfficeConversionReport report = OfficeOutputBytes.SaveToPath("Numbers", path, options, _sheets.Count, saved => IWorkNumbersPackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 
@@ -58,7 +63,9 @@ public sealed partial class IWorkNumbersDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written. A new package drops nothing.</returns>
     public Task<OfficeConversionReport> SaveAsync(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the spreadsheet to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -69,6 +76,7 @@ public sealed partial class IWorkNumbersDocument {
         options = IWorkNumbersSaveOptions.Snapshot(options);
         OfficeConversionReport report = await OfficeOutputBytes.SaveToPathAsync("Numbers", path, options, _sheets.Count, saved => IWorkNumbersPackageWriter.Write(this, options, cancellationToken), cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = report.OutputPath;
+        _destinationStream = null;
         return report;
     }
 

@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests
                 Assert.True(result.Mutation.PackageIsValid, string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(924, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(924, lookups.Calculate());
                 for (int index = 0; index < count; index++) {
                     var actual = lookups.Cell(first + index, 2).GetValue().Value;
                     Assert.True(expected[index, 0]?.GetType() == actual?.GetType(), $"{name} B{first + index}: Excel={expected[index, 0]}; OfficeIMO={actual}");

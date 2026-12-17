@@ -151,7 +151,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
     public void Replacing_the_owner_of_a_native_shared_group_preserves_other_relative_formulas() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
         for (int row = 1; row <= 3; row++) { sheet.Cell(row, 1).Value(row * 10D); sheet.Cell(row, 2).Formula("A" + row + "+5"); }
-        sheet.RecalculateSupportedFormulas(); byte[] bytes = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        sheet.Calculate(); byte[] bytes = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var input = new MemoryStream(bytes); using var archive = new ZipArchive(input, ZipArchiveMode.Read);
         using var changed = new MemoryStream();
         using (var target = new ZipArchive(changed, ZipArchiveMode.Create, true)) foreach (var entry in archive.Entries) {
@@ -182,7 +182,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         Assert.Empty(native.Sheets[0].FormulaGroups);
         Assert.Equal("A2+5", native.Sheets[0].Cells.Single(cell => cell.Row == 2 && cell.Column == 2).FormulaText);
         Assert.Equal("A3+5", native.Sheets[0].Cells.Single(cell => cell.Row == 3 && cell.Column == 2).FormulaText);
-        using var reloaded = ExcelDocument.Load(new MemoryStream(saved)); reloaded.Sheets[0].RecalculateSupportedFormulas();
+        using var reloaded = ExcelDocument.Load(new MemoryStream(saved)); reloaded.Sheets[0].Calculate();
         Assert.Equal(25D, reloaded.Sheets[0].Cell(2, 2).GetValue<double>()); Assert.Equal(35D, reloaded.Sheets[0].Cell(3, 2).GetValue<double>());
     }
     [Fact]
@@ -191,7 +191,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         byte[] bytes = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }); int links = 0, references = 0;
         for (int iteration = 0; iteration < 5; iteration++) {
             using var document = ExcelDocument.Load(new MemoryStream(bytes));
-            document.Sheets[0].Cell(2 + iteration, 1).Formula("'Data'!A1+1"); document.Sheets[0].RecalculateSupportedFormulas();
+            document.Sheets[0].Cell(2 + iteration, 1).Formula("'Data'!A1+1"); document.Sheets[0].Calculate();
             bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             var native = XlsbWorkbookReader.Load(bytes);
             if (iteration == 0) { links = native.SelfSupportingLinks.Count; references = native.ExternalSheetReferences.Count; }

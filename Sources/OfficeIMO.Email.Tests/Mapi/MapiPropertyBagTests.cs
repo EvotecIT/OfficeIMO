@@ -9,7 +9,7 @@ public sealed class MapiPropertyBagTests {
 
     [Fact]
     public void DocumentBagUsesExactRawCollectionAndLastCanonicalValueWins() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.String8, "first"));
         document.Mapi.Properties.Add(new MapiProperty(0x0037, MapiPropertyType.Unicode, "last"));
 

@@ -16,7 +16,7 @@ public sealed class RichTextStyleWriterTests {
         paragraph.Runs.Add(second);
         var page = new OneNotePage { Title = "Shared styles" };
         page.DirectContent.Add(paragraph);
-        var section = new OneNoteSection { Name = "Styles" };
+        var section = OneNoteSection.Create().Name("Styles");
         section.AddPage(page);
 
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));

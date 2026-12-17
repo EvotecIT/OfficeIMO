@@ -4,7 +4,7 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Comic;
 
 /// <summary>A CBZ, CBT, CB7 or CBR comic read as ordered raster pages with optional ComicInfo metadata, ready to convert to EPUB.</summary>
-/// <remarks>Archives are read up to 128 MiB of compressed input unless <see cref="ComicLoadOptions.MaxInputBytes"/> allows more.</remarks>
+/// <remarks>Archives are read up to 128 MiB of compressed input or a lower <see cref="ComicLoadOptions.MaxInputBytes"/> limit.</remarks>
 public sealed class ComicDocument : IDisposable {
     internal const long MaxInputBytes = 128L * 1024 * 1024;
 
@@ -88,6 +88,28 @@ public sealed class ComicDocument : IDisposable {
     /// <summary>Releases the document. A loaded comic holds no external resources, so this does nothing.</summary>
     public void Dispose() {
     }
+
+    /// <summary>Asynchronously reads a file and closes it before returning the document.</summary>
+    public static async Task<ComicDocument> LoadAsync(string path, ComicLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        return await ReadAsync(stream, options?.SourceName ?? Path.GetFileName(path), options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Asynchronously reads from the current position and leaves the caller's stream open.</summary>
+    public static Task<ComicDocument> LoadAsync(Stream stream, ComicLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        ReadAsync(stream, options?.SourceName ?? "comic.cbz", options, cancellationToken);
+
+    private static Task<ComicDocument> ReadAsync(Stream stream, string sourceName, ComicLoadOptions? options, CancellationToken cancellationToken) =>
+        OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Comic, options?.OnReport, async () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+            long limit = Math.Min(MaxInputBytes, options?.MaxInputBytes ?? MaxInputBytes);
+            string? password = options?.Password;
+            byte[] bytes = await OfficeStreamReader.ReadForwardBytesAsync(stream, cancellationToken, limit).ConfigureAwait(false);
+            using var input = new MemoryStream(bytes, writable: false);
+            return new ComicDocument(ComicReader.Read(input, sourceName, limit, password, cancellationToken));
+        });
 
     private static ComicDocument Read(Stream stream, string sourceName, ComicLoadOptions? options, CancellationToken cancellationToken) =>
         OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Comic, options?.OnReport, () => {

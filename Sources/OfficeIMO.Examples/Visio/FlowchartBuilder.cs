@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.Visio {
                     .Step("closing", "Select/Contact closing\nattorney for title exam\nand title insurance")
                     .Step("inspection", "Schedule inspection\nand survey")
                     .End("close", "Close on the\nproperty")
-                    .Branch("agreement", "No", "market"));
+                    .Connect("agreement", "market", label: "No"));
             document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
             document.Save();
 

@@ -380,8 +380,8 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\fi", paragraph.FirstLineIndentTwips);
         AppendOptionalTwips(builder, @"\sb", paragraph.SpaceBeforeTwips);
         AppendOptionalTwips(builder, @"\sa", paragraph.SpaceAfterTwips);
-        AppendOptionalBinary(builder, @"\sbauto", paragraph.SpaceBeforeAuto);
-        AppendOptionalBinary(builder, @"\saauto", paragraph.SpaceAfterAuto);
+        AppendOptionalBinary(builder, @"\sbauto", paragraph.SpacingBeforeAuto);
+        AppendOptionalBinary(builder, @"\saauto", paragraph.SpacingAfterAuto);
         AppendOptionalTwips(builder, @"\sl", paragraph.LineSpacingTwips);
         AppendOptionalBinary(builder, @"\slmult", paragraph.LineSpacingMultiple);
         AppendOptionalTwips(builder, @"\cbpat", paragraph.BackgroundColorIndex);
@@ -458,10 +458,10 @@ internal static partial class RtfDocumentWriter {
 
         builder.Append(sideControl);
         builder.Append(border.Style switch {
-            RtfParagraphBorderStyle.Double => @"\brdrdb",
-            RtfParagraphBorderStyle.Dotted => @"\brdrdot",
-            RtfParagraphBorderStyle.Dashed => @"\brdrdash",
-            RtfParagraphBorderStyle.None => @"\brdrnil",
+            RtfBorderStyle.Double => @"\brdrdb",
+            RtfBorderStyle.Dotted => @"\brdrdot",
+            RtfBorderStyle.Dashed => @"\brdrdash",
+            RtfBorderStyle.None => @"\brdrnil",
             _ => @"\brdrs"
         });
         AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);

@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailBodyProjectionResourcePolicyTests {
     [Fact]
     public void Offline_projection_uses_the_document_base_for_relative_content_locations() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.Html = "<base href='https://mail.example/message/'><img src='images/logo.png'>";
         document.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
@@ -29,7 +29,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
 
     [Fact]
     public void Declared_aggregate_overflow_is_reported_as_a_limit_violation() {
-        var document = new EmailDocument { Body = { Html = "<p>resources</p>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<p>resources</p>"; });
         document.AddAttachment(CreateInlineAttachment("first", long.MaxValue));
         document.AddAttachment(CreateInlineAttachment("second", 1));
 
@@ -46,7 +46,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
 
     [Fact]
     public void Duplicate_content_ids_are_rewritten_to_unique_aliases_and_remain_ambiguous_by_original_id() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.HtmlContentLocation = "https://mail.example/message/";
         document.Body.Html = "<img src='images/second.png'>";
         document.AddAttachment(CreateInlineAttachment(
@@ -65,7 +65,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
 
     [Fact]
     public void Content_location_matching_precedes_filename_fallback() {
-        var document = new EmailDocument { Body = { Html = "<img src='logo.png'>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<img src='logo.png'>"; });
         document.AddAttachment(CreateInlineAttachment(
             "filename@example.test", 1, "logo.png", null));
         document.AddAttachment(CreateInlineAttachment(
@@ -79,7 +79,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
 
     [Fact]
     public void Filename_fallback_preserves_case_insensitive_compatibility() {
-        var document = new EmailDocument { Body = { Html = "<img src='LOGO.PNG'>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<img src='LOGO.PNG'>"; });
         document.AddAttachment(CreateInlineAttachment(
             "filename@example.test", 1, "logo.png", null));
 
@@ -96,7 +96,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
             "old@example.test", 1, "old.png", "images/old.png");
         attachment.ContentType = "image/png";
         attachment.Content = new byte[] { 1 };
-        var document = new EmailDocument { Body = { Html = "<img src='cid:old@example.test'>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<img src='cid:old@example.test'>"; });
         document.AddAttachment(attachment);
 
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(document);
@@ -122,7 +122,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
 
     [Fact]
     public void Absolute_resource_matching_preserves_path_case() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.HtmlContentLocation = "https://assets.example/";
         document.Body.Html = "<img src='images/logo.png'>";
         document.AddAttachment(CreateInlineAttachment(
@@ -138,7 +138,7 @@ public sealed class EmailBodyProjectionResourcePolicyTests {
 
     [Fact]
     public void Ambiguous_content_locations_are_not_rewritten_or_resolved() {
-        var document = new EmailDocument { Body = { Html = "<img src='shared.png'>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<img src='shared.png'>"; });
         document.AddAttachment(CreateInlineAttachment(
             "first@example.test", 1, "first.png", "shared.png"));
         document.AddAttachment(CreateInlineAttachment(

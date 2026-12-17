@@ -30,7 +30,7 @@ public sealed class PdfTableBottomAlignedFontBoundsTests {
         style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
-        var cells = new[] { new[] { new PdfTableCell(new[] {
+        var cells = new[] { new[] { PdfTableCell.RichTextCell(new[] {
             new PdfTextRun("A", fontFamily: family, linkUri: linked ? "https://example.org/" : null)
         }) } };
         var document = PdfDocument.Create(options);

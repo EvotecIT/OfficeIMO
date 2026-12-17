@@ -127,7 +127,7 @@ foreach (var diagnostic in merge.Report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
-File.WriteAllText("annual-report.rtf", merge.Document.ToRtf());
+File.WriteAllText("annual-report.rtf", merge.Value.ToRtf());
 ```
 
 ## Apply a theme

@@ -48,7 +48,8 @@ OfficeLength.Parse("2.5cm")        // invariant culture
 - C# has no implicit conversion from numbers; the unit is always visible in code.
 - Public methods never take raw EMUs, twips or half-points, and parameter names never carry a unit suffix (`Width`, not `WidthCm` or `HeightPixels`).
 - Rectangles and insets are `OfficeRect` (`Left`, `Top`, `Width`, `Height`, with computed `Right` and `Bottom`) and `OfficeInsets` (`Left`, `Top`, `Right`, `Bottom`, `Uniform(length)`), both in `OfficeLength`.
-- Line spacing is `OfficeLineSpacing`: `Multiple(double)` scales the natural line height, while `Exact(OfficeLength)` and `AtLeast(OfficeLength)` carry physical heights. The rule and value are assigned together. Word, PowerPoint, OpenDocument and the shared rich text paragraphs use it. RTF keeps `RtfLineSpacing`, which adds the renderer's automatic spacing, and the PDF composition model keeps `PdfLineSpacing`, whose `AtLeast` also takes the natural multiplier; both use the same three factories. Relative table widths need a format value that distinguishes a physical length, a percentage, Auto and Nil (`RtfTableWidth` in RTF); a standalone `OfficeLength` cannot represent them.
+- Word, PowerPoint, PDF, OpenDocument and shared rich text paragraphs use `OfficeLineSpacing`. `Multiple(double)` scales the line advance. `Exact(OfficeLength)` and `AtLeast(OfficeLength)` specify a physical height. PDF styles use `NaturalLineHeightMultiplier` for the natural height in minimum spacing mode. RTF keeps `RtfLineSpacing` for the renderer's automatic spacing.
+- Relative table widths need a format value that distinguishes a physical length, a percentage, Auto and Nil (`RtfTableWidth` in RTF); a standalone `OfficeLength` cannot represent them.
 - RTF lengths are `OfficeLength`; readers and writers convert to twips, half-points and the whole points of page-border spacing, so whole native values round-trip exactly. Picture source sizes (pixels or metafile units), scale and shading percentages, and raw control parameters on shapes and fields stay numeric because they are not lengths.
 - iWork lengths are `OfficeLength` too. iWork stores single-precision points, and the model keeps the stored values, so a document read and saved again is unchanged. A float point value converted to EMUs and back is exact below about 1,000 points and may differ by one EMU above that. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.
 - OneNote is an authoring model, so its layout, page and picture sizes are `OfficeLength`; the writer converts them to the half-inch units of the file format.
@@ -87,6 +88,9 @@ A theme applies when a document is created. Loading an existing document never r
 ### Shared enums and options
 
 - Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeTextVerticalAlignment`, `OfficeImageFormat`, `OfficePageOrientation`, `OfficeHeaderFooterKind` (`Default`, `First`, `Even`). An enum value has one name; there are no alias members.
+- `OfficeAlignment` controls paragraph alignment, including logical edges and justification. Use `OfficeHorizontalAlignment` for the three physical positions of a shape selection, table or list marker. Table options use `ColumnAlignment` to append a column setting. PDF table placement uses `Alignment`. `OfficeTabAlignment` includes decimal stops. A character-delimited stop or a native tab mode such as Word's bar tab keeps its own vocabulary.
+- RTF paragraph frames and table rows use the same horizontal and vertical anchor and position enums. Their writers select the control word for each context. Use `RtfBorderStyle` for character, paragraph, cell and row borders.
+- A nullable fluent setter accepts both a value and a reset. A child configuration callback must work on a fresh options object. For values that require constructor arguments or a caller-owned instance, expose the value setter alone.
 - Format-only concepts keep a format prefix: `ExcelTableStyle`, `WordBreakType`.
 - Shared options follow the same rule: `OfficeTableOptions`, `OfficeChartOptions`, `OfficeTextSearchOptions`.
 - Enums that are not flags have singular names.
@@ -173,6 +177,7 @@ byte[] bytes = doc.ToBytes();
 
 - The document type is `{Format}Document` in every format: `WordDocument`, `ExcelDocument`, `PowerPointDocument`, `PdfDocument`, `MarkdownDocument`, `VisioDocument`, `ProjectDocument`, `RtfDocument`, `EpubDocument`, `JupyterDocument`. `OneNoteNotebook` and `EmailMailbox` follow the same shape.
 - `Create(options)`, `Create(path, options)` and `Create(stream, options)` take no cancellation token. Format parameters such as title, language, version, page size or product ID live on the options.
+- A factory that binds a path also accepts a stream with the same creation options. A bound stream stays open and supports replacing the complete document. For a one-time export to a non-seekable destination, use the format's `Save(stream)` where supported. Content-only factories, such as MHTML creation from HTML text, have no path to bind.
 - `Load` has one overload per source: path, `Stream`, and at most one in-memory overload, `Load(ReadOnlyMemory<byte> bytes, options = null, cancellationToken = default)`; `byte[]` converts to it implicitly. `LoadAsync` covers path and stream. Text formats add `Parse(string text, options = null, cancellationToken = default)`.
 - `Save`, `SaveAsync` and `ToBytes` write the document's own format. Conversions use `To{Target}` and `SaveAs{Target}` (see [Conversion](#conversion)).
 - The cancellation token is always the last argument of the call and never a property of an options object, because options are reused between calls and a token belongs to one.
@@ -338,23 +343,24 @@ Some commands are not file conversions, and they keep their own verbs:
 
 ### Document lifecycle
 
-Every authoring format has the same four commands:
+Authoring commands share this lifecycle. The available operations depend on the format and the resources the module tracks.
 
 ```powershell
 New-Office{Format}   [-Path] [-Theme] [-Force] [{ content }]
 Open-Office{Format}  -Path [-LoadOptions] [-Untrusted] [{ content }]
 Save-Office{Format}  -Document [-Path] [-SaveOptions] [-NoClobber] [-AllowLoss] [-PassThru] [-ReportVariable]
-Close-Office{Format} -Document | -All
+Close-Office{Format} -Document
 ```
 
 - With a content block, `New-` and `Open-` save and close when the block ends. They return nothing, or the file with `-PassThru`. If the block throws, nothing is saved, a partially written new file is removed, and the error propagates.
 - Without a content block, they return the live document, which the script saves and closes. `New-` without a block does not need `-Path`; `Save-Office{Format} -Path` names the file later.
 - `New-` refuses to replace an existing file unless `-Force` is given, like `New-Item`.
 - `-Theme` restyles with a theme read from a name, object or file; `-Template` copies a document's content as the starting point. They are different jobs and can be combined.
+- `-Untrusted` selects a distinct, stricter load profile when the format provides one. Jupyter already uses its bounded untrusted defaults. LaTeX starts from an existing document.
 - `Open-` opens files; `Get-` reads content out of a document. Read-only formats (`IWork`, `OneNote`) have `Open-` and `Close-` only.
 - `Save-` replaces an existing file by default and refuses with `-NoClobber`. It writes nothing to the pipeline; `-PassThru` returns the saved `FileInfo`, and `-ReportVariable` receives the save report.
-- `Save-` refuses to lose content unless `-AllowLoss` is given. `Save-OfficeRtf` is the exception: it saves and names what it left out in a warning, matching the RTF engine default.
-- `Close-` never saves. It releases the document, or every open document of that format with `-All`.
+- Where a writer can lose content, `Save-` refuses that loss unless `-AllowLoss` is given. `Save-OfficeRtf` saves and names what it left out in a warning, matching the RTF engine default. TOML writes the whole document. Neither command exposes `-AllowLoss`.
+- `Close-` never saves. Pass the document explicitly. OneNote accepts `-Notebook` or `-Section`. Only `Close-OfficeWord -All` closes every Word document tracked by the module. Other formats require explicit handles so that closing one workflow cannot dispose another workflow's documents.
 - `-Show` opens the saved file in its default application.
 
 ### Other command contracts

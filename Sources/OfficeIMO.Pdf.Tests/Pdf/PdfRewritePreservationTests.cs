@@ -643,7 +643,7 @@ public class PdfRewritePreservationTests {
         Assert.True(report.IsPreserved);
         Assert.Empty(report.Issues);
         Assert.True(report.Original.Security.HasSignatures);
-        Assert.True(report.Original.Security.HasDocMDPPermissions);
+        Assert.True(report.Original.Security.HasDocMdpPermissions);
         Assert.True(report.Original.Security.HasLongTermValidationEvidence);
         Assert.True(report.Original.Security.RequiresAppendOnlyMutation);
     }

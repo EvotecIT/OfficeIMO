@@ -21,7 +21,11 @@ public sealed class PdfMergeOptions {
     /// Gets or sets page resize options applied to each input PDF before pages are merged.
     /// Use this to normalize mixed source page sizes into a fixed output paper size.
     /// </summary>
+    [PowerForge.Fluent.NoFluent]
     public PdfPageResizeOptions? ResizePages { get; set; }
+
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetResizePages(PdfPageResizeOptions? value) => ResizePages = value;
 
     /// <summary>
     /// Receives the merge report: per-source inventory, the structure decisions and the output readback.

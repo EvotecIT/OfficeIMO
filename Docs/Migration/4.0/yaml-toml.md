@@ -42,7 +42,7 @@ Comment properties are named by their position, and the node setters drop their 
 | `YamlDocumentPart.CommentAfter` | `YamlDocumentPart.TrailingComment` |
 | `SetComment(...)` | `TrailingComment(...)` |
 | `SetCommentBefore(...)` | `LeadingComment(...)` |
-| `SetSpaceBefore(...)` | `SpaceBefore(...)` |
+| `SetSpaceBefore(...)` | `SpacingBefore(...)` |
 | `SetAnchor(...)` | `Anchor(...)` |
 | `SetTag(...)` | `Tag(...)` |
 

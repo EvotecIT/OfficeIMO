@@ -10,7 +10,7 @@ public sealed class EmailWriterSafetyTests {
     [InlineData(EmailFileFormat.Tnef)]
     public void RejectsRetainedPayloadsBeforeFormatSerialization(EmailFileFormat format) {
         byte[] payload = new byte[4096];
-        var document = new EmailDocument { Format = format, Subject = "bounded" };
+        var document = EmailDocument.Create().Format(format).Subject("bounded");
         document.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             ContentType = "application/octet-stream",
@@ -29,7 +29,7 @@ public sealed class EmailWriterSafetyTests {
 
     [Fact]
     public void RejectsLargeBodyBeforeBase64Materialization() {
-        var document = new EmailDocument { Format = EmailFileFormat.Eml };
+        var document = EmailDocument.Create().Format(EmailFileFormat.Eml);
         document.Body.Text = new string('x', 4096);
         var writer = new EmailDocumentWriter(new EmailSaveOptions { MaxOutputBytes = 1024 });
 
@@ -45,13 +45,12 @@ public sealed class EmailWriterSafetyTests {
     [InlineData(EmailFileFormat.Tnef)]
     public void IgnoresProjectedSemanticSourcesThatStoreWritersOmit(EmailFileFormat format) {
         const int maxOutputBytes = 256 * 1024;
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Appointment = new OutlookAppointment {
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
-            }
-        };
+            });
         document.AddAttachment(new EmailAttachment {
             ContentType = "text/calendar",
             Content = new byte[1024 * 1024],
@@ -69,13 +68,12 @@ public sealed class EmailWriterSafetyTests {
     [Fact]
     public void IgnoresProjectedSemanticSourcesThatMimeWriterRegenerates() {
         const int maxOutputBytes = 256 * 1024;
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Appointment = new OutlookAppointment {
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
-            }
-        };
+            });
         document.AddAttachment(new EmailAttachment {
             ContentType = "text/calendar",
             Content = new byte[1024 * 1024],

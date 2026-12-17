@@ -70,7 +70,7 @@ internal static partial class Html {
             index.Add("- [" + extension.TrimStart('.').ToUpperInvariant() + "](" + Uri.EscapeDataString(name + extension) + ")");
 
         // Label each artifact's page images separately, with every page retained.
-        void Previews(string label, string route, Action<OfficeImageExportConsumer> export) {
+        void Previews(string label, string route, Action<Action<OfficeImageExportResult>> export) {
             index.Add(""); index.Add("## " + label); index.Add("");
             int page = 0;
             export(image => {

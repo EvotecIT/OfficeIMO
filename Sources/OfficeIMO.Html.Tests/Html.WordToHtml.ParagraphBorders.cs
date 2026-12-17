@@ -297,9 +297,9 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(WordHtmlTableCaptionPosition.Above)]
-        [InlineData(WordHtmlTableCaptionPosition.Below)]
-        public void Test_HtmlToWord_ParagraphBorders_BorderedCaptionKeepsItsBorder(WordHtmlTableCaptionPosition position) {
+        [InlineData(WordCaptionPosition.Above)]
+        [InlineData(WordCaptionPosition.Below)]
+        public void Test_HtmlToWord_ParagraphBorders_BorderedCaptionKeepsItsBorder(WordCaptionPosition position) {
             string html = "<table><caption style=\"border-top:1px solid black;padding-top:8px\">Cap</caption><tr><td>A</td></tr></table>";
 
             using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { TableCaptionPosition = position });

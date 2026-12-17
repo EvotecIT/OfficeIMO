@@ -35,8 +35,8 @@ public class RtfParsedParagraphStateTests {
         Assert.Empty(effective.TabStops);
         PdfCore.RichParagraphBlock block = Assert.IsType<PdfCore.RichParagraphBlock>(Assert.Single(source.ToPdf().Blocks));
         PdfCore.PdfParagraphStyle pdfStyle = Assert.IsType<PdfCore.PdfParagraphStyle>(block.Style);
-        PdfCore.PdfLineSpacing pdfSpacing = Assert.IsType<PdfCore.PdfLineSpacing>(pdfStyle.LineSpacing);
-        Assert.Equal(PdfCore.PdfLineSpacingRule.Multiple, pdfSpacing.Rule);
+        OfficeLineSpacing pdfSpacing = Assert.IsType<OfficeLineSpacing>(pdfStyle.LineSpacing);
+        Assert.Equal(OfficeLineSpacingRule.Multiple, pdfSpacing.Rule);
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
@@ -232,8 +232,8 @@ public class RtfParsedParagraphStateTests {
         RtfParagraph effective = source.ResolveParagraphFormatting(paragraph);
         Assert.Null(paragraph.SpaceBeforeTwips);
         Assert.Null(paragraph.SpaceAfterTwips);
-        Assert.Equal(beforeAuto, effective.SpaceBeforeAuto);
-        Assert.Equal(afterAuto, effective.SpaceAfterAuto);
+        Assert.Equal(beforeAuto, effective.SpacingBeforeAuto);
+        Assert.Equal(afterAuto, effective.SpacingAfterAuto);
         Assert.Equal(beforeAuto ? (int?)null : 0, effective.SpaceBeforeTwips);
         Assert.Equal(afterAuto ? (int?)null : 0, effective.SpaceAfterTwips);
         using WordDocument word = source.ToWord();

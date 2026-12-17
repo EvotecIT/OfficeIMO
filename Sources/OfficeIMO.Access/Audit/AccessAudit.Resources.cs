@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
                 Add(properties, prefix + ".typeSha256", DigestText(attachment.FileType));
                 Add(properties, prefix + ".urlSha256", DigestText(attachment.FileUrl));
                 Add(properties, prefix + ".flags", attachment.Flags);
-                Add(properties, prefix + ".timestamp", attachment.TimeStamp?.ToString("O", CultureInfo.InvariantCulture));
+                Add(properties, prefix + ".timestamp", attachment.Timestamp?.ToString("O", CultureInfo.InvariantCulture));
                 var bytes = attachment.GetEncodedBytes();
                 Add(properties, prefix + ".encodedLength", bytes.Length);
                 Add(properties, prefix + ".encodedSha256", Digest(bytes));

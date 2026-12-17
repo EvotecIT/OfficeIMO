@@ -149,8 +149,8 @@ public partial class Word {
             grid.GetTableRegion(WordTableStyleRegion.FirstRow).Bold = true;
             grid.GetTableRegion(WordTableStyleRegion.FirstRow).FillColor = OfficeColor.Parse("#0B5394");
 
-            document.AddParagraph("Check the totals").Style(step)
-                .AddText(" carefully").CharacterStyle(term);
+            document.AddParagraph("Check the totals").ApplyStyle(step)
+                .AddText(" carefully").ApplyCharacterStyle(term);
             document.AddTable(2, 2).Style(grid);
             document.Save();
         }
@@ -194,10 +194,10 @@ public partial class Word {
         WordStyle style = first.Styles.AddParagraphStyle("OnlyInFirst");
 
         Assert.False(second.Styles.Contains("OnlyInFirst"));
-        Assert.Throws<ArgumentException>(() => second.AddParagraph("Elsewhere").Style(style));
+        Assert.Throws<ArgumentException>(() => second.AddParagraph("Elsewhere").ApplyStyle(style));
         Assert.Throws<ArgumentException>(() => first.Styles.AddParagraphStyle("OnlyInFirst"));
         Assert.Throws<ArgumentException>(() => first.Styles.AddCharacterStyle("Other", "onlyinfirst"));
-        Assert.Throws<ArgumentException>(() => first.AddParagraph("Wrong type").CharacterStyle(style));
+        Assert.Throws<ArgumentException>(() => first.AddParagraph("Wrong type").ApplyCharacterStyle(style));
     }
 
     [Fact]
@@ -274,7 +274,7 @@ public partial class Word {
         WordStyle child = document.Styles.AddParagraphStyle("Child");
         child.BasedOnStyleId = middle.StyleId;
         child.NextStyleId = middle.StyleId;
-        WordParagraph paragraph = document.AddParagraph("Uses middle").Style(middle);
+        WordParagraph paragraph = document.AddParagraph("Uses middle").ApplyStyle(middle);
 
         Assert.Throws<ArgumentException>(() => parent.BasedOnStyleId = child.StyleId);
         Assert.True(document.Styles.Remove("Middle"));

@@ -23,7 +23,7 @@ public sealed class WordImageLengthTests {
         image.HorizontalPositionOffset = OfficeLength.Millimeters(1);
         image.VerticalPositionOffset = OfficeLength.Points(-3);
         image.BlurRadius = OfficeLength.Points(1);
-        image.GrayScale = true;
+        image.Grayscale = true;
         image.LuminanceBrightness = 20;
         byte[] bytes = document.ToBytes();
         using (var package = WordprocessingDocument.Open(new MemoryStream(bytes), false)) {

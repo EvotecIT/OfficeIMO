@@ -393,7 +393,7 @@ internal static partial class PdfWriter {
         // Exclusions need the line's occupied box; completedHeight still carries
         // its full advance so subsequent baselines retain the authored spacing.
         double CurrentFrameFitHeight(double advance, bool includeCurrentRun = true, RichSeg? sourceTab = null) {
-            if (lineSpacing?.FontLineBoxMultiplier is not double natural || lineSpacing.Rule != PdfLineSpacingRule.Multiple)
+            if (lineSpacing?.FontLineBoxMultiplier is not double natural || lineSpacing.Rule != OfficeLineSpacingRule.Multiple)
                 return advance;
             double textAscent = Math.Max(currentLineTextAscent, includeCurrentRun && !currentRunIsInline ? currentRunAscent : 0D);
             double bodyAscent = Math.Max(currentLineBodyTextAscent,

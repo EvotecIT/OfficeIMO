@@ -329,7 +329,7 @@ namespace OfficeIMO.Excel {
                     string.IsNullOrWhiteSpace(run.FontFamily) ? null : run.FontFamily,
                     run.FontSize,
                     run.UnderlineStyle,
-                    run.VerticalTextAlignment,
+                    run.Baseline,
                     run.BoldSpecified,
                     run.ItalicSpecified,
                     run.UnderlineSpecified,

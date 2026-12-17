@@ -576,13 +576,12 @@ public sealed class EmailStoreMailboxMigrationTests {
         }
 
         private static EmailDocument CreateMessage(string subject) {
-            var message = new EmailDocument {
-                Subject = subject,
-                MessageClass = "IPM.Note",
-                From = new EmailAddress("sender@example.test", "Migration Sender"),
-                Date = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero),
-                MessageId = subject + "@example.test"
-            };
+            var message = EmailDocument.Create()
+                .Subject(subject)
+                .MessageClass("IPM.Note")
+                .From(new EmailAddress("sender@example.test", "Migration Sender"))
+                .Date(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero))
+                .MessageId(subject + "@example.test");
             message.Body.Text = subject + " body";
             return message;
         }

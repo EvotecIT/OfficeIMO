@@ -77,7 +77,7 @@ document.Flowchart("Approval", flow => flow
     .Decision("approved", "Approved?")
     .Step("fulfil", "Fulfill request")
     .End("done", "Done")
-    .Branch("approved", "No", "review"));
+    .Connect("approved", "review", label: "No"));
 
 document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
 document.Save();
@@ -105,8 +105,8 @@ document.NetworkTopologyDiagram("Branch topology", topology => topology
     .Server("app", "App Server")
     .Database("db", "Database")
     .Workstation("finance", "Finance PC")
-    .Subnet("edge", "Edge", "internet", "firewall", "core")
-    .Subnet("servers", "Server Zone", "app", "db")
+    .Zone("edge", "Edge", "internet", "firewall", "core")
+    .Zone("servers", "Server Zone", "app", "db")
     .Ethernet("internet", "firewall", "WAN")
     .Trunk("firewall", "core", "uplink")
     .Trunk("core", "app", "10Gb")

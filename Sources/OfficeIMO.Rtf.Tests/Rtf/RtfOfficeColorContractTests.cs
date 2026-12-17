@@ -9,7 +9,7 @@ public class RtfOfficeColorContractTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.BackgroundColor = OfficeColor.FromRgb(0xEE, 0xEE, 0xEE);
-        paragraph.TopBorder.Style = RtfParagraphBorderStyle.Single;
+        paragraph.TopBorder.Style = RtfBorderStyle.Single;
         paragraph.TopBorder.Color = OfficeColor.FromRgb(0x44, 0x72, 0xC4);
         RtfRun run = paragraph.AddText("Coloured");
         run.ForegroundColor = OfficeColor.FromRgb(0xC0, 0x00, 0x00);

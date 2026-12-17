@@ -5,7 +5,12 @@ namespace OfficeIMO.Epub;
 /// <summary>
 /// Represents extracted EPUB content.
 /// </summary>
-public sealed partial class EpubDocument {
+public sealed partial class EpubDocument : IDisposable {
+    /// <summary>Completes the document lifetime. The in-memory model holds no open input stream.</summary>
+    public void Dispose() { }
+
+    internal EpubDocument() { }
+
     /// <summary>Loads an EPUB document from a file.</summary>
     public static EpubDocument Load(string path, EpubLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Epub, options?.OnReport, () => EpubReader.Read(path, options, cancellationToken), static document => document.Diagnostics.Select(d => new OfficeDiagnostic(d.Code, d.Severity, d.Message, d.Path)));

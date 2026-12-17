@@ -326,41 +326,41 @@ internal static partial class RtfSemanticReader {
                             currentBorderSide = RtfParagraphBorderSide.Top;
                             currentTableRowBorderSide = null;
                             pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfParagraphBorderStyle.Single;
+                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
                             break;
                         case "brdrl":
                             currentBorderSide = RtfParagraphBorderSide.Left;
                             currentTableRowBorderSide = null;
                             pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfParagraphBorderStyle.Single;
+                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
                             break;
                         case "brdrb":
                             currentBorderSide = RtfParagraphBorderSide.Bottom;
                             currentTableRowBorderSide = null;
                             pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfParagraphBorderStyle.Single;
+                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
                             break;
                         case "brdrr":
                             currentBorderSide = RtfParagraphBorderSide.Right;
                             currentTableRowBorderSide = null;
                             pendingTableCell.CurrentBorderSide = null;
-                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfParagraphBorderStyle.Single;
+                            GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = RtfBorderStyle.Single;
                             break;
                         case "brdrs":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfParagraphBorderStyle.Single);
+                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Single);
                             break;
                         case "brdrdb":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfParagraphBorderStyle.Double);
+                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Double);
                             break;
                         case "brdrdot":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfParagraphBorderStyle.Dotted);
+                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Dotted);
                             break;
                         case "brdrdash":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfParagraphBorderStyle.Dashed);
+                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.Dashed);
                             break;
                         case "brdrnil":
                         case "brdrnone":
-                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfParagraphBorderStyle.None);
+                            ApplyStyleBorderStyle(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, RtfBorderStyle.None);
                             break;
                         case "brdrw":
                             ApplyStyleBorderWidth(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide, control.Parameter);
@@ -425,8 +425,8 @@ internal static partial class RtfSemanticReader {
                 FirstLineIndentTwips = firstLineIndent,
                 SpaceBeforeTwips = spaceBefore,
                 SpaceAfterTwips = spaceAfter,
-                SpaceBeforeAuto = spaceBeforeAuto,
-                SpaceAfterAuto = spaceAfterAuto,
+                SpacingBeforeAuto = spaceBeforeAuto,
+                SpacingAfterAuto = spaceAfterAuto,
                 LineSpacingTwips = lineSpacing,
                 LineSpacingMultiple = lineSpacingMultiple,
                 BackgroundColorIndex = backgroundColorIndex,
@@ -513,7 +513,7 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private static void ApplyStyleBorderStyle(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, RtfParagraphBorderStyle style) {
+        private static void ApplyStyleBorderStyle(RtfParagraphBorder topBorder, RtfParagraphBorder leftBorder, RtfParagraphBorder bottomBorder, RtfParagraphBorder rightBorder, RtfParagraphBorderSide? currentBorderSide, RtfBorderStyle style) {
             if (!currentBorderSide.HasValue) return;
             GetStyleBorder(topBorder, leftBorder, bottomBorder, rightBorder, currentBorderSide.Value).Style = style;
         }

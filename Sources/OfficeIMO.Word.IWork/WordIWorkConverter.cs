@@ -436,9 +436,9 @@ public static partial class WordIWorkConverter {
             paragraph.ClearTabStops();
             foreach (var tab in style.TabStops) paragraph.AddTabStop(
                 OfficeLength.Points(tab.PositionPoints), tab.Alignment switch {
-                    IWorkTabAlignment.Center => WordTabAlignment.Center,
-                    IWorkTabAlignment.Right => WordTabAlignment.Right,
-                    IWorkTabAlignment.Decimal => WordTabAlignment.Decimal,
+                    OfficeTabAlignment.Center => WordTabAlignment.Center,
+                    OfficeTabAlignment.Right => WordTabAlignment.Right,
+                    OfficeTabAlignment.Decimal => WordTabAlignment.Decimal,
                     _ => WordTabAlignment.Left
                 });
         }

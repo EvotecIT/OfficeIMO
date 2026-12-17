@@ -102,7 +102,7 @@ public class RtfHtmlSectionLayoutTests {
         first.Direction = RtfTextDirection.RightToLeft;
         first.AddColumn(width: OfficeLength.Points(150), spaceAfter: OfficeLength.Points(18));
         first.AddColumn(width: OfficeLength.Points(200), spaceAfter: OfficeLength.Points(0));
-        first.VerticalAlignment(RtfSectionVerticalAlignment.Center);
+        first.VerticalAlignment(OfficeSectionVerticalAlignment.Center);
         first.LineNumbering.CountBy(2).DistanceFromText(OfficeLength.Points(18)).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
         first.NoteSettings.FootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter);
         first.AddParagraph("First");
@@ -111,7 +111,7 @@ public class RtfHtmlSectionLayoutTests {
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.Continuous);
         second.ColumnCount = 1;
-        second.VerticalAlignment = RtfSectionVerticalAlignment.Bottom;
+        second.VerticalAlignment = OfficeSectionVerticalAlignment.Bottom;
         second.LineNumbering.CountBy(0).Restart(RtfLineNumberRestart.Continuous);
         second.AddParagraph("Second");
 
@@ -140,7 +140,7 @@ public class RtfHtmlSectionLayoutTests {
         Assert.Equal(4000, roundTripFirst.Columns[1].WidthTwips);
         Assert.Equal(0, roundTripFirst.Columns[1].SpaceAfterTwips);
         Assert.Equal(RtfTextDirection.RightToLeft, roundTripFirst.Direction);
-        Assert.Equal(RtfSectionVerticalAlignment.Center, roundTripFirst.VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Center, roundTripFirst.VerticalAlignment);
         Assert.Equal(10000, roundTripFirst.PageSetup.PaperWidthTwips);
         Assert.Equal(12000, roundTripFirst.PageSetup.PaperHeightTwips);
         Assert.Equal(240, roundTripFirst.PageSetup.GutterWidthTwips);
@@ -158,7 +158,7 @@ public class RtfHtmlSectionLayoutTests {
         RtfSection roundTripSecond = roundTrip.Sections[1];
         Assert.Equal(RtfSectionBreakKind.Continuous, roundTripSecond.BreakKind);
         Assert.Equal("Second", Assert.IsType<RtfParagraph>(Assert.Single(roundTripSecond.Blocks)).ToPlainText());
-        Assert.Equal(RtfSectionVerticalAlignment.Bottom, roundTripSecond.VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Bottom, roundTripSecond.VerticalAlignment);
         Assert.Equal(0, roundTripSecond.LineNumbering.CountBy);
         Assert.Equal(RtfLineNumberRestart.Continuous, roundTripSecond.LineNumbering.Restart);
 

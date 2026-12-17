@@ -892,7 +892,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Bridge_Carries_Table_Row_And_Cell_Formatting(bool themeBacked) {
         using WordDocument word = WordDocument.Create();
         WordTable table = word.AddTable(2, 3);
-        table.Alignment = WordTableAlignment.Center;
+        table.Alignment = OfficeHorizontalAlignment.Center;
         table.Width = WordTableWidth.Percent((4250) / 50d);
         table.Rows[0].RepeatHeaderRow = true;
         table.Rows[0].AllowRowBreakAcrossPages = false;
@@ -948,8 +948,8 @@ public partial class WordRtfConverterTests {
         using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfTable rtfTable = Assert.IsType<RtfTable>(Assert.Single(rtfDocument.Blocks));
-        Assert.Equal(RtfTableAlignment.Center, rtfTable.Rows[0].Alignment);
-        Assert.Equal(RtfTableAlignment.Center, rtfTable.Rows[1].Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, rtfTable.Rows[0].Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, rtfTable.Rows[1].Alignment);
         Assert.Equal(RtfTableWidthUnit.Percent, rtfTable.Rows[0].PreferredWidthUnit);
         Assert.Equal(4250, rtfTable.Rows[0].PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Percent, rtfTable.Rows[1].PreferredWidthUnit);
@@ -976,16 +976,16 @@ public partial class WordRtfConverterTests {
         Assert.Equal(180, rtfTable.Rows[0].Cells[0].PaddingLeftTwips);
         Assert.Equal(240, rtfTable.Rows[0].Cells[0].PaddingBottomTwips);
         Assert.Equal(300, rtfTable.Rows[0].Cells[0].PaddingRightTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, rtfTable.Rows[0].Cells[0].TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, rtfTable.Rows[0].Cells[0].TopBorder.Style);
         Assert.Equal(OfficeLength.Points(1.5), rtfTable.Rows[0].Cells[0].TopBorder.Width);
         Assert.Equal("#4472C4", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].TopBorder.ColorIndex!.Value)!.ToString());
-        Assert.Equal(RtfTableCellBorderStyle.Double, rtfTable.Rows[0].Cells[0].LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, rtfTable.Rows[0].Cells[0].LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(1), rtfTable.Rows[0].Cells[0].LeftBorder.Width);
         Assert.Equal("#00AA55", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].LeftBorder.ColorIndex!.Value)!.ToString());
-        Assert.Equal(RtfTableCellBorderStyle.Dotted, rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dotted, rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.Style);
         Assert.Equal(OfficeLength.Points(0.75), rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.Width);
         Assert.Equal("#4472C4", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].TopLeftToBottomRightBorder.ColorIndex!.Value)!.ToString());
-        Assert.Equal(RtfTableCellBorderStyle.Dashed, rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.Style);
         Assert.Equal(OfficeLength.Points(1.25), rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.Width);
         Assert.Equal("#00AA55", rtfDocument.GetColor(rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.ColorIndex!.Value)!.ToString());
         Assert.Contains(@"\trqc", rtf, StringComparison.Ordinal);
@@ -1010,7 +1010,7 @@ public partial class WordRtfConverterTests {
         Assert.Contains($@"\cldgll\brdrdash\brdrw25\brdrcf{rtfTable.Rows[0].Cells[0].TopRightToBottomLeftBorder.ColorIndex}", rtf, StringComparison.Ordinal);
 
         WordTable roundTripTable = Assert.Single(roundTrip.Tables);
-        Assert.Equal(WordTableAlignment.Center, roundTripTable.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, roundTripTable.Alignment);
         Assert.Equal(WordTableWidthKind.Percent, roundTripTable.Width?.Kind);
         Assert.Equal(4250, roundTripTable.Width?.ToNativeValue());
         Assert.True(roundTripTable.Rows[0].RepeatHeaderRow);

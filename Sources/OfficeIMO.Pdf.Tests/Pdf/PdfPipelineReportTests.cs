@@ -24,7 +24,7 @@ public sealed class PdfPipelineReportTests {
             });
         Assert.Equal(result.Length, result.Pipeline.Output?.Length);
         Assert.Equal(1, result.Pipeline.Output?.PageCount);
-        Assert.Equal(Sha256(result.Bytes), result.Pipeline.Output?.Sha256);
+        Assert.Equal(Sha256(result.Value), result.Pipeline.Output?.Sha256);
         Assert.Null(result.Pipeline.Input);
         Assert.True(result.Pipeline.TotalDuration >= TimeSpan.Zero);
     }
@@ -56,7 +56,7 @@ public sealed class PdfPipelineReportTests {
         Assert.Equal(1, result.Pipeline.Output?.PageCount);
         Assert.Equal(
             1,
-            PdfInspector.Inspect(result.Bytes, new PdfLoadOptions { Password = "open" }).PageCount);
+            PdfInspector.Inspect(result.Value, new PdfLoadOptions { Password = "open" }).PageCount);
     }
 
     [Fact]

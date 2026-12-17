@@ -161,7 +161,7 @@ internal static partial class RtfPdfConverter {
             defaultTabStopWidth: style?.DefaultTabStopWidth,
             tabStops: style?.TabStops,
             fontSize: style?.FontSize,
-            lineSpacing: style?.LineSpacing,
+            lineSpacing: style?.LayoutLineSpacing,
             widowControl: style?.WidowControl,
             keepTogether: style?.KeepTogether ?? false,
             keepWithNext: style?.KeepWithNext ?? false);

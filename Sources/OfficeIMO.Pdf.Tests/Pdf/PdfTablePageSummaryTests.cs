@@ -7,6 +7,15 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfTablePageSummaryTests {
+    [Fact]
+    public void EmptyRowsAreRejectedBeforeTheSummaryIsChanged() {
+        var summary = new PdfTablePageSummary();
+        Assert.Throws<ArgumentException>(() => summary.AddPageFooterRow(Array.Empty<string>()));
+        Assert.Throws<ArgumentException>(() => summary.AddContinuationHeaderRow(Array.Empty<PdfTableCell>()));
+        Assert.Empty(summary.PageFooterRows);
+        Assert.Empty(summary.ContinuationHeaderRows);
+    }
+
     private static readonly Regex RowMarker = new(@"R(\d{3})", RegexOptions.CultureInvariant);
 
     private static PdfCreateOptions SmallPage(double height = 320) => new() {

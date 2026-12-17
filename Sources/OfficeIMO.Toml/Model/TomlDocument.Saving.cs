@@ -4,6 +4,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Toml;
 
 public sealed partial class TomlDocument {
+    private System.IO.Stream? _destinationStream;
+
     private const int EncodeChunk = 8192;
     private static readonly byte[] Utf8Bom = { 0xEF, 0xBB, 0xBF };
 
@@ -13,7 +15,9 @@ public sealed partial class TomlDocument {
     /// <returns>What was written. A TOML save drops nothing.</returns>
     /// <exception cref="InvalidOperationException">The document was parsed from text or a stream and has no file path.</exception>
     public OfficeConversionReport Save(TomlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The document has no file path; pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The document has no file path; pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
     /// Saves the document to a file as UTF-8, with a byte-order mark when the input had one, and makes the file its
@@ -38,6 +42,7 @@ public sealed partial class TomlDocument {
             Write(limited, segments);
         }, cancellationToken, conflict);
         FilePath = fullPath;
+        _destinationStream = null;
         return saved.ToPath(fullPath, 1);
     }
 
@@ -65,7 +70,9 @@ public sealed partial class TomlDocument {
     /// <returns>What was written. A TOML save drops nothing.</returns>
     /// <exception cref="InvalidOperationException">The document was parsed from text or a stream and has no file path.</exception>
     public Task<OfficeConversionReport> SaveAsync(TomlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no file path; pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The document has no file path; pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
     /// Asynchronously saves the document to a file as UTF-8, with a byte-order mark when the input had one, and makes the file its
@@ -90,6 +97,7 @@ public sealed partial class TomlDocument {
             await WriteAsync(limited, segments, token).ConfigureAwait(false);
         }, conflict, cancellationToken).ConfigureAwait(false);
         FilePath = fullPath;
+        _destinationStream = null;
         return saved.ToPath(fullPath, 1);
     }
 

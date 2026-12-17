@@ -8,24 +8,14 @@ namespace OfficeIMO.Word {
     // Provides public list manipulation methods.
     public partial class WordList {
         /// <summary>
-        /// Adds a new empty item to the list.
-        /// </summary>
-        /// <param name="wordParagraph">The paragraph after which the item should be inserted. If <c>null</c> the item is appended at the default position.</param>
-        /// <param name="level">The zero-based list level for the new item.</param>
-        /// <returns>The newly created <see cref="WordParagraph"/> representing the list item.</returns>
-        public WordParagraph AddItem(WordParagraph? wordParagraph, int level = 0) {
-            return AddItem(null, level, wordParagraph);
-        }
-
-        /// <summary>
         /// Adds a new item to the list and optionally sets its text.
         /// </summary>
         /// <param name="text">Text to assign to the new list item. Pass <c>null</c> to insert an empty item.</param>
         /// <param name="level">The zero-based list level for the item.</param>
-        /// <param name="wordParagraph">The paragraph after which the item is inserted. When <c>null</c> the item is appended in the default position.</param>
+        /// <param name="wordParagraph">Anchor for the first item. Later anchored additions follow the last list item. When <c>null</c> the item is appended in the default position.</param>
         /// <returns>The <see cref="WordParagraph"/> representing the created list item.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordParagraph AddItem(string? text, int level = 0, WordParagraph? wordParagraph = null) {
+        public WordParagraph AddItem(string? text = null, int level = 0, WordParagraph? wordParagraph = null) {
             return AddItemCore(text, level, wordParagraph, preferSuppliedReference: false);
         }
 

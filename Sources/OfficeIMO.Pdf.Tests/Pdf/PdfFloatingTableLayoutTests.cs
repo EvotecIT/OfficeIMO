@@ -12,7 +12,7 @@ public class PdfFloatingTableLayoutTests {
         var style = Floating(320, 70); style.KeepWithNext = true;
         var paragraphStyle = importedMultipleSpacing
             ? new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
-                LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D) }
+                LayoutLineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D) }
             : new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Canvas(c => c.Text("before", global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))).Spacer(80)
             .Table(new[] { new[] { "floating" } }, style: style)

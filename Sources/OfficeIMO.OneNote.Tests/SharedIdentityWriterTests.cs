@@ -4,7 +4,7 @@ public sealed class SharedIdentityWriterTests {
     [Fact]
     public void IndependentlyEditedTagsSharingLoadedDefinitionReceiveDistinctObjects() {
         var definitionId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
-        var section = new OneNoteSection { Name = "Shared tags" };
+        var section = OneNoteSection.Create().Name("Shared tags");
         var page = new OneNotePage { Title = "Shared tags" };
         page.DirectContent.Add(TaggedParagraph("First", definitionId));
         page.DirectContent.Add(TaggedParagraph("Second", definitionId));
@@ -28,7 +28,7 @@ public sealed class SharedIdentityWriterTests {
     public void IndependentlyEditedAssetsSharingLoadedPayloadReceiveDistinctObjectsAndFileData() {
         var payloadObjectId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
         Guid fileDataId = Guid.NewGuid();
-        var section = new OneNoteSection { Name = "Shared assets" };
+        var section = OneNoteSection.Create().Name("Shared assets");
         var page = new OneNotePage { Title = "Shared assets" };
         page.DirectContent.Add(Image("first.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
         page.DirectContent.Add(Image("second.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));

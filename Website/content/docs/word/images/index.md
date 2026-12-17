@@ -139,7 +139,7 @@ foreach (WordImage image in document.Images) {
 
 WordImage first = document.Images[0];
 first.Crop = new OfficeImageSourceCrop(0, 0.1, 0, 0.05);
-first.GrayScale = true;
+first.Grayscale = true;
 
 document.Save();
 ```

@@ -190,7 +190,7 @@ public sealed class PdfTableHeaderFragmentTests {
     private static global::OfficeIMO.OfficeLength P(double points) => global::OfficeIMO.OfficeLength.Points(points);
 
     private static PdfParagraphStyle Line(double height, bool keepWithNext = false) => new() {
-        FontSize = P(12), LineSpacing = PdfLineSpacing.Exact(P(height)), SpacingBefore = P(0),
+        FontSize = P(12), LineSpacing = OfficeLineSpacing.Exact(P(height)), SpacingBefore = P(0),
         SpacingAfter = P(0), WidowControl = false, KeepTogether = true, KeepWithNext = keepWithNext
     };
 

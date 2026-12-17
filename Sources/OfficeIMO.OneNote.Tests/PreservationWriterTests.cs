@@ -50,7 +50,7 @@ public sealed class PreservationWriterTests {
 
     [Fact]
     public void SharedNativePageSeriesRetainsEveryCurrentAndVersionPage() {
-        var section = new OneNoteSection { Name = "Shared series" };
+        var section = OneNoteSection.Create().Name("Shared series");
         for (int index = 0; index < 3; index++) {
             var page = new OneNotePage { Title = "Page " + index };
             var outline = new OneNoteOutline();
@@ -139,7 +139,7 @@ public sealed class PreservationWriterTests {
 
     [Fact]
     public void RelationshipMembershipDefinesConflictAndVersionSemanticsDuringDefaultValidation() {
-        var section = new OneNoteSection { Name = "Relationships" };
+        var section = OneNoteSection.Create().Name("Relationships");
         var current = new OneNotePage { Title = "Current" };
         current.ConflictPages.Add(new OneNotePage { Title = "Conflict without flag" });
         current.VersionHistory.Add(new OneNotePage { Title = "Version without flag" });
@@ -155,7 +155,7 @@ public sealed class PreservationWriterTests {
 
     [Fact]
     public void RoundTripValidatorRejectsTableTopologyLoss() {
-        var expected = new OneNoteSection { Name = "Topology" };
+        var expected = OneNoteSection.Create().Name("Topology");
         var expectedPage = new OneNotePage { Title = "Page" };
         var expectedOutline = new OneNoteOutline();
         var expectedTable = new OneNoteTable();
@@ -167,7 +167,7 @@ public sealed class PreservationWriterTests {
         expectedPage.Outlines.Add(expectedOutline);
         expected.AddPage(expectedPage);
 
-        var actual = new OneNoteSection { Name = "Topology" };
+        var actual = OneNoteSection.Create().Name("Topology");
         var actualPage = new OneNotePage { Title = "Page" };
         var actualOutline = new OneNoteOutline();
         var actualTable = new OneNoteTable();
@@ -239,7 +239,7 @@ public sealed class PreservationWriterTests {
     }
 
     private static OneNoteSection CreateSection() {
-        var section = new OneNoteSection { Name = "Preservation" };
+        var section = OneNoteSection.Create().Name("Preservation");
         var page = new OneNotePage { Title = "Before" };
         var outline = new OneNoteOutline();
         var paragraph = new OneNoteParagraph();

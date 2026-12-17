@@ -41,6 +41,29 @@ public sealed class OpenDocumentEncryptionTests {
         } finally { Directory.Delete(directory, recursive: true); }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async System.Threading.Tasks.Task PlaintextStreamCopyKeepsTheBoundStreamProtected(bool useAsync) {
+        using var bound = new MemoryStream();
+        using var source = OdtDocument.Create(bound);
+        source.AddParagraph("protected");
+        source.Save(new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = Password } });
+        byte[] original = bound.ToArray();
+        source.AddParagraph("edited");
+        using var copy = new MemoryStream();
+        var remove = new OdfSaveOptions { EncryptionHandling = OdfEncryptionHandling.Remove };
+        if (useAsync) await source.SaveAsync(copy, remove);
+        else source.Save(copy, remove);
+        copy.Position = 0;
+        using var reopened = OdtDocument.Load(copy);
+        Assert.Equal(2, reopened.ContentBlocks.Count);
+        Assert.True(source.Security.SourceIsEncrypted);
+        if (useAsync) await Assert.ThrowsAsync<OdfEncryptedPackageException>(() => source.SaveAsync());
+        else Assert.Throws<OdfEncryptedPackageException>(() => source.Save());
+        Assert.Equal(original, bound.ToArray());
+    }
+
     [Fact]
     public void Aes256PasswordEncryptionRoundTripsTextAndUsesStoredEncryptedEntries() {
         OdtDocument source = OdtDocument.Create();

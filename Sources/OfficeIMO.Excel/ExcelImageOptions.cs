@@ -26,6 +26,8 @@ namespace OfficeIMO.Excel {
         public string? AltText { get; set; }
         /// <summary>Gets or sets the accessible title shown with the alternative text.</summary>
         public string? AltTextTitle { get; set; }
+        /// <summary>Marks a picture as decorative. Cannot be combined with alternative text or a title.</summary>
+        public bool Decorative { get; set; }
         /// <summary>Gets or sets whether the picture's aspect ratio is locked in Excel. Does not infer an omitted dimension.</summary>
         public bool LockAspectRatio { get; set; } = true;
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
@@ -37,6 +39,11 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the existing network policy for HTTP or HTTPS image loading.</summary>
         public OfficeRemoteLoadOptions? RemoteImageOptions { get; set; }
 
-        internal ExcelImageOptions Snapshot() => (ExcelImageOptions)MemberwiseClone();
+        internal ExcelImageOptions Snapshot() {
+            var copy = (ExcelImageOptions)MemberwiseClone();
+            if (copy.Decorative && (!string.IsNullOrEmpty(copy.AltText) || !string.IsNullOrEmpty(copy.AltTextTitle)))
+                throw new ArgumentException("A decorative image cannot have alternative text or a title.", nameof(Decorative));
+            return copy;
+        }
     }
 }

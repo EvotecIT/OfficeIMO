@@ -70,7 +70,7 @@ try {
     Console.WriteLine("PASS | PowerPoint chart and generic-only dictionary table create, duplicate, save, and reload");
 
     PowerPointTable headerless = reopened.Slides[0].Tables.Single();
-    headerless.HeaderRow = false;
+    headerless.FirstRow = false;
     OfficeAccessibilityReport accessibility = reopened.InspectAccessibility();
     OfficeAccessibilityFinding? tableHeader = accessibility.Findings.FirstOrDefault(finding =>
         finding.Code == "accessibility-missing-table-header" && finding.ObjectId == headerless.Id);

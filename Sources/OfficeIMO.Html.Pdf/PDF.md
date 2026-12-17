@@ -524,11 +524,11 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
-foreach (var diagnostic in pngResult.Diagnostics) {
+foreach (var diagnostic in pngResult.Report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 
-foreach (var diagnostic in svgResult.Diagnostics) {
+foreach (var diagnostic in svgResult.Report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 }
 ```

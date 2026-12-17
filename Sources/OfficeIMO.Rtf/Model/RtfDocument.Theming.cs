@@ -102,8 +102,8 @@ public sealed partial class RtfDocument {
                 OfficeThemeParagraphSpacing? spacing = heading > 0 ? _theme.TextStyle.GetHeadingSpacing(heading) : null;
                 paragraph.SpaceBeforeTwips = tableHeader.HasValue ? 0 : spacing != null ? Twips(spacing.Before) : _bodyBefore;
                 paragraph.SpaceAfterTwips = tableHeader.HasValue ? 0 : spacing != null ? Twips(spacing.After) : _bodyAfter;
-                paragraph.SpaceBeforeAuto = false;
-                paragraph.SpaceAfterAuto = false;
+                paragraph.SpacingBeforeAuto = false;
+                paragraph.SpacingAfterAuto = false;
                 paragraph.LineSpacingTwips = tableHeader.HasValue ? 240 : _lineSpacing;
                 paragraph.LineSpacingMultiple = true;
             }
@@ -265,13 +265,13 @@ public sealed partial class RtfDocument {
         }
 
         private void SetBorder(RtfTableCellBorder border, bool visible, int width, OfficeColor color) {
-            border.Style = visible && width > 0 ? RtfTableCellBorderStyle.Single : RtfTableCellBorderStyle.None;
+            border.Style = visible && width > 0 ? RtfBorderStyle.Single : RtfBorderStyle.None;
             border.WidthTwips = visible ? width : 0;
             border.ColorIndex = visible ? Color(color) : (int?)null;
         }
 
         private static void ClearBorder(RtfTableRowBorder border) {
-            border.Style = RtfTableCellBorderStyle.None;
+            border.Style = RtfBorderStyle.None;
             border.WidthTwips = 0;
             border.ColorIndex = null;
         }

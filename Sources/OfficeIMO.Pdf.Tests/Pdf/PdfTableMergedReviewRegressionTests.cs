@@ -15,7 +15,7 @@ public partial class PdfDocumentVisualQualityTests {
         PdfDocument document = PdfDocument.Create(Options(140)).TaggedPdfCatalogMarkers();
         document.Compose(builder => builder.Page(page => page.Content(content => {
             content.Paragraph(p => p.AddText("Intro1\nIntro2\nIntro3"), style: new PdfParagraphStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
+                FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
             });
             content.Table(new[] {
@@ -186,7 +186,7 @@ public partial class PdfDocumentVisualQualityTests {
                 RepeatFragmentDecoration = repeatDecoration
             }).Content(inner => {
                 inner.Paragraph(p => p.AddText("Prelude"), style: new PdfParagraphStyle {
-                    FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15)),
+                    FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15)),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
                 });
                 PdfTableCell[][] rows = {
@@ -219,7 +219,7 @@ public partial class PdfDocumentVisualQualityTests {
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
         }).Columns(content => {
             content.Paragraph(p => p.AddText("Intro1\nIntro2\nIntro3"), style: new PdfParagraphStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
+                FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
             });
             content.Table(new[] {

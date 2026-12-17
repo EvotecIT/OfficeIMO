@@ -31,6 +31,13 @@ public sealed class EmailMailboxEntry {
 
 /// <summary>Ordered Unix mailbox aggregate.</summary>
 public sealed class EmailMailbox : IDisposable {
+    private System.IO.Stream? _destinationStream;
+
+    internal EmailMailbox() { }
+
+    /// <summary>Creates an empty mailbox in memory without associating a file.</summary>
+    public static EmailMailbox Create() => new EmailMailbox();
+
     private readonly List<EmailMailboxEntry> _messages = new List<EmailMailboxEntry>();
 
     /// <summary>Ordered mailbox messages. Use <see cref="AddMessage"/> and <see cref="RemoveMessage"/> to change them.</summary>
@@ -38,6 +45,14 @@ public sealed class EmailMailbox : IDisposable {
 
     /// <summary>Gets the file this mailbox was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; internal set; }
+
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static EmailMailbox Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
 
     /// <summary>Creates an empty mailbox associated with a file. The file is written on save.</summary>
     public static EmailMailbox Create(string path) {
@@ -122,7 +137,9 @@ public sealed class EmailMailbox : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public EmailSaveReport Save(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Saves the mailbox to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -137,6 +154,7 @@ public sealed class EmailMailbox : IDisposable {
         byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         OfficeFileCommit.WriteAllBytes(path, bytes, conflict);
         FilePath = Path.GetFullPath(path);
+        _destinationStream = null;
         return writer.Completed(result, Messages.Count, FilePath);
     }
 
@@ -158,7 +176,9 @@ public sealed class EmailMailbox : IDisposable {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
     public Task<EmailSaveReport> SaveAsync(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the mailbox to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -173,6 +193,7 @@ public sealed class EmailMailbox : IDisposable {
         byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         await OfficeFileCommit.WriteAllBytesAsync(path, bytes, conflict, cancellationToken).ConfigureAwait(false);
         FilePath = Path.GetFullPath(path);
+        _destinationStream = null;
         return writer.Completed(result, Messages.Count, FilePath);
     }
 

@@ -50,8 +50,8 @@ public sealed class PdfOpenDocumentBridgeTests {
         byte[] source = PdfCore.PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Invoice summary"))
             .KeyValueTable(new[] {
-                PdfCore.PdfKeyValueRow.Text("InvoiceId", "INV-001"),
-                PdfCore.PdfKeyValueRow.Text("Customer", "Evotec")
+                new PdfCore.PdfKeyValueRow("InvoiceId", "INV-001"),
+                new PdfCore.PdfKeyValueRow("Customer", "Evotec")
             })
             .ToBytes();
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(source);

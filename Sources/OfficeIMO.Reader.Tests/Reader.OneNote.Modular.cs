@@ -39,7 +39,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_RelatedPagesRemainOptInAndRetainExplicitHierarchyAndAssets() {
-        var section = new OneNoteSection { Name = "History" };
+        var section = OneNoteSection.Create().Name("History");
         var current = new OneNotePage { Title = "Current" };
         current.DirectContent.Add(Paragraph("Current text"));
         var conflict = new OneNotePage { Title = "Conflict copy", IsConflictPage = true };
@@ -84,7 +84,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapterRejectsRecursiveModelGraphsBeforeProjectionTraversal() {
-        var contentSection = new OneNoteSection { Name = "Content" };
+        var contentSection = OneNoteSection.Create().Name("Content");
         var contentPage = new OneNotePage { Title = "Cycle" };
         var outline = new OneNoteOutline();
         outline.Children.Add(outline);
@@ -93,7 +93,7 @@ public sealed class ReaderOneNoteModularTests {
         OneNoteFormatException contentError = Assert.Throws<OneNoteFormatException>(() => OneNoteReaderAdapter.ReadDocument(contentSection));
         Assert.Equal("ONENOTE_PROJECTION_CONTENT_CYCLE", contentError.Code);
 
-        var relatedSection = new OneNoteSection { Name = "Related" };
+        var relatedSection = OneNoteSection.Create().Name("Related");
         var relatedPage = new OneNotePage { Title = "Cycle" };
         relatedPage.VersionHistory.Add(relatedPage);
         relatedSection.AddPage(relatedPage);
@@ -111,7 +111,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_EmitsUnresolvedImageMetadataAndConvertsHalfInchesToPixels() {
-        var section = new OneNoteSection { Name = "Images" };
+        var section = OneNoteSection.Create().Name("Images");
         var page = new OneNotePage { Title = "Page" };
         page.DirectContent.Add(new OneNoteImage {
             AltText = "Unavailable",
@@ -149,7 +149,7 @@ public sealed class ReaderOneNoteModularTests {
         const string raw = "Alpha\vBeta\u0001\uFDDF";
         const string rawTitle = "Page\vName\uFDDF";
         const string rawLink = "https://example.test/\uFDDF";
-        var section = new OneNoteSection { Name = "Controls" };
+        var section = OneNoteSection.Create().Name("Controls");
         var page = new OneNotePage { Title = rawTitle };
         page.DirectContent.Add(Paragraph(raw));
         ((OneNoteParagraph)page.DirectContent[0]).Runs[0].Hyperlink = rawLink;
@@ -172,7 +172,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_BoundsCallerSuppliedListIndentation() {
-        var section = new OneNoteSection { Name = "Lists" };
+        var section = OneNoteSection.Create().Name("Lists");
         var page = new OneNotePage { Title = "Extreme list" };
         var paragraph = new OneNoteParagraph {
             List = new OneNoteListInfo { Level = int.MaxValue }
@@ -225,7 +225,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_ChunksTextAndMarkdownAtSharedSemanticBoundaries() {
-        var section = new OneNoteSection { Name = "Chunked" };
+        var section = OneNoteSection.Create().Name("Chunked");
         var page = new OneNotePage { Title = "Chunked page" };
         page.DirectContent.Add(BoldParagraph("ALPHA " + new string('a', 32)));
         page.DirectContent.Add(BoldParagraph("BETA " + new string('b', 32)));
@@ -252,7 +252,7 @@ public sealed class ReaderOneNoteModularTests {
     public void OneNoteAdapter_SplitsOversizedNonTextUnitsAtTheConfiguredBoundary() {
         string title = "Heading " + new string('h', 40);
         string altText = "Preview " + new string('i', 40);
-        var section = new OneNoteSection { Name = "Oversized" };
+        var section = OneNoteSection.Create().Name("Oversized");
         var page = new OneNotePage { Title = title };
         page.DirectContent.Add(new OneNoteImage {
             AltText = altText,
@@ -288,7 +288,7 @@ public sealed class ReaderOneNoteModularTests {
     [InlineData("one  two")]
     [InlineData("one\ttwo")]
     public void OneNoteAdapter_PreservesWhitespaceAcrossRunChunkBoundaries(string sourceText) {
-        var section = new OneNoteSection { Name = "Chunked" };
+        var section = OneNoteSection.Create().Name("Chunked");
         var page = new OneNotePage { Title = "P" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = sourceText });
@@ -312,7 +312,7 @@ public sealed class ReaderOneNoteModularTests {
     [Fact]
     public void OneNoteAdapter_PreservesSupplementaryUnicodeAcrossChunkBoundaries() {
         const string sourceText = "\U0001F642X";
-        var section = new OneNoteSection { Name = "Unicode" };
+        var section = OneNoteSection.Create().Name("Unicode");
         var page = new OneNotePage { Title = "P" };
         page.DirectContent.Add(Paragraph(sourceText));
         section.AddPage(page);
@@ -339,7 +339,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_MarkdownEscapesLiteralCodeAndStrikethroughDelimiters() {
-        var section = new OneNoteSection { Name = "Literal delimiters" };
+        var section = OneNoteSection.Create().Name("Literal delimiters");
         var page = new OneNotePage { Title = "Literal `title` and ~~strike~~" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Literal `code` and ~~deleted~~" });
@@ -377,7 +377,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_UnknownLengthPayloadsRespectAggregateMaterializationLimit() {
-        var section = new OneNoteSection { Name = "Bounded assets" };
+        var section = OneNoteSection.Create().Name("Bounded assets");
         var page = new OneNotePage { Title = "Assets" };
         page.DirectContent.Add(new OneNoteEmbeddedFile {
             FileName = "first.bin",
@@ -463,7 +463,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_ProjectsStructuredTablesLinksAndStableAssetTargets() {
-        var section = new OneNoteSection { Name = "Structured section" };
+        var section = OneNoteSection.Create().Name("Structured section");
         var page = new OneNotePage { Title = "Structured page" };
         var table = new OneNoteTable { BordersVisible = true };
         var row = new OneNoteTableRow();
@@ -540,7 +540,7 @@ public sealed class ReaderOneNoteModularTests {
         var notebook = OneNoteNotebook.Create();
         notebook.Name = "Research";
         var group = new OneNoteSectionGroup { Name = "Archive" };
-        var section = new OneNoteSection { Name = "Experiments" };
+        var section = OneNoteSection.Create().Name("Experiments");
         var parent = new OneNotePage { Title = "Alpha", Level = 0 };
         var parentText = new OneNoteParagraph();
         parentText.Runs.Add(new OneNoteTextRun { Text = "Parent observation" });
@@ -602,7 +602,7 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_BoundsUntrustedPageHierarchyDepth() {
-        var section = new OneNoteSection { Name = "Bounded hierarchy" };
+        var section = OneNoteSection.Create().Name("Bounded hierarchy");
         section.AddPage(new OneNotePage { Title = "Deep page", Level = int.MaxValue });
 
         ReaderChunk chunk = Assert.Single(OneNoteReaderAdapter.ReadDocument(section).Chunks);
@@ -646,7 +646,7 @@ public sealed class ReaderOneNoteModularTests {
         var notebook = OneNoteNotebook.Create();
         notebook.Name = "Large package";
         for (int index = 0; index < ReaderOptions.DefaultDetectionMaxContainerEntries; index++) {
-            notebook.AddSection(new OneNoteSection { Name = "Section " + index.ToString("D4", CultureInfo.InvariantCulture) });
+            notebook.AddSection(OneNoteSection.Create().Name("Section " + index.ToString("D4", CultureInfo.InvariantCulture)));
         }
         byte[] package = notebook.ToBytes(new OneNoteSaveOptions { ValidateRoundTrip = false });
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOneNoteHandler().Build();
@@ -727,7 +727,7 @@ public sealed class ReaderOneNoteModularTests {
     private static byte[] CreateOneNotePackage() {
         var notebook = OneNoteNotebook.Create();
         notebook.Name = "Packaged notebook";
-        var section = new OneNoteSection { Name = "Packaged section" };
+        var section = OneNoteSection.Create().Name("Packaged section");
         var page = new OneNotePage { Title = "Packaged page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Offline package content" });
@@ -738,7 +738,7 @@ public sealed class ReaderOneNoteModularTests {
     }
 
     private static OneNoteSection SectionWithPage(string sectionName, string pageTitle) {
-        var section = new OneNoteSection { Name = sectionName };
+        var section = OneNoteSection.Create().Name(sectionName);
         section.AddPage(new OneNotePage { Title = pageTitle });
         return section;
     }

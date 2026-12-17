@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Pdf {
                     #region Excerpt:executive-pdf-dashboard
                     document.Page(page => {
                         page.Size(OfficePageSizes.A4).Landscape().Margin(global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(38), global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(42));
-                        page.DefaultParagraphStyle(new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(5) });
+                        page.DefaultParagraphStyle(new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(5) });
                         page.Content(content => {
                             content.Item(item => item.H1("Quarterly operations dashboard", OfficeAlignment.Left));
                             content.Item(item => item.Paragraph(p => p.AddText("Service levels, resolved volume and the decisions needed for Q4."), style: new PdfParagraphStyle { SpacingAfter = OfficeLength.Points(10) }));
@@ -82,7 +82,7 @@ namespace OfficeIMO.Examples.Pdf {
         }
 
         private static PdfParagraphStyle SectionLabel() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), LineSpacing = PdfLineSpacing.Multiple(1.1) };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), LineSpacing = OfficeLineSpacing.Multiple(1.1) };
         }
 
         // The chart fills the 58 % column so its right edge lines up with the table below:

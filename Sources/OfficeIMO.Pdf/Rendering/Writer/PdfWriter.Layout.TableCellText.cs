@@ -126,7 +126,7 @@ internal static partial class PdfWriter {
             PdfTableCellParagraph paragraph = paragraphs[paragraphIndex];
             PdfParagraphStyle paragraphStyle = CreateTableCellParagraphStyle(paragraph, cellInnerWidth);
             double paragraphFontSize = (paragraphStyle.FontSize?.ToPoints()) ?? fontSize;
-            double paragraphLeading = paragraphStyle.LineHeight.HasValue || paragraphStyle.LineSpacing != null
+            double paragraphLeading = paragraphStyle.LineHeight.HasValue || paragraphStyle.LayoutLineSpacing != null
                 ? GetParagraphLeading(paragraphStyle, paragraphFontSize) : leading;
             var paragraphFrame = GetParagraphTextFrame(paragraphStyle, 0D, wrapWidth);
             var alignmentFrame = wrapWidth > cellInnerWidth
@@ -146,7 +146,7 @@ internal static partial class PdfWriter {
                 paragraphFrame.FirstLineX - paragraphFrame.X,
                 GetParagraphTabStopWidth(paragraphStyle),
                 options,
-                paragraphStyle.TabStops.ToArray(), lineSpacing: paragraphStyle.LineSpacing, purpose: purpose,
+                paragraphStyle.TabStops.ToArray(), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
                 inlineRuleWidth: alignmentFrame.Width, firstLineInlineRuleWidth: alignmentFrame.FirstLineWidth,
                 wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Alignment ?? OfficeAlignment.Left),
                 cancellationToken: cancellationToken);
@@ -223,7 +223,7 @@ internal static partial class PdfWriter {
         double firstLineIndent = System.Math.Max(-maximumSafeIndentMagnitude, System.Math.Min(paragraph.FirstLineIndent.ToPoints(), textWidth - minimumTextWidth));
         var style = new PdfParagraphStyle {
             FontSize = paragraph.FontSize,
-            LineSpacing = paragraph.LineSpacing,
+            LayoutLineSpacing = paragraph.LineSpacing,
             LineHeight = paragraph.LineHeight,
             IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndent),
             IndentEnd = global::OfficeIMO.OfficeLength.Points(rightIndent),

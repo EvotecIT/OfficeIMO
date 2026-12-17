@@ -16,6 +16,14 @@ public static class JupyterMarkdownConverterExtensions {
         out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         Project(notebook, options, preserveSource: false, out report, cancellationToken);
 
+    /// <summary>Projects the notebook asynchronously and returns the model and fidelity report together.</summary>
+    public static Task<OfficeConversionResult<MarkdownDocument>> ToMarkdownAsync(this JupyterDocument notebook,
+        JupyterMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() =>
+            (notebook.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+    }
+
     /// <summary>Writes Markdown text, optionally preserving the exact source within Markdown cells.</summary>
     internal static string ToMarkdownText(this JupyterDocument notebook, JupyterMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {

@@ -5,13 +5,12 @@ namespace OfficeIMO.Reader.OneNote;
 
 internal static partial class OneNoteReaderAdapter {
     private static PageSelection SelectPages(OneNoteSection source, ReaderOneNoteOptions options) {
-        var projection = new OneNoteSection {
-            Name = source.Name,
-            SourcePath = source.SourcePath,
-            Id = source.Id,
-            Color = source.Color,
-            TableOfContentsOrder = source.TableOfContentsOrder
-        };
+        var projection = OneNoteSection.Create()
+            .Name(source.Name)
+            .SourcePath(source.SourcePath)
+            .Id(source.Id)
+            .Color(source.Color)
+            .TableOfContentsOrder(source.TableOfContentsOrder);
         foreach (OneNoteDiagnostic diagnostic in source.Diagnostics) projection.DiagnosticList.Add(diagnostic);
         foreach (OneNoteRevision revision in source.Revisions) projection.RevisionList.Add(revision);
         foreach (OneNoteOpaqueObject item in source.UnknownObjects) projection.UnknownObjectList.Add(item);

@@ -79,7 +79,7 @@ public sealed class PdfContinuousRunningStoryTests {
         document.BeginRunningContentSection(1, next.Options);
         document.Paragraph(paragraph => paragraph.AddText("NEXT_FRAME_BODY"), style: new PdfParagraphStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
-            LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(80)), KeepTogether = true, WidowControl = false
+            LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(80)), KeepTogether = true, WidowControl = false
         });
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -171,7 +171,7 @@ public sealed class PdfContinuousRunningStoryTests {
 
     private static PdfParagraphStyle Style() => new() {
         FontSize = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
-        LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(24)), WidowControl = false
+        LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(24)), WidowControl = false
     };
 
     private static void Line(PdfDocument document, string value) =>

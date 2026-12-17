@@ -59,12 +59,11 @@ public sealed class OutlookItemProjectionTests {
             EndTimeZoneDefinition = new byte[] { 7 },
             RecurrenceTimeZoneDefinition = new byte[] { 8 }
         };
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Planning",
-            Appointment = appointment
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Planning")
+            .Appointment(appointment);
 
         byte[] bytes = Write(source);
         EmailDocument result = Read(bytes);
@@ -149,12 +148,11 @@ public sealed class OutlookItemProjectionTests {
         contact.Email2.AddressType = "EX";
         contact.Email3.Address = "ada@example.net";
 
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Contact,
-            Subject = "Ada Lovelace",
-            Contact = contact
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Contact)
+            .Subject("Ada Lovelace")
+            .Contact(contact);
         byte[] bytes = Write(source);
         OutlookContact result = Read(bytes).Contact!;
 
@@ -220,12 +218,11 @@ public sealed class OutlookItemProjectionTests {
         };
         task.Contacts.Add("Grace");
         task.Companies.Add("Analytical");
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Calculate",
-            Task = task
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Calculate")
+            .Task(task);
         byte[] bytes = Write(source);
         OutlookTask result = Read(bytes).Task!;
 
@@ -254,10 +251,10 @@ public sealed class OutlookItemProjectionTests {
     [Fact]
     public void RoundTripsJournalAndNoteProjections() {
         DateTimeOffset now = new DateTimeOffset(2026, 9, 2, 8, 0, 0, TimeSpan.Zero);
-        EmailDocument journal = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Journal,
-            Journal = new OutlookJournal {
+        EmailDocument journal = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Journal)
+            .Journal(new OutlookJournal {
                 Start = now,
                 End = now.AddMinutes(30),
                 DurationMinutes = 30,
@@ -268,8 +265,7 @@ public sealed class OutlookItemProjectionTests {
                 DocumentSaved = true,
                 DocumentRouted = false,
                 DocumentPosted = true
-            }
-        };
+            });
         byte[] journalBytes = Write(journal);
         OutlookJournal journalResult = Read(journalBytes).Journal!;
         Assert.Equal("Phone call", journalResult.Type);
@@ -284,11 +280,10 @@ public sealed class OutlookItemProjectionTests {
             Assert.True(oracle.Log.DocumentPrinted);
         }
 
-        EmailDocument note = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Note,
-            Note = new OutlookNote { Color = 3, Width = 500, Height = 300, X = 40, Y = 60 }
-        };
+        EmailDocument note = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Note)
+            .Note(new OutlookNote { Color = 3, Width = 500, Height = 300, X = 40, Y = 60 });
         OutlookNote noteResult = Read(Write(note)).Note!;
         Assert.Equal(3, noteResult.Color);
         Assert.Equal(500, noteResult.Width);

@@ -87,7 +87,7 @@ public partial class PdfPageFootnoteTests {
             PdfListItem.Rich(new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(0, 12).Select(index => $"ListLine{index:D2}"))).Bold() }),
             PdfListItem.Plain("SecondItem"), PdfListItem.Plain("ThirdItem")
         }, style: new PdfListStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), IndentStart = global::OfficeIMO.OfficeLength.Points(4),
+            FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), IndentStart = global::OfficeIMO.OfficeLength.Points(4),
             MarkerWidth = global::OfficeIMO.OfficeLength.Points(12), MarkerGap = global::OfficeIMO.OfficeLength.Points(3), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         }), new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
@@ -192,7 +192,7 @@ public partial class PdfPageFootnoteTests {
     }
 
     private static PdfParagraphStyle NoteLineStyle(double leading) => new() {
-        FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(leading)), WidowControl = false,
+        FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(leading)), WidowControl = false,
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
     };
 }

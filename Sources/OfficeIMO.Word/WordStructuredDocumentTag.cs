@@ -223,7 +223,6 @@ namespace OfficeIMO.Word {
         /// Sets the font size in points and returns the instance for chaining.
         /// </summary>
         /// <param name="fontSize">Font size in points.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal WordStructuredDocumentTag SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
             FontSize = fontSize;
             return this;

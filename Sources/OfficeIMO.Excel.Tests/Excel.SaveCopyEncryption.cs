@@ -178,7 +178,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
             string? source = refusal == "macro-type" ? Path.Combine(directory, "source.xlsm") : null;
             using var document = source == null ? ExcelDocument.Create() : ExcelDocument.Create(source);
             document.AddSheet("Data").Cell(1, 1).Value(42d);
-            Assert.False(document.HasMacros);
+            Assert.False(document.HasVbaProject);
             string extension = refusal == "xml" ? ".xml" : refusal == "xls-password" ? ".xls" : refusal == "xlsb-policy" ? ".xlsb" : ".xlsx";
             string destination = Path.Combine(directory, "copy" + extension);
             File.WriteAllBytes(destination, sentinel);

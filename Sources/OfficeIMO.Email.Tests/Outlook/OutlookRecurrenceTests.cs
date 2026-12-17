@@ -461,17 +461,16 @@ public sealed class OutlookRecurrenceTests {
     public void RoundTripsTypedAppointmentRecurrenceThroughMsg() {
         OutlookRecurrence recurrence = OutlookRecurrenceBinary.DecodeAppointment(
             FromHex(MicrosoftWeeklyWithException));
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            OutlookCodePage = 1250,
-            Subject = "Recurring appointment",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .OutlookCodePage(1250)
+            .Subject("Recurring appointment")
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2007, 3, 26, 10, 0, 0, TimeSpan.Zero),
                 End = new DateTimeOffset(2007, 3, 26, 10, 30, 0, TimeSpan.Zero),
                 Recurrence = recurrence
-            }
-        };
+            });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument result = new EmailDocumentReader().ReadDocument(bytes).Document;
@@ -497,12 +496,11 @@ public sealed class OutlookRecurrenceTests {
             RangeKind = OutlookRecurrenceRangeKind.OccurrenceCount,
             OccurrenceCount = 5
         };
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Recurring task",
-            Task = new OutlookTask { Recurrence = recurrence }
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Recurring task")
+            .Task(new OutlookTask { Recurrence = recurrence });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument result = new EmailDocumentReader().ReadDocument(bytes).Document;

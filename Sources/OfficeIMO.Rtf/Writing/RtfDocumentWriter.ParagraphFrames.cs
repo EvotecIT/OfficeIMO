@@ -8,8 +8,8 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\absh", frame.HeightTwips);
         if (frame.HorizontalAnchor.HasValue) {
             builder.Append(frame.HorizontalAnchor.Value switch {
-                RtfParagraphFrameHorizontalAnchor.Margin => @"\phmrg",
-                RtfParagraphFrameHorizontalAnchor.Page => @"\phpg",
+                RtfFrameHorizontalAnchor.Margin => @"\phmrg",
+                RtfFrameHorizontalAnchor.Page => @"\phpg",
                 _ => @"\phcol"
             });
         }
@@ -17,8 +17,8 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphFrameHorizontalPosition(builder, frame.HorizontalPosition, frame.HorizontalPositionTwips);
         if (frame.VerticalAnchor.HasValue) {
             builder.Append(frame.VerticalAnchor.Value switch {
-                RtfParagraphFrameVerticalAnchor.Paragraph => @"\pvpara",
-                RtfParagraphFrameVerticalAnchor.Page => @"\pvpg",
+                RtfFrameVerticalAnchor.Paragraph => @"\pvpara",
+                RtfFrameVerticalAnchor.Page => @"\pvpg",
                 _ => @"\pvmrg"
             });
         }
@@ -47,26 +47,26 @@ internal static partial class RtfDocumentWriter {
         }
     }
 
-    private static void WriteParagraphFrameHorizontalPosition(StringBuilder builder, RtfParagraphFrameHorizontalPosition? position, int? twips) {
+    private static void WriteParagraphFrameHorizontalPosition(StringBuilder builder, RtfFrameHorizontalPosition? position, int? twips) {
         if (!position.HasValue) return;
 
         switch (position.Value) {
-            case RtfParagraphFrameHorizontalPosition.Absolute:
+            case RtfFrameHorizontalPosition.Absolute:
                 AppendOptionalTwips(builder, @"\posx", twips);
                 return;
-            case RtfParagraphFrameHorizontalPosition.NegativeAbsolute:
+            case RtfFrameHorizontalPosition.NegativeAbsolute:
                 AppendOptionalTwips(builder, @"\posnegx", twips);
                 return;
-            case RtfParagraphFrameHorizontalPosition.Center:
+            case RtfFrameHorizontalPosition.Center:
                 builder.Append(@"\posxc");
                 return;
-            case RtfParagraphFrameHorizontalPosition.Right:
+            case RtfFrameHorizontalPosition.Right:
                 builder.Append(@"\posxr");
                 return;
-            case RtfParagraphFrameHorizontalPosition.Inside:
+            case RtfFrameHorizontalPosition.Inside:
                 builder.Append(@"\posxi");
                 return;
-            case RtfParagraphFrameHorizontalPosition.Outside:
+            case RtfFrameHorizontalPosition.Outside:
                 builder.Append(@"\posxo");
                 return;
             default:
@@ -75,29 +75,29 @@ internal static partial class RtfDocumentWriter {
         }
     }
 
-    private static void WriteParagraphFrameVerticalPosition(StringBuilder builder, RtfParagraphFrameVerticalPosition? position, int? twips) {
+    private static void WriteParagraphFrameVerticalPosition(StringBuilder builder, RtfFrameVerticalPosition? position, int? twips) {
         if (!position.HasValue) return;
 
         switch (position.Value) {
-            case RtfParagraphFrameVerticalPosition.Absolute:
+            case RtfFrameVerticalPosition.Absolute:
                 AppendOptionalTwips(builder, @"\posy", twips);
                 return;
-            case RtfParagraphFrameVerticalPosition.NegativeAbsolute:
+            case RtfFrameVerticalPosition.NegativeAbsolute:
                 AppendOptionalTwips(builder, @"\posnegy", twips);
                 return;
-            case RtfParagraphFrameVerticalPosition.Center:
+            case RtfFrameVerticalPosition.Center:
                 builder.Append(@"\posyc");
                 return;
-            case RtfParagraphFrameVerticalPosition.Bottom:
+            case RtfFrameVerticalPosition.Bottom:
                 builder.Append(@"\posyb");
                 return;
-            case RtfParagraphFrameVerticalPosition.Inline:
+            case RtfFrameVerticalPosition.Inline:
                 builder.Append(@"\posyil");
                 return;
-            case RtfParagraphFrameVerticalPosition.Inside:
+            case RtfFrameVerticalPosition.Inside:
                 builder.Append(@"\posyin");
                 return;
-            case RtfParagraphFrameVerticalPosition.Outside:
+            case RtfFrameVerticalPosition.Outside:
                 builder.Append(@"\posyout");
                 return;
             default:

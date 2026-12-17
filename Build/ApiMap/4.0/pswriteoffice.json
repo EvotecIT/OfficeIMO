@@ -1227,6 +1227,18 @@
         "before": "$options = New-OfficeHtmlRtfOptions -Font Arial",
         "after": "$options = New-OfficeHtmlWordOptions -Font Arial\nConvert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $options"
       }
+    },
+    {
+      "id": "excel-text-baseline",
+      "title": "Excel text baseline",
+      "action": "change",
+      "old": [
+        "Add-OfficeExcelText"
+      ],
+      "new": [
+        "Add-OfficeExcelText"
+      ],
+      "replacement": "Replace `-VerticalAlignment Superscript` on `Add-OfficeExcelText` with `-Baseline Superscript`. Use `Subscript` for lowered text."
     }
   ]
 }

@@ -26,7 +26,7 @@ byte[] pdf = html.RenderPdf(request).Value.ToBytes();
 
 ## HTML images with a render request
 
-`html.RenderImages(request)` → `html.ToImages(request)`, and `RenderImagesAsync` → `ToImagesAsync`.
+For an explicit render request use `html.RenderImages(request)` or `(await html.RenderImagesAsync(request)).Value`. The async result also carries the report. With export options use `html.ToImages(options)` or `html.ToImagesAsync(options)`.
 
 ## Browser PDF capture
 
@@ -389,3 +389,7 @@ Parse HTML to get a document; the constructor was used only by the parser.
 ## Selecting the HTML body
 
 Use `BodyContentsOnly` for loading and normalization as well as Markdown export. It still defaults to `true`. Set it to `false` to include the document root.
+
+## Place captions above or below a table
+
+Use `OfficeIMO.Word.WordCaptionPosition` for `HtmlWordExportOptions.TableCaptionPosition` and `WordCaptionOptions.Position`. The values `Above` and `Below` keep their numbers. PowerShell accepts the same names. Native captions now reject undefined values before editing the document.

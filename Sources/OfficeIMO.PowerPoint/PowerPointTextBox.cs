@@ -183,13 +183,13 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies automatic spacing defaults to the textbox paragraphs.
         /// </summary>
         /// <param name="lineSpacing">Line spacing; defaults to 1.2 lines.</param>
-        /// <param name="spaceBefore">Space before each paragraph.</param>
-        /// <param name="spaceAfter">Space after each paragraph.</param>
+        /// <param name="spacingBefore">Space before each paragraph.</param>
+        /// <param name="spacingAfter">Space after each paragraph.</param>
         public PowerPointTextBox ApplyAutoSpacing(OfficeLineSpacing? lineSpacing = null,
-            global::OfficeIMO.OfficeLength? spaceBefore = null, global::OfficeIMO.OfficeLength? spaceAfter = null) {
+            global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null) {
             PowerPointParagraphStyle style = new(lineSpacing: lineSpacing ?? OfficeLineSpacing.Multiple(1.2D),
-                spaceBefore: spaceBefore,
-                spaceAfter: spaceAfter);
+                spacingBefore: spacingBefore,
+                spacingAfter: spacingAfter);
             return ApplyParagraphStyle(style);
         }
 

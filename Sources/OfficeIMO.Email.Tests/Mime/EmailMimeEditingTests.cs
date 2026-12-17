@@ -76,7 +76,7 @@ public sealed class EmailMimeEditingTests {
             "--a\r\nContent-Type: text/html\r\n\r\n<p>HTML fallback</p>\r\n" +
             "--a\r\nContent-Type: text/plain\r\n\r\nPreferred plain text\r\n--a--\r\n";
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(alternative));
-        var parent = new EmailDocument { Subject = "Outer" };
+        var parent = EmailDocument.Create().Subject("Outer");
         parent.AddAttachment(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = read.Document });
 
         byte[] data = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Eml, out EmailSaveReport result);

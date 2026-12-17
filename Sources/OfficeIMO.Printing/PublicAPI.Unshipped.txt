@@ -5,6 +5,8 @@
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.set -> void
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.get -> int
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.set -> void
+*REMOVED*OfficeIMO.Printing.PrintLayoutOptions.Pages.get -> OfficeIMO.OfficePageSelector?
+*REMOVED*OfficeIMO.Printing.PrintLayoutOptions.Pages.set -> void
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!
@@ -31,7 +33,10 @@ static OfficeIMO.Printing.PrintJobOptionsFluent.MaxSheets(this OfficeIMO.Printin
 *REMOVED*OfficeIMO.Printing.PrinterMedia.Deconstruct(out string! Id, out string! Name, out OfficeIMO.Pdf.PdfPageSize? Size) -> void
 *REMOVED*OfficeIMO.Printing.PrinterMedia.PrinterMedia(string! Id, string! Name, OfficeIMO.Pdf.PdfPageSize? Size) -> void
 *REMOVED*OfficeIMO.Printing.PrinterMedia.Size.get -> OfficeIMO.Pdf.PdfPageSize?
+*REMOVED*static OfficeIMO.Printing.PrintLayoutOptionsFluent.Pages(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Printing.PrintLayoutOptions!
 *REMOVED*static OfficeIMO.Printing.PrintLayoutOptionsFluent.PaperSize(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.Pdf.PdfPageSize? value) -> OfficeIMO.Printing.PrintLayoutOptions!
+OfficeIMO.Printing.PrintLayoutOptions.PageSelector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Printing.PrintLayoutOptions.PageSelector.set -> void
 OfficeIMO.Printing.PrinterMedia.Size.get -> OfficeIMO.OfficePageSize?
 OfficeIMO.Printing.PrinterMedia.Deconstruct(out string! Id, out string! Name, out OfficeIMO.OfficePageSize? Size) -> void
 OfficeIMO.Printing.PrinterCustomMediaRange.Minimum.get -> OfficeIMO.OfficePageSize
@@ -42,6 +47,7 @@ OfficeIMO.Printing.PrintSheet.PaperSize.get -> OfficeIMO.OfficePageSize
 OfficeIMO.Printing.PrinterMedia.PrinterMedia(string! Id, string! Name, OfficeIMO.OfficePageSize? Size) -> void
 OfficeIMO.Printing.PrinterCustomMediaRange.PrinterCustomMediaRange(OfficeIMO.OfficePageSize Minimum, OfficeIMO.OfficePageSize Maximum, bool IsRoll) -> void
 OfficeIMO.Printing.PrinterCustomMediaRange.Contains(OfficeIMO.OfficePageSize paper) -> bool
+static OfficeIMO.Printing.PrintLayoutOptionsFluent.PageSelector(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Printing.PrintLayoutOptions!
 static OfficeIMO.Printing.PrintLayoutOptionsFluent.PaperSize(this OfficeIMO.Printing.PrintLayoutOptions! printLayoutOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Printing.PrintLayoutOptions!
 *REMOVED*OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.get -> double
 *REMOVED*OfficeIMO.Printing.PrintDeliveryOptions.MaximumRasterDpi.set -> void

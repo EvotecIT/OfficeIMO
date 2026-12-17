@@ -8,8 +8,33 @@ public sealed class PdfListStyle {
     private global::OfficeIMO.OfficeLength? _fontSize;
     private double? _lineHeight;
 
+    private PdfStyleLineSpacing _spacing;
+
     /// <summary>Line spacing. When null the writer uses the built-in list line height.</summary>
-    public PdfLineSpacing? LineSpacing { get; set; }
+    public OfficeLineSpacing? LineSpacing {
+        get => _spacing.Value;
+        set => _spacing.Value = value;
+    }
+
+    /// <summary>Natural line height divided by font size for minimum line spacing. Defaults to 1.4.</summary>
+    public double NaturalLineHeightMultiplier {
+        get => _spacing.NaturalMultiplier;
+        set => _spacing.NaturalMultiplier = value;
+    }
+
+    internal PdfLineSpacing? LayoutLineSpacing {
+        get => _spacing.Layout;
+        set => _spacing.Layout = value;
+    }
+
+    internal void InheritLineSpacing(PdfListStyle defaults) {
+        if (LayoutLineSpacing == null) {
+            if (LineHeight.HasValue) return;
+            LineHeight = defaults.LineHeight;
+        }
+        _spacing.Inherit(defaults._spacing);
+    }
+
     private global::OfficeIMO.OfficeLength _indentStart;
     private global::OfficeIMO.OfficeLength? _markerGap;
     private global::OfficeIMO.OfficeLength? _markerWidth;
@@ -178,7 +203,7 @@ public sealed class PdfListStyle {
     public PdfListStyle Clone() {
         return new PdfListStyle {
             FontSize = FontSize,
-            LineSpacing = LineSpacing,
+            _spacing = _spacing,
             LineHeight = LineHeight,
             IndentStart = IndentStart,
             MarkerGap = MarkerGap,
@@ -214,7 +239,7 @@ public sealed class PdfListStyle {
     }
 
     internal double GetLeading(double fontSize) {
-        return LineSpacing?.GetAdvance(fontSize) ?? fontSize * (LineHeight ?? 1.4D);
+        return LayoutLineSpacing?.GetAdvance(fontSize) ?? fontSize * (LineHeight ?? 1.4D);
     }
 
     internal double GetMarkerGap(double defaultGap) {

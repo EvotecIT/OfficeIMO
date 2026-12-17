@@ -24,6 +24,7 @@ public class OfficeTableOptions {
     public IDictionary<string, string> HeaderRenames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Column alignments in output order. A null entry keeps the format's default alignment.</summary>
+    [PowerForge.Fluent.Child("ColumnAlignment")]
     public IList<OfficeAlignment?> Alignments { get; } = new List<OfficeAlignment?>();
 
     /// <summary>Cell formatters keyed by the original member name. Formatter failures propagate to the caller.</summary>

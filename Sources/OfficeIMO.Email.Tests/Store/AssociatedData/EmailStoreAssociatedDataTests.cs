@@ -18,37 +18,34 @@ public sealed class EmailStoreAssociatedDataTests {
             dictionary.Set("OLPrefsVersion", 1);
             dictionary.Set("piRemindDefault", true);
             dictionary.Set("piRemindDefaultDelta", 15);
-            var calendarConfiguration = new EmailDocument {
-                MessageClass = "IPM.Configuration.Calendar",
-                Subject = "Calendar options"
-            };
+            var calendarConfiguration = EmailDocument.Create()
+                .MessageClass("IPM.Configuration.Calendar")
+                .Subject("Calendar options");
             calendarConfiguration.Mapi.Set(MapiKnownProperties.PidTag.RoamingDatatypes, 0x00000004);
             calendarConfiguration.Mapi.Set(MapiKnownProperties.PidTag.RoamingDictionary, dictionary.ToXml());
             calendarConfiguration.MessageMetadata.ModifiedDate = stamp;
 
-            var view = new EmailDocument { MessageClass = "IPM.Microsoft.FolderDesign.NamedView" };
+            var view = EmailDocument.Create().MessageClass("IPM.Microsoft.FolderDesign.NamedView");
             view.Mapi.Set(MapiKnownProperties.PidTag.ViewDescriptorName, "Customer view");
             view.Mapi.Set(MapiKnownProperties.PidTag.ViewDescriptorVersion, 8);
             view.Mapi.Set(MapiKnownProperties.PidTag.ViewDescriptorBinary, ViewDescriptorHeader());
             view.Mapi.Set(MapiKnownProperties.PidTag.ViewDescriptorStrings, Array.Empty<byte>());
 
-            var rule = new EmailDocument {
-                MessageClass = "IPM.RuleOrganizer",
-                Subject = "Outlook Rules Organizer"
-            };
+            var rule = EmailDocument.Create()
+                .MessageClass("IPM.RuleOrganizer")
+                .Subject("Outlook Rules Organizer");
             rule.Mapi.Set(MapiKnownProperties.PidTag.RwRulesStream, new byte[] { 1, 3, 3, 7 });
 
-            var search = new EmailDocument { MessageClass = "IPM.Microsoft.Wunderbar.SFInfo" };
+            var search = EmailDocument.Create().MessageClass("IPM.Microsoft.Wunderbar.SFInfo");
             search.Mapi.Set(MapiKnownProperties.PidTag.SearchFolderTemplateId, 7);
             search.Mapi.Set(MapiKnownProperties.PidTag.SearchFolderId,
                 new Guid("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE").ToByteArray());
             search.Mapi.Set(MapiKnownProperties.PidTag.SearchFolderStorageType, 0);
             search.Mapi.Set(MapiKnownProperties.PidTag.SearchFolderDefinition, SearchDefinitionEnvelope());
 
-            var folderFields = new EmailDocument {
-                MessageClass = "IPM.Configuration.FolderFields",
-                Subject = "Folder fields"
-            };
+            var folderFields = EmailDocument.Create()
+                .MessageClass("IPM.Configuration.FolderFields")
+                .Subject("Folder fields");
             folderFields.UserProperties.Set("Case Number", "EVT-42", OutlookUserPropertyType.Text);
 
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
@@ -59,7 +56,7 @@ public sealed class EmailStoreAssociatedDataTests {
                 string commonViews = writer.AddFolder("Common Views", EmailStoreSpecialFolderKind.CommonViews,
                     containerClass: "IPF.Note");
                 string projects = writer.AddFolder("Projects", containerClass: "IPF.Note");
-                writer.AddItem(projects, new EmailDocument { MessageClass = "IPM.Note", Subject = "Visible" });
+                writer.AddItem(projects, EmailDocument.Create().MessageClass("IPM.Note").Subject("Visible"));
                 writer.AddItem(calendar, categories.ToAssociatedDocument(stamp), isAssociated: true);
                 writer.AddItem(calendar, calendarConfiguration, isAssociated: true);
                 writer.AddItem(commonViews, view, isAssociated: true);
@@ -121,7 +118,7 @@ public sealed class EmailStoreAssociatedDataTests {
             "lastTimeUsed=\"2026-07-18T10:00:00.000Z\" lastSessionUsed=\"0\" " +
             "guid=\"{11111111-2222-3333-4444-555555555555}\" future=\"keep\" />" +
             "<futureElement value=\"keep\" /></categories>";
-        var document = new EmailDocument { MessageClass = "IPM.Configuration.CategoryList" };
+        var document = EmailDocument.Create().MessageClass("IPM.Configuration.CategoryList");
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingDatatypes, 2);
         document.Mapi.Set(MapiKnownProperties.PidTag.RoamingXmlStream, Encoding.UTF8.GetBytes(xml));
 
@@ -141,30 +138,29 @@ public sealed class EmailStoreAssociatedDataTests {
         string path = TemporaryPstPath();
         DateTimeOffset asOf = new DateTimeOffset(2026, 7, 18, 12, 0, 0, TimeSpan.Zero);
         try {
-            var overdue = new EmailDocument { MessageClass = "IPM.Note", Subject = "Overdue" };
+            var overdue = EmailDocument.Create().MessageClass("IPM.Note").Subject("Overdue");
             overdue.MessageMetadata.Reminder.IsSet = true;
             overdue.MessageMetadata.Reminder.Time = asOf.AddMinutes(-5);
             overdue.MessageMetadata.Reminder.SignalTime = asOf.AddMinutes(-5);
 
-            var appointment = new EmailDocument {
-                MessageClass = "IPM.Appointment",
-                OutlookItemKind = OutlookItemKind.Appointment,
-                Subject = "Pending appointment",
-                Appointment = new OutlookAppointment {
+            var appointment = EmailDocument.Create()
+                .MessageClass("IPM.Appointment")
+                .OutlookItemKind(OutlookItemKind.Appointment)
+                .Subject("Pending appointment")
+                .Appointment(new OutlookAppointment {
                     Start = asOf.AddHours(2),
                     End = asOf.AddHours(3),
                     IsRecurring = false
-                }
-            };
+                });
             appointment.Appointment.Reminder.IsSet = true;
             appointment.Appointment.Reminder.DeltaMinutes = 30;
             appointment.Appointment.Reminder.Time = appointment.Appointment.Start;
 
-            var excluded = new EmailDocument { MessageClass = "IPM.Note", Subject = "Draft reminder" };
+            var excluded = EmailDocument.Create().MessageClass("IPM.Note").Subject("Draft reminder");
             excluded.MessageMetadata.Reminder.IsSet = true;
             excluded.MessageMetadata.Reminder.SignalTime = asOf.AddMinutes(-10);
 
-            var disabled = new EmailDocument { MessageClass = "IPM.Note", Subject = "Disabled" };
+            var disabled = EmailDocument.Create().MessageClass("IPM.Note").Subject("Disabled");
             disabled.MessageMetadata.Reminder.IsSet = false;
             disabled.MessageMetadata.Reminder.SignalTime = asOf.AddHours(1);
 

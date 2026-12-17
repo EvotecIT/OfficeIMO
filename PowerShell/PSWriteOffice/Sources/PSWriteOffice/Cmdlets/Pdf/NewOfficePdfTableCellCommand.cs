@@ -120,8 +120,8 @@ public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
             if (run.Color == null && Color.HasValue) run.Color(Color.Value);
             if (run.FontSize == null && Size.HasValue) run.FontSize(Size.Value);
         }
-        var cell = new PdfTableCell(content.Runs, ColumnSpan, Link, LinkContents, RowSpan,
-            content.CheckBoxes, content.Fields, content.Images, LinkBookmark, Bookmark).WithNoWrap(NoWrap);
+        var cell = PdfTableCell.RichTextCell(content.Runs, Link, LinkContents, LinkBookmark, Bookmark,
+            ColumnSpan, RowSpan, content.CheckBoxes, content.Fields, content.Images).WithNoWrap(NoWrap);
         var style = new OfficeTableCellStyle { FillColor = BackgroundColor?.ToString(), Align = Alignment?.ToString(), VerticalAlign = VerticalAlignment?.ToString() };
         WriteObject(new OfficeTableCellSpec(cell.Text, ColumnSpan, RowSpan, style.HasAnyValue ? style : null, runs: null, nativeCell: cell));
     }

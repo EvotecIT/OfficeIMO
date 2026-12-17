@@ -42,13 +42,13 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
     }
 
     /// <summary>Verifies the current local copy against its stored length and fingerprint before a host opens it.</summary>
-    public async Task VerifyAsync(OfficeWorkflowOutputRecovery recovery, CancellationToken token = default) {
+    public async Task VerifyAsync(OfficeWorkflowOutputRecovery recovery, CancellationToken cancellationToken = default) {
         string directory = ValidateRecordDirectory(recovery);
         using FileStream lease = OpenLease(Path.Combine(directory, ".lease"));
         OfficeWorkflowOutputRecovery current = ReadRecord(directory) ?? throw new IOException("The recovery record is no longer available.");
         if (current.Sha256 != recovery.Sha256 || current.Length != recovery.Length || current.FilePath != recovery.FilePath) throw new IOException("The recovery record changed.");
         string fingerprint = await OfficeStreamPublication.ReadFingerprintAsync(_ => Task.FromResult<Stream>(OpenArtifact(current.FilePath)),
-            MaxRetainedBytes, token).ConfigureAwait(false);
+            MaxRetainedBytes, cancellationToken).ConfigureAwait(false);
         if (!string.Equals(fingerprint, current.Sha256, StringComparison.OrdinalIgnoreCase)) throw new IOException("The recovery copy no longer matches the prepared artifact.");
     }
 

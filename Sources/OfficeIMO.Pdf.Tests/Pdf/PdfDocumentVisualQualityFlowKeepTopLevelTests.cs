@@ -299,11 +299,11 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content => {
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(70)
                             });
-                            column.Item().Paragraph(p => p.AddText("KeepWithRowLabel"), style: new PdfParagraphStyle {
+                            column.Paragraph(p => p.AddText("KeepWithRowLabel"), style: new PdfParagraphStyle {
                                 KeepWithNext = true
                             });
                         });
@@ -653,11 +653,11 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content => {
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(70)
                             });
-                            column.Item().H3("RowSignalHeading");
+                            column.H3("RowSignalHeading");
                         });
                         content.Row(row => row
                             .PercentColumn(50, column => column.Paragraph(p => p.AddText("RowSignalLeft")))

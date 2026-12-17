@@ -71,8 +71,8 @@ Lengths in the RTF model are `OfficeLength` values with no unit in the name: ind
 | `RtfParagraph.LeftIndentTwips` | `RtfParagraph.LeftIndent` |  |
 | `RtfParagraph.RightIndentTwips` | `RtfParagraph.RightIndent` |  |
 | `RtfParagraph.FirstLineIndentTwips` | `RtfParagraph.FirstLineIndent` |  |
-| `RtfParagraph.SpaceBeforeTwips` | `RtfParagraph.SpaceBefore` |  |
-| `RtfParagraph.SpaceAfterTwips` | `RtfParagraph.SpaceAfter` |  |
+| `RtfParagraph.SpaceBeforeTwips` | `RtfParagraph.SpacingBefore` |  |
+| `RtfParagraph.SpaceAfterTwips` | `RtfParagraph.SpacingAfter` |  |
 | `RtfParagraphFrame.WidthTwips` | `RtfParagraphFrame.Width` |  |
 | `RtfParagraphFrame.HeightTwips` | `RtfParagraphFrame.Height` |  |
 | `RtfParagraphFrame.HorizontalPositionTwips` | `RtfParagraphFrame.HorizontalOffset` |  |
@@ -89,8 +89,8 @@ Lengths in the RTF model are `OfficeLength` values with no unit in the name: ind
 | `RtfStyle.LeftIndentTwips` | `RtfStyle.LeftIndent` |  |
 | `RtfStyle.RightIndentTwips` | `RtfStyle.RightIndent` |  |
 | `RtfStyle.FirstLineIndentTwips` | `RtfStyle.FirstLineIndent` |  |
-| `RtfStyle.SpaceBeforeTwips` | `RtfStyle.SpaceBefore` |  |
-| `RtfStyle.SpaceAfterTwips` | `RtfStyle.SpaceAfter` |  |
+| `RtfStyle.SpaceBeforeTwips` | `RtfStyle.SpacingBefore` |  |
+| `RtfStyle.SpaceAfterTwips` | `RtfStyle.SpacingAfter` |  |
 | `RtfTableCell.RightBoundaryTwips` | `RtfTableCell.RightBoundary` |  |
 | `RtfTableCell.PaddingTopTwips` | `RtfTableCell.PaddingTop` |  |
 | `RtfTableCell.PaddingLeftTwips` | `RtfTableCell.PaddingLeft` |  |
@@ -409,3 +409,32 @@ Set and read colours as `OfficeColor?`. The colour table is managed for you: sav
 | `run.ForegroundColorIndex = document.AddColor(r, g, b)` | `run.ForegroundColor = OfficeColor.FromRgb(r, g, b)` |
 | `border.ColorIndex(index)` | `border.Color(color)` |
 | `document.GetColor(run.ForegroundColorIndex.Value)` | `run.ForegroundColor` |
+
+## RTF frames and borders
+
+Use the same positioning values on paragraph frames and table rows. Paragraph, character, row and cell borders also share a style enum. Member names and numeric values stay the same.
+
+| Before | After |
+| --- | --- |
+| `RtfParagraphFrameHorizontalAnchor` | `RtfFrameHorizontalAnchor` |
+| `RtfTableHorizontalAnchor` | `RtfFrameHorizontalAnchor` |
+| `RtfParagraphFrameHorizontalPosition` | `RtfFrameHorizontalPosition` |
+| `RtfTableHorizontalPosition` | `RtfFrameHorizontalPosition` |
+| `RtfParagraphFrameVerticalAnchor` | `RtfFrameVerticalAnchor` |
+| `RtfTableVerticalAnchor` | `RtfFrameVerticalAnchor` |
+| `RtfParagraphFrameVerticalPosition` | `RtfFrameVerticalPosition` |
+| `RtfTableVerticalPosition` | `RtfFrameVerticalPosition` |
+| `RtfParagraphBorderStyle` | `RtfBorderStyle` |
+| `RtfTableCellBorderStyle` | `RtfBorderStyle` |
+
+## Distinguish a color from a table index
+
+Replace `SetBackgroundColor(index)` with `BackgroundColorIndex(index)` on paragraphs, rows and cells. Replace `SetCharacterBackgroundColor(index)` with `CharacterBackgroundColorIndex(index)` on runs. Both take a one-based color table index. For an `OfficeColor`, use `BackgroundColor(color)` or `CharacterBackgroundColor(color)`. Passing null clears the color without a cast.
+
+## Read the destination of an RTF append
+
+Read `result.Value` after `AppendDocument`. The value is the destination instance. `AppendedBlockCount` still reports how many blocks were imported. Update serialized property mappings that used Document.
+
+| Before | After |
+| --- | --- |
+| `RtfDocumentMergeResult.Document` | `RtfDocumentMergeResult.Value` |

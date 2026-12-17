@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 "Closing section",
                 "Morph transition slide"
             });
-            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             PowerPointSlide results = presentation.AddSlide();
             AddTitleAndBody(

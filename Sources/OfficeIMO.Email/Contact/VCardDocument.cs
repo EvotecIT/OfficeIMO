@@ -19,7 +19,10 @@ public sealed class VCardCreateOptions {
 }
 
 /// <summary>A standalone vCard stream containing one or more ordered VCARD objects.</summary>
-public sealed partial class VCardDocument {
+public sealed partial class VCardDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private readonly List<ContentLineComponent> _cards = new List<ContentLineComponent>();
 
     /// <summary>Creates a document with one card of the version on the options, vCard 4.0 by default.</summary>

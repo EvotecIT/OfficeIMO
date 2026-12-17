@@ -17,7 +17,7 @@ public sealed class PdfColumnFrameRegressionTests {
         } };
         var imageStyle = new PdfImageStyle { ScaleDownToFit = true, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         byte[] image = PdfPngTestImages.CreateRgbPng(0, 160, 96);
-        var line = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
+        var line = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false };
         var document = PdfDocument.Create(options).Columns(content => {
             content.Paragraph(p => p.AddText("Lead"), style: line).Spacer(global::OfficeIMO.OfficeLength.Points(378));
@@ -167,7 +167,7 @@ public sealed class PdfColumnFrameRegressionTests {
     [InlineData(true)]
     public void Columns_ContinuedNoWrapTableTextShrinksToTheNewFrame(bool explicitSize) {
         string text = string.Join("\n", Enumerable.Range(1, 20).Select(i => $"LongMarker{i:D2}UnwrappedSuffix"));
-        var cell = (explicitSize ? new PdfTableCell(new[] { new PdfTextRun(text, fontSize: global::OfficeIMO.OfficeLength.Points(12)) }) : new PdfTableCell(text)).WithNoWrap();
+        var cell = (explicitSize ? PdfTableCell.RichTextCell(new[] { new PdfTextRun(text, fontSize: global::OfficeIMO.OfficeLength.Points(12)) }) : new PdfTableCell(text)).WithNoWrap();
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(new[] { new[] { cell } },
             new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D, ShrinkTextToFit = true, MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(4),
@@ -191,7 +191,7 @@ public sealed class PdfColumnFrameRegressionTests {
         var runs = new[] { new PdfTextRun(text, fontSize: ((double?)(explicitSize ? 12 : null) is double physicalLength14 ? global::OfficeIMO.OfficeLength.Points(physicalLength14) : (global::OfficeIMO.OfficeLength?)null)) };
         var cell = (paragraphs
             ? new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs) })
-            : new PdfTableCell(runs)).WithNoWrap().WithShrinkTextToFit();
+            : PdfTableCell.RichTextCell(runs)).WithNoWrap().WithShrinkTextToFit();
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(new[] { new[] { cell } },
             new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D, ShrinkTextToFit = false, MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(4),
@@ -277,7 +277,7 @@ public sealed class PdfColumnFrameRegressionTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
     };
     private static PdfParagraphStyle Paragraph() => new() {
-        LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
+        LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
     };
     private static PdfMultiColumnOptions Unequal() => new() {
         BalanceLastPage = false, ColumnDefinitions = new[] {

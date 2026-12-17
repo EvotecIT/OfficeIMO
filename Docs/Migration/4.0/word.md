@@ -340,7 +340,7 @@ Word, and the ODT, RTF, MHTML and XPS exporters that share it:
 - `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.
 - `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.
 - `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.
-- Streaming variants: `ToImages(consumer, options, cancellationToken)` and `ToImagesAsync(asyncConsumer, options, cancellationToken)`.
+- Stream images to a folder with `SaveAsImages(folder, options, cancellationToken)` or `SaveAsImagesAsync`.
 - ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`.
 
 ## Word to PDF options
@@ -832,7 +832,7 @@ var box = document.GetContentControl<WordCheckBox>("Agree", WordContentControlFo
 
 ## Word macros are handled as one VBA project
 
-`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.
+`GetVbaProjectBytes` returns null when there is no project. Both inspection and reading default to 64 MiB. Omit the limit to use that default or supply a positive limit. Zero is rejected. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.
 
 ```csharp
 // Before
@@ -1075,3 +1075,23 @@ if (run.VerticalTextAlignment == "Superscript" && paragraph.Alignment == "Center
 // After
 if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == OfficeAlignment.Center) { }
 ```
+
+## Clone a table after itself
+
+Call `table.Clone()` to place the copy immediately after the source table. Overloads taking an anchor still support placement relative to another element.
+
+## Apply a style defined in the document
+
+Use `paragraph.ApplyStyle(style)` and `paragraph.ApplyCharacterStyle(characterStyle)` for a style from `document.Styles`. Keep `Style` and `CharacterStyle` for built-in enum values, or pass `null` to clear the style.
+
+## Place a table or text box horizontally
+
+Use `WordHorizontalPlacement.Inside` or `.Outside` for text boxes and floating tables, including the PowerShell text box command. The new numbers match the table values. Migrate stored text box values by name, as 3 and 4 have exchanged meanings.
+
+## Insert an empty list item
+
+Use `list.AddItem(wordParagraph: paragraph, level: level)` to insert the first item after a paragraph. Later anchored additions follow the last list item. Use `list.AddItem()` for an empty item or supply text as the first argument. Replace method groups bound to the paragraph overload with lambdas.
+
+## Read repeating section values
+
+Replace `section.ExtractValue()` with `section.TextItems` to read text in document order. Assigning an empty sequence leaves one editable blank item.

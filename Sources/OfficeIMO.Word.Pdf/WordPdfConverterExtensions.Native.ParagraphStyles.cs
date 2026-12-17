@@ -39,7 +39,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeLineSpacing lineSpacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults);
             double lineHeight = lineSpacing.Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
             style.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults));
-            style.LineSpacing = lineSpacing.ToPdfLineSpacing(naturalLineHeight);
+            style.LayoutLineSpacing = lineSpacing.ToPdfLineSpacing(naturalLineHeight);
             OfficeXmlNode directSpacing = paragraph.Node().WChild("pPr").WChild("spacing");
             var spacingInLines = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults);
             NativeParagraphSpacing resolvedSpacing = ResolveNativeParagraphSpacing(paragraph, styleDefaults, nativeDefaults);

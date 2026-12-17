@@ -52,12 +52,11 @@ internal static class ThunderbirdMailboxScaleProbe {
             string nested = writer.AddFolder(NestedFolder, parent);
             writer.AddFolder(EmptyFolder, parent);
             for (int index = 0; index < count; index++) {
-                var message = new EmailDocument {
-                    Subject = Subject(index),
-                    MessageClass = "IPM.Note",
-                    From = new EmailAddress(Sender),
-                    Date = Timestamp(index)
-                };
+                var message = EmailDocument.Create()
+                    .Subject(Subject(index))
+                    .MessageClass("IPM.Note")
+                    .From(new EmailAddress(Sender))
+                    .Date(Timestamp(index));
                 message.Body.Text = Body(index);
                 message.MessageMetadata.IsRead = (Status(index) & 1) != 0;
                 if ((Status(index) & 4) != 0) message.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;

@@ -183,15 +183,15 @@ namespace OfficeIMO.Examples.Pdf {
         }
 
         private static PdfParagraphStyle TightParagraph() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2), LineSpacing = PdfLineSpacing.Multiple(1.15) };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2), LineSpacing = OfficeLineSpacing.Multiple(1.15) };
         }
 
         private static PdfParagraphStyle LabelParagraph() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = PdfLineSpacing.Multiple(1.1) };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = OfficeLineSpacing.Multiple(1.1) };
         }
 
         private static PdfParagraphStyle AddressParagraph() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = PdfLineSpacing.Multiple(1.35) };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = OfficeLineSpacing.Multiple(1.35) };
         }
     }
 }

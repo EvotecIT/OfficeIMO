@@ -372,13 +372,13 @@ public static partial class WordRtfConverterExtensions {
     // Alignments are w:jc tokens.
     private static OfficeAlignment? ToRtfTextAlignment(string? value) => value == "center" ? OfficeAlignment.Center : value == "right" ? OfficeAlignment.Right : value == "both" ? OfficeAlignment.Justify : value != null ? OfficeAlignment.Left : null;
     private static string ToWordTextAlignment(OfficeAlignment value) => value == OfficeAlignment.Center ? "center" : value == OfficeAlignment.Right ? "right" : value == OfficeAlignment.Justify ? "both" : "left";
-    private static RtfListLevelAlignment? ToRtfListAlignment(WordListLevelAlignment? value) => value switch {
-        WordListLevelAlignment.Center => RtfListLevelAlignment.Center,
-        WordListLevelAlignment.Right => RtfListLevelAlignment.Right,
-        WordListLevelAlignment.Left => RtfListLevelAlignment.Left,
+    private static OfficeHorizontalAlignment? ToRtfListAlignment(OfficeHorizontalAlignment? value) => value switch {
+        OfficeHorizontalAlignment.Center => OfficeHorizontalAlignment.Center,
+        OfficeHorizontalAlignment.Right => OfficeHorizontalAlignment.Right,
+        OfficeHorizontalAlignment.Left => OfficeHorizontalAlignment.Left,
         _ => null
     };
-    private static string ToWordListAlignment(RtfListLevelAlignment value) => value == RtfListLevelAlignment.Center ? "center" : value == RtfListLevelAlignment.Right ? "right" : "left";
+    private static string ToWordListAlignment(OfficeHorizontalAlignment value) => value == OfficeHorizontalAlignment.Center ? "center" : value == OfficeHorizontalAlignment.Right ? "right" : "left";
     // Follow characters are w:suff tokens.
     private static RtfListLevelFollowCharacter? ToRtfFollowCharacter(string? value) => value == "space" ? RtfListLevelFollowCharacter.Space : value == "nothing" ? RtfListLevelFollowCharacter.Nothing : value != null ? RtfListLevelFollowCharacter.Tab : null;
     private static string ToWordFollowCharacter(RtfListLevelFollowCharacter value) => value == RtfListLevelFollowCharacter.Space ? "space" : value == RtfListLevelFollowCharacter.Nothing ? "nothing" : "tab";

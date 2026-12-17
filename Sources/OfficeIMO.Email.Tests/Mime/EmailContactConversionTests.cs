@@ -26,13 +26,12 @@ public sealed class EmailContactConversionTests {
         contact.BusinessAddress.Formatted = "1 Engine Way, London";
         contact.BusinessAddress.CountryCode = "GB";
         contact.HasPicture = true;
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Contact,
-            MessageClass = "IPM.Contact",
-            Subject = "Ada Lovelace",
-            Contact = contact
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Contact)
+            .MessageClass("IPM.Contact")
+            .Subject("Ada Lovelace")
+            .Contact(contact);
         source.Body.Text = "Contact notes";
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
@@ -67,11 +66,10 @@ public sealed class EmailContactConversionTests {
         contact.Email1.Address = "/o=Example/ou=Exchange Administrative Group/cn=Recipients/cn=person";
         contact.Email1.AddressType = "EX";
         contact.Email1.OriginalEntryId = new byte[] { 1, 2, 3 };
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Contact,
-            Contact = contact
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Contact)
+            .Contact(contact);
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
 
@@ -577,12 +575,11 @@ public sealed class EmailContactConversionTests {
 
     [Fact]
     public void KeepsOrdinaryVcardAttachmentAlongsideGeneratedContact() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Contact,
-            Subject = "Generated contact",
-            Contact = new OutlookContact { DisplayName = "Generated contact" }
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Contact)
+            .Subject("Generated contact")
+            .Contact(new OutlookContact { DisplayName = "Generated contact" });
         byte[] ordinary = Encoding.ASCII.GetBytes(
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ordinary file\r\nEND:VCARD\r\n");
         source.AddAttachment(new EmailAttachment {

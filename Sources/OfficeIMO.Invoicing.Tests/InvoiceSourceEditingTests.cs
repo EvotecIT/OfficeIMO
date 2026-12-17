@@ -93,14 +93,26 @@ public sealed class InvoiceSourceEditingTests {
     }
 
     [Fact]
-    public void StreamCaptureIsBoundedAndPreservesCallerOwnership() {
+    public async Task StreamCaptureIsBoundedAndPreservesCallerOwnership() {
         byte[] bytes = Source(InvoiceSyntax.Ubl);
         using var stream = new MemoryStream(new byte[] { 1, 2 }.Concat(bytes).ToArray()); stream.Position = 2;
         Assert.Equal(bytes, InvoiceSourceDocument.Load(stream).ToBytes()); Assert.True(stream.CanRead);
+        stream.Position = 2;
+        using (var loaded = await InvoiceSourceDocument.LoadAsync(stream, new InvoiceLoadOptions { MaxInputBytes = bytes.Length })) {
+            Assert.Equal(bytes, loaded.ToBytes());
+            Assert.Null(loaded.FilePath);
+        }
+        Assert.Equal(stream.Length, stream.Position);
         var limit = new InvoiceLoadOptions { MaxInputBytes = 1024 };
         using var oversized = new MemoryStream(new byte[2048]);
         Assert.Throws<InvalidDataException>(() => InvoiceSourceDocument.Load(oversized, limit));
         Assert.Equal(1025L, oversized.Position); Assert.True(oversized.CanRead);
+        oversized.Position = 0;
+        await Assert.ThrowsAsync<InvalidDataException>(() => InvoiceSourceDocument.LoadAsync(oversized, limit));
+        Assert.InRange(oversized.Position, 0L, limit.MaxInputBytes + 1);
+        stream.Position = 2;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => InvoiceSourceDocument.LoadAsync(stream, cancellationToken: new CancellationToken(true)));
+        Assert.Equal(2L, stream.Position);
         Assert.Throws<ArgumentOutOfRangeException>(() => InvoiceSourceDocument.Load(bytes, new InvoiceLoadOptions { MaxInputBytes = 16L * 1024 * 1024 + 1 }));
         Assert.Throws<ArgumentException>(() => new InvoiceSourceEdits(number: new string('x', InvoiceSourceEdits.MaxTextCharacters + 1)));
         Assert.Throws<XmlException>(() => new InvoiceSourceEdits(number: "invalid\0number"));
@@ -114,7 +126,7 @@ public sealed class InvoiceSourceEditingTests {
     }
 
     [Fact]
-    public void SaveReportsTheTargetAndKeepsTheFilePath() {
+    public async Task SaveReportsTheTargetAndKeepsTheFilePath() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-invoice-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try {
@@ -127,6 +139,11 @@ public sealed class InvoiceSourceEditingTests {
             Assert.Equal(output, edited.FilePath);
             Assert.Equal(edited.ToBytes(), File.ReadAllBytes(output));
             Assert.Equal("SAVED", InvoiceSourceDocument.Load(output).Number);
+            int reports = 0;
+            using var reopened = await InvoiceSourceDocument.LoadAsync(output, new InvoiceLoadOptions { OnReport = _ => reports++ });
+            Assert.Equal("SAVED", reopened.Number);
+            Assert.Equal(Path.GetFullPath(output), reopened.FilePath);
+            Assert.Equal(1, reports);
         } finally {
             Directory.Delete(directory, recursive: true);
         }

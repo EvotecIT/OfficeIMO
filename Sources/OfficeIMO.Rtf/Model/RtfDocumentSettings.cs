@@ -121,9 +121,9 @@ public sealed partial class RtfDocumentSettings {
 
     /// <summary>Sets the default tab width.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfDocumentSettings SetDefaultTabWidth(OfficeLength width) {
-        if (width < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width), "Default tab width cannot be negative.");
-        DefaultTabWidth = width;
+    internal RtfDocumentSettings SetDefaultTabWidth(OfficeLength? value) {
+        if (value < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Default tab width cannot be negative.");
+        DefaultTabWidth = value;
         return this;
     }
 
@@ -146,11 +146,11 @@ public sealed partial class RtfDocumentSettings {
 
     /// <summary>Sets the document default alternate character count after Unicode escapes (0 through 8).</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfDocumentSettings SetUnicodeSkipCount(int count) {
-        if (count < 0 || count > RtfTextEncoding.MaxUnicodeFallbackCharacterCount)
-            throw new ArgumentOutOfRangeException(nameof(count),
+    internal RtfDocumentSettings SetUnicodeSkipCount(int? value) {
+        if (value < 0 || value > RtfTextEncoding.MaxUnicodeFallbackCharacterCount)
+            throw new ArgumentOutOfRangeException(nameof(value),
                 $"Unicode skip count must be between 0 and {RtfTextEncoding.MaxUnicodeFallbackCharacterCount}.");
-        UnicodeSkipCount = count;
+        UnicodeSkipCount = value;
         return this;
     }
 

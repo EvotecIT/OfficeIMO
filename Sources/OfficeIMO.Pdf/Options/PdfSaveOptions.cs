@@ -17,7 +17,11 @@ public sealed class PdfSaveOptions : OfficeOutputOptions {
 
     /// <summary>Encrypts this output after native fidelity validation. Null preserves existing security.</summary>
     /// <remarks>The input must be unencrypted and must not retain PDF/A, PDF/X or electronic-invoice identification. Use Security.Reencrypt with the current owner password to change existing security. This option does not change the live document's security configuration.</remarks>
+    [PowerForge.Fluent.NoFluent]
     public PdfStandardEncryptionOptions? Encryption { get; set; }
+
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetEncryption(PdfStandardEncryptionOptions? value) => Encryption = value;
 
     /// <summary>Creates an independent copy of these settings.</summary>
     public PdfSaveOptions Clone() => (PdfSaveOptions)CloneCore();

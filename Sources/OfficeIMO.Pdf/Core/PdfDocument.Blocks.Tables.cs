@@ -130,26 +130,7 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Adds a two-column label/value table for document metadata, invoice facts, definition lists, and similar report sections.
     /// </summary>
-    /// <param name="rows">Plain text label/value rows.</param>
-    /// <param name="alignment">Table alignment in the document flow.</param>
-    /// <param name="style">Optional table style. The style is cloned before header-row settings are applied.</param>
-    /// <param name="includeHeader">When true, emits a header row before the supplied values.</param>
-    /// <param name="keyHeader">Header text for the label column.</param>
-    /// <param name="valueHeader">Header text for the value column.</param>
-    public PdfTable AddKeyValueTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string?>> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") {
-        Guard.NotNull(rows, nameof(rows));
-        var keyValueRows = new System.Collections.Generic.List<PdfKeyValueRow>();
-        foreach (System.Collections.Generic.KeyValuePair<string, string?> row in rows) {
-            keyValueRows.Add(new PdfKeyValueRow(row.Key, row.Value));
-        }
-
-        return AddKeyValueTable(keyValueRows, alignment, style, includeHeader, keyHeader, valueHeader);
-    }
-
-    /// <summary>
-    /// Adds a two-column rich label/value table for document metadata, invoice facts, definition lists, and similar report sections.
-    /// </summary>
-    /// <param name="rows">Rich text label/value rows.</param>
+    /// <param name="rows">Plain or rich text label/value rows.</param>
     /// <param name="alignment">Table alignment in the document flow.</param>
     /// <param name="style">Optional table style. The style is cloned before header-row settings are applied.</param>
     /// <param name="includeHeader">When true, emits a header row before the supplied values.</param>
@@ -158,7 +139,6 @@ public sealed partial class PdfDocument {
     public PdfTable AddKeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") =>
         AddTableBlock(CreateKeyValueTableBlock(rows, alignment, style, includeHeader, keyHeader, valueHeader));
 
-    internal PdfDocument KeyValueTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string?>> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
     internal PdfDocument KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
 
     internal static TableBlock CreateKeyValueTableBlock(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") {

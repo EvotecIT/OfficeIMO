@@ -14,29 +14,11 @@ public static partial class EpubImageExportExtensions {
         });
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this EpubDocument document, EpubImageExportOptions? options = null,
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this EpubDocument document, EpubImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "EPUB", () => {
             EpubImageExportOptions resolved = options?.Clone() ?? new EpubImageExportOptions();
             return CreateEpubDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
-        });
-
-    /// <summary>Streams selected chapter images to a consumer so each payload can be released before the next one is encoded.</summary>
-    public static void ToImages(this EpubDocument document, OfficeImageExportConsumer consumer, EpubImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "EPUB", consumer, each => {
-            ArgumentNullException.ThrowIfNull(consumer);
-            EpubImageExportOptions resolved = options?.Clone() ?? new EpubImageExportOptions();
-            CreateEpubDocumentImageBatchOperation(document, resolved).ExportEach(each, cancellationToken);
-        });
-
-    /// <summary>Asynchronously streams selected chapter images to a consumer and resolves external resources through the configured resolver.</summary>
-    public static Task ToImagesAsync(this EpubDocument document, OfficeImageExportAsyncConsumer consumer, EpubImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "EPUB", consumer, each => {
-            ArgumentNullException.ThrowIfNull(consumer);
-            EpubImageExportOptions resolved = options?.Clone() ?? new EpubImageExportOptions();
-            return CreateEpubDocumentImageBatchOperation(document, resolved).ExportEachAsync(each, cancellationToken);
         });
 
     /// <summary>Saves selected images without retaining payloads and returns aggregate conversion evidence.</summary>

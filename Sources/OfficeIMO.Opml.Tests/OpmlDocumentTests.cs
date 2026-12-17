@@ -225,6 +225,11 @@ public sealed class OpmlDocumentTests {
             using var stream = File.OpenRead(path);
             Assert.Equal("Path", (await OpmlDocument.LoadAsync(stream)).Outlines.Single().Text);
             Assert.Equal("Path", OpmlDocument.Load(path).Outlines.Single().Text);
+            int reports = 0;
+            using var reopened = await OpmlDocument.LoadAsync(path, new OpmlLoadOptions { OnReport = _ => reports++ });
+            Assert.Equal("Path", reopened.Outlines.Single().Text);
+            Assert.Equal(Path.GetFullPath(path), reopened.FilePath);
+            Assert.Equal(1, reports);
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 

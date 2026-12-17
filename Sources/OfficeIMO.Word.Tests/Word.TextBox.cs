@@ -26,10 +26,10 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(3, document.TextBoxes[0].HorizontalPositionOffset?.ToCentimeters() ?? 0);
 
-                textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Left;
+                textBox.HorizontalAlignment = WordHorizontalPlacement.Left;
 
                 // horizontal alignment overwrites the horizontal position offset so only one will work
-                Assert.True(document.TextBoxes[0].HorizontalAlignment == WordTextBoxHorizontalAlignment.Left);
+                Assert.True(document.TextBoxes[0].HorizontalAlignment == WordHorizontalPlacement.Left);
                 Assert.True(document.TextBoxes[0].HorizontalPositionOffset?.ToCentimeters() == null);
 
 
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox2.HorizontalPositionOffset = OfficeLength.Centimeters(3);
                 textBox2.Paragraphs[0].Alignment = OfficeAlignment.Right;
-                textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                textBox2.HorizontalAlignment = WordHorizontalPlacement.Right;
 
                 Assert.True(document.Paragraphs.Count == 3);
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
 
                 var textBox3 = document.AddTextBox("My textbox in the center with borders");
                 textBox3.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox3.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
+                textBox3.HorizontalAlignment = WordHorizontalPlacement.Center;
                 textBox3.VerticalPositionOffset = OfficeLength.Centimeters(10);
                 textBox3.Paragraphs[0].Borders.BottomStyle = WordBorderStyle.BasicWideOutline;
 
@@ -309,42 +309,42 @@ namespace OfficeIMO.Tests {
 
                 var textBox2 = document.AddTextBox("My textbox 2 right - square", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                textBox2.HorizontalAlignment = WordHorizontalPlacement.Right;
                 textBox2.VerticalPositionOffset = OfficeLength.Centimeters(6);
 
                 Assert.True(textBox2.WrapText == WordTextWrapping.Square);
 
                 var textBox3 = document.AddTextBox("My textbox 3 center - tight", new WordTextBoxOptions { Wrapping = WordTextWrapping.Tight });
                 textBox3.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox3.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
+                textBox3.HorizontalAlignment = WordHorizontalPlacement.Center;
                 textBox3.VerticalPositionOffset = OfficeLength.Centimeters(6);
 
                 Assert.True(textBox3.WrapText == WordTextWrapping.Tight);
 
                 var textBox4 = document.AddTextBox("My textbox 4 left - behind text", new WordTextBoxOptions { Wrapping = WordTextWrapping.BehindText });
                 textBox4.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox4.HorizontalAlignment = WordTextBoxHorizontalAlignment.Left;
+                textBox4.HorizontalAlignment = WordHorizontalPlacement.Left;
                 textBox4.VerticalPositionOffset = OfficeLength.Centimeters(9);
 
                 Assert.True(textBox4.WrapText == WordTextWrapping.BehindText);
 
                 var textBox5 = document.AddTextBox("My textbox 5 right - in front of text", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 textBox5.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox5.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                textBox5.HorizontalAlignment = WordHorizontalPlacement.Right;
                 textBox5.VerticalPositionOffset = OfficeLength.Centimeters(9);
 
                 Assert.True(textBox5.WrapText == WordTextWrapping.InFrontOfText);
 
                 var textBox6 = document.AddTextBox("My textbox 6 left - top and bottom", new WordTextBoxOptions { Wrapping = WordTextWrapping.TopAndBottom });
                 textBox6.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox6.HorizontalAlignment = WordTextBoxHorizontalAlignment.Left;
+                textBox6.HorizontalAlignment = WordHorizontalPlacement.Left;
                 textBox6.VerticalPositionOffset = OfficeLength.Centimeters(12);
 
                 Assert.True(textBox6.WrapText == WordTextWrapping.TopAndBottom);
 
                 var textBox7 = document.AddTextBox("My textbox 7 right - through", new WordTextBoxOptions { Wrapping = WordTextWrapping.Through });
                 textBox7.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                textBox7.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                textBox7.HorizontalAlignment = WordHorizontalPlacement.Right;
                 textBox7.VerticalPositionOffset = OfficeLength.Centimeters(12);
 
                 Assert.True(textBox7.WrapText == WordTextWrapping.Through);
@@ -373,7 +373,7 @@ namespace OfficeIMO.Tests {
                     count += 3;
                     var textBox2 = document.AddTextBox("My textbox - " + wrapper, new WordTextBoxOptions { Wrapping = wrapper });
                     textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                    textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                    textBox2.HorizontalAlignment = WordHorizontalPlacement.Right;
                     textBox2.VerticalPositionOffset = OfficeLength.Centimeters(count);
                 }
 

@@ -109,7 +109,7 @@ public sealed class OfficeDiffTests {
 
     [Fact]
     public void ApplyReturnsTheNewValuesWhenTheComparerIgnoresCase() {
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareWords("Alpha beta", "alpha BETA", new OfficeDiffOptions { IgnoreCase = true });
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords("Alpha beta", "alpha BETA", new OfficeDiffOptions { IgnoreCase = true });
 
         Assert.True(diff.AreEqual);
         Assert.Equal("alpha BETA", Concat(diff.Apply(diff.Old)));
@@ -149,7 +149,7 @@ public sealed class OfficeDiffTests {
         string oldText = "void A() {\n  a();\n}\n\nvoid B() {\n  b();\n}\n";
         string newText = "void B() {\n  b();\n}\n\nvoid A() {\n  a();\n}\n";
 
-        OfficeDiffResult<OfficeTextToken> patience = OfficeDiff.CompareLines(oldText, newText, new OfficeDiffOptions { Algorithm = OfficeDiffAlgorithm.Patience });
+        OfficeDiffResult<OfficeDiffToken> patience = OfficeDiff.CompareLines(oldText, newText, new OfficeDiffOptions { Algorithm = OfficeDiffAlgorithm.Patience });
 
         Assert.Equal(newText, Concat(patience.Apply(patience.Old)));
         Assert.Contains(patience.Edits, edit => edit.Operation == OfficeDiffOperation.Equal && patience.Old[edit.OldStart].Text.StartsWith("void", StringComparison.Ordinal));
@@ -159,7 +159,7 @@ public sealed class OfficeDiffTests {
     public void SemanticCleanupMergesShortEqualitiesBetweenChanges() {
         var options = new OfficeDiffOptions { SemanticCleanup = true };
 
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareWords("the quick brown fox", "a slow red fox", options);
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords("the quick brown fox", "a slow red fox", options);
 
         IReadOnlyList<OfficeDiffHunk> regions = diff.GetChangedRegions();
         OfficeDiffHunk region = Assert.Single(regions);
@@ -169,7 +169,7 @@ public sealed class OfficeDiffTests {
 
     [Fact]
     public void WordChangesSlideToWholeSentences() {
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareWords("Keep this. Drop that. End.", "Keep this. End.");
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords("Keep this. Drop that. End.", "Keep this. End.");
 
         OfficeDiffEdit deletion = Assert.Single(diff.Edits, static edit => edit.Operation == OfficeDiffOperation.Delete);
         Assert.Equal("Drop that. ", Concat(diff.Old.Skip(deletion.OldStart).Take(deletion.OldLength)));
@@ -184,7 +184,7 @@ public sealed class OfficeDiffTests {
             string oldText = RandomText(random, vocabulary);
             string newText = random.Next(3) == 0 ? RandomText(random, vocabulary) : MutateText(random, oldText, vocabulary);
 
-            OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareWords(oldText, newText, new OfficeDiffOptions { Algorithm = algorithm });
+            OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords(oldText, newText, new OfficeDiffOptions { Algorithm = algorithm });
 
             Assert.Equal(newText, Concat(diff.Apply(diff.Old)));
             Assert.Equal(oldText, Concat(diff.Revert(diff.New)));
@@ -209,10 +209,10 @@ public sealed class OfficeDiffTests {
     public void TokenizersCoverTheSourceExactly() {
         string text = "Re\u0301sume\u0301 costs $5.00, \U0001F44D\U0001F3FD ok!\r\n東京は晴れ\nend";
 
-        foreach (IReadOnlyList<OfficeTextToken> tokens in new[] { OfficeTextTokenizer.Lines(text), OfficeTextTokenizer.Words(text), OfficeTextTokenizer.Characters(text) }) {
+        foreach (IReadOnlyList<OfficeDiffToken> tokens in new[] { OfficeTextTokenizer.Lines(text), OfficeTextTokenizer.Words(text), OfficeTextTokenizer.Characters(text) }) {
             Assert.Equal(text, Concat(tokens));
             int offset = 0;
-            foreach (OfficeTextToken token in tokens) {
+            foreach (OfficeDiffToken token in tokens) {
                 Assert.Equal(offset, token.Start);
                 offset += token.Length;
             }
@@ -221,7 +221,7 @@ public sealed class OfficeDiffTests {
 
     [Fact]
     public void WordTokenizerKeepsGraphemesAndSplitsIdeographs() {
-        IReadOnlyList<OfficeTextToken> tokens = OfficeTextTokenizer.Words("Re\u0301sume\u0301, \U0001F44D\U0001F3FD 東京");
+        IReadOnlyList<OfficeDiffToken> tokens = OfficeTextTokenizer.Words("Re\u0301sume\u0301, \U0001F44D\U0001F3FD 東京");
 
         Assert.Equal(new[] { "Re\u0301sume\u0301", ",", " ", "\U0001F44D\U0001F3FD", " ", "東", "京" }, tokens.Select(static token => token.Text));
         Assert.Equal(OfficeTextTokenKind.Word, tokens[0].Kind);
@@ -231,7 +231,7 @@ public sealed class OfficeDiffTests {
 
     [Fact]
     public void CharacterDiffNeverSplitsAGrapheme() {
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareCharacters("cafe\u0301", "cafe");
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareCharacters("cafe\u0301", "cafe");
 
         OfficeDiffEdit deletion = Assert.Single(diff.Edits, static edit => edit.Operation == OfficeDiffOperation.Delete);
         Assert.Equal("e\u0301", diff.Old[deletion.OldStart].Text);
@@ -262,7 +262,7 @@ public sealed class OfficeDiffTests {
     public void ChangeSetReportsKindsAnchorsAndMoves() {
         string oldText = "Alpha beta gamma delta epsilon zeta. Moved bit here. Iota kappa lambda mu nu. Old ending.";
         string newText = "Moved bit here. Alpha beta gamma delta epsilon zeta. Iota kappa lambda added words mu nu. New ending.";
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareWords(oldText, newText, new OfficeDiffOptions { SemanticCleanup = true });
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords(oldText, newText, new OfficeDiffOptions { SemanticCleanup = true });
 
         OfficeChangeSet changes = OfficeChangeSet.FromTextDiff(diff, new OfficeChangeSetOptions { OldSource = "old.txt", NewSource = "new.txt" });
 
@@ -278,7 +278,7 @@ public sealed class OfficeDiffTests {
 
     [Fact]
     public void MovesAreOrderedByTheirDestination() {
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareLines("Moved paragraph\nA\nB\n", "A\nExtra\nB\nMoved paragraph\n");
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareLines("Moved paragraph\nA\nB\n", "A\nExtra\nB\nMoved paragraph\n");
 
         OfficeChangeSet changes = OfficeChangeSet.FromTextDiff(diff);
 
@@ -288,7 +288,7 @@ public sealed class OfficeDiffTests {
 
     [Fact]
     public void PageCallbacksOnlyReceiveExistingTokenIndexes() {
-        OfficeDiffResult<OfficeTextToken> appended = OfficeDiff.CompareWords("one two", "one two three");
+        OfficeDiffResult<OfficeDiffToken> appended = OfficeDiff.CompareWords("one two", "one two three");
         int[] oldPages = Enumerable.Repeat(4, appended.Old.Count).ToArray();
         int[] newPages = Enumerable.Repeat(5, appended.New.Count).ToArray();
 
@@ -311,7 +311,7 @@ public sealed class OfficeDiffTests {
     public void CompareTokensIgnoresWhitespaceInsideLineTokens() {
         var options = new OfficeDiffOptions { IgnoreWhitespace = true };
 
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareTokens(OfficeTextTokenizer.Lines("a  b\n"), OfficeTextTokenizer.Lines("a b\n"), options);
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareTokens(OfficeTextTokenizer.Lines("a  b\n"), OfficeTextTokenizer.Lines("a b\n"), options);
 
         Assert.Empty(diff.GetChangedRegions());
     }
@@ -338,7 +338,7 @@ public sealed class OfficeDiffTests {
     [Theory]
     [MemberData(nameof(UnlimitedTimeouts))]
     public void UnlimitedTimeoutsNeverStopTheAlignment(TimeSpan timeout) {
-        OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareWords("one two three four", "one two 3 four", new OfficeDiffOptions { Timeout = timeout });
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords("one two three four", "one two 3 four", new OfficeDiffOptions { Timeout = timeout });
 
         Assert.False(diff.LimitReached);
         Assert.Single(diff.GetChangedRegions());
@@ -473,9 +473,9 @@ public sealed class OfficeDiffTests {
         return table[0, 0];
     }
 
-    private static string Concat(IEnumerable<OfficeTextToken> tokens) {
+    private static string Concat(IEnumerable<OfficeDiffToken> tokens) {
         var builder = new StringBuilder();
-        foreach (OfficeTextToken token in tokens) builder.Append(token.Text);
+        foreach (OfficeDiffToken token in tokens) builder.Append(token.Text);
         return builder.ToString();
     }
 }

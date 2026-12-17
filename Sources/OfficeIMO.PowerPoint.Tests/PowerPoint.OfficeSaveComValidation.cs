@@ -90,12 +90,12 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         variants.AddText("O x");
         variants.AddText("2").Superscript();
         PowerPointTextRun caps = variants.AddText(" small caps");
-        caps.Capitalization = PowerPointCapitalization.SmallCaps;
+        caps.Capitalization = OfficeCapitalization.SmallCaps;
         text.AddBullet("First bullet");
         text.AddBullet("Second bullet");
         text.AddNumberedItem("First step");
         text.AddNumberedItem("Second step");
-        text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: OfficeLength.Points(2));
+        text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: OfficeLength.Points(2));
         PowerPointTextBox callout = formatted.AddTextBox("Centered callout", OfficeLength.Points(660), OfficeLength.Points(100), OfficeLength.Points(240), OfficeLength.Points(120));
         callout.FillColor = OfficeColor.Parse("E7F7FF");
         callout.StrokeColor = Brand;

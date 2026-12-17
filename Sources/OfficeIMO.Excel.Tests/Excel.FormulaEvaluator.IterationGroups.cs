@@ -65,8 +65,8 @@ public partial class Excel {
         ExcelSheet left = workbook.Sheets.Single(sheet => sheet.Name == "Left");
         ExcelSheet right = workbook.Sheets.Single(sheet => sheet.Name == "Right");
 
-        Assert.Equal(0, right.RecalculateSupportedFormulas());
-        Assert.Equal(0, left.RecalculateSupportedFormulas());
+        Assert.Equal(0, right.Calculate());
+        Assert.Equal(0, left.Calculate());
 
         Assert.True(left.TryGetCachedFormulaValue(1, 1, out string? leftSeed));
         Assert.True(right.TryGetCachedFormulaValue(1, 1, out string? rightSeed));

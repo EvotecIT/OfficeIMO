@@ -21,7 +21,7 @@ public class PdfImportedColumnPreferenceTests {
             }
         };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
-            .Table(new[] { new[] { new PdfTableCell(runs) } }, style: style).ToBytes());
+            .Table(new[] { new[] { PdfTableCell.RichTextCell(runs) } }, style: style).ToBytes());
         Assert.Equal(string.Concat(Enumerable.Repeat("a-", runs.Length)),
             string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)));
     }
@@ -179,7 +179,7 @@ public class PdfImportedColumnPreferenceTests {
         if (inlineBox) {
             leftText = "AB";
             minimumContentWidth = 60D;
-            leftCell = new PdfTableCell(new[] {
+            leftCell = PdfTableCell.RichTextCell(new[] {
                 PdfTextRun.Create("A"),
                 PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(minimumContentWidth), global::OfficeIMO.OfficeLength.Points(8D), background: global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .5D, .8D))),
                 PdfTextRun.Create("B")

@@ -366,11 +366,11 @@
         },
         {
           "old": "IWorkPagesParagraphLayout.SpaceAfterPoints",
-          "new": "IWorkPagesParagraphLayout.SpaceAfter"
+          "new": "IWorkPagesParagraphLayout.SpacingAfter"
         },
         {
           "old": "IWorkPagesParagraphLayout.SpaceBeforePoints",
-          "new": "IWorkPagesParagraphLayout.SpaceBefore"
+          "new": "IWorkPagesParagraphLayout.SpacingBefore"
         },
         {
           "old": "IWorkPagesTable.FontSizePoints",
@@ -390,11 +390,11 @@
         },
         {
           "old": "IWorkParagraphStyle.SpaceAfterPoints",
-          "new": "IWorkParagraphStyle.SpaceAfter"
+          "new": "IWorkParagraphStyle.SpacingAfter"
         },
         {
           "old": "IWorkParagraphStyle.SpaceBeforePoints",
-          "new": "IWorkParagraphStyle.SpaceBefore"
+          "new": "IWorkParagraphStyle.SpacingBefore"
         },
         {
           "old": "IWorkTabStop.PositionPoints",
@@ -1545,7 +1545,7 @@
       "example": {
         "language": "csharp",
         "before": "string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false });\nstring pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DocumentTitle = \"Notebook\" });",
-        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToHtml(new OneNoteHtmlExportOptions {\n    Mode = OneNoteHtmlProjectionMode.VisualPages,\n    HtmlOptions = { DocumentOutput = { Title = \"Notebook\" } }\n});"
+        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToHtml(new OneNoteHtmlExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    HtmlOptions = { DocumentOutput = { Title = \"Notebook\" } }\n});"
       }
     },
     {
@@ -1579,12 +1579,12 @@
         {
           "old": "section.ToVisualPdf(options)",
           "new": "section.ToPdf(options)",
-          "note": "With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow."
+          "note": "With `Mode = OneNoteProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow."
         },
         {
           "old": "section.ToVisualHtml(options)",
           "new": "section.ToHtml(options)",
-          "note": "With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow."
+          "note": "With `Mode = OneNoteProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow."
         },
         {
           "old": "OneNoteVisualPdfExportOptions.PdfOptions",
@@ -1618,7 +1618,7 @@
       "example": {
         "language": "csharp",
         "before": "section.SaveAsVisualPdf(\"Planning.pdf\", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = \"Planning\" } } });",
-        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNotePdfProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
+        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
       }
     },
     {
@@ -2073,7 +2073,7 @@
         "OdpDocument.Create",
         "OdgDocument.Create"
       ],
-      "replacement": "Pick the typed document instead of passing a kind: `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. This replaces the `OdfCreateOptions` overloads described earlier for 4.0.",
+      "replacement": "Choose the factory that matches the document kind, such as `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. Choose a destination that matches the body. For example, a text document accepts `.odt`, `.ott` or `.fodt`. A new spreadsheet destination requires a spreadsheet document. Changing the extension alone cannot convert the content. Saving back to the original loaded path remains supported.",
       "example": {
         "language": "csharp",
         "before": "OdfDocument sheet = OdfDocument.Create(OdfDocumentKind.Spreadsheet, \"budget.ods\");",
@@ -3467,6 +3467,57 @@
       ],
       "new": [],
       "replacement": "The request model is internal to the OfficeIMO.Tool executable. The iworkOptions JSON field and its settings are unchanged."
+    },
+    {
+      "id": "odf-package-state",
+      "title": "OpenDocument package encryption state",
+      "action": "remove",
+      "old": [
+        "OdfSecurityInfo.IsDecrypted"
+      ],
+      "new": [
+        "OdfSecurityInfo.SourceIsEncrypted"
+      ],
+      "replacement": "Replace `IsDecrypted` with `document.Security.SourceIsEncrypted` to check the current package. Capture this value immediately after loading if you need the original state. Saving the current package can change it. Independent copies, including copies sent to another stream, `ToBytes()` and flat XML output leave it unchanged."
+    },
+    {
+      "id": "onenote-projection",
+      "title": "Share OneNote projection settings",
+      "action": "merge",
+      "old": [
+        "OneNoteHtmlProjectionMode",
+        "OneNotePdfProjectionMode"
+      ],
+      "new": [
+        "OneNoteProjectionMode"
+      ],
+      "replacement": "Import `OfficeIMO.OneNote` and set `Mode` to `OneNoteProjectionMode.VisualPages` for the original page layout. Both converters default to `SemanticDocument`."
+    },
+    {
+      "id": "confluence-site-uri",
+      "title": "Configure the Confluence site before opening a session",
+      "action": "rename",
+      "old": [
+        "ConfluenceSessionOptions.SiteUri"
+      ],
+      "new": [
+        "Uri? SiteUri"
+      ],
+      "replacement": "A new options object has no site URI. Set `SiteUri` to an absolute HTTPS URI before creating the session. Handle null when inspecting incomplete settings."
+    },
+    {
+      "id": "bibliography-save-format",
+      "title": "Save a bibliography in the destination format",
+      "action": "behavior",
+      "old": [
+        "BibliographyDocument.Save",
+        "BibliographyDocument.SaveAsync"
+      ],
+      "new": [
+        "BibliographyDocument.Save",
+        "BibliographyDocument.SaveAsync"
+      ],
+      "replacement": "A recognized new path selects the output format. For example, `document.Save(\"refs.json\")` writes CSL JSON. Both BibTeX and BibLaTeX use `.bib`. An explicit conflicting format on a new path raises `NotSupportedException` before writing. After saving a conversion, `Save()` and `SaveAsync()` keep the associated format. Stream and byte output still default to the source format."
     }
   ]
 }

@@ -74,8 +74,7 @@ public sealed class PdfImageOptimizationOptions {
 
     /// <summary>Creates an independent copy of these options.</summary>
     public PdfImageOptimizationOptions Clone() {
-        if (ResamplingMode < OfficeRasterResamplingMode.NearestNeighbor || ResamplingMode > OfficeRasterResamplingMode.Lanczos3)
-            throw new System.ArgumentOutOfRangeException(nameof(ResamplingMode));
+        OfficeRasterResampler.ValidateMode(ResamplingMode, nameof(ResamplingMode));
         if (MetadataPolicy < OfficeImageMetadataPolicy.Preserve || MetadataPolicy > OfficeImageMetadataPolicy.SelectiveCopy)
             throw new System.ArgumentOutOfRangeException(nameof(MetadataPolicy));
         if ((MetadataSelection & ~OfficeImageMetadataKinds.All) != 0)

@@ -663,41 +663,41 @@ internal static partial class RtfHtmlWriter {
         }
     }
 
-    private static string FormatTableAlignment(RtfTableAlignment alignment) {
+    private static string FormatTableAlignment(OfficeHorizontalAlignment alignment) {
         switch (alignment) {
-            case RtfTableAlignment.Center:
+            case OfficeHorizontalAlignment.Center:
                 return "center";
-            case RtfTableAlignment.Right:
+            case OfficeHorizontalAlignment.Right:
                 return "right";
             default:
                 return "left";
         }
     }
 
-    private static string FormatCellBorderStyle(RtfTableCellBorderStyle style) {
+    private static string FormatCellBorderStyle(RtfBorderStyle style) {
         switch (style) {
-            case RtfTableCellBorderStyle.Double:
+            case RtfBorderStyle.Double:
                 return "double";
-            case RtfTableCellBorderStyle.Dotted:
+            case RtfBorderStyle.Dotted:
                 return "dotted";
-            case RtfTableCellBorderStyle.Dashed:
+            case RtfBorderStyle.Dashed:
                 return "dashed";
-            case RtfTableCellBorderStyle.None:
+            case RtfBorderStyle.None:
                 return "none";
             default:
                 return "solid";
         }
     }
 
-    private static string FormatParagraphBorderStyle(RtfParagraphBorderStyle style) {
+    private static string FormatParagraphBorderStyle(RtfBorderStyle style) {
         switch (style) {
-            case RtfParagraphBorderStyle.Double:
+            case RtfBorderStyle.Double:
                 return "double";
-            case RtfParagraphBorderStyle.Dotted:
+            case RtfBorderStyle.Dotted:
                 return "dotted";
-            case RtfParagraphBorderStyle.Dashed:
+            case RtfBorderStyle.Dashed:
                 return "dashed";
-            case RtfParagraphBorderStyle.None:
+            case RtfBorderStyle.None:
                 return "none";
             default:
                 return "solid";

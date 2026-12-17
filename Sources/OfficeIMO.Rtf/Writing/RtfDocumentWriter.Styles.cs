@@ -101,8 +101,8 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\fi", style.FirstLineIndentTwips);
         AppendOptionalTwips(builder, @"\sb", style.SpaceBeforeTwips);
         AppendOptionalTwips(builder, @"\sa", style.SpaceAfterTwips);
-        AppendOptionalBinary(builder, @"\sbauto", style.SpaceBeforeAuto);
-        AppendOptionalBinary(builder, @"\saauto", style.SpaceAfterAuto);
+        AppendOptionalBinary(builder, @"\sbauto", style.SpacingBeforeAuto);
+        AppendOptionalBinary(builder, @"\saauto", style.SpacingAfterAuto);
         AppendOptionalTwips(builder, @"\sl", style.LineSpacingTwips);
         AppendOptionalBinary(builder, @"\slmult", style.LineSpacingMultiple);
         AppendOptionalTwips(builder, @"\cbpat", style.BackgroundColorIndex);
@@ -170,8 +170,8 @@ internal static partial class RtfDocumentWriter {
         WriteTableRowPositioning(builder, row);
         if (row.Alignment.HasValue) {
             builder.Append(row.Alignment.Value switch {
-                RtfTableAlignment.Center => @"\trqc",
-                RtfTableAlignment.Right => @"\trqr",
+                OfficeHorizontalAlignment.Center => @"\trqc",
+                OfficeHorizontalAlignment.Right => @"\trqr",
                 _ => @"\trql"
             });
         }

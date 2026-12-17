@@ -382,6 +382,11 @@
     "Medium": "med",
     "Large": "lg"
   },
+  "OfficeHorizontalAlignment": {
+    "Left": "left",
+    "Center": "center",
+    "Right": "right"
+  },
   "OfficePageOrientation": {
     "Portrait": "portrait",
     "Landscape": "landscape"
@@ -1156,11 +1161,6 @@
     "Exact": "exact",
     "AtLeast": "atLeast"
   },
-  "WordListLevelAlignment": {
-    "Left": "left",
-    "Center": "center",
-    "Right": "right"
-  },
   "WordListLevelSuffix": {
     "Tab": "tab",
     "Space": "space",
@@ -1295,12 +1295,7 @@
     "Heavy": "heavy",
     "MiddleDot": "middleDot"
   },
-  "WordTableAlignment": {
-    "Left": "left",
-    "Center": "center",
-    "Right": "right"
-  },
-  "WordTableHorizontalAlignment": {
+  "WordHorizontalPlacement": {
     "Left": "left",
     "Center": "center",
     "Right": "right",

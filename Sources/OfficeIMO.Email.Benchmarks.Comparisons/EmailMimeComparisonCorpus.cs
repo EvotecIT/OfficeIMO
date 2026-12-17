@@ -22,13 +22,12 @@ internal static class EmailMimeComparisonCorpus {
     };
 
     internal static EmailDocument CreateOfficeDocument(EmailMimeBenchmarkScale scale) {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            Subject = "OfficeIMO MIME comparison " + scale.Name,
-            From = new EmailAddress("sender@example.test", "Benchmark Sender"),
-            MessageId = "officeimo-mime-" + scale.Name.ToLowerInvariant() + "@example.test",
-            Date = new DateTimeOffset(2026, 8, 24, 9, 30, 0, TimeSpan.Zero)
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .Subject("OfficeIMO MIME comparison " + scale.Name)
+            .From(new EmailAddress("sender@example.test", "Benchmark Sender"))
+            .MessageId("officeimo-mime-" + scale.Name.ToLowerInvariant() + "@example.test")
+            .Date(new DateTimeOffset(2026, 8, 24, 9, 30, 0, TimeSpan.Zero));
         document.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.test", "Benchmark Reader")));

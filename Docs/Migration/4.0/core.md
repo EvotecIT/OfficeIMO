@@ -906,3 +906,11 @@ These types were plumbing for the process-backed OCR engines. Use `ProcessOcrEng
 ## `OfficeAiLimits` properties are settable
 
 Like every other options type, `OfficeAiLimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working.
+
+## Table, list and tab alignment
+
+Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for Word and RTF tables and list markers, including legacy RTF numbering. Read or set `WordListLevel.Alignment` and read `ListInfo.Alignment`. PowerPoint and iWork tab stops take `OfficeTabAlignment`, including `Decimal`. Paragraph alignment still uses `OfficeAlignment`.
+
+## Text comparison tokens
+
+Use `OfficeDiffToken` for text comparison. The search analyzer returns `OfficeIMO.TextAnalysis.OfficeTextToken`.

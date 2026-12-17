@@ -116,15 +116,15 @@ public static partial class HtmlRtfConverterExtensions {
                 .Size(
                     RtfNativeUnits.FromTwips(nativeWidth),
                     RtfNativeUnits.FromTwips(-nativeHeight))
-                .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
+                .Anchors(RtfFrameHorizontalAnchor.Page, RtfFrameVerticalAnchor.Page)
                 .Position(
                     horizontalPosition < 0
-                        ? RtfParagraphFrameHorizontalPosition.NegativeAbsolute
-                        : RtfParagraphFrameHorizontalPosition.Absolute,
+                        ? RtfFrameHorizontalPosition.NegativeAbsolute
+                        : RtfFrameHorizontalPosition.Absolute,
                     RtfNativeUnits.FromTwips(horizontalPosition),
                     verticalPosition < 0
-                        ? RtfParagraphFrameVerticalPosition.NegativeAbsolute
-                        : RtfParagraphFrameVerticalPosition.Absolute,
+                        ? RtfFrameVerticalPosition.NegativeAbsolute
+                        : RtfFrameVerticalPosition.Absolute,
                     RtfNativeUnits.FromTwips(verticalPosition))
                 .Wrapping(
                     noWrap: region.RegionKind == HtmlRenderLayoutRegionKind.Positioned,
@@ -137,7 +137,7 @@ public static partial class HtmlRtfConverterExtensions {
                     action: RtfConversionAction.Substituted);
             }
             if (region.BackgroundColor.HasValue) {
-                paragraph.BackgroundColor(document.AddColor(
+                paragraph.BackgroundColorIndex(document.AddColor(
                     region.BackgroundColor.Value.R,
                     region.BackgroundColor.Value.G,
                     region.BackgroundColor.Value.B));

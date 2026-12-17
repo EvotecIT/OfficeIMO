@@ -164,7 +164,7 @@ public partial class WordImage {
             node.LocalName is "schemeClr" or "srgbClr" or "hslClr" or "sysClr" or "prstClr" or "scrgbClr");
 
     /// <summary>Gets or sets whether the image is displayed in grayscale.</summary>
-    public bool? GrayScale {
+    public bool? Grayscale {
         get => _grayScale = !Effect("grayscl").IsNone;
         set {
             _grayScale = value;

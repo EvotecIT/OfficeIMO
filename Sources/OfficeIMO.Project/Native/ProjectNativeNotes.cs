@@ -227,7 +227,7 @@ internal sealed class ProjectNativeNotes {
         if (effective.Alignment != OfficeAlignment.Left || effective.ListId is > 0 || effective.ListText != null
             || effective.TabStops.Count > 0 || effective.LeftIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.RightIndent.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
-            || effective.SpaceBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpaceAfter.GetValueOrDefault() != OfficeLength.Zero
+            || effective.SpacingBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpacingAfter.GetValueOrDefault() != OfficeLength.Zero
             || effective.BackgroundColor.HasValue || effective.StyleId is > 0) return true;
 
         int? defaultFont = document.Settings.DefaultFontId ?? document.Fonts.FirstOrDefault()?.Id;
@@ -240,7 +240,7 @@ internal sealed class ProjectNativeNotes {
                 || format.FontSize is { } fontSize && fontSize > OfficeLength.Zero && fontSize != OfficeLength.Points(12) || (format.FontId.HasValue && format.FontId != defaultFont)
                 || format.ForegroundColor.HasValue || format.HighlightColor.HasValue
                 || format.CharacterScalePercent is not (null or 100) || format.CharacterOffset.GetValueOrDefault() != OfficeLength.Zero
-                || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfParagraphBorderStyle.None
+                || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfBorderStyle.None
                 || format.CharacterSpacing.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBackgroundColor.HasValue || format.StyleId is > 0 || format.Hyperlink != null) return true;
         }
         return false;

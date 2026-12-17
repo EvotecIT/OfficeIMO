@@ -57,7 +57,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal(OfficeColor.Parse("FF8F8F"), paragraphs[0].Runs[0].Color);
         Assert.True(paragraphs[0].Runs[1].Italic);
         Assert.Equal("https://example.org/status", paragraphs[0].Runs[1].Hyperlink!.AbsoluteUri);
-        Assert.Equal(6, paragraphs[1].SpaceAfter!.Value.ToPoints());
+        Assert.Equal(6, paragraphs[1].SpacingAfter!.Value.ToPoints());
         Assert.Equal("Keep header", persistedTable.GetCell(0, 0).Text);
         Assert.Equal("Keep neighbor", persistedTable.GetCell(1, 0).Text);
         Assert.Equal(OfficeColor.Parse("FFFF00"), persistedTable.GetCell(1, 1).FillColor);

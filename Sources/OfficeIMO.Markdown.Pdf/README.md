@@ -180,7 +180,7 @@ using OfficeIMO.Pdf;
 var options = new MarkdownPdfExportOptions {
     RemoteImageResolver = null,
     IncludeImages = true
-}.Profile(PdfExportProfile.Faithful);
+}.Profile(OfficeConversionProfile.Faithful);
 
 options.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.Default;
 

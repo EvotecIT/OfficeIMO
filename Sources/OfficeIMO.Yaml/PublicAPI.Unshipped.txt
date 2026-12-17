@@ -68,3 +68,4 @@ static OfficeIMO.Yaml.YamlDocument.Parse(string! text, OfficeIMO.Yaml.YamlLoadOp
 OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Yaml.YamlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Yaml.YamlLoadOptions.OnReport.set -> void
+static OfficeIMO.Yaml.YamlDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Yaml.YamlDocument!

@@ -43,8 +43,7 @@ public sealed class WordImageOptimizationOptions {
         if (MaxImageBytes <= 0 || MaxImageBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxImageBytes));
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxStagedBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPackageParts);
-        if (ResamplingMode < OfficeRasterResamplingMode.NearestNeighbor || ResamplingMode > OfficeRasterResamplingMode.Lanczos3)
-            throw new ArgumentOutOfRangeException(nameof(ResamplingMode));
+        OfficeRasterResampler.ValidateMode(ResamplingMode, nameof(ResamplingMode));
         if (MetadataPolicy < OfficeImageMetadataPolicy.Preserve || MetadataPolicy > OfficeImageMetadataPolicy.SelectiveCopy)
             throw new ArgumentOutOfRangeException(nameof(MetadataPolicy));
         if ((MetadataSelection & ~OfficeImageMetadataKinds.All) != 0)

@@ -130,7 +130,7 @@ public sealed partial class PdfCreateOptions {
     private ShapedTextRunKey? _automaticDirectionalShapedTextRun;
     private System.Action<string, string, bool, bool>? _recordProviderShapedTextRunDelegate;
     private Func<string, IReadOnlyList<int>>? _textLineBreakCallback;
-    private PdfTextHyphenationCallback? _textHyphenationCallback;
+    private OfficeIMO.Drawing.OfficeTextHyphenationCallback? _textHyphenationCallback;
     private PdfTextShapingMode _textShapingMode = PdfTextShapingMode.OpenTypeLigatures;
     private IOfficeTextShapingProvider? _textShapingProvider;
     private PdfConversionReport? _diagnosticsReport;

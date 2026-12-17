@@ -149,7 +149,7 @@ public sealed class EmailStoreReminderQueueTests {
             cancellationToken.ThrowIfCancellationRequested();
             _readItemIds.Add(reference.Id);
             var signal = new DateTimeOffset(2026, 7, 20, 9, 0, 0, TimeSpan.Zero);
-            var document = new EmailDocument { Subject = reference.Id + " reminder" };
+            var document = EmailDocument.Create().Subject(reference.Id + " reminder");
             if (!string.Equals(reference.Id, "included-extra", StringComparison.Ordinal) ||
                 _additionalReminder) {
                 document.MessageMetadata.Reminder.IsSet = true;

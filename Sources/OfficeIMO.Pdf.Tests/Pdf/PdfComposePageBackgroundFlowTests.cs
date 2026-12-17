@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests.Pdf {
                             .H1("DirectComposeTitle")
                             .Paragraph(paragraph => paragraph.AddText("DirectComposeLead")))
                         .Spacer(global::OfficeIMO.OfficeLength.Points(24))
-                        .Column(column => column
+                        .Item(column => column
                             .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnComposeTop")))
                             .Spacer(global::OfficeIMO.OfficeLength.Points(18))
                             .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnComposeBottom")))))))
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests.Pdf {
                     .Content(content => content
                         .Item(item => item.Paragraph(paragraph => paragraph.AddText("DirectPageOne")))
                         .PageBreak()
-                        .Column(column => column
+                        .Item(column => column
                             .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnPageTwo")))
                             .PageBreak()
                             .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnPageThree")))))))
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests.Pdf {
                 .Compose(compose => compose.Page(page => page
                     .Margin(global::OfficeIMO.OfficeLength.Points(72))
                     .Content(content => content
-                        .Column(column => column
+                        .Item(column => column
                             .Item(item => item
                                 .Paragraph(paragraph => paragraph.AddText("NestedPageOne"))
                                 .Element(element => element.Content(nested => nested

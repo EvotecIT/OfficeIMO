@@ -88,7 +88,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Sanitizes_html_blocks_remote_resources_and_resolves_embedded_content_once() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.Html = "<html><body onload='alert(1)'><script>alert(2)</script>" +
             "<img src='https://tracking.example/pixel'><img src='cid:logo@example.test'>" +
             "<a href='javascript:alert(3)'>unsafe</a></body></html>";
@@ -124,7 +124,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Offline_projection_rewrites_relative_content_location_before_blocking_network_urls() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.HtmlContentLocation = "https://mail.example/messages/1/";
         document.Body.Html = "<img src='images/logo.png'>" +
             "<img src='https://assets.example/banner.png'>" +
@@ -161,7 +161,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Offline_projection_assigns_a_safe_alias_to_content_location_only_resources() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.HtmlContentLocation = "https://mail.example/messages/1/";
         document.Body.Html = "<img src='images/logo.png'>";
         document.AddAttachment(new EmailAttachment {
@@ -183,7 +183,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Offline_projection_rewrites_filename_only_resources_with_a_base_uri() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.HtmlContentLocation = "https://mail.example/messages/1/";
         document.Body.Html = "<img src='logo.png'>";
         document.AddAttachment(new EmailAttachment {
@@ -204,7 +204,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Consumer_resolver_policy_allows_only_web_and_embedded_resource_schemes() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.Html = "<img id='web' src='https://cdn.example/image.png'>" +
             "<img id='mail' src='mailto:user@example.test'><img id='phone' src='tel:+123'>" +
             "<img id='file' src='file:///tmp/image.png'><img id='cid' src='cid:logo'>" +
@@ -226,7 +226,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Applies_consumer_selection_without_duplicating_Rtf_fallback_logic() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Body.Text = "plain choice";
         document.Body.Html = "<p>html choice</p>";
         document.Body.Rtf = @"{\rtf1\ansi rtf choice}";
@@ -255,7 +255,7 @@ public sealed class EmailBodyProjectionTests {
 
     [Fact]
     public void Enforces_bounded_operation_scoped_attachment_reads() {
-        var document = new EmailDocument { Body = { Html = "<img src='cid:large'>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<img src='cid:large'>"; });
         document.AddAttachment(new EmailAttachment {
             ContentId = "large",
             IsInline = true,
@@ -492,7 +492,7 @@ public sealed class EmailBodyProjectionTests {
     }
 
     private static EmailDocument CreateInlineResourceDocument(params byte[][] resources) {
-        var document = new EmailDocument { Body = { Html = "<p>inline resources</p>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<p>inline resources</p>"; });
         for (int index = 0; index < resources.Length; index++) {
             byte[] content = resources[index];
             document.AddAttachment(new EmailAttachment {

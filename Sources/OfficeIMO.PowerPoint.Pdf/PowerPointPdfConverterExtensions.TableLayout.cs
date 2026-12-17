@@ -88,7 +88,7 @@ public static partial class PowerPointPdfConverterExtensions {
         foreach (PdfCore.PdfTableCellParagraph paragraph in paragraphs) {
             options.CancellationToken.ThrowIfCancellationRequested();
             double size = (paragraph.FontSize?.ToPoints()) ?? fontSize;
-            bool exact = paragraph.LineSpacing?.Rule == PdfCore.PdfLineSpacingRule.Exact;
+            bool exact = paragraph.LineSpacing?.Rule == OfficeLineSpacingRule.Exact;
             double factor = exact ? paragraph.LineSpacing!.Height!.Value.ToPoints() / size : (paragraph.LineSpacing?.Height?.ToPoints() ?? paragraph.LineSpacing?.MultipleValue) ?? paragraph.LineHeight ?? defaultFactor;
             double leading = size * factor;
             OfficeRichTextRun[] runs = CreateTableLayoutRuns(paragraph.Runs, size, rowBold, options);

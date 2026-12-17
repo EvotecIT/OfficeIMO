@@ -48,7 +48,7 @@ public sealed class ExcelLegacyFormulaGroupEditingTests {
         Assert.All(records.Where(record => record.Type == 0x0006), record => Assert.NotEqual(0x01, record.Payload[22]));
         using var loaded = encrypted ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
         Assert.True(loaded.Sheets[crossSheet ? 1 : 0].Cell(3, 2).GetStyle().Bold);
-        loaded.Sheets[crossSheet ? 1 : 0].RecalculateSupportedFormulas();
+        loaded.Sheets[crossSheet ? 1 : 0].Calculate();
         Assert.Equal(area ? 55D : 25D, loaded.Sheets[crossSheet ? 1 : 0].Cell(2, 2).GetValue<double>());
         Assert.Equal(area ? 75D : 35D, loaded.Sheets[crossSheet ? 1 : 0].Cell(3, 2).GetValue<double>());
     }

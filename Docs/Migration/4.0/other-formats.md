@@ -113,14 +113,14 @@ iWork lengths are `OfficeLength` values without a unit in their names. Read mode
 | `IWorkPagesDocument.RightMarginPoints` | `IWorkPagesDocument.RightMargin` |
 | `IWorkPagesDocument.TopMarginPoints` | `IWorkPagesDocument.TopMargin` |
 | `IWorkPagesNumberedList.FontSizePoints` | `IWorkPagesNumberedList.FontSize` |
-| `IWorkPagesParagraphLayout.SpaceAfterPoints` | `IWorkPagesParagraphLayout.SpaceAfter` |
-| `IWorkPagesParagraphLayout.SpaceBeforePoints` | `IWorkPagesParagraphLayout.SpaceBefore` |
+| `IWorkPagesParagraphLayout.SpaceAfterPoints` | `IWorkPagesParagraphLayout.SpacingAfter` |
+| `IWorkPagesParagraphLayout.SpaceBeforePoints` | `IWorkPagesParagraphLayout.SpacingBefore` |
 | `IWorkPagesTable.FontSizePoints` | `IWorkPagesTable.FontSize` |
 | `IWorkParagraphStyle.FirstLineIndentPoints` | `IWorkParagraphStyle.FirstLineIndent` |
 | `IWorkParagraphStyle.LeftIndentPoints` | `IWorkParagraphStyle.LeftIndent` |
 | `IWorkParagraphStyle.RightIndentPoints` | `IWorkParagraphStyle.RightIndent` |
-| `IWorkParagraphStyle.SpaceAfterPoints` | `IWorkParagraphStyle.SpaceAfter` |
-| `IWorkParagraphStyle.SpaceBeforePoints` | `IWorkParagraphStyle.SpaceBefore` |
+| `IWorkParagraphStyle.SpaceAfterPoints` | `IWorkParagraphStyle.SpacingAfter` |
+| `IWorkParagraphStyle.SpaceBeforePoints` | `IWorkParagraphStyle.SpacingBefore` |
 | `IWorkTabStop.PositionPoints` | `IWorkTabStop.Position` |
 | `IWorkTable.DefaultColumnWidthPoints` | `IWorkTable.DefaultColumnWidth` |
 | `IWorkTable.DefaultRowHeightPoints` | `IWorkTable.DefaultRowHeight` |
@@ -581,7 +581,7 @@ string html = section.ToHtml(new OneNoteHtmlExportOptions {
     HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }
 });
 string pages = section.ToHtml(new OneNoteHtmlExportOptions {
-    Mode = OneNoteHtmlProjectionMode.VisualPages,
+    Mode = OneNoteProjectionMode.VisualPages,
     HtmlOptions = { DocumentOutput = { Title = "Notebook" } }
 });
 ```
@@ -592,8 +592,8 @@ string pages = section.ToHtml(new OneNoteHtmlExportOptions {
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `section.ToVisualPdf(options)` | `section.ToPdf(options)` | With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow. |
-| `section.ToVisualHtml(options)` | `section.ToHtml(options)` | With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow. |
+| `section.ToVisualPdf(options)` | `section.ToPdf(options)` | With `Mode = OneNoteProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow. |
+| `section.ToVisualHtml(options)` | `section.ToHtml(options)` | With `Mode = OneNoteProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow. |
 | `OneNoteVisualPdfExportOptions.PdfOptions` | `OneNotePdfExportOptions.MarkdownOptions.PdfOptions` |  |
 | `OneNoteVisualPdfExportOptions.PageRendering` | `OneNotePdfExportOptions.PageRendering` |  |
 | `OneNoteVisualHtmlExportOptions.PageRendering` | `OneNoteHtmlExportOptions.PageRendering` |  |
@@ -608,7 +608,7 @@ section.SaveAsVisualPdf("Planning.pdf", new OneNoteVisualPdfExportOptions { PdfO
 
 // After
 section.SaveAsPdf("Planning.pdf", new OneNotePdfExportOptions {
-    Mode = OneNotePdfProjectionMode.VisualPages,
+    Mode = OneNoteProjectionMode.VisualPages,
     MarkdownOptions = { PdfOptions = { Metadata = { Title = "Planning" } } }
 });
 ```
@@ -796,7 +796,7 @@ using OdpDocument deck = OdpDocument.Load("deck.odp");
 
 ## Create OpenDocument files from the typed document
 
-Pick the typed document instead of passing a kind: `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. This replaces the `OdfCreateOptions` overloads described earlier for 4.0.
+Choose the factory that matches the document kind, such as `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. Choose a destination that matches the body. For example, a text document accepts `.odt`, `.ott` or `.fodt`. A new spreadsheet destination requires a spreadsheet document. Changing the extension alone cannot convert the content. Saving back to the original loaded path remains supported.
 
 ```csharp
 // Before
@@ -1271,3 +1271,19 @@ The HTTP transport and its response are internal to the Google Workspace adapter
 ## Pass iWork options through the tool request
 
 The request model is internal to the OfficeIMO.Tool executable. The iworkOptions JSON field and its settings are unchanged.
+
+## OpenDocument package encryption state
+
+Replace `IsDecrypted` with `document.Security.SourceIsEncrypted` to check the current package. Capture this value immediately after loading if you need the original state. Saving the current package can change it. Independent copies, including copies sent to another stream, `ToBytes()` and flat XML output leave it unchanged.
+
+## Share OneNote projection settings
+
+Import `OfficeIMO.OneNote` and set `Mode` to `OneNoteProjectionMode.VisualPages` for the original page layout. Both converters default to `SemanticDocument`.
+
+## Configure the Confluence site before opening a session
+
+A new options object has no site URI. Set `SiteUri` to an absolute HTTPS URI before creating the session. Handle null when inspecting incomplete settings.
+
+## Save a bibliography in the destination format
+
+A recognized new path selects the output format. For example, `document.Save("refs.json")` writes CSL JSON. Both BibTeX and BibLaTeX use `.bib`. An explicit conflicting format on a new path raises `NotSupportedException` before writing. After saving a conversion, `Save()` and `SaveAsync()` keep the associated format. Stream and byte output still default to the source format.

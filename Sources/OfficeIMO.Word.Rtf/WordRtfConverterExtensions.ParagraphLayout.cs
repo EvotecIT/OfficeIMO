@@ -22,8 +22,8 @@ public static partial class WordRtfConverterExtensions {
         destination.SpaceBeforeTwips = checked((int?)(source.SpacingBefore?.ToTwips()));
         destination.SpaceAfterTwips = checked((int?)(source.SpacingAfter?.ToTwips()));
         OfficeXmlNode spacing = properties.ModelChild("spacing");
-        destination.SpaceBeforeAuto = WordXml.ParseOnOff(spacing.WAttr("beforeAutospacing"));
-        destination.SpaceAfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing"));
+        destination.SpacingBeforeAuto = WordXml.ParseOnOff(spacing.WAttr("beforeAutospacing"));
+        destination.SpacingAfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing"));
         string? lineRule = spacing.WAttr("lineRule");
         destination.LineSpacingTwips = ToRtfLineSpacingValue(source.NativeLineSpacingValue, lineRule);
         destination.LineSpacingMultiple = ToRtfLineSpacingMultiple(source.NativeLineSpacingValue, lineRule);
@@ -78,14 +78,14 @@ public static partial class WordRtfConverterExtensions {
             destination.SpacingAfter= ((source.SpaceAfterTwips.Value) is { } wordLength5093 ? global::OfficeIMO.OfficeLength.Points((wordLength5093) / 20D) : (global::OfficeIMO.OfficeLength?)null);
         }
 
-        if (source.SpaceBeforeAuto.HasValue || source.SpaceAfterAuto.HasValue) {
+        if (source.SpacingBeforeAuto.HasValue || source.SpacingAfterAuto.HasValue) {
             OfficeXmlNode spacing = GetOrAddParagraphProperties(destination).GetOrAddChild(WordXml.W, "spacing", WPPrView.Order);
-            if (source.SpaceBeforeAuto.HasValue) {
-                spacing.SetAttribute(WordXml.W, "beforeAutospacing", FormatOnOff(source.SpaceBeforeAuto.Value));
+            if (source.SpacingBeforeAuto.HasValue) {
+                spacing.SetAttribute(WordXml.W, "beforeAutospacing", FormatOnOff(source.SpacingBeforeAuto.Value));
             }
 
-            if (source.SpaceAfterAuto.HasValue) {
-                spacing.SetAttribute(WordXml.W, "afterAutospacing", FormatOnOff(source.SpaceAfterAuto.Value));
+            if (source.SpacingAfterAuto.HasValue) {
+                spacing.SetAttribute(WordXml.W, "afterAutospacing", FormatOnOff(source.SpacingAfterAuto.Value));
             }
         }
 

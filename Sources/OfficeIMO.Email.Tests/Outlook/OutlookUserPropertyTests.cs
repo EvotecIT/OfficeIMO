@@ -16,7 +16,7 @@ public sealed class OutlookUserPropertyTests {
 
     [Fact]
     public void ParsesMicrosoftPropertyDefinitionSample() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Mapi.Set(MapiKnownProperties.PidLid.PropertyDefinitionStream, MicrosoftTextFieldSample);
         document.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Unicode, "sample value",
             name: new MapiNamedProperty(MapiPropertySets.PublicStrings, "TextField1")));
@@ -35,12 +35,11 @@ public sealed class OutlookUserPropertyTests {
     [Fact]
     public void RoundTripsTypedUserPropertiesThroughMsg() {
         DateTimeOffset due = new DateTimeOffset(2026, 11, 4, 13, 45, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = "IPM.Note",
-            Subject = "Custom fields",
-            OutlookCodePage = 1250
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass("IPM.Note")
+            .Subject("Custom fields")
+            .OutlookCodePage(1250);
         source.UserProperties.Set("Customer name", "Żółw");
         source.UserProperties.Set("Approved", true);
         source.UserProperties.Set("Sequence", 42);
@@ -68,7 +67,7 @@ public sealed class OutlookUserPropertyTests {
 
     [Fact]
     public void AddingDefinitionPreservesExistingDefinitionBytes() {
-        var document = new EmailDocument { OutlookCodePage = 1252 };
+        var document = EmailDocument.Create().OutlookCodePage(1252);
         document.Mapi.Set(MapiKnownProperties.PidLid.PropertyDefinitionStream, MicrosoftTextFieldSample);
 
         document.UserProperties.Set("Added", 7);
@@ -81,7 +80,7 @@ public sealed class OutlookUserPropertyTests {
 
     [Fact]
     public void CorruptDefinitionStreamBlocksUnsafeRewriteTransactionally() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         byte[] corrupt = new byte[] { 0x03, 0x01, 0x01, 0x00, 0x00, 0x00, 0x45 };
         document.Mapi.Set(MapiKnownProperties.PidLid.PropertyDefinitionStream, corrupt);
 
@@ -97,7 +96,7 @@ public sealed class OutlookUserPropertyTests {
 
     [Fact]
     public void RemoveDeletesOnlyNamedValueAndDefinition() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.UserProperties.Set("Keep", "yes");
         document.UserProperties.Set("Remove", "no");
 

@@ -367,7 +367,7 @@ public sealed partial class DbxStoreReaderTests {
 
     [Fact]
     public void ParentOnlyEmailProjectionKeepsAttachedDbxMessagesOpaque() {
-        var parent = new EmailDocument();
+        var parent = EmailDocument.Create();
         parent.Body.Text = "Parent body";
         parent.AddAttachment(new EmailAttachment {
             FileName = "Inbox.dbx", ContentType = "application/octet-stream", Content = CreateDatabase()

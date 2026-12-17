@@ -41,7 +41,7 @@ internal sealed class WorkflowArguments {
 
     internal PrintLayoutOptions CreatePrintLayout() {
         var layout = new PrintLayoutOptions {
-            Pages = ParsePages(Pages), PaperSize = PaperSize, Orientation = Orientation, PagesPerSheet = PagesPerSheet, ScaleMode = ScaleMode,
+            PageSelector = ParsePages(Pages), PaperSize = PaperSize, Orientation = Orientation, PagesPerSheet = PagesPerSheet, ScaleMode = ScaleMode,
             MarginLeft = Length(MarginLeft), MarginTop = Length(MarginTop), MarginRight = Length(MarginRight), MarginBottom = Length(MarginBottom),
             CustomScalePercent = CustomScalePercent, Alignment = Alignment, PageSubset = PageSubset, ColorMode = ColorMode
         };

@@ -134,8 +134,8 @@ public static partial class WordRtfConverterExtensions {
             // Paragraph-level \li/\fi remain separate direct overrides.
             // The list-level values are the canonical resolved fallback.
             if (legacy.Alignment.HasValue) WordXmlEdits.ReplaceChild(result, "lvlJc", WordXml.LevelOrder,
-                legacy.Alignment == RtfLegacyNumberingAlignment.Center ? "center"
-                    : legacy.Alignment == RtfLegacyNumberingAlignment.Right ? "right" : "left");
+                legacy.Alignment == OfficeHorizontalAlignment.Center ? "center"
+                    : legacy.Alignment == OfficeHorizontalAlignment.Right ? "right" : "left");
             OfficeXmlNode properties = result.CreateElement(WordXml.W, "rPr");
             if (font != null) {
                 OfficeXmlNode fonts = properties.AddOrdered(WordXml.W, "rFonts", WRPrView.Order);

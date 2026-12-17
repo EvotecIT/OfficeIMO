@@ -216,15 +216,13 @@ public sealed class MboxStoreReaderTests {
     public void MboxExportContinuesAfterAMessageExceedsTheWriterLimit() {
         string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mbox");
         try {
-            var sourceMailbox = new EmailMailbox();
-            sourceMailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-                Subject = "Oversized",
-                Body = { Text = new string('x', 65_536) }
-            }));
-            sourceMailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-                Subject = "Valid",
-                Body = { Text = "Small body" }
-            }));
+            var sourceMailbox = EmailMailbox.Create();
+            sourceMailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+                .Subject("Oversized")
+                .Body(mailBody => { mailBody.Text = new string('x', 65_536); })));
+            sourceMailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+                .Subject("Valid")
+                .Body(mailBody => { mailBody.Text = "Small body"; })));
             using var stream = new MemoryStream(sourceMailbox.ToBytes());
             using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
 
@@ -244,18 +242,16 @@ public sealed class MboxStoreReaderTests {
     }
 
     private static byte[] CreateMailboxBytes() {
-        var mailbox = new EmailMailbox();
-        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-            Subject = "First message",
-            From = new EmailAddress("sender@example.com")
-        }) {
+        var mailbox = EmailMailbox.Create();
+        mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+            .Subject("First message")
+            .From(new EmailAddress("sender@example.com"))) {
             EnvelopeSender = "first@example.com",
             EnvelopeDate = new DateTimeOffset(2026, 7, 17, 9, 0, 0, TimeSpan.Zero)
         });
-        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-            Subject = "Second message",
-            From = new EmailAddress("sender@example.com")
-        }) {
+        mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+            .Subject("Second message")
+            .From(new EmailAddress("sender@example.com"))) {
             EnvelopeSender = "second@example.com",
             EnvelopeDate = new DateTimeOffset(2026, 7, 17, 10, 0, 0, TimeSpan.Zero)
         });
@@ -263,11 +259,10 @@ public sealed class MboxStoreReaderTests {
     }
 
     private static byte[] CreateLargeMailboxBytes() {
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         for (int index = 0; index < 2; index++) {
-            var document = new EmailDocument {
-                Subject = "Large " + index.ToString(CultureInfo.InvariantCulture)
-            };
+            var document = EmailDocument.Create()
+                .Subject("Large " + index.ToString(CultureInfo.InvariantCulture));
             document.Body.Text = new string((char)('a' + index), 100_000);
             mailbox.AddMessage(new EmailMailboxEntry(document));
         }

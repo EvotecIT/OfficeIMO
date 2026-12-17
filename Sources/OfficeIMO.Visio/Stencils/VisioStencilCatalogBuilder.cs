@@ -27,23 +27,9 @@ namespace OfficeIMO.Visio.Stencils {
         public IReadOnlyList<VisioStencilShape> Shapes => _shapes.AsReadOnly();
 
         /// <summary>
-        /// Adds a stencil shape and derives common aliases and tags from the id, category, master, name, and keywords.
-        /// </summary>
-        public VisioStencilCatalogBuilder Add(
-            string id,
-            string name,
-            string masterNameU,
-            string category,
-            OfficeLength defaultWidth,
-            OfficeLength defaultHeight,
-            params string[] keywords) {
-            return AddWithMetadata(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords);
-        }
-
-        /// <summary>
         /// Adds a stencil shape with explicit support state and source licensing metadata.
         /// </summary>
-        public VisioStencilCatalogBuilder AddWithMetadata(
+        public VisioStencilCatalogBuilder Add(
             string id,
             string name,
             string masterNameU,

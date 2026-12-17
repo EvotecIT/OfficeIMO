@@ -40,7 +40,7 @@ public sealed class PowerPointTextFittingRegressionTests {
     public void MissingNormalFontScaleFitsCompleteParagraphFlow(bool storedReduction) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var box = CreateBox(presentation, "FIRST", 120, 45);
-        box.Paragraphs[0].SpaceAfter = global::OfficeIMO.OfficeLength.Points(3);
+        box.Paragraphs[0].SpacingAfter = global::OfficeIMO.OfficeLength.Points(3);
         box.AddParagraph("SECOND");
         box.AddParagraph("THIRD");
         box.TextAutoFit(PowerPointTextAutoFit.Normal,

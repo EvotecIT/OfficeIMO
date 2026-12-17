@@ -6,7 +6,10 @@ using System.Xml.Linq;
 namespace OfficeIMO.Opml;
 
 /// <summary>A source-preserving OPML 1.0/2.0 document with typed editing helpers.</summary>
-public sealed partial class OpmlDocument {
+public sealed partial class OpmlDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private string? _filePath;
     /// <summary>Gets the associated path, or null for an in-memory document.</summary>
     public string? FilePath => _filePath;
@@ -96,6 +99,17 @@ public sealed partial class OpmlDocument {
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
         return ParseBytes(bytes, options, cancellationToken);
     });
+
+    /// <summary>Asynchronously loads a OPML file and binds the document to its full path.</summary>
+    public static async Task<OpmlDocument> LoadAsync(string path, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        string fullPath = Path.GetFullPath(path);
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+        var document = await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+        document._filePath = fullPath;
+        return document;
+    }
 
     /// <summary>Loads OPML asynchronously from a caller-owned stream.</summary>
     public static Task<OpmlDocument> LoadAsync(Stream stream, OpmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.Opml, options?.OnReport, async () => {

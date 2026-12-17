@@ -22,8 +22,8 @@ internal static partial class RtfHtmlWriter {
         AddNullableInt(values, "ShadingForegroundColorIndex", source.ShadingForegroundColorIndex);
         AddNullableInt(values, "ShadingPatternPercent", source.ShadingPatternPercent);
         AddNullableInt(values, "OutlineLevel", source.OutlineLevel);
-        AddNullableBool(values, "SpaceBeforeAuto", source.SpaceBeforeAuto);
-        AddNullableBool(values, "SpaceAfterAuto", source.SpaceAfterAuto);
+        AddNullableBool(values, "SpaceBeforeAuto", source.SpacingBeforeAuto);
+        AddNullableBool(values, "SpaceAfterAuto", source.SpacingAfterAuto);
         AddNullableBool(values, "LineSpacingMultiple", source.LineSpacingMultiple);
         AddNullableBool(values, "AutoHyphenation", source.AutoHyphenation);
         AddNullableBool(values, "ContextualSpacing", source.ContextualSpacing);

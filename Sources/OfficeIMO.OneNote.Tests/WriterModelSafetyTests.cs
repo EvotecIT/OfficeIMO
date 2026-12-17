@@ -3,7 +3,7 @@ namespace OfficeIMO.OneNote.Tests;
 public sealed class WriterModelSafetyTests {
     [Fact]
     public void WriterRejectsCyclicConflictPagesBeforeDescending() {
-        var section = new OneNoteSection { Name = "Cycle" };
+        var section = OneNoteSection.Create().Name("Cycle");
         var page = new OneNotePage { Title = "Current" };
         page.ConflictPages.Add(page);
         section.AddPage(page);
@@ -53,7 +53,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterRejectsIndirectContentCyclesBeforeDescending() {
-        var section = new OneNoteSection { Name = "Content cycle" };
+        var section = OneNoteSection.Create().Name("Content cycle");
         var page = new OneNotePage { Title = "Current" };
         var outline = new OneNoteOutline();
         var paragraph = new OneNoteParagraph();
@@ -70,7 +70,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterRejectsSharedContentAcrossTableCells() {
-        var section = new OneNoteSection { Name = "Shared content" };
+        var section = OneNoteSection.Create().Name("Shared content");
         var page = new OneNotePage { Title = "Current" };
         var table = new OneNoteTable();
         var row = new OneNoteTableRow();
@@ -94,7 +94,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterRejectsSharedTableRowInstancesBeforeAssigningNativeIdentities() {
-        var section = new OneNoteSection { Name = "Shared row" };
+        var section = OneNoteSection.Create().Name("Shared row");
         var page = new OneNotePage { Title = "Current" };
         var table = new OneNoteTable();
         var row = new OneNoteTableRow();
@@ -112,7 +112,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterRejectsSharedTableCellInstancesBeforeAssigningNativeIdentities() {
-        var section = new OneNoteSection { Name = "Shared cell" };
+        var section = OneNoteSection.Create().Name("Shared cell");
         var page = new OneNotePage { Title = "Current" };
         var table = new OneNoteTable();
         var firstRow = new OneNoteTableRow();
@@ -133,7 +133,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterRejectsNullTextRunsBeforeSerialization() {
-        var section = new OneNoteSection { Name = "Null run" };
+        var section = OneNoteSection.Create().Name("Null run");
         var page = new OneNotePage { Title = "Current" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(null!);
@@ -148,7 +148,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterRejectsSharedPageInstances() {
-        var section = new OneNoteSection { Name = "Shared page" };
+        var section = OneNoteSection.Create().Name("Shared page");
         var page = new OneNotePage { Title = "Current" };
         section.AddPage(page);
         section.AddPage(page);
@@ -210,7 +210,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterReusesASharedListDescriptorWithinAnObjectSpace() {
-        var section = new OneNoteSection { Name = "Lists" };
+        var section = OneNoteSection.Create().Name("Lists");
         var page = new OneNotePage { Title = "Shared list" };
         var list = new OneNoteListInfo { Ordered = true, Level = 1 };
         for (int index = 1; index <= 2; index++) {
@@ -231,7 +231,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterSeparatesEditedListDescriptorsThatRetainANativeIdentity() {
-        var section = new OneNoteSection { Name = "Lists" };
+        var section = OneNoteSection.Create().Name("Lists");
         var page = new OneNotePage { Title = "Edited lists" };
         var retainedId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
         var first = new OneNoteParagraph {
@@ -261,7 +261,7 @@ public sealed class WriterModelSafetyTests {
 
     [Fact]
     public void WriterSeparatesEditedParagraphStylesThatRetainANativeIdentity() {
-        var section = new OneNoteSection { Name = "Styles" };
+        var section = OneNoteSection.Create().Name("Styles");
         var page = new OneNotePage { Title = "Edited styles" };
         var retainedId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
         var first = new OneNoteParagraph();
@@ -295,7 +295,7 @@ public sealed class WriterModelSafetyTests {
     }
 
     private static OneNoteSection CreateConflictChain(int pageCount) {
-        var section = new OneNoteSection { Name = "Conflicts" };
+        var section = OneNoteSection.Create().Name("Conflicts");
         var root = new OneNotePage { Title = "Page 0" };
         OneNotePage parent = root;
         for (int index = 1; index < pageCount; index++) {
@@ -308,7 +308,7 @@ public sealed class WriterModelSafetyTests {
     }
 
     private static OneNoteSection CreateOutlineChain(int elementCount) {
-        var section = new OneNoteSection { Name = "Content" };
+        var section = OneNoteSection.Create().Name("Content");
         var page = new OneNotePage { Title = "Page" };
         var root = new OneNoteOutline();
         OneNoteOutline parent = root;
@@ -323,7 +323,7 @@ public sealed class WriterModelSafetyTests {
     }
 
     private static OneNoteSection CreateListedSection(int level) {
-        var section = new OneNoteSection { Name = "Lists" };
+        var section = OneNoteSection.Create().Name("Lists");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph {
             List = new OneNoteListInfo { Level = level }

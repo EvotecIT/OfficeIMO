@@ -7,6 +7,17 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Mobi.Tests;
 
 public sealed class MobiReaderTests {
+    [Fact]
+    public async Task AsyncReaderKeepsTheSourceNameAndCallerStream() {
+        const string name = "harbour.mobi";
+        using var book = await MobiDocument.LoadAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+        using var input = new MemoryStream(Fixture(name));
+        using var streamed = await MobiDocument.LoadAsync(input, new MobiLoadOptions { SourceName = name });
+        Assert.Equal(name, book.SourceName);
+        Assert.Equal(book.SourceName, streamed.SourceName);
+        Assert.True(input.CanRead);
+    }
+
     [Theory]
     [InlineData("harbour.mobi", false)]
     [InlineData("harbour.azw3", true)]

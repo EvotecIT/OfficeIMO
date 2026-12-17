@@ -43,13 +43,13 @@ internal static partial class RtfDocumentWriter {
         }
     }
 
-    private static void WriteSectionVerticalAlignment(StringBuilder builder, RtfSectionVerticalAlignment? alignment) {
+    private static void WriteSectionVerticalAlignment(StringBuilder builder, OfficeSectionVerticalAlignment? alignment) {
         if (!alignment.HasValue) return;
 
         builder.Append(alignment.Value switch {
-            RtfSectionVerticalAlignment.Center => @"\vertalc",
-            RtfSectionVerticalAlignment.Bottom => @"\vertalb",
-            RtfSectionVerticalAlignment.Justified => @"\vertalj",
+            OfficeSectionVerticalAlignment.Center => @"\vertalc",
+            OfficeSectionVerticalAlignment.Bottom => @"\vertalb",
+            OfficeSectionVerticalAlignment.Justified => @"\vertalj",
             _ => @"\vertalt"
         });
     }

@@ -18,17 +18,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Indicates whether the workbook contains a VBA project.</summary>
-        public bool HasMacros => TryReadDeferredDocumentType(out _, out bool hasMacros)
+        public bool HasVbaProject => TryReadDeferredDocumentType(out _, out bool hasMacros)
             ? hasMacros
             : ExcelPartRef.Workbook(this).FirstPartOfKind(ExcelPartKind.VbaProject).Exists;
 
-        /// <summary>Inspects the attached VBA project without executing macro code.</summary>
-        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false) {
-            return InspectVbaProject(includeSha256, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
-        }
-
         /// <summary>Inspects the attached VBA project while enforcing a decoded byte limit.</summary>
-        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256, long maxBytes) {
+        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             if (TryReadOwnedVbaPart((package, path) => {
                 byte[] bytes = ReadOwnedVbaBytes(package, path, maxBytes);
@@ -43,8 +38,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds or replaces a <c>vbaProject.bin</c> payload.</summary>
-        public ExcelMacroProject AddMacro(byte[] data) {
-            if (data == null || data.Length == 0) throw new ArgumentException("VBA project data cannot be empty.", nameof(data));
+        public ExcelMacroProject AddVbaProject(byte[] bytes) {
+            if (bytes == null || bytes.Length == 0) throw new ArgumentException("VBA project bytes cannot be empty.", nameof(bytes));
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 ExcelPartRef existing = workbook.FirstPartOfKind(ExcelPartKind.VbaProject);
@@ -52,7 +47,7 @@ namespace OfficeIMO.Excel {
                 _macroProjectIdentity = null;
 
                 ExcelPartRef part = workbook.AddNewPart(ExcelPartKind.VbaProject);
-                part.Feed(data);
+                part.Feed(bytes);
                 EnsureMacroEnabledDocumentType();
                 MarkPackageDirty();
                 _macroProjectIdentity = new object();
@@ -61,62 +56,36 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds or replaces a VBA project from a file.</summary>
-        public ExcelMacroProject AddMacro(string filePath) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            if (!File.Exists(filePath)) throw new FileNotFoundException($"File '{filePath}' doesn't exist.", filePath);
-            return AddMacro(File.ReadAllBytes(filePath));
+        public ExcelMacroProject AddVbaProject(string path) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
+            return AddVbaProject(File.ReadAllBytes(path));
         }
 
         /// <summary>Adds or replaces a VBA project from a readable stream.</summary>
-        public ExcelMacroProject AddMacro(Stream stream, long? maxBytes = null) {
-            return AddMacro(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+        public ExcelMacroProject AddVbaProject(Stream stream, long? maxBytes = null) {
+            return AddVbaProject(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
         }
 
-        /// <summary>Extracts the VBA project, or an empty array when no project exists.</summary>
-        public byte[] ExtractMacros(long? maxBytes = null) {
+        /// <summary>Reads the VBA project within the decoded byte limit, or returns null when none is attached.</summary>
+        public byte[]? GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             if (TryReadOwnedVbaPart((package, path) => ReadOwnedVbaBytes(package, path, maxBytes), out byte[]? owned))
-                return owned ?? Array.Empty<byte>();
-            return Locking.ExecuteRead(EnsureLock(), () => ReadMaterializedMacroBytes(maxBytes) ?? Array.Empty<byte>());
+                return owned;
+            return Locking.ExecuteRead(EnsureLock(), () => ReadMaterializedMacroBytes(maxBytes));
         }
 
-        /// <summary>Saves the VBA project when one is present.</summary>
-        /// <param name="path">Destination path.</param>
-        /// <param name="maxBytes">Optional maximum number of bytes read from the project part.</param>
-        public void SaveMacros(string path, long? maxBytes = null) {
-            if (TryReadOwnedVbaPart((package, partPath) => {
-                ArgumentException.ThrowIfNullOrWhiteSpace(path);
-                OfficeFileCommit.WriteAllBytes(path, ReadOwnedVbaBytes(package, partPath, maxBytes));
-                return true;
-            }, out bool _)) return;
-            Locking.ExecuteRead(EnsureLock(), () => SaveMaterializedMacroBytes(path, maxBytes));
-        }
-
-        /// <summary>Removes the complete VBA project.</summary>
-        public void RemoveMacros() {
-            Locking.ExecuteWrite(EnsureLock(), () => {
+        /// <summary>Removes the attached VBA project and returns whether one was present.</summary>
+        public bool RemoveVbaProject() {
+            return Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 ExcelPartRef part = workbook.FirstPartOfKind(ExcelPartKind.VbaProject);
-                if (part.IsNone) return;
+                if (part.IsNone) return false;
                 workbook.DeletePart(part);
                 _macroProjectIdentity = null;
                 MarkPackageDirty();
+                return true;
             });
-        }
-
-        /// <summary>Gets embedded package, OLE, and ActiveX payload metadata.</summary>
-        public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(bool includeSha256 = false) {
-            return Locking.ExecuteRead(EnsureLock(), () =>
-                ReadMaterializedEmbeddedPayloads(includeSha256));
-        }
-
-        /// <summary>Extracts an embedded payload by its package-local id.</summary>
-        public byte[] ExtractEmbeddedPayload(string id, long? maxBytes = null) {
-            return Locking.ExecuteRead(EnsureLock(), () => ExtractMaterializedEmbeddedPayload(id, maxBytes));
-        }
-
-        /// <summary>Saves an embedded payload by its package-local id.</summary>
-        public void SaveEmbeddedPayload(string id, string filePath, long? maxBytes = null) {
-            Locking.ExecuteRead(EnsureLock(), () => SaveMaterializedEmbeddedPayload(id, filePath, maxBytes));
         }
 
         /// <summary>Replaces an embedded payload while preserving its owner relationship.</summary>

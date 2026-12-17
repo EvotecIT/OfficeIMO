@@ -233,21 +233,21 @@ namespace OfficeIMO.Word.Pdf {
         /// Applies a high-level export profile by setting the Word PDF options that correspond to that profile.
         /// </summary>
         [PowerForge.Fluent.FluentMutator("Profile")]
-        internal WordPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+        internal WordPdfExportOptions UseProfile(OfficeConversionProfile profile) {
             switch (profile) {
-                case PdfCore.PdfExportProfile.Faithful:
+                case OfficeConversionProfile.Faithful:
                     IncludePageNumbers = false;
                     DefaultTableBorders = false;
                     break;
-                case PdfCore.PdfExportProfile.Lightweight:
+                case OfficeConversionProfile.Lightweight:
                     IncludePageNumbers = false;
                     DefaultTableBorders = false;
                     break;
-                case PdfCore.PdfExportProfile.PrintReady:
+                case OfficeConversionProfile.PrintReady:
                     IncludePageNumbers = false;
                     DefaultTableBorders = true;
                     break;
-                case PdfCore.PdfExportProfile.TextOnly:
+                case OfficeConversionProfile.TextOnly:
                     IncludePageNumbers = false;
                     DefaultTableBorders = false;
                     break;

@@ -10,9 +10,6 @@ public sealed class RtfDocumentMergeResult : OfficeConversionResult<RtfDocument>
         AppendedBlockCount = appendedBlockCount;
     }
 
-    /// <summary>Destination document after the append operation.</summary>
-    public RtfDocument Document => Value;
-
     /// <summary>Number of body blocks appended.</summary>
     public int AppendedBlockCount { get; }
 

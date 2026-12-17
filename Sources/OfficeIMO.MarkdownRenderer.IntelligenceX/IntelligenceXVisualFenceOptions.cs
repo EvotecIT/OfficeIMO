@@ -82,13 +82,13 @@ public sealed class IntelligenceXVisualFenceOptions {
     /// Parses typed IntelligenceX visual fence metadata from a raw fenced-code info string.
     /// </summary>
     public static IntelligenceXVisualFenceOptions Parse(string? infoString) {
-        return Parse(MarkdownCodeFenceInfo.Parse(infoString));
+        return FromFenceInfo(MarkdownCodeFenceInfo.Parse(infoString));
     }
 
     /// <summary>
     /// Parses typed IntelligenceX visual fence metadata from a shared fenced-code info descriptor.
     /// </summary>
-    public static IntelligenceXVisualFenceOptions Parse(MarkdownCodeFenceInfo? fenceInfo) {
+    public static IntelligenceXVisualFenceOptions FromFenceInfo(MarkdownCodeFenceInfo? fenceInfo) {
         if (fenceInfo == null) {
             return new IntelligenceXVisualFenceOptions(
                 string.Empty,

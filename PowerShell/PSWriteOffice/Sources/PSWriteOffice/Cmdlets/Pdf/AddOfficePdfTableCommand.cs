@@ -357,7 +357,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
         if (cell.HasRuns)
         {
             var runs = PdfRichTextRunBuilder.ToTextRuns(OfficeTableCellTextRunStyle.Apply(cell.Runs!.ToArray(), cell.Style));
-            return PdfTableCell.Merge(runs, cell.ColumnSpan, cell.RowSpan);
+            return PdfTableCell.RichTextCell(runs, columnSpan: cell.ColumnSpan, rowSpan: cell.RowSpan);
         }
 
         if (cell.Style?.HasTextStyle == true)
@@ -371,7 +371,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
                 strikethrough: cell.Style.Strike,
                 fontSize: ((double?)(cell.Style.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null));
 
-            return PdfTableCell.Merge(new[] { run }, cell.ColumnSpan, cell.RowSpan);
+            return PdfTableCell.RichTextCell(new[] { run }, columnSpan: cell.ColumnSpan, rowSpan: cell.RowSpan);
         }
 
         return cell.HasSpan

@@ -157,7 +157,7 @@ public abstract class OfficePrintCommandBase : OfficePrinterCommandBase {
             PrintRequest request = PrintRequest.FromFile(input, PrinterName).WithConversion();
             request.PdfPassword = password;
             request.Layout = new PrintLayoutOptions {
-                Pages = Page, PagesPerSheet = PagesPerSheet, Margin = Margin,
+                PageSelector = Page, PagesPerSheet = PagesPerSheet, Margin = Margin,
                 MarginLeft = MarginLeft, MarginTop = MarginTop, MarginRight = MarginRight, MarginBottom = MarginBottom,
                 Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait : PrintOrientation.Automatic,
                 ScaleMode = MyInvocation.BoundParameters.ContainsKey(nameof(CustomScalePercent)) ? PrintScaleMode.Custom : (PrintScaleMode)Enum.Parse(typeof(PrintScaleMode), ScaleMode, true),

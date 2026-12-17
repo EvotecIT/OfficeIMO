@@ -11,7 +11,7 @@ public sealed class PdfPrintLayoutTests {
     public void LargerNUpPreservesPageOrderAndKeepsSlotsInsideAsymmetricMargins(int count, bool landscape, int columns, int rows) {
         PdfDocument document = Pages(count + 1);
         PrintPlan plan = PrintPlan.Create(document, new() {
-            Pages = OfficePageSelector.Parse(string.Join(',', Enumerable.Range(1, count + 1).Reverse())),
+            PageSelector = OfficePageSelector.Parse(string.Join(',', Enumerable.Range(1, count + 1).Reverse())),
             PagesPerSheet = count, PaperSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)),
             Orientation = landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait,
             MarginLeft = OfficeLength.Points(10), MarginTop = OfficeLength.Points(20), MarginRight = OfficeLength.Points(30), MarginBottom = OfficeLength.Points(40)
@@ -63,7 +63,7 @@ public sealed class PdfPrintLayoutTests {
     [InlineData(PrintPageSubset.Even, "2,4")]
     public void SubsetUsesOriginalPageNumbersAndRetainsSelectedOrder(PrintPageSubset subset, string expected) {
         PrintPlan plan = PrintPlan.Create(Pages(5), new() {
-            Pages = OfficePageSelector.Parse("5,2,1,4,3"), PageSubset = subset, PagesPerSheet = 6
+            PageSelector = OfficePageSelector.Parse("5,2,1,4,3"), PageSubset = subset, PagesPerSheet = 6
         });
         Assert.Equal(expected, string.Join(',', plan.SelectedPages));
         Assert.Equal(plan.SelectedPages, Assert.Single(plan.Sheets).Placements.Select(p => p.PageNumber));

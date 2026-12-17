@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Data");
             var original = OfficeVbaProject.Create();
             original.AddModule("Original", "' Original project\r\n");
-            ExcelMacroProject stale = document.AddMacro(original.Write().GetBytes());
+            ExcelMacroProject stale = document.AddVbaProject(original.Write().GetBytes());
             var replacement = OfficeVbaProject.Create();
             replacement.AddModule("Replacement", "' Replacement project\r\n");
 
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             var project = OfficeVbaProject.Create();
             project.AddModule("Helpers", "' Inert worksheet lifetime fixture\r\n");
             if (nativeProject) document.VbaProject(project);
-            else document.AddMacro(project.Write().GetBytes());
+            else document.AddVbaProject(project.Write().GetBytes());
             Assert.Empty(sheet.GetTables());
             sheet.Cell(2, 1).Value("After promotion");
             sheet.Cell(2, 1).WrapText();
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
             document.Save(stream);
 
             using var saved = ExcelDocument.Load(stream);
-            Assert.True(saved.HasMacros);
+            Assert.True(saved.HasVbaProject);
             Assert.Equal("Before promotion", saved["Report"].Cell(1, 1).GetValue<string>());
             Assert.Equal("After promotion", saved["Report"].Cell(2, 1).GetValue<string>());
             Assert.True(saved["Report"].Cell(2, 1).GetStyle().WrapText);

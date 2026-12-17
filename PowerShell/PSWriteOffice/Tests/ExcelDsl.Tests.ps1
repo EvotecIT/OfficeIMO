@@ -4469,6 +4469,7 @@ namespace PSWriteOffice.Tests {
             Add-OfficeExcelSheet -Name 'Images' -Content {
                 Add-OfficeExcelImage -Address 'A1:C3' -Path $imagePath -Name 'RangeLogo' -AltText 'Logo pinned to report header' -Title 'Pinned logo' -Placement MoveAndSize
                 Add-OfficeExcelImage -Address 'E2' -Path $imagePath -Scale 100 -Name 'ScaledLogo' -AltText 'Scaled logo' -Rotation 12
+                Add-OfficeExcelImage -Address 'G2' -Path $imagePath -Name 'Decoration' -Decorative
             }
         } | Out-Null
 
@@ -4491,6 +4492,7 @@ namespace PSWriteOffice.Tests {
         $scaledProperties.GetAttribute('name') | Should -Be 'ScaledLogo'
         $scaledProperties.GetAttribute('descr') | Should -Be 'Scaled logo'
         $oneCellAnchor.SelectSingleNode(".//*[local-name()='xfrm']").GetAttribute('rot') | Should -Be '720000'
+        $drawingXml.SelectSingleNode("//*[local-name()='cNvPr' and @name='Decoration']//*[local-name()='decorative']").GetAttribute('val') | Should -BeIn @('1', 'true')
     }
 
     It 'keeps an explicit same-cell range as a two-cell image anchor' {

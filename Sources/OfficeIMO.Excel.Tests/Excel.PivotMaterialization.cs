@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests
                         AssertPivotOracleValue(expected[index, 0], sheet.GetPivotData("Pivot" + function, "Metric", criteria));
                     }
                     document.GetSheet("Lookups").ClearCachedFormulaResults();
-                    Assert.Equal(165, document.GetSheet("Lookups").RecalculateSupportedFormulas());
+                    Assert.Equal(165, document.GetSheet("Lookups").Calculate());
                     document.Save(output);
                     File.Copy(output, Path.Combine(_directoryWithFiles, function + ".Materialized.xlsx"), true);
                 }
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests
             }
             var lookup = document.GetSheet("LookupEdges");
             lookup.ClearCachedFormulaResults();
-            Assert.Equal(35, lookup.RecalculateSupportedFormulas());
+            Assert.Equal(35, lookup.Calculate());
             var expected = oracle.GetSheet("LookupEdges").ReadRange($"A{firstRow}:A{firstRow + count - 1}");
             for (int index = 0; index < count; index++) AssertPivotLookupOracleValue(expected[index, 0], lookup.Cell(firstRow + index, 1).GetValue().Value);
             document.Save(Path.Combine(_directoryWithFiles, name + ".Materialized.xlsx"));

@@ -10,8 +10,8 @@ public class RtfHtmlParagraphFrameTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Framed").Frame(frame => {
             frame.Size(width: OfficeLength.Points(180), height: OfficeLength.Points(0))
-                .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfParagraphFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
+                .Anchors(RtfFrameHorizontalAnchor.Margin, RtfFrameVerticalAnchor.Paragraph)
+                .Position(RtfFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
                 .Wrapping(noWrap: true, allDirections: OfficeLength.Points(6), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: true)
                 .DropCap(2, RtfDropCapKind.InText);
             frame.AnchorLocked = true;
@@ -31,11 +31,11 @@ public class RtfHtmlParagraphFrameTests {
             framed.Frame,
             width: OfficeLength.Points(180),
             height: OfficeLength.Points(0),
-            horizontalAnchor: RtfParagraphFrameHorizontalAnchor.Margin,
-            verticalAnchor: RtfParagraphFrameVerticalAnchor.Paragraph,
-            horizontalPosition: RtfParagraphFrameHorizontalPosition.NegativeAbsolute,
+            horizontalAnchor: RtfFrameHorizontalAnchor.Margin,
+            verticalAnchor: RtfFrameVerticalAnchor.Paragraph,
+            horizontalPosition: RtfFrameHorizontalPosition.NegativeAbsolute,
             horizontal: OfficeLength.Points(-9),
-            verticalPosition: RtfParagraphFrameVerticalPosition.Absolute,
+            verticalPosition: RtfFrameVerticalPosition.Absolute,
             vertical: OfficeLength.Points(36),
             anchorLocked: true,
             noOverlap: true,
@@ -58,8 +58,8 @@ public class RtfHtmlParagraphFrameTests {
         RtfStyle style = document.AddStyle(12, "Framed Block");
         style.Frame(frame => {
             frame.Size(width: OfficeLength.Points(252), height: OfficeLength.Points(-36))
-                .Anchors(RtfParagraphFrameHorizontalAnchor.Page, RtfParagraphFrameVerticalAnchor.Page)
-                .Position(RtfParagraphFrameHorizontalPosition.Center, null, RtfParagraphFrameVerticalPosition.Top, null)
+                .Anchors(RtfFrameHorizontalAnchor.Page, RtfFrameVerticalAnchor.Page)
+                .Position(RtfFrameHorizontalPosition.Center, null, RtfFrameVerticalPosition.Top, null)
                 .Wrapping(noWrap: true, allDirections: OfficeLength.Points(8.65), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: false)
                 .DropCap(3, RtfDropCapKind.Margin);
             frame.AnchorLocked = true;
@@ -79,11 +79,11 @@ public class RtfHtmlParagraphFrameTests {
             roundTripStyle.Frame,
             width: OfficeLength.Points(252),
             height: OfficeLength.Points(-36),
-            horizontalAnchor: RtfParagraphFrameHorizontalAnchor.Page,
-            verticalAnchor: RtfParagraphFrameVerticalAnchor.Page,
-            horizontalPosition: RtfParagraphFrameHorizontalPosition.Center,
+            horizontalAnchor: RtfFrameHorizontalAnchor.Page,
+            verticalAnchor: RtfFrameVerticalAnchor.Page,
+            horizontalPosition: RtfFrameHorizontalPosition.Center,
             horizontal: null,
-            verticalPosition: RtfParagraphFrameVerticalPosition.Top,
+            verticalPosition: RtfFrameVerticalPosition.Top,
             vertical: null,
             anchorLocked: true,
             noOverlap: false,
@@ -103,11 +103,11 @@ public class RtfHtmlParagraphFrameTests {
         RtfParagraphFrame frame,
         OfficeLength width,
         OfficeLength height,
-        RtfParagraphFrameHorizontalAnchor horizontalAnchor,
-        RtfParagraphFrameVerticalAnchor verticalAnchor,
-        RtfParagraphFrameHorizontalPosition horizontalPosition,
+        RtfFrameHorizontalAnchor horizontalAnchor,
+        RtfFrameVerticalAnchor verticalAnchor,
+        RtfFrameHorizontalPosition horizontalPosition,
         OfficeLength? horizontal,
-        RtfParagraphFrameVerticalPosition verticalPosition,
+        RtfFrameVerticalPosition verticalPosition,
         OfficeLength? vertical,
         bool anchorLocked,
         bool? noOverlap,

@@ -123,13 +123,13 @@ internal static partial class RtfSemanticReader {
                     state.LegacyNumbering.StartAt = control.Parameter;
                     return true;
                 case "pnql":
-                    state.LegacyNumbering.Alignment = RtfLegacyNumberingAlignment.Left;
+                    state.LegacyNumbering.Alignment = OfficeHorizontalAlignment.Left;
                     return true;
                 case "pnqc":
-                    state.LegacyNumbering.Alignment = RtfLegacyNumberingAlignment.Center;
+                    state.LegacyNumbering.Alignment = OfficeHorizontalAlignment.Center;
                     return true;
                 case "pnqr":
-                    state.LegacyNumbering.Alignment = RtfLegacyNumberingAlignment.Right;
+                    state.LegacyNumbering.Alignment = OfficeHorizontalAlignment.Right;
                     return true;
                 case "pnf":
                     state.LegacyNumbering.FontId = control.Parameter;

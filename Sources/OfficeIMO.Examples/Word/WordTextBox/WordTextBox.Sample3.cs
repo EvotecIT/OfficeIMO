@@ -15,14 +15,14 @@ namespace OfficeIMO.Examples.Word {
 
                 textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 // horizontal alignment overwrites the horizontal position offset so only one will work
-                textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Left;
+                textBox.HorizontalAlignment = WordHorizontalPlacement.Left;
                 textBox.VerticalPositionOffset = OfficeLength.Centimeters(3);
 
                 var textBox2 = document.AddTextBox("My textbox on the right");
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 //    textBox2.WordParagraph.Alignment = OfficeAlignment.Right;
                 // horizontal alignment overwrites the horizontal position offset so only one will work
-                textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                textBox2.HorizontalAlignment = WordHorizontalPlacement.Right;
                 textBox2.VerticalPositionOffset = OfficeLength.Centimeters(3);
 
                 Console.WriteLine(textBox.VerticalPositionOffset?.ToCentimeters());
@@ -33,7 +33,7 @@ namespace OfficeIMO.Examples.Word {
 
                 //var textBox3 = document.AddTextBox("My textbox in the center with borders");
                 //textBox3.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                //textBox3.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
+                //textBox3.HorizontalAlignment = WordHorizontalPlacement.Center;
                 //textBox3.VerticalPositionOffset = OfficeLength.Centimeters(10);
                 //textBox3.WordParagraph.Borders.BottomStyle = WordBorderStyle.BasicWideOutline;
                 //textBox3.WordParagraph.Borders.BottomSize = OfficeLength.Points(1.25);

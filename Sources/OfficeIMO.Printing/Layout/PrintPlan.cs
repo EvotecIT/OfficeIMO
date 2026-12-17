@@ -102,7 +102,7 @@ public sealed class PrintPlan {
             (options.MarginRight ?? options.Margin).ToPoints(), (options.MarginBottom ?? options.Margin).ToPoints(),
             options.ScaleMode, options.CustomScalePercent, options.Alignment);
         IReadOnlyList<PdfPageLayoutInfo> pageLayouts = document.GetPrintablePageLayouts(options: null, cancellationToken);
-        int[] pages = (options.Pages is null ? Enumerable.Range(1, pageLayouts.Count) : options.Pages.Resolve(pageLayouts.Count))
+        int[] pages = (options.PageSelector is null ? Enumerable.Range(1, pageLayouts.Count) : options.PageSelector.Resolve(pageLayouts.Count))
             .Where(page => options.PageSubset == PrintPageSubset.All || page % 2 == (options.PageSubset == PrintPageSubset.Odd ? 1 : 0)).ToArray();
         if (pages.Length == 0) throw new ArgumentException("The page selection and odd/even filter contain no pages.", nameof(layout));
 

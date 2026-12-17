@@ -273,15 +273,15 @@ public static partial class HtmlPowerPointConverterExtensions {
         target.StrikethroughStyle = ResolveTargetStrike(source, css);
         target.BaselinePercent = ResolveTargetBaseline(source, css);
         if (Enum.TryParse(source.GetAttribute("data-officeimo-powerpoint-capitalization"), true,
-                out PptCore.PowerPointCapitalization capitalization)
-            && Enum.IsDefined(typeof(PptCore.PowerPointCapitalization), capitalization)) {
+                out OfficeCapitalization capitalization)
+            && Enum.IsDefined(typeof(OfficeCapitalization), capitalization)) {
             target.Capitalization = capitalization;
         } else if (TryGetTargetCss(css, "font-variant", out string variant)
                    && variant.IndexOf("small-caps", StringComparison.OrdinalIgnoreCase) >= 0) {
-            target.Capitalization = PptCore.PowerPointCapitalization.SmallCaps;
+            target.Capitalization = OfficeCapitalization.SmallCaps;
         } else if (TryGetTargetCss(css, "text-transform", out string transform)
                    && transform.Equals("uppercase", StringComparison.OrdinalIgnoreCase)) {
-            target.Capitalization = PptCore.PowerPointCapitalization.AllCaps;
+            target.Capitalization = OfficeCapitalization.AllCaps;
         }
         string exactFontFamily = source.GetAttribute("data-officeimo-powerpoint-font-family") ?? string.Empty;
         if (!string.IsNullOrWhiteSpace(exactFontFamily)) target.FontFamily = exactFontFamily;
@@ -441,16 +441,16 @@ public static partial class HtmlPowerPointConverterExtensions {
         target.StrikethroughStyle = ResolvePowerPointStrike(source);
         target.BaselinePercent = ResolvePowerPointBaseline(source);
         if (source.DataAttributes.TryGetValue("data-officeimo-powerpoint-capitalization", out string? exactCapitalization)
-            && Enum.TryParse(exactCapitalization, ignoreCase: true, out PptCore.PowerPointCapitalization capitalization)
-            && Enum.IsDefined(typeof(PptCore.PowerPointCapitalization), capitalization)) {
+            && Enum.TryParse(exactCapitalization, ignoreCase: true, out OfficeCapitalization capitalization)
+            && Enum.IsDefined(typeof(OfficeCapitalization), capitalization)) {
             target.Capitalization = capitalization;
         } else {
             string fontVariant = source.Style?.GetValue("font-variant") ?? string.Empty;
             string textTransform = source.Style?.GetValue("text-transform") ?? string.Empty;
             if (fontVariant.IndexOf("small-caps", StringComparison.OrdinalIgnoreCase) >= 0) {
-                target.Capitalization = PptCore.PowerPointCapitalization.SmallCaps;
+                target.Capitalization = OfficeCapitalization.SmallCaps;
             } else if (string.Equals(textTransform.Trim(), "uppercase", StringComparison.OrdinalIgnoreCase)) {
-                target.Capitalization = PptCore.PowerPointCapitalization.AllCaps;
+                target.Capitalization = OfficeCapitalization.AllCaps;
             }
         }
         string color = NormalizeSemanticColor(source.Style?.GetValue("color"));

@@ -4,6 +4,14 @@ public sealed partial class IWorkPagesDocument : IDisposable {
     /// <summary>Gets the associated output path; stream saves do not change it.</summary>
     public string? FilePath { get; private set; }
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static IWorkPagesDocument Create(System.IO.Stream stream, IWorkPagesCreateOptions? options = null) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create(options);
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>Creates a native authoring model associated with a path, without writing a file.</summary>
     public static IWorkPagesDocument Create(string path, IWorkPagesCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

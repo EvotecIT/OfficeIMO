@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Word {
                 wordTable.Rows[wordTable.Rows.Count - 1].LastCell.Paragraphs[0].Text = "Last Cell";
 
                 wordTable.Width = WordTableWidth.Percent(100);
-                wordTable.Alignment = WordTableAlignment.Center;
+                wordTable.Alignment = OfficeHorizontalAlignment.Center;
 
                 wordTable.Title = "This is title";
                 wordTable.Description = "Description of table";

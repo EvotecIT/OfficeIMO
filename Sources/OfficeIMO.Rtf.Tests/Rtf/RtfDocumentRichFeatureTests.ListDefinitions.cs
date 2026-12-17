@@ -62,8 +62,8 @@ public partial class RtfDocumentRichFeatureTests {
         RtfListLevel level = definition.AddLevel(RtfListKind.Decimal);
         level.NumberFormat = 0;
         level.NumberFormatN = 2;
-        level.Alignment = RtfListLevelAlignment.Right;
-        level.AlignmentN = RtfListLevelAlignment.Center;
+        level.Alignment = OfficeHorizontalAlignment.Right;
+        level.AlignmentN = OfficeHorizontalAlignment.Center;
         level.FollowCharacter = RtfListLevelFollowCharacter.Space;
         level.StartAt = 7;
         level.SpaceTwips = 120;
@@ -86,8 +86,8 @@ public partial class RtfDocumentRichFeatureTests {
         RtfListLevel readLevel = Assert.Single(Assert.Single(read.ListDefinitions).Levels);
         Assert.Equal(0, readLevel.NumberFormat);
         Assert.Equal(2, readLevel.NumberFormatN);
-        Assert.Equal(RtfListLevelAlignment.Right, readLevel.Alignment);
-        Assert.Equal(RtfListLevelAlignment.Center, readLevel.AlignmentN);
+        Assert.Equal(OfficeHorizontalAlignment.Right, readLevel.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, readLevel.AlignmentN);
         Assert.Equal(RtfListLevelFollowCharacter.Space, readLevel.FollowCharacter);
         Assert.Equal(7, readLevel.StartAt);
         Assert.Equal(120, readLevel.SpaceTwips);

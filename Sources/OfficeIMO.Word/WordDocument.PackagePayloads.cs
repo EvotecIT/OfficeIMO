@@ -11,11 +11,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Inspects the attached VBA project without executing macro code.</summary>
         /// <param name="includeSha256">Whether to calculate the project SHA-256 digest.</param>
-        /// <param name="maxBytes">Maximum decoded VBA project bytes accepted; <c>0</c> uses the default limit.</param>
+        /// <param name="maxBytes">Maximum decoded VBA project bytes accepted (must be positive).</param>
         /// <returns>Project metadata, or null when the document has no VBA project.</returns>
-        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = default) {
-            ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
-            if (maxBytes == 0) maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes;
+        public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             WordPartView? part = GetVbaPart(out _);
             if (part == null) return null;
             byte[] bytes = ReadVbaPart(part, maxBytes);
@@ -30,12 +29,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Reads the VBA project bytes (<c>vbaProject.bin</c>), or returns null when the document has none.</summary>
-        /// <param name="maxBytes">Maximum number of bytes read from the project part; <c>0</c> reads without an explicit limit.</param>
-        public byte[]? GetVbaProjectBytes(long maxBytes = default) {
-            ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
+        /// <param name="maxBytes">Maximum number of bytes read from the project part (must be positive).</param>
+        public byte[]? GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             WordPartView? part = GetVbaPart(out _);
             if (part == null) return null;
-            return ReadVbaPart(part, maxBytes == 0 ? null : maxBytes);
+            return ReadVbaPart(part, maxBytes);
         }
 
         /// <summary>Adds or replaces the VBA project from a <c>vbaProject.bin</c> file.</summary>

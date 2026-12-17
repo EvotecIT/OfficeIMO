@@ -15,9 +15,9 @@ namespace OfficeIMO.Examples.Pdf {
             PdfDocument pdfWithInfo = PdfDocument.Create(document => {
                     document.Page(page => {
                         page.Content(content => {
-                            content.Column(column => {
-                                column.Item().H1("Row Columns");
-                                column.Item().Paragraph(p => p.AddText("A compact visual gate for explicit fixed, content-sized, and relative columns with first-class gutters."));
+                            content.Item(column => {
+                                column.H1("Row Columns");
+                                column.Paragraph(p => p.AddText("A compact visual gate for explicit fixed, content-sized, and relative columns with first-class gutters."));
                             });
                             content.Row(row => {
                                 row.Gap(global::OfficeIMO.OfficeLength.Points(18));
@@ -63,8 +63,8 @@ namespace OfficeIMO.Examples.Pdf {
                                         p.AddText("columns keep long notes readable without placing them over neighboring content.");
                                     }));
                             });
-                            content.Column(column => {
-                                column.Item().Paragraph(p => p.AddText("End of row column sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                            content.Item(column => {
+                                column.Paragraph(p => p.AddText("End of row column sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                             });
                         });
                     });

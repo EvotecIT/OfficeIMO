@@ -101,14 +101,14 @@ internal static partial class RtfDocumentWriter {
         builder.Append('}');
     }
 
-    private static void WriteLegacyNumberingAlignment(StringBuilder builder, RtfLegacyNumberingAlignment? alignment) {
+    private static void WriteLegacyNumberingAlignment(StringBuilder builder, OfficeHorizontalAlignment? alignment) {
         if (!alignment.HasValue) {
             return;
         }
 
         builder.Append(alignment.Value switch {
-            RtfLegacyNumberingAlignment.Center => @"\pnqc",
-            RtfLegacyNumberingAlignment.Right => @"\pnqr",
+            OfficeHorizontalAlignment.Center => @"\pnqc",
+            OfficeHorizontalAlignment.Right => @"\pnqr",
             _ => @"\pnql"
         });
     }

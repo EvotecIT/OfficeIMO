@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests
                     new Dictionary<string, object?> { ["Years (OrderDate)"] = "2026", ["Months (OrderDate)"] = "sty" }).Value);
                 var lookups = document.GetSheet("Lookups");
                 lookups.ClearCachedFormulaResults();
-                Assert.Equal(6, lookups.RecalculateSupportedFormulas());
+                Assert.Equal(6, lookups.Calculate());
                 for (int row = 0; row < 6; row++)
                     AssertPivotLookupOracleValue(expectedLookups[row, 0], lookups.Cell(row + 1, 2).GetValue().Value);
                 document.Save(output);

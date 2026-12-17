@@ -71,25 +71,13 @@ public sealed class MarkdownLoadOptions {
         }
     }
 
-    /// <summary>Named reader profiles for common markdown compatibility targets.</summary>
-    public enum MarkdownDialectProfile {
-        /// <summary>OfficeIMO defaults including host-oriented extensions.</summary>
-        OfficeIMO,
-        /// <summary>CommonMark-style core markdown without host-specific extensions.</summary>
-        CommonMark,
-        /// <summary>GitHub Flavored Markdown-style extensions without OfficeIMO host syntax.</summary>
-        GitHubFlavoredMarkdown,
-        /// <summary>Portable OfficeIMO subset for stricter or parity-sensitive hosts.</summary>
-        Portable
-    }
-
     /// <summary>Creates a reader configuration for the requested dialect/profile.</summary>
-    public static MarkdownLoadOptions CreateProfile(MarkdownDialectProfile profile) =>
+    public static MarkdownLoadOptions CreateProfile(MarkdownProfile profile) =>
         profile switch {
-            MarkdownDialectProfile.OfficeIMO => CreateOfficeIMOProfile(),
-            MarkdownDialectProfile.CommonMark => CreateCommonMarkProfile(),
-            MarkdownDialectProfile.GitHubFlavoredMarkdown => CreateGitHubFlavoredMarkdownProfile(),
-            MarkdownDialectProfile.Portable => CreatePortableProfile(),
+            MarkdownProfile.OfficeIMO => CreateOfficeIMOProfile(),
+            MarkdownProfile.CommonMark => CreateCommonMarkProfile(),
+            MarkdownProfile.GitHubFlavoredMarkdown => CreateGitHubFlavoredMarkdownProfile(),
+            MarkdownProfile.Portable => CreatePortableProfile(),
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unknown markdown reader profile.")
         };
 

@@ -81,7 +81,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         document.RemoveSheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).Value("New worksheet host");
-        added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.RecalculateSupportedFormulas();
+        added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.Calculate();
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(document.Sheets.Select(sheet => sheet.Name), loaded.Sheets.Select(sheet => sheet.Name));
@@ -120,7 +120,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         seed.SetNamedRange("FirstLocal", "A1", first, save: false);
         seed.SetNamedRange("SecondLocal", "A1", second, save: false);
         seed.SetNamedRange("GlobalThird", "'Third'!A1", save: false);
-        third.Cell(2, 1).Formula("GlobalThird+1"); third.RecalculateSupportedFormulas();
+        third.Cell(2, 1).Formula("GlobalThird+1"); third.Calculate();
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         document.MoveSheet(document.GetSheet("Second"), 0);
         Assert.Equal(0U, document.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);

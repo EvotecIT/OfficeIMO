@@ -42,7 +42,7 @@ public sealed class PdfBarTabTests {
     [Fact]
     public void BarAppearanceAndEmptyParagraphAreCapturedWithoutInventingText() {
         PdfParagraphStyle style = ParagraphStyle();
-        style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20));
+        style.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20));
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6); // Ordinary top-of-page flow suppresses this spacing.
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(7);
         PdfTabStop stop = style.AddTabStop(global::OfficeIMO.OfficeLength.Inches(7D / 12D), PdfTabAlignment.Bar);
@@ -197,7 +197,7 @@ public sealed class PdfBarTabTests {
             options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(240));
             options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(40);
             PdfParagraphStyle style = ParagraphStyle();
-            style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D));
+            style.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D));
             style.WidowControl = true;
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8);
             if (bar) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(72), PdfTabAlignment.Bar);
@@ -229,7 +229,7 @@ public sealed class PdfBarTabTests {
         byte[] Render(bool bar) {
             var style = new PdfHeadingStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), Bold = false, KeepWithNext = false,
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(6), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(6), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7),
                 ApplySpacingBeforeAtTop = true
             };
             if (bar) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar);
@@ -259,7 +259,7 @@ public sealed class PdfBarTabTests {
         options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(20);
         byte[] Render(bool bar) {
             PdfParagraphStyle style = ParagraphStyle();
-            style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14));
+            style.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14));
             style.IndentStart = global::OfficeIMO.OfficeLength.Points(12);
             style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-6);
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6);
@@ -396,7 +396,7 @@ public sealed class PdfBarTabTests {
     };
 
     private static PdfParagraphStyle ParagraphStyle() => new() {
-        FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
+        FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
         WidowControl = false, KeepTogether = false, KeepWithNext = false
     };
 

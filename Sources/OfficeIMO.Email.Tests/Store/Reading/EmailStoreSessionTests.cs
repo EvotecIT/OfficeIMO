@@ -549,10 +549,9 @@ public sealed class EmailStoreSessionTests {
         public EmailStoreItem ReadItem(EmailStoreItemReference reference,
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            var document = new EmailDocument {
-                Subject = reference.Id == "denied" ? "Denied" : "Valid",
-                Body = { Text = "Body" }
-            };
+            var document = EmailDocument.Create()
+                .Subject(reference.Id == "denied" ? "Denied" : "Valid")
+                .Body(mailBody => { mailBody.Text = "Body"; });
             if (reference.Id == "denied") {
                 document.AddAttachment(new EmailAttachment {
                     FileName = "denied.bin",
@@ -601,13 +600,12 @@ public sealed class EmailStoreSessionTests {
 
         public EmailStoreItem ReadItem(EmailStoreItemReference reference,
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
-            var document = new EmailDocument {
-                Subject = "Delivered",
-                Date = new DateTimeOffset(2020, 2, 1, 2, 3, 4, TimeSpan.Zero),
-                From = new EmailAddress("sender@example.com"),
-                ReceivedDate = _nativeReceived,
-                Body = { Text = "Body" }
-            };
+            var document = EmailDocument.Create()
+                .Subject("Delivered")
+                .Date(new DateTimeOffset(2020, 2, 1, 2, 3, 4, TimeSpan.Zero))
+                .From(new EmailAddress("sender@example.com"))
+                .ReceivedDate(_nativeReceived)
+                .Body(mailBody => { mailBody.Text = "Body"; });
             if (_headerReceived.HasValue) {
                 document.AddHeader(new EmailHeader("Received", string.Concat(
                     "from relay.example.com by mx.example.com; ",

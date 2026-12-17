@@ -5,6 +5,21 @@ namespace OfficeIMO.Tests.Rtf;
 
 public class RtfLengthRoundTripTests {
     [Fact]
+    public void NullableSettersValidateExplicitValuesAndClearDirectFormatting() {
+        using var document = RtfDocument.Create();
+        RtfRun run = document.AddParagraph().AddText("Example").FontSize(OfficeLength.Points(12)).Kerning(OfficeLength.Points(2));
+        Assert.Throws<ArgumentOutOfRangeException>(() => run.FontSize(OfficeLength.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => run.Kerning(OfficeLength.Points(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Settings.UnicodeSkipCount(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Settings.DefaultTabWidth(OfficeLength.Points(-1)));
+        run.FontSize(null).Kerning(OfficeLength.Zero);
+        document.Settings.UnicodeSkipCount(1).UnicodeSkipCount(null);
+        Assert.Null(run.FontSize);
+        Assert.Null(run.Kerning);
+        Assert.Null(document.Settings.UnicodeSkipCount);
+    }
+
+    [Fact]
     public void LengthsLineSpacingAndTableWidthsSurviveWritingAndReading() {
         RtfDocument document = RtfDocument.Create();
         document.PageSetup.PaperSize(OfficeLength.Inches(8.5), OfficeLength.Inches(11))
@@ -35,8 +50,8 @@ public class RtfLengthRoundTripTests {
         RtfParagraph readParagraph = read.Paragraphs[0];
         Assert.Equal(OfficeLength.Points(36), readParagraph.LeftIndent);
         Assert.Equal(OfficeLength.Points(-18), readParagraph.FirstLineIndent);
-        Assert.Equal(OfficeLength.Points(6), readParagraph.SpaceBefore);
-        Assert.Equal(OfficeLength.Points(12.25), readParagraph.SpaceAfter);
+        Assert.Equal(OfficeLength.Points(6), readParagraph.SpacingBefore);
+        Assert.Equal(OfficeLength.Points(12.25), readParagraph.SpacingAfter);
         Assert.Equal(RtfLineSpacing.Exact(OfficeLength.Points(15)), readParagraph.LineSpacing);
         Assert.Equal(OfficeLength.Inches(1.25), Assert.Single(readParagraph.TabStops).Position);
         RtfRun run = Assert.Single(readParagraph.Runs);

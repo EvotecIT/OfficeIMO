@@ -6,10 +6,10 @@ namespace OfficeIMO.Rtf;
 [PowerForge.Fluent.Fluent]
 public sealed partial class RtfParagraphBorder : IRtfColorElement {
     /// <summary>Border line style.</summary>
-    public RtfParagraphBorderStyle Style { get => DirectStyle ?? RtfParagraphBorderStyle.None; set => DirectStyle = value; }
+    public RtfBorderStyle Style { get => DirectStyle ?? RtfBorderStyle.None; set => DirectStyle = value; }
 
     /// <summary>Authored border style. An explicit None clears an inherited border; null inherits.</summary>
-    public RtfParagraphBorderStyle? DirectStyle { get; set; }
+    public RtfBorderStyle? DirectStyle { get; set; }
 
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
     public OfficeLength? Width { get; set; }

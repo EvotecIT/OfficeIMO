@@ -95,7 +95,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
             content.Spacer(global::OfficeIMO.OfficeLength.Points(leadingSpace));
             void AddSequence(PdfContentBuilder flow) {
                 flow.Paragraph(paragraph => paragraph.AddText("LEAD"), style: new PdfParagraphStyle {
-                    FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12D)),
+                    FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12D)),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
                 });
                 flow.Table(new[] { new[] { "OVERLAY" } }, new PdfTableOptions { Alignment = OfficeAlignment.Right, Style = style });
@@ -158,7 +158,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
                 if (rowKeepsNext) columns.Style(new PdfRowStyle { KeepWithNext = true });
                 columns.PercentColumn(100D, flow => {
                     flow.Paragraph(paragraph => paragraph.AddText("LEAD"), style: new PdfParagraphStyle {
-                        FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12D)),
+                        FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12D)),
                         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = !rowKeepsNext
                     });
                     if (rowKeepsNext) flow.Table(new[] { new[] { "OVERLAY" } }, new PdfTableOptions { Alignment = OfficeAlignment.Right, Style = OverlayStyle(36D) });
@@ -190,7 +190,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
     };
 
     private static PdfParagraphStyle ParagraphStyle() => new() {
-        FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+        FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
     };
 
     private static PdfTableStyle OverlayStyle(double height) => new() {

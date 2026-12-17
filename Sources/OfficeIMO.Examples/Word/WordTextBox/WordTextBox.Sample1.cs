@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Word {
 
                 Console.WriteLine("Alignment: " + textBox.HorizontalAlignment);
 
-                textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+                textBox.HorizontalAlignment = WordHorizontalPlacement.Right;
 
                 //textBox.HorizontalPositionOffset = 1901950;
 

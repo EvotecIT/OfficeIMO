@@ -844,9 +844,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(wordTable1.Alignment == null);
 
-                wordTable1.Alignment = WordTableAlignment.Center;
+                wordTable1.Alignment = OfficeHorizontalAlignment.Center;
 
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 wordTable1.Width = WordTableWidth.Percent((3000) / 50d);
 
@@ -895,7 +895,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable1.Rows[2].Cells[4].Paragraphs[0].Text == "This cell is outside a bit");
                 Assert.True(wordTable1.Rows[2].Cells[4].TextDirection == WordTextDirection.TopToBottomLeftToRightRotated);
 
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 Assert.True(wordTable1.AllowTextWrap == true);
                 Assert.True(wordTable1.Position.VerticalAnchor == WordTableVerticalAnchor.Text);
@@ -922,7 +922,7 @@ namespace OfficeIMO.Tests {
 
                 wordTable1.Position.BottomFromText = OfficeLength.Centimeters(0.5);
 
-                wordTable1.Position.TablePositionXAlignment = WordTableHorizontalAlignment.Left;
+                wordTable1.Position.TablePositionXAlignment = WordHorizontalPlacement.Left;
 
                 wordTable1.Position.HorizontalAnchor = WordTableHorizontalAnchor.Margin;
 
@@ -936,7 +936,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithTablesAndMoreOptions.docx"))) {
                 var wordTable1 = document.Tables[0];
 
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 Assert.True(wordTable1.AllowTextWrap == true);
                 Assert.True(wordTable1.Position.VerticalAnchor == WordTableVerticalAnchor.Text);
@@ -951,7 +951,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeLength.Emus(101L * 635), wordTable1.Position.LeftFromText);
                 Assert.Equal(OfficeLength.Emus(57L * 635), wordTable1.Position.TopFromText);
                 Assert.Equal(OfficeLength.Emus(283L * 635), wordTable1.Position.BottomFromText);
-                Assert.True(wordTable1.Position.TablePositionXAlignment == WordTableHorizontalAlignment.Left);
+                Assert.True(wordTable1.Position.TablePositionXAlignment == WordHorizontalPlacement.Left);
                 Assert.Equal(OfficeLength.Emus(30L * 635), wordTable1.Position.TablePositionY);
                 Assert.Equal(OfficeLength.Emus(-635), wordTable1.Position.TablePositionX);
                 TablePositionProperties native = wordTable1.Xml().TableProperties!.TablePositionProperties!;
@@ -1030,7 +1030,7 @@ namespace OfficeIMO.Tests {
                 }
                 Assert.Equal(WordTableHorizontalAnchor.Margin, table.Position.HorizontalAnchor);
                 Assert.Equal(WordTableVerticalAnchor.Text, table.Position.VerticalAnchor);
-                Assert.Equal(WordTableHorizontalAlignment.Left, table.Position.TablePositionXAlignment);
+                Assert.Equal(WordHorizontalPlacement.Left, table.Position.TablePositionXAlignment);
                 Assert.Equal(WordTableOverlap.Overlap, table.Position.TableOverlap);
                 document.Save();
             }
@@ -1042,7 +1042,7 @@ namespace OfficeIMO.Tests {
                 }
                 Assert.Equal(WordTableHorizontalAnchor.Margin, table.Position.HorizontalAnchor);
                 Assert.Equal(WordTableVerticalAnchor.Text, table.Position.VerticalAnchor);
-                Assert.Equal(WordTableHorizontalAlignment.Left, table.Position.TablePositionXAlignment);
+                Assert.Equal(WordHorizontalPlacement.Left, table.Position.TablePositionXAlignment);
                 Assert.Equal(WordTableOverlap.Overlap, table.Position.TableOverlap);
 
                 // Imported tables may omit tblPr or just tblpPr. Neither a null
@@ -1088,11 +1088,11 @@ namespace OfficeIMO.Tests {
                 wordTable1.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
                 wordTable1.Rows[1].Cells[0].Paragraphs[0].Text = "Test 1 - ok longer text, no autosize right?";
                 wordTable1.Width = WordTableWidth.Percent((2000) / 50d);
-                wordTable1.Alignment = WordTableAlignment.Center;
+                wordTable1.Alignment = OfficeHorizontalAlignment.Center;
 
                 Assert.True(wordTable1.Width?.ToNativeValue() == 2000);
                 Assert.True(wordTable1.Width?.Kind == WordTableWidthKind.Percent);
-                Assert.True(wordTable1.Alignment == WordTableAlignment.Center);
+                Assert.True(wordTable1.Alignment == OfficeHorizontalAlignment.Center);
 
                 document.AddParagraph();
                 document.AddParagraph();
@@ -1574,7 +1574,7 @@ namespace OfficeIMO.Tests {
 
             var anchorParagraph = document.AddParagraph("Anchor");
 
-            var cloneAfterSelf = table.CloneAfterSelf();
+            var cloneAfterSelf = table.Clone();
             Assert.NotNull(cloneAfterSelf);
 
             var cloneBeforeSelf = table.CloneBeforeSelf();

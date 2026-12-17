@@ -10,11 +10,10 @@ public sealed class MsgProtectedContentTests {
     public void ExposesProtectedPayloadForExternalCryptographicProcessing(string messageClass,
         EmailProtectionKind expectedKind) {
         byte[] cms = new byte[] { 0x30, 0x03, 0x02, 0x01, 0x01 };
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = messageClass,
-            Subject = "Protected"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass(messageClass)
+            .Subject("Protected");
         source.AddAttachment(new EmailAttachment {
             FileName = "smime.p7m",
             ContentType = "application/pkcs7-mime",
@@ -34,11 +33,10 @@ public sealed class MsgProtectedContentTests {
 
     [Fact]
     public void DiagnosesProtectedMessageWithoutPayloadWithoutAttemptingCryptography() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            MessageClass = "IPM.Note.SMIME",
-            Subject = "Missing payload"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .MessageClass("IPM.Note.SMIME")
+            .Subject("Missing payload");
 
         EmailReadResult result = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
@@ -51,10 +49,9 @@ public sealed class MsgProtectedContentTests {
 
     [Fact]
     public void ProjectsWinmailDatInsideMsgWithoutDiscardingOriginalAttachment() {
-        var tnef = new EmailDocument {
-            Format = EmailFileFormat.Tnef,
-            Subject = "Encapsulated"
-        };
+        var tnef = EmailDocument.Create()
+            .Format(EmailFileFormat.Tnef)
+            .Subject("Encapsulated");
         tnef.AddAttachment(new EmailAttachment {
             FileName = "inside.txt",
             ContentType = "text/plain",
@@ -62,10 +59,9 @@ public sealed class MsgProtectedContentTests {
             Length = 6
         });
         byte[] winmail = new EmailDocumentWriter().ToBytes(tnef, EmailFileFormat.Tnef);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "Outer"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("Outer");
         source.AddAttachment(new EmailAttachment {
             FileName = "winmail.dat",
             ContentType = "application/ms-tnef",

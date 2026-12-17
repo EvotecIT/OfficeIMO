@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeAlignment.Right, document.Paragraphs[1].Alignment);
 
             WordTable table = Assert.Single(document.Tables);
-            Assert.Equal(WordTableAlignment.Right, table.Alignment);
+            Assert.Equal(OfficeHorizontalAlignment.Right, table.Alignment);
             Assert.Equal(50D, table.Width!.Value.PercentValue!.Value, 6);
 
             WordComment comment = Assert.Single(document.Comments);

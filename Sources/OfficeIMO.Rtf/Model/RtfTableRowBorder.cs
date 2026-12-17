@@ -6,7 +6,7 @@ namespace OfficeIMO.Rtf;
 [PowerForge.Fluent.Fluent]
 public sealed partial class RtfTableRowBorder : IRtfColorElement {
     /// <summary>Border line style.</summary>
-    public RtfTableCellBorderStyle Style { get; set; } = RtfTableCellBorderStyle.None;
+    public RtfBorderStyle Style { get; set; } = RtfBorderStyle.None;
 
     /// <summary>Border width value carried by the RTF <c>\brdrw</c> control.</summary>
     public OfficeLength? Width { get; set; }
@@ -25,7 +25,7 @@ public sealed partial class RtfTableRowBorder : IRtfColorElement {
 
     /// <summary>Whether any border formatting is present.</summary>
     public bool HasAnyValue =>
-        Style != RtfTableCellBorderStyle.None ||
+        Style != RtfBorderStyle.None ||
         Width.HasValue ||
         (ColorIndex.HasValue || _color.HasValue);
 

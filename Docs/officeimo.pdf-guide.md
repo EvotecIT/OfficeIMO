@@ -401,7 +401,7 @@ PdfDocument.Create(document => document
         .Padding(new OfficeInsets(OfficeLength.Points(12), OfficeLength.Points(10),
             OfficeLength.Points(12), OfficeLength.Points(10)))
         .MaxWidth(OfficeLength.Points(420))
-        .Align(OfficeAlignment.Center)
+        .Alignment(OfficeAlignment.Center)
         .KeepTogether()
         .Content(article => article
             .H1("Accessible report")
@@ -470,23 +470,23 @@ document.Content.Paragraph(p => p.AddText("  First   second"));
 document.Save("preserved-spacing.pdf");
 ```
 
-The existing `PreserveTextWhitespace` property remains available. Setting it to `true` selects `Preformatted`; setting it to `false` selects `Collapse`.
-
 Paragraphs can use a fallback font size independently of the document default:
 
 ```csharp
 var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = OfficeIMO.OfficeLength.Points(12) });
 document.Content.Paragraph(p => p.AddText("First line\nSecond line"), style: new PdfParagraphStyle {
     FontSize = OfficeLength.Points(8),
-    LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(14)),
+    LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(14)),
     SpacingAfter = OfficeLength.Zero
 });
 document.Save("fixed-spacing.pdf");
 ```
 
-`PdfLineSpacing.Multiple(1.25)` scales the advance with each line's font size. `Exactly(14)` keeps a fourteen-point advance even with larger runs or inline elements; their painted content can extend beyond the line box. `AtLeast(20, naturalMultiplier: 1.2)` uses twenty points for small text and expands when the natural text or inline-element height exceeds that minimum. The rule and value are readable from the immutable spacing object.
+`OfficeLineSpacing.Multiple(1.25)` sets the advance to 1.25 times each line's font size. `OfficeLineSpacing.Exact(OfficeLength.Points(14))` keeps a fourteen-point advance even when larger runs or inline elements extend beyond the line box. PDF requires positive multiples and exact heights.
 
-`LineSpacing` overrides the existing `LineHeight` multiplier. Heading and list styles accept the same spacing object. Font size and spacing are snapshotted with their style and apply consistently to paragraph measurement, pagination and rendering in flow, columns and nested frames.
+Use `OfficeLineSpacing.AtLeast(OfficeLength.Points(20))` to let larger content expand a twenty-point line. The natural line height defaults to 1.4 times the font size. To change that factor, set `NaturalLineHeightMultiplier` on the paragraph, heading or list style. A zero minimum uses the natural height.
+
+Font size and spacing are snapshotted with their style and apply consistently to paragraph measurement, pagination and rendering in flow, columns and nested frames.
 
 Each wrapped line places its baseline using the fonts and sizes it contains. Larger text and lowered inline elements reserve their combined ascent and descent, including inside columns, table cells and canvas text boxes.
 
@@ -596,7 +596,7 @@ Rules can also be composed inside footnote separator callbacks. For example, `ne
 
 ```csharp
 byte[] statusIcon = File.ReadAllBytes("status.png");
-var hyphenation = new PdfHyphenationLexicon(new[] {
+var hyphenation = new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(new[] {
     "auto-ma-tion",
     "ty-pog-ra-phy",
     "re-port-ing"
@@ -2554,7 +2554,7 @@ var options = new WordPdfExportOptions {
         TextFallbacks = PdfTextFallbackFeatures.Default,
         ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
     }
-}.Profile(PdfExportProfile.PrintReady);
+}.Profile(OfficeConversionProfile.PrintReady);
 
 OfficeIMO.OfficeConversionReport report = document.SaveAsPdf("proposal.pdf", options);
 report.ThrowIfLoss();

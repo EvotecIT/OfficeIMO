@@ -26,6 +26,10 @@ internal static partial class MobiReader {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (maxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
         byte[] payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, Math.Min(MaxInputBytes, maxInputBytes));
+        return Parse(payload, sourceName, cancellationToken);
+    });
+
+    internal static Book Parse(byte[] payload, string sourceName, CancellationToken cancellationToken) {
         var database = new PalmDatabase(payload, cancellationToken);
         var first = new MobiHeader(database, 0, cancellationToken);
         MobiHeader selected = first;
@@ -39,7 +43,7 @@ internal static partial class MobiReader {
         var last = flows[flows.Length - 1];
         byte[] text = PalmDocText.Read(database, selected, last.Start + last.Length, cancellationToken);
         return new Book(database, first, selected, sourceName, text, flows);
-    });
+    }
 
     /// <summary>Projects a read book into a writable EPUB publication with reported source losses.</summary>
     internal static OfficeConversionResult<EpubPublication> Project(Book book, CancellationToken cancellationToken) =>

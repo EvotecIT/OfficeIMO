@@ -54,13 +54,10 @@ namespace OfficeIMO.Tests.Pdf {
                 PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Item(null!)))));
 
             Assert.Throws<ArgumentNullException>(() =>
-                PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Column(null!)))));
+                PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Item(column => column.Item(null!))))));
 
             Assert.Throws<ArgumentNullException>(() =>
-                PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Column(column => column.Item(null!))))));
-
-            Assert.Throws<ArgumentNullException>(() =>
-                PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Column(column => column.Item().Element(null!))))));
+                PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Item(column => column.Element(null!))))));
 
             Assert.Throws<InvalidOperationException>(() =>
                 PdfDocument.Create().Compose(c => c.Page(page => page.Content(content => content.Element(element => element.Padding(global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(4))))))));
@@ -86,11 +83,6 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Throws<ArgumentNullException>(() =>
                 PdfDocument.Create().Page(null!));
 
-            Assert.Throws<ArgumentNullException>(() =>
-                PdfDocument.Create().Section(null!));
-
-            Assert.Throws<ArgumentNullException>(() =>
-                PdfDocument.Create().Compose(c => c.Section(null!)));
         }
 
         [Fact]

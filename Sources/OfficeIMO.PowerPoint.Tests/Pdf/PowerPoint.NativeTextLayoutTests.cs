@@ -41,7 +41,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         spaced.FontFamily = "NativeFixture";
         spaced.FontSize = global::OfficeIMO.OfficeLength.Points(13);
         spaced.Paragraphs[0].Runs[0].Underline = true;
-        spaced.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(9));
+        spaced.Paragraphs[0].SpacingAfter(global::OfficeIMO.OfficeLength.Points(9));
         PowerPointParagraph second = spaced.AddParagraph("SECOND");
         second.Runs[0].Underline = true;
         second.Alignment = OfficeAlignment.Right;

@@ -135,10 +135,8 @@ public sealed class OfficeConversionBatchTests {
         Assert.Contains("Replacement text", pdf.GetPage(1).Text);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task WordCheckpointsDistinguishImplicitWhitespaceFromExplicitCollapse(bool legacyBoolean) {
+    [Fact]
+    public async Task WordCheckpointsDistinguishImplicitWhitespaceFromExplicitCollapse() {
         using var scope = new BatchDirectory();
         string source = Path.Combine(scope.Input, "spaces.docx");
         using (var word = WordDocument.Create(source)) { word.AddParagraph("ALPHA   BETA"); word.Save(); }
@@ -155,8 +153,7 @@ public sealed class OfficeConversionBatchTests {
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request)).Completed);
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request)).Reused);
         byte[] original = File.ReadAllBytes(Path.Combine(scope.Output, "spaces.pdf"));
-        if (legacyBoolean) pdfOptions.PreserveTextWhitespace = false;
-        else pdfOptions.TextWhitespaceMode = PdfTextWhitespaceMode.Collapse;
+        pdfOptions.TextWhitespaceMode = PdfTextWhitespaceMode.Collapse;
         var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
         Assert.Equal(0, changed.Reused);
         Assert.Equal(1, changed.Failed);

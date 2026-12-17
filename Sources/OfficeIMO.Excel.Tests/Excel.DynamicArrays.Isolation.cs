@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             first.Cell(1, 1).Formula("Second!G2");
             first.Cell(1, 2).Formula("Second!K2");
             second.Cell(1, 1).Formula("First!G2");
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(first.TryGetCellText(1, 1, out var scalar));
             Assert.Equal("99", scalar);
             Assert.True(first.TryGetCellText(1, 2, out var spill));
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 8).Formula("40+2");
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
             sheet.Cell(1, 1).Formula("H2");
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(sheet.TryGetCellText(1, 7, out var anchor));
             Assert.Equal("#SPILL!", anchor);
             Assert.True(sheet.TryGetCellText(2, 8, out var blocker));
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value(2);
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             sheet.Cell(3, 1).Value(0); // Initialize the guard before the edit.
             if (deleting) sheet.DeleteColumnsTransactional(3); else sheet.InsertColumnsTransactional(3);
             int anchorColumn = deleting ? 6 : 8;
@@ -57,16 +57,16 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, childColumn).Value(99));
             sheet.Cell(2, deleting ? 8 : 7).Value(99);
             sheet.Cell(1, 1).Value(1);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(sheet.TryGetCellText(1, anchorColumn, out var shrunk));
             Assert.Equal("1", shrunk);
             Assert.False(sheet.TryGetCellText(2, childColumn, out _));
             sheet.Cell(1, 1).Value(3);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(sheet.TryGetCellText(3, childColumn, out var grown));
             Assert.Equal("6", grown);
             sheet.Cell(1, 1).Value(1);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.False(sheet.TryGetCellText(3, childColumn, out _));
             Assert.Empty(document.ValidateDocument());
         }
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value(2);
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             sheet.Cell(3, 1).Value(0);
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
                 sheet.InsertColumnsTransactional(3);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).Value(99));
             sheet.InsertColumnsTransactional(3);
             sheet.Cell(1, 1).Value(1);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(sheet.TryGetCellText(1, 8, out var anchor));
             Assert.Equal("1", anchor);
             Assert.False(sheet.TryGetCellText(2, 9, out _));
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                 original.AddSheet("Other");
                 sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
-                original.RecalculateSupportedFormulas();
+                original.Calculate();
                 original.Save(stream);
             }
             stream.Position = 0;
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             var data = document["Data"];
             (unrelatedSheet ? document["Other"] : data).InsertColumnsTransactional(3);
             data.Cell(1, 1).Value(1);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             int anchorColumn = unrelatedSheet ? 7 : 8;
             Assert.True(data.TryGetCellText(1, anchorColumn, out var anchor));
             Assert.Equal("1", anchor);
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.TryGetCellText(2, 9, out var moved));
             Assert.Equal("4", moved);
             sheet.Cell(1, 1).Value(1);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(sheet.TryGetCellText(1, 9, out var retained));
             Assert.Equal("2", retained);
             Assert.False(sheet.TryGetCellText(2, 9, out _));
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
                 var sheet = original.AddSheet("Data");
                 sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
-                original.RecalculateSupportedFormulas();
+                original.Calculate();
                 original.Save(stream);
             }
             stream.Position = 0;
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
             child.ValueText = "99";
             data.InsertColumnsTransactional(3);
             data.Cell(1, 1).Value(1);
-            document.RecalculateSupportedFormulas();
+            document.Calculate();
             Assert.True(data.TryGetCachedFormulaValue(1, 8, out var error));
             Assert.Equal("#SPILL!", error);
             Assert.True(data.TryGetCellText(2, 9, out var retained));

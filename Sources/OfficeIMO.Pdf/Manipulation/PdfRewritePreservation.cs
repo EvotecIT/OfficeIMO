@@ -524,7 +524,7 @@ internal static partial class PdfRewritePreservation {
         CompareCounts(issues, "Security.SignatureFields", original.SignatureFieldCount, rewritten.SignatureFieldCount, original.SignatureFieldCount > 0);
         // A full rewrite renumbers objects, which only unsigned signature fields may go through; their names identify
         // them. Once a revision is signed, its byte range covers the objects as numbered, so the numbers must stay.
-        if (original.SignatureValueCount > 0 || original.HasByteRange || original.HasDocMDPPermissions) {
+        if (original.SignatureValueCount > 0 || original.HasByteRange || original.HasDocMdpPermissions) {
             CompareIntList(issues, "Security.SignatureFieldObjectNumbers", original.SignatureFieldObjectNumbers, rewritten.SignatureFieldObjectNumbers);
         }
         CompareStringList(issues, "Security.SignatureFieldNames", original.SignatureFieldNames, rewritten.SignatureFieldNames);
@@ -533,11 +533,11 @@ internal static partial class PdfRewritePreservation {
         CompareBooleanMarker(issues, "Security.ByteRange", original.HasByteRange, rewritten.HasByteRange, true);
         CompareCounts(issues, "Security.ByteRangeValues", original.ByteRangeValueCount, rewritten.ByteRangeValueCount, original.ByteRangeValueCount > 0);
         CompareNullableInt(issues, "Security.AcroFormSignatureFlags", original.AcroFormSignatureFlags, rewritten.AcroFormSignatureFlags);
-        CompareBooleanMarker(issues, "Security.DocMDP", original.HasDocMDPPermissions, rewritten.HasDocMDPPermissions, true);
-        CompareNullableInt(issues, "Security.DocMDPSignatureObjectNumber", original.DocMDPSignatureObjectNumber, rewritten.DocMDPSignatureObjectNumber);
-        CompareString(issues, "Security.DocMDPTransformMethod", original.DocMDPTransformMethod, rewritten.DocMDPTransformMethod);
-        CompareString(issues, "Security.DocMDPTransformVersion", original.DocMDPTransformVersion, rewritten.DocMDPTransformVersion);
-        CompareNullableInt(issues, "Security.DocMDPPermissionLevel", original.DocMDPPermissionLevel, rewritten.DocMDPPermissionLevel);
+        CompareBooleanMarker(issues, "Security.DocMDP", original.HasDocMdpPermissions, rewritten.HasDocMdpPermissions, true);
+        CompareNullableInt(issues, "Security.DocMDPSignatureObjectNumber", original.DocMdpSignatureObjectNumber, rewritten.DocMdpSignatureObjectNumber);
+        CompareString(issues, "Security.DocMDPTransformMethod", original.DocMdpTransformMethod, rewritten.DocMdpTransformMethod);
+        CompareString(issues, "Security.DocMDPTransformVersion", original.DocMdpTransformVersion, rewritten.DocMdpTransformVersion);
+        CompareNullableInt(issues, "Security.DocMDPPermissionLevel", original.DocMdpPermissionLevel, rewritten.DocMdpPermissionLevel);
         CompareBooleanMarker(issues, "Security.UsageRights", original.HasUsageRights, rewritten.HasUsageRights, true);
         CompareIntList(issues, "Security.UsageRightsObjectNumbers", original.UsageRightsObjectNumbers, rewritten.UsageRightsObjectNumbers);
         CompareDssInfo(issues, original.DocumentSecurityStore, rewritten.DocumentSecurityStore);

@@ -246,7 +246,7 @@ internal static partial class RtfSemanticReader {
         private void BeginPendingCellBorder(RtfTableCellBorderSide side) {
             _currentRowBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = side;
-            _pendingCellProperties.GetBorder(side).Style = RtfTableCellBorderStyle.Single;
+            _pendingCellProperties.GetBorder(side).Style = RtfBorderStyle.Single;
         }
 
         private void BeginTableRowBorder(CharacterState state, RtfTableRowBorderSide side) {
@@ -258,10 +258,10 @@ internal static partial class RtfSemanticReader {
             state.CurrentPageBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;
             _currentRowBorderSide = side;
-            _currentRow!.GetBorder(side).Style = RtfTableCellBorderStyle.Single;
+            _currentRow!.GetBorder(side).Style = RtfBorderStyle.Single;
         }
 
-        private void ApplyPendingCellBorderStyle(RtfTableCellBorderStyle style, bool explicitReset) {
+        private void ApplyPendingCellBorderStyle(RtfBorderStyle style, bool explicitReset) {
             RtfTableCellBorder? border = _pendingCellProperties.GetCurrentBorder();
             if (border != null) {
                 border.Style = style;
@@ -289,10 +289,10 @@ internal static partial class RtfSemanticReader {
             state.CurrentPageBorderSide = null;
             _currentRowBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;
-            state.GetParagraphBorder(side).Style = RtfParagraphBorderStyle.Single;
+            state.GetParagraphBorder(side).Style = RtfBorderStyle.Single;
         }
 
-        private void ApplyCurrentBorderStyle(CharacterState state, RtfParagraphBorderStyle style, bool explicitTableReset = false) {
+        private void ApplyCurrentBorderStyle(CharacterState state, RtfBorderStyle style, bool explicitTableReset = false) {
             if (state.CurrentPageBorderSide.HasValue && TryApplyCurrentPageBorderStyle(state, ToPageBorderStyle(style))) {
                 return;
             }
@@ -436,42 +436,42 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private void SetTableRowHorizontalAnchor(RtfTableHorizontalAnchor anchor) {
+        private void SetTableRowHorizontalAnchor(RtfFrameHorizontalAnchor anchor) {
             if (_currentRow != null) {
                 _currentRow.HorizontalAnchor = anchor;
             }
         }
 
-        private void SetTableRowVerticalAnchor(RtfTableVerticalAnchor anchor) {
+        private void SetTableRowVerticalAnchor(RtfFrameVerticalAnchor anchor) {
             if (_currentRow != null) {
                 _currentRow.VerticalAnchor = anchor;
             }
         }
 
-        private void SetTableRowHorizontalPosition(RtfTableHorizontalPosition position, int? value) {
+        private void SetTableRowHorizontalPosition(RtfFrameHorizontalPosition position, int? value) {
             if (_currentRow == null) return;
             _currentRow.HorizontalPosition = position;
             _currentRow.HorizontalPositionTwips = value;
         }
 
-        private void SetTableRowVerticalPosition(RtfTableVerticalPosition position, int? value) {
+        private void SetTableRowVerticalPosition(RtfFrameVerticalPosition position, int? value) {
             if (_currentRow == null) return;
             _currentRow.VerticalPosition = position;
             _currentRow.VerticalPositionTwips = value;
         }
 
-        private static RtfTableCellBorderStyle ToCellBorderStyle(RtfParagraphBorderStyle style) {
+        private static RtfBorderStyle ToCellBorderStyle(RtfBorderStyle style) {
             switch (style) {
-                case RtfParagraphBorderStyle.Double:
-                    return RtfTableCellBorderStyle.Double;
-                case RtfParagraphBorderStyle.Dotted:
-                    return RtfTableCellBorderStyle.Dotted;
-                case RtfParagraphBorderStyle.Dashed:
-                    return RtfTableCellBorderStyle.Dashed;
-                case RtfParagraphBorderStyle.Single:
-                    return RtfTableCellBorderStyle.Single;
+                case RtfBorderStyle.Double:
+                    return RtfBorderStyle.Double;
+                case RtfBorderStyle.Dotted:
+                    return RtfBorderStyle.Dotted;
+                case RtfBorderStyle.Dashed:
+                    return RtfBorderStyle.Dashed;
+                case RtfBorderStyle.Single:
+                    return RtfBorderStyle.Single;
                 default:
-                    return RtfTableCellBorderStyle.None;
+                    return RtfBorderStyle.None;
             }
         }
 
@@ -488,15 +488,15 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private static RtfPageBorderStyle ToPageBorderStyle(RtfParagraphBorderStyle style) {
+        private static RtfPageBorderStyle ToPageBorderStyle(RtfBorderStyle style) {
             switch (style) {
-                case RtfParagraphBorderStyle.Double:
+                case RtfBorderStyle.Double:
                     return RtfPageBorderStyle.Double;
-                case RtfParagraphBorderStyle.Dotted:
+                case RtfBorderStyle.Dotted:
                     return RtfPageBorderStyle.Dotted;
-                case RtfParagraphBorderStyle.Dashed:
+                case RtfBorderStyle.Dashed:
                     return RtfPageBorderStyle.Dashed;
-                case RtfParagraphBorderStyle.None:
+                case RtfBorderStyle.None:
                     return RtfPageBorderStyle.None;
                 default:
                     return RtfPageBorderStyle.Single;

@@ -77,7 +77,7 @@ box.TextAutoFit = PowerPointTextAutoFit.Normal;
 
 PowerPointParagraph heading = box.AddParagraph("Highlights", p => {
     p.Alignment = OfficeAlignment.Left;
-    p.SpaceAfter = OfficeLength.Points(6);
+    p.SpacingAfter = OfficeLength.Points(6);
 });
 PowerPointTextStyle.Subtitle.Apply(heading);
 

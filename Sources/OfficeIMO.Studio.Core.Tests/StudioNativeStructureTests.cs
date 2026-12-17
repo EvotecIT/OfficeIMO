@@ -21,7 +21,7 @@ public sealed class StudioNativeStructureTests : IDisposable {
         string path = Path.Combine(_root, name);
         PdfDocument.Create(document => {
             foreach (string text in pages)
-                document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)).Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText(text)))));
+                document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)).Content(content => content.Item(column => column.Paragraph(p => p.AddText(text)))));
         }).Save(path);
         return path;
     }
@@ -178,7 +178,7 @@ public sealed class StudioNativeStructureTests : IDisposable {
     public async Task Tagged_document_resize_capability_matches_the_operation() {
         string path = Path.Combine(_root, "tagged.pdf");
         PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300))
-            .Content(content => content.Column(column => column.Item().Paragraph(paragraph => paragraph.AddText("Tagged page"))))),
+            .Content(content => content.Item(column => column.Paragraph(paragraph => paragraph.AddText("Tagged page"))))),
             new PdfCreateOptions().EnableTaggedPdfCatalogMarkers()).Save(path);
         Assert.True(PdfDocument.Load(path).Inspect().HasTaggedContent);
         using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(path, null, default);

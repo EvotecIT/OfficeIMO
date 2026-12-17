@@ -13,8 +13,8 @@ public class RtfHtmlListTableTests {
         RtfListLevel level = definition.AddLevel(RtfListKind.Decimal);
         level.NumberFormat = 0;
         level.NumberFormatN = 2;
-        level.Alignment = RtfListLevelAlignment.Right;
-        level.AlignmentN = RtfListLevelAlignment.Center;
+        level.Alignment = OfficeHorizontalAlignment.Right;
+        level.AlignmentN = OfficeHorizontalAlignment.Center;
         level.FollowCharacter = RtfListLevelFollowCharacter.Space;
         level.StartAt = 7;
         level.SpaceTwips = 120;
@@ -58,8 +58,8 @@ public class RtfHtmlListTableTests {
         Assert.Equal(RtfListKind.Decimal, roundTripLevel.Kind);
         Assert.Equal(0, roundTripLevel.NumberFormat);
         Assert.Equal(2, roundTripLevel.NumberFormatN);
-        Assert.Equal(RtfListLevelAlignment.Right, roundTripLevel.Alignment);
-        Assert.Equal(RtfListLevelAlignment.Center, roundTripLevel.AlignmentN);
+        Assert.Equal(OfficeHorizontalAlignment.Right, roundTripLevel.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, roundTripLevel.AlignmentN);
         Assert.Equal(RtfListLevelFollowCharacter.Space, roundTripLevel.FollowCharacter);
         Assert.Equal(7, roundTripLevel.StartAt);
         Assert.Equal(120, roundTripLevel.SpaceTwips);

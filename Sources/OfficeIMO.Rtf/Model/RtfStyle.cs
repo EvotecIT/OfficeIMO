@@ -138,16 +138,16 @@ public sealed partial class RtfStyle : IRtfColorElement {
     public OfficeLength? FirstLineIndent { get; set; }
 
     /// <summary>Optional space before paragraph carried by the stylesheet entry.</summary>
-    public OfficeLength? SpaceBefore { get; set; }
+    public OfficeLength? SpacingBefore { get; set; }
 
     /// <summary>Optional space after paragraph carried by the stylesheet entry.</summary>
-    public OfficeLength? SpaceAfter { get; set; }
+    public OfficeLength? SpacingAfter { get; set; }
 
     /// <summary>Optional automatic space-before setting carried by the stylesheet entry.</summary>
-    public bool? SpaceBeforeAuto { get; set; }
+    public bool? SpacingBeforeAuto { get; set; }
 
     /// <summary>Optional automatic space-after setting carried by the stylesheet entry.</summary>
-    public bool? SpaceAfterAuto { get; set; }
+    public bool? SpacingAfterAuto { get; set; }
 
     /// <summary>Line spacing: automatic, a line multiple, or a minimum or exact line height. Null means not specified.</summary>
     public RtfLineSpacing? LineSpacing {
@@ -252,7 +252,7 @@ public sealed partial class RtfStyle : IRtfColorElement {
 
     /// <summary>Sets paragraph border formatting for one stylesheet side.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
+    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
         RtfParagraphBorder border = GetBorder(side);
         border.Style = style;
         border.Width = width;

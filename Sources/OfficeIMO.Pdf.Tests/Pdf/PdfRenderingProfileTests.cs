@@ -97,6 +97,22 @@ public sealed class PdfRenderingProfileTests {
         Assert.Equal(fonts.Faces[1].ResourceFamilyName, segment.FontName);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OverlayRetainsOnlyPrivateFontsWhenTheCloneDisablesAutomaticFallbacks(bool declareFallback) {
+        var fonts = new OfficeFontFaceCollection().Add("Profile Sans", ManagedTextShapingTestAssets.CreateFont('A'));
+        if (declareFallback) fonts.AddFallbackFamily("Profile Sans");
+        var options = new PdfCreateOptions().TextFallbacks(PdfTextFallbackFeatures.SymbolAndEmojiFonts)
+            .RenderingProfile(new OfficeRenderingProfile("overlay", fonts), OfficeRenderingProfileApplyMode.Overlay);
+
+        var copy = options.Clone().TextFallbacks(PdfTextFallbackFeatures.None);
+        Assert.Equal(new[] { "Profile Sans" }, copy.NamedFontFamilies.Keys);
+        Assert.Empty(copy.EmbeddedFonts);
+        if (declareFallback) Assert.Equal(new[] { "Profile Sans" }, copy.EmbeddedFontFallbacks?.FontFamilyNames);
+        else Assert.Null(copy.EmbeddedFontFallbacks);
+    }
+
     [Fact]
     public void OverlayMergesDeclaredProfileFallbacksAfterExplicitPdfFallbacks() {
         var options = new PdfCreateOptions()

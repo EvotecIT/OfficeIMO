@@ -217,7 +217,7 @@ public sealed partial class TableBlock {
     }
 
     private static MarkdownLoadOptions CloneOptionsWithoutTables(MarkdownLoadOptions source) {
-        var clone = MarkdownLoadOptions.CreateProfile(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO);
+        var clone = MarkdownLoadOptions.CreateProfile(MarkdownProfile.OfficeIMO);
         clone.FrontMatter = false;
         clone.Callouts = source.Callouts;
         clone.CalloutTitleMode = source.CalloutTitleMode;

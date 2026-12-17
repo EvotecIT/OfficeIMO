@@ -14,7 +14,7 @@ public partial class PdfPageFootnoteTests {
     };
 
     private static PdfParagraphStyle Style() => new() {
-        FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+        FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
     };
 
     [Fact]
@@ -98,7 +98,7 @@ public partial class PdfPageFootnoteTests {
     public void ImpossibleFirstFragmentAndContinuationPageLimitFailWithoutUnboundedPagination() {
         var doc = PdfDocument.Create(Options());
         var note = doc.Content.DefineFootnote(body => body.Paragraph("OversizedNote", style: new PdfParagraphStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(110)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
+            FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(110)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         }));
         doc.Content.Paragraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         Assert.Throws<ArgumentException>(() => doc.ToBytes());

@@ -324,15 +324,15 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Evaluates supported formulas and writes cached values.
         /// </summary>
-        public int RecalculateSupportedFormulas() {
+        public int Calculate() {
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelSheet? pendingSheet = MaterializePendingDirectCellValueSheetIfNeeded();
                 using var context = new ExcelSheet.FormulaCalculationContext(workbookPass: true);
                 int count = 0;
-                if (pendingSheet != null) count += pendingSheet.RecalculateSupportedFormulas(context);
+                if (pendingSheet != null) count += pendingSheet.Calculate(context);
                 foreach (var sheet in GetSheetsForLockedOperation()) {
                     if (pendingSheet != null && string.Equals(sheet.Name, pendingSheet.Name, StringComparison.OrdinalIgnoreCase)) continue;
-                    count += sheet.RecalculateSupportedFormulas(context);
+                    count += sheet.Calculate(context);
                 }
                 if (count > 0) RefreshStoredChartValues();
                 return count;
@@ -350,15 +350,6 @@ namespace OfficeIMO.Excel {
                     ExcelChartUtils.RefreshStoredValues(chart, name => sheets.TryGetValue(name, out ExcelSheet? sheet) ? sheet : null);
                 }
             }
-        }
-
-        /// <summary>
-        /// Calculates formulas that are supported by OfficeIMO's lightweight formula engine and writes cached values.
-        /// Unsupported formulas are preserved unchanged for Excel-compatible applications to calculate.
-        /// </summary>
-        /// <returns>The number of formula cells with updated cached values.</returns>
-        public int Calculate() {
-            return RecalculateSupportedFormulas();
         }
 
         /// <summary>
@@ -397,7 +388,7 @@ namespace OfficeIMO.Excel {
 
         internal void ApplyCalculationPolicyBeforeSave(ExcelSaveOptions? options) {
             if (ShouldEvaluateFormulasBeforeSave(options)) {
-                RecalculateSupportedFormulas();
+                Calculate();
             } else if (ShouldClearCachedFormulaResultsBeforeSave(options)) {
                 ClearCachedFormulaResults();
             }

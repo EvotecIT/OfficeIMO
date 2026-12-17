@@ -10,7 +10,7 @@ namespace OfficeIMO.Access {
         internal AccessAttachment(AccessNativeTable table, AccessNativeRow row, CancellationToken cancellation) {
             _table = table; _row = row; _cancellation = cancellation;
             FileName = Value("FileName") as string; FileType = Value("FileType") as string; FileUrl = Value("FileURL") as string;
-            TimeStamp = Value("FileTimeStamp") as DateTime?; Flags = Value("FileFlags") as int?;
+            Timestamp = Value("FileTimeStamp") as DateTime?; Flags = Value("FileFlags") as int?;
         }
         private object? Value(string name) {
             _table.Database.Document.EnsureNotDisposed(); _cancellation.ThrowIfCancellationRequested();
@@ -25,7 +25,7 @@ namespace OfficeIMO.Access {
         /// <summary>Stored URL metadata; loading never follows it.</summary>
         public string? FileUrl { get; }
         /// <summary>Optional native file timestamp, without a guessed time zone.</summary>
-        public DateTime? TimeStamp { get; }
+        public DateTime? Timestamp { get; }
         /// <summary>Persisted attachment flags.</summary>
         public int? Flags { get; }
         /// <summary>Returns a defensive copy of the exact native attachment wrapper, including compression and metadata.</summary>

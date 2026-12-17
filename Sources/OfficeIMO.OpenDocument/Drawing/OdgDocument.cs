@@ -11,6 +11,14 @@ public sealed partial class OdgDocument : OdfDocument {
     /// <summary>Creates an empty ODF 1.4 drawing.</summary>
     public static OdgDocument Create() => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics), null);
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static OdgDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>Creates an empty ODF 1.4 drawing associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
     public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Graphics);
     /// <summary>Loads an ODG package or flat .fodg drawing from a path.</summary>

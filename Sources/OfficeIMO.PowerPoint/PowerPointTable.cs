@@ -86,14 +86,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Enables or disables header row styling (firstRow attribute) on the table.
-        /// </summary>
-        public bool HeaderRow {
-            get => FirstRow;
-            set => FirstRow = value;
-        }
-
-        /// <summary>
         ///     Enables or disables first row styling on the table.
         /// </summary>
         public bool FirstRow {

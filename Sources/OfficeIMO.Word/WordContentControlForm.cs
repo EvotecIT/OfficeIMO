@@ -181,7 +181,7 @@ namespace OfficeIMO.Word {
             }
 
             foreach (WordRepeatingSection repeatingSection in RepeatingSections) {
-                AddFormValue(values, keyMode, repeatingSection.Tag, repeatingSection.Alias, repeatingSection.ExtractValue());
+                AddFormValue(values, keyMode, repeatingSection.Tag, repeatingSection.Alias, repeatingSection.TextItems);
             }
 
             foreach (WordStructuredDocumentTag structuredDocumentTag in StructuredDocumentTags) {

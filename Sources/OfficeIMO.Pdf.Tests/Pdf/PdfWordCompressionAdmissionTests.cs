@@ -75,7 +75,7 @@ public sealed class PdfWordCompressionAdmissionTests {
         int noteCalls = 0, paragraphCalls = 0;
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
             noteCalls++;
-            body.Paragraph("QualityNote", style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)) });
+            body.Paragraph("QualityNote", style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)) });
         });
         document.Content.Paragraph(paragraph => {
             paragraphCalls++;
@@ -139,7 +139,7 @@ public sealed class PdfWordCompressionAdmissionTests {
         var document = PdfDocument.Create(options);
         document.Content.Columns(content => content.Paragraph(p => p.AddText(string.Join("\n", Enumerable.Repeat("Alpha beta gamma", 8))),
                 OfficeAlignment.Justify, style: new PdfParagraphStyle { UseWordJustificationSpacing = true,
-                    TextWhitespaceMode = PdfTextWhitespaceMode.Preserve, LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D)) }),
+                    TextWhitespaceMode = PdfTextWhitespaceMode.Preserve, LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D)) }),
             new PdfMultiColumnOptions { BalanceLastPage = false, ColumnDefinitions = new[] {
                 new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(narrow)), global::OfficeIMO.OfficeLength.Points(20D)), new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(wide))) } });
         byte[] bytes = document.ToBytes();

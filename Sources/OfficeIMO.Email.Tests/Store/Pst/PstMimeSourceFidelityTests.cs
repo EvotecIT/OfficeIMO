@@ -139,7 +139,7 @@ public sealed class PstMimeSourceFidelityTests {
             new EmailStorePstWriterOptions { MaxDiagnostics = 2 });
         string folder = writer.AddFolder("Inbox");
         for (int index = 0; index < 5; index++) {
-            var document = new EmailDocument { Subject = "Message" };
+            var document = EmailDocument.Create().Subject("Message");
             document.Properties["Emlx:Metadata"] = new Dictionary<string, object?> { ["remote-id"] = "42" };
             if (endsWithLoss && index == 4) document.Properties["Emlx:Flag:Deleted"] = true;
             writer.AddItem(folder, document);

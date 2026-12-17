@@ -6,6 +6,27 @@ namespace OfficeIMO.Email.Store.Tests;
 
 public sealed class PstMigrationCompletionTests {
     [Fact]
+    public void ClonedVerificationPolicyKeepsAnIndependentResumeFingerprint() {
+        var policy = new EmailSemanticComparisonOptions { DigestKey = new byte[16], MaxDifferences = 17 };
+        var original = new EmailStorePstConversionOptions { VerificationOptions = policy };
+        var copy = original.Clone();
+        var cloned = Assert.IsType<EmailSemanticComparisonOptions>(copy.VerificationOptions);
+        const string destination = "example.pst";
+        string before = original.GetMigrationFingerprint(destination);
+        Assert.Equal(before, copy.GetMigrationFingerprint(destination));
+        cloned.IncludeAttachmentContent = false;
+        Assert.True(policy.IncludeAttachmentContent);
+        Assert.Equal(before, original.GetMigrationFingerprint(destination));
+        Assert.NotEqual(before, copy.GetMigrationFingerprint(destination));
+        cloned.IncludeAttachmentContent = true;
+        policy.IncludeEmbeddedMessageContent = false;
+        Assert.NotEqual(before, original.GetMigrationFingerprint(destination));
+        policy.DigestKey = null;
+        Assert.True(cloned.UsesKeyedDigest);
+        Assert.Equal(before, copy.GetMigrationFingerprint(destination));
+    }
+
+    [Fact]
     public void Strict_migration_distinguishes_item_budget_from_exhaustion_and_preserves_native_folder_identity() {
         using var sandbox = new MigrationSandbox();
         string source = sandbox.PathFor("source.pst");
@@ -278,7 +299,7 @@ public sealed class PstMigrationCompletionTests {
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
         string parent = writer.AddFolder("Project archive");
         string folder = writer.AddFolder("Trash", parent, "IPF.Appointment");
-        var document = new EmailDocument { Subject = "Kept item", MessageClass = "IPM.Note" };
+        var document = EmailDocument.Create().Subject("Kept item").MessageClass("IPM.Note");
         document.Body.Text = "Only the folder display name resembles a default role.";
         writer.AddItem(folder, document);
         writer.Complete();
@@ -299,7 +320,7 @@ public sealed class PstMigrationCompletionTests {
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
             folder = writer.AddFolder("Expected folder");
             otherFolder = writer.AddFolder("Different folder");
-            itemId = writer.AddItem(folder, new EmailDocument { Subject = "Test membership", MessageClass = "IPM.Note" },
+            itemId = writer.AddItem(folder, EmailDocument.Create().Subject("Test membership").MessageClass("IPM.Note"),
                 isAssociated: associated);
             staged = writer.Complete();
         }
@@ -407,7 +428,7 @@ public sealed class PstMigrationCompletionTests {
         string folder = writer.AddFolder("Archive sample");
         writer.AddFolder("Terminkalender", EmailStoreSpecialFolderKind.Calendar, containerClass: "IPF.Appointment");
         for (int item = 0; item < itemCount; item++) {
-            var document = new EmailDocument { Subject = "Archive message " + item, MessageClass = "IPM.Note" };
+            var document = EmailDocument.Create().Subject("Archive message " + item).MessageClass("IPM.Note");
             document.Body.Text = "Archive body " + item;
             writer.AddItem(folder, document);
         }

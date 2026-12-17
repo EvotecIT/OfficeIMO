@@ -21,17 +21,20 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 80, ViewportHeight = 40, Margins = HtmlRenderMargins.All(0)
         };
         byte[] bytes = document.ToImage(options, out OfficeConversionReport report).Bytes;
-        OfficeImageExportResult asynchronous = await document.ToImageAsync(options);
+        int callbacks = 0;
+        options.OnReport = _ => callbacks++;
+        var asynchronous = await document.ToImageAsync(options);
+        Assert.Equal(0, callbacks);
         using var stream = new MemoryStream();
         OfficeConversionReport saved = await document.SaveAsImageAsync(stream, options);
 
         Assert.Equal(format.GetContentType(), OfficeImageReader.Identify(bytes).ContentType);
-        Assert.Equal(bytes, asynchronous.Bytes);
+        Assert.Equal(bytes, asynchronous.Value.Bytes);
         Assert.Equal(bytes, stream.ToArray());
         Assert.Equal("HTML", report.Source);
         Assert.Equal(format.ToString(), report.Target);
         Assert.Equal(1, report.ItemsWritten);
-        Assert.Equal(report.Target, asynchronous.CreateReport().Target);
+        Assert.Equal(report.Target, asynchronous.Report.Target);
         Assert.Equal(report.Target, saved.Target);
         Assert.True(stream.CanWrite);
         Assert.Null(saved.OutputPath);
@@ -47,7 +50,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div style='break-before:page;height:20px;background:blue'>Second</div>");
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Format = OfficeImageExportFormat.Svg,
             PageSelector = OfficePageSelector.Parse("2,1,2") };
-        var images = asynchronous ? await document.ToImagesAsync(options) : document.ToImages(options);
+        var images = asynchronous ? (await document.ToImagesAsync(options)).Value : document.ToImages(options);
         Assert.Equal(new[] { "Page 2", "Page 1", "Page 2" }, images.Select(image => image.Name));
         Assert.Contains("#0000ff", System.Text.Encoding.UTF8.GetString(images[0].Bytes), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("#ff0000", System.Text.Encoding.UTF8.GetString(images[1].Bytes), StringComparison.OrdinalIgnoreCase);

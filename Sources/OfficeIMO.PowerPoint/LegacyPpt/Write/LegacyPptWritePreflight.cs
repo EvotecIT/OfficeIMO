@@ -646,7 +646,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             || HasDescendant(shape.XmlElement, LegacyPptXml.A, "hlinkMouseOver");
 
         internal static void ThrowIfBlocked(PptWritePreflightReport report, PowerPointSaveOptions? options) {
-            if (!report.HasConversionLoss || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) return;
+            if (!report.HasLoss || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) return;
             string details = string.Join("; ", report.Findings.Take(8));
             var refused = new OfficeSaveReport("PowerPoint");
             refused.Add(report.Diagnostics);

@@ -137,7 +137,7 @@ namespace OfficeIMO.Examples.Word {
             var tNarrowPct = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             // Use fixed layout at 60% to make Word Online honor the percentage strictly
             tNarrowPct.FixedWidth(60);
-            tNarrowPct.Alignment = WordTableAlignment.Center;
+            tNarrowPct.Alignment = OfficeHorizontalAlignment.Center;
             tNarrowPct.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             tNarrowPct.Rows[0].Cells[0].AddParagraph("L", true);
             tNarrowPct.Rows[0].Cells[1].AddParagraph("R", true);
@@ -148,7 +148,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("Narrow layout: 1×1 container table (centered) with inner table");
             var container = doc.AddTable(1, 1, WordTableStyle.TableGrid);
             container.FixedWidth(60); // 60%
-            container.Alignment = WordTableAlignment.Center;
+            container.Alignment = OfficeHorizontalAlignment.Center;
             // Build the inner table inside the single cell
             var inner = container.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableGrid);
             inner.FixedWidth(100); // inner 100% of container cell
@@ -162,7 +162,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("Narrow layout: preferred width 60% (left-aligned)");
             var tNarrowPctLeft = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             tNarrowPctLeft.FixedWidth(60); // 60%
-            tNarrowPctLeft.Alignment = WordTableAlignment.Left;
+            tNarrowPctLeft.Alignment = OfficeHorizontalAlignment.Left;
             tNarrowPctLeft.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             tNarrowPctLeft.Rows[0].Cells[0].AddParagraph("L", true);
             tNarrowPctLeft.Rows[0].Cells[1].AddParagraph("R", true);
@@ -174,7 +174,7 @@ namespace OfficeIMO.Examples.Word {
             var containerFixed = doc.AddTable(1, 1, WordTableStyle.TableGrid);
             containerFixed.LayoutMode = WordTableLayoutMode.Fixed;
             containerFixed.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(360)); // 5 inches * 1440 twips
-            containerFixed.Alignment = WordTableAlignment.Center;
+            containerFixed.Alignment = OfficeHorizontalAlignment.Center;
             var innerFixed = containerFixed.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableGrid);
             innerFixed.FixedWidth(100); // inner 100% of container cell
             innerFixed.Width = WordTableWidth.Percent(100);

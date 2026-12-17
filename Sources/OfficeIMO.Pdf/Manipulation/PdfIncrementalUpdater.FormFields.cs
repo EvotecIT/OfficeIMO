@@ -91,7 +91,7 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         if (effectiveOptions.XfaHandling == PdfFormXfaHandling.Remove &&
-            acroForm.Items.ContainsKey("XFA") && security.HasDocMDPPermissions) {
+            acroForm.Items.ContainsKey("XFA") && security.HasDocMdpPermissions) {
             throw new NotSupportedException("Removing XFA changes the form definition and is not permitted by a DocMDP certification signature. Preserve XFA when filling a certified form.");
         }
 

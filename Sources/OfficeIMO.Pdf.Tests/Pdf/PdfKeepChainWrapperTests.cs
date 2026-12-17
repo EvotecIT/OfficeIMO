@@ -18,7 +18,7 @@ public class PdfKeepChainWrapperTests {
             Action<PdfContentBuilder> children = nested => {
                 nested.Paragraph(p => p.AddText("BoundaryMarker"), style: Line(20, keepWithNext: false));
                 nested.H2("HeadingMarker", style: new PdfHeadingStyle {
-                    FontSize = P(12), LineSpacing = PdfLineSpacing.Exact(P(20)),
+                    FontSize = P(12), LineSpacing = OfficeLineSpacing.Exact(P(20)),
                     SpacingBefore = P(0), SpacingAfter = P(0), KeepWithNext = true
                 });
             };
@@ -68,7 +68,7 @@ public class PdfKeepChainWrapperTests {
     private static global::OfficeIMO.OfficeLength P(double points) => global::OfficeIMO.OfficeLength.Points(points);
 
     private static PdfParagraphStyle Line(double height, bool keepWithNext) => new() {
-        FontSize = P(12), LineSpacing = PdfLineSpacing.Exact(P(height)),
+        FontSize = P(12), LineSpacing = OfficeLineSpacing.Exact(P(height)),
         SpacingBefore = P(0), SpacingAfter = P(0), KeepWithNext = keepWithNext, KeepTogether = true, WidowControl = false
     };
 

@@ -13,9 +13,9 @@ public sealed class EmailAsyncReaderProjectionTests {
     [InlineData(false, "mbox")]
     [InlineData(true, "mbox")]
     public async Task ParentOnlyPolicySurvivesReaderConfigurationAndEffectiveOptionCopies(bool asynchronous, string kind) {
-        var child = new EmailDocument { Subject = "nested scope marker" };
+        var child = EmailDocument.Create().Subject("nested scope marker");
         child.Body.Text = "nested scope marker";
-        var parent = new EmailDocument { Subject = "Parent" };
+        var parent = EmailDocument.Create().Subject("Parent");
         parent.Body.Text = "parent scope marker";
         parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child });
         byte[] bytes = parent.ToBytes(new EmailSaveOptions { Format = kind == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml });
@@ -37,9 +37,9 @@ public sealed class EmailAsyncReaderProjectionTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-parent-scope-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {
-            var child = new EmailDocument();
+            var child = EmailDocument.Create();
             child.Body.Text = "nested scope marker";
-            var parent = new EmailDocument();
+            var parent = EmailDocument.Create();
             parent.Body.Text = "parent scope marker";
             parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child });
             File.WriteAllBytes(Path.Combine(root, "parent.eml"), parent.ToBytes());

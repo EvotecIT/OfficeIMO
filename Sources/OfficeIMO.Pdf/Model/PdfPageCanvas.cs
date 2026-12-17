@@ -348,7 +348,7 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds a PDF free-text annotation at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas FreeTextAnnotation(string contents, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, global::OfficeIMO.OfficeLength? borderWidth = null, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? padding = null, OfficeLength? lineHeight = null) {
+    public PdfPageCanvas FreeTextAnnotation(string contents, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, global::OfficeIMO.OfficeLength? borderWidth = null, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlignment = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? padding = null, OfficeLength? lineHeight = null) {
         Guard.NotNullOrWhiteSpace(contents, nameof(contents));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
         ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
@@ -356,13 +356,13 @@ public sealed partial class PdfPageCanvas {
         Guard.Positive(height.ToPoints(), nameof(height));
         Guard.Positive((fontSize ?? global::OfficeIMO.OfficeLength.Points(10D)).ToPoints(), nameof(fontSize));
         Guard.NonNegative((borderWidth ?? global::OfficeIMO.OfficeLength.Points(1D)).ToPoints(), nameof(borderWidth));
-        textAlign = Guard.LeftCenterRightAlign(textAlign, nameof(textAlign), "Canvas free text annotation text");
+        textAlignment = Guard.LeftCenterRightAlign(textAlignment, nameof(textAlignment), "Canvas free text annotation text");
         Guard.NonNegative((padding ?? global::OfficeIMO.OfficeLength.Points(3D)).ToPoints(), nameof(padding));
         if (lineHeight.HasValue) {
             Guard.Positive(lineHeight.Value.ToPoints(), nameof(lineHeight));
         }
 
-        _items.Add(new PdfCanvasFreeTextAnnotationItem(contents, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), (fontSize ?? global::OfficeIMO.OfficeLength.Points(10D)).ToPoints(), textColor ?? global::OfficeIMO.OfficeColor.Black, borderColor, (borderWidth ?? global::OfficeIMO.OfficeLength.Points(1D)).ToPoints(), fillColor, textAlign, (padding ?? global::OfficeIMO.OfficeLength.Points(3D)).ToPoints(), lineHeight?.ToPoints()));
+        _items.Add(new PdfCanvasFreeTextAnnotationItem(contents, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), (fontSize ?? global::OfficeIMO.OfficeLength.Points(10D)).ToPoints(), textColor ?? global::OfficeIMO.OfficeColor.Black, borderColor, (borderWidth ?? global::OfficeIMO.OfficeLength.Points(1D)).ToPoints(), fillColor, textAlignment, (padding ?? global::OfficeIMO.OfficeLength.Points(3D)).ToPoints(), lineHeight?.ToPoints()));
         return this;
     }
 
@@ -813,7 +813,7 @@ internal sealed class PdfCanvasTextAnnotationItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasFreeTextAnnotationItem : PdfCanvasItem {
-    public PdfCanvasFreeTextAnnotationItem(string contents, double x, double y, double width, double height, double fontSize, global::OfficeIMO.OfficeColor textColor, global::OfficeIMO.OfficeColor? borderColor, double borderWidth, global::OfficeIMO.OfficeColor? fillColor, OfficeAlignment textAlign, double padding, double? lineHeight)
+    public PdfCanvasFreeTextAnnotationItem(string contents, double x, double y, double width, double height, double fontSize, global::OfficeIMO.OfficeColor textColor, global::OfficeIMO.OfficeColor? borderColor, double borderWidth, global::OfficeIMO.OfficeColor? fillColor, OfficeAlignment textAlignment, double padding, double? lineHeight)
         : base(x, y) {
         Contents = contents;
         Width = width;
@@ -823,7 +823,7 @@ internal sealed class PdfCanvasFreeTextAnnotationItem : PdfCanvasItem {
         BorderColor = borderColor;
         BorderWidth = borderWidth;
         FillColor = fillColor;
-        TextAlignment = textAlign;
+        TextAlignment = textAlignment;
         Padding = padding;
         LineHeight = lineHeight;
     }

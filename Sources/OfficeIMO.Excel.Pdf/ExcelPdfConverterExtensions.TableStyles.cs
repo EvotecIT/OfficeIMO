@@ -352,7 +352,7 @@ namespace OfficeIMO.Excel.Pdf {
                     Kind = GetLegacyConditionalIconShape(conditionalIcon.Value.Kind),
                     Color = GetLegacyConditionalIconColor(conditionalIcon.Value.Kind),
                     Size = global::OfficeIMO.OfficeLength.Points(8D),
-                    HorizontalAlignment = global::OfficeIMO.OfficeAlignment.Left
+                    HorizontalAlignment = global::OfficeIMO.OfficeHorizontalAlignment.Left
                 };
             }
 

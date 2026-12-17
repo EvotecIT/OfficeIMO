@@ -60,7 +60,7 @@ public sealed class PowerPointCardAdmissionTests {
             var frame = Assert.Single(slide.TextBoxes, box => box.Name?.StartsWith("Card Text", StringComparison.Ordinal) == true);
             Assert.True(frame.Top.ToPoints() >= 200D);
             double declaredHeight = frame.Paragraphs.Sum(paragraph =>
-                (paragraph.SpaceBefore?.ToPoints() ?? 0D) + (paragraph.SpaceAfter?.ToPoints() ?? 0D) +
+                (paragraph.SpacingBefore?.ToPoints() ?? 0D) + (paragraph.SpacingAfter?.ToPoints() ?? 0D) +
                 (paragraph.InlineNodes.Count(node => node.Kind == PowerPointParagraphInlineKind.LineBreak) + 1) * (paragraph.LineSpacing?.Height?.ToPoints() ?? 0D));
             Assert.True(declaredHeight <= frame.Height.ToPoints() + 0.1D,
                 "The saved card's declared line spacing needs " + declaredHeight + "pt in a " + frame.Height.ToPoints() + "pt frame.");

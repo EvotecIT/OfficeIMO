@@ -1,9 +1,9 @@
 namespace OfficeIMO.Rtf;
 
 /// <summary>
-/// Supported RTF paragraph border line styles.
+/// Line styles for character, paragraph, table row and table cell borders.
 /// </summary>
-public enum RtfParagraphBorderStyle {
+public enum RtfBorderStyle {
     /// <summary>No border.</summary>
     None,
 

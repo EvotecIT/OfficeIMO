@@ -3305,7 +3305,7 @@
               "pipeline": "none"
             },
             {
-              "name": "VerticalAlignment",
+              "name": "Baseline",
               "type": "OfficeTextBaseline",
               "mandatory": false,
               "pipeline": "none"
@@ -3313,7 +3313,7 @@
           ]
         }
       ],
-      "notes": "Shared Text vocabulary (-Text -Bold -Italic -Strikethrough -Underline -Color -Font -Size). Excel rich-text runs cannot carry their own hyperlink, so there is no -Link; -VerticalAlignment gives superscript and subscript. -Size is an OfficeLength; a bare number means points.",
+      "notes": "Shared Text vocabulary (-Text -Bold -Italic -Strikethrough -Underline -Color -Font -Size). Excel rich-text runs cannot carry their own hyperlink, so there is no -Link; -Baseline gives superscript and subscript. -Size is an OfficeLength; a bare number means points.",
       "examples": [
         {
           "title": "Add a bold run to a cell",
@@ -3323,7 +3323,7 @@
         {
           "title": "Highlight a status and add a footnote marker",
           "description": "Colours the risk word by its theme role and adds a superscript reference to the notes below.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Migration.xlsx {\n    ExcelSheet 'Overview' {\n        Set-OfficeExcelCell B3 {\n            ExcelText 'Cutover risk: '\n            ExcelText 'High' -Bold -Color Danger -Size 12pt\n            ExcelText '1' -VerticalAlignment Superscript\n        }\n        Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'\n    }\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Migration.xlsx {\n    ExcelSheet 'Overview' {\n        Set-OfficeExcelCell B3 {\n            ExcelText 'Cutover risk: '\n            ExcelText 'High' -Bold -Color Danger -Size 12pt\n            ExcelText '1' -Baseline Superscript\n        }\n        Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'\n    }\n}"
         }
       ]
     },

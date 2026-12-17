@@ -408,7 +408,7 @@ public static partial class MarkdownPdfConverterExtensions {
             int rowSpan = preserveSpans ? Math.Max(1, cell.RowSpan) : 1;
             row.Add(runs.Count == 0
                 ? PdfCore.PdfTableCell.Merge(string.Empty, columnSpan, rowSpan)
-                : PdfCore.PdfTableCell.Merge(runs, columnSpan, rowSpan));
+                : PdfCore.PdfTableCell.RichTextCell(runs, columnSpan: columnSpan, rowSpan: rowSpan));
             logicalColumn += columnSpan;
         }
 

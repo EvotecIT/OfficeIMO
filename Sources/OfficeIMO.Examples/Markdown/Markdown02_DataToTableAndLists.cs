@@ -24,7 +24,7 @@ namespace OfficeIMO.Examples.Markdown {
             md.AddHeading("Auto header transform", 2);
             md.AddTable(t => t.Columns(MarkdownHeaderTransforms.Pretty).FromAny(new { DmarcPolicy = "p=none", TlsGrade = "A", SpfAligned = true }));
             md.AddHeading("Sequence of Objects → Table (with alignment)", 2);
-            md.AddTable(t => t.FromAny(people).Align(OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Right));
+            md.AddTable(t => t.FromAny(people).ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Left, OfficeAlignment.Right));
             md.AddHeading("Array → Unordered List", 2);
             md.AddList(features);
             md.AddHeading("Array → Ordered List", 2);
@@ -89,7 +89,7 @@ namespace OfficeIMO.Examples.Markdown {
 
             var md = MarkdownDocument.Create();
             md.AddHeading("Advanced Table FromAny", 1);
-            md.AddTable(t => t.FromAny(rows, opts).Align(OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right));
+            md.AddTable(t => t.FromAny(rows, opts).ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right));
 
             File.WriteAllText(path, md.ToMarkdown(), Encoding.UTF8);
             Console.WriteLine($"✓ Markdown saved: {path}");

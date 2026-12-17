@@ -14,7 +14,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void EmailFitWithinBoundsHighRequestedScaleBeforeHtmlSurfaceValidation() {
-        var email = new EmailDocument { Subject = "Bounded message" };
+        var email = EmailDocument.Create().Subject("Bounded message");
         email.Body.Html = "<h1>Bounded</h1><p>High requested scale.</p>";
 
         var imageOptions1 = new EmailImageExportOptions();
@@ -30,7 +30,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void EmailRtfBatchDiagnosticsPreserveSequenceMetadata() {
-        var email = new EmailDocument();
+        var email = EmailDocument.Create();
         email.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";
 
         OfficeImageExportResult result = Assert.Single(email.ToImages(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png }));
@@ -42,11 +42,10 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void PlainTextEmailExportsThroughHtmlWithMessageChrome() {
-        var email = new EmailDocument {
-            Subject = "Quarterly update",
-            From = new EmailAddress("sender@example.com", "Sender"),
-            Date = new DateTimeOffset(2026, 7, 18, 12, 0, 0, TimeSpan.Zero)
-        };
+        var email = EmailDocument.Create()
+            .Subject("Quarterly update")
+            .From(new EmailAddress("sender@example.com", "Sender"))
+            .Date(new DateTimeOffset(2026, 7, 18, 12, 0, 0, TimeSpan.Zero));
         email.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader")));
@@ -65,7 +64,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void EmailMessageChromeUsesTheConfiguredCallerScopedDefaultFont() {
-        var email = new EmailDocument { Subject = "A" };
+        var email = EmailDocument.Create().Subject("A");
         email.Body.Html = "<p style='font-family:Arial'>A</p>";
         var options = new EmailImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
@@ -133,7 +132,7 @@ public sealed class HtmlEmailImageExportTests {
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
     public void StyledEmailExportsThroughEverySharedImageFormat(OfficeImageExportFormat format) {
-        var email = new EmailDocument { Subject = "Typography" };
+        var email = EmailDocument.Create().Subject("Typography");
         email.Body.Html = "<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled</span></p>";
 
         OfficeImageExportResult result = Assert.Single(email.ToImages(new EmailImageExportOptions { Format = format }));
@@ -149,7 +148,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task HtmlEmailResolvesInlineContentIdImagesAsynchronously() {
-        var email = new EmailDocument { Subject = "Inline image" };
+        var email = EmailDocument.Create().Subject("Inline image");
         email.Body.Html = "<p>Logo</p><img src=\"cid:logo@example\" alt=\"Logo\">";
         email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
@@ -172,7 +171,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void HtmlEmailResolvesRetainedInlineContentIdImagesSynchronously() {
-        var email = new EmailDocument { Subject = "Inline image" };
+        var email = EmailDocument.Create().Subject("Inline image");
         email.Body.Html = "<p>Logo</p><img src=\"cid:logo@example\" alt=\"Logo\">";
         email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
@@ -198,7 +197,7 @@ public sealed class HtmlEmailImageExportTests {
     [InlineData(true)]
     public async Task EmailRetainedResourceByteLimitHasPreciseDiagnostic(
         bool asynchronous) {
-        var email = new EmailDocument { Subject = "Oversized inline image" };
+        var email = EmailDocument.Create().Subject("Oversized inline image");
         email.Body.Html = "<img src=\"cid:logo@example\" alt=\"Logo\">";
         email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
@@ -228,7 +227,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void EmailImageExportRejectsTooManyInlineResourcesBeforeRendering() {
-        var email = new EmailDocument { Subject = "Too many inline images" };
+        var email = EmailDocument.Create().Subject("Too many inline images");
         email.Body.Html = "<img src=\"cid:first@example\"><img src=\"cid:second@example\">";
         email.AddAttachment(CreateInlineImage("first@example"));
         email.AddAttachment(CreateInlineImage("second@example"));
@@ -242,7 +241,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task EmailImageExportRejectsAggregateInlineBytesBeforeRendering() {
-        var email = new EmailDocument { Subject = "Oversized inline image set" };
+        var email = EmailDocument.Create().Subject("Oversized inline image set");
         email.Body.Html = "<img src=\"cid:first@example\"><img src=\"cid:second@example\">";
         email.AddAttachment(CreateInlineImage("first@example"));
         email.AddAttachment(CreateInlineImage("second@example"));
@@ -260,7 +259,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void DisabledInlineResourcesBypassResourceInventoryLimits() {
-        var email = new EmailDocument { Subject = "Body-only image" };
+        var email = EmailDocument.Create().Subject("Body-only image");
         email.Body.Html = "<p>No inline resources are needed.</p>";
         email.AddAttachment(CreateInlineImage("first@example"));
         email.AddAttachment(CreateInlineImage("second@example"));
@@ -279,7 +278,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task AggregateInlineReadFailureUsesTheOperationWideDiagnostic() {
-        var email = new EmailDocument { Subject = "Aggregate inline limit" };
+        var email = EmailDocument.Create().Subject("Aggregate inline limit");
         email.Body.Html = "<img src=\"cid:first@example\"><img src=\"cid:second@example\">";
         foreach (string contentId in new[] { "first@example", "second@example" }) {
             EmailAttachment attachment = CreateInlineImage(contentId);
@@ -309,7 +308,7 @@ public sealed class HtmlEmailImageExportTests {
     [Fact]
     public void EmailSyncBatchCancellationReachesRetainedResourceRead() {
         using var cancellation = new CancellationTokenSource();
-        var email = new EmailDocument { Subject = "Cancelable inline image" };
+        var email = EmailDocument.Create().Subject("Cancelable inline image");
         email.Body.Html = "<img src=\"cid:logo@example\" alt=\"Logo\">";
         email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
@@ -328,7 +327,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public void EmailRtfProjectionParticipatesInNoLossPolicy() {
-        var email = new EmailDocument();
+        var email = EmailDocument.Create();
         email.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";
         var options = new EmailImageExportOptions {
             LossPolicy = OfficeLossPolicy.Fail
@@ -345,7 +344,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task EmailPdfOverloadsWriteTheMessageAndHonourTheOuterSharedSettings() {
-        var email = new EmailDocument { Subject = "Quarterly update" };
+        var email = EmailDocument.Create().Subject("Quarterly update");
         email.Body.Text = "Hello from the PDF lane.";
 
         OfficeConversionReport modelReport = null!;
@@ -366,7 +365,7 @@ public sealed class HtmlEmailImageExportTests {
             Directory.Delete(folder, recursive: true);
         }
 
-        var rtfOnly = new EmailDocument();
+        var rtfOnly = EmailDocument.Create();
         rtfOnly.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";
         var failOnLoss = new EmailPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         OfficeConversionException exception = Assert.ThrowsAny<OfficeConversionException>(() =>
@@ -377,7 +376,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task EmailInlineResolverDoesNotWeakenFallbackUrlPolicy() {
-        var email = new EmailDocument { Subject = "Policy boundary" };
+        var email = EmailDocument.Create().Subject("Policy boundary");
         email.Body.Html = "<img src=\"file:///private/secret.png\" alt=\"blocked\">";
         int fallbackCalls = 0;
         var options = new EmailImageExportOptions {
@@ -400,7 +399,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task EmptyRetainedHttpsResourceDoesNotFallThroughToTheAsyncFallback() {
-        var email = new EmailDocument { Subject = "Empty retained image" };
+        var email = EmailDocument.Create().Subject("Empty retained image");
         email.Body.Html = "<img src=\"https://assets.example/empty.png\" alt=\"empty\">";
         email.AddAttachment(new EmailAttachment {
             FileName = "empty.png",
@@ -427,7 +426,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task UnknownContentIdDoesNotFallThroughToAnExplicitCidFallback() {
-        var email = new EmailDocument { Subject = "Unknown CID" };
+        var email = EmailDocument.Create().Subject("Unknown CID");
         email.Body.Html = "<img src=\"cid:missing@example.test\" alt=\"missing\">";
         int fallbackCalls = 0;
         HtmlUrlPolicy fallbackPolicy = HtmlUrlPolicy.CreateWebResourceProfile();
@@ -449,7 +448,7 @@ public sealed class HtmlEmailImageExportTests {
 
     [Fact]
     public async Task FluentEmailBatchSaveStreamsPagesAndReturnsPayloadFreeMetadata() {
-        var email = new EmailDocument { Subject = "Paged message" };
+        var email = EmailDocument.Create().Subject("Paged message");
         email.Body.Html =
             "<h1>Message</h1><p>First page</p>" +
             "<section style=\"break-before:page\"><h2>Continued</h2>" +

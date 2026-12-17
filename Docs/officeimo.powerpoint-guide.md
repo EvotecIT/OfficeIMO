@@ -469,7 +469,7 @@ text.TextMargins(OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength
     OfficeIMO.OfficeLength.Centimeters(0.3), OfficeIMO.OfficeLength.Points(4));
 text.ApplyParagraphStyle(new PowerPointParagraphStyle(
     hanging: OfficeIMO.OfficeLength.Points(18),
-    spaceAfter: OfficeIMO.OfficeLength.Points(6), lineSpacing: OfficeLineSpacing.Multiple(1.15)));
+    spacingAfter: OfficeIMO.OfficeLength.Points(6), lineSpacing: OfficeLineSpacing.Multiple(1.15)));
 text.Paragraphs[0].Runs[0].CharacterSpacing = OfficeIMO.OfficeLength.Points(0.25);
 ```
 
@@ -482,7 +482,7 @@ DrawingML font sizes retain hundredth-point precision and accept 1–4000 points
 ```csharp
 var paragraph = slide.AddTextBox("Label\t12.50").Paragraphs[0];
 paragraph.TabStops(new[] {
-    new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(72), PowerPointTabAlignment.Decimal)
+    new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(72), OfficeTabAlignment.Decimal)
 });
 ```
 

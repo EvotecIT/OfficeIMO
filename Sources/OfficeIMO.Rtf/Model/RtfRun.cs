@@ -232,8 +232,8 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
 
     /// <summary>Sets character spacing.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetCharacterSpacing(OfficeLength spacing) {
-        CharacterSpacing = spacing;
+    internal RtfRun SetCharacterSpacing(OfficeLength? value) {
+        CharacterSpacing = value;
         return this;
     }
 
@@ -247,16 +247,16 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
 
     /// <summary>Sets the kerning threshold.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetKerning(OfficeLength threshold) {
-        if (threshold < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(threshold), "Kerning threshold cannot be negative.");
-        Kerning = threshold == OfficeLength.Zero ? null : threshold;
+    internal RtfRun SetKerning(OfficeLength? value) {
+        if (value < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Kerning threshold cannot be negative.");
+        Kerning = value == OfficeLength.Zero ? null : value;
         return this;
     }
 
     /// <summary>Sets signed baseline offset.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetCharacterOffset(OfficeLength offset) {
-        CharacterOffset = offset == OfficeLength.Zero ? null : offset;
+    internal RtfRun SetCharacterOffset(OfficeLength? value) {
+        CharacterOffset = value == OfficeLength.Zero ? null : value;
         return this;
     }
 
@@ -339,9 +339,9 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
 
     /// <summary>Sets the run font size.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetFontSize(OfficeLength size) {
-        if (size <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(size), "Font size must be greater than zero.");
-        FontSize = size;
+    internal RtfRun SetFontSize(OfficeLength? value) {
+        if (value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Font size must be greater than zero.");
+        FontSize = value;
         return this;
     }
 
@@ -362,7 +362,7 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
     }
 
     /// <summary>Sets character background shading to a one-based color table index.</summary>
-    [PowerForge.Fluent.FluentMutator]
+    [PowerForge.Fluent.FluentMutator("CharacterBackgroundColorIndex")]
     internal RtfRun SetCharacterBackgroundColor(int? colorIndex) {
         CharacterBackgroundColorIndex = colorIndex;
         return this;
@@ -380,7 +380,7 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
 
     /// <summary>Sets the character border formatting.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetCharacterBorder(RtfParagraphBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
+    internal RtfRun SetCharacterBorder(RtfBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
         CharacterBorder.Style = style;
         CharacterBorder.Width = width;
         CharacterBorder.ColorIndex = colorIndex;

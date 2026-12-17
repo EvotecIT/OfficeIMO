@@ -55,12 +55,20 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Optional style for the callout shape. When null, a warm annotation style is used.
         /// </summary>
+        [PowerForge.Fluent.NoFluent]
         public VisioShapeStyle? ShapeStyle { get; set; }
+
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetShapeStyle(VisioShapeStyle? value) => ShapeStyle = value;
 
         /// <summary>
         /// Optional style for the leader connector. When null, a dashed annotation leader is used.
         /// </summary>
+        [PowerForge.Fluent.NoFluent]
         public VisioConnectorStyle? LeaderStyle { get; set; }
+
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLeaderStyle(VisioConnectorStyle? value) => LeaderStyle = value;
 
         internal VisioShapeStyle GetShapeStyle() {
             return ShapeStyle ?? new VisioShapeStyle(Color.FromRgb(255, 248, 225), Color.FromRgb(166, 124, 0), 0.014D);

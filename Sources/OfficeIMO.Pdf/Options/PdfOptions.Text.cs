@@ -85,12 +85,6 @@ public sealed partial class PdfCreateOptions {
         }
     }
 
-    /// <summary>Retains leading and repeated spaces. Setting true selects literal <see cref="PdfTextWhitespaceMode.Preformatted"/> layout; setting false selects <see cref="PdfTextWhitespaceMode.Collapse"/>.</summary>
-    public bool PreserveTextWhitespace {
-        get => _textWhitespaceMode != PdfTextWhitespaceMode.Collapse;
-        set => TextWhitespaceMode = value ? PdfTextWhitespaceMode.Preformatted : PdfTextWhitespaceMode.Collapse;
-    }
-
     internal bool HasExplicitTextWhitespaceConfiguration => _hasExplicitTextWhitespaceConfiguration;
     /// <summary>
     /// Dependency-free generated text shaping mode used by embedded TrueType and OpenType/CFF font output.
@@ -117,7 +111,7 @@ public sealed partial class PdfCreateOptions {
     /// <summary>
     /// Optional callback used to provide preferred break positions for long unspaced tokens during generated text wrapping.
     /// </summary>
-    public PdfTextHyphenationCallback? TextHyphenationCallback {
+    public OfficeIMO.Drawing.OfficeTextHyphenationCallback? TextHyphenationCallback {
         get => _textHyphenationCallback;
         set { _automaticHyphenation = false; _textHyphenationCallback = value; }
     }
@@ -131,7 +125,7 @@ public sealed partial class PdfCreateOptions {
     }
 
     internal Func<string, IReadOnlyList<int>>? TextLineBreakCallbackSnapshot => _textLineBreakCallback;
-    internal PdfTextHyphenationCallback? TextHyphenationCallbackSnapshot => _textHyphenationCallback;
+    internal OfficeIMO.Drawing.OfficeTextHyphenationCallback? TextHyphenationCallbackSnapshot => _textHyphenationCallback;
     internal PdfTextShapingMode TextShapingModeSnapshot => _textShapingMode;
 
     /// <summary>The configured mode, or OpenType shaping for text that only the font can join, such as an emoji sequence.</summary>
@@ -204,7 +198,7 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     /// <param name="callback">Callback returning UTF-16 break indexes for a token, or null to disable the hook.</param>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfCreateOptions SetTextHyphenation(PdfTextHyphenationCallback? callback) {
+    internal PdfCreateOptions SetTextHyphenation(OfficeIMO.Drawing.OfficeTextHyphenationCallback? callback) {
         TextHyphenationCallback = callback;
         return this;
     }
@@ -224,7 +218,7 @@ public sealed partial class PdfCreateOptions {
 
     /// <summary>Uses or clears an immutable first-party word hyphenation dictionary.</summary>
     /// <param name="dictionary">Dictionary whose breakpoints should be used, or null to clear hyphenation.</param>
-    public PdfCreateOptions UseTextHyphenationDictionary(PdfHyphenationLexicon? dictionary) {
+    public PdfCreateOptions UseTextHyphenationDictionary(OfficeIMO.Drawing.OfficeTextHyphenationLexicon? dictionary) {
         TextHyphenationCallback = dictionary?.AsCallback();
         return this;
     }

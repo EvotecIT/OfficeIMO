@@ -50,7 +50,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="color">Color value.</param>
         /// <returns>The current instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetColor(OfficeIMO.OfficeColor color) {
             this.Color = color;
             return this;

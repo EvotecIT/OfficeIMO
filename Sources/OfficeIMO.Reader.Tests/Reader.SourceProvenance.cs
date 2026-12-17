@@ -54,7 +54,7 @@ public sealed class ReaderSourceProvenanceTests {
         string attachmentPath = email ? "report.eml!/bundle.zip" : "report.pdf!/attachments/0000/bundle.zip";
         byte[] source;
         if (email) {
-            var message = new EmailDocument { Subject = "Archive evidence" };
+            var message = EmailDocument.Create().Subject("Archive evidence");
             message.AddAttachment(new EmailAttachment { FileName = archiveName, Content = archive, ContentType = "application/zip" });
             source = message.ToBytes();
         } else {

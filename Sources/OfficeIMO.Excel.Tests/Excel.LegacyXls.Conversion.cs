@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
             string allowedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(sourcePath)) {
                 document.AddSheet("Macro").Cell(1, 1).Value("Carrier");
-                document.AddMacro(CreateVbaProjectPayload());
+                document.AddVbaProject(CreateVbaProjectPayload());
                 document.Save();
             }
 
@@ -238,7 +238,7 @@ namespace OfficeIMO.Tests {
             Assert.True(allowed.HasLoss);
             Assert.Equal(OfficeCompatibilityMode.BestEffort, allowed.Report.Compatibility.Mode);
             using ExcelDocument converted = ExcelDocument.Load(allowedPath);
-            Assert.False(converted.HasMacros);
+            Assert.False(converted.HasVbaProject);
         }
 
         [Fact]

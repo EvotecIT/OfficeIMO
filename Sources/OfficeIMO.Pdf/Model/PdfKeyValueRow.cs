@@ -10,7 +10,7 @@ public sealed class PdfKeyValueRow {
     }
 
     /// <summary>Creates a rich text label/value row.</summary>
-    public PdfKeyValueRow(IEnumerable<PdfTextRun> keyRuns, IEnumerable<PdfTextRun> valueRuns) {
+    private PdfKeyValueRow(IEnumerable<PdfTextRun> keyRuns, IEnumerable<PdfTextRun> valueRuns) {
         KeyRuns = SnapshotRuns(keyRuns, nameof(keyRuns));
         ValueRuns = SnapshotRuns(valueRuns, nameof(valueRuns));
     }
@@ -20,9 +20,6 @@ public sealed class PdfKeyValueRow {
 
     /// <summary>Rich text runs used by the value cell.</summary>
     public IReadOnlyList<PdfTextRun> ValueRuns { get; }
-
-    /// <summary>Creates a plain text label/value row.</summary>
-    public static PdfKeyValueRow Text(string? key, string? value) => new PdfKeyValueRow(key, value);
 
     /// <summary>Creates a rich text label/value row.</summary>
     public static PdfKeyValueRow Rich(IEnumerable<PdfTextRun> keyRuns, IEnumerable<PdfTextRun> valueRuns) => new PdfKeyValueRow(keyRuns, valueRuns);

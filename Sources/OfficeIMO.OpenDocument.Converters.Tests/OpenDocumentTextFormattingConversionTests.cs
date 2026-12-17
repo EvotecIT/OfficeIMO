@@ -85,7 +85,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
         run.StrikethroughStyle = PowerPointStrikeStyle.Double;
         run.Subscript();
-        run.Capitalization = PowerPointCapitalization.SmallCaps;
+        run.Capitalization = OfficeCapitalization.SmallCaps;
 
         OdpDocument persisted = OdpDocument.Load(new MemoryStream(source.ToOdp().ToBytes()));
         OdpRun odpRun = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(persisted.Slides[0].Shapes))
@@ -100,7 +100,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, converted.UnderlineStyle);
         Assert.Equal(PowerPointStrikeStyle.Double, converted.StrikethroughStyle);
         Assert.True(converted.BaselinePercent < 0D);
-        Assert.Equal(PowerPointCapitalization.SmallCaps, converted.Capitalization);
+        Assert.Equal(OfficeCapitalization.SmallCaps, converted.Capitalization);
     }
 
     [Fact]

@@ -364,12 +364,12 @@ namespace OfficeIMO.Excel.Pdf {
                     strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
                 : new[] { PdfCore.PdfTextRun.Create(text) };
 
-            PdfCore.PdfTableCell cell = new PdfCore.PdfTableCell(
+            PdfCore.PdfTableCell cell = PdfCore.PdfTableCell.RichTextCell(
                 runs,
-                columnSpan,
                 linkUri,
                 linkContents,
-                rowSpan,
+                columnSpan: columnSpan,
+                rowSpan: rowSpan,
                 images: pdfImages,
                 linkDestinationName: linkDestinationName,
                 namedDestinationName: cellDestinationName);

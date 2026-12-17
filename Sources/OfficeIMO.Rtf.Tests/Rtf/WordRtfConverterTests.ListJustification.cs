@@ -9,11 +9,11 @@ namespace OfficeIMO.Tests.Rtf;
 
 public partial class WordRtfConverterTests {
     [Theory]
-    [InlineData("start", RtfListLevelAlignment.Left)]
-    [InlineData("end", RtfListLevelAlignment.Right)]
-    [InlineData("center", RtfListLevelAlignment.Center)]
-    [InlineData("both", RtfListLevelAlignment.Left)]
-    public void WordToRtfAcceptsWordListJustificationTokens(string token, RtfListLevelAlignment expected) {
+    [InlineData("start", OfficeHorizontalAlignment.Left)]
+    [InlineData("end", OfficeHorizontalAlignment.Right)]
+    [InlineData("center", OfficeHorizontalAlignment.Center)]
+    [InlineData("both", OfficeHorizontalAlignment.Left)]
+    public void WordToRtfAcceptsWordListJustificationTokens(string token, OfficeHorizontalAlignment expected) {
         using WordDocument word = WordDocument.Create();
         WordList list = word.AddList(WordListStyle.Bulleted);
         list.AddItem("An aligned list item");

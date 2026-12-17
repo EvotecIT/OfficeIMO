@@ -527,7 +527,7 @@ namespace OfficeIMO.Tests {
             PowerPointImage picture = presentation.Slides[0].Images
                 .OrderBy(item => item.Left.ToEmus())
                 .Last();
-            picture.GrayScale = true;
+            picture.Grayscale = true;
 
             PptWritePreflightReport preflight = presentation
                 .AnalyzeLegacyPptWrite();
@@ -1096,7 +1096,7 @@ namespace OfficeIMO.Tests {
             presentation.AddSlide().AddChart();
 
             PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
-            Assert.True(preflight.HasConversionLoss);
+            Assert.True(preflight.HasLoss);
             Assert.Throws<OfficeConversionException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,  LossPolicy = OfficeLossPolicy.Report });

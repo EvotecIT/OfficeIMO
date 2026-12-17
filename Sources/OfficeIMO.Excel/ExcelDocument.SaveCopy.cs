@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
             }
 
             ExcelDocumentType originalType = ReadOpenDocumentType();
-            bool containsMacroContent = HasMacros
+            bool containsMacroContent = HasVbaProject
                 || originalType == ExcelDocumentType.MacroEnabledWorkbook
                 || originalType == ExcelDocumentType.MacroEnabledTemplate;
             EnsureMacroCompatibleCopy(containsMacroContent, filePath);

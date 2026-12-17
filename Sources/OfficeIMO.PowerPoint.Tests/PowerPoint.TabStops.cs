@@ -8,7 +8,7 @@ public class PowerPointTabStopsTests {
     public void ParagraphTabStopsReplaceAtomicallyAndSurviveSave() {
         using var presentation = PowerPointDocument.Create();
         var paragraph = presentation.AddSlide().AddTextBox("A\tB").Paragraphs.Single();
-        paragraph.TabStops(new[] { new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(18)), new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(72), PowerPointTabAlignment.Decimal) });
+        paragraph.TabStops(new[] { new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(18)), new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(72), OfficeTabAlignment.Decimal) });
         Assert.Throws<ArgumentException>(() => paragraph.TabStops(new PowerPointTabStop[] { new(global::OfficeIMO.OfficeLength.Points(36)), null! }));
         Assert.Throws<ArgumentException>(() => paragraph.TabStops(
             Enumerable.Range(1, 33).Select(index => new PowerPointTabStop(OfficeLength.Points(index)))));
@@ -18,7 +18,7 @@ public class PowerPointTabStopsTests {
         presentation.Save(output); output.Position = 0;
         using var reopened = PowerPointDocument.Load(output);
         var restored = reopened.Slides.Single().TextBoxes.Single().Paragraphs.Single();
-        Assert.Equal(PowerPointTabAlignment.Decimal, restored.TabStops[1].Alignment);
+        Assert.Equal(OfficeTabAlignment.Decimal, restored.TabStops[1].Alignment);
         Assert.Equal(global::OfficeIMO.OfficeLength.Inches(1), restored.TabStops[1].Position);
         restored.TabStops(Array.Empty<PowerPointTabStop>());
         Assert.Empty(restored.TabStops);
@@ -28,6 +28,6 @@ public class PowerPointTabStopsTests {
         Assert.Empty(reopened.ValidateWithSchema());
         Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Emus((long)int.MaxValue + 1)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(18), (PowerPointTabAlignment)9));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(18), (OfficeTabAlignment)9));
     }
 }

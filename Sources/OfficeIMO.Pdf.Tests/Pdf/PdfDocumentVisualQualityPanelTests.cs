@@ -407,7 +407,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 .Border(global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184))
                                 .Padding(new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(6)))
                                 .MaxWidth(global::OfficeIMO.OfficeLength.Points(320))
-                                .Align(OfficeAlignment.Center)
+                                .Alignment(OfficeAlignment.Center)
                                 .Content(nested => nested
                                     .H3("Element Panel")
                                     .Paragraph(p => p.AddText("Nested elements retain structured flow content."))))))))

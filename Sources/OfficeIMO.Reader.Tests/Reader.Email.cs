@@ -51,10 +51,10 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public void ByValueEmlAttachment_ProducesSearchableNestedEmailChunks() {
-        var forwarded = new EmailDocument { Subject = "Forwarded subject" };
+        var forwarded = EmailDocument.Create().Subject("Forwarded subject");
         forwarded.Body.Text = "Forwarded searchable body";
         byte[] forwardedBytes = new EmailDocumentWriter().ToBytes(forwarded, EmailFileFormat.Eml);
-        var parent = new EmailDocument { Subject = "Parent" };
+        var parent = EmailDocument.Create().Subject("Parent");
         parent.AddAttachment(new EmailAttachment {
             FileName = "forwarded.eml",
             ContentType = "application/octet-stream",
@@ -109,12 +109,11 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public async Task ContentDetection_RecognizesRenamedMsgButDoesNotClaimArbitraryCompoundSignature() {
-        var appointment = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            MessageClass = "IPM.Appointment",
-            Subject = "Planning"
-        };
+        var appointment = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .MessageClass("IPM.Appointment")
+            .Subject("Planning");
         appointment.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             Content = new byte[128 * 1024],
@@ -154,19 +153,17 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public void MboxRead_EmitsEveryMessageAndEnvelopeMetadata() {
-        var mailbox = new EmailMailbox();
-        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            Subject = "First",
-            From = new EmailAddress("first@example.test"),
-            Date = new DateTimeOffset(2026, 7, 10, 10, 0, 0, TimeSpan.Zero)
-        }) { EnvelopeSender = "first@example.test" });
-        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            Subject = "Second",
-            From = new EmailAddress("second@example.test"),
-            Date = new DateTimeOffset(2026, 7, 10, 11, 0, 0, TimeSpan.Zero)
-        }) { EnvelopeSender = "second@example.test" });
+        var mailbox = EmailMailbox.Create();
+        mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .Subject("First")
+            .From(new EmailAddress("first@example.test"))
+            .Date(new DateTimeOffset(2026, 7, 10, 10, 0, 0, TimeSpan.Zero))) { EnvelopeSender = "first@example.test" });
+        mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .Subject("Second")
+            .From(new EmailAddress("second@example.test"))
+            .Date(new DateTimeOffset(2026, 7, 10, 11, 0, 0, TimeSpan.Zero))) { EnvelopeSender = "second@example.test" });
         byte[] bytes = new EmailMailboxWriter().ToBytes(mailbox);
 
         OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(bytes, "archive.mbox");
@@ -221,7 +218,7 @@ public sealed class ReaderEmailTests {
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-reader-winmail-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
-            var document = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "Folder TNEF" };
+            var document = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("Folder TNEF");
             document.Body.Text = "winmail body";
             File.WriteAllBytes(Path.Combine(folder, "winmail.dat"),
                 new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Tnef));
@@ -247,10 +244,9 @@ public sealed class ReaderEmailTests {
             .Build();
         RtfDocument rtf = RtfDocument.Create();
         rtf.AddParagraph("Semantic RTF email body");
-        var document = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            Subject = "RTF body"
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("RTF body");
         document.Body.Rtf = rtf.ToRtf();
         byte[] bytes = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg);
 
@@ -266,7 +262,7 @@ public sealed class ReaderEmailTests {
     [Fact]
     public void AttachmentNamesRemainLogicalWhenInvalidAsWindowsPaths() {
         Assert.Equal(ReaderInputKind.Text, OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectKind("report|draft.txt"));
-        var document = new EmailDocument { Subject = "Logical attachment name" };
+        var document = EmailDocument.Create().Subject("Logical attachment name");
         document.AddAttachment(new EmailAttachment {
             FileName = "report|draft.txt",
             ContentType = "text/plain",
@@ -290,7 +286,7 @@ public sealed class ReaderEmailTests {
             pdf.Paragraph(paragraph => paragraph.AddText("Searchable invoice content"));
             pdf.Save(pdfPath);
             byte[] payload = File.ReadAllBytes(pdfPath);
-            var document = new EmailDocument { Subject = "invoice" };
+            var document = EmailDocument.Create().Subject("invoice");
             document.AddAttachment(new EmailAttachment {
                 FileName = "invoice",
                 ContentType = "application/pdf",
@@ -312,7 +308,7 @@ public sealed class ReaderEmailTests {
     [Fact]
     public void DeferredAttachmentContentProducesSearchableChildChunksWithoutResidentPayload() {
         var source = new CountingContentSource(Encoding.UTF8.GetBytes("deferred attachment text"));
-        var document = new EmailDocument { Subject = "Deferred attachment" };
+        var document = EmailDocument.Create().Subject("Deferred attachment");
         document.AddAttachment(new EmailAttachment {
             FileName = "deferred.txt",
             ContentType = "text/plain",
@@ -339,12 +335,11 @@ public sealed class ReaderEmailTests {
     }
 
     private static byte[] BuildEmlWithAttachment() {
-        var document = new EmailDocument {
-            Format = EmailFileFormat.Eml,
-            Subject = "Reader subject",
-            From = new EmailAddress("sender@example.test", "Sender"),
-            Date = new DateTimeOffset(2026, 7, 10, 9, 30, 0, TimeSpan.Zero)
-        };
+        var document = EmailDocument.Create()
+            .Format(EmailFileFormat.Eml)
+            .Subject("Reader subject")
+            .From(new EmailAddress("sender@example.test", "Sender"))
+            .Date(new DateTimeOffset(2026, 7, 10, 9, 30, 0, TimeSpan.Zero));
         document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));
         document.Body.Text = "Body for retrieval";

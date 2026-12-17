@@ -64,7 +64,7 @@ public sealed class PdfWordSpaceExpansionTests {
             var style = new PdfParagraphStyle {
                 UseWordJustificationSpacing = true, JustificationMode = PdfJustificationMode.Words,
                 JustifyExplicitLineBreaks = true, JustifyLastLine = false,
-                IndentStart = global::OfficeIMO.OfficeLength.Points(anchored ? 0D : 36D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D)),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(anchored ? 0D : 36D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D)),
                 TextWhitespaceMode = PdfTextWhitespaceMode.Preserve
             };
             if (anchored) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(36D), PdfTabAlignment.Left);

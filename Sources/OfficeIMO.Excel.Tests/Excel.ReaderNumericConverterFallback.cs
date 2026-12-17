@@ -23,7 +23,7 @@ public partial class Excel {
             sheet.Cell(2, 1).Value(1.5d);
             sheet.Cell(3, 1).Formula("1+0.5");
             sheet.ColumnStyleByHeader("Value").NumberFormat(format);
-            Assert.Equal(1, document.RecalculateSupportedFormulas());
+            Assert.Equal(1, document.Calculate());
             document.Save();
         }
         // Constant and cached formula values must follow the same contract.

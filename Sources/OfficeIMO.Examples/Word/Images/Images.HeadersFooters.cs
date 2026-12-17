@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Word
                 var table = header.AddTable(2, 2);
                 GetOrAddParagraph(table, 1, 1).Text = "Test123";
                 GetOrAddParagraph(table, 1, 0).AddImage(filePathImage, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-                table.Alignment = WordTableAlignment.Right;
+                table.Alignment = OfficeHorizontalAlignment.Right;
                 var paragraph = document.AddParagraph("This paragraph starts with some text");
                 paragraph.Text = "0th This paragraph started with some other text and was overwritten and made bold.";
                 paragraph.Bold = true;

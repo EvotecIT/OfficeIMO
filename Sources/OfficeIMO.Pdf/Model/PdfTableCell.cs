@@ -22,35 +22,6 @@ public sealed partial class PdfTableCell {
         Paragraphs = System.Array.AsReadOnly(System.Array.Empty<PdfTableCellParagraph>());
     }
 
-    /// <summary>Creates a table cell with rich text runs, optional column/row spans, optional link metadata, images, and form fields.</summary>
-    public PdfTableCell(System.Collections.Generic.IEnumerable<PdfTextRun> runs, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, System.Collections.Generic.IEnumerable<PdfTableCellImage>? images = null, string? linkDestinationName = null, string? namedDestinationName = null) {
-        Guard.NotNull(runs, nameof(runs));
-        Validate(columnSpan, rowSpan, linkUri, linkDestinationName, linkContents, namedDestinationName);
-        var snapshot = new System.Collections.Generic.List<PdfTextRun>();
-        var text = new System.Text.StringBuilder();
-        foreach (PdfTextRun run in runs) {
-            if (run is null) {
-                throw new System.ArgumentException("Table cell text runs cannot contain null entries.", nameof(runs));
-            }
-
-            snapshot.Add(run);
-            text.Append(run.Text);
-        }
-
-        Text = text.ToString();
-        Runs = snapshot.AsReadOnly();
-        ColumnSpan = columnSpan;
-        RowSpan = rowSpan;
-        LinkUri = linkUri;
-        LinkDestinationName = linkDestinationName;
-        NamedDestinationName = namedDestinationName;
-        LinkContents = ResolveLinkContents(linkContents);
-        CheckBoxes = SnapshotCheckBoxes(checkBoxes, nameof(checkBoxes));
-        FormFields = SnapshotFormFields(formFields, nameof(formFields));
-        Images = SnapshotImages(images, nameof(images));
-        Paragraphs = System.Array.AsReadOnly(System.Array.Empty<PdfTableCellParagraph>());
-    }
-
     internal PdfTableCell(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellParagraph>? paragraphs, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, System.Collections.Generic.IEnumerable<PdfTableCellImage>? images = null, string? linkDestinationName = null, string? namedDestinationName = null, bool noWrap = false, PdfTableCellViewport? viewport = null, int textRotation = 0, bool shrinkTextToFit = false, System.Collections.Generic.IEnumerable<IPdfBlock>? blocks = null) {
         Guard.NotNull(runs, nameof(runs));
         Validate(columnSpan, rowSpan, linkUri, linkDestinationName, linkContents, namedDestinationName);
@@ -150,35 +121,24 @@ public sealed partial class PdfTableCell {
     /// <summary>Creates a single-column text cell.</summary>
     public static PdfTableCell TextCell(string? text, string? linkUri = null, string? linkContents = null, string? linkDestinationName = null, string? namedDestinationName = null) => new PdfTableCell(text, linkUri: linkUri, linkContents: linkContents, linkDestinationName: linkDestinationName, namedDestinationName: namedDestinationName);
 
-    /// <summary>Creates a single-column rich text cell.</summary>
-    public static PdfTableCell RichTextCell(System.Collections.Generic.IEnumerable<PdfTextRun> runs, string? linkUri = null, string? linkContents = null, string? linkDestinationName = null, string? namedDestinationName = null) => new PdfTableCell(runs, linkUri: linkUri, linkContents: linkContents, linkDestinationName: linkDestinationName, namedDestinationName: namedDestinationName);
+    /// <summary>Creates a rich text cell with optional spans, links, check boxes, form fields and images.</summary>
+    public static PdfTableCell RichTextCell(IEnumerable<PdfTextRun> runs, string? linkUri = null,
+        string? linkContents = null, string? linkDestinationName = null, string? namedDestinationName = null,
+        int columnSpan = 1, int rowSpan = 1, IEnumerable<PdfTableCellCheckBox>? checkBoxes = null,
+        IEnumerable<PdfTableCellFormField>? formFields = null, IEnumerable<PdfTableCellImage>? images = null) =>
+        new PdfTableCell(runs, null, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, formFields, images, linkDestinationName, namedDestinationName);
 
     /// <summary>Creates a cell spanning multiple logical columns.</summary>
     public static PdfTableCell Span(string? text, int columnSpan, string? linkUri = null, string? linkContents = null, string? linkDestinationName = null) => new PdfTableCell(text, columnSpan, linkUri, linkContents, linkDestinationName: linkDestinationName);
 
-    /// <summary>Creates a rich text cell spanning multiple logical columns.</summary>
-    public static PdfTableCell Span(System.Collections.Generic.IEnumerable<PdfTextRun> runs, int columnSpan, string? linkUri = null, string? linkContents = null, string? linkDestinationName = null) => new PdfTableCell(runs, columnSpan, linkUri, linkContents, linkDestinationName: linkDestinationName);
-
     /// <summary>Creates a merged cell spanning logical columns and rows.</summary>
     public static PdfTableCell Merge(string? text, int columnSpan = 1, int rowSpan = 1, string? linkUri = null, string? linkContents = null, string? linkDestinationName = null) => new PdfTableCell(text, columnSpan, linkUri, linkContents, rowSpan, linkDestinationName: linkDestinationName);
-
-    /// <summary>Creates a rich text merged cell spanning logical columns and rows.</summary>
-    public static PdfTableCell Merge(System.Collections.Generic.IEnumerable<PdfTextRun> runs, int columnSpan = 1, int rowSpan = 1, string? linkUri = null, string? linkContents = null, string? linkDestinationName = null) => new PdfTableCell(runs, columnSpan, linkUri, linkContents, rowSpan, linkDestinationName: linkDestinationName);
-
-    /// <summary>Creates a table cell with rich text and simple AcroForm check boxes.</summary>
-    public static PdfTableCell WithCheckBoxes(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox> checkBoxes, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, string? linkDestinationName = null) => new PdfTableCell(runs, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, linkDestinationName: linkDestinationName);
 
     /// <summary>Creates a table cell with plain text and simple AcroForm check boxes.</summary>
     public static PdfTableCell WithCheckBoxes(string? text, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox> checkBoxes, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, string? linkDestinationName = null) => new PdfTableCell(text, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, linkDestinationName: linkDestinationName);
 
-    /// <summary>Creates a table cell with rich text and simple AcroForm text or choice fields.</summary>
-    public static PdfTableCell WithFormFields(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellFormField> formFields, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, string? linkDestinationName = null) => new PdfTableCell(runs, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, formFields, linkDestinationName: linkDestinationName);
-
     /// <summary>Creates a table cell with plain text and simple AcroForm text or choice fields.</summary>
     public static PdfTableCell WithFormFields(string? text, System.Collections.Generic.IEnumerable<PdfTableCellFormField> formFields, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, string? linkDestinationName = null) => new PdfTableCell(text, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, formFields, linkDestinationName: linkDestinationName);
-
-    /// <summary>Creates a table cell with rich text and images.</summary>
-    public static PdfTableCell WithImages(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellImage> images, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, string? linkDestinationName = null) => new PdfTableCell(runs, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, formFields, images, linkDestinationName);
 
     /// <summary>Creates a table cell with plain text and images.</summary>
     public static PdfTableCell WithImages(string? text, System.Collections.Generic.IEnumerable<PdfTableCellImage> images, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, string? linkDestinationName = null) => new PdfTableCell(text, columnSpan, linkUri, linkContents, rowSpan, checkBoxes, formFields, images, linkDestinationName);
@@ -439,7 +399,7 @@ internal sealed class PdfTableCellParagraph {
     /// <summary>Projects the same captured cell paragraph into the shared contained-flow planner.</summary>
     internal RichParagraphBlock ToBlock() {
         var style = new PdfParagraphStyle {
-            FontSize = FontSize, LineSpacing = LineSpacing, LineHeight = LineHeight,
+            FontSize = FontSize, LayoutLineSpacing = LineSpacing, LineHeight = LineHeight,
             SpacingBefore = SpacingBefore, SpacingAfter = SpacingAfter,
             IndentStart = LeftIndent, IndentEnd = RightIndent, FirstLineIndent = FirstLineIndent,
             DefaultTabStopWidth = DefaultTabStopWidth, WidowControl = WidowControl ?? false,

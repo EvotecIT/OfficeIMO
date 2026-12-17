@@ -166,7 +166,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     AppendFingerprintValue(result, effective.Underline);
                     AppendFingerprintValue(result, effective.Strikethrough);
                     AppendFingerprintValue(result,
-                        effective.Capitalization == PowerPointCapitalization.SmallCaps);
+                        effective.Capitalization == OfficeCapitalization.SmallCaps);
                     AppendFingerprintValue(result,
                         GoogleSlidesBatchCompiler.ToGoogleBaselineOffset(effective.BaselinePercent));
                     AppendFingerprintValue(result, effective.FontSizePoints.HasValue

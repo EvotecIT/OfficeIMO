@@ -6,13 +6,14 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailPortableContentExportTests {
     [Fact]
     public void ExportsTypedAppointmentTaskAndContactAsStandaloneArtifacts() {
-        var appointment = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg, OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Design; review", Appointment = new OutlookAppointment {
+        var appointment = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+.OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Design; review")
+.Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.FromHours(2)),
                 End = new DateTimeOffset(2026, 10, 1, 10, 0, 0, TimeSpan.FromHours(2)), Location = "Room 1"
-            }
-        };
+            });
         var calendar = EmailPortableContentExport.ToCalendar(appointment);
         Assert.False(calendar.RetainedSemanticSource);
         ContentLineComponent item = Assert.Single(IcsDocument.Load(calendar.ToBytes()).GetComponents("VEVENT"));
@@ -20,7 +21,7 @@ public sealed class EmailPortableContentExportTests {
         Assert.Equal("20261001T070000Z", item.GetFirstProperty("DTSTART")!.Value);
         Assert.Empty(calendar.Diagnostics);
 
-        var task = new EmailDocument { OutlookItemKind = OutlookItemKind.Task, Subject = "Prepare notes", Task = new OutlookTask() };
+        var task = EmailDocument.Create().OutlookItemKind(OutlookItemKind.Task).Subject("Prepare notes").Task(new OutlookTask());
         Assert.Single(EmailPortableContentExport.ToCalendar(task).Document.GetComponents("VTODO"));
         var contact = Contact("Ada", "ada@example.com");
         contact.Contact!.Phones.Mobile = "+44 123";
@@ -84,7 +85,7 @@ public sealed class EmailPortableContentExportTests {
     internal static EmailDocument Contact(string name, string address) {
         var contact = new OutlookContact { DisplayName = name };
         contact.Email1.Address = address;
-        return new EmailDocument { OutlookItemKind = OutlookItemKind.Contact, Contact = contact };
+        return EmailDocument.Create().OutlookItemKind(OutlookItemKind.Contact).Contact(contact);
     }
 
     [Theory]

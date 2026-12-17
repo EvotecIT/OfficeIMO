@@ -233,10 +233,10 @@ Beta
 
     [Fact]
     public void CreateProfile_Returns_Expected_Config() {
-        var office = MarkdownLoadOptions.CreateProfile(MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO);
-        var commonMark = MarkdownLoadOptions.CreateProfile(MarkdownLoadOptions.MarkdownDialectProfile.CommonMark);
-        var gfm = MarkdownLoadOptions.CreateProfile(MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown);
-        var portable = MarkdownLoadOptions.CreateProfile(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
+        var office = MarkdownLoadOptions.CreateProfile(MarkdownProfile.OfficeIMO);
+        var commonMark = MarkdownLoadOptions.CreateProfile(MarkdownProfile.CommonMark);
+        var gfm = MarkdownLoadOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown);
+        var portable = MarkdownLoadOptions.CreateProfile(MarkdownProfile.Portable);
 
         Assert.True(office.Callouts);
         Assert.Equal(MarkdownCalloutTitleMode.OfficeIMO, office.CalloutTitleMode);

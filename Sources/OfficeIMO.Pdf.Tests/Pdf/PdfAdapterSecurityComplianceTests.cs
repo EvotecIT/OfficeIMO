@@ -323,7 +323,7 @@ public class PdfAdapterSecurityComplianceTests {
     }
 
     private static OneNoteSection CreateOneNote(string route) {
-        var section = new OneNoteSection { Name = Marker(route) };
+        var section = OneNoteSection.Create().Name(Marker(route));
         var page = new OneNotePage { Title = Marker(route) };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Adapter proof" });

@@ -6,11 +6,10 @@ namespace OfficeIMO.Email.Tests;
 public sealed class OutlookTemplateTests {
     [Fact]
     public void TemplateUsesMsgCompoundPayloadAndSourceNameSemantics() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookTemplate,
-            OutlookItemKind = OutlookItemKind.Message,
-            Subject = "Reusable template"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookTemplate)
+            .OutlookItemKind(OutlookItemKind.Message)
+            .Subject("Reusable template");
         source.Body.Html = "<html><body>Template body</body></html>";
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookTemplate);
@@ -31,15 +30,14 @@ public sealed class OutlookTemplateTests {
         Directory.CreateDirectory(directory);
         try {
             string path = Path.Combine(directory, "appointment.oft");
-            var source = new EmailDocument {
-                OutlookItemKind = OutlookItemKind.Appointment,
-                Subject = "Appointment template",
-                Appointment = new OutlookAppointment {
+            var source = EmailDocument.Create()
+                .OutlookItemKind(OutlookItemKind.Appointment)
+                .Subject("Appointment template")
+                .Appointment(new OutlookAppointment {
                     Start = new DateTimeOffset(2026, 8, 10, 8, 0, 0, TimeSpan.Zero),
                     End = new DateTimeOffset(2026, 8, 10, 9, 0, 0, TimeSpan.Zero),
                     Location = "Room A"
-                }
-            };
+                });
 
             source.Save(path);
             EmailDocument roundTrip = EmailDocument.Load(path);
@@ -61,7 +59,7 @@ public sealed class OutlookTemplateTests {
     [InlineData(OutlookItemKind.Journal)]
     [InlineData(OutlookItemKind.Note)]
     public void TemplateReusesTypedMapiProjection(OutlookItemKind itemKind) {
-        var source = new EmailDocument { OutlookItemKind = itemKind, Subject = itemKind + " template" };
+        var source = EmailDocument.Create().OutlookItemKind(itemKind).Subject(itemKind + " template");
 
         byte[] bytes = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate });
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(bytes, "typed.oft").Document;
@@ -72,7 +70,7 @@ public sealed class OutlookTemplateTests {
 
     [Fact]
     public void PreservedTemplateSourceCanBeReemittedByteForByte() {
-        var source = new EmailDocument { Subject = "Preserved template" };
+        var source = EmailDocument.Create().Subject("Preserved template");
         byte[] bytes = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate });
         var reader = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true });
 

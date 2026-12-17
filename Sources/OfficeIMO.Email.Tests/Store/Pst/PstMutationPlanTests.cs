@@ -9,7 +9,7 @@ public sealed class PstMutationPlanTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
-                var source = new EmailDocument { MessageClass = "IPM.Note", Subject = "Original" };
+                var source = EmailDocument.Create().MessageClass("IPM.Note").Subject("Original");
                 source.AddAttachment(new EmailAttachment {
                     FileName = "old.txt",
                     ContentType = "text/plain",
@@ -92,7 +92,7 @@ public sealed class PstMutationPlanTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => attachmentPatch.Apply(attachments));
         Assert.Equal(new[] { first, second }, attachments);
 
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(first);
         var itemPatch = new EmailStoreItemPatch().ReadState(true)
             .PatchAttachments(new EmailAttachmentPatch().RemoveAt(0).RemoveAt(99));
@@ -117,7 +117,7 @@ public sealed class PstMutationPlanTests {
         Assert.Throws<ArgumentException>(() => patch.FollowUp(start: start, due: start.AddDays(-1)));
         Assert.Equal(6, patch.ChangeCount);
 
-        var document = new EmailDocument { MessageClass = "IPM.Note" };
+        var document = EmailDocument.Create().MessageClass("IPM.Note");
         Assert.Equal(6, patch.Apply(document));
         EmailMessageMetadata metadata = document.MessageMetadata;
         Assert.True(metadata.IsRead);
@@ -137,7 +137,7 @@ public sealed class PstMutationPlanTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
-                var source = new EmailDocument { MessageClass = "IPM.Note", Subject = "Before" };
+                var source = EmailDocument.Create().MessageClass("IPM.Note").Subject("Before");
                 source.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin",
                     ContentType = "application/octet-stream",
@@ -179,7 +179,7 @@ public sealed class PstMutationPlanTests {
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
-                writer.AddItem(inbox, new EmailDocument { MessageClass = "IPM.Note", Subject = "Before" });
+                writer.AddItem(inbox, EmailDocument.Create().MessageClass("IPM.Note").Subject("Before"));
                 writer.Complete();
             }
             File.WriteAllBytes(backupPath, sentinel);
@@ -213,8 +213,8 @@ public sealed class PstMutationPlanTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string project = writer.AddFolder("Project", containerClass: "IPF.Note");
                 string child = writer.AddFolder("Child", project, "IPF.Note");
-                writer.AddItem(project, new EmailDocument { MessageClass = "IPM.Note", Subject = "Batch root" });
-                writer.AddItem(child, new EmailDocument { MessageClass = "IPM.Note", Subject = "Batch child" });
+                writer.AddItem(project, EmailDocument.Create().MessageClass("IPM.Note").Subject("Batch root"));
+                writer.AddItem(child, EmailDocument.Create().MessageClass("IPM.Note").Subject("Batch child"));
                 writer.Complete();
             }
 

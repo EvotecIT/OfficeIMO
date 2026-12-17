@@ -39,7 +39,7 @@ XML Spreadsheet column widths use point units. Automatic conversion uses whole-p
 
 ## Formula evaluator
 
-`ExcelDocument.Calculate()` and `RecalculateSupportedFormulas()` evaluate the reporting-oriented subset below and write cached results. This is not a complete Excel calculation engine: unsupported formulas remain in the workbook and can be delegated to Excel through recalculation settings. Custom application functions can be registered through `ExcelCalculationOptions`.
+`ExcelDocument.Calculate()` and `ExcelSheet.Calculate()` evaluate the reporting-oriented subset below and write cached results. This is not a complete Excel calculation engine: unsupported formulas remain in the workbook and can be delegated to Excel through recalculation settings. Custom application functions can be registered through `ExcelCalculationOptions`.
 
 | Family | Built-in functions |
 | --- | --- |

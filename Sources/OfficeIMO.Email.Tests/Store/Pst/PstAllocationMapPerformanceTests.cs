@@ -32,11 +32,10 @@ public sealed class PstAllocationMapPerformanceTests {
                     PstAllocationMapTestSupport.CountMapWrites(PstAllocationMapTestSupport.WriterFile(writer));
                 string folder = writer.AddFolder("Benchmark");
                 for (int index = 0; index < itemCount; index++) {
-                    var document = new EmailDocument {
-                        Subject = "Synthetic benchmark " + index,
-                        MessageClass = "IPM.Note",
-                        Date = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-                    };
+                    var document = EmailDocument.Create()
+                        .Subject("Synthetic benchmark " + index)
+                        .MessageClass("IPM.Note")
+                        .Date(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
                     document.Body.Text = "Body " + index;
                     document.AddAttachment(new EmailAttachment {
                         FileName = "payload.bin", Length = attachmentBytes,

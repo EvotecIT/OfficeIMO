@@ -37,6 +37,16 @@ public partial class MarkdownDocument : MarkdownObject {
         return document;
     }
 
+#pragma warning disable RS0026 // A required stream distinguishes this factory from path and in-memory creation.
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static MarkdownDocument Create(System.IO.Stream stream, MarkdownCreateOptions? options = null) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create(options);
+        document._destinationStream = stream;
+        return document;
+    }
+#pragma warning restore RS0026
+
     /// <summary>Creates a Markdown document associated with a path, without writing the file.</summary>
     public static MarkdownDocument Create(string path, MarkdownCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -479,18 +489,13 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     private static string? RenderFrontMatter(IFrontMatterMarkdownBlock? frontMatter, MarkdownSaveOptions options) {
-        if (frontMatter == null) {
+        if (frontMatter == null || options.FrontMatterRendering == MarkdownMetadataRenderingMode.Omit) {
             return null;
         }
 
-        return options.FrontMatterRendering switch {
-            // The block's text uses LF; match the platform line ending the rest of the document uses when none is set.
-            MarkdownFrontMatterRenderingMode.Preserve => options.NewLine == null && Environment.NewLine != "\n"
-                ? frontMatter.RenderFrontMatter().Replace("\n", Environment.NewLine)
-                : frontMatter.RenderFrontMatter(),
-            MarkdownFrontMatterRenderingMode.Omit => null,
-            _ => throw new ArgumentOutOfRangeException(nameof(options.FrontMatterRendering), options.FrontMatterRendering, "Unknown front matter rendering mode.")
-        };
+        // Match the platform line ending used by the rest of the document when none is set.
+        string text = frontMatter.RenderFrontMatter();
+        return options.NewLine == null && Environment.NewLine != "\n" ? text.Replace("\n", Environment.NewLine) : text;
     }
 
     private static bool AppendParseOwnedAbbreviationDefinitions(
@@ -498,12 +503,8 @@ public partial class MarkdownDocument : MarkdownObject {
         MarkdownParseInfo? parseResult,
         IReadOnlyList<MarkdownAbbreviationDefinition>? definitions,
         MarkdownSaveOptions options) {
-        if (options.AbbreviationDefinitionRendering == MarkdownAbbreviationDefinitionRenderingMode.Omit) {
+        if (options.AbbreviationDefinitionRendering == MarkdownMetadataRenderingMode.Omit) {
             return false;
-        }
-
-        if (options.AbbreviationDefinitionRendering != MarkdownAbbreviationDefinitionRenderingMode.Preserve) {
-            throw new ArgumentOutOfRangeException(nameof(options.AbbreviationDefinitionRendering), options.AbbreviationDefinitionRendering, "Unknown abbreviation definition rendering mode.");
         }
 
         if (definitions == null || definitions.Count == 0) {

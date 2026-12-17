@@ -87,9 +87,9 @@ public sealed class PdfWhitespaceFlowTests {
     }
 
     [Fact]
-    public void PreformattedBooleanRetainsItsLiteralOverflowBehavior() {
+    public void PreformattedModeRetainsItsLiteralOverflowBehavior() {
         PdfCreateOptions options = Options(PdfTextWhitespaceMode.Collapse);
-        options.PreserveTextWhitespace = true;
+        options.TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted;
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
             .Paragraph(p => p.AddText("ALPHA" + new string(' ', 60) + "BETA")).ToBytes());
         var letters = pdf.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
@@ -152,7 +152,7 @@ public sealed class PdfWhitespaceFlowTests {
             Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(136D), global::OfficeIMO.OfficeLength.Points(240D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
         },
-        DefaultParagraphStyle = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)) },
+        DefaultParagraphStyle = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)) },
         TextWhitespaceMode = mode
     };
 

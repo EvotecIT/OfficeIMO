@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 using OfficeIMO.Html;
@@ -108,38 +109,49 @@ public static partial class HtmlImageExportExtensions {
     }
 
     /// <summary>Executes an explicit request and encodes every retained image surface.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(
+    public static IReadOnlyList<OfficeImageExportResult> RenderImages(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(request);
-        request = request.WithOptions(HtmlPdfExportOptions.ForImageExport(request.Options));
-        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, request);
-        return HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, operationCancellationToken => {
-            HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(document, request, resolved, operationCancellationToken);
-            var images = new List<OfficeImageExportResult>(rendered.Document.Pages.Count);
-            HtmlRenderResultImageExtensions.ExportImagesCore(
-                rendered, MapEncoderFormat(request.Encoder), resolved, images.Add, operationCancellationToken);
-            return (IReadOnlyList<OfficeImageExportResult>)images.AsReadOnly();
-        });
+        var (prepared, settings, resolved) = PrepareImageRequest(document, request);
+        return OfficeImageReportDelivery.Images(settings, "HTML", () =>
+            HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, operationCancellationToken => {
+                HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(document, prepared, resolved, operationCancellationToken);
+                return EncodeSurfaces(rendered, resolved, operationCancellationToken);
+            }));
     }
 
-    /// <summary>Executes an explicit request asynchronously and encodes every retained image surface.</summary>
-    public static async Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(
+    /// <summary>Executes an explicit request asynchronously and returns the encoded surfaces and fidelity report.</summary>
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> RenderImagesAsync(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
+        var (prepared, settings, resolved) = PrepareImageRequest(document, request);
+        return OfficeImageReportDelivery.ImagesAsync(settings, "HTML", () =>
+            HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async operationCancellationToken => {
+                HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
+                    document, prepared, resolved, operationCancellationToken).ConfigureAwait(false);
+                return EncodeSurfaces(rendered, resolved, operationCancellationToken);
+            }));
+    }
+
+    private static (HtmlRenderRequest Request, HtmlRenderOptions Settings, HtmlRenderOptions Resolved)
+        PrepareImageRequest(HtmlConversionDocument document, HtmlRenderRequest request) {
         ArgumentNullException.ThrowIfNull(request);
-        request = request.WithOptions(HtmlPdfExportOptions.ForImageExport(request.Options));
-        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, request);
-        return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async operationCancellationToken => {
-            HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
-                document, request, resolved, operationCancellationToken).ConfigureAwait(false);
-            var images = new List<OfficeImageExportResult>(rendered.Document.Pages.Count);
-            HtmlRenderResultImageExtensions.ExportImagesCore(
-                rendered, MapEncoderFormat(request.Encoder), resolved, images.Add, operationCancellationToken);
-            return (IReadOnlyList<OfficeImageExportResult>)images.AsReadOnly();
-        }).ConfigureAwait(false);
+        // Keep the caller's callback at the outer boundary even when the renderer needs a PDF options snapshot.
+        HtmlRenderOptions settings = request.Options;
+        settings.Format = MapEncoderFormat(request.Encoder);
+        var prepared = request.WithOptions(HtmlPdfExportOptions.ForImageExport(settings));
+        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared);
+        resolved.OnReport = null;
+        return (prepared, settings, resolved);
+    }
+
+    private static IReadOnlyList<OfficeImageExportResult> EncodeSurfaces(HtmlRenderResult rendered,
+        HtmlRenderOptions resolved, CancellationToken cancellationToken) {
+        var images = new List<OfficeImageExportResult>(rendered.Document.Pages.Count);
+        HtmlRenderResultImageExtensions.ExportImagesCore(rendered, resolved.Format, resolved, images.Add, cancellationToken);
+        return images.AsReadOnly();
     }
 
     private static HtmlRenderEncoder MapEncoder(OfficeImageExportFormat format) => format switch {

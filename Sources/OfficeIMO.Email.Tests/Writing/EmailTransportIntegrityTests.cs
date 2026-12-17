@@ -77,7 +77,7 @@ public sealed class EmailTransportIntegrityTests {
 
     [Fact]
     public async Task NestedSignedMessageIsCoveredByPreflightAndAsyncRemoval() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddAttachment(new EmailAttachment { FileName = "nested.eml", EmbeddedDocument = Message("DKIM-Signature") });
         using var output = new MemoryStream();
         Assert.True((await new EmailDocumentWriter().WriteAsync(document, output)).HasErrors);
@@ -93,7 +93,7 @@ public sealed class EmailTransportIntegrityTests {
     }
 
     private static EmailDocument Message(string header) {
-        var document = new EmailDocument { Subject = "Changed" };
+        var document = EmailDocument.Create().Subject("Changed");
         document.Body.Text = "Changed body";
         document.AddHeader(new EmailHeader(header, "v=1; bh=AAAA; b=BBBB"));
         return document;

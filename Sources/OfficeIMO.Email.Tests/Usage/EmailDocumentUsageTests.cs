@@ -62,7 +62,7 @@ public sealed class EmailDocumentUsageTests {
             byte[] existingContent = Encoding.UTF8.GetBytes("existing destination");
             File.WriteAllBytes(synchronousPath, existingContent);
             File.WriteAllBytes(asynchronousPath, existingContent);
-            var document = new EmailDocument { Subject = "Conflict policy" };
+            var document = EmailDocument.Create().Subject("Conflict policy");
 
             var keepExisting = new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };
             Assert.Throws<IOException>(() =>
@@ -90,7 +90,7 @@ public sealed class EmailDocumentUsageTests {
         string directory = CreateTempDirectory();
         try {
             string outputPath = Path.Combine(directory, "message.eml");
-            var document = new EmailDocument { Subject = "Invalid conflict policy" };
+            var document = EmailDocument.Create().Subject("Invalid conflict policy");
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.Save(outputPath, new EmailSaveOptions { FileConflict = (OfficeFileConflictPolicy)42 }));
@@ -123,7 +123,7 @@ public sealed class EmailDocumentUsageTests {
             string diagnosticOutputPath = Path.Combine(directory, "diagnostic-message.eml");
             byte[] existingContent = Encoding.UTF8.GetBytes("existing destination");
             File.WriteAllBytes(existingOutputPath, existingContent);
-            var document = new EmailDocument { Subject = "Missing attachment content" };
+            var document = EmailDocument.Create().Subject("Missing attachment content");
             document.AddAttachment(new EmailAttachment {
                 FileName = "missing.bin",
                 ContentType = "application/octet-stream",
@@ -148,7 +148,7 @@ public sealed class EmailDocumentUsageTests {
     [Fact]
     public async Task SaveDoesNotModifyCallerStreamWhenSerializationReportsAnError() {
         byte[] existingContent = Encoding.UTF8.GetBytes("existing destination");
-        var document = new EmailDocument { Subject = "Missing attachment content" };
+        var document = EmailDocument.Create().Subject("Missing attachment content");
         document.AddAttachment(new EmailAttachment {
             FileName = "missing.bin",
             ContentType = "application/octet-stream",

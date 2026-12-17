@@ -8,14 +8,14 @@ public sealed class EmailCalendarConversionTests {
     [Fact]
     public void ConvertsAppointmentThroughStandardsBasedEmlWithoutLosingCoreSemantics() {
         DateTimeOffset start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.FromHours(2));
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            MessageClass = "IPM.Schedule.Meeting.Request",
-            Subject = "Planning",
-            MessageId = "planning@example.com",
-            From = new EmailAddress("organizer@example.com", "Organizer"),
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .MessageClass("IPM.Schedule.Meeting.Request")
+            .Subject("Planning")
+            .MessageId("planning@example.com")
+            .From(new EmailAddress("organizer@example.com", "Organizer"))
+            .Appointment(new OutlookAppointment {
                 Start = start,
                 End = start.AddHours(2),
                 Location = "Room 1",
@@ -25,8 +25,7 @@ public sealed class EmailCalendarConversionTests {
                 ReminderDeltaMinutes = 20,
                 ReminderTime = start.AddMinutes(-20),
                 ReminderSignalTime = start.AddMinutes(-20)
-            }
-        };
+            });
         source.Body.Text = "Agenda";
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("attendee@example.com", "Attendee")));
@@ -281,13 +280,12 @@ public sealed class EmailCalendarConversionTests {
     [InlineData(OutlookItemKind.Task, true)]
     public void PreservesRoomAndResourceRecipientsThroughIcalendar(OutlookItemKind kind, bool portableMailbox) {
         DateTimeOffset start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            OutlookItemKind = kind,
-            Subject = "Resource meeting",
-            Appointment = kind == OutlookItemKind.Appointment
-                ? new OutlookAppointment { Start = start, End = start.AddHours(1) } : null,
-            Task = kind == OutlookItemKind.Task ? new OutlookTask { Start = start } : null
-        };
+        var source = EmailDocument.Create()
+            .OutlookItemKind(kind)
+            .Subject("Resource meeting")
+            .Appointment(kind == OutlookItemKind.Appointment
+                ? new OutlookAppointment { Start = start, End = start.AddHours(1) } : null)
+            .Task(kind == OutlookItemKind.Task ? new OutlookTask { Start = start } : null);
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.Room,
             new EmailAddress("room@example.com", "Room 1")));
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource,
@@ -316,11 +314,10 @@ public sealed class EmailCalendarConversionTests {
     [Fact]
     public void PortableCalendarReportsAResourceWithoutAnSmtpMailbox() {
         DateTimeOffset start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Resource meeting",
-            Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) }
-        };
+        var source = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Resource meeting")
+            .Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1) });
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("/o=Example/ou=Recipients/cn=Projector") { AddressType = "SMTP" }));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
@@ -577,12 +574,12 @@ public sealed class EmailCalendarConversionTests {
     [Fact]
     public void ConvertsTaskThroughVtodo() {
         DateTimeOffset start = new DateTimeOffset(2026, 9, 3, 8, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            MessageClass = "IPM.Task",
-            Subject = "Ship release",
-            Task = new OutlookTask {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .MessageClass("IPM.Task")
+            .Subject("Ship release")
+            .Task(new OutlookTask {
                 Start = start,
                 Due = start.AddDays(2),
                 PercentComplete = 0.5,
@@ -594,8 +591,7 @@ public sealed class EmailCalendarConversionTests {
                 ReminderDeltaMinutes = 30,
                 BillingInformation = "Internal",
                 Mileage = "12 km"
-            }
-        };
+            });
         source.Task.Contacts.Add("Ada Lovelace");
         source.Task.Companies.Add("Analytical Engines");
 
@@ -623,12 +619,11 @@ public sealed class EmailCalendarConversionTests {
     [InlineData(2)]
     [InlineData(4)]
     public void PreservesNumericTaskStatusThroughVtodo(int status) {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Status",
-            Task = new OutlookTask { Status = status }
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Status")
+            .Task(new OutlookTask { Status = status });
 
         EmailDocument result = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml)).Document;
@@ -638,11 +633,10 @@ public sealed class EmailCalendarConversionTests {
 
     [Fact]
     public void BlocksRecurringTaskWhenNoPortableRuleIsAvailable() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            Task = new OutlookTask { IsRecurring = true }
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Task(new OutlookTask { IsRecurring = true });
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
 
@@ -653,12 +647,11 @@ public sealed class EmailCalendarConversionTests {
 
     [Fact]
     public void BlocksAddresslessTaskAssigneesBeforeEmlConversion() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Task,
-            Task = new OutlookTask(),
-            Subject = "Assigned task"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Task(new OutlookTask())
+            .Subject("Assigned task");
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress(null, "Assignee without an address")));
 
@@ -671,15 +664,14 @@ public sealed class EmailCalendarConversionTests {
 
     [Fact]
     public void BlocksOpaqueOutlookRecurrenceInsteadOfDroppingIt() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero),
                 End = new DateTimeOffset(2026, 8, 1, 11, 0, 0, TimeSpan.Zero),
                 RecurrenceState = new byte[] { 1, 2, 3 }
-            }
-        };
+            });
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
 
@@ -689,14 +681,13 @@ public sealed class EmailCalendarConversionTests {
 
     [Fact]
     public void BlocksAttendeeDisplayTextWhenNoCalendarAddressExists() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero),
                 RequiredAttendees = "Person without an address"
-            }
-        };
+            });
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
 
@@ -707,13 +698,12 @@ public sealed class EmailCalendarConversionTests {
 
     [Fact]
     public void BlocksAddresslessRecipientRowsAndNeverEmitsEmptyMailtoValues() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
-            }
-        };
+            });
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("valid@example.com", "Valid")));
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
@@ -855,12 +845,11 @@ public sealed class EmailCalendarConversionTests {
     [Fact]
     public void KeepsOrdinaryCalendarAttachmentSeparateFromGeneratedAppointmentContent() {
         DateTimeOffset start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Generated appointment",
-            Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) }
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Generated appointment")
+            .Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1) });
         source.AddAttachment(new EmailAttachment {
             FileName = "ordinary.ics",
             ContentType = "text/calendar",

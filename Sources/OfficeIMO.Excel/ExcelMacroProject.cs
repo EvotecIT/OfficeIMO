@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Excel;
 
 /// <summary>A VBA project attached to an Excel workbook. Reading it never executes macro code.</summary>
@@ -20,18 +22,18 @@ public sealed class ExcelMacroProject {
     /// <summary>Reads the attached project's bytes subject to the specified maximum size.</summary>
     public byte[] ToBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) => Locking.ExecuteRead(Document.EnsureLock(), () => {
         Document.GetAttachedMacroProject(_identity);
-        return Document.ExtractMacros(maxBytes);
+        return Document.GetVbaProjectBytes(maxBytes)!;
     });
 
     /// <summary>Saves the attached project bytes to a file.</summary>
-    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) => Locking.ExecuteRead(Document.EnsureLock(), () => {
-        Document.GetAttachedMacroProject(_identity);
-        Document.SaveMacros(path, maxBytes);
-    });
+    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeFileCommit.WriteAllBytes(path, ToBytes(maxBytes));
+    }
 
     /// <summary>Removes this project from its workbook.</summary>
     public void Remove() => Locking.ExecuteWrite(Document.EnsureLock(), () => {
         Document.GetAttachedMacroProject(_identity);
-        Document.RemoveMacros();
+        Document.RemoveVbaProject();
     });
 }

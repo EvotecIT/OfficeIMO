@@ -8,7 +8,7 @@ public sealed class AppleSourceLossTests {
     public void PstWriterReportsArchiveLossAndStrictModeKeepsDestinationAbsent(string property, string code) {
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO.Email.AppleLoss." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
-        var document = new EmailDocument { Subject = "Retained message" };
+        var document = EmailDocument.Create().Subject("Retained message");
         document.Properties[property] = property == "Emlx:IsPartial" ? true : "opaque value";
         try {
             string accepted = Path.Combine(root, "accepted.pst");
@@ -32,7 +32,7 @@ public sealed class AppleSourceLossTests {
 
     [Fact]
     public void PartialEmlxDeclaredMissingAttachmentsRemainIndeterminate() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.Properties["Emlx:IsPartial"] = true;
         document.Properties["Emlx:Flag:AttachmentCount"] = 2;
         var item = new EmailStoreItem("partial", "folder", document, format: EmailStoreFormat.Emlx);

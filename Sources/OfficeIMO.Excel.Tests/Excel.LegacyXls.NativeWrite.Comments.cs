@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests {
                         new[] {
                             new ExcelRichTextRun("Raised comment") {
                                 FontFamily = "Arial",
-                                VerticalTextAlignment = OfficeTextBaseline.Subscript
+                                Baseline = OfficeTextBaseline.Subscript
                             }
                         },
                         "Reviewer");
@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelCommentInfo projectedComment = Assert.Single(result.Document.Sheets[0].GetComments());
                 ExcelRichTextRun projectedRun = Assert.Single(projectedComment.RichTextRuns);
-                Assert.Equal(OfficeTextBaseline.Subscript, projectedRun.VerticalTextAlignment);
+                Assert.Equal(OfficeTextBaseline.Subscript, projectedRun.Baseline);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);

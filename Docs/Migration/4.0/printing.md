@@ -69,7 +69,7 @@ Layout options describe only the sheets. Without a paper size, the job uses the 
 | Before | After | Notes |
 | --- | --- | --- |
 | `PdfPrintPlanRequest.InputPath` | `PrintRequest.FromFile` |  |
-| `PdfPrintPlanRequest.Pages` | `PrintLayoutOptions.Pages` | An `OfficePageSelector`, for example `OfficePageSelector.Parse("1-3")`. |
+| `PdfPrintPlanRequest.Pages` | `PrintLayoutOptions.PageSelector` | An `OfficePageSelector`, for example `OfficePageSelector.Parse("1-3")`. |
 | `PdfPrintPlanRequest.Margin` | `PrintLayoutOptions.Margin` | An `OfficeLength`, for example `OfficeLength.Points(18)`. The same applies to the margins of single edges. |
 | `PdfPrintPlanRequest.PdfPassword` | `PrintRequest.PdfPassword` |  |
 | `PdfPrintPlanRequest.PermissionPolicy` | `PrintRequest.PermissionPolicy` |  |

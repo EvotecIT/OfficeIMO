@@ -158,7 +158,7 @@ public sealed class EmailBodyResourceConcurrencyTests {
         long maxResourceBytes,
         long maxTotalResourceBytes,
         params IEmailContentSource[] sources) {
-        var document = new EmailDocument { Body = { Html = "<p>resources</p>" } };
+        var document = EmailDocument.Create().Body(mailBody => { mailBody.Html = "<p>resources</p>"; });
         for (int index = 0; index < sources.Length; index++) {
             document.AddAttachment(new EmailAttachment {
                 ContentId = "resource-" + index,

@@ -30,7 +30,7 @@ namespace OfficeIMO.Word.Html {
             AppendOptionalAttribute(element, "data-officeimo-brightness", image.LuminanceBrightness, "ImageReview:brightness");
             AppendOptionalAttribute(element, "data-officeimo-contrast", image.LuminanceContrast, "ImageReview:contrast");
             AppendOptionalAttribute(element, "data-officeimo-blur-radius", (image.BlurRadius?.ToEmus()), "ImageReview:blur-radius");
-            AppendOptionalAttribute(element, "data-officeimo-grayscale", image.GrayScale, "ImageReview:grayscale");
+            AppendOptionalAttribute(element, "data-officeimo-grayscale", image.Grayscale, "ImageReview:grayscale");
             AppendOptionalAttribute(element, "data-officeimo-flip-horizontal", image.HorizontalFlip, "ImageReview:flip-horizontal");
             AppendOptionalAttribute(element, "data-officeimo-flip-vertical", image.VerticalFlip, "ImageReview:flip-vertical");
 

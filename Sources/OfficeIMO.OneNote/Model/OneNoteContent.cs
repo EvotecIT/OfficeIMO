@@ -308,12 +308,12 @@ public sealed class OneNoteParagraphStyle {
     internal double? SpaceBeforeHalfInches { get; set; }
 
     /// <summary>Space before the paragraph.</summary>
-    public OfficeLength? SpaceBefore { get => OneNoteUnits.FromHalfInches(SpaceBeforeHalfInches); set => SpaceBeforeHalfInches = OneNoteUnits.ToHalfInches(value); }
+    public OfficeLength? SpacingBefore { get => OneNoteUnits.FromHalfInches(SpaceBeforeHalfInches); set => SpaceBeforeHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     internal double? SpaceAfterHalfInches { get; set; }
 
     /// <summary>Space after the paragraph.</summary>
-    public OfficeLength? SpaceAfter { get => OneNoteUnits.FromHalfInches(SpaceAfterHalfInches); set => SpaceAfterHalfInches = OneNoteUnits.ToHalfInches(value); }
+    public OfficeLength? SpacingAfter { get => OneNoteUnits.FromHalfInches(SpaceAfterHalfInches); set => SpaceAfterHalfInches = OneNoteUnits.ToHalfInches(value); }
 
     internal double? ExactLineSpacingHalfInches { get; set; }
 

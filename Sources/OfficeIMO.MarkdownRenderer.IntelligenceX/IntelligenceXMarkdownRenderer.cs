@@ -117,25 +117,13 @@ public static class IntelligenceXMarkdownRenderer {
         return options.HasFenceOptionSchema(VisualFenceSchema);
     }
 
-    /// <summary>
-    /// Parses typed IntelligenceX visual fence metadata from a raw fenced-code info string.
-    /// </summary>
-    public static IntelligenceXVisualFenceOptions ParseVisualFenceOptions(string? infoString) =>
-        IntelligenceXVisualFenceOptions.Parse(infoString);
-
-    /// <summary>
-    /// Parses typed IntelligenceX visual fence metadata from a shared fenced-code info descriptor.
-    /// </summary>
-    public static IntelligenceXVisualFenceOptions ParseVisualFenceOptions(MarkdownCodeFenceInfo? fenceInfo) =>
-        IntelligenceXVisualFenceOptions.Parse(fenceInfo);
-
     /// <summary>Creates renderer options for an IntelligenceX transcript.</summary>
     /// <param name="variant">Which transcript preset to create.</param>
     /// <param name="readerProfile">Markdown dialect to read.</param>
     /// <param name="baseHref">Base address for relative links and images, or null.</param>
     public static MarkdownRendererOptions CreateTranscript(
         IntelligenceXTranscriptVariant variant = IntelligenceXTranscriptVariant.Strict,
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO,
+        MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO,
         string? baseHref = null) {
         MarkdownRendererOptions options = variant switch {
             IntelligenceXTranscriptVariant.Strict => MarkdownRendererPresets.CreateIntelligenceXTranscript(readerProfile, baseHref),

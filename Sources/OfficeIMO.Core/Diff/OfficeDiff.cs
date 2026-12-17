@@ -20,23 +20,23 @@ public static class OfficeDiff {
         Compare(oldItems, newItems, comparer, options, weight: null, isSeparator: null, cancellationToken);
 
     /// <summary>Compares two texts line by line. Line terminators are part of each line.</summary>
-    public static OfficeDiffResult<OfficeTextToken> CompareLines(string? oldText, string? newText, OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeDiffResult<OfficeDiffToken> CompareLines(string? oldText, string? newText, OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
         CompareTokens(OfficeTextTokenizer.Lines(oldText), OfficeTextTokenizer.Lines(newText), OfficeTextTokenComparer.ForLines(options), options, cancellationToken);
 
     /// <summary>Compares two texts word by word (see <see cref="OfficeTextTokenizer.Words"/>).</summary>
-    public static OfficeDiffResult<OfficeTextToken> CompareWords(string? oldText, string? newText, OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeDiffResult<OfficeDiffToken> CompareWords(string? oldText, string? newText, OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
         CompareTokens(OfficeTextTokenizer.Words(oldText), OfficeTextTokenizer.Words(newText), OfficeTextTokenComparer.ForWords(options), options, cancellationToken);
 
     /// <summary>Compares two texts by user-perceived character (grapheme cluster).</summary>
-    public static OfficeDiffResult<OfficeTextToken> CompareCharacters(string? oldText, string? newText, OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeDiffResult<OfficeDiffToken> CompareCharacters(string? oldText, string? newText, OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
         CompareTokens(OfficeTextTokenizer.Characters(oldText), OfficeTextTokenizer.Characters(newText), OfficeTextTokenComparer.ForCharacters(options), options, cancellationToken);
 
     /// <summary>Compares two token sequences produced by <see cref="OfficeTextTokenizer"/> or by a caller, honouring the text settings in <paramref name="options"/>.</summary>
-    public static OfficeDiffResult<OfficeTextToken> CompareTokens(IReadOnlyList<OfficeTextToken> oldTokens, IReadOnlyList<OfficeTextToken> newTokens,
+    public static OfficeDiffResult<OfficeDiffToken> CompareTokens(IReadOnlyList<OfficeDiffToken> oldTokens, IReadOnlyList<OfficeDiffToken> newTokens,
         OfficeDiffOptions? options = null, CancellationToken cancellationToken = default) =>
         CompareTokens(oldTokens, newTokens, OfficeTextTokenComparer.ForWords(options), options, cancellationToken);
 
-    private static OfficeDiffResult<OfficeTextToken> CompareTokens(IReadOnlyList<OfficeTextToken> oldTokens, IReadOnlyList<OfficeTextToken> newTokens,
+    private static OfficeDiffResult<OfficeDiffToken> CompareTokens(IReadOnlyList<OfficeDiffToken> oldTokens, IReadOnlyList<OfficeDiffToken> newTokens,
         OfficeTextTokenComparer comparer, OfficeDiffOptions? options, CancellationToken cancellationToken) =>
         Compare(oldTokens, newTokens, comparer, options, static token => Math.Max(1, token.Length), static token => token.Kind == OfficeTextTokenKind.Whitespace || string.IsNullOrWhiteSpace(token.Text), cancellationToken);
 
@@ -187,7 +187,7 @@ public static class OfficeDiff {
 }
 
 /// <summary>Token comparer used by the text helpers; equality and hashing work on a normalized key.</summary>
-internal sealed class OfficeTextTokenComparer : IEqualityComparer<OfficeTextToken> {
+internal sealed class OfficeTextTokenComparer : IEqualityComparer<OfficeDiffToken> {
     private readonly bool _ignoreCase;
     private readonly bool _ignoreWhitespace;
     private readonly bool _lines;
@@ -204,7 +204,7 @@ internal sealed class OfficeTextTokenComparer : IEqualityComparer<OfficeTextToke
 
     internal static OfficeTextTokenComparer ForCharacters(OfficeDiffOptions? options) => new OfficeTextTokenComparer(options?.IgnoreCase == true, ignoreWhitespace: false, lines: false);
 
-    internal string Key(OfficeTextToken token) {
+    internal string Key(OfficeDiffToken token) {
         string text = token.Text ?? string.Empty;
         if (_ignoreWhitespace) {
             if (_lines || token.Kind == OfficeTextTokenKind.Line) text = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -214,7 +214,7 @@ internal sealed class OfficeTextTokenComparer : IEqualityComparer<OfficeTextToke
         return _ignoreCase ? text.ToUpperInvariant() : text;
     }
 
-    public bool Equals(OfficeTextToken x, OfficeTextToken y) => string.Equals(Key(x), Key(y), StringComparison.Ordinal);
+    public bool Equals(OfficeDiffToken x, OfficeDiffToken y) => string.Equals(Key(x), Key(y), StringComparison.Ordinal);
 
-    public int GetHashCode(OfficeTextToken obj) => StringComparer.Ordinal.GetHashCode(Key(obj));
+    public int GetHashCode(OfficeDiffToken obj) => StringComparer.Ordinal.GetHashCode(Key(obj));
 }

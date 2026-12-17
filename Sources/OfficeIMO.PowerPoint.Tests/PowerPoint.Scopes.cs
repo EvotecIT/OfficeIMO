@@ -100,7 +100,7 @@ public partial class PowerPoint {
     public void Scope_TableBuilder_MatchesTableFilledByHand() {
         using PowerPointDocument plain = PowerPointDocument.Create(ScopeTempPath());
         PowerPointTable table = plain.AddSlide().AddTable(3, 2);
-        table.HeaderRow = true;
+        table.FirstRow = true;
         table.GetCell(0, 0).Text = "Region";
         table.GetCell(0, 1).Text = "Status";
         table.GetCell(1, 0).Text = "North";

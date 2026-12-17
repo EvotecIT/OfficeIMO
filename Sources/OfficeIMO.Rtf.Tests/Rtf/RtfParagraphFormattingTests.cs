@@ -18,10 +18,10 @@ public class RtfParagraphFormattingTests {
         RtfParagraph boxed = result.Paragraphs[0];
         Assert.Equal("Boxed", boxed.ToPlainText());
         Assert.Equal(1, boxed.BackgroundColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Single, boxed.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, boxed.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), boxed.TopBorder.Width);
         Assert.Equal(2, boxed.TopBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Double, boxed.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, boxed.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), boxed.LeftBorder.Width);
         Assert.Equal(3, boxed.LeftBorder.ColorIndex);
 
@@ -39,11 +39,11 @@ public class RtfParagraphFormattingTests {
         int topColor = document.AddColor(0x44, 0x72, 0xC4);
         int leftColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph boxed = document.AddParagraph("Boxed");
-        boxed.BackgroundColor(fill)
-            .Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: topColor)
-            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: leftColor)
-            .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
-            .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
+        boxed.BackgroundColorIndex(fill)
+            .Border(RtfParagraphBorderSide.Top, RtfBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: topColor)
+            .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: leftColor)
+            .Border(RtfParagraphBorderSide.Bottom, RtfBorderStyle.Dotted)
+            .Border(RtfParagraphBorderSide.Right, RtfBorderStyle.Dashed);
         document.AddParagraph("Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -57,14 +57,14 @@ public class RtfParagraphFormattingTests {
 
         RtfParagraph readBoxed = read.Paragraphs[0];
         Assert.Equal(fill, readBoxed.BackgroundColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Single, readBoxed.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, readBoxed.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), readBoxed.TopBorder.Width);
         Assert.Equal(topColor, readBoxed.TopBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Double, readBoxed.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, readBoxed.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), readBoxed.LeftBorder.Width);
         Assert.Equal(leftColor, readBoxed.LeftBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Dotted, readBoxed.BottomBorder.Style);
-        Assert.Equal(RtfParagraphBorderStyle.Dashed, readBoxed.RightBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dotted, readBoxed.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, readBoxed.RightBorder.Style);
 
         RtfParagraph readPlain = read.Paragraphs[1];
         Assert.Null(readPlain.BackgroundColorIndex);
@@ -133,10 +133,10 @@ public class RtfParagraphFormattingTests {
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("#E6F2FF", rtfDocument.GetColor(rtfParagraph.BackgroundColorIndex!.Value)!.ToString());
-        Assert.Equal(RtfParagraphBorderStyle.Single, rtfParagraph.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, rtfParagraph.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(1.5), rtfParagraph.TopBorder.Width);
         Assert.Equal("#4472C4", rtfDocument.GetColor(rtfParagraph.TopBorder.ColorIndex!.Value)!.ToString());
-        Assert.Equal(RtfParagraphBorderStyle.Double, rtfParagraph.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, rtfParagraph.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(1), rtfParagraph.LeftBorder.Width);
         Assert.Equal("#00AA55", rtfDocument.GetColor(rtfParagraph.LeftBorder.ColorIndex!.Value)!.ToString());
         Assert.Contains($@"\cbpat{rtfParagraph.BackgroundColorIndex}", rtf, StringComparison.Ordinal);
@@ -160,9 +160,9 @@ public class RtfParagraphFormattingTests {
         int topColor = document.AddColor(0x44, 0x72, 0xC4);
         int leftColor = document.AddColor(0x00, 0xAA, 0x55);
         RtfParagraph paragraph = document.AddParagraph("Boxed");
-        paragraph.BackgroundColor(fill)
-            .Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: OfficeLength.Points(1.5), colorIndex: topColor)
-            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(1), colorIndex: leftColor);
+        paragraph.BackgroundColorIndex(fill)
+            .Border(RtfParagraphBorderSide.Top, RtfBorderStyle.Single, width: OfficeLength.Points(1.5), colorIndex: topColor)
+            .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(1), colorIndex: leftColor);
 
         using WordDocument word = document.ToWord();
 

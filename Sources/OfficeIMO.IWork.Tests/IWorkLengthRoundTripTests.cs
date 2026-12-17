@@ -7,7 +7,7 @@ public sealed class IWorkLengthRoundTripTests {
     public void PagesLengthsRoundTripThroughTheNativeFloatPoints() {
         var document = IWorkPagesDocument.Create(new IWorkPagesCreateOptions { Width = OfficeLength.Inches(8.27), Height = OfficeLength.Inches(11.69), LeftMargin = OfficeLength.Centimeters(2), RightMargin = OfficeLength.Centimeters(2), TopMargin = OfficeLength.Inches(1), BottomMargin = OfficeLength.Inches(1) });
         document.AddParagraph("Spaced\tvalue", new IWorkPagesParagraphLayout(1, OfficeLength.Points(6), OfficeLength.Points(9),
-            new[] { IWorkTabStop.Create(OfficeLength.Inches(2), IWorkTabAlignment.Decimal) }), fontSize: OfficeLength.Points(13.5));
+            new[] { IWorkTabStop.Create(OfficeLength.Inches(2), OfficeTabAlignment.Decimal) }), fontSize: OfficeLength.Points(13.5));
 
         var projection = IWorkDocument.Load(new MemoryStream(document.ToBytes())).ReadPages();
 
@@ -17,8 +17,8 @@ public sealed class IWorkLengthRoundTripTests {
         Assert.Equal(AsStored(OfficeLength.Centimeters(2)), layout.LeftMargin);
         Assert.Equal(OfficeLength.Inches(1), layout.TopMargin);
         IWorkParagraphStyle style = projection.Body.Paragraphs[0].Style;
-        Assert.Equal(OfficeLength.Points(6), style.SpaceBefore);
-        Assert.Equal(OfficeLength.Points(9), style.SpaceAfter);
+        Assert.Equal(OfficeLength.Points(6), style.SpacingBefore);
+        Assert.Equal(OfficeLength.Points(9), style.SpacingAfter);
         Assert.Equal(OfficeLength.Inches(2), Assert.Single(style.TabStops!).Position);
         Assert.Equal(OfficeLength.Points(13.5), style.TextStyle.FontSize);
     }

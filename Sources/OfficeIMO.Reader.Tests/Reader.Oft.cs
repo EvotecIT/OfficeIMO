@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 public sealed class ReaderOftTests {
     [Fact]
     public void EmailReaderProjectsOutlookTemplateThroughExistingEmailSurface() {
-        var source = new EmailDocument { Subject = "Reader template" };
+        var source = EmailDocument.Create().Subject("Reader template");
         source.Body.Text = "Reusable reader body";
         byte[] bytes = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate });
 

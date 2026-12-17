@@ -542,9 +542,7 @@ EmailSmimeProcessingResult processed = EmailSmime.DecryptThenVerify(
     protectedMessage, recipient, security);
 Console.WriteLine(string.Join(", ", processed.ProcessingOrder));
 
-EmailDocument outgoing = new EmailDocument {
-    Subject = "Protected report"
-};
+using var outgoing = EmailDocument.Create().Subject("Protected report");
 outgoing.Body.Text = "Attached report details";
 
 EmailSmimeCreationResult signed = EmailSmime.Sign(

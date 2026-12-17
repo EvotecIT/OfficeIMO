@@ -6,10 +6,9 @@ internal static class EmailFixtures {
     private static readonly byte[] AttachmentContent = Enumerable.Range(0, 2048).Select(value => (byte)value).ToArray();
 
     public static EmailDocument WithAttachments(int count) {
-        var message = new EmailDocument {
-            Subject = "Scaling",
-            From = new EmailAddress("sender@example.com", "Sender")
-        };
+        var message = EmailDocument.Create()
+            .Subject("Scaling")
+            .From(new EmailAddress("sender@example.com", "Sender"));
         message.Body.Text = "Body text.";
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "To")));
         for (int i = 0; i < count; i++) {

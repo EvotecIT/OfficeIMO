@@ -7,7 +7,10 @@ namespace OfficeIMO.Invoicing;
 /// Loading captures a defensive copy with DTDs and external entities disabled, and rejects input over the size limit, 100,000 nodes,
 /// 200,000 attributes or depth 128. <see cref="With"/> returns an edited copy; the loaded document never changes.
 /// </remarks>
-public sealed class InvoiceSourceDocument {
+public sealed class InvoiceSourceDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private readonly InvoicePreservedXml _source;
     private InvoiceSourceDocument(InvoicePreservedXml source, string? filePath) { _source = source; FilePath = filePath; }
     /// <summary>The file this document was loaded from or last saved to, or null.</summary>
@@ -62,6 +65,24 @@ public sealed class InvoiceSourceDocument {
         byte[] captured = InvoiceLoadOptions.Snapshot(options).Capture(path, cancellationToken);
         return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), Path.GetFullPath(path));
     });
+
+    /// <summary>Asynchronously loads CII or UBL XML from a file and binds the document to its full path.</summary>
+    public static async Task<InvoiceSourceDocument> LoadAsync(string path, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        string fullPath = Path.GetFullPath(path);
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096, useAsync: true);
+        var document = await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+        document.FilePath = fullPath;
+        return document;
+    }
+
+    /// <summary>Asynchronously reads invoice XML from the current position through EOF. Leaves the stream open and reads at most the byte limit plus one.</summary>
+    public static Task<InvoiceSourceDocument> LoadAsync(Stream stream, InvoiceLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadValueAsync("Invoice", options?.OnReport, async () => {
+            byte[] captured = await InvoiceLoadOptions.Snapshot(options).CaptureAsync(stream, cancellationToken).ConfigureAwait(false);
+            return new InvoiceSourceDocument(InvoicePreservedXml.Load(captured), null);
+        });
 
     /// <summary>
     /// Returns a copy with the requested fields replaced; this document does not change. Replaces only existing, unique plaintext fields and

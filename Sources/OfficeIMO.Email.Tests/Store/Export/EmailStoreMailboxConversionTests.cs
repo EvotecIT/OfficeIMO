@@ -533,11 +533,10 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     private static EmailDocument Message(string subject, DateTimeOffset date, bool read, bool flagged) {
-        var document = new EmailDocument {
-            Subject = subject,
-            Date = date,
-            From = new EmailAddress("sender@example.com", "Sender")
-        };
+        var document = EmailDocument.Create()
+            .Subject(subject)
+            .Date(date)
+            .From(new EmailAddress("sender@example.com", "Sender"));
         document.Body.Text = subject + " body";
         document.MessageMetadata.IsRead = read;
         if (flagged) document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;

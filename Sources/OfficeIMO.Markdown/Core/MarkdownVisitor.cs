@@ -197,7 +197,7 @@ public abstract class MarkdownVisitor {
     }
 
     /// <summary>Visits a sequence of nodes in order.</summary>
-    public virtual void Visit(IEnumerable<MarkdownObject>? nodes) {
+    public virtual void VisitMany(IEnumerable<MarkdownObject>? nodes) {
         if (nodes == null) {
             return;
         }

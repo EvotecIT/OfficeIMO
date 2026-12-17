@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
                 WordTextBox textBox = document.AddTextBox("Native text box body");
                 textBox.Width = OfficeLength.Centimeters(7);
             textBox.RelativeWidthPercentage = 0;
-                textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
+                textBox.HorizontalAlignment = WordHorizontalPlacement.Center;
                 textBox.Paragraphs[0].Bold = true;
                 document.AddParagraph("After native text box");
                 document.Save();

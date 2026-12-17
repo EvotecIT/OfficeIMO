@@ -9,13 +9,3 @@ public enum PowerPointStrikeStyle {
     /// <summary>A double strike-through line.</summary>
     Double
 }
-
-/// <summary>Native DrawingML capitalization variants for PowerPoint text.</summary>
-public enum PowerPointCapitalization {
-    /// <summary>No capitalization effect.</summary>
-    None,
-    /// <summary>Small-capital text.</summary>
-    SmallCaps,
-    /// <summary>All-capital text.</summary>
-    AllCaps
-}

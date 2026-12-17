@@ -3,7 +3,6 @@ namespace OfficeIMO.Visio {
     public partial class VisioPage {
         /// <summary>Sets print orientation.</summary>
         /// <param name="orientation">Print orientation.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetPrintOrientation(VisioPagePrintOrientation orientation) {
             PrintOrientation = orientation;
             return this;
@@ -59,7 +58,6 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets Visio's page-level placement style.</summary>
         /// <param name="style">Placement style.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetPlacementStyle(VisioPlacementStyle style) {
             PlacementStyle = style;
             return this;
@@ -67,7 +65,6 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets Visio's page-level placement analysis depth.</summary>
         /// <param name="depth">Placement depth.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetPlacementDepth(VisioPlacementDepth depth) {
             PlacementDepth = depth;
             return this;
@@ -75,7 +72,6 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets Visio's page-level placement flip behavior.</summary>
         /// <param name="flip">Placement flip flags.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetPlacementFlip(VisioPlacementFlip flip) {
             PlacementFlip = flip;
             return this;
@@ -104,7 +100,6 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets Visio's page-level connector routing style.</summary>
         /// <param name="style">Routing style to use for connectors without local routing.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetConnectorRouteStyle(VisioPageRouteStyle style) {
             ConnectorRouteStyle = style;
             return this;
@@ -112,7 +107,6 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets the default appearance for routed connectors on this page.</summary>
         /// <param name="appearance">Default routed connector appearance.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetConnectorRouteAppearance(VisioLineRouteExtension appearance) {
             ConnectorRouteAppearance = appearance;
             return this;

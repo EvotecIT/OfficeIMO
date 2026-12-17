@@ -93,13 +93,13 @@ public class PdfTableStreamExportContracts {
             composer.Page(page => page
                 .Size(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(595D))
                 .Margin(global::OfficeIMO.OfficeLength.Points(36D))
-                .Content(content => content.Column(column =>
-                    column.Item().Paragraph(paragraph => paragraph.AddText("Small invoice page")))));
+                .Content(content => content.Item(column =>
+                    column.Paragraph(paragraph => paragraph.AddText("Small invoice page")))));
             composer.Page(page => page
                 .Size(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D))
                 .Margin(global::OfficeIMO.OfficeLength.Points(36D))
-                .Content(content => content.Column(column =>
-                    column.Item().Paragraph(paragraph => paragraph.AddText("Letter invoice page")))));
+                .Content(content => content.Item(column =>
+                    column.Paragraph(paragraph => paragraph.AddText("Letter invoice page")))));
         }).ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
 
@@ -630,9 +630,9 @@ public class PdfTableStreamExportContracts {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
             .KeyValueTable(new[] {
-                PdfKeyValueRow.Text("InvoiceId", "INV-001"),
-                PdfKeyValueRow.Text("Customer", "Evotec"),
-                PdfKeyValueRow.Text("Due", "2026-06-30")
+                new PdfKeyValueRow("InvoiceId", "INV-001"),
+                new PdfKeyValueRow("Customer", "Evotec"),
+                new PdfKeyValueRow("Due", "2026-06-30")
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
                 CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),

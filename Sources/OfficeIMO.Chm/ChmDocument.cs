@@ -4,7 +4,10 @@ using OfficeIMO.Html.Dom;
 namespace OfficeIMO.Chm;
 
 /// <summary>An immutable, cross-platform snapshot of a compiled HTML help book. Loading executes no help content.</summary>
-public sealed partial class ChmDocument {
+public sealed partial class ChmDocument : IDisposable {
+    /// <summary>Completes the document lifetime. The in-memory model holds no open input stream.</summary>
+    public void Dispose() { }
+
     private readonly ChmLoadOptions _options;
     private readonly Dictionary<string, ChmEntry> _entries;
     private readonly List<ChmDiagnostic> _diagnostics = new List<ChmDiagnostic>();

@@ -115,7 +115,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return;
         }
 
-        rows.Add(PdfCore.PdfKeyValueRow.Text(key, FrontMatterBlock.FormatValue(value)));
+        rows.Add(new PdfCore.PdfKeyValueRow(key, FrontMatterBlock.FormatValue(value)));
     }
 
     private static string? BuildFrontMatterMetadataLine(FrontMatterBlock frontMatter) {

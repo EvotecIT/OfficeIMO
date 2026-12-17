@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .ItemTask("Works offline", true));
             md.AddImage("https://example.com/logo.png", altText: "Logo", title: "Example");
             md.Caption("Our logo");
-            md.AddTable(t => t.Headers("Col1", "Col2").Row("A", "1").Row("B", "2").Align(OfficeAlignment.Left, OfficeAlignment.Right));
+            md.AddTable(t => t.Headers("Col1", "Col2").Row("A", "1").Row("B", "2").ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Right));
             md.AddCallout("info", "Heads up", "Early access APIs may change.");
             md.AddDefinitionList(d => d.Item("Term", "Definition"));
 

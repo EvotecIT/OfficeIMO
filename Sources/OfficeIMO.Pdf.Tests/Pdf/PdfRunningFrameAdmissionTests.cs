@@ -161,7 +161,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         PdfDocument document = CreateContentDocument(content =>
             content.Heading("HEADING", 1, style: new PdfHeadingStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D),
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight)),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight)),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
                 KeepWithNext = false
@@ -180,7 +180,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         PdfDocument document = CreateContentDocument(content =>
             content.List(new[] { "LIST" }, style: new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D),
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight)),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight)),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
                 ItemSpacing = global::OfficeIMO.OfficeLength.Points(0D),
@@ -362,7 +362,7 @@ public sealed class PdfRunningFrameAdmissionTests {
                 content.Table(new[] { new[] { "FIRST" }, new[] { "SECOND" } }, new PdfTableOptions { Style = style });
             } else {
                 content.List(new[] { "FIRST", "SECOND" }, style: new PdfListStyle {
-                    FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40D)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0D),
+                    FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40D)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0D),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), KeepTogether = true, KeepWithNext = true,
                     KeepTogetherOverflow = PdfKeepTogetherOverflowBehavior.Reject
                 });
@@ -370,7 +370,7 @@ public sealed class PdfRunningFrameAdmissionTests {
             // The 80pt group fits the remaining 100pt. Its 30pt successor
             // triggers the move but can itself fit the short 50pt frame.
             content.Paragraph(paragraph => paragraph.AddText("NEXT"), style: new PdfParagraphStyle {
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false
             });
         }, header => ConfigureStaticHeader(header, LargeBodyHeight,
@@ -396,13 +396,13 @@ public sealed class PdfRunningFrameAdmissionTests {
         PdfDocument document = CreateContentDocument(content => {
             content.Spacer(global::OfficeIMO.OfficeLength.Points(90D));
             PdfFootnoteDefinition note = content.DefineFootnote(body => body.Paragraph("NOTE", style: new PdfParagraphStyle {
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false
             }));
             Action<PdfContentBuilder> body = group => group.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create("REF").WithFootnoteReference(note)
             }), style: new PdfParagraphStyle {
-                LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(80D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
+                LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(80D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false
             });
             if (kind == "flow") content.Flow(body, new PdfFlowOptions { KeepTogether = true }, capture);
@@ -430,7 +430,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         PdfDocument document = CreateContentDocument(content => {
             if (occupiedFirstFrame) content.Spacer(global::OfficeIMO.OfficeLength.Points(150D));
             content.List(new[] { "LIST" }, style: new PdfListStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight)),
+                FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight)),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0D)
             });
         }, header => ConfigureStaticHeader(header,
@@ -530,7 +530,7 @@ public sealed class PdfRunningFrameAdmissionTests {
             page.Header(configureHeader ?? (header => ConfigureStaticHeader(header, SmallBodyHeight, LargeBodyHeight)));
             page.Content(content => {
                 content.Paragraph(paragraph => paragraph.AddText("INTRO"), style: new PdfParagraphStyle {
-                    LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(SmallBodyHeight / 5D)),
+                    LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(SmallBodyHeight / 5D)),
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),
                     WidowControl = false
@@ -541,7 +541,7 @@ public sealed class PdfRunningFrameAdmissionTests {
     }
 
     private static PdfParagraphStyle TargetStyle(bool keepTogether) => new() {
-        LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(keepTogether
+        LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(keepTogether
             ? RequiredParagraphHeight / 3D : RequiredParagraphHeight)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D),

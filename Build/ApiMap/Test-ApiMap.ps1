@@ -208,6 +208,12 @@ foreach ($name in $commands.Keys) {
             $pLabel = "$label -$($parameter.name)"
             if ($bannedParameters.ContainsKey($parameter.name)) { $errors.Add("$pLabel is not allowed. $($bannedParameters[$parameter.name])") }
             if ($parameter.name -cmatch $unitSuffix) { $errors.Add("$pLabel carries a unit suffix; use an OfficeLength parameter.") }
+            if ($parameter.type -match '(^|\.)OfficeTextBaseline\??$' -and $parameter.name -cne 'Baseline') {
+                $errors.Add("$pLabel controls subscript or superscript. Use -Baseline.")
+            }
+            if ($parameter.type -match '(^|\.)OfficeAlignment(\[\])?\??$' -and $parameter.name -cnotmatch 'Alignment$') {
+                $errors.Add("$pLabel should use the Alignment suffix.")
+            }
             if ($parameter.type -in 'bool', 'bool?', 'Boolean', 'Nullable<bool>') { $errors.Add("$pLabel is a boolean; use a switch.") }
         }
     }

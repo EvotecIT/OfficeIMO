@@ -178,7 +178,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         if (element is OneNoteOutline outline) {
             foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) InspectElement(child, options, resolvedAssets, state);
         } else if (element is OneNoteParagraph paragraph) {
-            if (paragraph.Style.Alignment.HasValue || paragraph.Style.SpaceBefore.HasValue || paragraph.Style.SpaceAfter.HasValue || paragraph.Style.ExactLineSpacing.HasValue) {
+            if (paragraph.Style.Alignment.HasValue || paragraph.Style.SpacingBefore.HasValue || paragraph.Style.SpacingAfter.HasValue || paragraph.Style.ExactLineSpacing.HasValue) {
                 state.SimplifiedFormattingCount++;
             }
             foreach (OneNoteTextRun run in paragraph.Runs) {

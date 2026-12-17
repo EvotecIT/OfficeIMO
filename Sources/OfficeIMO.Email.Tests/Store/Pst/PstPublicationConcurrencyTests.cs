@@ -13,7 +13,7 @@ public sealed class PstPublicationConcurrencyTests {
             string sourcePath = Path.Combine(directory, "source.pst");
             using (var writer = EmailStorePstWriter.Create(sourcePath)) {
                 string folder = writer.AddFolder("Inbox");
-                writer.AddItem(folder, new EmailDocument { Subject = "Source message" });
+                writer.AddItem(folder, EmailDocument.Create().Subject("Source message"));
                 writer.Complete();
             }
             string destination = Path.Combine(directory, "destination.pst");

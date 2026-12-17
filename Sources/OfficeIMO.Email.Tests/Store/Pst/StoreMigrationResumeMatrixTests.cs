@@ -132,7 +132,7 @@ public sealed class StoreMigrationResumeMatrixTests {
     }
 
     private static EmailDocument CreateDocument(string subject) {
-        var document = new EmailDocument { Subject = subject, MessageClass = "IPM.Note" };
+        var document = EmailDocument.Create().Subject(subject).MessageClass("IPM.Note");
         document.Body.Text = "body-" + subject;
         return document;
     }

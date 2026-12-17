@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Diff;
 
-/// <summary>Kind of an <see cref="OfficeTextToken"/>.</summary>
+/// <summary>Kind of an <see cref="OfficeDiffToken"/>.</summary>
 public enum OfficeTextTokenKind {
     /// <summary>A run of letters, digits, combining marks or underscores; or one ideograph or kana.</summary>
     Word,
@@ -18,9 +18,9 @@ public enum OfficeTextTokenKind {
 }
 
 /// <summary>A slice of source text produced by <see cref="OfficeTextTokenizer"/>.</summary>
-public readonly struct OfficeTextToken : IEquatable<OfficeTextToken> {
+public readonly struct OfficeDiffToken : IEquatable<OfficeDiffToken> {
     /// <summary>Creates a token.</summary>
-    public OfficeTextToken(string text, int start, OfficeTextTokenKind kind) {
+    public OfficeDiffToken(string text, int start, OfficeTextTokenKind kind) {
         Text = text ?? throw new ArgumentNullException(nameof(text));
         if (start < 0) throw new ArgumentOutOfRangeException(nameof(start));
         Start = start;
@@ -40,10 +40,10 @@ public readonly struct OfficeTextToken : IEquatable<OfficeTextToken> {
     public OfficeTextTokenKind Kind { get; }
 
     /// <inheritdoc />
-    public bool Equals(OfficeTextToken other) => string.Equals(Text, other.Text, StringComparison.Ordinal) && Start == other.Start && Kind == other.Kind;
+    public bool Equals(OfficeDiffToken other) => string.Equals(Text, other.Text, StringComparison.Ordinal) && Start == other.Start && Kind == other.Kind;
 
     /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is OfficeTextToken other && Equals(other);
+    public override bool Equals(object? obj) => obj is OfficeDiffToken other && Equals(other);
 
     /// <inheritdoc />
     public override int GetHashCode() => unchecked((StringComparer.Ordinal.GetHashCode(Text ?? string.Empty) * 397) ^ Start);
@@ -53,11 +53,11 @@ public readonly struct OfficeTextToken : IEquatable<OfficeTextToken> {
 }
 
 /// <summary>Splits text into lines, words or user-perceived characters for diffing.</summary>
-/// <remarks>Tokens cover the source text exactly: concatenating their <see cref="OfficeTextToken.Text"/> values gives the input back.</remarks>
+/// <remarks>Tokens cover the source text exactly: concatenating their <see cref="OfficeDiffToken.Text"/> values gives the input back.</remarks>
 public static class OfficeTextTokenizer {
     /// <summary>Splits text into lines. Each token keeps its line terminator (<c>\r\n</c>, <c>\n</c> or <c>\r</c>).</summary>
-    public static IReadOnlyList<OfficeTextToken> Lines(string? text) {
-        var tokens = new List<OfficeTextToken>();
+    public static IReadOnlyList<OfficeDiffToken> Lines(string? text) {
+        var tokens = new List<OfficeDiffToken>();
         if (string.IsNullOrEmpty(text)) return tokens;
         string value = text!;
         int start = 0;
@@ -65,11 +65,11 @@ public static class OfficeTextTokenizer {
             char current = value[index];
             if (current != '\n' && current != '\r') continue;
             if (current == '\r' && index + 1 < value.Length && value[index + 1] == '\n') index++;
-            tokens.Add(new OfficeTextToken(value.Substring(start, index + 1 - start), start, OfficeTextTokenKind.Line));
+            tokens.Add(new OfficeDiffToken(value.Substring(start, index + 1 - start), start, OfficeTextTokenKind.Line));
             start = index + 1;
         }
 
-        if (start < value.Length) tokens.Add(new OfficeTextToken(value.Substring(start), start, OfficeTextTokenKind.Line));
+        if (start < value.Length) tokens.Add(new OfficeDiffToken(value.Substring(start), start, OfficeTextTokenKind.Line));
         return tokens;
     }
 
@@ -77,8 +77,8 @@ public static class OfficeTextTokenizer {
     /// Splits text into words, whitespace runs and single punctuation marks. Grapheme clusters are never split, and each
     /// ideograph or kana is its own word because those scripts do not separate words with spaces.
     /// </summary>
-    public static IReadOnlyList<OfficeTextToken> Words(string? text) {
-        var tokens = new List<OfficeTextToken>();
+    public static IReadOnlyList<OfficeDiffToken> Words(string? text) {
+        var tokens = new List<OfficeDiffToken>();
         if (string.IsNullOrEmpty(text)) return tokens;
         string value = text!;
         int runStart = -1;
@@ -87,12 +87,12 @@ public static class OfficeTextTokenizer {
         foreach (string element in OfficeTextElements.Enumerate(value)) {
             OfficeTextTokenKind kind = Classify(element, out bool standalone);
             if (runStart >= 0 && (kind != runKind || standalone || kind == OfficeTextTokenKind.Punctuation)) {
-                tokens.Add(new OfficeTextToken(value.Substring(runStart, offset - runStart), runStart, runKind));
+                tokens.Add(new OfficeDiffToken(value.Substring(runStart, offset - runStart), runStart, runKind));
                 runStart = -1;
             }
 
             if (standalone || kind == OfficeTextTokenKind.Punctuation) {
-                tokens.Add(new OfficeTextToken(element, offset, kind));
+                tokens.Add(new OfficeDiffToken(element, offset, kind));
             } else if (runStart < 0) {
                 runStart = offset;
                 runKind = kind;
@@ -101,17 +101,17 @@ public static class OfficeTextTokenizer {
             offset += element.Length;
         }
 
-        if (runStart >= 0) tokens.Add(new OfficeTextToken(value.Substring(runStart), runStart, runKind));
+        if (runStart >= 0) tokens.Add(new OfficeDiffToken(value.Substring(runStart), runStart, runKind));
         return tokens;
     }
 
     /// <summary>Splits text into user-perceived characters (grapheme clusters), so combining sequences, surrogate pairs and emoji stay whole.</summary>
-    public static IReadOnlyList<OfficeTextToken> Characters(string? text) {
-        var tokens = new List<OfficeTextToken>();
+    public static IReadOnlyList<OfficeDiffToken> Characters(string? text) {
+        var tokens = new List<OfficeDiffToken>();
         if (string.IsNullOrEmpty(text)) return tokens;
         int offset = 0;
         foreach (string element in OfficeTextElements.Enumerate(text)) {
-            tokens.Add(new OfficeTextToken(element, offset, OfficeTextTokenKind.Character));
+            tokens.Add(new OfficeDiffToken(element, offset, OfficeTextTokenKind.Character));
             offset += element.Length;
         }
 

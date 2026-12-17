@@ -24,9 +24,9 @@ public sealed partial class OutlookPstWriterInteropTests {
                 new OfficeCompoundStream("CONTENTS",
                     Encoding.ASCII.GetBytes("OfficeIMO synthetic OLE content"))
             });
-            var embedded = new EmailDocument { Subject = "Embedded OLE message", MessageClass = "IPM.Note" };
+            var embedded = EmailDocument.Create().Subject("Embedded OLE message").MessageClass("IPM.Note");
             embedded.AddAttachment(CreateOleAttachment(payload));
-            var outer = new EmailDocument { Subject = "Direct OLE message", MessageClass = "IPM.Note" };
+            var outer = EmailDocument.Create().Subject("Direct OLE message").MessageClass("IPM.Note");
             outer.Body.Text = "OfficeIMO synthetic OLE parent";
             outer.AddAttachment(CreateOleAttachment(payload));
             outer.AddAttachment(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
@@ -50,7 +50,7 @@ public sealed partial class OutlookPstWriterInteropTests {
     public void Generated_pst_with_a_file_crossing_the_free_map_passes_scanpst() {
         ScanWithoutRepair("free-map", path => {
             byte[] attachment = Enumerable.Repeat((byte)0x5A, 33 * 1024 * 1024).ToArray();
-            var document = new EmailDocument { Subject = "Free Map attachment", MessageClass = "IPM.Note" };
+            var document = EmailDocument.Create().Subject("Free Map attachment").MessageClass("IPM.Note");
             document.AddAttachment(new EmailAttachment {
                 FileName = "crossing.bin", Content = attachment, Length = attachment.Length
             });
@@ -70,11 +70,10 @@ public sealed partial class OutlookPstWriterInteropTests {
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
         string folder = writer.AddFolder("OfficeIMO Large Table");
         for (int index = 0; index < rowCount; index++) {
-            var document = new EmailDocument {
-                Subject = $"Large table item {index:D4}",
-                MessageClass = "IPM.Note",
-                From = new EmailAddress("sender@example.test", "Independent sender")
-            };
+            var document = EmailDocument.Create()
+                .Subject($"Large table item {index:D4}")
+                .MessageClass("IPM.Note")
+                .From(new EmailAddress("sender@example.test", "Independent sender"));
             document.Body.Text = $"Synthetic table body {index:D4}";
             if (index == rowCount - 1) {
                 byte[] content = Encoding.UTF8.GetBytes("Last large-table attachment");
@@ -296,11 +295,10 @@ public sealed partial class OutlookPstWriterInteropTests {
             new EmailStorePstWriterOptions { DisplayName = "OfficeIMO Interop" })) {
             if (!empty) {
                 string folder = writer.AddFolder("OfficeIMO Synthetic");
-                var document = new EmailDocument {
-                    Subject = "OfficeIMO synthetic interoperability item",
-                    MessageClass = "IPM.Note",
-                    From = new EmailAddress("sender@example.test", "OfficeIMO sender")
-                };
+                var document = EmailDocument.Create()
+                    .Subject("OfficeIMO synthetic interoperability item")
+                    .MessageClass("IPM.Note")
+                    .From(new EmailAddress("sender@example.test", "OfficeIMO sender"));
                 document.Body.Text = "OfficeIMO classic Outlook semantic body";
                 document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                     new EmailAddress("recipient@example.test", "OfficeIMO recipient")));

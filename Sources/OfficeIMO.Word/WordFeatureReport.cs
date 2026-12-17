@@ -57,9 +57,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns discovered features matching the provided feature names.
         /// </summary>
-        /// <param name="featureNames">Feature names to match, for example <c>VBA macros</c> or <c>Digital signatures</c>.</param>
-        public IReadOnlyList<WordFeatureFinding> FindFeatures(params string[] featureNames) {
-            return FindFeatures((IEnumerable<string>)featureNames);
+        /// <param name="featureName">First filter to match.</param>
+        /// <param name="additionalNames">Additional filters to match.</param>
+        public IReadOnlyList<WordFeatureFinding> FindFeatures(string featureName, params string[] additionalNames) {
+            ArgumentNullException.ThrowIfNull(additionalNames);
+            return FindFeatures(new[] { featureName }.Concat(additionalNames));
         }
 
         /// <summary>
@@ -79,10 +81,19 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns discovered features with one of the provided support levels.
         /// </summary>
+        /// <param name="supportLevel">First filter to match.</param>
+        /// <param name="additionalLevels">Additional filters to match.</param>
+        public IReadOnlyList<WordFeatureFinding> FindFeatures(OfficeFeatureSupportLevel supportLevel, params OfficeFeatureSupportLevel[] additionalLevels) {
+            ArgumentNullException.ThrowIfNull(additionalLevels);
+            return FindFeatures(new[] { supportLevel }.Concat(additionalLevels));
+        }
+
+        /// <summary>
+        /// Returns discovered features with one of the provided support levels.
+        /// </summary>
         /// <param name="supportLevels">Support levels to match.</param>
-        public IReadOnlyList<WordFeatureFinding> FindFeatures(params OfficeFeatureSupportLevel[] supportLevels) {
+        public IReadOnlyList<WordFeatureFinding> FindFeatures(IEnumerable<OfficeFeatureSupportLevel> supportLevels) {
             ArgumentNullException.ThrowIfNull(supportLevels);
-            if (supportLevels.Length == 0) return Array.Empty<WordFeatureFinding>();
 
             var levels = new HashSet<OfficeFeatureSupportLevel>(supportLevels);
             return _features
@@ -115,9 +126,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Throws when the document contains any of the named features.
         /// </summary>
-        /// <param name="featureNames">Feature names to reject, for example <c>VBA macros</c> or <c>Digital signatures</c>.</param>
-        public WordFeatureReport EnsureNoFeatures(params string[] featureNames) {
-            return EnsureNoFeatures((IEnumerable<string>)featureNames);
+        /// <param name="featureName">First filter to match.</param>
+        /// <param name="additionalNames">Additional filters to match.</param>
+        public WordFeatureReport EnsureNoFeatures(string featureName, params string[] additionalNames) {
+            ArgumentNullException.ThrowIfNull(additionalNames);
+            return EnsureNoFeatures(new[] { featureName }.Concat(additionalNames));
         }
 
         /// <summary>
@@ -136,8 +149,18 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Throws when the document contains any features with the provided support levels.
         /// </summary>
+        /// <param name="supportLevel">First filter to match.</param>
+        /// <param name="additionalLevels">Additional filters to match.</param>
+        public WordFeatureReport EnsureNoFeatures(OfficeFeatureSupportLevel supportLevel, params OfficeFeatureSupportLevel[] additionalLevels) {
+            ArgumentNullException.ThrowIfNull(additionalLevels);
+            return EnsureNoFeatures(new[] { supportLevel }.Concat(additionalLevels));
+        }
+
+        /// <summary>
+        /// Throws when the document contains any features with the provided support levels.
+        /// </summary>
         /// <param name="supportLevels">Support levels to reject.</param>
-        public WordFeatureReport EnsureNoFeatures(params OfficeFeatureSupportLevel[] supportLevels) {
+        public WordFeatureReport EnsureNoFeatures(IEnumerable<OfficeFeatureSupportLevel> supportLevels) {
             var matches = FindFeatures(supportLevels);
             if (matches.Count > 0) {
                 ThrowBlockedFeatures("Document contains blocked feature support levels", matches);

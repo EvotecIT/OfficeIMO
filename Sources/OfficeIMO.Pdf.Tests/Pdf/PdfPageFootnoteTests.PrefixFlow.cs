@@ -23,7 +23,7 @@ public partial class PdfPageFootnoteTests {
                     new PdfTableCell("RightFirst")
                 },
                 new[] { new PdfTableCell("RightLast") },
-                new[] { new PdfTableCell(new[] { reference }, columnSpan: 2) }
+                new[] { PdfTableCell.RichTextCell(new[] { reference }, columnSpan: 2) }
             }, new PdfTableOptions { Style = style });
             return document.ToBytes();
         }

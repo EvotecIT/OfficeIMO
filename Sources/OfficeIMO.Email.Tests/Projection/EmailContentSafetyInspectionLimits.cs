@@ -9,7 +9,7 @@ public sealed class EmailContentSafetyInspectionLimitTests {
     [InlineData(true)]
     public void FindingCeilingPreservesTheExplicitAdvisoryProjection(bool exclude) {
         string html = HiddenParagraphs();
-        var source = new EmailDocument(); source.Body.Html = html;
+        var source = EmailDocument.Create(); source.Body.Html = html;
         EmailBodyProjectionResult projection = EmailBodyProjection.Create(source, new EmailBodyProjectionOptions {
             IncludeResources = false, InspectContentSafety = true,
             ConcealedTextPolicy = exclude ? EmailConcealedTextPolicy.ExcludeRemovable : EmailConcealedTextPolicy.Preserve

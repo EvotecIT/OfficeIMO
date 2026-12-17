@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_TableCaptionAbove() {
             string html = "<table><caption>Above</caption><tr><td>A</td></tr></table>";
-            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { TableCaptionPosition = WordHtmlTableCaptionPosition.Above });
+            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { TableCaptionPosition = WordCaptionPosition.Above });
             var bodyXml = WordPartXml.Body(doc).OuterXml;
             Assert.True(bodyXml.IndexOf("Above", StringComparison.Ordinal) < bodyXml.IndexOf("<w:tbl", StringComparison.Ordinal));
         }
@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_TableCaptionBelow() {
             string html = "<table><caption>Below</caption><tr><td>A</td></tr></table>";
-            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { TableCaptionPosition = WordHtmlTableCaptionPosition.Below });
+            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions { TableCaptionPosition = WordCaptionPosition.Below });
             var bodyXml = WordPartXml.Body(doc).OuterXml;
             Assert.True(bodyXml.IndexOf("Below", StringComparison.Ordinal) > bodyXml.IndexOf("<w:tbl", StringComparison.Ordinal));
         }

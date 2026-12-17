@@ -392,7 +392,7 @@ public sealed class HtmlRenderRequestTests {
     }
 
     [Fact]
-    public void ExplicitImageRequestAndLegacyEntryPointUseTheSameSceneAndEncoder() {
+    public async Task ExplicitImageRequestAndOptionsUseTheSameSceneAndEncoder() {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 320D,
@@ -402,10 +402,19 @@ public sealed class HtmlRenderRequestTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<p style='color:#336699'>Shared output</p>");
         OfficeImageExportResult legacy = source.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
+        options.Format = OfficeImageExportFormat.Svg;
+        var reports = new List<OfficeConversionReport>();
+        options.OnReport = reports.Add;
         HtmlRenderRequest request = HtmlRenderRequest.Create(
-            HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options));
-        OfficeImageExportResult explicitResult = Assert.Single(source.ToImages(request));
+            HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.Png, options);
+        OfficeImageExportResult explicitResult = Assert.Single(source.RenderImages(request));
 
+        var converted = await source.RenderImagesAsync(request);
+
+        Assert.Equal("Png", Assert.Single(reports).Target);
+        Assert.Equal("Png", converted.Report.Target);
+        Assert.Equal("HTML", converted.Report.Source);
+        Assert.Equal(legacy.Bytes, Assert.Single(converted.Value).Bytes);
         Assert.Equal(legacy.Width, explicitResult.Width);
         Assert.Equal(legacy.Height, explicitResult.Height);
         Assert.Equal(legacy.Bytes, explicitResult.Bytes);

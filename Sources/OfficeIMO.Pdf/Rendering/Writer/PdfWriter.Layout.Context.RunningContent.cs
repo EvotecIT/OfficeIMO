@@ -17,7 +17,7 @@ internal static partial class PdfWriter {
         // column; decorated containers and running stories keep their bounds.
         private bool CanOverflowImportedExactLine(PdfParagraphStyle? style) =>
             !isRunningContent && activeContainerScopes.Count == 0 &&
-            style?.LineSpacing?.FixedLineBoxBaselineOffset != null;
+            style?.LayoutLineSpacing?.FixedLineBoxBaselineOffset != null;
 
         private bool CanOverflowImportedExactFirstBlock(IPdfBlock block) {
             if (block is MultiColumnBlock columns) {

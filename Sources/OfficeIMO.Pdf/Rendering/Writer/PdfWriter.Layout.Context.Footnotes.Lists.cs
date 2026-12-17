@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
             WriteLinesInternal(GetFontResourceName(prepared.MarkerFont, prepared.MarkerNamedFont, ChooseNormal(currentOpts.DefaultFont)),
                 prepared.MarkerSize, prepared.Leading, markerX, placement.Width,
                 baseline + ResolveFontLineAlignmentRise(prepared.MarkerFont, prepared.MarkerNamedFont, prepared.MarkerSize,
-                    currentOpts, prepared.Style?.LineSpacing), new List<string> { item.Marker }, placement.Align, color,
+                    currentOpts, prepared.Style?.LayoutLineSpacing), new List<string> { item.Marker }, placement.Align, color,
                 applyBaselineTweak: true, structureType: "Lbl", markedContentId: markedContentId,
                 namedFont: prepared.MarkerNamedFont, featureSettings: prepared.Style?.MarkerFeatureSettings);
         }

@@ -419,10 +419,10 @@ public static partial class PowerPointOdpConverterExtensions {
             _ => null
         };
         target.Capitalization = transform == OfficeTextCase.Uppercase
-            ? PowerPointCapitalization.AllCaps
+            ? OfficeCapitalization.AllCaps
             : smallCaps == true
-                ? PowerPointCapitalization.SmallCaps
-                : PowerPointCapitalization.None;
+                ? OfficeCapitalization.SmallCaps
+                : OfficeCapitalization.None;
     }
 
     private static OfficeTextDecorationStyle? MapOdfUnderline(

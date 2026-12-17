@@ -48,6 +48,11 @@ public enum OfficeRasterResamplingColorSpace {
 
 /// <summary>Dependency-free RGBA image resampling shared by document renderers.</summary>
 internal static partial class OfficeRasterResampler {
+    internal static void ValidateMode(OfficeRasterResamplingMode mode, string parameterName) {
+        if (mode < OfficeRasterResamplingMode.NearestNeighbor || mode > OfficeRasterResamplingMode.Welch)
+            throw new ArgumentOutOfRangeException(parameterName);
+    }
+
     /// <summary>Resizes an RGBA image to exact pixel dimensions.</summary>
     /// <param name="source">Image to resize.</param>
     /// <param name="width">Target width in pixels.</param>
@@ -77,9 +82,7 @@ internal static partial class OfficeRasterResampler {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         ArgumentOutOfRangeException.ThrowIfLessThan(retainedManagedBytes, 0L);
-        if (mode < OfficeRasterResamplingMode.NearestNeighbor || mode > OfficeRasterResamplingMode.Welch) {
-            throw new ArgumentOutOfRangeException(nameof(mode));
-        }
+        ValidateMode(mode, nameof(mode));
         if (colorSpace != OfficeRasterResamplingColorSpace.EncodedSrgb &&
             colorSpace != OfficeRasterResamplingColorSpace.LinearLight) {
             throw new ArgumentOutOfRangeException(nameof(colorSpace));

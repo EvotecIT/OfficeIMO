@@ -552,7 +552,7 @@ Implement the four storage methods with a final `CancellationToken cancellationT
 
 ## Optional arguments replace forwarding overloads
 
-Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.AddWithMetadata` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.
+Rebuild callers that used shorter overloads. Ordinary calls can omit the same trailing arguments. For method groups bound to the old parameter count, use a lambda that calls the longer method. Update reflection lookups to include the optional parameters. For example, `LatexSimpleMacroExpander.Expand` now accepts all four limits as optional arguments and `VisioStencilCatalogBuilder.Add` accepts named source attribution without requiring a preview. The PDF fallback methods still default to `PdfTextShapingMode.UnicodeScalar`.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -572,4 +572,48 @@ Rebuild callers that used shorter overloads. Ordinary calls can omit the same tr
 | `PdfEmbeddedFontFallbackSet.TryPlanTextRuns (6 parameters)` | `PdfEmbeddedFontFallbackSet.TryPlanTextRuns` | Pass shapingMode to override UnicodeScalar. |
 | `PdfUnderstandingSemanticElement (4 parameters)` | `PdfUnderstandingSemanticElement` | An omitted level stays unspecified. |
 | `VisioStencilShape (10 to 14 parameters)` | `VisioStencilShape` | Metadata after defaultHeight is optional. |
-| `VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)` | `VisioStencilCatalogBuilder.AddWithMetadata` | Metadata after defaultHeight is optional. |
+| `VisioStencilCatalogBuilder.AddWithMetadata (10 to 14 parameters)` | `VisioStencilCatalogBuilder.Add` | Metadata after defaultHeight is optional. |
+
+## Create documents and bind destinations
+
+Use `Create()` in place of public constructors for Word, Excel, Visio, email messages, mailboxes and OneNote sections. Set properties on the returned document. Open an existing EPUB with `EpubDocument.Load` and author books with `EpubPublication.Create`. A path factory also accepts a writable, seekable stream. The caller owns that stream. For Word, Excel, PowerPoint and PDF, use `Create(stream)` or `Create(stream, options: null)` when you want default options. With a typed path or stream, a second argument of `null` or `default` selects the options overload. To compose the document, supply a callback. Jupyter now remembers the destination of a successful path save for later `Save()` calls.
+
+## Paragraph spacing in authoring APIs
+
+Use `SpacingBefore` and `SpacingAfter` on PowerPoint, OneNote, iWork and RTF paragraphs and styles. Update named arguments to `spacingBefore` and `spacingAfter`, PowerPoint style methods to `WithSpacingBefore` and `WithSpacingAfter`, and the two RTF automatic spacing flags to `SpacingBeforeAuto` and `SpacingAfterAuto`.
+
+## Named arguments for text and bytes
+
+For named arguments, change `BibliographyDocument.Parse(source: …)` and `ProjectDocument.Parse(xml: …)` to `Parse(text: …)`. Use `PublisherDocument.Load(bytes: …)` for a byte array or read-only memory. Positional calls stay the same.
+
+## Fluent values and nested configuration
+
+Import `OfficeIMO` for the shared output setter. Use `options.Culture(CultureInfo.GetCultureInfo("en-US"))` or `options.Culture(null)` to restore the default. Assign a complete value for DateTimeCulture, PDF metadata, output intent, encryption, page background images and resizing, PowerPoint triggers and Visio callout or container styles. The callback forms required a value to be assigned first. For a setting that accepts both a value and a reset, use the same nullable setter for both. Use `value:` or pass the argument positionally if you previously named the non-nullable parameter, for example `paragraph.Alignment(value: null)`.
+
+## Column alignment and table placement
+
+Use `ColumnAlignment(OfficeAlignment.Right)` to append an alignment for one column and `ColumnAlignment(null)` to keep its default. For a named argument, change `Alignment(value: null)` to `ColumnAlignment(item: null)`. You can also populate `Alignments` directly. In PDF, `Alignment(OfficeAlignment.Right)` still compiles and places the whole table. Change it to `ColumnAlignment(OfficeAlignment.Right)` when the intent is to align column text.
+
+## Slide dimensions and page selection
+
+Replace `SlideWidthInches` and `SlideHeightInches` on `MarkupPowerPointExportOptions` with `SlideWidth` and `SlideHeight`. Use lengths such as `OfficeLength.Inches(10)`. The defaults remain 10 × 5.625 inches. Replace `PrintLayoutOptions.Pages` and `PdfInterleaveSource.Pages` with `PageSelector`. For example, assign `PageSelector = OfficePageSelector.Parse("1,3")`. A result still exposes its pages through `Pages`.
+
+## Image export callbacks
+
+Use `SaveAsImages` or `SaveAsImagesAsync` to write the pages to a folder. To process images in memory, iterate the results of `ToImages`. For your own callbacks, replace `OfficeImageExportConsumer` with `Action<OfficeImageExportResult>` and `OfficeImageExportAsyncConsumer` with `Func<OfficeImageExportResult, CancellationToken, Task>`.
+
+## Supply a feature filter
+
+Word, Excel and PowerPoint accept a first name or support level followed by additional values. Pass a collection as `featureNames:` or `supportLevels:` as before. Use `report.Features` for the whole list. An empty collection explicitly selects nothing.
+
+## Pass cancellation by name
+
+Use `store.VerifyAsync(recovery, cancellationToken: token)`. Positional calls are unchanged.
+
+## Align text within a section
+
+Use `OfficeSectionVerticalAlignment` from `OfficeIMO` for Word and RTF. Map stored numbers from the old type by name. RTF used 2 for Bottom and 3 for Justified. The shared type uses 2 for Justified and 3 for Bottom.
+
+## Use the same spelling for images and timestamps
+
+Use `image.Grayscale` for Word and PowerPoint, including fluent setters. Read `attachment.Timestamp` in Access. The native attachment column remains `FileTimeStamp`.

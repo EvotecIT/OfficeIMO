@@ -137,9 +137,6 @@ public sealed class MarkdownNativeDefinitionListTerm {
     public DefinitionListTerm TermObject { get; }
 
     /// <summary>Source term inline sequence.</summary>
-    public InlineSequence Term => TermObject.Inlines;
-
-    /// <summary>Source term inline sequence.</summary>
     public InlineSequence Inlines => TermObject.Inlines;
 
     /// <summary>Syntax node that produced this term when available.</summary>

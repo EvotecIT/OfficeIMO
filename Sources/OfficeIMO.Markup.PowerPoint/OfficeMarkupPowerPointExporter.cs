@@ -52,7 +52,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         var exportDiagnostics = new List<OfficeMarkupDiagnostic>(diagnostics);
         var styleResolver = OfficeMarkupStyleResolver.Create(document, options.Theme);
-        var metrics = new SlideCanvasMetrics(options.SlideWidthInches, options.SlideHeightInches);
+        var metrics = new SlideCanvasMetrics(options.SlideWidth.ToInches(), options.SlideHeight.ToInches());
         PowerPointDocument presentation = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = options.Theme });
         try {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Inches(metrics.Width),OfficeIMO.OfficeLength.Inches(metrics.Height));

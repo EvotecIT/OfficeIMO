@@ -358,3 +358,7 @@ Documents are created through a static `Create`, as in every other engine. The c
 | `new IcsDocument(productId)` | `IcsDocument.Create(new IcsCreateOptions { ProductId = productId })` |
 | `new VCardDocument()` | `VCardDocument.Create()` |
 | `new MhtmlDocument(html, resources, contentLocation)` | `MhtmlDocument.Create(html, new MhtmlCreateOptions { Resources = resources, ContentLocation = contentLocation })` |
+
+## Keep PST verification settings independent
+
+Each clone now owns its verification settings, including the digest key. Set changes on the instance passed to the export. Resume checks now distinguish whether embedded messages participate in verification. If you used `IncludeEmbeddedMessageContent = false`, finish existing jobs with the original version or start a fresh export with a new checkpoint. The default policy keeps its previous fingerprint.

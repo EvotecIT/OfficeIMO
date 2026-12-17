@@ -40,23 +40,23 @@ public sealed partial class ProjectDocument {
     }
 
     /// <summary>Parses a Project XML string with bounded, DTD-disabled parsing.</summary>
-    public static ProjectDocument Parse(string xml, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(xml, options, cancellationToken),
+    public static ProjectDocument Parse(string text, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(text, options, cancellationToken),
             (document, elapsed) => document.CreateLoadReport("Project XML text", elapsed), DiscardLoaded);
 
-    private static ProjectDocument ParseCore(string xml, ProjectLoadOptions? options, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(xml);
+    private static ProjectDocument ParseCore(string text, ProjectLoadOptions? options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(text);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("Text input has no associated destination for SaveOnDispose.", nameof(options));
-        if (xml.Length > options.MaxXmlCharacters)
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters, xml.Length, "Project text exceeds the input limits.");
-        if (Encoding.UTF8.GetByteCount(xml) > options.MaxInputBytes)
+        if (text.Length > options.MaxXmlCharacters)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters, text.Length, "Project text exceeds the input limits.");
+        if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), options.MaxInputBytes, message: "Project text exceeds the input limits.");
         // A .NET string has already been decoded. Remove any encoding declaration by reading
         // through TextReader rather than treating a UTF-16 declaration as UTF-8 byte input.
-        using var text = new StringReader(xml);
+        using var input = new StringReader(text);
         var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = options.MaxXmlCharacters };
-        using var raw = System.Xml.XmlReader.Create(text, settings);
+        using var raw = System.Xml.XmlReader.Create(input, settings);
         using var reader = new OfficeXmlLimitingReader(raw, "MSPDI", options.MaxDepth, options.MaxElements, options.MaxAttributes, cancellationToken);
         var parsed = System.Xml.Linq.XDocument.Load(reader, System.Xml.Linq.LoadOptions.PreserveWhitespace);
         parsed.Declaration = new System.Xml.Linq.XDeclaration("1.0", "utf-8", parsed.Declaration?.Standalone);

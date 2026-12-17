@@ -140,12 +140,14 @@ public sealed partial class PdfCreateOptions {
     }
     internal PdfUaIdentification? PdfUaIdentificationSnapshot => _pdfUaIdentification?.Clone();
     /// <summary>Optional Factur-X/ZUGFeRD XMP extension metadata. This does not by itself certify e-invoice conformance.</summary>
+    [PowerForge.Fluent.NoFluent]
     public PdfElectronicInvoiceMetadata? ElectronicInvoiceMetadata {
         get => _electronicInvoiceMetadata?.Clone();
         set => _electronicInvoiceMetadata = value?.Clone();
     }
     internal PdfElectronicInvoiceMetadata? ElectronicInvoiceMetadataSnapshot => _electronicInvoiceMetadata?.Clone();
     /// <summary>Optional generated catalog output intent backed by an ICC profile.</summary>
+    [PowerForge.Fluent.NoFluent]
     public PdfOutputIntent? OutputIntent {
         get => _outputIntent?.Clone();
         set => _outputIntent = value?.Clone();
@@ -224,6 +226,7 @@ public sealed partial class PdfCreateOptions {
     internal string? CatalogUriBaseSnapshot => _catalogUriBase;
 
     /// <summary>Optional Standard password security for generated PDFs.</summary>
+    [PowerForge.Fluent.NoFluent]
     public PdfStandardEncryptionOptions? Encryption {
         get => _encryption?.Clone();
         set => _encryption = value?.Clone();
@@ -319,6 +322,7 @@ public sealed partial class PdfCreateOptions {
         ResolvePendingDefaultFontFamilies(font);
         // Any explicit face registration claims the whole compatibility family,
         // even when its bytes and generated name already match the current face.
+        _presetFontFamilies?.Remove(PdfStandardFontMapper.GetFontFamily(font));
         _fallbackOwnedFontFamilies?.Remove(PdfStandardFontMapper.GetFontFamily(font));
         _defaultEmbeddedFontFamilies?.Remove(PdfStandardFontMapper.GetFontFamily(font));
 
@@ -419,6 +423,8 @@ public sealed partial class PdfCreateOptions {
         _embeddedOpenTypeCffFontPrograms?.Clear();
         _embeddedFontProgramFailures?.Clear();
         _reportedEmbeddedFontProgramFailures?.Clear();
+        _presetRunFonts = null;
+        _presetFontFamilies = null;
         _embeddedFontFallbacks = null;
         return this;
     }

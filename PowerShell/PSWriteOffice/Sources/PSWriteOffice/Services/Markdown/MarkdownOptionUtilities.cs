@@ -8,7 +8,7 @@ namespace PSWriteOffice.Services.Markdown;
 internal interface IMarkdownReaderOptionSource
 {
     MarkdownLoadOptions? LoadOptions { get; }
-    MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; }
+    MarkdownProfile? Profile { get; }
     string? BaseUri { get; }
     int? MaxInputCharacters { get; }
     MarkdownInputNormalizationPreset? NormalizeInput { get; }
@@ -23,7 +23,7 @@ internal interface IMarkdownReaderOptionSource
 internal interface IMarkdownWriteOptionSource
 {
     MarkdownSaveOptions? SaveOptions { get; }
-    MarkdownOutputProfile? WriteProfile { get; }
+    MarkdownProfile? WriteProfile { get; }
     MarkdownImageRenderingMode? ImageRenderingMode { get; }
     string? LineEnding { get; }
     string? UnorderedListMarker { get; }
@@ -137,8 +137,8 @@ internal static class MarkdownOptionUtilities
         return options;
     }
 
-    private static MarkdownSaveOptions CreateWriteProfile(MarkdownOutputProfile? profile) =>
-        MarkdownSaveOptions.CreateProfile(profile ?? MarkdownOutputProfile.OfficeIMO);
+    private static MarkdownSaveOptions CreateWriteProfile(MarkdownProfile? profile) =>
+        MarkdownSaveOptions.CreateProfile(profile ?? MarkdownProfile.OfficeIMO);
 
     private static bool HasReaderOverrides(IMarkdownReaderOptionSource source) =>
         !string.IsNullOrWhiteSpace(source.BaseUri)

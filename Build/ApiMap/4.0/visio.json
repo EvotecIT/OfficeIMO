@@ -1189,19 +1189,19 @@
     },
     {
       "id": "visio-horizontal-alignment",
-      "title": "`VisioHorizontalAlignment` is `OfficeAlignment`",
+      "title": "Use `OfficeHorizontalAlignment` for selections",
       "action": "rename",
       "old": [
         "VisioHorizontalAlignment"
       ],
       "new": [
-        "OfficeAlignment"
+        "OfficeHorizontalAlignment"
       ],
-      "replacement": "Horizontal alignment of selections uses the shared enum. `Justify` is not valid for shape alignment.",
+      "replacement": "Use `selection.Align(OfficeHorizontalAlignment.Center)` for shape placement. The horizontal choices are Left, Center and Right. The same choices apply to `Set-OfficeVisioShapeLayout -HorizontalAlignment`. Text continues to use `OfficeAlignment`.",
       "renames": [
         {
           "old": "VisioHorizontalAlignment.Center",
-          "new": "OfficeAlignment.Center"
+          "new": "OfficeHorizontalAlignment.Center"
         }
       ]
     },
@@ -1576,6 +1576,67 @@
         "VisioDocument.Create"
       ],
       "replacement": "Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one diagram, start with `VisioDocument.Create(path)` and the data-driven builders in `Sources/OfficeIMO.Visio/Gallery/VisioGallerySamples.cs` and the accompanying gallery files."
+    },
+    {
+      "id": "diagram-zones",
+      "title": "Group diagram nodes with Zone",
+      "action": "merge",
+      "old": [
+        "VisioGraphDiagramBuilder.Cluster",
+        "VisioNetworkTopologyDiagramBuilder.Subnet"
+      ],
+      "new": [
+        "VisioGraphDiagramBuilder.Zone",
+        "VisioNetworkTopologyDiagramBuilder.Zone"
+      ],
+      "replacement": "Replace `Cluster` on graph builders and `Subnet` on topology builders with `Zone(id, text, nodeIds)`. The node selection, background and metadata are unchanged."
+    },
+    {
+      "id": "named-graph-edges",
+      "title": "Distinguish an edge ID from a label",
+      "action": "merge",
+      "old": [
+        "Edge",
+        "ControlEdge",
+        "DataEdge",
+        "EmphasisEdge",
+        "Relationship"
+      ],
+      "new": [
+        "NamedEdge",
+        "NamedControlEdge",
+        "NamedDataEdge",
+        "NamedEmphasisEdge",
+        "NamedRelationship"
+      ],
+      "replacement": "When supplying an ID, change `Edge(id, from, to, label)` to `NamedEdge(id, from, to, label)`. The label is optional. The same rule applies to the connector kind overload and to data, control, emphasis and relationship edges. Without an ID, keep `Edge(from, to, label)`."
+    },
+    {
+      "id": "flowchart-connect",
+      "title": "Connect flowchart branches and add participants",
+      "action": "merge",
+      "old": [
+        "VisioFlowchartBuilder.Branch",
+        "VisioSequenceDiagramBuilder.System"
+      ],
+      "new": [
+        "Connect",
+        "Participant"
+      ],
+      "replacement": "Change `Branch(from, label, to)` to `Connect(from, to, label: label)`. The target now precedes the label. Use `Participant(id, text)` for a service in a sequence diagram."
+    },
+    {
+      "id": "stencil-add",
+      "title": "Include metadata when adding stencil shapes",
+      "action": "merge",
+      "old": [
+        "VisioStencilCatalogBuilder.AddWithMetadata",
+        "VisioStencilCatalogBuilder.Add(..., params string[])"
+      ],
+      "new": [
+        "VisioStencilCatalogBuilder.Add"
+      ],
+      "replacement": "Rename `AddWithMetadata` to `Add`. Pass keyword strings together as `keywords: new[] { \"host\", \"server\" }`. The optional metadata arguments follow that collection. Recompile even when the call omits keywords."
     }
   ]
 }

@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
             // applying any later line's gap, baseline or orientation placement.
             double paragraphStartTop = firstBaseline + GetAscenderForOptions(
                 baselineFont ?? ChooseNormal(currentOpts.DefaultFont), fontSize, currentOpts);
-            PdfLineSpacing? paragraphLineSpacing = (block.Style ?? currentOpts.DefaultParagraphStyleSnapshot)?.LineSpacing;
+            PdfLineSpacing? paragraphLineSpacing = (block.Style ?? currentOpts.DefaultParagraphStyleSnapshot)?.LayoutLineSpacing;
             IReadOnlyList<BidiParagraphLine?> paragraphLevels = bidiLevels ?? ResolveRichParagraphBidiLevels(lines, block.ExplicitBidiLevel);
             RichPaintRows? paintRows = ExpandRichPaintRows(lines, heights, leading, textX, textWidth,
                 firstLineX, firstLineWidth, offsets, widths, topGaps);

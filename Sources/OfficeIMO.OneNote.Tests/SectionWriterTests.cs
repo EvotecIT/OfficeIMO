@@ -13,13 +13,13 @@ public sealed class SectionWriterTests {
             Layout = new OneNoteLayout { X = OfficeLength.Inches(1), Y = OfficeLength.Points(90), Width = OfficeLength.Inches(4.5) }
         };
         var paragraph = new OneNoteParagraph();
-        paragraph.Style.SpaceAfter = OfficeLength.Points(9);
+        paragraph.Style.SpacingAfter = OfficeLength.Points(9);
         var run = new OneNoteTextRun { Text = "Sized" };
         run.Style.FontSize = OfficeLength.Points(13.5);
         paragraph.Runs.Add(run);
         outline.Children.Add(paragraph);
         page.Outlines.Add(outline);
-        var section = new OneNoteSection { Name = "Lengths" };
+        var section = OneNoteSection.Create().Name("Lengths");
         section.AddPage(page);
 
         using var stream = new MemoryStream(section.ToBytes());
@@ -34,7 +34,7 @@ public sealed class SectionWriterTests {
         Assert.Equal(OfficeLength.Points(90), readOutline.Layout.Y);
         Assert.Equal(OfficeLength.Inches(4.5), readOutline.Layout.Width);
         OneNoteParagraph readParagraph = Assert.IsType<OneNoteParagraph>(Assert.Single(readOutline.Children));
-        Assert.Equal(OfficeLength.Points(9), readParagraph.Style.SpaceAfter);
+        Assert.Equal(OfficeLength.Points(9), readParagraph.Style.SpacingAfter);
         Assert.Equal(OfficeLength.Points(13.5), Assert.Single(readParagraph.Runs).Style.FontSize);
     }
 
@@ -80,7 +80,7 @@ public sealed class SectionWriterTests {
     [InlineData(OneNoteStorageFormat.RevisionStore)]
     [InlineData(OneNoteStorageFormat.FileSynchronizationPackage)]
     public void MaximumPageHierarchyLevelRoundTripsWithoutArithmeticOverflow(OneNoteStorageFormat storageFormat) {
-        var section = new OneNoteSection { Name = "Hierarchy" };
+        var section = OneNoteSection.Create().Name("Hierarchy");
         section.AddPage(new OneNotePage { Title = "Extreme level", Level = int.MaxValue });
 
         byte[] data = section.ToBytes(new OneNoteSaveOptions {
@@ -201,7 +201,7 @@ public sealed class SectionWriterTests {
 
     [Fact]
     public void NormalizesDirectPageContentIntoRenderableOutline() {
-        var section = new OneNoteSection { Name = "Direct content" };
+        var section = OneNoteSection.Create().Name("Direct content");
         var page = new OneNotePage { Title = "Direct page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Outside an outline" });
@@ -394,7 +394,7 @@ public sealed class SectionWriterTests {
     public void RoundTripsNormalAndTaskTagsThroughNestedPropertySets() {
         DateTime created = new DateTime(2026, 7, 16, 8, 0, 0, DateTimeKind.Utc);
         DateTime completed = created.AddHours(1);
-        var section = new OneNoteSection { Name = "Tags" };
+        var section = OneNoteSection.Create().Name("Tags");
         var page = new OneNotePage { Title = "Tagged" };
         var outline = new OneNoteOutline();
         var paragraph = new OneNoteParagraph();
@@ -457,7 +457,7 @@ public sealed class SectionWriterTests {
     [Fact]
     public void NormalTagDefaultShapeHonorsNonCheckableState() {
         DateTime created = new DateTime(2026, 7, 16, 9, 0, 0, DateTimeKind.Utc);
-        var section = new OneNoteSection { Name = "Tags" };
+        var section = OneNoteSection.Create().Name("Tags");
         var page = new OneNotePage { Title = "Tagged" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Reference" });
@@ -484,7 +484,7 @@ public sealed class SectionWriterTests {
 
     [Fact]
     public void RejectsImpossibleNonCheckableTaskTag() {
-        var section = new OneNoteSection { Name = "Tasks" };
+        var section = OneNoteSection.Create().Name("Tasks");
         var page = new OneNotePage { Title = "Task" };
         var paragraph = new OneNoteParagraph();
         paragraph.Tags.Add(new OneNoteTag { IsTask = true, IsCheckable = false });
@@ -498,7 +498,7 @@ public sealed class SectionWriterTests {
 
     [Fact]
     public void PageDeletionMarkerCanBeSetAndClearedAcrossPreservedWrites() {
-        var section = new OneNoteSection { Name = "Deleted pages" };
+        var section = OneNoteSection.Create().Name("Deleted pages");
         section.AddPage(new OneNotePage { Title = "Recoverable", IsDeleted = true });
 
         OneNoteSection deleted = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
@@ -512,7 +512,7 @@ public sealed class SectionWriterTests {
 
     [Fact]
     public void RoundTripsConflictPageObjectSpacesWithoutPromotingThemToTopLevelPages() {
-        var section = new OneNoteSection { Name = "Conflicts" };
+        var section = OneNoteSection.Create().Name("Conflicts");
         var page = new OneNotePage { Title = "Current" };
         var conflict = new OneNotePage { Title = "Conflict copy", IsConflictPage = true };
         var conflictParagraph = new OneNoteParagraph();
@@ -576,7 +576,7 @@ public sealed class SectionWriterTests {
     [InlineData(OneNoteStorageFormat.RevisionStore)]
     [InlineData(OneNoteStorageFormat.FileSynchronizationPackage)]
     public void RoundTripsNestedConflictAndVersionPagesWithAssets(OneNoteStorageFormat storageFormat) {
-        var section = new OneNoteSection { Name = "Nested related pages" };
+        var section = OneNoteSection.Create().Name("Nested related pages");
         var current = new OneNotePage { Title = "Current" };
         var conflict = new OneNotePage { Title = "Conflict", IsConflictPage = true };
         var conflictVersion = new OneNotePage { Title = "Conflict version", IsVersionHistoryPage = true };
@@ -638,7 +638,7 @@ public sealed class SectionWriterTests {
     }
 
     internal static OneNoteSection CreateRichSection() {
-        var section = new OneNoteSection { Name = "Content" };
+        var section = OneNoteSection.Create().Name("Content");
         var page = new OneNotePage { Title = "Kinds", MostRecentAuthor = "Recent author" };
         var outline = new OneNoteOutline();
 
@@ -680,7 +680,7 @@ public sealed class SectionWriterTests {
     }
 
     private static OneNoteSection CreateSection() {
-        var section = new OneNoteSection { Name = "Writer sample", Color = OfficeColor.FromRgb(0x33, 0x66, 0x99) };
+        var section = OneNoteSection.Create().Name("Writer sample").Color(OfficeColor.FromRgb(0x33, 0x66, 0x99));
         var parent = new OneNotePage {
             Title = "Parent page",
             Level = 0,
@@ -707,7 +707,7 @@ public sealed class SectionWriterTests {
     }
 
     private static OneNoteSection CreateTableSection(OneNoteTable table) {
-        var section = new OneNoteSection { Name = "Native table" };
+        var section = OneNoteSection.Create().Name("Native table");
         var page = new OneNotePage { Title = "Table" };
         page.DirectContent.Add(table);
         section.AddPage(page);
@@ -716,7 +716,7 @@ public sealed class SectionWriterTests {
 
     private static OneNoteSection CreateVersionedSection() {
         DateTime created = new DateTime(2026, 7, 15, 9, 0, 0, DateTimeKind.Utc);
-        var section = new OneNoteSection { Name = "Versions" };
+        var section = OneNoteSection.Create().Name("Versions");
         var page = new OneNotePage {
             Title = "Current page",
             CreatedUtc = created,

@@ -4,7 +4,10 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Bibliography;
 
 /// <summary>An editable, format-neutral, source-backed bibliography.</summary>
-public sealed partial class BibliographyDocument {
+public sealed partial class BibliographyDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private readonly string? _originalText;
     private readonly byte[]? _originalBytes;
     private readonly string _baselineFingerprint;
@@ -62,14 +65,14 @@ public sealed partial class BibliographyDocument {
     internal bool IsModifiedWithCancellation(CancellationToken cancellationToken) => !string.Equals(_baselineFingerprint, BibliographyFingerprint.Create(this, cancellationToken), StringComparison.Ordinal);
 
     /// <summary>Parses bibliography text in <see cref="BibliographyLoadOptions.Format"/>, or the format detected from the content.</summary>
-    /// <param name="source">Bibliography text.</param>
+    /// <param name="text">Bibliography text.</param>
     /// <param name="options">Format, parser limits and report callback, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels parsing.</param>
-    public static BibliographyDocument Parse(string source, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static BibliographyDocument Parse(string text, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Load(options?.OnReport, () => {
-            ArgumentNullException.ThrowIfNull(source);
-            BibliographyFormat format = options?.Format ?? BibliographyFormatDetector.Detect(source, options, cancellationToken);
-            return BibliographyReader.Parse(source, format, options, null, cancellationToken);
+            ArgumentNullException.ThrowIfNull(text);
+            BibliographyFormat format = options?.Format ?? BibliographyFormatDetector.Detect(text, options, cancellationToken);
+            return BibliographyReader.Parse(text, format, options, null, cancellationToken);
         }, (document, elapsed) => CreateReadReport(document, "Bibliography", elapsed), static _ => { });
 
     /// <summary>True when the parser reported an error diagnostic and recovered.</summary>

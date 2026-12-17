@@ -31,14 +31,14 @@ public sealed class OneNoteImageExportTextShapingTests {
 
     [Fact]
     public void OneNoteVisualPdf_ReachesTheSharedTextShapingProvider() {
-        var section = new OneNoteSection { Name = "Shaping" };
+        var section = OneNoteSection.Create().Name("Shaping");
         section.AddPage(new OneNotePage {
             Title = "A",
             PageSize = OneNotePageSize.IndexCard
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             PageRendering = new OneNoteImageExportOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider,
@@ -59,14 +59,14 @@ public sealed class OneNoteImageExportTextShapingTests {
 
     [Fact]
     public async Task OneNoteVisualPdfAsync_ObservesCancellationBeforeHostShaping() {
-        var section = new OneNoteSection { Name = "Cancelled shaping" };
+        var section = OneNoteSection.Create().Name("Cancelled shaping");
         section.AddPage(new OneNotePage {
             Title = "A",
             PageSize = OneNotePageSize.IndexCard
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             PageRendering = new OneNoteImageExportOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider

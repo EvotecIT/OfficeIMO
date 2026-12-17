@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class MsgResourceLimitTests {
     [Fact]
     public void RejectsByValueAttachmentBeforeBufferingItsCompoundStream() {
-        var source = new EmailDocument { Subject = "bounded attachment" };
+        var source = EmailDocument.Create().Subject("bounded attachment");
         source.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             Content = new byte[1000],
@@ -23,9 +23,9 @@ public sealed class MsgResourceLimitTests {
 
     [Fact]
     public void RejectsEmbeddedMsgStorageBeyondTheAttachmentLimit() {
-        var embedded = new EmailDocument { Subject = "embedded" };
+        var embedded = EmailDocument.Create().Subject("embedded");
         embedded.Body.Text = new string('x', 5000);
-        var source = new EmailDocument { Subject = "parent" };
+        var source = EmailDocument.Create().Subject("parent");
         source.AddAttachment(new EmailAttachment {
             FileName = "embedded.msg",
             EmbeddedDocument = embedded
@@ -41,7 +41,7 @@ public sealed class MsgResourceLimitTests {
 
     [Fact]
     public void RejectsAggregateMsgPayloadStreamsBeforeBufferingTheSecondAttachment() {
-        var source = new EmailDocument { Subject = "aggregate attachments" };
+        var source = EmailDocument.Create().Subject("aggregate attachments");
         source.AddAttachment(new EmailAttachment {
             FileName = "one.bin", Content = new byte[3000], Length = 3000
         });
@@ -62,7 +62,7 @@ public sealed class MsgResourceLimitTests {
 
     [Fact]
     public void AttachmentPayloadDoesNotConsumeTheDecodedPropertyBudget() {
-        var source = new EmailDocument { Subject = "separate budgets" };
+        var source = EmailDocument.Create().Subject("separate budgets");
         source.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             Content = new byte[1024 * 1024],

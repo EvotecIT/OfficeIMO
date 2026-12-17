@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     .Step("verify", "Verify with requester")
                     .Decision("resolved", "Outcome accepted?")
                     .End("closed", "Record result and close")
-                    .Branch("resolved", "No / investigate further", "investigate"));
+                    .Connect("resolved", "investigate", label: "No / investigate further"));
             document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.6));
             document.Save();
         }

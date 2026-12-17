@@ -133,10 +133,10 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox textBox = presentation.AddSlide().AddTextBox("Normal",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80));
             PowerPointTextRun first = textBox.Paragraphs[0].Runs[0];
             first.Strikethrough = true;
-            first.Capitalization = PowerPointCapitalization.SmallCaps;
+            first.Capitalization = OfficeCapitalization.SmallCaps;
             first.Superscript();
             PowerPointTextRun second = textBox.Paragraphs[0].AddText(" caps");
-            second.Capitalization = PowerPointCapitalization.AllCaps;
+            second.Capitalization = OfficeCapitalization.AllCaps;
             second.Subscript();
 
             GoogleSlidesTextBox compiled = Assert.Single(
@@ -436,7 +436,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun run = presentation.AddSlide()
                 .AddTextBox("i",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(80))
                 .Paragraphs[0].Runs[0];
-            run.Capitalization = PowerPointCapitalization.AllCaps;
+            run.Capitalization = OfficeCapitalization.AllCaps;
             run.Language = "tr-TR";
 
             GoogleSlidesTextBox compiled = Assert.Single(
@@ -571,7 +571,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextRun run = mixedText.Paragraphs[0].AddText("Slides");
                 run.Bold = true;
                 run.Strikethrough = true;
-                run.Capitalization = PowerPointCapitalization.SmallCaps;
+                run.Capitalization = OfficeCapitalization.SmallCaps;
                 run.Superscript();
             }
             authoredSlide.AddTextShape(OfficePresetShapeType.RightArrow, "Next step", OfficeIMO.OfficeLength.Points(340), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(80));
@@ -1031,7 +1031,7 @@ namespace OfficeIMO.Tests {
                         Assert.Equal("Imported ", run.Text);
                         Assert.True(run.Bold);
                         Assert.True(run.Strikethrough);
-                        Assert.Equal(PowerPointCapitalization.SmallCaps, run.Capitalization);
+                        Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
                         Assert.True(run.BaselinePercent > 0);
                         Assert.Equal(OfficeColor.Parse("336699"), run.Color);
                     },
@@ -1383,7 +1383,7 @@ namespace OfficeIMO.Tests {
                     run => {
                         Assert.Equal("Styled ", run.Text);
                         Assert.True(run.Bold);
-                        Assert.Equal(PowerPointCapitalization.SmallCaps, run.Capitalization);
+                        Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
                     },
                     run => {
                         Assert.Equal("cell", run.Text);
@@ -1425,7 +1425,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun second = paragraph.AddText("Second");
             string baseline = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
-            second.Capitalization = PowerPointCapitalization.SmallCaps;
+            second.Capitalization = OfficeCapitalization.SmallCaps;
             second.BaselinePercent = 30D;
             string styled = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
@@ -1437,7 +1437,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextRun textRun = slide.AddTextBox("mixed").Paragraphs.Single().Runs.Single();
-            textRun.Capitalization = PowerPointCapitalization.AllCaps;
+            textRun.Capitalization = OfficeCapitalization.AllCaps;
             textRun.BaselinePercent = 80D;
             textRun.FontSize = global::OfficeIMO.OfficeLength.Points(12.75D);
             string projected = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));

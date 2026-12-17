@@ -18,7 +18,7 @@ public sealed class PdfImportedLineFrameFitTests {
         var document = PdfDocument.Create(Options(107D)).Table(new[] { new[] { "T" } }, style: tableStyle)
             .Paragraph(p => p.AddText("A\nB\nC\nD"), style: new PdfParagraphStyle {
                 FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), KeepTogether = keep,
-                LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D)
+                LayoutLineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D)
             });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
@@ -45,14 +45,14 @@ public sealed class PdfImportedLineFrameFitTests {
         var document = PdfDocument.Create(Options(bodyHeight));
         string text = count == 1 ? "A" : "A\nB\nC\nD";
         if (kind == "heading") document.Content.Heading(text, 1, style: new PdfHeadingStyle {
-            FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), LineSpacing = spacing, KeepWithNext = false
+            FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), LayoutLineSpacing = spacing, KeepWithNext = false
         });
         else if (kind == "list") document.Content.NumberedList(new[] { text }, style: new PdfListStyle {
             FontSize = Pt(10D), MarkerFontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D),
-            LineSpacing = spacing, KeepTogether = keep
+            LayoutLineSpacing = spacing, KeepTogether = keep
         });
         else document.Paragraph(p => p.AddText(text), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), LineSpacing = spacing, KeepTogether = keep
+            FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), LayoutLineSpacing = spacing, KeepTogether = keep
         });
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var page = Assert.Single(pdf.GetPages());
@@ -73,7 +73,7 @@ public sealed class PdfImportedLineFrameFitTests {
             _ => PdfLineSpacing.Multiple(2.8D)
         };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(107D)).Paragraph(p => p.AddText("A\nB\nC\nD"),
-            style: new PdfParagraphStyle { FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), LineSpacing = spacing }).ToBytes());
+            style: new PdfParagraphStyle { FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), LayoutLineSpacing = spacing }).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Equal("ABC", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
         Assert.Equal("D", string.Concat(pdf.GetPage(2).Letters.Select(letter => letter.Value)));
@@ -83,7 +83,7 @@ public sealed class PdfImportedLineFrameFitTests {
     public void ImportedFrameFittingStillRejectsAnOversizedVisibleFontBox() {
         var document = PdfDocument.Create(Options(20D)).Paragraph(p => p.AddText("A").FontSize(Pt(30D)),
             style: new PdfParagraphStyle { FontSize = Pt(10D), SpacingAfter = Pt(0D),
-                LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D) });
+                LayoutLineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D) });
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
 
@@ -98,7 +98,7 @@ public sealed class PdfImportedLineFrameFitTests {
     public void ImportedStrictContainerMovesTheFinalAdvanceBeforeOpeningItsDecoration(
         string kind, double padding, double inset, bool nested) {
         var document = PdfDocument.Create(Options(50D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         });
         var panelStyle = StrictPanel(padding, inset);
         document.Panel(panel => {
@@ -127,7 +127,7 @@ public sealed class PdfImportedLineFrameFitTests {
     public void ImportedStrictContainerMovesKeptMultilineContentIntact(string kind) {
         var document = PdfDocument.Create(Options(70D)).Panel(panel => {
             panel.Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-                FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+                FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
             });
             AddImportedText(panel, kind, "A\nB", keep: true);
         }, StrictPanel(0D));
@@ -158,7 +158,7 @@ public sealed class PdfImportedLineFrameFitTests {
     [Fact]
     public void ImportedStrictContainerDoesNotReserveClosingAdvanceForASectionHeadingBeforeItsBody() {
         var document = PdfDocument.Create(Options(50D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => panel.Section("A", section => AddImportedText(section, "paragraph", "B"),
             new PdfSectionOptions { StartOnNewPage = false, HeadingStyle = ImportedHeadingStyle() }), StrictPanel(1D));
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -171,7 +171,7 @@ public sealed class PdfImportedLineFrameFitTests {
     [Fact]
     public void ImportedRepeatingContainerRetainsItsFontBoxFittingPolicy() {
         var document = PdfDocument.Create(Options(50D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => AddImportedText(panel, "paragraph", "A"), new PdfPanelStyle {
             Padding = new global::OfficeIMO.OfficeInsets(Pt(0D), Pt(0D), Pt(0D), Pt(0D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), RepeatFragmentDecoration = true
         });
@@ -208,9 +208,9 @@ public sealed class PdfImportedLineFrameFitTests {
     public void StrictContainerMovesItsFirstKeptListBeforeOpeningItsDecoration() {
         var spacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D);
         var document = PdfDocument.Create(Options(70D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => panel.NumberedList(new[] { "A\nB" }, style: new PdfListStyle {
-            FontSize = Pt(10D), MarkerFontSize = Pt(10D), LineSpacing = spacing, KeepTogether = true,
+            FontSize = Pt(10D), MarkerFontSize = Pt(10D), LayoutLineSpacing = spacing, KeepTogether = true,
             SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), ItemSpacing = Pt(0D)
         }), StrictPanel(1D));
 
@@ -249,7 +249,7 @@ public sealed class PdfImportedLineFrameFitTests {
     public void StrictContainerMovesItsFirstWholeTableWithTerminalSpacingBeforeDecoration() {
         const double padding = 1D, inset = 1D;
         var document = PdfDocument.Create(Options(60D + padding + inset)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(35D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(35D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => panel.Table(new[] { new[] { "A" } }, new PdfTableOptions { Style = new PdfTableStyle {
             HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
             SpacingBefore = Pt(0D), SpacingAfter = Pt(10D), BorderWidth = Pt(0D),
@@ -267,7 +267,7 @@ public sealed class PdfImportedLineFrameFitTests {
     [Fact]
     public void StrictContainerMovesItsFirstKeptTableBeforeOpeningItsDecoration() {
         var document = PdfDocument.Create(Options(70D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         }).Panel(panel => panel.Table(new[] { new[] { "A" }, new[] { "B" } }, new PdfTableOptions { Style = new PdfTableStyle {
             HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 2D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
             SpacingBefore = Pt(0D), SpacingAfter = Pt(5D), BorderWidth = Pt(0D), KeepTogether = true
@@ -288,12 +288,12 @@ public sealed class PdfImportedLineFrameFitTests {
         string text, double leadHeight, double rowSpacingAfter, string firstPageText, string secondPageText) {
         var document = PdfDocument.Create(Options(60D));
         if (leadHeight > 0D) document.Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(leadHeight)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(leadHeight)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         });
         document.Panel(panel => panel.Row(row => row.Style(new PdfRowStyle {
             Gap = Pt(0D), SpacingBefore = Pt(0D), SpacingAfter = Pt(rowSpacingAfter), KeepTogether = false
         }).PercentColumn(100D, column => column.Paragraph(p => p.AddText(text), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D),
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D),
             KeepTogether = false, WidowControl = false
         }))), StrictPanel(0D));
 
@@ -313,11 +313,11 @@ public sealed class PdfImportedLineFrameFitTests {
     [InlineData(true, true)]
     public void ImportedStrictContainerStartsOversizedKeptListBeforeDecoration(bool nested, bool splitPages) {
         var document = PdfDocument.Create(Options(70D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(30D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         });
         void AddList(PdfContentBuilder content) => content.NumberedList(new[] { "A\nB\nC" }, style: new PdfListStyle {
             FontSize = Pt(10D), MarkerFontSize = Pt(10D), KeepTogether = true,
-            LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D),
+            LayoutLineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D),
             SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), ItemSpacing = Pt(0D),
             KeepTogetherOverflow = splitPages ? PdfKeepTogetherOverflowBehavior.SplitAcrossPages :
                 PdfKeepTogetherOverflowBehavior.SplitAcrossFrames
@@ -345,14 +345,14 @@ public sealed class PdfImportedLineFrameFitTests {
     [InlineData("column-table")]
     public void KeptContentIsAdmittedByItsDestinationFrameNotItsSpacingBefore(string kind) {
         var document = PdfDocument.Create(Options(60D)).Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(20D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         });
         var table = new PdfTableStyle {
             HeaderRowCount = 0, FontSize = Pt(10D), LineHeight = 5D, CellPaddingLeft = Pt(0D), CellPaddingRight = Pt(0D), CellPaddingTop = Pt(0D), CellPaddingBottom = Pt(0D),
             SpacingBefore = Pt(30D), SpacingAfter = Pt(0D), BorderWidth = Pt(0D), KeepTogether = true
         };
         var paragraph = new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(50D)), SpacingBefore = Pt(30D), SpacingAfter = Pt(0D), KeepTogether = true
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(50D)), SpacingBefore = Pt(30D), SpacingAfter = Pt(0D), KeepTogether = true
         };
         void Row(Action<PdfContentBuilder> content) => document.Content.Row(row => row.Style(new PdfRowStyle {
             Gap = Pt(0D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
@@ -364,7 +364,7 @@ public sealed class PdfImportedLineFrameFitTests {
         else if (kind == "row") document.Content.Row(row => row.Style(new PdfRowStyle {
             Gap = Pt(0D), SpacingBefore = Pt(30D), SpacingAfter = Pt(0D), KeepTogether = true
         }).PercentColumn(100D, column => column.Paragraph(p => p.AddText("A"), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = PdfLineSpacing.Exact(Pt(50D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
+            FontSize = Pt(10D), LineSpacing = OfficeLineSpacing.Exact(Pt(50D)), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D)
         })));
         else if (kind == "column-paragraph") Row(column => column.Paragraph(p => p.AddText("A"), style: paragraph));
         else Row(column => column.Table(new[] { new[] { "A" } }, new PdfTableOptions { Style = table }));
@@ -388,7 +388,7 @@ public sealed class PdfImportedLineFrameFitTests {
 
     private static PdfHeadingStyle ImportedHeadingStyle() => new() {
         FontSize = Pt(10D), SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), KeepWithNext = false,
-        LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D)
+        LayoutLineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D)
     };
 
     private static void AddImportedText(PdfContentBuilder content, string kind, string text, bool keep = false) {
@@ -398,11 +398,11 @@ public sealed class PdfImportedLineFrameFitTests {
             StartOnNewPage = false, HeadingStyle = ImportedHeadingStyle()
         });
         else if (kind == "list") content.NumberedList(new[] { text }, style: new PdfListStyle {
-            FontSize = Pt(10D), MarkerFontSize = Pt(10D), LineSpacing = spacing,
+            FontSize = Pt(10D), MarkerFontSize = Pt(10D), LayoutLineSpacing = spacing,
             SpacingBefore = Pt(0D), SpacingAfter = Pt(0D), ItemSpacing = Pt(0D), KeepTogether = keep
         });
         else content.Paragraph(p => p.AddText(text), style: new PdfParagraphStyle {
-            FontSize = Pt(10D), LineSpacing = spacing, SpacingBefore = Pt(0D), SpacingAfter = Pt(0D),
+            FontSize = Pt(10D), LayoutLineSpacing = spacing, SpacingBefore = Pt(0D), SpacingAfter = Pt(0D),
             KeepTogether = keep, WidowControl = false
         });
     }

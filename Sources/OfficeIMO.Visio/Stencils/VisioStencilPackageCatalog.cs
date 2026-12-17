@@ -100,7 +100,7 @@ namespace OfficeIMO.Visio.Stencils {
                     }
                 }
 
-                builder.AddWithMetadata(
+                builder.Add(
                     id,
                     displayName,
                     master.NameU,

@@ -4005,7 +4005,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet formulas = readback.GetSheet("Shared Formula");
                 Assert.Equal("'Data'!A1+5", formulas.GetFormulaText(1, 2));
                 Assert.Equal("'Data'!A2+5", formulas.GetFormulaText(2, 2));
-                formulas.RecalculateSupportedFormulas();
+                formulas.Calculate();
                 Assert.Equal(15D, formulas.Cell(1, 2).GetValue<double>());
                 Assert.Equal(25D, formulas.Cell(2, 2).GetValue<double>());
             } finally {

@@ -19,6 +19,9 @@ namespace OfficeIMO.Word {
         public WordParagraph AddCaption(WordElement target, WordCaptionOptions? options = null) {
             ArgumentNullException.ThrowIfNull(target);
             options ??= new WordCaptionOptions();
+            if (options.Position is not (null or WordCaptionPosition.Above or WordCaptionPosition.Below)) {
+                throw new ArgumentOutOfRangeException(nameof(options), options.Position, "Caption position must be Above or Below.");
+            }
             if (options.ChapterHeadingLevel is < 1 or > 9) {
                 throw new ArgumentOutOfRangeException(nameof(options), options.ChapterHeadingLevel, "ChapterHeadingLevel must be from 1 to 9.");
             }

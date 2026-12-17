@@ -14,15 +14,8 @@ public static class RtfImageConversionExtensions {
         OfficeImageReportDelivery.Images(options, "RTF", () =>
             CreateOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
-    public static void ToImages(this RtfDocument document, OfficeImageExportConsumer consumer,
-        RtfImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "RTF", consumer, each =>
-            CreateOperation(document, options).ExportEach(each, cancellationToken));
-
     /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this RtfDocument document,
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this RtfDocument document,
         RtfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "RTF", () =>

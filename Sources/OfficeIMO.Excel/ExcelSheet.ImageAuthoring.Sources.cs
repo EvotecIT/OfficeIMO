@@ -88,6 +88,7 @@ namespace OfficeIMO.Excel {
             ExcelImage image = AddCellImageCore(row, column, source.Bytes, source.ContentType, width, height,
                 options.OffsetX, options.OffsetY, options.Name, options.AltText, options.LockAspectRatio, options.Deduplicate);
             ApplyImageMetadata(image, options.AltTextTitle, options.Rotation);
+            if (options.Decorative) image.Decorative = true;
             return image;
         }
 
@@ -96,9 +97,11 @@ namespace OfficeIMO.Excel {
             if (cellOrRange != null && cellOrRange.IndexOf(':') >= 0) {
                 if (options.Width.HasValue || options.Height.HasValue || options.ScalePercent.HasValue)
                     throw new ArgumentException("A range determines image size; do not combine it with dimensions or scaling.", nameof(options));
-                return AddRangeImageCore(cellOrRange, source.Bytes, source.ContentType, options.OffsetX, options.OffsetY,
+                ExcelImage image = AddRangeImageCore(cellOrRange, source.Bytes, source.ContentType, options.OffsetX, options.OffsetY,
                     options.EndOffsetX, options.EndOffsetY, options.Name, options.AltText, options.AltTextTitle,
                     options.LockAspectRatio, options.Placement, options.Rotation, options.Deduplicate);
+                if (options.Decorative) image.Decorative = true;
+                return image;
             }
             if (!ExcelA1.TryParseCellReferenceCoordinates(cellOrRange, out int row, out int column))
                 throw new ArgumentException("Use an A1 cell or range such as B2 or A1:C15.", nameof(cellOrRange));
@@ -109,8 +112,10 @@ namespace OfficeIMO.Excel {
             if (x < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(x));
             if (y < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(y));
             var (width, height) = ResolveSourceSize(source, options);
-            return AddNativeAbsoluteImage(x, y, source.Bytes, source.ContentType, width, height, options.Name,
+            ExcelImage image = AddNativeAbsoluteImage(x, y, source.Bytes, source.ContentType, width, height, options.Name,
                 options.AltText, options.AltTextTitle, options.LockAspectRatio, options.Rotation, options.Deduplicate);
+            if (options.Decorative) image.Decorative = true;
+            return image;
         }
 
         private static (OfficeLength Width, OfficeLength Height) ResolveSourceSize(ImageSource source, ExcelImageOptions options) {

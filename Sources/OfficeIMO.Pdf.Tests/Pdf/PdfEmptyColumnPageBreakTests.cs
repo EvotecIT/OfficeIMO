@@ -83,7 +83,7 @@ public sealed class PdfEmptyColumnPageBreakTests {
                 for (int index = 0; index < breaks; index++) content.ColumnBreak();
                 content.PageBreak(preserve);
                 content.Paragraph(paragraph => paragraph.AddText("AFTER"), style: new PdfParagraphStyle {
-                    LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
+                    LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
                 });
             }, new PdfMultiColumnOptions { ColumnCount = columns, Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = false }));
         }));

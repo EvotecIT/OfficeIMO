@@ -8,7 +8,10 @@ namespace OfficeIMO.DocBook;
 /// <summary>
 /// Source-preserving DocBook 4/5 document with a bounded typed common-structure API and extension access.
 /// </summary>
-public sealed partial class DocBookDocument {
+public sealed partial class DocBookDocument : IDisposable {
+    /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
+    public void Dispose() { }
+
     private string? _filePath;
     /// <summary>Gets the associated path, or null for an in-memory document.</summary>
     public string? FilePath => _filePath;
@@ -105,6 +108,17 @@ public sealed partial class DocBookDocument {
         options ??= new DocBookLoadOptions(); options.Validate();
         return ParseOwnedBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
     });
+
+    /// <summary>Asynchronously loads a DocBook file and binds the document to its full path.</summary>
+    public static async Task<DocBookDocument> LoadAsync(string path, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        string fullPath = Path.GetFullPath(path);
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+        var document = await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+        document._filePath = fullPath;
+        return document;
+    }
 
     /// <summary>Loads DocBook asynchronously from a caller-owned stream.</summary>
     public static Task<DocBookDocument> LoadAsync(Stream stream, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.DocBook, options?.OnReport, async () => {

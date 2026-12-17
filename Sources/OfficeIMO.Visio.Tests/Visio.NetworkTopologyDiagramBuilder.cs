@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
                     .Workstation("pc2", "Support PC")
                     .Printer("printer", "Printer")
                     .Wireless("wifi", "Wi-Fi")
-                    .Subnet("edge", "Edge", "internet", "firewall", "core")
-                    .Subnet("server-zone", "Server Zone", "app", "db")
-                    .Subnet("client-zone", "Client LAN", "pc1", "pc2", "printer", "wifi")
+                    .Zone("edge", "Edge", "internet", "firewall", "core")
+                    .Zone("server-zone", "Server Zone", "app", "db")
+                    .Zone("client-zone", "Client LAN", "pc1", "pc2", "printer", "wifi")
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
                     .Trunk("core", "app", "10Gb")
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                     .Root("internet", "Internet", VisioNetworkNodeKind.Internet)
                     .Firewall("firewall", "Firewall")
                     .Switch("core", "Core Switch")
-                    .Subnet("edge", "Edge", "internet", "firewall", "core")
+                    .Zone("edge", "Edge", "internet", "firewall", "core")
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink"));
 
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
                     .Root("internet", "Internet", VisioNetworkNodeKind.Internet)
                     .Firewall("firewall", "Firewall")
                     .Switch("core", "Core")
-                    .Subnet("edge", "Edge", "internet", "firewall", "core")
+                    .Zone("edge", "Edge", "internet", "firewall", "core")
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
                     .Callout(" firewall ", "firewall-note", "Inspect north-south traffic", OfficeLength.Inches(5.8), OfficeLength.Inches(5.7), options => {
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
                     .Root("internet", "Internet", VisioNetworkNodeKind.Internet)
                     .Firewall("firewall", "Firewall")
                     .Switch("core", "Core")
-                    .Subnet("edge", "Edge", "internet", "firewall", "core")
+                    .Zone("edge", "Edge", "internet", "firewall", "core")
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
                     .Callout("firewall", "firewall-note", "Inspect north-south traffic", VisioSide.Top, OfficeLength.Inches(0.4), options => {
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests {
             ArgumentException zoneCollision = Assert.Throws<ArgumentException>(() =>
                 document.NetworkTopologyDiagram("Invalid", topology => topology
                     .Root("core", "Core", VisioNetworkNodeKind.Switch)
-                    .Subnet("edge", "Edge", "core")
+                    .Zone("edge", "Edge", "core")
                     .Callout("core", "edge", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown network node id", unknownTarget.Message);
@@ -269,7 +269,7 @@ namespace OfficeIMO.Tests {
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
                 document.NetworkTopologyDiagram("Invalid Zone", topology => topology
                     .Switch("core", "Core")
-                    .Subnet("servers", "Servers", "core", "missing")));
+                    .Zone("servers", "Servers", "core", "missing")));
 
             Assert.Contains("Unknown network node id", exception.Message);
         }

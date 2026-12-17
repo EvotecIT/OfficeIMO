@@ -23,7 +23,18 @@ public partial class ExcelDocument {
     public static ExcelDocument Create(string path, Action<ExcelDocumentScope> compose, ExcelCreateOptions? options = null) {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
-        ExcelDocument document = Create(path, options);
+        return ComposeNew(Create(path, options), compose);
+    }
+
+    /// <summary>Composes a document for a caller-owned stream. Call Save to write the document.</summary>
+#pragma warning disable RS0026 // The compose callback is required.
+    public static ExcelDocument Create(System.IO.Stream stream, Action<ExcelDocumentScope> compose, ExcelCreateOptions? options = null) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(compose);
+        return ComposeNew(Create(stream, options), compose);
+    }
+
+    private static ExcelDocument ComposeNew(ExcelDocument document, Action<ExcelDocumentScope> compose) {
         try {
             compose(new ExcelDocumentScope(document));
         } catch {

@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailMimeNativeEnvelopeTests {
     [Fact]
     public void PlainMsgResourceRolesRequireAcceptingAnExplicitLoss() {
-        var message = new EmailDocument { Subject = "Resource booking" };
+        var message = EmailDocument.Create().Subject("Resource booking");
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.Room, new EmailAddress("room@example.test")));
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource, new EmailAddress("resource@example.test")));
         var writer = new EmailDocumentWriter();
@@ -32,7 +32,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [InlineData("/o=Example/ou=Recipients/cn=Employee", false)]
     [InlineData("resolved@example.test", true)]
     public void EmlRequiresResolvedSmtpForNativeExchangeAddresses(string address, bool resolved) {
-        var message = new EmailDocument { Subject = "Exchange message" };
+        var message = EmailDocument.Create().Subject("Exchange message");
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress(address) { AddressType = "EX" }));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(writer.ToBytes(message, EmailFileFormat.OutlookMsg));
@@ -58,11 +58,10 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [InlineData(false, true)]
     [InlineData(false, false)]
     public void PortableEmlWritesEffectiveScalarsAndReportsUnresolvedScalars(bool projectedPortable, bool retainedPortable) {
-        var message = new EmailDocument {
-            Subject = "Resolved envelope",
-            From = new EmailAddress(projectedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author") { AddressType = "EX" },
-            Sender = new EmailAddress(projectedPortable ? "sender@example.test" : "/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" }
-        };
+        var message = EmailDocument.Create()
+            .Subject("Resolved envelope")
+            .From(new EmailAddress(projectedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author") { AddressType = "EX" })
+            .Sender(new EmailAddress(projectedPortable ? "sender@example.test" : "/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" });
         message.AddHeader(new EmailHeader("From", retainedPortable ? "author@example.test" : "/o=Example/ou=Recipients/cn=Author"));
         message.AddHeader(new EmailHeader("Sender", retainedPortable ? "sender@example.test" : "Broken <"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
@@ -88,7 +87,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
 
     [Fact]
     public void PortableEmlKeepsRawOnlyRecipientsInTheirRoleAndUsesProjectedRolesForDuplicates() {
-        var message = new EmailDocument { Subject = "Recipient roles" };
+        var message = EmailDocument.Create().Subject("Recipient roles");
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("author@example.test")));
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("copy@example.test")));
         message.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test")));
@@ -121,7 +120,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
     [InlineData("undisclosed-recipients:;, Broken <", false)]
     [InlineData("undisclosed-recipients:; Staff:;", false)]
     public void PortableEmlAcceptsEmptyGroupsAndReportsMalformedAddressLists(string value, bool valid) {
-        var message = new EmailDocument { Subject = "Recipient group" };
+        var message = EmailDocument.Create().Subject("Recipient group");
         message.AddHeader(new EmailHeader("To", value));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 

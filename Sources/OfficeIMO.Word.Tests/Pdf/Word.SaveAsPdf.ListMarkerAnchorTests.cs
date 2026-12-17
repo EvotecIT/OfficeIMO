@@ -15,7 +15,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = WordListLevelAlignment.Right;
+        level.Alignment = OfficeHorizontalAlignment.Right;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
         WordTable table = document.AddTable(1, 1);
@@ -61,7 +61,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
-        level.LevelJustification = WordListLevelAlignment.Left;
+        level.Alignment = OfficeHorizontalAlignment.Left;
         WordNodeXml.Edit<Level>(document, level.Node, xml => {
             xml.PreviousParagraphProperties!.InsertAt(new Tabs(
                 new TabStop { Val = TabStopValues.Number, Position = 3000 }), 0);
@@ -101,21 +101,21 @@ public sealed class PdfListMarkerAnchorTests {
     }
 
     [Theory]
-    [InlineData(WordListLevelAlignment.Left, false, false, 720, 0, 108)]
-    [InlineData(WordListLevelAlignment.Center, false, false, 720, 0, 108)]
-    [InlineData(WordListLevelAlignment.Right, false, false, 720, 0, 72)]
-    [InlineData(WordListLevelAlignment.Left, false, true, 720, 0, 108)]
-    [InlineData(WordListLevelAlignment.Center, false, true, 720, 0, 108)]
-    [InlineData(WordListLevelAlignment.Right, false, true, 720, 0, 72)]
-    [InlineData(WordListLevelAlignment.Left, true, false, 720, 0, 108)]
-    [InlineData(WordListLevelAlignment.Center, true, false, 720, 0, 108)]
-    [InlineData(WordListLevelAlignment.Right, true, false, 720, 0, 72)]
-    [InlineData(WordListLevelAlignment.Left, false, false, 400, 0, 100)]
-    [InlineData(WordListLevelAlignment.Left, true, false, 400, 0, 100)]
-    [InlineData(WordListLevelAlignment.Left, false, true, 720, 2000, 100)]
-    [InlineData(WordListLevelAlignment.Left, true, false, 720, 2000, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, false, false, 720, 0, 108)]
+    [InlineData(OfficeHorizontalAlignment.Center, false, false, 720, 0, 108)]
+    [InlineData(OfficeHorizontalAlignment.Right, false, false, 720, 0, 72)]
+    [InlineData(OfficeHorizontalAlignment.Left, false, true, 720, 0, 108)]
+    [InlineData(OfficeHorizontalAlignment.Center, false, true, 720, 0, 108)]
+    [InlineData(OfficeHorizontalAlignment.Right, false, true, 720, 0, 72)]
+    [InlineData(OfficeHorizontalAlignment.Left, true, false, 720, 0, 108)]
+    [InlineData(OfficeHorizontalAlignment.Center, true, false, 720, 0, 108)]
+    [InlineData(OfficeHorizontalAlignment.Right, true, false, 720, 0, 72)]
+    [InlineData(OfficeHorizontalAlignment.Left, false, false, 400, 0, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, true, false, 400, 0, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, false, true, 720, 2000, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, true, false, 720, 2000, 100)]
     public void TabSuffixUsesTheNextStopWhenTheMarkerOverrunsTheBodyIndent(
-        WordListLevelAlignment alignment, bool table, bool inline, int defaultTabTwips, int explicitTabTwips, double expectedBodyOffset) {
+        OfficeHorizontalAlignment alignment, bool table, bool inline, int defaultTabTwips, int explicitTabTwips, double expectedBodyOffset) {
         using WordDocument document = WordDocument.Create();
         document.Settings.DefaultTabStop = defaultTabTwips;
         WordList list = document.AddCustomList();
@@ -123,7 +123,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
-        level.LevelJustification = alignment;
+        level.Alignment = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
         WordParagraph paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : list.AddItem("BODY");
@@ -145,8 +145,8 @@ public sealed class PdfListMarkerAnchorTests {
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.BODYNEXT", string.Concat(letters.Select(letter => letter.Value)));
         double markerAnchor = alignment switch {
-            WordListLevelAlignment.Right => letters[2].EndBaseLine.X,
-            WordListLevelAlignment.Center => (letters[0].StartBaseLine.X + letters[2].EndBaseLine.X) / 2D,
+            OfficeHorizontalAlignment.Right => letters[2].EndBaseLine.X,
+            OfficeHorizontalAlignment.Center => (letters[0].StartBaseLine.X + letters[2].EndBaseLine.X) / 2D,
             _ => letters[0].StartBaseLine.X
         };
         Assert.InRange(Math.Abs(letters[3].StartBaseLine.X - markerAnchor - (expectedBodyOffset - 72D)), 0D, 0.03D);
@@ -164,7 +164,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
-        level.LevelJustification = WordListLevelAlignment.Left;
+        level.Alignment = OfficeHorizontalAlignment.Left;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
         WordParagraph paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : list.AddItem("BODY");
@@ -187,22 +187,22 @@ public sealed class PdfListMarkerAnchorTests {
     }
 
     [Theory]
-    [InlineData(WordListLevelAlignment.Left, WordListLevelSuffix.Nothing, 12, 100)]
-    [InlineData(WordListLevelAlignment.Center, WordListLevelSuffix.Nothing, 12, 100)]
-    [InlineData(WordListLevelAlignment.Right, WordListLevelSuffix.Nothing, 12, 100)]
-    [InlineData(WordListLevelAlignment.Left, WordListLevelSuffix.Space, 12, 100)]
-    [InlineData(WordListLevelAlignment.Center, WordListLevelSuffix.Space, 12, 100)]
-    [InlineData(WordListLevelAlignment.Right, WordListLevelSuffix.Space, 12, 100)]
-    [InlineData(WordListLevelAlignment.Left, WordListLevelSuffix.Space, 20, 100)]
-    [InlineData(WordListLevelAlignment.Left, WordListLevelSuffix.Space, 12, 50)]
-    public void SpaceAndNothingSuffixesFollowEachItemsActualMarkerWidth(WordListLevelAlignment alignment, WordListLevelSuffix suffix, int markerFontSize, int widthPercentage) {
+    [InlineData(OfficeHorizontalAlignment.Left, WordListLevelSuffix.Nothing, 12, 100)]
+    [InlineData(OfficeHorizontalAlignment.Center, WordListLevelSuffix.Nothing, 12, 100)]
+    [InlineData(OfficeHorizontalAlignment.Right, WordListLevelSuffix.Nothing, 12, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, WordListLevelSuffix.Space, 12, 100)]
+    [InlineData(OfficeHorizontalAlignment.Center, WordListLevelSuffix.Space, 12, 100)]
+    [InlineData(OfficeHorizontalAlignment.Right, WordListLevelSuffix.Space, 12, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, WordListLevelSuffix.Space, 20, 100)]
+    [InlineData(OfficeHorizontalAlignment.Left, WordListLevelSuffix.Space, 12, 50)]
+    public void SpaceAndNothingSuffixesFollowEachItemsActualMarkerWidth(OfficeHorizontalAlignment alignment, WordListLevelSuffix suffix, int markerFontSize, int widthPercentage) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = alignment;
+        level.Alignment = alignment;
         level.LevelSuffix = suffix;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = (markerFontSize * 2).ToString() }));
@@ -248,7 +248,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
-        level.LevelJustification = WordListLevelAlignment.Right;
+        level.Alignment = OfficeHorizontalAlignment.Right;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
         WordParagraph paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : list.AddItem("MARKER BODY");
@@ -277,19 +277,19 @@ public sealed class PdfListMarkerAnchorTests {
     }
 
     [Theory]
-    [InlineData(WordListLevelAlignment.Left, 720)]
-    [InlineData(WordListLevelAlignment.Right, 720)]
-    [InlineData(WordListLevelAlignment.Center, 720)]
-    [InlineData(WordListLevelAlignment.Right, 0)]
-    [InlineData(WordListLevelAlignment.Center, 0)]
-    public void TableListMarkersKeepTheirAnchorSeparateFromTheBodyIndent(WordListLevelAlignment alignment, int hangingTwips) {
+    [InlineData(OfficeHorizontalAlignment.Left, 720)]
+    [InlineData(OfficeHorizontalAlignment.Right, 720)]
+    [InlineData(OfficeHorizontalAlignment.Center, 720)]
+    [InlineData(OfficeHorizontalAlignment.Right, 0)]
+    [InlineData(OfficeHorizontalAlignment.Center, 0)]
+    public void TableListMarkersKeepTheirAnchorSeparateFromTheBodyIndent(OfficeHorizontalAlignment alignment, int hangingTwips) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
-        level.LevelJustification = alignment;
+        level.Alignment = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
         WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
@@ -306,33 +306,33 @@ public sealed class PdfListMarkerAnchorTests {
         Assert.Equal("12.MARKERBODY", string.Concat(letters.Select(letter => letter.Value)));
         Assert.InRange(Math.Abs(letters[3].StartBaseLine.Y - letters[0].StartBaseLine.Y), 0D, 0.03D);
         double anchor = alignment switch {
-            WordListLevelAlignment.Right => letters[2].EndBaseLine.X,
-            WordListLevelAlignment.Center => (letters[0].StartBaseLine.X + letters[2].EndBaseLine.X) / 2D,
+            OfficeHorizontalAlignment.Right => letters[2].EndBaseLine.X,
+            OfficeHorizontalAlignment.Center => (letters[0].StartBaseLine.X + letters[2].EndBaseLine.X) / 2D,
             _ => letters[0].StartBaseLine.X
         };
-        if (alignment == WordListLevelAlignment.Right || hangingTwips > 0)
+        if (alignment == OfficeHorizontalAlignment.Right || hangingTwips > 0)
             Assert.InRange(Math.Abs(letters[3].StartBaseLine.X - anchor - hangingTwips / 20D), 0D, 0.03D);
     }
 
     [Theory]
-    [InlineData(WordListLevelAlignment.Left, 720, false)]
-    [InlineData(WordListLevelAlignment.Right, 720, false)]
-    [InlineData(WordListLevelAlignment.Center, 720, false)]
-    [InlineData(WordListLevelAlignment.Right, 0, false)]
-    [InlineData(WordListLevelAlignment.Center, 0, false)]
-    [InlineData(WordListLevelAlignment.Left, 720, true)]
-    [InlineData(WordListLevelAlignment.Right, 720, true)]
-    [InlineData(WordListLevelAlignment.Center, 720, true)]
-    [InlineData(WordListLevelAlignment.Right, 0, true)]
-    [InlineData(WordListLevelAlignment.Center, 0, true)]
-    public void BodyListMarkersAlignAtTheAuthoredHangingAnchor(WordListLevelAlignment alignment, int hangingTwips, bool inline) {
+    [InlineData(OfficeHorizontalAlignment.Left, 720, false)]
+    [InlineData(OfficeHorizontalAlignment.Right, 720, false)]
+    [InlineData(OfficeHorizontalAlignment.Center, 720, false)]
+    [InlineData(OfficeHorizontalAlignment.Right, 0, false)]
+    [InlineData(OfficeHorizontalAlignment.Center, 0, false)]
+    [InlineData(OfficeHorizontalAlignment.Left, 720, true)]
+    [InlineData(OfficeHorizontalAlignment.Right, 720, true)]
+    [InlineData(OfficeHorizontalAlignment.Center, 720, true)]
+    [InlineData(OfficeHorizontalAlignment.Right, 0, true)]
+    [InlineData(OfficeHorizontalAlignment.Center, 0, true)]
+    public void BodyListMarkersAlignAtTheAuthoredHangingAnchor(OfficeHorizontalAlignment alignment, int hangingTwips, bool inline) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
-        level.LevelJustification = alignment;
+        level.Alignment = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }, new CharacterScale { Val = 100 }));
         WordParagraph paragraph = list.AddItem("MARKER BODY");
@@ -348,14 +348,14 @@ public sealed class PdfListMarkerAnchorTests {
         double start = letters[0].StartBaseLine.X;
         double end = letters[2].EndBaseLine.X;
         double actualAnchor = alignment switch {
-            WordListLevelAlignment.Right => end,
-            WordListLevelAlignment.Center => (start + end) / 2D,
+            OfficeHorizontalAlignment.Right => end,
+            OfficeHorizontalAlignment.Center => (start + end) / 2D,
             _ => start
         };
         double expectedAnchor = 72D + 72D - hangingTwips / 20D;
         Assert.InRange(Math.Abs(actualAnchor - expectedAnchor), 0D, 0.03D);
         // A tab suffix retains the body indent when the marker ends at its anchor.
-        if (alignment == WordListLevelAlignment.Right || hangingTwips > 0)
+        if (alignment == OfficeHorizontalAlignment.Right || hangingTwips > 0)
             Assert.InRange(Math.Abs(letters[3].StartBaseLine.X - 144D), 0D, 0.03D);
     }
 }

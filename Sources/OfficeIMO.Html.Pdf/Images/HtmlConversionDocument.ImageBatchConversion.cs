@@ -16,7 +16,7 @@ public static partial class HtmlImageExportExtensions {
         });
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this HtmlConversionDocument document, HtmlRenderOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "HTML", () => {
             HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();

@@ -16812,6 +16812,23 @@ column; a header missing from the input is added as a new column.</maml:para>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Add-OfficeExcelText</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Baseline</maml:name>
+          <maml:description>
+            <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeTextBaseline</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Bold</maml:name>
           <maml:description>
             <maml:para>Applies bold text. An explicit false value clears bold; omission preserves the native value.</maml:para>
@@ -16929,26 +16946,26 @@ column; a header missing from the input is added as a new column.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>VerticalAlignment</maml:name>
-          <maml:description>
-            <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>OfficeTextBaseline</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Baseline</maml:name>
+        <maml:description>
+          <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeTextBaseline</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Bold</maml:name>
         <maml:description>
@@ -17067,23 +17084,6 @@ column; a header missing from the input is added as a new column.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>VerticalAlignment</maml:name>
-        <maml:description>
-          <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
-        <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
-        </command:parameterValueGroup>
-        <dev:type>
-          <maml:name>OfficeTextBaseline</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -17126,7 +17126,7 @@ column; a header missing from the input is added as a new column.</maml:para>
                     Set-OfficeExcelCell B3 {
                         ExcelText 'Cutover risk: '
                         ExcelText 'High' -Bold -Color Danger -Size 12pt
-                        ExcelText '1' -VerticalAlignment Superscript
+                        ExcelText '1' -Baseline Superscript
                     }
                     Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'
                 }
@@ -65998,16 +65998,16 @@ cells. This keeps existing-document editing simple without forcing callers back 
           <maml:description>
             <maml:para>Horizontal alignment for anchored text boxes.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordTextBoxHorizontalAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordHorizontalPlacement</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Outside</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Inside</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Outside</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordTextBoxHorizontalAlignment</maml:name>
+            <maml:name>WordHorizontalPlacement</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66186,16 +66186,16 @@ cells. This keeps existing-document editing simple without forcing callers back 
         <maml:description>
           <maml:para>Horizontal alignment for anchored text boxes.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordTextBoxHorizontalAlignment</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">WordHorizontalPlacement</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Outside</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Inside</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Outside</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordTextBoxHorizontalAlignment</maml:name>
+          <maml:name>WordHorizontalPlacement</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -145458,7 +145458,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <maml:description>
             <maml:para>Start with a named Markdown writer profile.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">MarkdownOutputProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -145466,7 +145466,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
             <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>MarkdownOutputProfile</maml:name>
+            <maml:name>MarkdownProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -145710,7 +145710,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <maml:description>
           <maml:para>Start with a named Markdown writer profile.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">MarkdownOutputProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -145718,7 +145718,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>MarkdownOutputProfile</maml:name>
+          <maml:name>MarkdownProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -146806,13 +146806,13 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <maml:description>
             <maml:para>Position of an imported table caption.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordHtmlTableCaptionPosition</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordCaptionPosition</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Above</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Below</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordHtmlTableCaptionPosition</maml:name>
+            <maml:name>WordCaptionPosition</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -146973,13 +146973,13 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <maml:description>
           <maml:para>Position of an imported table caption.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordHtmlTableCaptionPosition</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">WordCaptionPosition</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Above</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Below</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordHtmlTableCaptionPosition</maml:name>
+          <maml:name>WordCaptionPosition</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -148098,7 +148098,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <maml:description>
             <maml:para>Writer profile used when publishing a block.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">MarkdownOutputProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -148106,7 +148106,7 @@ $notebook | Close-OfficeJupyter</dev:code>
             <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>MarkdownOutputProfile</maml:name>
+            <maml:name>MarkdownProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -148277,7 +148277,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:description>
           <maml:para>Writer profile used when publishing a block.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">MarkdownOutputProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -148285,7 +148285,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>MarkdownOutputProfile</maml:name>
+          <maml:name>MarkdownProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -149135,7 +149135,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <maml:description>
             <maml:para>Native Markdown dialect profile.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">MarkdownDialectProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -149143,7 +149143,7 @@ $notebook | Close-OfficeJupyter</dev:code>
             <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>MarkdownDialectProfile</maml:name>
+            <maml:name>MarkdownProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -149270,7 +149270,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:description>
           <maml:para>Native Markdown dialect profile.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">MarkdownDialectProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -149278,7 +149278,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>MarkdownDialectProfile</maml:name>
+          <maml:name>MarkdownProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -150025,7 +150025,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <maml:description>
             <maml:para>Native Markdown dialect profile; mutually exclusive with LoadOptions.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">MarkdownDialectProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -150033,7 +150033,7 @@ $notebook | Close-OfficeJupyter</dev:code>
             <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>MarkdownDialectProfile</maml:name>
+            <maml:name>MarkdownProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -150357,7 +150357,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:description>
           <maml:para>Native Markdown dialect profile; mutually exclusive with LoadOptions.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">MarkdownDialectProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -150365,7 +150365,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>MarkdownDialectProfile</maml:name>
+          <maml:name>MarkdownProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -151111,7 +151111,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <maml:description>
             <maml:para>Profile override; omission preserves the native default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">MarkdownDialectProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -151119,7 +151119,7 @@ $notebook | Close-OfficeJupyter</dev:code>
             <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>MarkdownDialectProfile</maml:name>
+            <maml:name>MarkdownProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -151419,7 +151419,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:description>
           <maml:para>Profile override; omission preserves the native default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">MarkdownDialectProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -151427,7 +151427,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>MarkdownDialectProfile</maml:name>
+          <maml:name>MarkdownProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -198712,7 +198712,7 @@ content also stores its report, and a save that fails for another reason sets it
           <maml:description>
             <maml:para>Writer profile: OfficeIMO, CommonMark, GitHubFlavoredMarkdown or Portable. Use -ImageRenderingMode Html for HTML images.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">MarkdownOutputProfile</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -198720,7 +198720,7 @@ content also stores its report, and a save that fails for another reason sets it
             <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>MarkdownOutputProfile</maml:name>
+            <maml:name>MarkdownProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -198893,7 +198893,7 @@ content also stores its report, and a save that fails for another reason sets it
         <maml:description>
           <maml:para>Writer profile: OfficeIMO, CommonMark, GitHubFlavoredMarkdown or Portable. Use -ImageRenderingMode Html for HTML images.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">MarkdownOutputProfile</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">MarkdownProfile</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">OfficeIMO</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">CommonMark</command:parameterValue>
@@ -198901,7 +198901,7 @@ content also stores its report, and a save that fails for another reason sets it
           <command:parameterValue required="false" variableLength="false">Portable</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>MarkdownOutputProfile</maml:name>
+          <maml:name>MarkdownProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -231075,18 +231075,14 @@ equal to an array's length appends.</maml:para>
           <maml:description>
             <maml:para>Horizontal alignment inside the selected shapes' bounds.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHorizontalAlignment</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeAlignment</maml:name>
+            <maml:name>OfficeHorizontalAlignment</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -231549,18 +231545,14 @@ equal to an array's length appends.</maml:para>
         <maml:description>
           <maml:para>Horizontal alignment inside the selected shapes' bounds.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHorizontalAlignment</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeAlignment</maml:name>
+          <maml:name>OfficeHorizontalAlignment</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

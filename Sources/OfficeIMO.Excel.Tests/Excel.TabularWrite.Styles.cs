@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelWriterOptions {
                 RequireStreaming = true,
                 Styles = new Dictionary<string, ExcelStyleDefinition> {
-                    ["Short"] = new() { Bold = true, Underline = OfficeTextDecorationStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0",
+                    ["Short"] = new() { Bold = true, UnderlineStyle = OfficeTextDecorationStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0",
                         BottomBorder = border, Indent = 2, Locked = false },
                     ["Long"] = new() { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.000", BottomBorder = border }
                 }

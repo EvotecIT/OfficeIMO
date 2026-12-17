@@ -324,7 +324,7 @@ public sealed class RtfNaturalFontLineBoxTests {
 
         Assert.Equal(14.4D, letters[0].StartBaseLine.Y - letters[1].StartBaseLine.Y, 3);
         Assert.Equal(14.4D, letters[1].StartBaseLine.Y - letters[2].StartBaseLine.Y, 3);
-        Assert.All(source.Paragraphs, paragraph => Assert.Null(paragraph.SpaceAfter));
+        Assert.All(source.Paragraphs, paragraph => Assert.Null(paragraph.SpacingAfter));
     }
 
     [Fact]

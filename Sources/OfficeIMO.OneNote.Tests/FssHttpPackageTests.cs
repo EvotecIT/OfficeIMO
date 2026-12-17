@@ -468,7 +468,7 @@ public sealed class FssHttpPackageTests {
     }
 
     private static byte[] WriteSectionWithEmbeddedFiles(params byte[][] payloads) {
-        var section = new OneNoteSection { Name = "Attachments" };
+        var section = OneNoteSection.Create().Name("Attachments");
         var page = new OneNotePage { Title = "Attachment page" };
         for (int index = 0; index < payloads.Length; index++) {
             page.DirectContent.Add(new OneNoteEmbeddedFile {

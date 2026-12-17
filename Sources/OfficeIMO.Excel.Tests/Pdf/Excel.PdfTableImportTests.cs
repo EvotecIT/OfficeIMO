@@ -1554,9 +1554,9 @@ logical,            workbook,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
             .KeyValueTable(new[] {
-                PdfCore.PdfKeyValueRow.Text("InvoiceId", "INV-001"),
-                PdfCore.PdfKeyValueRow.Text("Customer", "Evotec"),
-                PdfCore.PdfKeyValueRow.Text("Due", "2026-06-30")
+                new PdfCore.PdfKeyValueRow("InvoiceId", "INV-001"),
+                new PdfCore.PdfKeyValueRow("Customer", "Evotec"),
+                new PdfCore.PdfKeyValueRow("Due", "2026-06-30")
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
                 CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),

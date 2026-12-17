@@ -35,7 +35,7 @@ public sealed class ExcelPackageManifestTests {
             foreach (var part in types.Root.Elements(contentTypes + "Override")) Assert.NotNull(archive.GetEntry(part.Attribute("PartName")!.Value.TrimStart('/')));
         }
         output.Position = 0; using var saved = ExcelDocument.Load(output);
-        Assert.True(saved.HasMacros); Assert.Single(saved.ReadVbaProject()!.Modules);
+        Assert.True(saved.HasVbaProject); Assert.Single(saved.ReadVbaProject()!.Modules);
     }
     [Fact]
     public void Template_copy_updates_the_relocated_main_part_without_losing_the_project() {

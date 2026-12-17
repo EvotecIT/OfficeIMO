@@ -11,7 +11,7 @@ public sealed class EmailTnefTests {
     [InlineData("async-stream")]
     public async Task RetainedTnefSourceAndAttributeAreIndependentOfMutableInputAndContent(string route) {
         byte[] expected = new byte[] { 1, 2, 3 };
-        var message = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "Retained attribute" };
+        var message = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("Retained attribute");
         message.AddAttachment(new EmailAttachment { FileName = "data.bin", Content = expected, Length = expected.Length });
         byte[] original = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.Tnef);
         byte[] input = (byte[])original.Clone();
@@ -48,7 +48,7 @@ public sealed class EmailTnefTests {
     [InlineData(false)]
     [InlineData(true)]
     public void BlocksUnmanagedRawTnefAttributesBeforeMsgConversion(bool attachmentAttribute) {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "raw attributes" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("raw attributes");
         source.Body.Text = "body";
         if (attachmentAttribute) {
             var attachment = new EmailAttachment {
@@ -74,7 +74,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void AllowsManagedTnefAttributesBeforeMsgConversion() {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "managed attributes" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("managed attributes");
         source.Body.Text = "body";
         EmailDocument parsed = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef)).Document;
@@ -115,16 +115,15 @@ public sealed class EmailTnefTests {
     public void RoundTripsMessageMapiRecipientsAndAttachmentKinds() {
         DateTimeOffset start = new DateTimeOffset(2026, 10, 3, 9, 0, 0, TimeSpan.Zero);
         Guid classId = new Guid("6F9619FF-8B86-D011-B42D-00C04FC964FF");
-        EmailDocument child = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "child" };
+        EmailDocument child = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("child");
         child.Body.Text = "nested";
-        EmailDocument source = new EmailDocument {
-            Format = EmailFileFormat.Tnef,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "TNEF subject",
-            MessageId = "tnef@example.com",
-            Date = start,
-            Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room" }
-        };
+        EmailDocument source = EmailDocument.Create()
+            .Format(EmailFileFormat.Tnef)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("TNEF subject")
+            .MessageId("tnef@example.com")
+            .Date(start)
+            .Appointment(new OutlookAppointment { Start = start, End = start.AddHours(1), Location = "Room" });
         source.Body.Text = "TNEF body";
         source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com", "To")));
         source.AddMapiProperty(new MapiProperty(0x66AA, MapiPropertyType.MultipleUnicode, new object[] { "one", "two" }));
@@ -164,7 +163,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void OutputIsAcceptedByMimeKitTnefReaderOracle() {
-        EmailDocument source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "oracle" };
+        EmailDocument source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("oracle");
         source.Body.Text = "body";
         source.AddAttachment(new EmailAttachment { FileName = "a.txt", Content = Encoding.UTF8.GetBytes("a"), Length = 1 });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
@@ -189,7 +188,7 @@ public sealed class EmailTnefTests {
     [Fact]
     public void RoundTripsCompressedRtfThroughTnefMapiProperties() {
         const string rtf = "{\\rtf1\\ansi TNEF RTF body\\par}";
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "rtf" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("rtf");
         source.Body.Rtf = rtf;
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
@@ -202,7 +201,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void ReportsChecksumDamageAndEnforcesAttributeLimit() {
-        EmailDocument source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "checksum" };
+        EmailDocument source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("checksum");
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
         bytes[bytes.Length - 1] ^= 0x01;
 
@@ -236,7 +235,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void AppliesTransportHeaderRecipientsWhenRecipientTableIsAbsent() {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "transport recipients" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("transport recipients");
         source.AddHeader(new EmailHeader("To", "Primary <primary@example.test>"));
         source.AddHeader(new EmailHeader("Cc", "Copy <copy@example.test>"));
 
@@ -294,7 +293,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void IgnoresTrailingBytesAfterCompleteTnefAttributes() {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "trailing bytes" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("trailing bytes");
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
         byte[] withTrailingBytes = valid.Concat(new byte[] { 0x7F, 2, 3, 4 }).ToArray();
 
@@ -313,9 +312,9 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void RetainsDepthLimitedEmbeddedTnefForTnefAndMsgWriting() {
-        var child = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "opaque TNEF child" };
+        var child = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("opaque TNEF child");
         child.Body.Text = "inside";
-        var parent = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "parent" };
+        var parent = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("parent");
         parent.AddAttachment(new EmailAttachment { FileName = "child.dat", EmbeddedDocument = child });
         byte[] source = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Tnef);
 
@@ -347,11 +346,10 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void ReplacesUnencodableLegacyStringsWithDiagnosticsInsteadOfThrowing() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.Tnef,
-            OutlookCodePage = 1252,
-            Subject = "emoji 😀"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.Tnef)
+            .OutlookCodePage(1252)
+            .Subject("emoji 😀");
         source.AddAttachment(new EmailAttachment { FileName = "資料.txt", Content = new byte[] { 1 }, Length = 1 });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
@@ -366,11 +364,10 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void ReplacesUnencodableMapiString8ValuesWithDiagnostics() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.Tnef,
-            OutlookCodePage = 1252,
-            Subject = "Mapi fallback"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.Tnef)
+            .OutlookCodePage(1252)
+            .Subject("Mapi fallback");
         source.AddMapiProperty(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本"));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
@@ -385,11 +382,10 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void FallsBackFromUnsupportedPreservedCodePagesWhenWriting() {
-        var source = new EmailDocument {
-            Format = EmailFileFormat.Tnef,
-            OutlookCodePage = 999999,
-            Subject = "unsupported code page"
-        };
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.Tnef)
+            .OutlookCodePage(999999)
+            .Subject("unsupported code page");
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Tnef);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(bytes).Document;
@@ -458,7 +454,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void SkipsNamedRangePropertiesWithoutDescriptorsAndReportsDataLoss() {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "named properties" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("named properties");
         source.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Unicode, "invalid"));
         source.AddMapiProperty(new MapiProperty(0x66AA, MapiPropertyType.Integer32, 42));
 
@@ -476,7 +472,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void AppliesEmailCompoundLimitsToTnefOleAttachments() {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "bounded OLE" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("bounded OLE");
         var attachment = new EmailAttachment { FileName = "object.ole", MapiAttachMethod = 6 };
         attachment.StructuredStorageStreams["Contents"] = new byte[] { 1, 2, 3 };
         source.AddAttachment(attachment);
@@ -507,7 +503,7 @@ public sealed class EmailTnefTests {
 
     [Fact]
     public void RejectsOversizedTnefOlePayloadBeforeParsingItsStorage() {
-        var source = new EmailDocument { Format = EmailFileFormat.Tnef, Subject = "bounded OLE bytes" };
+        var source = EmailDocument.Create().Format(EmailFileFormat.Tnef).Subject("bounded OLE bytes");
         var attachment = new EmailAttachment { FileName = "object.ole", MapiAttachMethod = 6 };
         attachment.StructuredStorageStreams["Contents"] = new byte[] { 1, 2, 3 };
         source.AddAttachment(attachment);

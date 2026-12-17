@@ -63,9 +63,6 @@ public sealed class WordRepeatingSection : WordElement {
         WordStructuredDocumentTag.MarkChanged(_document, Node);
     }
 
-    /// <summary>Extracts the repeating-section text values for content-control form maps.</summary>
-    public IReadOnlyList<string> ExtractValue() => TextItems;
-
     /// <summary>Removes the repeating section from the paragraph.</summary>
     public void Remove() => WordStructuredDocumentTag.Remove(_document, Node);
 

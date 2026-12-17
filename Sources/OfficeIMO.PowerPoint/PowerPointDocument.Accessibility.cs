@@ -101,7 +101,7 @@ namespace OfficeIMO.PowerPoint {
                 findings.Add(ShapeFinding(options.Profile, "accessibility-missing-language",
                     "The text-bearing shape does not define an explicit language tag.", slideIndex, shape));
             }
-            if (options.RequireTableHeaders && shape is PowerPointTable table && !table.HeaderRow) {
+            if (options.RequireTableHeaders && shape is PowerPointTable table && !table.FirstRow) {
                 findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                     "accessibility-missing-table-header",
                     "The table does not mark its first row as a header row.", slideIndex, shape));

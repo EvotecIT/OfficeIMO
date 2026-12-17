@@ -542,8 +542,8 @@ public class PdfDocumentImageValidationTests {
             doc.Compose(compose =>
                 compose.Page(page =>
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Image(null!, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
+                        content.Item(column =>
+                            column.Image(null!, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Equal("imageBytes", exception.ParamName);
     }
@@ -556,8 +556,8 @@ public class PdfDocumentImageValidationTests {
             doc.Compose(compose =>
                 compose.Page(page =>
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Image(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
+                        content.Item(column =>
+                            column.Image(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Equal("imageBytes", exception.ParamName);
         Assert.Contains("Parameter 'imageBytes' cannot be empty.", exception.Message, StringComparison.Ordinal);
@@ -573,8 +573,8 @@ public class PdfDocumentImageValidationTests {
             doc.Compose(compose =>
                 compose.Page(page =>
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(invalidWidth), global::OfficeIMO.OfficeLength.Points(24)))))));
+                        content.Item(column =>
+                            column.Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(invalidWidth), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Equal("width", exception.ParamName);
     }
@@ -589,8 +589,8 @@ public class PdfDocumentImageValidationTests {
             doc.Compose(compose =>
                 compose.Page(page =>
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(invalidHeight)))))));
+                        content.Item(column =>
+                            column.Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(invalidHeight)))))));
 
         Assert.Equal("height", exception.ParamName);
     }

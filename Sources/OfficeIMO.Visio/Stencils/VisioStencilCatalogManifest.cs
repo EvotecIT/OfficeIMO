@@ -165,7 +165,7 @@ namespace OfficeIMO.Visio.Stencils {
             string name = Required(root, "Name");
             VisioStencilCatalogBuilder builder = new(name);
             foreach (XElement shape in root.Elements(Ns + "Shape")) {
-                builder.AddWithMetadata(
+                builder.Add(
                     Required(shape, "Id"),
                     Required(shape, "Name"),
                     Required(shape, "MasterNameU"),

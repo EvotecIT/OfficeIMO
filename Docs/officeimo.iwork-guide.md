@@ -75,9 +75,9 @@ document.AddTable(IWorkTableData.Create(2, 2)
     .SetText(2, 1, "Widget").SetNumber(2, 2, 1200.5),
     "Values", columnWidth: OfficeLength.Points(150), rowHeight: OfficeLength.Points(28));
 document.AddParagraph(""); // editable blank paragraph
-document.AddParagraph("Relative line spacing", new IWorkPagesParagraphLayout(1.5f, spaceAfter: OfficeLength.Points(6)));
+document.AddParagraph("Relative line spacing", new IWorkPagesParagraphLayout(1.5f, spacingAfter: OfficeLength.Points(6)));
 document.AddParagraph("Total\t123.45", new IWorkPagesParagraphLayout(tabStops: new[] {
-    IWorkTabStop.Create(OfficeLength.Points(180), IWorkTabAlignment.Decimal)
+    IWorkTabStop.Create(OfficeLength.Points(180), OfficeTabAlignment.Decimal)
 }));
 var steps = document.CreateNumberedList(); // Arial, 12 points
 steps.AddItem("Prepare", restartAt: 7);

@@ -138,8 +138,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                             .PercentColumn(42, column => column
                                 .Image(logo, global::OfficeIMO.OfficeLength.Points(156), global::OfficeIMO.OfficeLength.Points(54), new PdfImageStyle { Alignment = OfficeAlignment.Right, Fit = OfficeImageFit.Contain })));
 
-                        content.Column(column => column
-                            .Item()
+                        content.Item(column => column
                             .Spacer(global::OfficeIMO.OfficeLength.Points(41.4)));
 
                         content.Row(row => row
@@ -155,8 +154,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                 .Paragraph(p => p.AddText("Ceciderit Original\nAurum currunt\nSolis multum platea, Cocus fuge fluvio\nsubsisto93@celeritate.com\n839-621-9110"),
                                     style: new PdfParagraphStyle { LineHeight = 1.25, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })));
 
-                        content.Column(column => {
-                            column.Item()
+                        content.Item(column => {
+                            column
                                 .Spacer(global::OfficeIMO.OfficeLength.Points(33.4))
                                 .Table(lineItemRows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = lineItemStyle })
                                 .Table(totalsRows, new PdfTableOptions { Alignment = OfficeAlignment.Right, Style = CreateLineItemTotalsTableStyle() })

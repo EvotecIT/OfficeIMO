@@ -38,7 +38,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 if (style.StrikethroughStyle != null) run.StrikethroughStyle = ToPowerPointStrike(style.StrikethroughStyle.Value);
                 if (style.Baseline != null) ApplyBaseline(run, style.Baseline.Value);
                 if (style.TextCase is { } textCase && textCase != OfficeTextCase.None) run.TransformTextCase(textCase, CultureInfo.InvariantCulture);
-                if (style.SmallCaps != null) run.Capitalization = style.SmallCaps.Value ? PowerPointCapitalization.SmallCaps : PowerPointCapitalization.None;
+                if (style.SmallCaps != null) run.Capitalization = style.SmallCaps.Value ? OfficeCapitalization.SmallCaps : OfficeCapitalization.None;
                 if (OfficeColor.TryParse(style.HighlightColor, out var highlight)) run.BackgroundColor = highlight;
             }
         }

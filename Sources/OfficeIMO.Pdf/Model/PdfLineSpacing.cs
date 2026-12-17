@@ -1,51 +1,38 @@
 namespace OfficeIMO.Pdf;
 
-/// <summary>Immutable paragraph line spacing with explicit relative or point units.</summary>
-public sealed class PdfLineSpacing {
-    private readonly double _multiple;
-    private readonly global::OfficeIMO.OfficeLength _height;
+/// <summary>Line spacing resolved for PDF layout, including imported baseline and grid metrics.</summary>
+internal sealed class PdfLineSpacing {
+    internal const double DefaultNaturalMultiplier = 1.4D;
 
-    private PdfLineSpacing(PdfLineSpacingRule rule, double multiple, global::OfficeIMO.OfficeLength height, double naturalMultiplier) {
-        if (rule == PdfLineSpacingRule.Multiple) {
-            if (multiple <= 0D || double.IsNaN(multiple) || double.IsInfinity(multiple))
-                throw new System.ArgumentOutOfRangeException(nameof(multiple), "Line spacing must be a positive finite multiple.");
-        } else if (height < global::OfficeIMO.OfficeLength.Zero || (height == global::OfficeIMO.OfficeLength.Zero && rule == PdfLineSpacingRule.Exact)) {
-            throw new System.ArgumentOutOfRangeException(nameof(height), "Minimum line height must be non-negative; exact line height must be positive.");
-        }
-        if (naturalMultiplier <= 0D || double.IsNaN(naturalMultiplier) || double.IsInfinity(naturalMultiplier))
-            throw new System.ArgumentOutOfRangeException(nameof(naturalMultiplier), "Natural line height must be a positive finite multiplier.");
-        Rule = rule;
-        _multiple = multiple;
-        _height = height;
-        NaturalMultiplier = naturalMultiplier;
+    internal PdfLineSpacing(OfficeLineSpacing value, double naturalMultiplier = DefaultNaturalMultiplier) {
+        if (value.MultipleValue == 0D || (value.Rule == OfficeLineSpacingRule.Exact && value.Height == OfficeLength.Zero))
+            throw new System.ArgumentOutOfRangeException(nameof(value), "PDF line multiples and exact line heights must be positive.");
+        ValidateNaturalMultiplier(naturalMultiplier);
+        Value = value;
+        NaturalMultiplier = value.Rule switch {
+            OfficeLineSpacingRule.Multiple => value.MultipleValue!.Value,
+            OfficeLineSpacingRule.Exact => 1D,
+            _ => naturalMultiplier
+        };
     }
 
-    /// <summary>The spacing rule, assigned together with its physical height or line multiple.</summary>
-    public PdfLineSpacingRule Rule { get; }
+    internal static void ValidateNaturalMultiplier(double naturalMultiplier) {
+        if (naturalMultiplier <= 0D || double.IsNaN(naturalMultiplier) || double.IsInfinity(naturalMultiplier))
+            throw new System.ArgumentOutOfRangeException(nameof(naturalMultiplier), "Natural line height must be a positive finite multiplier.");
+    }
 
-    /// <summary>Gets the line multiple for proportional spacing, otherwise null.</summary>
-    public double? MultipleValue => Rule == PdfLineSpacingRule.Multiple ? _multiple : (double?)null;
+    internal OfficeLineSpacing Value { get; }
+    internal OfficeLineSpacingRule Rule => Value.Rule;
+    internal double? MultipleValue => Value.MultipleValue;
+    internal OfficeLength? Height => Value.Height;
+    internal double NaturalMultiplier { get; }
 
-    /// <summary>Gets the physical height for exact or minimum spacing, otherwise null.</summary>
-    public global::OfficeIMO.OfficeLength? Height => Rule == PdfLineSpacingRule.Multiple ? null : _height;
+    internal static PdfLineSpacing Multiple(double multiplier) => new(OfficeLineSpacing.Multiple(multiplier));
+    internal static PdfLineSpacing Exact(OfficeLength height) => new(OfficeLineSpacing.Exact(height));
+    internal static PdfLineSpacing AtLeast(OfficeLength height, double naturalMultiplier = DefaultNaturalMultiplier) =>
+        new(OfficeLineSpacing.AtLeast(height), naturalMultiplier);
 
-    /// <summary>Natural line advance divided by font size. For proportional spacing, equal to the line multiple.</summary>
-    public double NaturalMultiplier { get; }
-
-    /// <summary>Creates spacing proportional to each line's font size.</summary>
-    /// <param name="multiplier">Positive finite line advance divided by font size.</param>
-    public static PdfLineSpacing Multiple(double multiplier) => new(PdfLineSpacingRule.Multiple, multiplier, default, multiplier);
-
-    /// <summary>Creates a fixed physical line advance, independent of font and inline element sizes.</summary>
-    /// <param name="height">Positive line height. Text may extend beyond the line box.</param>
-    public static PdfLineSpacing Exact(global::OfficeIMO.OfficeLength height) => new(PdfLineSpacingRule.Exact, 0D, height, 1D);
-
-    /// <summary>Creates a minimum physical line advance that expands for larger text or inline elements.</summary>
-    /// <param name="height">Non-negative minimum height. Zero uses the natural line height.</param>
-    /// <param name="naturalMultiplier">Natural line advance divided by font size, used when text exceeds the minimum.</param>
-    public static PdfLineSpacing AtLeast(global::OfficeIMO.OfficeLength height, double naturalMultiplier = 1.4D) => new(PdfLineSpacingRule.AtLeast, 0D, height, naturalMultiplier);
-
-    internal bool IsExact => Rule == PdfLineSpacingRule.Exact;
+    internal bool IsExact => Rule == OfficeLineSpacingRule.Exact;
 
     // Document formats may position a baseline in the font's natural line box
     // rather than align its ascender to the top. Keep this independent of the
@@ -66,8 +53,14 @@ public sealed class PdfLineSpacing {
     // the font's own line metrics.
     internal double? FixedFontLeading { get; private init; }
 
+    internal PdfLineSpacing WithNaturalMultiplier(double multiplier) =>
+        new(Value, multiplier) {
+            FontLineBoxMultiplier = FontLineBoxMultiplier, FixedLineBoxBaselineOffset = FixedLineBoxBaselineOffset, LineGridPitch = LineGridPitch,
+            FontAlignment = FontAlignment, FontAlignmentPointsPerPixel = FontAlignmentPointsPerPixel, FixedFontLeading = FixedFontLeading
+        };
+
     internal PdfLineSpacing WithFixedFontLeading(double leading) =>
-        new(Rule, _multiple, _height, NaturalMultiplier) {
+        new(Value, NaturalMultiplier) {
             FontLineBoxMultiplier = FontLineBoxMultiplier, FixedLineBoxBaselineOffset = FixedLineBoxBaselineOffset, LineGridPitch = LineGridPitch,
             FontAlignment = FontAlignment, FontAlignmentPointsPerPixel = FontAlignmentPointsPerPixel, FixedFontLeading = leading
         };
@@ -78,15 +71,15 @@ public sealed class PdfLineSpacing {
     /// <summary>The advance of one run under <see cref="FixedFontLeading"/>, keeping the requested multiple and minimum.</summary>
     internal double GetFixedFontAdvance(double fontSize, bool fixedPitch) {
         double box = GetFixedFontLineBox(fontSize, fixedPitch);
-        if (Rule == PdfLineSpacingRule.AtLeast) return System.Math.Max(_height.ToPoints(), box);
-        return FontLineBoxMultiplier is double natural && natural > 0D ? box * _multiple / natural : box;
+        if (Rule == OfficeLineSpacingRule.AtLeast) return System.Math.Max(Height.GetValueOrDefault().ToPoints(), box);
+        return FontLineBoxMultiplier is double natural && natural > 0D ? box * MultipleValue.GetValueOrDefault() / natural : box;
     }
     internal double FontAlignmentPointsPerPixel { get; private init; }
 
     internal PdfLineSpacing WithFontAlignment(PdfFontLineAlignment alignment, double pointsPerPixel) {
         if (pointsPerPixel <= 0D || double.IsNaN(pointsPerPixel) || double.IsInfinity(pointsPerPixel))
             throw new System.ArgumentOutOfRangeException(nameof(pointsPerPixel));
-        return new(Rule, _multiple, _height, NaturalMultiplier) {
+        return new(Value, NaturalMultiplier) {
             FontLineBoxMultiplier = FontLineBoxMultiplier, FixedLineBoxBaselineOffset = FixedLineBoxBaselineOffset,
             LineGridPitch = LineGridPitch, FontAlignment = alignment, FontAlignmentPointsPerPixel = pointsPerPixel, FixedFontLeading = FixedFontLeading
         };
@@ -95,7 +88,7 @@ public sealed class PdfLineSpacing {
     internal PdfLineSpacing WithLineGrid(double pitch) {
         if (pitch <= 0D || double.IsNaN(pitch) || double.IsInfinity(pitch))
             throw new System.ArgumentOutOfRangeException(nameof(pitch));
-        return new(Rule, _multiple, _height, NaturalMultiplier) {
+        return new(Value, NaturalMultiplier) {
             FontLineBoxMultiplier = FontLineBoxMultiplier, FixedLineBoxBaselineOffset = FixedLineBoxBaselineOffset,
             LineGridPitch = IsExact ? null : pitch,
             FontAlignment = FontAlignment, FontAlignmentPointsPerPixel = FontAlignmentPointsPerPixel, FixedFontLeading = FixedFontLeading
@@ -105,35 +98,35 @@ public sealed class PdfLineSpacing {
     internal PdfLineSpacing WithFixedLineBoxBaseline(double baselineOffset) {
         if (!IsExact || baselineOffset < 0D || double.IsNaN(baselineOffset) || double.IsInfinity(baselineOffset))
             throw new System.ArgumentOutOfRangeException(nameof(baselineOffset), "A fixed line-box baseline requires exact spacing and a finite non-negative offset.");
-        return new(Rule, _multiple, _height, NaturalMultiplier) {
+        return new(Value, NaturalMultiplier) {
             FontLineBoxMultiplier = FontLineBoxMultiplier, FixedLineBoxBaselineOffset = baselineOffset, LineGridPitch = LineGridPitch,
             FontAlignment = FontAlignment, FontAlignmentPointsPerPixel = FontAlignmentPointsPerPixel, FixedFontLeading = FixedFontLeading
         };
     }
 
     internal PdfLineSpacing WithFontLineBoxBaseline(double naturalMultiplier) =>
-        new(Rule, _multiple, _height, NaturalMultiplier) {
+        new(Value, NaturalMultiplier) {
             FontLineBoxMultiplier = naturalMultiplier, FixedLineBoxBaselineOffset = FixedLineBoxBaselineOffset, LineGridPitch = LineGridPitch,
             FontAlignment = FontAlignment, FontAlignmentPointsPerPixel = FontAlignmentPointsPerPixel, FixedFontLeading = FixedFontLeading
         };
 
     internal double GetAdvance(double fontSize) => LineGridPitch.HasValue && !IsExact
         ? GetGridAdvance(fontSize * (FontLineBoxMultiplier ?? NaturalMultiplier)) : Rule switch {
-        PdfLineSpacingRule.Exact => _height.ToPoints(),
-        PdfLineSpacingRule.AtLeast => System.Math.Max(_height.ToPoints(), fontSize * NaturalMultiplier),
-        _ => fontSize * _multiple
+        OfficeLineSpacingRule.Exact => Height.GetValueOrDefault().ToPoints(),
+        OfficeLineSpacingRule.AtLeast => System.Math.Max(Height.GetValueOrDefault().ToPoints(), fontSize * NaturalMultiplier),
+        _ => fontSize * MultipleValue.GetValueOrDefault()
     };
 
     internal double GetGridNaturalHeight(double naturalHeight) => LineGridPitch is double pitch
         ? System.Math.Ceiling(System.Math.Max(0D, naturalHeight) / pitch - 1e-9D) * pitch : naturalHeight;
 
     internal double GetGridAdvance(double naturalHeight) => System.Math.Max(GetGridNaturalHeight(naturalHeight),
-        Rule == PdfLineSpacingRule.AtLeast ? _height.ToPoints() : LineGridPitch!.Value * _multiple / (FontLineBoxMultiplier ?? NaturalMultiplier));
+        Rule == OfficeLineSpacingRule.AtLeast ? Height.GetValueOrDefault().ToPoints() : LineGridPitch!.Value * MultipleValue.GetValueOrDefault() / (FontLineBoxMultiplier ?? NaturalMultiplier));
 
     internal double GetGridBaselineExpansion(double naturalHeight) {
         double gridHeight = GetGridNaturalHeight(naturalHeight);
-        return Rule == PdfLineSpacingRule.AtLeast
-            ? (gridHeight - naturalHeight) / 2D + System.Math.Max(0D, _height.ToPoints() - gridHeight)
+        return Rule == OfficeLineSpacingRule.AtLeast
+            ? (gridHeight - naturalHeight) / 2D + System.Math.Max(0D, Height.GetValueOrDefault().ToPoints() - gridHeight)
             : (GetGridAdvance(naturalHeight) - naturalHeight) / 2D;
     }
 }

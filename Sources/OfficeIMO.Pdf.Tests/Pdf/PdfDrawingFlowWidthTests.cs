@@ -163,7 +163,7 @@ public sealed class PdfDrawingFlowWidthTests {
         panelStyle.Padding = new global::OfficeIMO.OfficeInsets(panelStyle.Padding.Left, global::OfficeIMO.OfficeLength.Points(20), panelStyle.Padding.Right, global::OfficeIMO.OfficeLength.Points(20));
         panelStyle.RepeatFragmentDecoration = false;
         PdfParagraphStyle paragraphStyle = Paragraph();
-        paragraphStyle.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(230));
+        paragraphStyle.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(230));
         document.Content.Columns(content => content.Panel(panel => {
             if (leadingBookmark) panel.Bookmark("panel-start");
             panel.Paragraph(p => p.AddText("Body"), style: paragraphStyle);
@@ -342,7 +342,7 @@ public sealed class PdfDrawingFlowWidthTests {
     };
 
     private static PdfParagraphStyle Paragraph() => new() {
-        LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
+        LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
     };
 
     private static PdfMultiColumnOptions UnequalColumns() => new() {

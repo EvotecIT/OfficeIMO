@@ -34,7 +34,7 @@ public static partial class ProjectReportExtensions {
             subtitle.FontFamily = "Arial"; subtitle.FontSize = global::OfficeIMO.OfficeLength.Points(13); subtitle.Color = OfficeIMO.OfficeColor.Parse("64748B");
             var table = slide.AddTable(count + 1,part.Headers.Length);
             table.Left= OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints()); table.Top= OfficeIMO.OfficeLength.Points(view.PageMargin.ToPoints() + 72); table.Width= OfficeIMO.OfficeLength.Points(width); table.Height= OfficeIMO.OfficeLength.Points(height);
-            table.ColumnWidths((widths).Select(tableLength => global::OfficeIMO.OfficeLength.Points(tableLength)).ToArray()); table.HeaderRow = true;
+            table.ColumnWidths((widths).Select(tableLength => global::OfficeIMO.OfficeLength.Points(tableLength)).ToArray()); table.FirstRow = true;
             var rows = table.Rows;
             for (int r = 0; r <= count; r++) {
                 rows[r].Height= global::OfficeIMO.OfficeLength.Points(r == 0 ? headerHeight : heights[start + r - 1]);

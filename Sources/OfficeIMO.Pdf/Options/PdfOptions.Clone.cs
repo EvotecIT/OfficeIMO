@@ -223,7 +223,7 @@ public sealed partial class PdfCreateOptions {
         clone._resourcePolicy = _resourcePolicy.Clone();
         clone.ResourcePolicyAssigned = ResourcePolicyAssigned;
         clone.FontFamily = FontFamily;
-        clone.TextFallbacks = TextFallbacks;
+        clone._textFallbacks = _textFallbacks;
         clone._hasExplicitDefaultFontSize = _hasExplicitDefaultFontSize;
         clone._hasExplicitFooterFontSize = _hasExplicitFooterFontSize;
         clone._useAutomaticPdfXProductionMetadata = _useAutomaticPdfXProductionMetadata;
@@ -246,7 +246,9 @@ public sealed partial class PdfCreateOptions {
         clone._showFirstPageFooter = _showFirstPageFooter;
         clone._showEvenPageFooter = _showEvenPageFooter;
         clone._hasExplicitPageNumberStart = _hasExplicitPageNumberStart;
-        clone._textFallbacksBeforeFontFamily = CloneTextFallbacksBeforeFontFamily(clone._embeddedFontFallbacks);
+        clone._reapplyAfterFontFamily = _reapplyAfterFontFamily;
+        if (_presetRunFonts != null) clone._presetRunFonts = new HashSet<string>(_presetRunFonts, StringComparer.OrdinalIgnoreCase);
+        if (_presetFontFamilies != null) clone._presetFontFamilies = new HashSet<PdfStandardFont>(_presetFontFamilies);
         if (_automaticHyphenation) clone.UseAutomaticHyphenation(_automaticHyphenationLanguage);
         return clone;
     }

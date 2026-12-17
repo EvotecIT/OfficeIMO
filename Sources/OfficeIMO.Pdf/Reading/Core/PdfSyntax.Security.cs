@@ -105,11 +105,11 @@ internal static partial class PdfSyntax {
         int signatureValueCount = 0;
         int byteRangeValueCount = 0;
         int? acroFormSignatureFlags = null;
-        bool hasDocMDPPermissions = false;
-        int? docMDPSignatureObjectNumber = null;
-        string? docMDPTransformMethod = null;
-        string? docMDPTransformVersion = null;
-        int? docMDPPermissionLevel = null;
+        bool hasDocMdpPermissions = false;
+        int? docMdpSignatureObjectNumber = null;
+        string? docMdpTransformMethod = null;
+        string? docMdpTransformVersion = null;
+        int? docMdpPermissionLevel = null;
         bool hasUsageRights = false;
         var usageRightsObjectNumbers = new List<int>();
         var usageRightsFormPermissions = new List<string>();
@@ -169,11 +169,11 @@ internal static partial class PdfSyntax {
                         objects,
                         catalog,
                         out acroFormSignatureFlags,
-                        out hasDocMDPPermissions,
-                        out docMDPSignatureObjectNumber,
-                        out docMDPTransformMethod,
-                        out docMDPTransformVersion,
-                        out docMDPPermissionLevel,
+                        out hasDocMdpPermissions,
+                        out docMdpSignatureObjectNumber,
+                        out docMdpTransformMethod,
+                        out docMdpTransformVersion,
+                        out docMdpPermissionLevel,
                         out hasUsageRights,
                         usageRightsObjectNumbers,
                         usageRightsFormPermissions,
@@ -278,11 +278,11 @@ internal static partial class PdfSyntax {
             byteRangeValueCount > 0 || hasByteRange,
             byteRangeValueCount,
             acroFormSignatureFlags,
-            hasDocMDPPermissions,
-            docMDPSignatureObjectNumber,
-            docMDPTransformMethod,
-            docMDPTransformVersion,
-            docMDPPermissionLevel,
+            hasDocMdpPermissions,
+            docMdpSignatureObjectNumber,
+            docMdpTransformMethod,
+            docMdpTransformVersion,
+            docMdpPermissionLevel,
             hasUsageRights,
             usageRightsObjectNumbers.Count == 0 ? Array.Empty<int>() : usageRightsObjectNumbers.AsReadOnly(),
             usageRightsFormPermissions.Count == 0 ? Array.Empty<string>() : usageRightsFormPermissions.AsReadOnly(),
@@ -306,21 +306,21 @@ internal static partial class PdfSyntax {
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary catalog,
         out int? acroFormSignatureFlags,
-        out bool hasDocMDPPermissions,
-        out int? docMDPSignatureObjectNumber,
-        out string? docMDPTransformMethod,
-        out string? docMDPTransformVersion,
-        out int? docMDPPermissionLevel,
+        out bool hasDocMdpPermissions,
+        out int? docMdpSignatureObjectNumber,
+        out string? docMdpTransformMethod,
+        out string? docMdpTransformVersion,
+        out int? docMdpPermissionLevel,
         out bool hasUsageRights,
         List<int> usageRightsObjectNumbers,
         List<string> usageRightsFormPermissions,
         CancellationToken cancellationToken) {
         acroFormSignatureFlags = null;
-        hasDocMDPPermissions = false;
-        docMDPSignatureObjectNumber = null;
-        docMDPTransformMethod = null;
-        docMDPTransformVersion = null;
-        docMDPPermissionLevel = null;
+        hasDocMdpPermissions = false;
+        docMdpSignatureObjectNumber = null;
+        docMdpTransformMethod = null;
+        docMdpTransformVersion = null;
+        docMdpPermissionLevel = null;
         hasUsageRights = false;
 
         if (catalog.Items.TryGetValue("AcroForm", out PdfObject? acroFormObject) &&
@@ -330,16 +330,16 @@ internal static partial class PdfSyntax {
 
         if (catalog.Items.TryGetValue("Perms", out PdfObject? permissionsObject) &&
             ResolveObject(objects, permissionsObject) is PdfDictionary permissions) {
-            hasDocMDPPermissions = permissions.Items.ContainsKey("DocMDP");
+            hasDocMdpPermissions = permissions.Items.ContainsKey("DocMDP");
             if (permissions.Items.TryGetValue("DocMDP", out PdfObject? docMDPObject)) {
-                docMDPSignatureObjectNumber = docMDPObject is PdfReference docMDPReference ? docMDPReference.ObjectNumber : null;
+                docMdpSignatureObjectNumber = docMDPObject is PdfReference docMDPReference ? docMDPReference.ObjectNumber : null;
                 if (ResolveObject(objects, docMDPObject) is PdfDictionary docMDPSignature) {
                     ReadDocMDPTransformState(
                         objects,
                         docMDPSignature,
-                        out docMDPTransformMethod,
-                        out docMDPTransformVersion,
-                        out docMDPPermissionLevel,
+                        out docMdpTransformMethod,
+                        out docMdpTransformVersion,
+                        out docMdpPermissionLevel,
                         cancellationToken);
                 }
             }

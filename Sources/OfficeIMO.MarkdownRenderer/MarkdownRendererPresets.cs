@@ -7,7 +7,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// These are intentionally opinionated, but still fully configurable via <see cref="MarkdownRendererOptions"/>.
 /// </summary>
 public static class MarkdownRendererPresets {
-    private static MarkdownLoadOptions CreateStrictReaderOptions(MarkdownLoadOptions.MarkdownDialectProfile readerProfile) {
+    private static MarkdownLoadOptions CreateStrictReaderOptions(MarkdownProfile readerProfile) {
         var reader = MarkdownLoadOptions.CreateProfile(readerProfile);
         ApplyStrictReaderSecurityDefaults(reader);
         return reader;
@@ -28,7 +28,7 @@ public static class MarkdownRendererPresets {
     private static void ApplyStrictRenderingDefaults(
         MarkdownRendererOptions options,
         string? baseHref,
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile) {
+        MarkdownProfile readerProfile) {
         options.BaseHref = baseHref;
         options.ReaderOptions = CreateStrictReaderOptions(readerProfile);
 
@@ -101,7 +101,7 @@ public static class MarkdownRendererPresets {
 
     private static void ApplyIntelligenceXTranscriptReaderContract(
         MarkdownRendererOptions options,
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile) {
+        MarkdownProfile readerProfile) {
         var transcriptReader = MarkdownTranscriptPreparation.CreateIntelligenceXTranscriptReaderOptions(
             readerProfile,
             preservesGroupedDefinitionLikeParagraphs: false,
@@ -141,13 +141,13 @@ public static class MarkdownRendererPresets {
     /// - Restricts URL schemes and blocks file/data/protocol-relative URLs
     /// - Blocks external HTTP(S) images unless same-origin with BaseHref/BaseUri
     /// </summary>
-    /// <param name="readerProfile">Markdown dialect to read. <see cref="MarkdownLoadOptions.MarkdownDialectProfile.Portable"/>
+    /// <param name="readerProfile">Markdown dialect to read. <see cref="MarkdownProfile.Portable"/>
     /// also renders OfficeIMO-only block chrome as plain HTML.</param>
     /// <param name="baseHref">Base address for relative links and images, or null.</param>
-    public static MarkdownRendererOptions CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    public static MarkdownRendererOptions CreateStrict(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = new MarkdownRendererOptions();
         ApplyStrictRenderingDefaults(options, baseHref, readerProfile);
-        if (readerProfile == MarkdownLoadOptions.MarkdownDialectProfile.Portable) {
+        if (readerProfile == MarkdownProfile.Portable) {
             ApplyPortableHtmlOutputProfile(options);
         }
         return options;
@@ -159,7 +159,7 @@ public static class MarkdownRendererPresets {
     /// </summary>
     /// <param name="readerProfile">Markdown dialect to read.</param>
     /// <param name="baseHref">Base address for relative links and images, or null.</param>
-    public static MarkdownRendererOptions CreateStrictMinimal(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    public static MarkdownRendererOptions CreateStrictMinimal(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrict(readerProfile, baseHref);
         ApplyMinimalRenderingDefaults(options);
         return options;
@@ -172,7 +172,7 @@ public static class MarkdownRendererPresets {
     /// </summary>
     /// <param name="readerProfile">Markdown dialect to read.</param>
     /// <param name="baseHref">Base address for relative links and images, or null.</param>
-    public static MarkdownRendererOptions CreateRelaxed(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    public static MarkdownRendererOptions CreateRelaxed(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrict(readerProfile, baseHref);
 
         options.ReaderOptions.HtmlBlocks = true;
@@ -187,7 +187,7 @@ public static class MarkdownRendererPresets {
     }
 
     // The IntelligenceX transcript presets. OfficeIMO.MarkdownRenderer.IntelligenceX exposes them as CreateTranscript.
-    internal static MarkdownRendererOptions CreateIntelligenceXTranscript(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscript(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrict(readerProfile, baseHref);
         ApplyIntelligenceXTranscriptNormalizationDefaults(options);
         ApplyIntelligenceXTranscriptReaderContract(options, readerProfile);
@@ -196,7 +196,7 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptMinimal(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateStrictMinimal(readerProfile, baseHref);
         ApplyIntelligenceXTranscriptNormalizationDefaults(options);
         ApplyIntelligenceXTranscriptReaderContract(options, readerProfile);
@@ -205,7 +205,7 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptDesktopShell(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptDesktopShell(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateIntelligenceXTranscriptMinimal(readerProfile, baseHref);
         options.Mermaid.Enabled = true;
         options.Chart.Enabled = true;
@@ -213,7 +213,7 @@ public static class MarkdownRendererPresets {
         return options;
     }
 
-    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptRelaxed(MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO, string? baseHref = null) {
+    internal static MarkdownRendererOptions CreateIntelligenceXTranscriptRelaxed(MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO, string? baseHref = null) {
         var options = CreateRelaxed(readerProfile, baseHref);
         ApplyIntelligenceXTranscriptReaderContract(options, readerProfile);
         options.ReaderOptions.HtmlBlocks = true;

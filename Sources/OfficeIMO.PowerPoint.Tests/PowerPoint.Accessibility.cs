@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             table.GetCell(0, 1).Text = "Value";
             table.GetCell(1, 0).Text = "Users";
             table.GetCell(1, 1).Text = "42";
-            table.HeaderRow = false;
+            table.FirstRow = false;
             var chartData = new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
                 new PowerPointChartSeries("Actual", new[] { 10D, 15D }),
                 new PowerPointChartSeries("Target", new[] { 12D, 18D })
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(50), Width = global::OfficeIMO.OfficeLength.Points(180), Height = global::OfficeIMO.OfficeLength.Points(70) });
-            table.HeaderRow = false;
+            table.FirstRow = false;
             PowerPointAutoShape anchor = slide.AddRectangle(OfficeIMO.OfficeLength.Points(210), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Group anchor");
             slide.GroupShapes(new PowerPointShape[] { table, anchor }, "Accessibility group");
 

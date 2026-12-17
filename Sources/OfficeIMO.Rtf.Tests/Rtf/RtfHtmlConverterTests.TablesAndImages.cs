@@ -70,14 +70,14 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;
         table.Rows[0].Cells[0]
-            .BackgroundColor(headerBackground)
+            .BackgroundColorIndex(headerBackground)
             .PreferredWidth(RtfTableWidth.Percent(25));
         table.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
         table.Rows[0].Cells[0].AddParagraph("Name");
         table.Rows[0].Cells[1]
             .PreferredWidth(RtfTableWidth.Length(OfficeLength.Points(72)))
             .AddParagraph("Value");
-        table.Rows[1].Cells[0].BackgroundColor(bodyBackground);
+        table.Rows[1].Cells[0].BackgroundColorIndex(bodyBackground);
         table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         table.Rows[1].Cells[0].AddParagraph("Pulse");
         table.Rows[1].Cells[1].AddParagraph("72");
@@ -177,10 +177,10 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(240, cell.PaddingLeftTwips);
         Assert.Equal(60, cell.PaddingBottomTwips);
         Assert.Equal(180, cell.PaddingRightTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, cell.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, cell.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(1), cell.TopBorder.Width);
         Assert.Equal(1, cell.TopBorder.ColorIndex);
-        Assert.Equal(RtfTableCellBorderStyle.Dashed, cell.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, cell.BottomBorder.Style);
         Assert.Equal(OfficeLength.Points(2), cell.BottomBorder.Width);
         Assert.Equal(2, cell.BottomBorder.ColorIndex);
 
@@ -193,8 +193,8 @@ public partial class RtfHtmlConverterTests {
         RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Blocks));
         RtfTableCell readCell = roundTripTable.Rows[0].Cells[0];
         Assert.Equal(120, readCell.PaddingTopTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, readCell.TopBorder.Style);
-        Assert.Equal(RtfTableCellBorderStyle.Dashed, readCell.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, readCell.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, readCell.BottomBorder.Style);
     }
 
     [Fact]
@@ -205,16 +205,16 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = document.AddTable(1, 1);
         RtfTableCell cell = table.Rows[0].Cells[0];
         cell.Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(12), bottom: OfficeLength.Points(3), right: OfficeLength.Points(9));
-        cell.TopBorder.Style = RtfTableCellBorderStyle.Single;
+        cell.TopBorder.Style = RtfBorderStyle.Single;
         cell.TopBorder.Width = OfficeLength.Points(1);
         cell.TopBorder.ColorIndex = dark;
-        cell.LeftBorder.Style = RtfTableCellBorderStyle.Single;
+        cell.LeftBorder.Style = RtfBorderStyle.Single;
         cell.LeftBorder.Width = OfficeLength.Points(1);
         cell.LeftBorder.ColorIndex = dark;
-        cell.BottomBorder.Style = RtfTableCellBorderStyle.Dashed;
+        cell.BottomBorder.Style = RtfBorderStyle.Dashed;
         cell.BottomBorder.Width = OfficeLength.Points(2);
         cell.BottomBorder.ColorIndex = red;
-        cell.RightBorder.Style = RtfTableCellBorderStyle.Double;
+        cell.RightBorder.Style = RtfBorderStyle.Double;
         cell.RightBorder.Width = OfficeLength.Points(1);
         cell.RightBorder.ColorIndex = dark;
         cell.AddParagraph("Value");
@@ -266,7 +266,7 @@ public partial class RtfHtmlConverterTests {
         int background = document.AddColor(255, 242, 204);
         RtfTable table = document.AddTable(1, 1);
         RtfTableCell cell = table.Rows[0].Cells[0];
-        cell.BackgroundColor(background)
+        cell.BackgroundColorIndex(background)
             .PreferredWidth(RtfTableWidth.Percent(30))
             .NoWrap();
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
@@ -285,7 +285,7 @@ public partial class RtfHtmlConverterTests {
 
         RtfTable table = Assert.IsType<RtfTable>(Assert.Single(document.Blocks));
         RtfTableRow row = table.Rows[0];
-        Assert.Equal(RtfTableAlignment.Center, row.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, row.Alignment);
         Assert.Equal(1, row.BackgroundColorIndex);
         Assert.Equal(4000, row.PreferredWidthValue);
         Assert.Equal(RtfTableWidthUnit.Percent, row.PreferredWidthUnit);
@@ -303,7 +303,7 @@ public partial class RtfHtmlConverterTests {
         Assert.Contains(@"\trqc", rtf, StringComparison.Ordinal);
 
         RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Blocks));
-        Assert.Equal(RtfTableAlignment.Center, roundTripTable.Rows[0].Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, roundTripTable.Rows[0].Alignment);
         Assert.Equal(480, roundTripTable.Rows[0].HeightTwips);
         Assert.Equal(4000, roundTripTable.Rows[0].PreferredWidthValue);
     }
@@ -314,8 +314,8 @@ public partial class RtfHtmlConverterTests {
         int background = document.AddColor(242, 242, 242);
         RtfTable table = document.AddTable(1, 1);
         RtfTableRow row = table.Rows[0];
-        row.Alignment(RtfTableAlignment.Right)
-            .BackgroundColor(background)
+        row.Alignment(OfficeHorizontalAlignment.Right)
+            .BackgroundColorIndex(background)
             .Padding(top: OfficeLength.Points(3), left: OfficeLength.Points(6), bottom: OfficeLength.Points(5), right: OfficeLength.Points(4));
         row.PreferredWidth = RtfTableWidth.Percent(80);
         row.HeightTwips = 480;

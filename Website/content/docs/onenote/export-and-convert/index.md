@@ -87,7 +87,7 @@ using OneNoteSection section = OneNoteSection.Load("Planning.one");
 OfficeConversionReport semantic = section.SaveAsPdf("Planning.pdf");
 
 OfficeConversionReport visual = section.SaveAsPdf("Planning-visual.pdf", new OneNotePdfExportOptions {
-    Mode = OneNotePdfProjectionMode.VisualPages,
+    Mode = OneNoteProjectionMode.VisualPages,
     MarkdownOptions = { PdfOptions = { Metadata = { Title = "Planning" } } }
 });
 
@@ -112,7 +112,7 @@ string html = section.ToHtml(new() { OnReport = r => report = r });
 File.WriteAllText("Planning.html", html);
 
 section.SaveAsHtml("Planning-visual.html", new OneNoteHtmlExportOptions {
-    Mode = OneNoteHtmlProjectionMode.VisualPages,
+    Mode = OneNoteProjectionMode.VisualPages,
     HtmlOptions = { DocumentOutput = { Title = "Planning", Language = "en" } },
     IncludeAccessibleText = true
 });

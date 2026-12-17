@@ -301,12 +301,12 @@ The limit is a `long` with a 256 MiB default instead of `long?` with no limit. S
 
 ## Markdown renderer presets take the reader profile as an optional parameter
 
-`CreateStrict`, `CreateStrictMinimal` and `CreateRelaxed` each take `(readerProfile = MarkdownDialectProfile.OfficeIMO, baseHref = null)`; pass `MarkdownDialectProfile.Portable` instead of calling the `*Portable` preset. A call with only a base address names it: `CreateStrict(baseHref: url)`. The IntelligenceX transcript presets moved to the OfficeIMO.MarkdownRenderer.IntelligenceX package as `IntelligenceXMarkdownRenderer.CreateTranscript(variant, readerProfile, baseHref)` with `IntelligenceXTranscriptVariant.Strict`, `Minimal`, `DesktopShell` or `Relaxed`; `ParseTranscriptNative(markdown, variant, baseHref)` replaces its four variants.
+`CreateStrict`, `CreateStrictMinimal` and `CreateRelaxed` each take `(readerProfile = MarkdownProfile.OfficeIMO, baseHref = null)`; pass `MarkdownProfile.Portable` instead of calling the `*Portable` preset. A call with only a base address names it: `CreateStrict(baseHref: url)`. The IntelligenceX transcript presets moved to the OfficeIMO.MarkdownRenderer.IntelligenceX package as `IntelligenceXMarkdownRenderer.CreateTranscript(variant, readerProfile, baseHref)` with `IntelligenceXTranscriptVariant.Strict`, `Minimal`, `DesktopShell` or `Relaxed`; `ParseTranscriptNative(markdown, variant, baseHref)` replaces its four variants.
 
 | Before | After |
 | --- | --- |
 | `MarkdownRendererPresets.CreateStrict(baseHref)` | `MarkdownRendererPresets.CreateStrict(baseHref: baseHref)` |
-| `MarkdownRendererPresets.CreateStrictPortable()` | `MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.Portable)` |
+| `MarkdownRendererPresets.CreateStrictPortable()` | `MarkdownRendererPresets.CreateStrict(MarkdownProfile.Portable)` |
 | `MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal()` | `IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Minimal)` |
 | `IntelligenceXMarkdownRenderer.CreateTranscriptRelaxed()` | `IntelligenceXMarkdownRenderer.CreateTranscript(IntelligenceXTranscriptVariant.Relaxed)` |
 | `IntelligenceXMarkdownRenderer.ParseTranscriptNativeMinimal(markdown)` | `IntelligenceXMarkdownRenderer.ParseTranscriptNative(markdown, IntelligenceXTranscriptVariant.Minimal)` |
@@ -367,3 +367,27 @@ Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPo
 ## Markdown repository templates move to the examples
 
 Create the document with `MarkdownDocument.Create()` and add sections with the Markdown builder. The sample templates, including badge setup, are in `Sources/OfficeIMO.Examples/Markdown/Scaffold`.
+
+## Table column alignment
+
+Use `.ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Right)` to specify the alignment of each column.
+
+## Choose a Markdown dialect once
+
+Pass the same `MarkdownProfile` to `MarkdownLoadOptions.CreateProfile` and `MarkdownSaveOptions.CreateProfile`. The presets retain their format-specific behavior. PowerShell accepts the same profile names with `-Profile` and `-WriteProfile`.
+
+## Read definition term inlines
+
+Read `term.Inlines` for the inline sequence or `term.TermObject` for the semantic term.
+
+## Parse visual fence metadata in one place
+
+Replace renderer parsing helpers with `IntelligenceXVisualFenceOptions.Parse(infoString)` for raw text and `IntelligenceXVisualFenceOptions.FromFenceInfo(fenceInfo)` for parsed metadata. A bare null passed to Parse now selects the string input.
+
+## Visit a sequence of nodes
+
+Use `visitor.VisitMany(nodes)` for a collection. Rename overrides and base calls too. Keep `Visit(node)` for a single node.
+
+## Choose which Markdown metadata to emit
+
+Use `MarkdownMetadataRenderingMode.Preserve` or `.Omit` for both `MarkdownSaveOptions.FrontMatterRendering` and `AbbreviationDefinitionRendering`. The settings remain independent and default to preserving both. Invalid values now fail validation even when the document lacks the corresponding metadata.

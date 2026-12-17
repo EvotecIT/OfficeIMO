@@ -125,7 +125,7 @@
         },
         {
           "old": "SetSpaceBefore(...)",
-          "new": "SpaceBefore(...)"
+          "new": "SpacingBefore(...)"
         },
         {
           "old": "SetAnchor(...)",

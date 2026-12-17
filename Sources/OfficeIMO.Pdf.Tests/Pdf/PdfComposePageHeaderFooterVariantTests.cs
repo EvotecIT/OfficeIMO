@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests.Pdf {
         byte[] bytes = PdfDocument.Create(options)
             .Page(page => {
                 page.FirstPageWatermark(null);
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Body text."))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Body text."))));
             })
             .ToBytes();
 
@@ -215,10 +215,10 @@ namespace OfficeIMO.Tests.Pdf {
                         .PageNumber(includeTotal: true)
                         .FirstPageText(text => text.Text("Compose cover footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("Compose cover body."));
-                            column.Item().PageBreak();
-                            column.Item().Paragraph(p => p.AddText("Compose running body."));
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("Compose cover body."));
+                            column.PageBreak();
+                            column.Paragraph(p => p.AddText("Compose running body."));
                         }));
                 });
             });
@@ -252,12 +252,12 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Odd compose footer ").CurrentPage().Text("/").TotalPages())
                         .EvenPagesText(text => text.Text("Even compose footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("Odd compose body."));
-                            column.Item().PageBreak();
-                            column.Item().Paragraph(p => p.AddText("Even compose body."));
-                            column.Item().PageBreak();
-                            column.Item().Paragraph(p => p.AddText("Odd compose body again."));
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("Odd compose body."));
+                            column.PageBreak();
+                            column.Paragraph(p => p.AddText("Even compose body."));
+                            column.PageBreak();
+                            column.Paragraph(p => p.AddText("Odd compose body again."));
                         }));
                 });
             });
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests.Pdf {
             var doc = PdfDocument.Create();
 
             doc.Compose(c => {
-                c.Section(page => {
+                c.Page(page => {
                     page.Header(header => header
                         .Text("A odd {page}/{pages}")
                         .FirstPageText("A first {page}/{pages}")
@@ -295,13 +295,13 @@ namespace OfficeIMO.Tests.Pdf {
                         .FirstPageText(text => text.Text("A footer first ").CurrentPage().Text("/").TotalPages())
                         .EvenPagesText(text => text.Text("A footer even ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("A first body."));
-                            column.Item().PageBreak();
-                            column.Item().Paragraph(p => p.AddText("A even body."));
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("A first body."));
+                            column.PageBreak();
+                            column.Paragraph(p => p.AddText("A even body."));
                         }));
                 });
-                c.Section(page => {
+                c.Page(page => {
                     page.Header(header => header
                         .Text("B odd {page}/{pages}")
                         .FirstPageText("B first {page}/{pages}")
@@ -311,10 +311,10 @@ namespace OfficeIMO.Tests.Pdf {
                         .FirstPageText(text => text.Text("B footer first ").CurrentPage().Text("/").TotalPages())
                         .EvenPagesText(text => text.Text("B footer even ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("B first body."));
-                            column.Item().PageBreak();
-                            column.Item().Paragraph(p => p.AddText("B even body."));
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("B first body."));
+                            column.PageBreak();
+                            column.Paragraph(p => p.AddText("B even body."));
                         }));
                 });
             });
@@ -343,7 +343,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void SectionHeaderFooter_PageNumberStartChangesVisibleTokensButNotVariants() {
             var doc = PdfDocument.Create();
 
-            doc.Section(section => {
+            doc.Page(section => {
                 section.PageNumberStart(5);
                 section.Header(header => header
                     .Text("Running {page}/{pages}")
@@ -354,10 +354,10 @@ namespace OfficeIMO.Tests.Pdf {
                     .FirstPageText(text => text.Text("Footer first ").CurrentPage().Text("/").TotalPages())
                     .EvenPagesText(text => text.Text("Footer even ").CurrentPage().Text("/").TotalPages()));
                 section.Content(content =>
-                    content.Column(column => {
-                        column.Item().Paragraph(p => p.AddText("Started section first body."));
-                        column.Item().PageBreak();
-                        column.Item().Paragraph(p => p.AddText("Started section second body."));
+                    content.Item(column => {
+                        column.Paragraph(p => p.AddText("Started section first body."));
+                        column.PageBreak();
+                        column.Paragraph(p => p.AddText("Started section second body."));
                     }));
             });
 
@@ -384,13 +384,13 @@ namespace OfficeIMO.Tests.Pdf {
             doc.Compose(c => {
                 c.Page(page => {
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("First composed body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("First composed body."))));
                 });
                 c.Page(page => {
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Second composed body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Second composed body."))));
                 });
             });
 
@@ -430,7 +430,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void SectionHeaderFooter_PageNumberStyleAppliesAfterExplicitStart() {
             var doc = PdfDocument.Create();
 
-            doc.Section(section => {
+            doc.Page(section => {
                 section.PageNumberStart(27);
                 section.PageNumberStyle(PdfPageNumberStyle.LowerLetter);
                 section.Header(header => header
@@ -442,10 +442,10 @@ namespace OfficeIMO.Tests.Pdf {
                     .FirstPageText(text => text.Text("Letter footer first ").CurrentPage().Text("/").TotalPages())
                     .EvenPagesText(text => text.Text("Letter footer even ").CurrentPage().Text("/").TotalPages()));
                 section.Content(content =>
-                    content.Column(column => {
-                        column.Item().Paragraph(p => p.AddText("Letter section first body."));
-                        column.Item().PageBreak();
-                        column.Item().Paragraph(p => p.AddText("Letter section second body."));
+                    content.Item(column => {
+                        column.Paragraph(p => p.AddText("Letter section first body."));
+                        column.PageBreak();
+                        column.Paragraph(p => p.AddText("Letter section second body."));
                     }));
             });
 

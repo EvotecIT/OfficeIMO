@@ -42,7 +42,7 @@ namespace OfficeIMO.Word.Html {
 
             var filters = new List<string>();
             bool approximated = fixedOpacity;
-            if (source.GrayScale == true) filters.Add("grayscale(1)");
+            if (source.Grayscale == true) filters.Add("grayscale(1)");
             if (!blip.Child(WordXml.A, "biLevel").IsNone) {
                 // Black and white: a gray picture pushed to full contrast around its threshold.
                 double threshold = (source.BlackWhiteThreshold ?? 50) / 100D;

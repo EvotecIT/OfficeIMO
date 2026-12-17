@@ -122,27 +122,27 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
     /// Applies a high-level export profile by setting the Markdown PDF options that correspond to that profile.
     /// </summary>
     [PowerForge.Fluent.FluentMutator("Profile")]
-    internal MarkdownPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+    internal MarkdownPdfExportOptions UseProfile(OfficeConversionProfile profile) {
         switch (profile) {
-            case PdfCore.PdfExportProfile.Faithful:
+            case OfficeConversionProfile.Faithful:
                 IncludeImages = true;
                 UseProfileTheme(MarkdownVisualTheme.Default());
                 CreateOutlineFromHeadings = true;
                 FrontMatterRenderMode = MarkdownPdfFrontMatterRenderMode.DocumentHeader;
                 break;
-            case PdfCore.PdfExportProfile.Lightweight:
+            case OfficeConversionProfile.Lightweight:
                 IncludeImages = false;
                 UseProfileTheme(MarkdownVisualTheme.Default());
                 CreateOutlineFromHeadings = true;
                 FrontMatterRenderMode = MarkdownPdfFrontMatterRenderMode.DocumentHeader;
                 break;
-            case PdfCore.PdfExportProfile.PrintReady:
+            case OfficeConversionProfile.PrintReady:
                 IncludeImages = true;
                 UseProfileTheme(MarkdownVisualTheme.Default());
                 CreateOutlineFromHeadings = true;
                 FrontMatterRenderMode = MarkdownPdfFrontMatterRenderMode.DocumentHeader;
                 break;
-            case PdfCore.PdfExportProfile.TextOnly:
+            case OfficeConversionProfile.TextOnly:
                 IncludeImages = false;
                 UseProfileTheme(null);
                 CreateOutlineFromHeadings = true;

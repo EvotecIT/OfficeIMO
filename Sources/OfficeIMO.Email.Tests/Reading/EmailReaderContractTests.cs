@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailReaderContractTests {
     [Fact]
     public void EmailDocumentToStreamMatchesToBytesAndStartsAtBeginning() {
-        var document = new EmailDocument { Subject = "Lifecycle" };
+        var document = EmailDocument.Create().Subject("Lifecycle");
 
         using MemoryStream stream = new System.IO.MemoryStream(document.ToBytes());
 
@@ -46,7 +46,7 @@ public sealed class EmailReaderContractTests {
 
     [Fact]
     public void PublicMapiProjectionProvidesOneSemanticOwnerForContainerReaders() {
-        var document = new EmailDocument { Format = EmailFileFormat.Unknown };
+        var document = EmailDocument.Create().Format(EmailFileFormat.Unknown);
         document.AddMapiProperty(new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Task"));
         document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.Unicode, "Projected task"));
         document.AddMapiProperty(new MapiProperty(0x1000, MapiPropertyType.Unicode, "Task body"));
@@ -65,7 +65,7 @@ public sealed class EmailReaderContractTests {
 
     [Fact]
     public void PublicMapiProjectionUsesTheLastCanonicalPropertyValue() {
-        var document = new EmailDocument();
+        var document = EmailDocument.Create();
         document.AddMapiProperty(new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Appointment"));
         document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.Unicode, "old subject"));
         document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.String8, "current subject"));
@@ -85,7 +85,7 @@ public sealed class EmailReaderContractTests {
         Assert.Equal(EmailFileFormat.Tnef, EmailDocumentReader.DetectFormat(new byte[] { 0x78, 0x9F, 0x3E, 0x22 }));
         Assert.Equal(EmailFileFormat.Unknown, EmailDocumentReader.DetectFormat(
             new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }));
-        EmailDocument msg = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "detect" };
+        EmailDocument msg = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("detect");
         byte[] bytes = new EmailDocumentWriter().ToBytes(msg, EmailFileFormat.OutlookMsg);
         Assert.Equal(EmailFileFormat.OutlookMsg, EmailDocumentReader.DetectFormat(bytes));
     }
@@ -168,11 +168,11 @@ public sealed class EmailReaderContractTests {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             new EmailDocumentReader().ReadDocumentAsync(new MemoryStream(source), cancellation.Token));
 
-        var document = new EmailDocument { Format = EmailFileFormat.Eml, Subject = "cancelled" };
+        var document = EmailDocument.Create().Format(EmailFileFormat.Eml).Subject("cancelled");
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             new EmailDocumentWriter().WriteAsync(document, new MemoryStream(), EmailFileFormat.Eml, cancellation.Token));
 
-        var mailbox = new EmailMailbox();
+        var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(document));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             new EmailMailboxWriter().WriteAsync(mailbox, new MemoryStream(), cancellation.Token));
@@ -183,14 +183,14 @@ public sealed class EmailReaderContractTests {
         string directory = Path.Combine(Path.GetTempPath(), string.Concat("OfficeIMO-Email-Async-", Guid.NewGuid().ToString("N")));
         Directory.CreateDirectory(directory);
         try {
-            var document = new EmailDocument { Format = EmailFileFormat.Eml, Subject = "async-file" };
+            var document = EmailDocument.Create().Format(EmailFileFormat.Eml).Subject("async-file");
             document.Body.Text = "body";
             string emlPath = Path.Combine(directory, "message.eml");
             await new EmailDocumentWriter().WriteAsync(document, emlPath);
             EmailReadResult message = await new EmailDocumentReader().ReadDocumentAsync(emlPath);
             Assert.Equal("async-file", message.Document.Subject);
 
-            var mailbox = new EmailMailbox();
+            var mailbox = EmailMailbox.Create();
             mailbox.AddMessage(new EmailMailboxEntry(document));
             string mboxPath = Path.Combine(directory, "archive.mbox");
             await new EmailMailboxWriter().WriteAsync(mailbox, mboxPath);
@@ -214,7 +214,7 @@ public sealed class EmailReaderContractTests {
 
     [Fact]
     public void EnforcesMapiPropertyAndWriterOutputLimits() {
-        EmailDocument source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "bounded" };
+        EmailDocument source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("bounded");
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(

@@ -222,9 +222,6 @@ namespace OfficeIMO.Visio.Diagrams {
             return this;
         }
 
-        /// <summary>Adds a subnet-style background zone around automatically placed topology nodes.</summary>
-        public VisioNetworkTopologyDiagramBuilder Subnet(string id, string text, params string[] nodeIds) => Zone(id, text, nodeIds);
-
         /// <summary>Adds and marks a root node used as the starting point for automatic layout.</summary>
         public VisioNetworkTopologyDiagramBuilder Root(string id, string text, VisioNetworkNodeKind kind = VisioNetworkNodeKind.Internet) {
             Node(id, text, kind);

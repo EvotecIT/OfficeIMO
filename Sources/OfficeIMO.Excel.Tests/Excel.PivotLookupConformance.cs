@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
                         int rows = name == "Lookups" ? 165 : 35;
                         int column = name == "Lookups" ? 2 : 1;
                         sheet.ClearCachedFormulaResults();
-                        Assert.Equal(rows, sheet.RecalculateSupportedFormulas());
+                        Assert.Equal(rows, sheet.Calculate());
                         var expected = oracle.GetSheet(name).ReadRange(column == 2 ? $"B1:B{rows}" : $"A1:A{rows}");
                         for (int row = 1; row <= rows; row++) {
                             object? actual = sheet.Cell(row, column).GetValue().Value;
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.GetSheet("Sum");
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotSum", "Metric"));
             document.GetSheet("LookupEdges").ClearCachedFormulaResults();
-            Assert.True(document.GetSheet("LookupEdges").RecalculateSupportedFormulas() < 35);
+            Assert.True(document.GetSheet("LookupEdges").Calculate() < 35);
             Assert.Null(document.GetSheet("LookupEdges").Cell(2, 1).GetValue().Value);
         }
 
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#REF!", actual.Value);
             var lookup = document.GetSheet("LookupEdges");
             lookup.ClearCachedFormulaResults();
-            lookup.RecalculateSupportedFormulas();
+            lookup.Calculate();
             Assert.Equal("#REF!", lookup.Cell(2, 1).GetValue().Value);
         }
 
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
             var lookup = document.GetSheet("LookupEdges");
             lookup.Cell(1, 1).Formula("GETPIVOTDATA(\"SecondMeasure\",Sum!A1)");
             lookup.ClearCachedFormulaResults();
-            lookup.RecalculateSupportedFormulas();
+            lookup.Calculate();
             Assert.Null(lookup.Cell(1, 1).GetValue().Value);
         }
     }

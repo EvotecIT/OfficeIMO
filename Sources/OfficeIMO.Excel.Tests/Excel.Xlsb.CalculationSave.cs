@@ -154,7 +154,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         else document.Save(output, ExcelFileFormat.Xlsb, options);
         using var loaded = encryptedOutput ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
         Assert.Equal(4, OfficeIMO.Excel.OpenXml.ExcelPartRef.ChartsheetParts(loaded).Count());
-        Assert.Equal(document.ExtractMacros(), loaded.ExtractMacros());
+        Assert.Equal(document.GetVbaProjectBytes(), loaded.GetVbaProjectBytes());
         var cell = loaded.Sheets[0].TryGetExistingCell(200, 4)!;
         Assert.Equal("1+2", cell.CellFormula?.Text);
         if (mode == "clear") Assert.Equal(string.Empty, loaded.Sheets[0].GetCellText(cell));
@@ -169,7 +169,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
     [Fact]
     public void Fresh_workbooks_and_document_level_calculation_settings_apply_to_native_saves() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).Formula("1+2"); sheet.RecalculateSupportedFormulas();
+        sheet.Cell(1, 1).Formula("1+2"); sheet.Calculate();
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
         Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));
@@ -184,7 +184,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
     [InlineData(true)]
     public void Clearing_opaque_native_formula_cache_keeps_tokens_on_a_subsequent_edit(bool encryptedOutput) {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).Formula("1+2"); sheet.RecalculateSupportedFormulas();
+        sheet.Cell(1, 1).Formula("1+2"); sheet.Calculate();
         byte[] source = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         byte[] refError = { 0x4A, 0, 0, 0, 0, 0, 0 }; // Valid BIFF12 PtgRefErrV, deliberately outside the text projection subset.
         using var edited = new MemoryStream(); edited.Write(source, 0, source.Length);

@@ -8,13 +8,13 @@ public sealed class IWorkPagesParagraphLayout {
 
     /// <summary>Creates a paragraph layout with positive relative line spacing and nonnegative before/after spacing.</summary>
     /// <param name="lineSpacingMultiplier">Relative line height; 1 means single spacing.</param>
-    /// <param name="spaceBefore">Additional space before the paragraph; unset is zero.</param>
-    /// <param name="spaceAfter">Additional space after the paragraph; unset is zero.</param>
+    /// <param name="spacingBefore">Additional space before the paragraph; unset is zero.</param>
+    /// <param name="spacingAfter">Additional space after the paragraph; unset is zero.</param>
     /// <param name="tabStops">Custom stops, copied and sorted by position. Positions must be unique.</param>
-    public IWorkPagesParagraphLayout(float lineSpacingMultiplier = 1, OfficeLength? spaceBefore = null,
-        OfficeLength? spaceAfter = null, IEnumerable<IWorkTabStop>? tabStops = null) {
+    public IWorkPagesParagraphLayout(float lineSpacingMultiplier = 1, OfficeLength? spacingBefore = null,
+        OfficeLength? spacingAfter = null, IEnumerable<IWorkTabStop>? tabStops = null) {
         IWorkCreationValidation.ValidatePositive(lineSpacingMultiplier, nameof(lineSpacingMultiplier));
-        foreach (var (value, name) in new[] { (IWorkUnits.ToPoints(spaceBefore, 0f), nameof(spaceBefore)), (IWorkUnits.ToPoints(spaceAfter, 0f), nameof(spaceAfter)) }) {
+        foreach (var (value, name) in new[] { (IWorkUnits.ToPoints(spacingBefore, 0f), nameof(spacingBefore)), (IWorkUnits.ToPoints(spacingAfter, 0f), nameof(spacingAfter)) }) {
             IWorkCreationValidation.ValidateFinite(value, name);
             if (value < 0) throw new ArgumentOutOfRangeException(name, "Paragraph spacing cannot be negative.");
         }
@@ -25,8 +25,8 @@ public sealed class IWorkPagesParagraphLayout {
         if (stops.Select(stop => stop.PositionPoints).Distinct().Count() != stops.Length)
             throw new ArgumentException("Custom tab positions must be unique.", nameof(tabStops));
         LineSpacingMultiplier = lineSpacingMultiplier;
-        SpaceBeforePoints = IWorkUnits.ToPoints(spaceBefore, 0f) == 0 ? 0 : IWorkUnits.ToPoints(spaceBefore, 0f);
-        SpaceAfterPoints = IWorkUnits.ToPoints(spaceAfter, 0f) == 0 ? 0 : IWorkUnits.ToPoints(spaceAfter, 0f);
+        SpaceBeforePoints = IWorkUnits.ToPoints(spacingBefore, 0f) == 0 ? 0 : IWorkUnits.ToPoints(spacingBefore, 0f);
+        SpaceAfterPoints = IWorkUnits.ToPoints(spacingAfter, 0f) == 0 ? 0 : IWorkUnits.ToPoints(spacingAfter, 0f);
         TabStops = Array.AsReadOnly(stops);
     }
 
@@ -34,10 +34,10 @@ public sealed class IWorkPagesParagraphLayout {
     public float LineSpacingMultiplier { get; }
     internal float SpaceBeforePoints { get; }
     /// <summary>Gets additional space before the paragraph.</summary>
-    public OfficeLength SpaceBefore => IWorkUnits.FromPoints(SpaceBeforePoints);
+    public OfficeLength SpacingBefore => IWorkUnits.FromPoints(SpaceBeforePoints);
     internal float SpaceAfterPoints { get; }
     /// <summary>Gets additional space after the paragraph.</summary>
-    public OfficeLength SpaceAfter => IWorkUnits.FromPoints(SpaceAfterPoints);
+    public OfficeLength SpacingAfter => IWorkUnits.FromPoints(SpaceAfterPoints);
     /// <summary>Gets custom tab stops in increasing position order.</summary>
     public IReadOnlyList<IWorkTabStop> TabStops { get; }
 

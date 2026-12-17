@@ -34,6 +34,14 @@ public sealed partial class TomlDocument : IDisposable {
     /// <summary>Creates an empty document in memory. Save it with <see cref="Save(string, TomlSaveOptions?, System.Threading.CancellationToken)"/> or <see cref="Save(Stream, TomlSaveOptions?, System.Threading.CancellationToken)"/>.</summary>
     public static TomlDocument Create() => new TomlDocument(string.Empty, byteOrderMark: false, filePath: null);
 
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static TomlDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
+
     /// <summary>
     /// Creates an empty document that <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/> writes to <paramref name="path"/>. Nothing is written until
     /// it is saved.

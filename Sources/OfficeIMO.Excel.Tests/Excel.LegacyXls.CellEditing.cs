@@ -26,7 +26,7 @@ public sealed class ExcelLegacyCellEditingTests {
         sheet.Cell(200, 3).Value(true);
         sheet.Cell(201, 3).Value("Added Unicode Łódź value");
         sheet.Cell(200, 4).Formula("1+2");
-        sheet.RecalculateSupportedFormulas();
+        sheet.Calculate();
         sheet.Cell(201, 3).Bold();
         sheet.Cell(202, 3).Value("removed cell");
         ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "C202").Remove();
@@ -56,7 +56,7 @@ public sealed class ExcelLegacyCellEditingTests {
             using var document = ExcelDocument.Load(new MemoryStream(bytes));
             document.Sheets[0].Cell(200 + iteration, 1).Value(3.141592653589793D);
             document.Sheets[0].Cell(200 + iteration, 2).Formula("'Data'!A" + (200 + iteration) + "+1");
-            document.Sheets[0].RecalculateSupportedFormulas();
+            document.Sheets[0].Calculate();
             bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             int count = LegacyXlsWorkbook.Load(new MemoryStream(bytes)).CellFormats.Count;
             Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out _));

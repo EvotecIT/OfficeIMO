@@ -252,24 +252,24 @@ public static partial class WordRtfConverterExtensions {
         }
     }
 
-    private static RtfParagraphBorderStyle ToRtfParagraphBorderStyle(WordBorderStyle? value) {
-        if (value == WordBorderStyle.Double) return RtfParagraphBorderStyle.Double;
-        if (value == WordBorderStyle.Dotted) return RtfParagraphBorderStyle.Dotted;
-        if (value == WordBorderStyle.Dashed) return RtfParagraphBorderStyle.Dashed;
-        if (value == WordBorderStyle.Nil || value == WordBorderStyle.None) return RtfParagraphBorderStyle.None;
-        if (value == WordBorderStyle.Single) return RtfParagraphBorderStyle.Single;
-        return RtfParagraphBorderStyle.None;
+    private static RtfBorderStyle ToRtfParagraphBorderStyle(WordBorderStyle? value) {
+        if (value == WordBorderStyle.Double) return RtfBorderStyle.Double;
+        if (value == WordBorderStyle.Dotted) return RtfBorderStyle.Dotted;
+        if (value == WordBorderStyle.Dashed) return RtfBorderStyle.Dashed;
+        if (value == WordBorderStyle.Nil || value == WordBorderStyle.None) return RtfBorderStyle.None;
+        if (value == WordBorderStyle.Single) return RtfBorderStyle.Single;
+        return RtfBorderStyle.None;
     }
 
-    private static WordBorderStyle? ToWordParagraphBorderStyle(RtfParagraphBorderStyle value) {
+    private static WordBorderStyle? ToWordParagraphBorderStyle(RtfBorderStyle value) {
         switch (value) {
-            case RtfParagraphBorderStyle.Double:
+            case RtfBorderStyle.Double:
                 return WordBorderStyle.Double;
-            case RtfParagraphBorderStyle.Dotted:
+            case RtfBorderStyle.Dotted:
                 return WordBorderStyle.Dotted;
-            case RtfParagraphBorderStyle.Dashed:
+            case RtfBorderStyle.Dashed:
                 return WordBorderStyle.Dashed;
-            case RtfParagraphBorderStyle.Single:
+            case RtfBorderStyle.Single:
                 return WordBorderStyle.Single;
             default:
                 return WordBorderStyle.Nil;

@@ -18,7 +18,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         using var document = ExcelDocument.Load(Fixture);
         Assert.Equal(10, document.Sheets.Count);
         Assert.Equal(4, ExcelPartRef.ChartsheetParts(document).Count());
-        Assert.True(document.HasMacros);
+        Assert.True(document.HasVbaProject);
         Assert.Contains(document.ReadVbaProject()!.Modules, item => item.Name == "PreservationNotes");
         document.Sheets[0].Cell(1, 1).Value("Edited inert preservation value");
         using var destination = new MemoryStream();
@@ -34,7 +34,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
         Assert.Equal("Edited inert preservation value", reloaded.Sheets[0].Cell(1, 1).GetValue<string>());
         Assert.Equal(4, ExcelPartRef.ChartsheetParts(reloaded).Count());
-        Assert.True(reloaded.HasMacros);
+        Assert.True(reloaded.HasVbaProject);
         Assert.Equal(saved, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
@@ -59,7 +59,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         var image = new OfficeIMO.Drawing.OfficeRasterImage(4, 2, OfficeIMO.OfficeColor.Transparent);
         image.Fill(OfficeIMO.OfficeColor.Blue);
         document.Sheets[0].AddImage(3, 2, OfficeIMO.Drawing.OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
-        document.RemoveMacros();
+        document.RemoveVbaProject();
         var reports = new List<OfficeIMO.OfficeConversionReport>();
 
         document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });

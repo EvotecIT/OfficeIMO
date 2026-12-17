@@ -13,7 +13,7 @@ public static class DjVuDocumentImageConversionExtensions {
         OfficeImageReportDelivery.Images(options, "DjVu", () => CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this DjVuDocument document,
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this DjVuDocument document,
         DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.ImagesAsync(options, "DjVu", () => CreateOperation(document, options).ExportAsync(cancellationToken));
 

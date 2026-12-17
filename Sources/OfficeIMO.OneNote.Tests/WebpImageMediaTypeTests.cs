@@ -7,7 +7,7 @@ public sealed class WebpImageMediaTypeTests {
     public void ReopenedWebpImageRetainsMediaTypeAndPayload(string fileName) {
         // The native store preserves opaque payloads; format decoding belongs to the image owner.
         byte[] payload = { 1, 2, 3, 4 };
-        var section = new OneNoteSection { Name = "Images" };
+        var section = OneNoteSection.Create().Name("Images");
         var page = new OneNotePage { Title = "WebP" };
         page.DirectContent.Add(new OneNoteImage {
             FileName = fileName,

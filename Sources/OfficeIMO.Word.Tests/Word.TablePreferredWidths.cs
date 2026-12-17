@@ -90,7 +90,7 @@ public partial class Word {
         WordTable clone;
         WordDocument result = source;
         switch (boundary) {
-            case "table": clone = Assert.Single(outer.CloneAfterSelf().Rows[0].Cells[0].NestedTables); break;
+            case "table": clone = Assert.Single(outer.Clone().Rows[0].Cells[0].NestedTables); break;
             case "row": clone = Assert.Single(outer.AddRowFromTemplate(outer.Rows[0]).Cells[0].NestedTables); break;
             case "section":
                 source.Sections[0].Duplicate();

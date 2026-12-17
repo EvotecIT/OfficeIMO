@@ -38,11 +38,11 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content =>
                         content
-                            .Column(column => column.Item().Paragraph(p => p.AddText("BeforeRow"), style: tightParagraph))
+                            .Item(column => column.Paragraph(p => p.AddText("BeforeRow"), style: tightParagraph))
                             .Row(row => row
                                 .PercentColumn(50, column => column.Paragraph(p => p.AddText("LeftDefaultGap"), style: tightParagraph))
                                 .PercentColumn(50, column => column.Paragraph(p => p.AddText("RightDefaultGap"), style: tightParagraph)))
-                            .Column(column => column.Item().Paragraph(p => p.AddText("AfterRow"), style: tightParagraph)))))
+                            .Item(column => column.Paragraph(p => p.AddText("AfterRow"), style: tightParagraph)))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -84,9 +84,9 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content =>
                         content
-                            .Column(column => {
+                            .Item(column => {
                                 for (int i = 0; i < 10; i++) {
-                                    column.Item().Paragraph(p => p.AddText("IntroLine" + i.ToString(CultureInfo.InvariantCulture)), style: tightParagraph);
+                                    column.Paragraph(p => p.AddText("IntroLine" + i.ToString(CultureInfo.InvariantCulture)), style: tightParagraph);
                                 }
                             })
                             .Row(row => row

@@ -325,7 +325,7 @@ pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
 ## Conversion settings on `PdfCreateOptions`
 
-Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
+Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Calling `TextFallbacks(...)` respects the system font policy. Switching groups or selecting `None` removes the previous automatic fallbacks and keeps your registered fonts. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
 
 ## PDF limit names
 
@@ -981,14 +981,14 @@ Indents are named after the edge they start from. They still measure from the le
 
 ## PDF paragraph, heading and list line height
 
-Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = PdfLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.
+Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = OfficeLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.
 
 ```csharp
 // Before
 var style = new PdfParagraphStyle { LineHeight = 1.4 };
 
 // After
-var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.4) };
+var style = new PdfParagraphStyle { LineSpacing = OfficeLineSpacing.Multiple(1.4) };
 ```
 
 ## PDF spacing before
@@ -1201,3 +1201,47 @@ Set the BaseDirection property or call the fluent extension. Both validate the d
 ## Use the rewrite preservation report for one source and result
 
 The scenario matrix is internal test infrastructure. Run the rewrite, then compare the source and result with the document proof API. For a batch, collect one report per document.
+
+## Shared line spacing and PDF profiles
+
+Use `OfficeLineSpacing.Multiple(1.4)`, `Exact(height)` or `AtLeast(height)` for paragraph, heading and list styles. Set `NaturalLineHeightMultiplier` on the style for the natural height used with a minimum. Use `OfficeConversionProfile` for PDF output profiles.
+
+## Element and free-text alignment
+
+Call `.Alignment(OfficeAlignment.Center)` on a PDF element. Use the named argument `textAlignment` for the text inside a free-text annotation. The separate `alignment` argument still positions the block.
+
+## Read PDF modification permissions
+
+Use the spelling `DocMdp` for .NET members on both security and signature revision results. PDF dictionaries still use `DocMDP`.
+
+## Compose pages and group content
+
+Replace `scope.Section(page => ...)` with `scope.Page(page => ...)`. Replace `content.Column(c => c.Item().Paragraph("Hello"))` with `content.Item(c => c.Paragraph("Hello"))` or call `content.Paragraph("Hello")` directly. Titled sections and multi-column layouts are unchanged.
+
+## Supply a cell for table summaries
+
+Supply a first string or `PdfTableCell` before additional cells, or pass a nonempty array as `cells:`. Omit the call when there is no summary row.
+
+## Select one whitespace mode
+
+Replace `PreserveTextWhitespace = true` with `TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted` and false with `PdfTextWhitespaceMode.Collapse`. Use `Preserve` to keep spaces within a line while discarding excess spaces at a wrap. Copy the enum value directly. Omit the setting to inherit converter defaults.
+
+## Align a cell icon
+
+Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for icons. Leave the property null to follow the cell. Map by name and recompile property and fluent calls.
+
+## Reuse the shared text dictionary
+
+Import `OfficeIMO.Drawing` and replace `PdfHyphenationLexicon` with `OfficeTextHyphenationLexicon` and `PdfTextHyphenationCallback` with `OfficeTextHyphenationCallback`. Keep the same entries and breakpoint functions. Recompile PDF options, document and page builder calls, including lambdas.
+
+## Use one row type for plain and rich PDF tables
+
+Project existing pairs with `rows.Select(pair => new PdfKeyValueRow(pair.Key, pair.Value))`. Use `new PdfKeyValueRow(key, value)` for plain text and `PdfKeyValueRow.Rich(keyRuns, valueRuns)` for formatted rows. Both table entry points accept `[new("Key", "Value")]`.
+
+## Create formatted table cells with RichTextCell
+
+Replace run-based constructors and factories with `PdfTableCell.RichTextCell(runs, columnSpan: 2, rowSpan: 3)`. Pass links, destinations, images, check boxes and form fields by name. Recompile existing RichTextCell calls because its optional parameter list grew. Plain cells still accept nullable text.
+
+## Read generated bytes through the common result contract
+
+Use `result.Value` for a defensive copy or an empty array after failure. Use `result.RequireValue()` to throw on failure with the original exception as the cause. Update serialized result consumers to read `Value`.

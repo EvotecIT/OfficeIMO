@@ -9,6 +9,22 @@
   ],
   "entries": [
     {
+      "id": "excel-embedded-payloads",
+      "title": "Excel embedded payloads use the shared inspection API",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.GetEmbeddedPayloads(bool includeSha256)",
+        "ExcelDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions, CancellationToken)",
+        "ExcelDocument.ExtractEmbeddedPayload(string, long?)",
+        "ExcelDocument.SaveEmbeddedPayload(string, string, long?)"
+      ],
+      "new": [
+        "ExcelDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken)",
+        "ExcelDocument.OpenEmbeddedPayload(string id, long maxBytes, CancellationToken)"
+      ],
+      "replacement": "Call `GetEmbeddedPayloads()` for bounded metadata. Length can be unknown until read. To get lengths and digests, call `GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true })`. Open a detached stream with `using Stream payload = workbook.OpenEmbeddedPayload(id, maxBytes)` and copy it to your destination."
+    },
+    {
       "id": "excel-set-methods",
       "title": "Excel `Set...` methods",
       "action": "rename",
@@ -1017,21 +1033,30 @@
     },
     {
       "id": "excel-save-macros-path",
-      "title": "`ExcelDocument.SaveMacros` takes `path` and an optional size limit",
-      "action": "change",
+      "title": "Excel uses the shared VBA project API",
+      "action": "merge",
       "old": [
-        "ExcelDocument.SaveMacros"
+        "ExcelDocument.HasMacros",
+        "ExcelDocument.AddMacro(...)",
+        "ExcelDocument.ExtractMacros(long?)",
+        "ExcelDocument.SaveMacros",
+        "ExcelDocument.RemoveMacros()",
+        "ExcelDocument.InspectVbaProject(bool)",
+        "ExcelDocument.InspectVbaProject(bool, long)"
       ],
       "new": [
-        "ExcelDocument.SaveMacros(string, long?)"
+        "ExcelDocument.HasVbaProject",
+        "ExcelDocument.AddVbaProject(...)",
+        "ExcelDocument.GetVbaProjectBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)",
+        "ExcelDocument.RemoveVbaProject()",
+        "ExcelDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes)"
       ],
-      "replacement": "`SaveMacros(string path, long? maxBytes = null)` has the same shape as Word. Only callers that pass the file argument by name need a change.",
-      "renames": [
-        {
-          "old": "SaveMacros(filePath:",
-          "new": "SaveMacros(path:"
-        }
-      ]
+      "replacement": "Use `HasVbaProject` and `AddVbaProject`. For named arguments, use `path` or `bytes`. Read with `GetVbaProjectBytes()`, which returns null when the project is absent. Inspection and reading default to 64 MiB and require a positive byte limit. `RemoveVbaProject()` reports whether a project was removed.",
+      "example": {
+        "language": "csharp",
+        "before": "workbook.SaveMacros(path);",
+        "after": "if (workbook.GetVbaProjectBytes() is { } bytes) File.WriteAllBytes(path, bytes);"
+      }
     },
     {
       "id": "excel-create-file-conflict",
@@ -1981,6 +2006,59 @@
           "new": "new ExcelAccessibilityOptions { RequireAltText = false }"
         }
       ]
+    },
+    {
+      "id": "calculate-supported-formulas",
+      "title": "Calculate cached formula results",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.RecalculateSupportedFormulas",
+        "ExcelSheet.RecalculateSupportedFormulas"
+      ],
+      "new": [
+        "ExcelDocument.Calculate",
+        "ExcelSheet.Calculate"
+      ],
+      "replacement": "Use `workbook.Calculate()` or `sheet.Calculate()`. Each returns the number of updated formula cells and leaves unsupported formulas for the spreadsheet application."
+    },
+    {
+      "id": "baseline-names",
+      "title": "Excel rich text baseline",
+      "action": "rename",
+      "old": [
+        "ExcelRichTextRun.VerticalTextAlignment",
+        "ExcelVisualTextRun.VerticalTextAlignment",
+        "ExcelColumnStyleByHeaderBuilder.VerticalTextAlignment"
+      ],
+      "new": [
+        "Baseline"
+      ],
+      "replacement": "Use `run.Baseline = OfficeTextBaseline.Superscript` to raise text. The column style builder uses `.Baseline(...)` and the visual snapshot exposes `Baseline`."
+    },
+    {
+      "id": "definition-underline",
+      "title": "Choose an underline style on a named or tabular style",
+      "action": "rename",
+      "old": [
+        "ExcelStyleDefinition.Underline"
+      ],
+      "new": [
+        "ExcelStyleDefinition.UnderlineStyle"
+      ],
+      "replacement": "Use `new ExcelStyleDefinition { UnderlineStyle = OfficeTextDecorationStyle.Double }` or call `.UnderlineStyle(style)`. On a cell or range, `Underline` remains a boolean switch."
+    },
+    {
+      "id": "apply-row-plan",
+      "title": "Apply a row mutation once",
+      "action": "merge",
+      "old": [
+        "ExcelRowMutationPlan.ApplyWithDiagnostics",
+        "ExcelRowMutationPlan.Apply() (void)"
+      ],
+      "new": [
+        "ExcelRowMutationPlan.Apply"
+      ],
+      "replacement": "Use `var result = plan.Apply(cancellationToken)` to get diagnostics. A standalone `plan.Apply();` still compiles. Rebuild binaries because the parameter list and return type changed. Use `() => plan.Apply()` for an Action. Plans are single-use."
     }
   ]
 }

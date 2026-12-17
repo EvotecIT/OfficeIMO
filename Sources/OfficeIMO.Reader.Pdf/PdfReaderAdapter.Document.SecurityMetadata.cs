@@ -11,7 +11,7 @@ internal static partial class PdfReaderAdapter {
             security.HasSignatures ||
             security.HasReadableEncryptionSettings ||
             security.HasIncrementalUpdates ||
-            security.HasDocMDPPermissions ||
+            security.HasDocMdpPermissions ||
             security.HasUsageRights ||
             security.HasDocumentSecurityStore;
         if (!hasSecurityState) {
@@ -46,7 +46,7 @@ internal static partial class PdfReaderAdapter {
             ["hasByteRange"] = ToMetadataText(security.HasByteRange),
             ["acroFormSignaturesExist"] = ToMetadataText(security.AcroFormSignaturesExist),
             ["acroFormAppendOnly"] = ToMetadataText(security.AcroFormAppendOnly),
-            ["hasDocMDPPermissions"] = ToMetadataText(security.HasDocMDPPermissions),
+            ["hasDocMDPPermissions"] = ToMetadataText(security.HasDocMdpPermissions),
             ["hasUsageRights"] = ToMetadataText(security.HasUsageRights),
             ["hasDocumentSecurityStore"] = ToMetadataText(security.HasDocumentSecurityStore),
             ["hasLongTermValidationEvidence"] = ToMetadataText(security.HasLongTermValidationEvidence),
@@ -86,10 +86,10 @@ internal static partial class PdfReaderAdapter {
         AddAttribute(attributes, "signatureFieldObjectNumbers", FormatPdfIntegerComponents(security.SignatureFieldObjectNumbers));
         AddAttribute(attributes, "signatureFieldNames", FormatPdfStringComponents(security.SignatureFieldNames));
         AddAttribute(attributes, "acroFormSignatureFlags", security.AcroFormSignatureFlags);
-        AddAttribute(attributes, "docMDPSignatureObjectNumber", security.DocMDPSignatureObjectNumber);
-        AddAttribute(attributes, "docMDPTransformMethod", security.DocMDPTransformMethod);
-        AddAttribute(attributes, "docMDPTransformVersion", security.DocMDPTransformVersion);
-        AddAttribute(attributes, "docMDPPermissionLevel", security.DocMDPPermissionLevel);
+        AddAttribute(attributes, "docMDPSignatureObjectNumber", security.DocMdpSignatureObjectNumber);
+        AddAttribute(attributes, "docMDPTransformMethod", security.DocMdpTransformMethod);
+        AddAttribute(attributes, "docMDPTransformVersion", security.DocMdpTransformVersion);
+        AddAttribute(attributes, "docMDPPermissionLevel", security.DocMdpPermissionLevel);
         AddAttribute(attributes, "usageRightsObjectNumbers", FormatPdfIntegerComponents(security.UsageRightsObjectNumbers));
         AddAttribute(attributes, "rootObjectNumber", security.RootObjectNumber);
         AddAttribute(attributes, "rootObjectGeneration", security.RootObjectGeneration);

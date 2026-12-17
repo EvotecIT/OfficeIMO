@@ -16,6 +16,8 @@ internal readonly struct YamlTextSegment {
 }
 
 public sealed partial class YamlDocument {
+    private System.IO.Stream? _destinationStream;
+
     private const int EncodeChunk = 8192;
 
     /// <summary>Saves the document to its <see cref="FilePath"/>, in the encoding it was loaded with. Untouched text is copied exactly.</summary>
@@ -23,7 +25,9 @@ public sealed partial class YamlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and the comments a reformat dropped.</returns>
     public OfficeConversionReport Save(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(AssociatedPath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? Save(stream, options, cancellationToken)
+            : Save(AssociatedPath(), options, cancellationToken);
 
     /// <summary>
     /// Saves the document to a file in the encoding it was loaded with, and makes the file its <see cref="FilePath"/>.
@@ -47,6 +51,7 @@ public sealed partial class YamlDocument {
             Write(limited, segments);
         }, cancellationToken, conflict);
         _path = fullPath;
+        _destinationStream = null;
         return saved.ToPath(fullPath, _parts.Count);
     }
 
@@ -79,7 +84,9 @@ public sealed partial class YamlDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and the comments a reformat dropped.</returns>
     public Task<OfficeConversionReport> SaveAsync(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        SaveAsync(AssociatedPath(), options, cancellationToken);
+        _destinationStream is { } stream
+            ? SaveAsync(stream, options, cancellationToken)
+            : SaveAsync(AssociatedPath(), options, cancellationToken);
 
     /// <summary>
     /// Asynchronously saves the document to a file in the encoding it was loaded with, and makes the file its <see cref="FilePath"/>.
@@ -103,6 +110,7 @@ public sealed partial class YamlDocument {
             await WriteAsync(limited, segments, token).ConfigureAwait(false);
         }, conflict, cancellationToken).ConfigureAwait(false);
         _path = fullPath;
+        _destinationStream = null;
         return saved.ToPath(fullPath, _parts.Count);
     }
 

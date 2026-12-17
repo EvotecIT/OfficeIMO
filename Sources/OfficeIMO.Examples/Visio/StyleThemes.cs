@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Visio {
                     .Decision("approved", "Approved?")
                     .Step("publish", "Publish decision")
                     .End("done", "Done")
-                    .Branch("approved", "No", "review"));
+                    .Connect("approved", "review", label: "No"));
 
             VisioPage flowPage = flowchart.Pages[0];
             flowPage.SelectByMaster("Decision").Style(process.Decision);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Examples.Visio {
                     .Decision("ready", "Ready?")
                     .Step("ship", "Ship")
                     .End("done", "Done")
-                    .Branch("ready", "No", "triage"));
+                    .Connect("ready", "triage", label: "No"));
             nativeDocument1.Save();
 
             if (openVisio) {

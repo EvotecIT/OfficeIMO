@@ -21,7 +21,7 @@ Describe 'Outlook mailbox migration commands' {
         $writer = $pstWriterType::Create($source)
         try {
             $folder = $writer.AddFolder('Example')
-            $message = $messageType::new()
+            $message = $messageType::Create()
             $message.Subject = 'Mailbox cmdlet proof'
             $message.Body.Text = 'One message for the migration command.'
             $null = $writer.AddItem($folder, $message)

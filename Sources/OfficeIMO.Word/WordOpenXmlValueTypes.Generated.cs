@@ -563,7 +563,7 @@ public enum WordHighlightColor {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordTableHorizontalAlignment {
+public enum WordHorizontalPlacement {
     /// <summary>Represents the Open XML value <c>left</c>.</summary>
     Left,
     /// <summary>Represents the Open XML value <c>center</c>.</summary>
@@ -584,16 +584,6 @@ public enum WordTableHorizontalAnchor {
     Margin,
     /// <summary>Represents the Open XML value <c>page</c>.</summary>
     Page,
-}
-
-/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordListLevelAlignment {
-    /// <summary>Represents the Open XML value <c>left</c>.</summary>
-    Left,
-    /// <summary>Represents the Open XML value <c>center</c>.</summary>
-    Center,
-    /// <summary>Represents the Open XML value <c>right</c>.</summary>
-    Right,
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
@@ -900,16 +890,6 @@ public enum WordTableOverlap {
     Never,
     /// <summary>Represents the Open XML value <c>overlap</c>.</summary>
     Overlap,
-}
-
-/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordTableAlignment {
-    /// <summary>Represents the Open XML value <c>left</c>.</summary>
-    Left,
-    /// <summary>Represents the Open XML value <c>center</c>.</summary>
-    Center,
-    /// <summary>Represents the Open XML value <c>right</c>.</summary>
-    Right,
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
@@ -1382,7 +1362,7 @@ internal static class WordOpenXmlValueTypeExtensions {
     internal static string ToOpenXmlToken(this WordHighlightColor value) =>
         (uint)(int)value < (uint)WordHighlightColorTokens.Length ? WordHighlightColorTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static readonly string[] WordTableHorizontalAlignmentTokens = {
+    private static readonly string[] WordHorizontalPlacementTokens = {
         "left",
         "center",
         "right",
@@ -1390,14 +1370,14 @@ internal static class WordOpenXmlValueTypeExtensions {
         "outside",
     };
 
-    internal static bool TryParseOpenXmlValue(string token, out WordTableHorizontalAlignment value) {
-        int index = Array.IndexOf(WordTableHorizontalAlignmentTokens, token);
-        value = index < 0 ? default : (WordTableHorizontalAlignment)index;
+    internal static bool TryParseOpenXmlValue(string token, out WordHorizontalPlacement value) {
+        int index = Array.IndexOf(WordHorizontalPlacementTokens, token);
+        value = index < 0 ? default : (WordHorizontalPlacement)index;
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableHorizontalAlignment value) =>
-        (uint)(int)value < (uint)WordTableHorizontalAlignmentTokens.Length ? WordTableHorizontalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
+    internal static string ToOpenXmlToken(this WordHorizontalPlacement value) =>
+        (uint)(int)value < (uint)WordHorizontalPlacementTokens.Length ? WordHorizontalPlacementTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableHorizontalAnchorTokens = {
         "text",
@@ -1413,21 +1393,6 @@ internal static class WordOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this WordTableHorizontalAnchor value) =>
         (uint)(int)value < (uint)WordTableHorizontalAnchorTokens.Length ? WordTableHorizontalAnchorTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] WordListLevelAlignmentTokens = {
-        "left",
-        "center",
-        "right",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out WordListLevelAlignment value) {
-        int index = Array.IndexOf(WordListLevelAlignmentTokens, token);
-        value = index < 0 ? default : (WordListLevelAlignment)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this WordListLevelAlignment value) =>
-        (uint)(int)value < (uint)WordListLevelAlignmentTokens.Length ? WordListLevelAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordListLevelSuffixTokens = {
         "tab",
@@ -1681,21 +1646,6 @@ internal static class WordOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this WordTableOverlap value) =>
         (uint)(int)value < (uint)WordTableOverlapTokens.Length ? WordTableOverlapTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] WordTableAlignmentTokens = {
-        "left",
-        "center",
-        "right",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out WordTableAlignment value) {
-        int index = Array.IndexOf(WordTableAlignmentTokens, token);
-        value = index < 0 ? default : (WordTableAlignment)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this WordTableAlignment value) =>
-        (uint)(int)value < (uint)WordTableAlignmentTokens.Length ? WordTableAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableWidthUnitTokens = {
         "nil",
@@ -2036,6 +1986,21 @@ internal static class WordOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this OfficePageOrientation value) =>
         (uint)(int)value < (uint)OfficePageOrientationTokens.Length ? OfficePageOrientationTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeHorizontalAlignmentTokens = {
+        "left",
+        "center",
+        "right",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeHorizontalAlignment value) {
+        int index = Array.IndexOf(OfficeHorizontalAlignmentTokens, token);
+        value = index < 0 ? default : (OfficeHorizontalAlignment)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeHorizontalAlignment value) =>
+        (uint)(int)value < (uint)OfficeHorizontalAlignmentTokens.Length ? OfficeHorizontalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
         new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");

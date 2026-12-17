@@ -220,35 +220,39 @@ public sealed class AccessReportExportTests {
             Assert.Equal(3, contents.Length);
             Assert.Equal(2, contents.Count(svg => svg.Contains("Second")));
             Assert.Single(contents, svg => svg.Contains("First"));
-            var order = new List<string>();
-            await pages.ToImagesAsync((result, token) => {
-                order.Add(result.Name!);
-                return Task.CompletedTask;
-            }, options);
-            Assert.Equal(new[] { "Page 2", "Page 1", "Page 2" }, order);
+            var converted = await pages.ToImagesAsync(options);
+            Assert.Equal(3, converted.Report.ItemsWritten);
+            Assert.Equal(new[] { "Page 2", "Page 1", "Page 2" }, converted.Value.Select(image => image.Name));
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
     }
 
     [Fact]
-    public void ImageConsumerSeesOnlyAcceptedPagesAndCanCancel() {
+    public void ImageProgressTracksOnlyAcceptedPagesAndCanCancel() {
         var pages = Pages(AccessFileFormat.Mdb).ToArray();
         var options = new AccessImageExportOptions { MaxTotalRasterPixels = 400 * 120, FontFamily = "Report Face" };
         Assert.Throws<InvalidOperationException>(() => pages.ToImages(options));
         options.Fonts.Add("Report Face", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
-        var accepted = new List<OfficeImageExportResult>();
-        var error = Assert.Throws<OfficeLimitExceededException>(() =>
-            pages.ToImages(accepted.Add, options));
+        var accepted = new List<string?>();
+        options.Progress = new ImageProgress(accepted.Add);
+        var error = Assert.Throws<OfficeLimitExceededException>(() => pages.ToImages(options));
         Assert.Equal(nameof(options.MaxTotalRasterPixels), error.LimitName);
-        Assert.Equal("Page 1", Assert.Single(accepted).Name);
+        Assert.Equal("Page 1", Assert.Single(accepted));
         accepted.Clear();
         using var cancellation = new CancellationTokenSource();
-        Assert.ThrowsAny<OperationCanceledException>(() => pages.ToImages(image => {
-            accepted.Add(image);
+        options.Progress = new ImageProgress(name => {
+            accepted.Add(name);
             cancellation.Cancel();
-        }, options, cancellation.Token));
+        });
+        Assert.ThrowsAny<OperationCanceledException>(() => pages.ToImages(options, cancellation.Token));
         Assert.Single(accepted);
+    }
+
+    private sealed class ImageProgress(Action<string?> completed) : IProgress<OfficeProgress> {
+        public void Report(OfficeProgress value) {
+            if (value.Stage == OfficeProgressStage.Completed) completed(value.Name);
+        }
     }
 
     [Fact]

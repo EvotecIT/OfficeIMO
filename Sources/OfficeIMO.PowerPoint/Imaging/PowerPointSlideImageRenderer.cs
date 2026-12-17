@@ -287,8 +287,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static string ResolvePowerPointDisplayText(string text, PowerPointTextRun? run, PowerPointParagraph? paragraph, bool markerRun = false) {
-            PowerPointCapitalization? capitalization = ResolvePowerPointCapitalization(run, paragraph);
-            if (markerRun || capitalization is not (PowerPointCapitalization.AllCaps or PowerPointCapitalization.SmallCaps)) {
+            OfficeCapitalization? capitalization = ResolvePowerPointCapitalization(run, paragraph);
+            if (markerRun || capitalization is not (OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps)) {
                 return text;
             }
 
@@ -298,7 +298,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static string ResolvePowerPointDisplayText(PowerPointTextBox textBox) {
             if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
-                    ResolvePowerPointCapitalization(node.Run, paragraph) is PowerPointCapitalization.AllCaps or PowerPointCapitalization.SmallCaps))) {
+                    ResolvePowerPointCapitalization(node.Run, paragraph) is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps))) {
                 return textBox.Text;
             }
 
@@ -307,14 +307,14 @@ namespace OfficeIMO.PowerPoint {
                     node.Run == null ? node.Text : ResolvePowerPointDisplayText(node.Text, node.Run, paragraph)))));
         }
 
-        private static PowerPointCapitalization? ResolvePowerPointCapitalization(PowerPointTextRun? run, PowerPointParagraph? paragraph) {
+        private static OfficeCapitalization? ResolvePowerPointCapitalization(PowerPointTextRun? run, PowerPointParagraph? paragraph) {
             if (run?.Capitalization.HasValue == true) return run.Capitalization;
             if (paragraph == null) return null;
             // DrawingML ST_TextCapsType tokens.
             return ParagraphDefaultRunProperties(paragraph).Attribute("cap") switch {
-                "none" => PowerPointCapitalization.None,
-                "small" => PowerPointCapitalization.SmallCaps,
-                "all" => PowerPointCapitalization.AllCaps,
+                "none" => OfficeCapitalization.None,
+                "small" => OfficeCapitalization.SmallCaps,
+                "all" => OfficeCapitalization.AllCaps,
                 _ => null
             };
         }
@@ -350,7 +350,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointTextBox textBox,
             List<OfficeDiagnostic> diagnostics) {
             if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
-                    ResolvePowerPointCapitalization(node.Run, paragraph) == PowerPointCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)))) {
+                    ResolvePowerPointCapitalization(node.Run, paragraph) == OfficeCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)))) {
                 return;
             }
 

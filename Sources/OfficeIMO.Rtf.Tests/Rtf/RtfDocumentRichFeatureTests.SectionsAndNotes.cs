@@ -219,7 +219,7 @@ public partial class RtfDocumentRichFeatureTests {
         first.Direction = RtfTextDirection.RightToLeft;
         first.AddColumn(width: OfficeLength.Points(150), spaceAfter: OfficeLength.Points(18));
         first.AddColumn(width: OfficeLength.Points(200), spaceAfter: OfficeLength.Points(0));
-        first.VerticalAlignment(RtfSectionVerticalAlignment.Center);
+        first.VerticalAlignment(OfficeSectionVerticalAlignment.Center);
         first.LineNumbering.CountBy(2).DistanceFromText(OfficeLength.Points(18)).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
         first.NoteSettings
             .FootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter)
@@ -232,7 +232,7 @@ public partial class RtfDocumentRichFeatureTests {
         first.AddParagraph("First");
         RtfSection second = document.AddSection(RtfSectionBreakKind.Continuous);
         second.ColumnCount = 1;
-        second.VerticalAlignment = RtfSectionVerticalAlignment.Bottom;
+        second.VerticalAlignment = OfficeSectionVerticalAlignment.Bottom;
         second.LineNumbering.CountBy(0).Restart(RtfLineNumberRestart.Continuous);
         second.AddParagraph("Second");
 
@@ -256,7 +256,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(360, read.Sections[0].LineNumbering.DistanceFromTextTwips);
         Assert.Equal(10, read.Sections[0].LineNumbering.StartNumber);
         Assert.Equal(RtfLineNumberRestart.EachPage, read.Sections[0].LineNumbering.Restart);
-        Assert.Equal(RtfSectionVerticalAlignment.Center, read.Sections[0].VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Center, read.Sections[0].VerticalAlignment);
         Assert.Equal(RtfTextDirection.RightToLeft, read.Sections[0].Direction);
         Assert.Equal(5, read.Sections[0].PageSetup.PrinterPaperSize);
         Assert.Equal(6, read.Sections[0].PageSetup.FirstPagePaperSource);
@@ -284,17 +284,17 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfPageBorderStyle.Dashed, read.Sections[0].PageSetup.PageBorders.Right.Style);
         Assert.Equal("Second", Assert.IsType<RtfParagraph>(Assert.Single(read.Sections[1].Blocks)).ToPlainText());
         Assert.Equal(RtfSectionBreakKind.Continuous, read.Sections[1].BreakKind);
-        Assert.Equal(RtfSectionVerticalAlignment.Bottom, read.Sections[1].VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Bottom, read.Sections[1].VerticalAlignment);
         Assert.Equal(0, read.Sections[1].LineNumbering.CountBy);
         Assert.Equal(RtfLineNumberRestart.Continuous, read.Sections[1].LineNumbering.Restart);
     }
 
     [Theory]
-    [InlineData(RtfSectionVerticalAlignment.Top, @"\vertalt")]
-    [InlineData(RtfSectionVerticalAlignment.Center, @"\vertalc")]
-    [InlineData(RtfSectionVerticalAlignment.Bottom, @"\vertalb")]
-    [InlineData(RtfSectionVerticalAlignment.Justified, @"\vertalj")]
-    public void Write_And_Read_Section_Vertical_Alignment_Controls(RtfSectionVerticalAlignment alignment, string controlWord) {
+    [InlineData(OfficeSectionVerticalAlignment.Top, @"\vertalt")]
+    [InlineData(OfficeSectionVerticalAlignment.Center, @"\vertalc")]
+    [InlineData(OfficeSectionVerticalAlignment.Bottom, @"\vertalb")]
+    [InlineData(OfficeSectionVerticalAlignment.Justified, @"\vertalj")]
+    public void Write_And_Read_Section_Vertical_Alignment_Controls(OfficeSectionVerticalAlignment alignment, string controlWord) {
         RtfDocument document = RtfDocument.Create();
         RtfSection section = document.AddSection();
         section.VerticalAlignment(alignment);

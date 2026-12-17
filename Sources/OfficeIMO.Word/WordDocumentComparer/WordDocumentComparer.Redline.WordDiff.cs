@@ -458,7 +458,7 @@ namespace OfficeIMO.Word {
                     if (content.Is(W, "rPr")) continue;
                     if (content.NamespaceId != W || WordDiffUnsupportedRunChildren.Contains(content.LocalName)) return false;
                     if (content.Is(W, "t")) {
-                        foreach (OfficeTextToken word in OfficeTextTokenizer.Words(content.InnerText)) {
+                        foreach (OfficeDiffToken word in OfficeTextTokenizer.Words(content.InnerText)) {
                             foreach (string part in SplitUnderscores(word.Text)) tokens.Add(new WordDiffToken("t\u001f" + part, part, default, runIndex));
                         }
                     } else if (content.LocalName is "footnoteReference" or "endnoteReference") {

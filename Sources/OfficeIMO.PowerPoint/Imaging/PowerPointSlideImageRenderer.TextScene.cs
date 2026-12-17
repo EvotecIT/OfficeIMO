@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (PowerPointEffectiveTextSegment part in ResolveTextSegments(run, paragraph, textBox)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointEffectiveRunStyle style = part.Style;
-                string value = style.Capitalization is PowerPointCapitalization.AllCaps or PowerPointCapitalization.SmallCaps
+                string value = style.Capitalization is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps
                     ? OfficeTextCaseTransformer.Apply(part.Text, OfficeTextCase.Uppercase, ResolvePowerPointRunCulture(style.Language)) : part.Text;
                 OfficeColor color = PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
                     ?? OfficeColor.Black;

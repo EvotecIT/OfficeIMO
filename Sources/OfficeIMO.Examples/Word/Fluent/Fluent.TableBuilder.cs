@@ -28,7 +28,7 @@ namespace OfficeIMO.Examples.Word
                     row4.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Ops") ?? string.Empty;
                     row4.Cells[2].Paragraphs[0].Text = System.Convert.ToString(91) ?? string.Empty;
                     table1.Style = WordTableStyle.TableGrid;
-                    table1.Alignment = WordTableAlignment.Center;
+                    table1.Alignment = OfficeHorizontalAlignment.Center;
                     table1.Width = WordTableWidth.Percent(100);
                     var table5 = document.AddTable(new[] { new[] { "Q", "Revenue", "Churn" }, new[] { "Q1", "1.1M", "2.1%" }, new[] { "Q2", "1.3M", "1.8%" } });
                     table5.Rows[0].RepeatHeaderRow = true;

@@ -144,11 +144,12 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
         System.Uri? url = Uri;
         if (url != null) ExcelImageUrlPolicy.RequireWebUrl(url.ToString());
         OfficeVisualConversionResult? visual = ParameterSetName == "Visual" ? ResolveVisual(InputObject!, nativePlacement: true) : null;
+        bool decorative = Decorative || visual?.Decorative == true && AltText == null && Title == null;
         var options = new ExcelImageOptions {
             Width = Width, Height = Height, ScalePercent = Scale,
             OffsetX = OffsetX, OffsetY = OffsetY, EndOffsetX = EndOffsetX, EndOffsetY = EndOffsetY,
-            Name = Name, AltTextTitle = Decorative ? null : Title ?? visual?.Title,
-            AltText = Decorative ? null : AltText ?? visual?.AltText,
+            Name = Name, Decorative = decorative, AltTextTitle = decorative ? null : Title ?? visual?.Title,
+            AltText = decorative ? null : AltText ?? visual?.AltText,
             LockAspectRatio = !NoLockAspectRatio, Placement = Placement, Rotation = Rotation
         };
         ExcelImage image;
@@ -164,7 +165,6 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
         } else {
             image = sheet.AddImage(Address, path!, options);
         }
-        if (Decorative || visual?.Decorative == true && AltText == null && Title == null) image.Decorative();
         if (PassThru) WriteObject(image);
     }
 

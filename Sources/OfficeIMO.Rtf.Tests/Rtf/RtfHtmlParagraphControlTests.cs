@@ -35,8 +35,8 @@ public class RtfHtmlParagraphControlTests {
         Assert.Equal(true, roundTripParagraph.AdjustRightIndent);
         Assert.Equal(false, roundTripParagraph.SnapToLineGrid);
         Assert.Equal(false, roundTripParagraph.WidowControl);
-        Assert.Equal(true, roundTripParagraph.SpaceBeforeAuto);
-        Assert.Equal(false, roundTripParagraph.SpaceAfterAuto);
+        Assert.Equal(true, roundTripParagraph.SpacingBeforeAuto);
+        Assert.Equal(false, roundTripParagraph.SpacingAfterAuto);
         Assert.Collection(roundTripParagraph.TabStops,
             tabStop => {
                 Assert.Equal(1440, tabStop.PositionTwips);

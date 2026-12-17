@@ -193,18 +193,17 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         OutlookTimeZoneDefinition timeZone = OutlookTimeZoneBinary.DecodeDefinition(
             FromHex(MicrosoftPacificRecurrenceDefinition));
         recurrence.TimeZoneId = timeZone.KeyName;
-        var source = new EmailDocument {
-            Format = EmailFileFormat.OutlookMsg,
-            OutlookItemKind = OutlookItemKind.Appointment,
-            MessageId = "series@example.com",
-            Subject = "Recurring",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .MessageId("series@example.com")
+            .Subject("Recurring")
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2007, 3, 26, 10, 0, 0, TimeSpan.FromHours(-7)),
                 End = new DateTimeOffset(2007, 3, 26, 10, 30, 0, TimeSpan.FromHours(-7)),
                 Recurrence = recurrence,
                 RecurrenceTimeZone = timeZone
-            }
-        };
+            });
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
         EmailReadResult read = new EmailDocumentReader().ReadDocument(eml);
@@ -250,17 +249,16 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             End = new DateTime(2026, 7, 20, 12, 0, 0),
             Subject = "Moved occurrence"
         });
-        var source = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Appointment,
-            MessageId = "editable-series@example.test",
-            Subject = "Editable series",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .MessageId("editable-series@example.test")
+            .Subject("Editable series")
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2026, 7, 6, 9, 0, 0, TimeSpan.Zero),
                 End = new DateTimeOffset(2026, 7, 6, 10, 0, 0, TimeSpan.Zero),
                 IsRecurring = true,
                 Recurrence = recurrence
-            }
-        };
+            });
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(eml).Document.Attachments,
@@ -292,16 +290,15 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         OutlookRecurrenceIcsImportResult imported = OutlookRecurrenceIcsConverter.Import(
             IcsRecurrenceRule.Parse("FREQ=WEEKLY;BYDAY=MO;COUNT=4"), importOptions);
         OutlookRecurrence recurrence = Assert.IsType<OutlookRecurrence>(imported.Recurrence);
-        var source = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Imported recurring task",
-            Task = new OutlookTask {
+        var source = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Imported recurring task")
+            .Task(new OutlookTask {
                 IsRecurring = true,
                 Start = new DateTimeOffset(2026, 7, 6, 9, 0, 0, TimeSpan.Zero),
                 Due = new DateTimeOffset(2026, 7, 6, 10, 0, 0, TimeSpan.Zero),
                 Recurrence = recurrence
-            }
-        };
+            });
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(eml).Document.Attachments,
@@ -327,11 +324,10 @@ public sealed class OutlookRecurrenceIcsConverterTests {
             Duration = TimeSpan.FromHours(1),
             DaysOfWeek = OutlookRecurrenceDays.Monday
         };
-        var source = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Task,
-            Subject = "Invalid recurring task",
-            Task = new OutlookTask { Recurrence = recurrence }
-        };
+        var source = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Task)
+            .Subject("Invalid recurring task")
+            .Task(new OutlookTask { Recurrence = recurrence });
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(
             source, EmailFileFormat.Eml);
@@ -348,15 +344,14 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         Buffer.BlockCopy(valid, 0, malformed, 0, valid.Length);
         malformed[malformed.Length - 1] = 0xFF;
         OutlookRecurrence recurrence = OutlookRecurrenceBinary.DecodeAppointment(malformed);
-        var source = new EmailDocument {
-            OutlookItemKind = OutlookItemKind.Appointment,
-            Subject = "Opaque recurring appointment",
-            Appointment = new OutlookAppointment {
+        var source = EmailDocument.Create()
+            .OutlookItemKind(OutlookItemKind.Appointment)
+            .Subject("Opaque recurring appointment")
+            .Appointment(new OutlookAppointment {
                 Start = new DateTimeOffset(2007, 3, 26, 10, 0, 0, TimeSpan.Zero),
                 End = new DateTimeOffset(2007, 3, 26, 10, 30, 0, TimeSpan.Zero),
                 Recurrence = recurrence
-            }
-        };
+            });
 
         OutlookRecurrenceIcsExportResult typedProjection = OutlookRecurrenceIcsConverter.Export(recurrence);
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(

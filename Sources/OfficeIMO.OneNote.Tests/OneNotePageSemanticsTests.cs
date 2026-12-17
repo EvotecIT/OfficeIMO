@@ -5,7 +5,7 @@ namespace OfficeIMO.OneNote.Tests;
 public sealed class OneNotePageSemanticsTests {
     [Fact]
     public void NamedPageSizesWriteCanonicalDimensionsForTheirOrientation() {
-        var section = new OneNoteSection { Name = "Page geometry" };
+        var section = OneNoteSection.Create().Name("Page geometry");
         section.AddPage(new OneNotePage {
             Title = "Portrait",
             PageSize = OneNotePageSize.Letter,
@@ -31,7 +31,7 @@ public sealed class OneNotePageSemanticsTests {
 
     [Fact]
     public void CustomPageSizeRequiresBothNativeDimensions() {
-        var section = new OneNoteSection { Name = "Custom page geometry" };
+        var section = OneNoteSection.Create().Name("Custom page geometry");
         section.AddPage(new OneNotePage {
             Title = "Incomplete custom page",
             PageSize = OneNotePageSize.Custom,
@@ -45,7 +45,7 @@ public sealed class OneNotePageSemanticsTests {
 
     [Fact]
     public void RoundTripsPageLayoutAndBackgroundPrintoutMetadata() {
-        var section = new OneNoteSection { Name = "Page semantics" };
+        var section = OneNoteSection.Create().Name("Page semantics");
         var page = new OneNotePage {
             Title = "Landscape printout",
             WidthHalfInches = 22,

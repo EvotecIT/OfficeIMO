@@ -4,7 +4,10 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.DjVu;
 
 /// <summary>An owned, immutable snapshot of a DjVu document and its explicitly resolved components.</summary>
-public sealed class DjVuDocument {
+public sealed class DjVuDocument : IDisposable {
+    /// <summary>Completes the document lifetime. The in-memory model holds no open input stream.</summary>
+    public void Dispose() { }
+
     internal readonly DjVuLoadOptions ReadOptions;
     internal readonly Dictionary<string, DjVuComponent> Components;
     private readonly Dictionary<string, IReadOnlyList<DjVuChunk>> _textChunks = new Dictionary<string, IReadOnlyList<DjVuChunk>>(StringComparer.Ordinal);
@@ -45,21 +48,47 @@ public sealed class DjVuDocument {
         cancellationToken.ThrowIfCancellationRequested();
         CheckSource(bytes.Length, snapshot);
         return new DjVuDocument(bytes.ToArray(), snapshot, cancellationToken);
-    }, static document => document.BookmarkDiagnostic is { } message ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) } : Array.Empty<OfficeDiagnostic>());
+    }, LoadDiagnostics);
 
     /// <summary>Loads from the current position of a readable stream, including non-seekable streams. Leaves the stream open.</summary>
     public static DjVuDocument Load(Stream stream, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DjVu, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("DjVu input stream must be readable.", nameof(stream));
         return LoadSnapshot(stream, options, cancellationToken, useFileLength: false);
-    }, static document => document.BookmarkDiagnostic is { } message ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) } : Array.Empty<OfficeDiagnostic>());
+    }, LoadDiagnostics);
 
     /// <summary>Loads a file and closes its handle before returning. Component IDs never trigger implicit file access.</summary>
     public static DjVuDocument Load(string path, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.DjVu, options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(path);
         using var stream = File.OpenRead(path);
         return LoadSnapshot(stream, options, cancellationToken, useFileLength: true);
-    }, static document => document.BookmarkDiagnostic is { } message ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) } : Array.Empty<OfficeDiagnostic>());
+    }, LoadDiagnostics);
+
+    /// <summary>Asynchronously reads a file and closes it before returning the document.</summary>
+    public static async Task<DjVuDocument> LoadAsync(string path, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+        return await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Asynchronously reads from the current position and leaves the caller's stream open.</summary>
+    public static Task<DjVuDocument> LoadAsync(Stream stream, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadDocumentAsync(OfficeLimitOwners.DjVu, options?.OnReport, async () => {
+            var snapshot = (options ?? new DjVuLoadOptions()).Snapshot();
+            byte[] source;
+            try {
+                source = await OfficeStreamReader.ReadForwardBytesAsync(stream, cancellationToken, snapshot.MaxInputBytes).ConfigureAwait(false);
+            } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
+                throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxInputBytes), snapshot.MaxInputBytes);
+            }
+            return new DjVuDocument(source, snapshot, cancellationToken);
+        }, LoadDiagnostics);
+
+    private static IEnumerable<OfficeDiagnostic> LoadDiagnostics(DjVuDocument document) =>
+        document.BookmarkDiagnostic is { } message
+            ? new[] { new OfficeDiagnostic("Bookmarks", OfficeDiagnosticSeverity.Warning, message) }
+            : Array.Empty<OfficeDiagnostic>();
 
     private static DjVuDocument LoadSnapshot(Stream stream, DjVuLoadOptions? options, CancellationToken cancellationToken,
         bool useFileLength) {

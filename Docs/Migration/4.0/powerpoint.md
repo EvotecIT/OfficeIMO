@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.PowerPoint`. [All 4.0 changes](README.md)
 
+## PowerPoint embedded payloads use the shared inspection API
+
+Call `GetEmbeddedPayloads()` for bounded metadata. Length can be unknown until read. To get lengths and digests, call `GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true })`.
+
 ## PowerPoint `Set...` methods
 
 Configuration methods of charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models drop the `Set` prefix and keep the same arguments; methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.
@@ -627,3 +631,23 @@ Pass the data and bounds to the composition methods. The layout engine uses the 
 | `context.AddLogoWall(logos, bounds, options)` | `context.AddLogoWall(logos, bounds)` |
 | `context.AddMetricStrip(metrics, bounds, variant)` | `context.AddMetricStrip(metrics, bounds)` |
 | `context.AddVisualFrame(bounds, imagePath, variant)` | `context.AddVisualFrame(bounds, imagePath)` |
+
+## Table header styling
+
+Use `table.FirstRow = true` to turn on first-row styling. Both properties used the same presentation attribute.
+
+## Use the same capitalization as Word
+
+Use `OfficeCapitalization.SmallCaps` or `OfficeCapitalization.AllCaps` from `OfficeIMO`. Map old values by name. PowerPoint used 1 for SmallCaps and 2 for AllCaps. The shared type uses 1 for AllCaps and 2 for SmallCaps. Pass null to inherit the text style.
+
+## Choose fonts for brand alternatives
+
+Omit either font argument to inherit that font from each design direction. The count overload now honors explicit `headingFontFamily: "Poppins"` and `bodyFontFamily: "Lato"` together. If you previously specified just one font and want to keep the other fixed, pass both. Recompile callers to pick up the new optional defaults.
+
+## Check binary presentation write loss
+
+Use `preflight.HasLoss` and inspect `preflight.Findings` for the omitted content.
+
+## Save a single slide with a report
+
+Use `var report = deck.ExportSlide(0, path: file, options: settings, cancellationToken: token)` or `await deck.ExportSlideAsync(0, stream: output)`. Replace named arguments `filePath` and `destination` with `path` and `stream`. Recompile positional calls and wrap void delegates in lambdas. The path extension selects the output format. Streams stay open.

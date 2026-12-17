@@ -7,7 +7,7 @@ public sealed partial class JupyterDocument : IDisposable {
     private readonly List<JupyterCell> _cells = new();
     private readonly Dictionary<string, JsonElement> _metadata;
     private readonly JsonDocument? _json;
-    private readonly string? _path;
+    private string? _path;
     private bool _disposed;
     private HashSet<string>? _editedMetadataKeys;
 
@@ -54,6 +54,14 @@ public sealed partial class JupyterDocument : IDisposable {
 
     /// <summary>Creates an in-memory nbformat 4.5 notebook.</summary>
     public static JupyterDocument Create() => new(null, null, 4, CurrentMinor);
+
+    /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
+    public static JupyterDocument Create(System.IO.Stream stream) {
+        global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
+        var document = Create();
+        document._destinationStream = stream;
+        return document;
+    }
 
     /// <summary>Creates an nbformat 4.5 notebook whose default save destination is the given path.</summary>
     public static JupyterDocument Create(string path) => new(GetPath(path), null, 4, CurrentMinor);

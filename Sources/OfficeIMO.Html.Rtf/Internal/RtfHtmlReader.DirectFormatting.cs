@@ -25,8 +25,8 @@ internal static partial class RtfHtmlReader {
             source.ShadingForegroundColorIndex = ReadInt(values, "ShadingForegroundColorIndex");
             source.ShadingPatternPercent = ReadInt(values, "ShadingPatternPercent");
             source.OutlineLevel = ReadInt(values, "OutlineLevel");
-            source.SpaceBeforeAuto = ReadBool(values, "SpaceBeforeAuto");
-            source.SpaceAfterAuto = ReadBool(values, "SpaceAfterAuto");
+            source.SpacingBeforeAuto = ReadBool(values, "SpaceBeforeAuto");
+            source.SpacingAfterAuto = ReadBool(values, "SpaceAfterAuto");
             source.LineSpacingMultiple = ReadBool(values, "LineSpacingMultiple");
             source.AutoHyphenation = ReadBool(values, "AutoHyphenation");
             source.ContextualSpacing = ReadBool(values, "ContextualSpacing");

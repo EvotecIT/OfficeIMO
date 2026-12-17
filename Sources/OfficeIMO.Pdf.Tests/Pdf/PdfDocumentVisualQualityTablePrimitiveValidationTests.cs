@@ -224,8 +224,8 @@ public partial class PdfDocumentVisualQualityTests {
                 .Compose(compose =>
                     compose.Page(page =>
                         page.Content(content =>
-                            content.Column(column =>
-                                column.Item().Table(new[] {
+                            content.Item(column =>
+                                column.Table(new[] {
                                     new[] { "A", "B" },
                                     new[] { "1", "2" }
                                 }, new PdfTableOptions { Alignment = (OfficeAlignment)99 })))))

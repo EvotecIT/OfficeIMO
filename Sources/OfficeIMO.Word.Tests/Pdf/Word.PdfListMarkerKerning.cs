@@ -58,7 +58,7 @@ public sealed class WordPdfListMarkerKerningTests {
         level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelText = "AV";
-        level.LevelJustification = WordListLevelAlignment.Right;
+        level.Alignment = OfficeHorizontalAlignment.Right;
         level.LevelSuffix = tabSuffix ? WordListLevelSuffix.Tab : WordListLevelSuffix.Nothing;
         var markerProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },

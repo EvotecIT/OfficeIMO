@@ -218,9 +218,6 @@ namespace OfficeIMO.Visio.Diagrams {
             return this;
         }
 
-        /// <summary>Adds a labeled branch connector between two nodes.</summary>
-        public VisioFlowchartBuilder Branch(string fromId, string label, string toId) => Connect(fromId, toId, label);
-
         /// <summary>Adds a semantic callout connected to a known flowchart node using a generated callout id.</summary>
         public VisioFlowchartBuilder Callout(string targetId, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");

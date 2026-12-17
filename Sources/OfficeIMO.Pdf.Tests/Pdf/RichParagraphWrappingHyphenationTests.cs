@@ -22,7 +22,7 @@ public class RichParagraphWrappingHyphenationTests {
 
     [Fact]
     public void HyphenationDictionary_NormalizesEntriesAndHonorsPrefixSuffixLimits() {
-        var dictionary = new PdfHyphenationLexicon(new[] {
+        var dictionary = new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(new[] {
             "ty-pog-ra-phy",
             "TYPOG-RAPHY"
         }, minimumPrefixLength: 2, minimumSuffixLength: 2);
@@ -30,25 +30,23 @@ public class RichParagraphWrappingHyphenationTests {
         Assert.Equal(1, dictionary.Count);
         Assert.True(dictionary.Contains("Typography"));
         Assert.Equal(new[] { 2, 5, 7 }, dictionary.GetBreakpoints("typography"));
-        Assert.Throws<ArgumentException>(() => new PdfHyphenationLexicon(new[] { "-invalid" }));
-        Assert.Throws<ArgumentException>(() => new PdfHyphenationLexicon(new[] { "a-b" }, minimumPrefixLength: 2));
+        Assert.Throws<ArgumentException>(() => new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(new[] { "-invalid" }));
+        Assert.Throws<ArgumentException>(() => new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(new[] { "a-b" }, minimumPrefixLength: 2));
     }
 
     [Fact]
-    public void PdfHyphenationDictionary_IsAThinSurfaceOverTheSharedTextLexiconContract() {
+    public void PdfHyphenationAcceptsSharedLexiconAndCallback() {
         string[] entries = { "ty-pog-ra-phy", "de-ter-min-is-tic" };
         var shared = new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(entries, minimumPrefixLength: 1, minimumSuffixLength: 1);
-        var pdf = new PdfHyphenationLexicon(entries, minimumPrefixLength: 1, minimumSuffixLength: 1);
-
-        Assert.Equal(shared.Count, pdf.Count);
-        Assert.Equal(shared.BreakMarker, pdf.BreakMarker);
-        Assert.Equal(shared.GetBreakpoints("TYPOGRAPHY"), pdf.GetBreakpoints("TYPOGRAPHY"));
-        Assert.Equal(shared.GetBreakpoints("deterministic"), pdf.GetBreakpoints("deterministic"));
+        var options = new PdfCreateOptions().UseTextHyphenationDictionary(shared);
+        Assert.Equal(shared.GetBreakpoints("TYPOGRAPHY"), options.TextHyphenationCallback!("TYPOGRAPHY"));
+        options.TextHyphenationCallback = shared.AsCallback();
+        Assert.Equal(shared.GetBreakpoints("deterministic"), options.Clone().TextHyphenationCallback!("deterministic"));
     }
 
     [Fact]
     public void GeneratedText_UsesFirstPartyHyphenationDictionary() {
-        var dictionary = new PdfHyphenationLexicon(new[] { "typog-ra-phy-mile-stone" });
+        var dictionary = new OfficeIMO.Drawing.OfficeTextHyphenationLexicon(new[] { "typog-ra-phy-mile-stone" });
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
@@ -68,7 +66,7 @@ public class RichParagraphWrappingHyphenationTests {
 
     [Fact]
     public void PdfOptions_ClonePreservesTextHyphenationCallback() {
-        PdfTextHyphenationCallback callback = token => token == "typographymilestone"
+        OfficeIMO.Drawing.OfficeTextHyphenationCallback callback = token => token == "typographymilestone"
             ? new[] { 10 }
             : Array.Empty<int>();
 
@@ -82,7 +80,7 @@ public class RichParagraphWrappingHyphenationTests {
     [Fact]
     public void GeneratedText_UsesTextHyphenationCallbackForLongUnspacedTokens() {
         int callbackCalls = 0;
-        PdfTextHyphenationCallback callback = token => {
+        OfficeIMO.Drawing.OfficeTextHyphenationCallback callback = token => {
             callbackCalls++;
             return token == "typographymilestone"
                 ? new[] { 10 }
@@ -112,7 +110,7 @@ public class RichParagraphWrappingHyphenationTests {
 
     [Fact]
     public void GeneratedText_RollsBackPartialHyphenationWhenLaterChunkCannotFit() {
-        PdfTextHyphenationCallback callback = token => token == "typographymilestone"
+        OfficeIMO.Drawing.OfficeTextHyphenationCallback callback = token => token == "typographymilestone"
             ? new[] { 1 }
             : Array.Empty<int>();
 

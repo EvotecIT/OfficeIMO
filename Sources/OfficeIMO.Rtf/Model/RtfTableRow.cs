@@ -35,7 +35,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
     public OfficeLength? LeftIndent { get; set; }
 
     /// <summary>Optional row alignment represented by <c>\trql</c>, <c>\trqc</c>, or <c>\trqr</c>.</summary>
-    public RtfTableAlignment? Alignment { get; set; }
+    public OfficeHorizontalAlignment? Alignment { get; set; }
 
     /// <summary>Preferred table width: a length, a percentage or automatic, carried by <c>\trwWidth</c>. Null means not specified.</summary>
     public RtfTableWidth? PreferredWidth {
@@ -109,19 +109,19 @@ public sealed partial class RtfTableRow : IRtfColorElement {
     public bool NoOverlap { get; set; }
 
     /// <summary>Horizontal positioning reference frame for this row.</summary>
-    public RtfTableHorizontalAnchor? HorizontalAnchor { get; set; }
+    public RtfFrameHorizontalAnchor? HorizontalAnchor { get; set; }
 
     /// <summary>Vertical positioning reference frame for this row.</summary>
-    public RtfTableVerticalAnchor? VerticalAnchor { get; set; }
+    public RtfFrameVerticalAnchor? VerticalAnchor { get; set; }
 
     /// <summary>Horizontal table placement mode for this row.</summary>
-    public RtfTableHorizontalPosition? HorizontalPosition { get; set; }
+    public RtfFrameHorizontalPosition? HorizontalPosition { get; set; }
 
     /// <summary>Horizontal position value for absolute placement modes.</summary>
     public OfficeLength? HorizontalOffset { get; set; }
 
     /// <summary>Vertical table placement mode for this row.</summary>
-    public RtfTableVerticalPosition? VerticalPosition { get; set; }
+    public RtfFrameVerticalPosition? VerticalPosition { get; set; }
 
     /// <summary>Vertical position value for absolute placement modes.</summary>
     public OfficeLength? VerticalOffset { get; set; }
@@ -158,7 +158,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
 
     /// <summary>Sets the row alignment.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetAlignment(RtfTableAlignment? alignment) {
+    internal RtfTableRow SetAlignment(OfficeHorizontalAlignment? alignment) {
         Alignment = alignment;
         return this;
     }
@@ -178,7 +178,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
     }
 
     /// <summary>Sets row background shading to a one-based color table index.</summary>
-    [PowerForge.Fluent.FluentMutator]
+    [PowerForge.Fluent.FluentMutator("BackgroundColorIndex")]
     internal RtfTableRow SetBackgroundColor(int? colorIndex) {
         BackgroundColorIndex = colorIndex;
         return this;
@@ -222,7 +222,7 @@ public sealed partial class RtfTableRow : IRtfColorElement {
 
     /// <summary>Sets the positioned table row anchors.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfTableRow SetPositionAnchors(RtfTableHorizontalAnchor? horizontalAnchor, RtfTableVerticalAnchor? verticalAnchor) {
+    internal RtfTableRow SetPositionAnchors(RtfFrameHorizontalAnchor? horizontalAnchor, RtfFrameVerticalAnchor? verticalAnchor) {
         HorizontalAnchor = horizontalAnchor;
         VerticalAnchor = verticalAnchor;
         return this;
@@ -231,9 +231,9 @@ public sealed partial class RtfTableRow : IRtfColorElement {
     /// <summary>Sets the positioned table row placement modes.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal RtfTableRow SetPosition(
-        RtfTableHorizontalPosition? horizontalPosition = null,
+        RtfFrameHorizontalPosition? horizontalPosition = null,
         OfficeLength? horizontalOffset = null,
-        RtfTableVerticalPosition? verticalPosition = null,
+        RtfFrameVerticalPosition? verticalPosition = null,
         OfficeLength? verticalOffset = null) {
         HorizontalPosition = horizontalPosition;
         HorizontalOffset = horizontalOffset;

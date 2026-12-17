@@ -14,16 +14,16 @@ namespace OfficeIMO.PowerPoint {
             global::OfficeIMO.OfficeLength? leftMargin = null,
             global::OfficeIMO.OfficeLength? hanging = null,
             OfficeLineSpacing? lineSpacing = null,
-            global::OfficeIMO.OfficeLength? spaceBefore = null,
-            global::OfficeIMO.OfficeLength? spaceAfter = null) {
+            global::OfficeIMO.OfficeLength? spacingBefore = null,
+            global::OfficeIMO.OfficeLength? spacingAfter = null) {
             Alignment = alignment;
             Level = level;
             Indent = indent;
             LeftMargin = leftMargin;
             Hanging = hanging;
             LineSpacing = lineSpacing;
-            SpaceBefore = spaceBefore;
-            SpaceAfter = spaceAfter;
+            SpacingBefore = spacingBefore;
+            SpacingAfter = spacingAfter;
         }
 
         /// <summary>
@@ -56,27 +56,27 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Space before the paragraph as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? SpaceBefore { get; }
+        public global::OfficeIMO.OfficeLength? SpacingBefore { get; }
 
         /// <summary>
         /// Space after the paragraph as a physical length.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? SpaceAfter { get; }
+        public global::OfficeIMO.OfficeLength? SpacingAfter { get; }
 
         /// <summary>
         /// A compact paragraph preset.
         /// </summary>
-        public static PowerPointParagraphStyle Compact => new(lineSpacing: OfficeLineSpacing.Multiple(1.0), spaceAfter: global::OfficeIMO.OfficeLength.Points(0));
+        public static PowerPointParagraphStyle Compact => new(lineSpacing: OfficeLineSpacing.Multiple(1.0), spacingAfter: global::OfficeIMO.OfficeLength.Points(0));
 
         /// <summary>
         /// A comfortable paragraph preset.
         /// </summary>
-        public static PowerPointParagraphStyle Comfortable => new(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+        public static PowerPointParagraphStyle Comfortable => new(lineSpacing: OfficeLineSpacing.Multiple(1.15), spacingAfter: global::OfficeIMO.OfficeLength.Points(2));
 
         /// <summary>
         /// A spacious paragraph preset.
         /// </summary>
-        public static PowerPointParagraphStyle Spacious => new(lineSpacing: OfficeLineSpacing.Multiple(1.3), spaceAfter: global::OfficeIMO.OfficeLength.Points(4));
+        public static PowerPointParagraphStyle Spacious => new(lineSpacing: OfficeLineSpacing.Multiple(1.3), spacingAfter: global::OfficeIMO.OfficeLength.Points(4));
 
         /// <summary>
         /// Applies the style to a paragraph.
@@ -105,11 +105,11 @@ namespace OfficeIMO.PowerPoint {
                 paragraph.LineSpacing = LineSpacing;
             }
 
-            if (SpaceBefore != null) {
-                paragraph.SpaceBefore = SpaceBefore;
+            if (SpacingBefore != null) {
+                paragraph.SpacingBefore = SpacingBefore;
             }
-            if (SpaceAfter != null) {
-                paragraph.SpaceAfter = SpaceAfter;
+            if (SpacingAfter != null) {
+                paragraph.SpacingAfter = SpacingAfter;
             }
         }
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointParagraphStyle WithAlignment(OfficeAlignment alignment) {
             return new PowerPointParagraphStyle(alignment, Level, Indent, LeftMargin, Hanging,
-                LineSpacing, SpaceBefore, SpaceAfter);
+                LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
@@ -126,7 +126,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointParagraphStyle WithLevel(int level) {
             return new PowerPointParagraphStyle(Alignment, level, Indent, LeftMargin, Hanging,
-                LineSpacing, SpaceBefore, SpaceAfter);
+                LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
@@ -134,7 +134,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointParagraphStyle WithIndent(global::OfficeIMO.OfficeLength? indent) {
             return new PowerPointParagraphStyle(Alignment, Level, indent, LeftMargin, Hanging,
-                LineSpacing, SpaceBefore, SpaceAfter);
+                LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
@@ -142,7 +142,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointParagraphStyle WithLeftMargin(global::OfficeIMO.OfficeLength? leftMargin) {
             return new PowerPointParagraphStyle(Alignment, Level, Indent, leftMargin, Hanging,
-                LineSpacing, SpaceBefore, SpaceAfter);
+                LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
@@ -150,7 +150,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointParagraphStyle WithHanging(global::OfficeIMO.OfficeLength? hanging) {
             return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, hanging,
-                LineSpacing, SpaceBefore, SpaceAfter);
+                LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
@@ -158,23 +158,23 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointParagraphStyle WithLineSpacing(OfficeLineSpacing? lineSpacing) {
             return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, Hanging,
-                lineSpacing, SpaceBefore, SpaceAfter);
+                lineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
         /// Returns a copy with a new space before physical length.
         /// </summary>
-        public PowerPointParagraphStyle WithSpaceBefore(global::OfficeIMO.OfficeLength? spaceBefore) {
+        public PowerPointParagraphStyle WithSpacingBefore(global::OfficeIMO.OfficeLength? spacingBefore) {
             return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, Hanging,
-                LineSpacing, spaceBefore, SpaceAfter);
+                LineSpacing, spacingBefore, SpacingAfter);
         }
 
         /// <summary>
         /// Returns a copy with a new space after physical length.
         /// </summary>
-        public PowerPointParagraphStyle WithSpaceAfter(global::OfficeIMO.OfficeLength? spaceAfter) {
+        public PowerPointParagraphStyle WithSpacingAfter(global::OfficeIMO.OfficeLength? spacingAfter) {
             return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, Hanging,
-                LineSpacing, SpaceBefore, spaceAfter);
+                LineSpacing, SpacingBefore, spacingAfter);
         }
     }
 }

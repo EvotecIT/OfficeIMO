@@ -261,7 +261,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         var options = Options();
         options.CreateOutlineFromHeadings = true;
         var style = new PdfHeadingStyle {
-            FontSize = global::OfficeIMO.OfficeLength.Points(12D), Bold = false, LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
+            FontSize = global::OfficeIMO.OfficeLength.Points(12D), Bold = false, LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), KeepWithNext = false,
             AnchoredCanvas = PictureStyle(topAndBottom ? PdfImageTextWrapKind.TopAndBottom :
                 PdfImageTextWrapKind.Square).AnchoredCanvas
@@ -302,10 +302,10 @@ public sealed class PdfAnchoredPictureWrappingTests {
         const double headerDistance = 18D;
         double tallHeader = Options().PageSetup.Size.Height.ToPoints() - Options().PageSetup.Margins.Bottom.ToPoints() - headerDistance - 2D * 15D;
         PdfDocument Document(Func<PdfRunningContentContext, double> headerHeight) => PdfDocument.Create(pdf => {
-            pdf.Section(page => page.Content(content => content.Paragraph(p => p.AddText("ANCHOR"),
+            pdf.Page(page => page.Content(content => content.Paragraph(p => p.AddText("ANCHOR"),
                 style: withPicture && !movingPicture
                     ? PictureStyle(PdfImageTextWrapKind.Square, paragraphY: false) : TextStyle())));
-            pdf.Section(page => {
+            pdf.Page(page => {
                 page.Header(header => header.Content(context =>
                     content => content.Spacer(global::OfficeIMO.OfficeLength.Points(headerHeight(context))), global::OfficeIMO.OfficeLength.Points(headerDistance)));
                 page.Content(content => {
@@ -354,7 +354,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
     };
 
     private static PdfParagraphStyle TextStyle() => new PdfParagraphStyle {
-        FontSize = global::OfficeIMO.OfficeLength.Points(12D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
+        FontSize = global::OfficeIMO.OfficeLength.Points(12D), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15D)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false
     };
 

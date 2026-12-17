@@ -3,19 +3,11 @@ using OfficeIMO.OneNote.Markdown;
 
 namespace OfficeIMO.OneNote.Html;
 
-/// <summary>Selects the HTML content contract.</summary>
-public enum OneNoteHtmlProjectionMode {
-    /// <summary>Writes reading-order headings, paragraphs, lists, tables, links and images through the shared Markdown model.</summary>
-    SemanticDocument = 0,
-    /// <summary>Draws each OneNote page as one SVG canvas, with the ink, pictures and text where the page has them.</summary>
-    VisualPages = 1
-}
-
 /// <summary>Controls OneNote-to-HTML conversion.</summary>
 /// <remarks>
 /// <see cref="Mode"/> chooses the content contract. <see cref="ProjectionOptions"/> configures
-/// <see cref="OneNoteHtmlProjectionMode.SemanticDocument"/>; <see cref="PageRendering"/> and <see cref="IncludeAccessibleText"/>
-/// configure <see cref="OneNoteHtmlProjectionMode.VisualPages"/>. The HTML page around either is
+/// <see cref="OneNoteProjectionMode.SemanticDocument"/>; <see cref="PageRendering"/> and <see cref="IncludeAccessibleText"/>
+/// configure <see cref="OneNoteProjectionMode.VisualPages"/>. The HTML page around either is
 /// <see cref="MarkdownHtmlExportOptions.DocumentOutput"/> of <see cref="HtmlOptions"/>.
 /// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null. The loss policy, file conflict and output
@@ -27,8 +19,8 @@ public sealed class OneNoteHtmlExportOptions : OfficeOutputOptions {
     private MarkdownHtmlExportOptions _htmlOptions = new MarkdownHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Document } };
     private OneNoteImageExportOptions _pageRendering = new OneNoteImageExportOptions();
 
-    /// <summary>HTML content contract. Defaults to <see cref="OneNoteHtmlProjectionMode.SemanticDocument"/>.</summary>
-    public OneNoteHtmlProjectionMode Mode { get; set; } = OneNoteHtmlProjectionMode.SemanticDocument;
+    /// <summary>HTML content contract. Defaults to <see cref="OneNoteProjectionMode.SemanticDocument"/>.</summary>
+    public OneNoteProjectionMode Mode { get; set; } = OneNoteProjectionMode.SemanticDocument;
 
     /// <summary>
     /// Which pages are converted and how images and links are written. New options embed images and ink as <c>data:</c> URIs, so the
@@ -44,7 +36,7 @@ public sealed class OneNoteHtmlExportOptions : OfficeOutputOptions {
     /// <summary>
     /// How the HTML is written. New options write a complete page. Links with the <c>onenote:</c> scheme are always kept.
     /// Change these settings in place to keep the others; an object assigned here replaces them all.
-    /// <see cref="OneNoteHtmlProjectionMode.VisualPages"/> uses only <see cref="MarkdownHtmlExportOptions.DocumentOutput"/>; without
+    /// <see cref="OneNoteProjectionMode.VisualPages"/> uses only <see cref="MarkdownHtmlExportOptions.DocumentOutput"/>; without
     /// a title it takes the notebook or section name.
     /// </summary>
     public MarkdownHtmlExportOptions HtmlOptions {
@@ -52,13 +44,13 @@ public sealed class OneNoteHtmlExportOptions : OfficeOutputOptions {
         set => _htmlOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Page rendering options shared with image and PDF export, used only by <see cref="OneNoteHtmlProjectionMode.VisualPages"/>.</summary>
+    /// <summary>Page rendering options shared with image and PDF export, used only by <see cref="OneNoteProjectionMode.VisualPages"/>.</summary>
     public OneNoteImageExportOptions PageRendering {
         get => _pageRendering;
         set => _pageRendering = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Whether <see cref="OneNoteHtmlProjectionMode.VisualPages"/> includes the encoded page text for assistive technology and indexing.</summary>
+    /// <summary>Whether <see cref="OneNoteProjectionMode.VisualPages"/> includes the encoded page text for assistive technology and indexing.</summary>
     public bool IncludeAccessibleText { get; set; } = true;
 
     /// <summary>Creates an independent copy. Callbacks and render extensions are shared.</summary>
@@ -81,7 +73,7 @@ public sealed class OneNoteHtmlExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("HTML");
         if (Progress != null) throw new ArgumentException("OneNote to HTML reports no progress, so Progress must stay null.", nameof(Progress));
-        if (!Enum.IsDefined(typeof(OneNoteHtmlProjectionMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode), Mode, "Unsupported OneNote HTML mode.");
+        if (!Enum.IsDefined(typeof(OneNoteProjectionMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode), Mode, "Unsupported OneNote HTML mode.");
         _projectionOptions.Validate();
         _htmlOptions.Validate();
         _pageRendering.Validate();

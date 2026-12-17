@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             }
             var report = document.AddSheet("Report");
             report.Cell(1, 1).Formula($"XLOOKUP(777,Source!A1:A1024,Source!B1:B1024,,, {searchMode})");
-            Assert.Equal(1, report.RecalculateSupportedFormulas());
+            Assert.Equal(1, report.Calculate());
             AssertFormulaCache(report, 1, 1, "7770");
             Assert.InRange(reads, 1, 11);
         }

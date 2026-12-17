@@ -146,7 +146,7 @@ public partial class ExcelDocument {
             AddExcelSourceCarrierDiagnostic(
                 diagnostics,
                 embedSource,
-                document.HasMacros,
+                document.HasVbaProject,
                 visualFallback: true);
             return new ExcelVisualFallbackPlan(sheets, embedSource, reason);
         }

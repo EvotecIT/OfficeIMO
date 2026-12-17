@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Sets baseline, superscript or subscript text alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelColumnStyleByHeaderBuilder SetVerticalTextAlignment(OfficeTextBaseline alignment) =>
+        internal ExcelColumnStyleByHeaderBuilder SetBaseline(OfficeTextBaseline alignment) =>
             Style(ExcelStyleOperation.VerticalTextAlignment(alignment));
 
         /// <summary>Sets or clears text wrapping.</summary>

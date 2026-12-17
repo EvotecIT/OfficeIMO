@@ -82,7 +82,7 @@ internal static partial class RtfHtmlReader {
             section.ColumnCount = ReadInt(values, "column.count");
             section.ColumnSpaceTwips = ReadInt(values, "column.space");
             section.ColumnSeparator = ReadBool(values, "column.separator") == true;
-            section.VerticalAlignment = ReadEnum<RtfSectionVerticalAlignment>(values, "verticalAlignment");
+            section.VerticalAlignment = ReadEnum<OfficeSectionVerticalAlignment>(values, "verticalAlignment");
             section.Direction = ReadEnum<RtfTextDirection>(values, "direction");
             ApplyPageSetup(section.PageSetup, values, "page");
             ApplyNoteSettings(section.NoteSettings, values, "note");

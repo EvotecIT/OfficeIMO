@@ -218,7 +218,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             "oimd-partial-" + Guid.NewGuid().ToString("N").Substring(0, 8));
         try {
             Directory.CreateDirectory(sourceRoot);
-            var sourceDocument = new EmailDocument { Subject = "Partial export" };
+            var sourceDocument = EmailDocument.Create().Subject("Partial export");
             sourceDocument.Properties["Emlx:IsPartial"] = true;
             sourceDocument.Properties["Emlx:Flag:AttachmentCount"] = 37;
             string sourcePath = Path.Combine(sourceRoot, "source.partial.emlx");
@@ -501,7 +501,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             "oimd-attachments-" + Guid.NewGuid().ToString("N").Substring(0, 12));
         try {
             Directory.CreateDirectory(sourceRoot);
-            var sourceDocument = new EmailDocument { Subject = "Attachment" };
+            var sourceDocument = EmailDocument.Create().Subject("Attachment");
             sourceDocument.Body.Text = "Body";
             sourceDocument.AddAttachment(new EmailAttachment {
                 FileName = "payload.bin",
@@ -545,12 +545,12 @@ public sealed class EmailStoreNativeDirectoryExportTests {
     }
 
     private static byte[] CreateMailboxBytes() {
-        var mailbox = new EmailMailbox();
-        var first = new EmailDocument { Subject = "Native first" };
+        var mailbox = EmailMailbox.Create();
+        var first = EmailDocument.Create().Subject("Native first");
         first.Body.Text = "First body";
         first.MessageMetadata.IsRead = true;
         mailbox.AddMessage(new EmailMailboxEntry(first) { EnvelopeSender = "first@example.com" });
-        var second = new EmailDocument { Subject = "Native second" };
+        var second = EmailDocument.Create().Subject("Native second");
         second.Body.Text = "Second body";
         mailbox.AddMessage(new EmailMailboxEntry(second) { EnvelopeSender = "second@example.com" });
         return mailbox.ToBytes();
