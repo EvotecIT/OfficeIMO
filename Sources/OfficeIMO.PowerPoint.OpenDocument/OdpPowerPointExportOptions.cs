@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 /// stream. The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpPowerPointExportOptions : OfficeOutputOptions {
     /// <summary>Copy embedded images whose formats are supported by the target presentation model.</summary>
     public bool IncludeImages { get; set; } = true;

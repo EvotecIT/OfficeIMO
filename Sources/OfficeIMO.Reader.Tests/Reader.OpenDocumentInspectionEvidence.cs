@@ -65,7 +65,7 @@ public sealed class ReaderOpenDocumentInspectionEvidenceTests {
             XElement cell = row.Element(table + "table-cell")!; cell.SetAttributeValue(table + "number-columns-repeated", 3);
             cell.SetAttributeValue(office + "value-type", "float"); cell.SetAttributeValue(office + "value", "99");
         });
-        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { A1Range = "B2:C3", HeadersInFirstRow = false }).Build().ReadDocument(bytes, "sparse.ods", Inspection());
+        OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { A1Range = "B2:C3", HasHeaderRow = false }).Build().ReadDocument(bytes, "sparse.ods", Inspection());
         OfficeDocumentMetadataEntry formula = Assert.Single(result.Metadata, item => item.Category == OfficeDocumentInspectionCategories.Formula);
         Assert.Equal("of:=1+1", formula.Value); Assert.Equal("99", formula.Attributes["storedValue"]); Assert.Equal("false", formula.Attributes["calculated"]);
         Assert.Equal("B2:C3", formula.Location!.A1Range); Assert.Equal("1000", formula.Attributes["rowRepeatCount"]);

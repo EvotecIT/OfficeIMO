@@ -1,6 +1,7 @@
 namespace OfficeIMO.Confluence;
 
 /// <summary>Options shared by Confluence Cloud requests.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ConfluenceSessionOptions {
     /// <summary>Confluence site URL, for example <c>https://example.atlassian.net/wiki/</c>. Direct API requests use its origin.</summary>
     public Uri? SiteUri { get; set; }

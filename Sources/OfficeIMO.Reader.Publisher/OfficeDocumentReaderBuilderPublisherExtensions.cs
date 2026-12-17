@@ -10,7 +10,7 @@ public static class OfficeDocumentReaderBuilderPublisherExtensions {
         ReaderPublisherOptions? options = null, bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderPublisherOptions registered = (options ?? new ReaderPublisherOptions()).Clone();
-        long maximumBytes = registered.ReadOptions!.MaxInputBytes;
+        long maximumBytes = registered.LoadOptions!.MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId, DisplayName = "Microsoft Publisher Reader Adapter",

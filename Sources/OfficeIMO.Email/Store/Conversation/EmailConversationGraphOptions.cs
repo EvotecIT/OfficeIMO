@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Scope, bounds, and heuristic policy for offline conversation graph construction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailConversationGraphOptions {
 
     /// <summary>Optional typed folder scope. Null scans every folder.</summary>

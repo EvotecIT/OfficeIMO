@@ -28,6 +28,34 @@
   ],
   "entries": [
     {
+      "id": "draw-calc-alignment",
+      "title": "Draw and Calc text alignment",
+      "action": "rename",
+      "replacement": "Use `OfficeAlignment` for horizontal alignment and `OfficeTextVerticalAlignment.Center` for the native vertical value `middle`. A null assignment removes a direct setting. Native tokens remain available through `OdfStyle`. Keep `TextAlignSource` for the source of the alignment. For exact line patterns use `UnderlineStyle` and `StrikethroughStyle`.",
+      "renames": [
+        {
+          "old": "OdfTextParagraph.TextAlign",
+          "new": "OdfTextParagraph.Alignment"
+        },
+        {
+          "old": "OdsCell.TextAlign",
+          "new": "OdsCell.Alignment"
+        },
+        {
+          "old": "OdsCellRun.TextAlign",
+          "new": "OdsCellRun.Alignment"
+        },
+        {
+          "old": "OdsCell.VerticalAlign",
+          "new": "OdsCell.VerticalAlignment"
+        },
+        {
+          "old": "OdsCellRun.VerticalAlign",
+          "new": "OdsCellRun.VerticalAlignment"
+        }
+      ]
+    },
+    {
       "id": "access-code-behind",
       "title": "Access designers, code-behind and macros",
       "action": "remove",

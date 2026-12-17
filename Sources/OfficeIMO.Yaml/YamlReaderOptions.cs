@@ -5,6 +5,7 @@ namespace OfficeIMO.Yaml;
 /// bound resource use for untrusted input.
 /// An instance can be shared by readers on several threads as long as it is not modified while they run.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlReaderOptions {
     private int _maxDepth = 256;
     private int _maxNodes = 10_000_000;

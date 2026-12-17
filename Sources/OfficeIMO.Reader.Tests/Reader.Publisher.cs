@@ -73,9 +73,9 @@ public sealed class ReaderPublisherTests {
 
     [Fact]
     public void PresetAndDetachedOptionsUseTheNativeOwnerAndOptionalImageCopies() {
-        var options = new ReaderPublisherOptions { ReadOptions = new() { MaxPages = 8 }, IncludeAssetPayloads = true };
+        var options = new ReaderPublisherOptions { LoadOptions = new() { MaxPages = 8 }, IncludeAssetPayloads = true };
         OfficeDocumentReader reader = CreateReader(options);
-        options.ReadOptions.MaxPages = 1; options.IncludeAssetPayloads = false;
+        options.LoadOptions.MaxPages = 1; options.IncludeAssetPayloads = false;
         byte[] input = Fixture("SampleNewsletter.pub");
         var result = reader.ReadDocument(input, "source.pub");
         PublisherDocument native = PublisherDocument.Load(input);
@@ -95,7 +95,7 @@ public sealed class ReaderPublisherTests {
     public void ReaderCeilingsAndCancellationReachTheSharedAndNativeBoundaries() {
         byte[] bytes = Fixture("Sample.pub");
         Assert.Throws<IOException>(() => CreateReader().ReadDocument(bytes, "source.pub", new ReaderOptions { MaxInputBytes = 32 }));
-        Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => CreateReader(new() { ReadOptions = new() { MaxPages = 1 } }).ReadDocument(bytes, "source.pub")).LimitName);
+        Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => CreateReader(new() { LoadOptions = new() { MaxPages = 1 } }).ReadDocument(bytes, "source.pub")).LimitName);
         Assert.Throws<OfficeLimitExceededException>(() => CreateReader().ReadDocument(bytes, "source.pub",
             new ReaderOptions { MaxChars = 10, ResourceLimits = new() { MaxChunks = 1 } }));
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();

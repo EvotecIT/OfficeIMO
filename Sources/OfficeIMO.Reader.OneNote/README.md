@@ -30,7 +30,7 @@ var oneNoteOptions = new ReaderOneNoteOptions {
     IncludeConflictPages = true,
     IncludeVersionHistory = true,
     IncludeAssetPayloads = true,
-    OneNoteOptions = new OneNoteLoadOptions {
+    LoadOptions = new OneNoteLoadOptions {
         IncludeRecycleBin = true
     }
 };

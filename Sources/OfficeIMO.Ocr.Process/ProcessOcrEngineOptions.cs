@@ -3,6 +3,7 @@ using OfficeIMO.Ocr;
 namespace OfficeIMO.Ocr.Process;
 
 /// <summary>Configures the generic JSON file-protocol OCR process engine.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProcessOcrEngineOptions {
     /// <summary>Direct executable path or name. Required.</summary>
     public string FileName { get; set; } = string.Empty;

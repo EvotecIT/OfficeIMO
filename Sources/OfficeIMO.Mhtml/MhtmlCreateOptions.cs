@@ -3,6 +3,7 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Mhtml;
 
 /// <summary>Related resources, root location, subject and HTML parsing settings for <see cref="MhtmlDocument.Create(string, MhtmlCreateOptions?)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MhtmlCreateOptions {
     /// <summary>Resources referenced by the HTML, such as images and stylesheets, or null for none.</summary>
     public IEnumerable<MhtmlResource>? Resources { get; set; }

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds applied while reading a Thunderbird summary (<c>.msf</c>) file.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ThunderbirdSummaryReaderOptions {
     internal static ThunderbirdSummaryReaderOptions Defaults { get; } = new ThunderbirdSummaryReaderOptions();
 

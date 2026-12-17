@@ -24,6 +24,7 @@ public enum OfficeTextMatchMode {
 /// inside a word. Each format applies these settings to its own text model; see the format's <c>Find</c> and
 /// <c>ReplaceAll</c> documentation for the scope a single match can span.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public class OfficeTextSearchOptions {
     /// <summary>Uses ordinal case-sensitive matching when <c>true</c>. The default, <c>false</c>, matches ordinally ignoring case.</summary>
     public bool MatchCase { get; set; }

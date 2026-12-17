@@ -3,6 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Format-specific settings used by the shared raster encoder.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeRasterEncodingOptions {
     internal double ResolvedDpiX { get; private set; } = 96D;
     internal double ResolvedDpiY { get; private set; } = 96D;

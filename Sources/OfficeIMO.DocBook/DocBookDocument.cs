@@ -8,6 +8,7 @@ namespace OfficeIMO.DocBook;
 /// <summary>
 /// Source-preserving DocBook 4/5 document with a bounded typed common-structure API and extension access.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class DocBookDocument : IDisposable {
     /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
     public void Dispose() { }

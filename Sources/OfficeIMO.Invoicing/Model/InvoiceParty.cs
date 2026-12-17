@@ -1,6 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Business identifier and its optional issuing scheme.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceIdentifier {
     /// <summary>Creates an identifier.</summary>
     public InvoiceIdentifier(string value, string? schemeId = null) { Value = value; SchemeId = schemeId; }
@@ -21,6 +22,7 @@ public enum InvoiceTaxRegistrationKind {
 }
 
 /// <summary>A party tax registration with its explicit scheme and semantic role.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceTaxRegistration {
     /// <summary>Canonical scheme used for VAT registrations in the semantic model and UBL.</summary>
     public const string VatScheme = "VAT";
@@ -45,6 +47,7 @@ public sealed class InvoiceTaxRegistration {
 }
 
 /// <summary>Postal address (BG-5/BG-8/BG-12/BG-15).</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceAddress {
     /// <summary>First address line.</summary>
     public string? Line1 { get; set; }
@@ -63,6 +66,7 @@ public sealed class InvoiceAddress {
 }
 
 /// <summary>Contact details (BG-6/BG-9).</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceContact {
     /// <summary>Contact point or person's name.</summary>
     public string? Name { get; set; }
@@ -73,6 +77,7 @@ public sealed class InvoiceContact {
 }
 
 /// <summary>Party identity, registration, address and contact information.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceParty {
     /// <summary>Legal name.</summary>
     public string Name { get; set; } = string.Empty;

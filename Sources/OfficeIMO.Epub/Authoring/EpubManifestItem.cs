@@ -1,6 +1,7 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>A manifest declaration backed by the writable package XML; unknown attributes are retained.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubManifestItem {
     private readonly XElement _element;
     private readonly string _opfPath;
@@ -41,6 +42,7 @@ public sealed class EpubManifestItem {
 }
 
 /// <summary>One reading position, independent of manifest resource identity.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubSpineItem {
     private readonly XElement _element;
     private readonly EpubPublication? _publication;

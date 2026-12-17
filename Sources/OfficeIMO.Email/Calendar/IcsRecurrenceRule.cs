@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>One ordered, forward-compatible RRULE part.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IcsRecurrencePart {
     /// <summary>Creates a recurrence part.</summary>
     public IcsRecurrencePart(string name, string value) {
@@ -15,6 +16,7 @@ public sealed class IcsRecurrencePart {
 }
 
 /// <summary>Parsed recurrence rule that retains unknown rule parts in source order.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IcsRecurrenceRule {
     private readonly List<IcsRecurrencePart> _parts = new List<IcsRecurrencePart>();
 

@@ -35,6 +35,7 @@ internal static class XmlDigitalSignatureAlgorithms {
 }
 
 /// <summary>Request for creating one bounded enveloping XML signature over a caller-supplied object.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class XmlDigitalSignatureCreationRequest {
     /// <summary>Creates a request over the children of the supplied wrapper XML document.</summary>
     public XmlDigitalSignatureCreationRequest(
@@ -81,6 +82,7 @@ public sealed class XmlDigitalSignatureCreationRequest {
 }
 
 /// <summary>Request for bounded verification of XML signature math and local signed-object references.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class XmlDigitalSignatureVerificationRequest {
     /// <summary>Creates a request for one encoded XML Signature document.</summary>
     public XmlDigitalSignatureVerificationRequest(

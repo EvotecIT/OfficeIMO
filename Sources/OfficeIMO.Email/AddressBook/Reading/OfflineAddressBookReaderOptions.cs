@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.AddressBook;
 
 /// <summary>Safety and compatibility limits for read-only OAB sessions.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfflineAddressBookReaderOptions {
     internal static OfflineAddressBookReaderOptions Defaults { get; } = new OfflineAddressBookReaderOptions();
 

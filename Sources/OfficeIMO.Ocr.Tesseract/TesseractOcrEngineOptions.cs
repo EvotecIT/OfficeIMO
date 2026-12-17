@@ -1,6 +1,7 @@
 namespace OfficeIMO.Ocr.Tesseract;
 
 /// <summary>Configures the optional Tesseract command-line OCR engine.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TesseractOcrEngineOptions {
     /// <summary>
     /// Optional executable path or name. Leave null for environment, PATH, and known-location discovery.

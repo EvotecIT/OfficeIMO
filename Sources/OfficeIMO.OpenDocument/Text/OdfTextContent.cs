@@ -33,7 +33,7 @@ public abstract class OdfTextContent {
     /// <summary>Effective italic state.</summary>
     public bool? Italic { get => Resolve(s => s.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Effective underline state.</summary>
-    public bool? Underline { get => Resolve(s => s.Underline); set => EnsureStyle().Underline = value; }
+    public bool? Underline { get => Resolve(s => s.Underline); set { if (value != true || Underline != true) EnsureStyle().Underline = value; } }
     /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
     public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(s => s.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Effective native underline style.</summary>
@@ -41,7 +41,9 @@ public abstract class OdfTextContent {
     /// <summary>Effective native underline line count.</summary>
     internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(s => s.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Effective strike-through state.</summary>
-    public bool? Strikethrough { get => Resolve(s => s.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    public bool? Strikethrough { get => Resolve(s => s.Strikethrough); set { if (value != true || Strikethrough != true) EnsureStyle().Strikethrough = value; } }
+    /// <summary>Explicit or inherited strike-through line style.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(s => s.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     internal OdfLength? FontSizeValue => Resolve(s => s.FontSizeValue);
     /// <summary>Effective font size.</summary>
     public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(s => s.FontSizeValue)); set => EnsureStyle().FontSize = value; }

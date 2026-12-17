@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>How <see cref="PdfDocument.UpdateProperties"/> writes changed document properties into a loaded PDF.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfMetadataUpdateOptions {
     /// <summary>
     /// Writes the change as an incremental revision after the existing bytes instead of rewriting the file, so earlier

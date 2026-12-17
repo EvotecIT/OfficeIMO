@@ -17,6 +17,7 @@ internal enum SevenZipCompressionMethod {
 }
 
 /// <summary>Compression, metadata and portable path settings for a deterministic 7z archive.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>Compression for nonempty members: <see cref="ArchiveCompression.Stored"/> (the default) or
     /// <see cref="ArchiveCompression.Lzma2"/> or <see cref="ArchiveCompression.Lzma"/>.</summary>

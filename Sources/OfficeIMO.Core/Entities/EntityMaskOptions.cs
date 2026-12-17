@@ -3,6 +3,7 @@ using System.Collections.Generic;
 namespace OfficeIMO.Entities;
 
 /// <summary>Settings for a single masking operation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EntityMaskOptions {
     /// <summary>Replacement style.</summary>
     public EntityMaskStyle Style { get; set; } = EntityMaskStyle.KindLabel;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.Access;
 
 /// <summary>Access inventory and extraction policy. The default projects names and object kinds only.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderAccessOptions {
     /// <summary>Local tables whose scalar rows to extract. Empty selects no rows.</summary>
     public IReadOnlyCollection<string> TableNames { get; set; } = Array.Empty<string>();

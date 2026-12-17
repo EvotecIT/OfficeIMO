@@ -13,6 +13,7 @@ public enum VCardVersion {
 }
 
 /// <summary>The card version for <see cref="VCardDocument.Create(VCardCreateOptions?)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class VCardCreateOptions {
     /// <summary>The version of the first card. Defaults to <see cref="VCardVersion.V4_0"/>.</summary>
     public VCardVersion Version { get; set; } = VCardVersion.V4_0;

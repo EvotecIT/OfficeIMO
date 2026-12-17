@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Ordered content-line component with properties and nested components.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ContentLineComponent {
     internal const int MaxTraversalDepth = 256;
     private readonly List<ContentLineProperty> _properties = new List<ContentLineProperty>();

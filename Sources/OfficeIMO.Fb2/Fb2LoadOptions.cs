@@ -1,6 +1,7 @@
 namespace OfficeIMO.Fb2;
 
 /// <summary>Controls how <see cref="Fb2Document.Load(Stream, Fb2LoadOptions?, CancellationToken)"/> reads a book.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class Fb2LoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

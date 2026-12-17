@@ -1,6 +1,7 @@
 namespace OfficeIMO.Comic;
 
 /// <summary>Controls how <see cref="ComicDocument"/> reads a comic archive.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ComicLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

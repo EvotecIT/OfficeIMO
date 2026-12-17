@@ -427,7 +427,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
         ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
-        Assert.Equal(strike, rule.DifferentialFontStrike);
+        Assert.Equal(strike, rule.DifferentialFontStrikethrough);
         Assert.Null(rule.DifferentialFillColorArgb);
         Assert.Empty(reopenedExcel.ValidateDocument());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"

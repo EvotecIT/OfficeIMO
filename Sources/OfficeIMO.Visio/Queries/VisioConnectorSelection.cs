@@ -136,6 +136,15 @@ namespace OfficeIMO.Visio {
             return this;
         }
 
+        /// <summary>Sets a Shape Data row on every selected connector.</summary>
+        public VisioConnectorSelection ShapeData(string name, string? value, string? label = null, VisioShapeDataType? type = null, string? prompt = null, string? format = null) {
+            foreach (VisioConnector connector in _connectors) {
+                connector.SetShapeData(name, value, label, type, prompt, format);
+            }
+
+            return this;
+        }
+
         /// <summary>
         /// Applies a reusable Shape Data schema on every selected connector.
         /// </summary>

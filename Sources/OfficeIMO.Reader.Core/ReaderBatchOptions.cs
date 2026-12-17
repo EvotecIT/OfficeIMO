@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Bounds multi-document asynchronous Reader execution.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderBatchOptions {
     /// <summary>Optional combined source-byte allowance. Reads run in input order when set so each native admission is bounded by the remaining allowance.</summary>
     /// <remarks>Owner defaults and per-file ceilings still apply. Resilient batches report sources that do not fit as failed outcomes; strict batches throw. Directory packages use their native bounded reader and reported snapshot length.</remarks>

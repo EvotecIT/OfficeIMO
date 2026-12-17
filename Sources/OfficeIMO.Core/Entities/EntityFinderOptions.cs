@@ -4,6 +4,7 @@ using System.Collections.Generic;
 namespace OfficeIMO.Entities;
 
 /// <summary>Filters, scoring and input limits. A finder copies these settings at construction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EntityFinderOptions {
     /// <summary>Categories to include. An empty set includes all categories.</summary>
     public ISet<EntityKind> Kinds { get; } = new HashSet<EntityKind>();

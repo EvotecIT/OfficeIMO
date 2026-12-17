@@ -113,6 +113,7 @@ public sealed class OfficeMarkupDiagnostic {
 /// <summary>
 /// Base semantic AST node. Nodes describe office intent, not a C# or PowerShell API call.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public abstract class OfficeMarkupNode {
     private readonly Dictionary<string, string> _attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private string? _sourceText;
@@ -159,6 +160,7 @@ public abstract class OfficeMarkupBlock : OfficeMarkupNode {
 }
 
 /// <summary>Optional placement values retained as markup text for target-specific interpretation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupPlacement {
     /// <summary>Gets or sets the horizontal-position expression.</summary>
     public string? X { get; set; }
@@ -180,6 +182,7 @@ public sealed class OfficeMarkupPlacement {
 /// <summary>
 /// Root semantic document produced by the markup parser.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupDocument {
     private readonly List<OfficeMarkupBlock> _blocks = new List<OfficeMarkupBlock>();
 
@@ -330,6 +333,7 @@ public sealed class OfficeMarkupCodeBlock : OfficeMarkupBlock {
 }
 
 /// <summary>An image reference with optional descriptive text, size values, and placement.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupImageBlock : OfficeMarkupBlock {
     /// <summary>Creates an image reference without loading the referenced content.</summary>
     public OfficeMarkupImageBlock(string source, string? alt = null, string? title = null, double? width = null, double? height = null)
@@ -373,6 +377,7 @@ public sealed class OfficeMarkupTableBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A diagram source block with a renderer hint.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupDiagramBlock : OfficeMarkupBlock {
     /// <summary>Creates a diagram block, treating null language or content as empty.</summary>
     public OfficeMarkupDiagramBlock(string language, string content) : base(OfficeMarkupNodeKind.Diagram) {
@@ -391,6 +396,7 @@ public sealed class OfficeMarkupDiagramBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A presentation slide and its nested semantic blocks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupSlideBlock : OfficeMarkupBlock {
     private readonly List<OfficeMarkupBlock> _blocks = new List<OfficeMarkupBlock>();
 
@@ -430,6 +436,7 @@ public sealed class OfficeMarkupPageBreakBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A document section and its nested semantic blocks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupSectionBlock : OfficeMarkupBlock {
     private readonly List<OfficeMarkupBlock> _blocks = new List<OfficeMarkupBlock>();
 
@@ -463,6 +470,7 @@ public sealed class OfficeMarkupHeaderFooterBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A table-of-contents request with optional level bounds and title.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupTableOfContentsBlock : OfficeMarkupBlock {
     /// <summary>Creates a table-of-contents block with no level bounds.</summary>
     public OfficeMarkupTableOfContentsBlock() : base(OfficeMarkupNodeKind.TableOfContents) {
@@ -488,6 +496,7 @@ public sealed class OfficeMarkupSheetBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A workbook range address and rows of cell values.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupRangeBlock : OfficeMarkupBlock {
     private readonly List<IReadOnlyList<string>> _values = new List<IReadOnlyList<string>>();
 
@@ -505,6 +514,7 @@ public sealed class OfficeMarkupRangeBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A formula expression associated with a workbook cell.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupFormulaBlock : OfficeMarkupBlock {
     /// <summary>Creates a formula block, treating null cell or expression values as empty.</summary>
     public OfficeMarkupFormulaBlock(string cell, string expression) : base(OfficeMarkupNodeKind.Formula) {
@@ -521,6 +531,7 @@ public sealed class OfficeMarkupFormulaBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A named workbook table over a range.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupNamedTableBlock : OfficeMarkupBlock {
     /// <summary>Creates a named-table block, treating null name or range values as empty.</summary>
     public OfficeMarkupNamedTableBlock(string name, string range) : base(OfficeMarkupNodeKind.NamedTable) {
@@ -537,6 +548,7 @@ public sealed class OfficeMarkupNamedTableBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A chart request with optional source range or inline data.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupChartBlock : OfficeMarkupBlock {
     private readonly List<IReadOnlyList<string>> _data = new List<IReadOnlyList<string>>();
 
@@ -571,6 +583,7 @@ public sealed class OfficeMarkupChartBlock : OfficeMarkupBlock {
 }
 
 /// <summary>Text requested in an optionally positioned text box.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupTextBoxBlock : OfficeMarkupBlock {
     /// <summary>Creates a text box, treating null text as empty.</summary>
     public OfficeMarkupTextBoxBlock(string text) : base(OfficeMarkupNodeKind.TextBox) {
@@ -586,6 +599,7 @@ public sealed class OfficeMarkupTextBoxBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A column-layout request with optional spacing and placement.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupColumnsBlock : OfficeMarkupBlock {
     /// <summary>Creates a column-layout block.</summary>
     public OfficeMarkupColumnsBlock() : base(OfficeMarkupNodeKind.Columns) {
@@ -598,6 +612,7 @@ public sealed class OfficeMarkupColumnsBlock : OfficeMarkupBlock {
 }
 
 /// <summary>One column's kind, body text, and optional width.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupColumnBlock : OfficeMarkupBlock {
     private readonly List<OfficeMarkupBlock> _blocks = new List<OfficeMarkupBlock>();
     /// <summary>Creates a column; blank kinds become <c>column</c>.</summary>
@@ -620,6 +635,7 @@ public sealed class OfficeMarkupColumnBlock : OfficeMarkupBlock {
 }
 
 /// <summary>A card with body text and optional presentation hints.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupCardBlock : OfficeMarkupBlock {
     /// <summary>Creates a card, treating null body text as empty.</summary>
     public OfficeMarkupCardBlock(string body) : base(OfficeMarkupNodeKind.Card) {
@@ -637,6 +653,7 @@ public sealed class OfficeMarkupCardBlock : OfficeMarkupBlock {
 }
 
 /// <summary>Formatting instructions for a named semantic target.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupFormattingBlock : OfficeMarkupBlock {
     /// <summary>Creates a formatting block, treating a null target as empty.</summary>
     public OfficeMarkupFormattingBlock(string target) : base(OfficeMarkupNodeKind.Formatting) {

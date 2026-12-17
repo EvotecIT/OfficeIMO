@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Inline document attribute reference such as <c>{name}</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocAttributeReferenceInline : AsciiDocInline {
     private string _name;
 
@@ -22,6 +23,7 @@ public sealed class AsciiDocAttributeReferenceInline : AsciiDocInline {
 }
 
 /// <summary>Inline cross-reference such as <c>&lt;&lt;target,label&gt;&gt;</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocCrossReferenceInline : AsciiDocInline {
     private string _target;
     private string? _text;
@@ -48,6 +50,7 @@ public sealed class AsciiDocCrossReferenceInline : AsciiDocInline {
 }
 
 /// <summary>Inline anchor such as <c>[[id,reference text]]</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocAnchorInline : AsciiDocInline {
     private string _id;
     private string? _referenceText;

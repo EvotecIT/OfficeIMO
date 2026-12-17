@@ -1,5 +1,6 @@
 namespace OfficeIMO.Word {
     /// <summary>Settings for <see cref="WordTableOfContents.RefreshCaptionList(WordCaptionListRefreshOptions?)"/>.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordCaptionListRefreshOptions {
         /// <summary>
         /// Gets or sets the caption sequence to list, for example <c>Figure</c> or <c>Table</c>.

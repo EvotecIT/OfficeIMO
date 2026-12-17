@@ -202,7 +202,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             int index = 0;
             foreach (ExcelConditionalFormattingInfo rule in sourceSheet.GetConditionalFormattingRules().OrderBy(rule => rule.Priority)) {
                 if (!GoogleSheetsBatchCompiler.TryMapConditionalRule(rule, out string conditionType, out IReadOnlyList<string> values)) continue;
-                string format = GoogleWorkspaceCheckpointFormat.Format($"{rule.DifferentialFontBold == true}|{rule.DifferentialFontItalic == true}|{rule.DifferentialFontStrike?.ToString() ?? string.Empty}|{rule.DifferentialFontColorArgb}|{rule.DifferentialFillColorArgb}");
+                string format = GoogleWorkspaceCheckpointFormat.Format($"{rule.DifferentialFontBold == true}|{rule.DifferentialFontItalic == true}|{rule.DifferentialFontStrikethrough?.ToString() ?? string.Empty}|{rule.DifferentialFontColorArgb}|{rule.DifferentialFillColorArgb}");
                 result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheetName}/conditionalFormat/{index++}")] = Hash(
                     $"{rule.Range}|{conditionType}|{string.Join("~", values)}|{format}");
             }

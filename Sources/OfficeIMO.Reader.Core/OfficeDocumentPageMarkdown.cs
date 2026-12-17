@@ -4,6 +4,7 @@ using System.Text;
 namespace OfficeIMO.Reader;
 
 /// <summary>Controls page-aware Markdown projection from a normalized read result.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentPageMarkdownOptions {
     /// <summary>When true, prefixes each page with a portable HTML page marker.</summary>
     public bool IncludePageMarkers { get; set; } = true;

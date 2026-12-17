@@ -16,6 +16,7 @@ namespace OfficeIMO.Invoicing;
 /// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </para>
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceXmlOptions : OfficeOutputOptions {
     /// <summary>Creates options for EN 16931 1.3.16 CII output that refuse data loss.</summary>
     public InvoiceXmlOptions() {

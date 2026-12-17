@@ -9,7 +9,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         var bounds = OdfTestGeometry.Cm(1, 1, 15, 5);
         var shape = rectangle ? page.Shapes.AddRectangle(bounds, "Area") : page.Shapes.AddTextBox(bounds, "", "Area");
         var p = rectangle ? shape.AddParagraph("") : shape.Paragraphs[0];
-        p.Text = "Before\nA\t123,45\nAfter"; p.TextAlign = "right";
+        p.Text = "Before\nA\t123,45\nAfter"; p.Alignment = OfficeAlignment.Right;
         p.FontFamily = "Liberation Sans"; p.FontSize = OfficeLength.Points(12);
         p.TabStops(new[] { new OdfTabStop(OfficeLength.Points(220)) });
         var style = doc.Styles.Find(OdfStyleFamily.Graphic, (string)shape.Element.Attribute(OdfNamespaces.Draw + "style-name")!)!;

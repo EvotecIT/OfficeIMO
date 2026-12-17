@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel {
     /// Excel keeps a connector's route as authored until a connected shape is moved in Excel. The handle stays usable
     /// after saving while the connector belongs to the workbook.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelConnector : ExcelDrawingObject {
         private readonly ExcelDrawingHandle _drawingHandle;
 

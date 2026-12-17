@@ -260,10 +260,10 @@ public sealed class MarkdownRendererFeaturePack {
     public void Apply(MarkdownRendererOptions options) {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (!options.TryMarkFeaturePackApplied(Id)) {
-            return;
-        }
+        options.FeaturePackApplications.Apply(Id, () => ApplyCore(options));
+    }
 
+    private void ApplyCore(MarkdownRendererOptions options) {
         for (int i = 0; i < _plugins.Count; i++) {
             options.ApplyPlugin(_plugins[i]);
         }
@@ -278,7 +278,7 @@ public sealed class MarkdownRendererFeaturePack {
     public bool IsApplied(MarkdownRendererOptions options) {
         ArgumentNullException.ThrowIfNull(options);
 
-        return options.HasFeaturePackId(Id);
+        return options.FeaturePackApplications.Applied(Id) == true;
     }
 
     internal void ApplyReader(MarkdownLoadOptions options) {

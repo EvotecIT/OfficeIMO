@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 namespace OfficeIMO;
 
 /// <summary>Portable conversion selection, output policy and bounded execution settings for one batch.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial record OfficeBatchOptions {
     /// <summary>Options that convert the given files. Set anything else with a <c>with</c> expression.</summary>
     /// <param name="sources">Local files to convert.</param>

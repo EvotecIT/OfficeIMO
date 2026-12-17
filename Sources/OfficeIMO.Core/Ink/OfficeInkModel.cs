@@ -185,6 +185,7 @@ public readonly struct OfficeInkBounds : IEquatable<OfficeInkBounds> {
 }
 
 /// <summary>A dependency-free, format-neutral ink stroke.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeInkStroke {
     private readonly List<OfficeInkPoint> _points = new List<OfficeInkPoint>();
     private readonly ReadOnlyCollection<OfficeInkPoint> _pointsView;

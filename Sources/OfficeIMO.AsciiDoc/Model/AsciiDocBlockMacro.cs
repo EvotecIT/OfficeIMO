@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Source-preserving AsciiDoc block macro invocation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocBlockMacro : AsciiDocBlock {
     private string _name;
     private string _target;

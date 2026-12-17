@@ -12,6 +12,7 @@ namespace OfficeIMO.Data.Conversions;
 /// <see cref="OfficeOutputOptions.Culture"/> reads and writes CSV numbers and dates; null is the invariant culture. The conversions
 /// report no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class DataConversionOptions : OfficeOutputOptions {
     /// <summary>
     /// Gets the providers for workbook formats, such as <c>ExcelDataFormats.Provider</c> from

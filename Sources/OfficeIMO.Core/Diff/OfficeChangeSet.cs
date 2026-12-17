@@ -118,6 +118,7 @@ public sealed class OfficeChange {
 }
 
 /// <summary>Settings for <see cref="OfficeChangeSet.FromTextDiff"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeChangeSetOptions {
     /// <summary>Pairs a deletion with an insertion of the same text elsewhere and reports them as one move. The default is <c>true</c>.</summary>
     public bool DetectMoves { get; set; } = true;

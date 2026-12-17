@@ -1,6 +1,7 @@
 namespace OfficeIMO.Latex;
 
 /// <summary>A source-backed footnote. The optional mark is retained without evaluating TeX counters.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexFootnote {
     internal LatexFootnote(LatexCommand command) { Command = command; }
 

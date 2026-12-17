@@ -43,6 +43,7 @@ public sealed class OfficeDocumentOcrTextResult {
 /// <summary>
 /// Options controlling how OCR text is merged into a document read result.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentOcrEnrichmentOptions {
     /// <summary>
     /// Removes candidates that received OCR text from the enriched result's pending candidate list.

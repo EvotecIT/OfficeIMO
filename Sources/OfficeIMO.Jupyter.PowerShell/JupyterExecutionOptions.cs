@@ -1,6 +1,7 @@
 namespace OfficeIMO.Jupyter.PowerShell;
 
 /// <summary>Controls which notebook cells run and how their output is retained.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterExecutionOptions {
     /// <summary>Gets or sets the zero-based notebook cell indices. Selected cells run in notebook order. The default selects every cell.</summary>
     public IReadOnlyCollection<int>? CellIndices { get; set; }

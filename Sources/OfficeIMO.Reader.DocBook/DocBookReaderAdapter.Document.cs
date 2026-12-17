@@ -10,18 +10,18 @@ internal static partial class DocBookReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, reader.MaxInputBytes);
         ReaderDocBookOptions adapter = ReaderDocBookOptionsCloner.Clone(docBookOptions);
-        ApplyReaderLimit(adapter.ReadOptions, reader.MaxInputBytes);
+        ApplyReaderLimit(adapter.LoadOptions, reader.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        return BuildDocumentResult(DocBookDocument.Load(path, adapter.ReadOptions, cancellationToken), path, reader, adapter, cancellationToken);
+        return BuildDocumentResult(DocBookDocument.Load(path, adapter.LoadOptions, cancellationToken), path, reader, adapter, cancellationToken);
     }
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderDocBookOptions? docBookOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderDocBookOptions adapter = ReaderDocBookOptionsCloner.Clone(docBookOptions);
-        ApplyReaderLimit(adapter.ReadOptions, reader.MaxInputBytes);
+        ApplyReaderLimit(adapter.LoadOptions, reader.MaxInputBytes);
         string name = string.IsNullOrWhiteSpace(sourceName) ? "document.xml" : sourceName!;
-        return BuildDocumentResult(DocBookDocument.Load(stream, adapter.ReadOptions, cancellationToken), name, reader, adapter, cancellationToken);
+        return BuildDocumentResult(DocBookDocument.Load(stream, adapter.LoadOptions, cancellationToken), name, reader, adapter, cancellationToken);
     }
 
     private static OfficeDocumentReadResult BuildDocumentResult(DocBookDocument document, string sourceName, ReaderOptions reader, ReaderDocBookOptions options, CancellationToken cancellationToken) {

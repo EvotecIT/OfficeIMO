@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.DjVu;
 
 /// <summary>Bounded page rendering settings, captured at the start of an operation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DjVuRenderOptions {
     /// <summary>Output resolution. Null uses the page's declared DPI.</summary>
     public int? Dpi { get; set; }

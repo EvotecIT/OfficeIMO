@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Controls bounded, dependency-free merging of multiple stores into one Unicode PST.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStorePstMergeOptions {
     private const string DefaultDisplayName = "OfficeIMO Merged Stores";
     private string _displayName = DefaultDisplayName;

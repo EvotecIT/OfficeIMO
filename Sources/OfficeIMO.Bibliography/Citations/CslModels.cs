@@ -9,6 +9,7 @@ public enum CslOutputFormat {
 }
 
 /// <summary>Local data and resource limits for loading a CSL style.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CslStyleLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
@@ -29,6 +30,7 @@ public sealed class CslStyleLoadOptions {
 /// bounded by <see cref="MaxOutputCharacters"/>. Dates and terms follow <see cref="Locale"/>, so <see cref="OfficeOutputOptions.Culture"/>
 /// must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class CslRenderOptions : OfficeOutputOptions {
     /// <summary>Creates rendering options with the default settings.</summary>
     public CslRenderOptions() {
@@ -91,6 +93,7 @@ public sealed class CslRenderOptions : OfficeOutputOptions {
 }
 
 /// <summary>A reference to a bibliography item within a citation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CslCitationItem {
     /// <summary>Creates a citation reference by its exact bibliography key.</summary>
     public CslCitationItem(string key) {
@@ -114,6 +117,7 @@ public sealed class CslCitationItem {
 }
 
 /// <summary>A citation cluster in document order.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CslCitation {
     /// <summary>Creates a citation with a stable caller-owned identifier.</summary>
     public CslCitation(string id) {

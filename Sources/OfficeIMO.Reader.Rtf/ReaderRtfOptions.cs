@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader.Rtf;
 /// <summary>
 /// Options for RTF ingestion through the OfficeIMO.Reader adapter.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderRtfOptions {
     /// <summary>Creates bounded Reader RTF options.</summary>
     public ReaderRtfOptions() { }
@@ -14,13 +15,13 @@ public sealed class ReaderRtfOptions {
 
     /// <summary>Creates an explicitly trusted compatibility profile without core resource ceilings.</summary>
     public static ReaderRtfOptions CreateTrustedProfile() => new ReaderRtfOptions {
-        RtfLoadOptions = new OfficeIMO.Rtf.RtfLoadOptions()
+        LoadOptions = new OfficeIMO.Rtf.RtfLoadOptions()
     };
 
     /// <summary>
     /// Options passed to the shared RTF parser and semantic binder.
     /// </summary>
-    public RtfLoadOptions? RtfLoadOptions { get; set; } = OfficeIMO.Rtf.RtfLoadOptions.UntrustedDefaults;
+    public RtfLoadOptions? LoadOptions { get; set; } = OfficeIMO.Rtf.RtfLoadOptions.UntrustedDefaults;
 
     /// <summary>
     /// When true, emits one or more chunks per top-level RTF block. Default: true.
@@ -59,7 +60,7 @@ public sealed class ReaderRtfOptions {
     /// Creates a defensive copy for handler registration reuse.
     /// </summary>
     public ReaderRtfOptions Clone() => new ReaderRtfOptions {
-        RtfLoadOptions = CloneReadOptions(RtfLoadOptions),
+        LoadOptions = CloneReadOptions(LoadOptions),
         ChunkByBlock = ChunkByBlock,
         IncludeHeadersAndFooters = IncludeHeadersAndFooters,
         IncludeNotes = IncludeNotes,

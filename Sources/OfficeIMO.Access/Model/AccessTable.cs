@@ -163,6 +163,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>A typed column with its field rules and native metadata.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessColumn : AccessNamedObject {
         // The declared native text type remains available while reader metadata describes the opaque returned value.
         internal bool HasGeneralLegacySort { get; set; }

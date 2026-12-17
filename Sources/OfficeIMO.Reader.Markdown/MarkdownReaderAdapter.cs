@@ -9,7 +9,7 @@ internal static class MarkdownReaderAdapter {
 
     internal static ReaderMarkdownOptions Clone(ReaderMarkdownOptions? source) => new ReaderMarkdownOptions {
         ChunkByHeadings = source?.ChunkByHeadings ?? true,
-        ParserOptions = (source?.ParserOptions ?? new MarkdownLoadOptions()).Clone()
+        LoadOptions = (source?.LoadOptions ?? new MarkdownLoadOptions()).Clone()
     };
 
     internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions readerOptions, ReaderMarkdownOptions options, CancellationToken cancellationToken) {
@@ -82,7 +82,7 @@ internal static class MarkdownReaderAdapter {
     }
 
     private static ReaderChunk[] Project(string text, string sourceName, ReaderOptions readerOptions, ReaderMarkdownOptions options, CancellationToken cancellationToken) {
-        MarkdownLoadOptions parserOptions = (options.ParserOptions ?? new MarkdownLoadOptions()).Clone();
+        MarkdownLoadOptions parserOptions = (options.LoadOptions ?? new MarkdownLoadOptions()).Clone();
         MarkdownDocument document = OfficeIMO.Markdown.MarkdownReader.ParseProjectionWithBlockSpans(
             text ?? string.Empty,
             parserOptions);

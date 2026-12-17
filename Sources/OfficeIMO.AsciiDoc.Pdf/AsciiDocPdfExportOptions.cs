@@ -9,6 +9,7 @@ namespace OfficeIMO.AsciiDoc.Pdf;
 /// The route reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
 /// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocPdfExportOptions : OfficeOutputOptions {
     private AsciiDocMarkdownExportOptions _projectionOptions = new AsciiDocMarkdownExportOptions();
     private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions();

@@ -498,7 +498,7 @@ namespace OfficeIMO.Tests {
                     Formulas = new[] { "0" },
                     DifferentialFontBold = false,
                     DifferentialFontItalic = false,
-                    DifferentialFontStrike = false,
+                    DifferentialFontStrikethrough = false,
                     DifferentialFontUnderline = false,
                     DifferentialFontName = "Liberation Serif",
                     DifferentialFontSize = global::OfficeIMO.OfficeLength.Pixels(46D / 3D)
@@ -536,12 +536,33 @@ namespace OfficeIMO.Tests {
                 ExcelConditionalFormattingInfo rule = Assert.Single(document.Sheets[0].GetConditionalFormattingRules());
                 Assert.False(rule.DifferentialFontBold);
                 Assert.False(rule.DifferentialFontItalic);
-                Assert.False(rule.DifferentialFontStrike);
+                Assert.False(rule.DifferentialFontStrikethrough);
                 Assert.False(rule.DifferentialFontUnderline);
                 Assert.Equal("Liberation Serif", rule.DifferentialFontName);
                 Assert.Equal(11.5D, rule.DifferentialFontSize?.ToPoints());
                 Assert.Empty(document.ValidateDocument());
             }
+        }
+
+        [Theory]
+        [InlineData(false, OfficeTextDecorationStyle.Double)]
+        [InlineData(true, OfficeTextDecorationStyle.DoubleAccounting)]
+        public void ConditionalFormattingLifecycle_PreservesExactUnderline(bool extension, OfficeTextDecorationStyle style) {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Styles");
+            sheet.Cell(1, 1).Value(1);
+            var rule = new ExcelConditionalFormattingInfo {
+                Source = extension ? ExcelConditionalFormattingSource.Office2010Extension : ExcelConditionalFormattingSource.Standard,
+                Range = "A1", Type = "CellIs", Operator = "GreaterThan", Formulas = new[] { "0" }
+            };
+            rule.DifferentialFontUnderlineStyle(style).DifferentialFontUnderline(true);
+            sheet.AddConditionalFormattingRule(rule);
+            using var saved = new MemoryStream(document.ToBytes());
+            using var reopened = ExcelDocument.Load(saved);
+            var restored = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
+            Assert.Equal(style, restored.DifferentialFontUnderlineStyle);
+            restored.DifferentialFontUnderline = false;
+            Assert.Equal(OfficeTextDecorationStyle.None, restored.DifferentialFontUnderlineStyle);
         }
 
         [Theory]
@@ -561,14 +582,14 @@ namespace OfficeIMO.Tests {
                     Type = "CellIs",
                     Operator = "GreaterThan",
                     Formulas = new[] { "0" },
-                    DifferentialFontStrike = true
+                    DifferentialFontStrikethrough = true
                 });
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(path)) {
                 ExcelConditionalFormattingInfo rule = Assert.Single(document.Sheets[0].GetConditionalFormattingRules());
-                Assert.True(rule.DifferentialFontStrike);
+                Assert.True(rule.DifferentialFontStrikethrough);
                 Assert.Null(rule.DifferentialFontSize);
                 Assert.Empty(document.ValidateDocument());
             }

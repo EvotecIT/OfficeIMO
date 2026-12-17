@@ -1,6 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>Shared resource limits for one local document workflow.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeOperationLimits {
     /// <summary>Maximum primary or comparison input size.</summary>
     public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;

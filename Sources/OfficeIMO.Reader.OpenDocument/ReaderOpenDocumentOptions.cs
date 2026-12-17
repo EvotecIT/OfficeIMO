@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.OpenDocument;
 
 /// <summary>Controls format-specific OpenDocument text, spreadsheet, and presentation projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderOpenDocumentOptions {
     /// <summary>Optional ODS sheet name. Null selects every sheet.</summary>
     public string? SheetName { get; set; }
@@ -9,7 +10,7 @@ public sealed class ReaderOpenDocumentOptions {
     public string? A1Range { get; set; }
 
     /// <summary>Treats the first selected ODS row as column names.</summary>
-    public bool HeadersInFirstRow { get; set; } = true;
+    public bool HasHeaderRow { get; set; } = true;
 
     /// <summary>Includes ODP speaker notes.</summary>
     public bool IncludeSpeakerNotes { get; set; } = true;
@@ -39,7 +40,7 @@ public sealed class ReaderOpenDocumentOptions {
     internal ReaderOpenDocumentOptions Clone() => new ReaderOpenDocumentOptions {
         SheetName = SheetName,
         A1Range = A1Range,
-        HeadersInFirstRow = HeadersInFirstRow,
+        HasHeaderRow = HasHeaderRow,
         IncludeSpeakerNotes = IncludeSpeakerNotes,
         MaxDrawingPages = MaxDrawingPages,
         MaxImageAssets = MaxImageAssets,

@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Options for importing a Google spreadsheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsImportOptions {
         /// <summary>Default upper bound for Drive-exported XLSX or a native Sheets API response, in bytes.</summary>
         public static long DefaultMaxInputBytes => 128L * 1024L * 1024L;

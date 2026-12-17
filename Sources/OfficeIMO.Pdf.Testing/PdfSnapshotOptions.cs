@@ -11,6 +11,7 @@ public enum PdfSnapshotPdfMode {
 }
 
 /// <summary>Options for <see cref="PdfSnapshot"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfSnapshotOptions {
     /// <summary>
     /// Folder holding approved and received snapshot files. When null, snapshots live in a <c>__pdfsnapshots__</c>

@@ -8,6 +8,7 @@ namespace OfficeIMO.Data {
     /// <summary>
     /// Configuration for flattening objects into key/value pairs where keys represent dotted paths.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class ObjectFlattenerOptions {
         /// <summary>Default maximum number of projected table columns.</summary>
         public static int DefaultMaxColumns => 16_384;
@@ -1070,6 +1071,7 @@ namespace OfficeIMO.Data {
 /// <summary>
 /// Configuration for mapping a collection of objects into dynamic columns.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CollectionColumnMapping {
     /// <summary>Property name on the item to use as the header suffix (key).</summary>
     public string KeyProperty { get; set; } = "Name";

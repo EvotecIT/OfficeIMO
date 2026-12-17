@@ -281,13 +281,7 @@ namespace OfficeIMO.PowerPoint {
                 "dblStrike" => OfficeTextDecorationStyle.Double,
                 string other => throw new InvalidOperationException($"Unsupported DrawingML strike value '{other}'.")
             };
-            set => SetProperty("strike", value switch {
-                null => null,
-                OfficeTextDecorationStyle.None => "noStrike",
-                OfficeTextDecorationStyle.Single => "sngStrike",
-                OfficeTextDecorationStyle.Double => "dblStrike",
-                _ => throw new ArgumentOutOfRangeException(nameof(value))
-            });
+            set => SetProperty("strike", PowerPointTextValueMaps.WriteStrikethrough(value));
         }
 
         /// <summary>

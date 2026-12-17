@@ -20,7 +20,7 @@ public sealed class ReaderOneNoteModularTests {
         var options = new ReaderOneNoteOptions {
             IncludeConflictPages = true,
             IncludeVersionHistory = true,
-            OneNoteOptions = new OneNoteLoadOptions {
+            LoadOptions = new OneNoteLoadOptions {
                 ValidateTransactionChecksums = false,
                 MaxPageGraphNodes = 321,
                 MaxPageRelationshipDepth = 17
@@ -29,10 +29,10 @@ public sealed class ReaderOneNoteModularTests {
 
         ReaderOneNoteOptions clone = ReaderOneNoteOptionsCloner.CloneOrDefault(options);
 
-        Assert.NotSame(options.OneNoteOptions, clone.OneNoteOptions);
-        Assert.False(clone.OneNoteOptions!.ValidateTransactionChecksums);
-        Assert.Equal(321, clone.OneNoteOptions.MaxPageGraphNodes);
-        Assert.Equal(17, clone.OneNoteOptions.MaxPageRelationshipDepth);
+        Assert.NotSame(options.LoadOptions, clone.LoadOptions);
+        Assert.False(clone.LoadOptions!.ValidateTransactionChecksums);
+        Assert.Equal(321, clone.LoadOptions.MaxPageGraphNodes);
+        Assert.Equal(17, clone.LoadOptions.MaxPageRelationshipDepth);
         Assert.True(clone.IncludeConflictPages);
         Assert.True(clone.IncludeVersionHistory);
     }
@@ -393,7 +393,7 @@ public sealed class ReaderOneNoteModularTests {
             section,
             oneNoteOptions: new ReaderOneNoteOptions {
                 IncludeAssetPayloads = true,
-                OneNoteOptions = new OneNoteLoadOptions {
+                LoadOptions = new OneNoteLoadOptions {
                     MaxAssetBytes = 4,
                     MaxTotalAssetBytes = 6
                 }

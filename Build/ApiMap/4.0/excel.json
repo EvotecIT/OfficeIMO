@@ -9,6 +9,18 @@
   ],
   "entries": [
     {
+      "id": "conditional-font-style",
+      "title": "Conditional formatting and projection limits",
+      "action": "rename",
+      "replacement": "Use `DifferentialFontUnderlineStyle` for double and accounting underlines. Boolean underline settings preserve an enabled pattern. The selector and `DataTable` overloads now enforce the row, column and cell limits you supply through `ExcelTableOptions.Projection`.",
+      "renames": [
+        {
+          "old": "ExcelConditionalFormattingInfo.DifferentialFontStrike",
+          "new": "ExcelConditionalFormattingInfo.DifferentialFontStrikethrough"
+        }
+      ]
+    },
+    {
       "id": "excel-embedded-payloads",
       "title": "Excel embedded payloads use the shared inspection API",
       "action": "merge",

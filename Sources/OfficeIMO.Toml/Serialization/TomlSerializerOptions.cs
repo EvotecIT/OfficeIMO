@@ -13,6 +13,7 @@ public interface ITomlTypeInfoResolver {
 /// It becomes read-only when first used; changing it afterwards throws. The naming policy and ignore condition are the
 /// types <c>YamlSerializerOptions</c> uses too.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TomlSerializerOptions {
     private readonly ConcurrentDictionary<Type, TomlTypeInfo> _cache = new ConcurrentDictionary<Type, TomlTypeInfo>();
     private readonly ConcurrentDictionary<Type, TomlTypeInfo> _ownCache = new ConcurrentDictionary<Type, TomlTypeInfo>();

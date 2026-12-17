@@ -3,6 +3,7 @@ using OfficeIMO.OneNote;
 namespace OfficeIMO.Reader.OneNote;
 
 /// <summary>Options for offline OneNote ingestion.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderOneNoteOptions {
     /// <summary>
     /// Allows a <c>.onetoc2</c> path to load sibling section and nested table-of-contents files.
@@ -11,7 +12,7 @@ public sealed class ReaderOneNoteOptions {
     public bool AllowTableOfContentsSiblingFileReads { get; set; } = true;
 
     /// <summary>Native OneNote parser limits, notebook hierarchy and package-expansion settings.</summary>
-    public OneNoteLoadOptions OneNoteOptions { get; set; } = new OneNoteLoadOptions();
+    public OneNoteLoadOptions LoadOptions { get; set; } = new OneNoteLoadOptions();
 
     /// <summary>
     /// Includes bounded image and embedded-file bytes in rich document results.

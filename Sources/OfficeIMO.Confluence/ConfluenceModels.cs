@@ -124,6 +124,7 @@ internal static class ConfluencePagination {
 }
 
 /// <summary>Options for listing Confluence pages.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ConfluencePageQuery {
     /// <summary>Gets or sets an optional space identifier filter.</summary>
     public string? SpaceId { get; set; }
@@ -138,6 +139,7 @@ public sealed class ConfluencePageQuery {
 }
 
 /// <summary>Input for creating a Confluence page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ConfluencePageCreateRequest {
     /// <summary>Gets or sets the required destination space identifier.</summary>
     public string SpaceId { get; set; } = string.Empty;
@@ -152,6 +154,7 @@ public sealed class ConfluencePageCreateRequest {
 }
 
 /// <summary>Input for updating a Confluence page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ConfluencePageUpdateRequest {
     /// <summary>Gets or sets the required identifier of the page to update.</summary>
     public string PageId { get; set; } = string.Empty;

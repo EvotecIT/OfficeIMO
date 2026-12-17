@@ -7,6 +7,7 @@ using System.Globalization;
 namespace OfficeIMO.Data;
 
 /// <summary>Controls bounded, ordered parallel projection from a forward-only data reader.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ParallelRowMappingOptions {
     /// <summary>
     /// Gets or sets the maximum number of row batches projected concurrently.

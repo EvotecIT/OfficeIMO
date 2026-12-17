@@ -15,7 +15,7 @@ public static class OfficeDocumentReaderBuilderIWorkExtensions {
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderIWorkOptions registered = (options ?? new ReaderIWorkOptions()).Clone();
-        long maximumInputBytes = registered.ReadOptions?.MaxInputBytes
+        long maximumInputBytes = registered.LoadOptions?.MaxInputBytes
             ?? new IWorkLoadOptions().MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,

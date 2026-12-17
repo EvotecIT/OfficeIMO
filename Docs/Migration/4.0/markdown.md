@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer`, `OfficeIMO.Markdown.Html`, `OfficeIMO.MarkdownRenderer.IntelligenceX`, `OfficeIMO.Markup`, `OfficeIMO.Adf`, `OfficeIMO.Jupyter`. [All 4.0 changes](README.md)
 
+## Chain plugin and feature pack registrations
+
+`ApplyPlugin` and `ApplyFeaturePack` return the same reader, HTML export or renderer options. The renderer also returns itself from `ApplyFenceOptionSchema`. Recompile existing assemblies. For an `Action` delegate, replace a method group with a lambda such as `plugin => options.ApplyPlugin(plugin)`. A failed reader or renderer callback can run again on retry. Make any partial changes in your callbacks safe to repeat.
+
 ## Markdown chaining shorthands are `Add*` methods
 
 `MarkdownDocument` has one method per block: `AddHeading`, `AddParagraph`, `AddList`, `AddNumberedList`, `AddDefinitionList`, `AddImage`, `AddTable`, `AddQuote`, `AddCode`, `AddCallout`, `AddHorizontalRule` and `AddDetails`. Each appends the block and returns it, so the block can be edited further; write one statement per block instead of a chain. `TableAuto(build)` is `AddTable(t => build(t).AlignDatesCenter().AlignNumericRight())`. `Caption` stays and still returns the document. PowerShell scripts that call the document directly change the same way: `$doc.AddParagraph('Totals above')`.

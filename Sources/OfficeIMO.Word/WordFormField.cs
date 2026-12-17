@@ -39,6 +39,7 @@ namespace OfficeIMO.Word {
     /// Set <see cref="WordSettings.ProtectionType"/> to <see cref="WordDocumentProtectionType.Forms"/> so that readers can fill
     /// the enabled fields and nothing else.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordFormField {
         private const int W = WordXml.W;
         private const int MaxNameLength = 20;

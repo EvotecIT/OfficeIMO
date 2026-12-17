@@ -10,6 +10,7 @@ public static class OfficeDocumentStructuredExtractionSchema {
 }
 
 /// <summary>Bounded options for deterministic structured extraction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentStructuredExtractionOptions {
     /// <summary>Include document metadata as scalar records.</summary>
     public bool IncludeMetadata { get; set; } = true;

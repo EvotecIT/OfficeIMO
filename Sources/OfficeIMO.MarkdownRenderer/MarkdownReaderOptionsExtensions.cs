@@ -8,8 +8,8 @@ namespace OfficeIMO.MarkdownRenderer;
 /// </summary>
 public static class MarkdownReaderOptionsExtensions {
     private sealed class ReaderContractState {
-        public HashSet<string> PluginIds { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public HashSet<string> FeaturePackIds { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public MarkdownApplicationState Plugins { get; } = new();
+        public MarkdownApplicationState FeaturePacks { get; } = new();
     }
 
     private static readonly ConditionalWeakTable<MarkdownLoadOptions, ReaderContractState> ReaderStates = new();
@@ -17,17 +17,14 @@ public static class MarkdownReaderOptionsExtensions {
     /// <summary>
     /// Applies a renderer plugin's reader-side contract to markdown reader options.
     /// </summary>
-    public static void ApplyPlugin(this MarkdownLoadOptions options, MarkdownRendererPlugin plugin) {
+    public static MarkdownLoadOptions ApplyPlugin(this MarkdownLoadOptions options, MarkdownRendererPlugin plugin) {
         ArgumentNullException.ThrowIfNull(options);
 
         ArgumentNullException.ThrowIfNull(plugin);
 
         var state = ReaderStates.GetOrCreateValue(options);
-        if (!state.PluginIds.Add(plugin.Id)) {
-            return;
-        }
-
-        plugin.ApplyReader(options);
+        state.Plugins.Apply(plugin.Id, () => plugin.ApplyReader(options));
+        return options;
     }
 
     /// <summary>
@@ -39,23 +36,20 @@ public static class MarkdownReaderOptionsExtensions {
         ArgumentNullException.ThrowIfNull(plugin);
 
         var state = ReaderStates.GetOrCreateValue(options);
-        return state.PluginIds.Contains(plugin.Id) || plugin.ReaderContractMatches(options);
+        return state.Plugins.Applied(plugin.Id) ?? plugin.ReaderContractMatches(options);
     }
 
     /// <summary>
     /// Applies a renderer feature pack's reader-side contract to markdown reader options.
     /// </summary>
-    public static void ApplyFeaturePack(this MarkdownLoadOptions options, MarkdownRendererFeaturePack featurePack) {
+    public static MarkdownLoadOptions ApplyFeaturePack(this MarkdownLoadOptions options, MarkdownRendererFeaturePack featurePack) {
         ArgumentNullException.ThrowIfNull(options);
 
         ArgumentNullException.ThrowIfNull(featurePack);
 
         var state = ReaderStates.GetOrCreateValue(options);
-        if (!state.FeaturePackIds.Add(featurePack.Id)) {
-            return;
-        }
-
-        featurePack.ApplyReader(options);
+        state.FeaturePacks.Apply(featurePack.Id, () => featurePack.ApplyReader(options));
+        return options;
     }
 
     /// <summary>
@@ -67,6 +61,6 @@ public static class MarkdownReaderOptionsExtensions {
         ArgumentNullException.ThrowIfNull(featurePack);
 
         var state = ReaderStates.GetOrCreateValue(options);
-        return state.FeaturePackIds.Contains(featurePack.Id) || featurePack.ReaderContractMatches(options);
+        return state.FeaturePacks.Applied(featurePack.Id) ?? featurePack.ReaderContractMatches(options);
     }
 }

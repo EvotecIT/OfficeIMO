@@ -5,13 +5,13 @@ namespace OfficeIMO.Reader.OneNote;
 internal static class ReaderOneNoteOptionsCloner {
     internal static ReaderOneNoteOptions CloneOrDefault(ReaderOneNoteOptions? options) {
         options ??= new ReaderOneNoteOptions();
-        OneNoteLoadOptions native = CloneNative(options.OneNoteOptions ?? new OneNoteLoadOptions());
+        OneNoteLoadOptions native = CloneNative(options.LoadOptions ?? new OneNoteLoadOptions());
         return new ReaderOneNoteOptions {
             AllowTableOfContentsSiblingFileReads = options.AllowTableOfContentsSiblingFileReads,
             IncludeAssetPayloads = options.IncludeAssetPayloads,
             IncludeConflictPages = options.IncludeConflictPages,
             IncludeVersionHistory = options.IncludeVersionHistory,
-            OneNoteOptions = native
+            LoadOptions = native
         };
     }
 

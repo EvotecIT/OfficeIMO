@@ -6,6 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <see cref="OfficeWebpEncodeOptions"/> derive from this class and are reached through <see cref="OfficeRasterEncodingOptions"/>.
 /// Settings shared by every format, such as the output limit and metadata, live on <see cref="OfficeRasterEncodingOptions"/>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public abstract class OfficeImageEncodeOptions {
     private protected OfficeImageEncodeOptions() {
     }

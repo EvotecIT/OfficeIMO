@@ -8,6 +8,7 @@ namespace OfficeIMO.Reader.Toml;
 /// <see langword="null"/>. A limit set on this object replaces the value from that base. Exceeding a limit throws
 /// <see cref="OfficeLimitExceededException"/> named after the property on this object.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderTomlOptions {
     /// <summary>
     /// Rows per emitted chunk.

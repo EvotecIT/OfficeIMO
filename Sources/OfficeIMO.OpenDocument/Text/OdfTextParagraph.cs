@@ -10,8 +10,16 @@ public sealed partial class OdfTextParagraph : OdfTextContent {
     internal OdfTextParagraph(OdfDocument document, XElement element, XElement graphic) : base(document, element, graphic, OdfStyleFamily.Paragraph) { }
     /// <summary>Whether this element is a heading.</summary>
     public bool IsHeading => Element.Name == OdfNamespaces.Text + "h";
-    /// <summary>Native horizontal alignment token, such as start, center, end, or justify.</summary>
-    public string? TextAlign { get => Styles.Select(s => s.TextAlign).FirstOrDefault(v => v != null); set => EnsureStyle().TextAlign = value; }
+    /// <summary>Effective horizontal paragraph alignment, or null for unspecified or unmapped native tokens.</summary>
+    public OfficeAlignment? Alignment {
+        get => OdfAlignment.ParseAlignment(AlignmentToken);
+        set {
+            string? token = OdfAlignment.FormatAlignment(value);
+            EnsureStyle().TextAlign = token;
+        }
+    }
+
+    internal string? AlignmentToken => Styles.Select(s => s.TextAlign).FirstOrDefault(v => v != null);
     /// <summary>Native writing-mode token, such as lr-tb or rl-tb.</summary>
     public string? WritingMode { get => Styles.Select(s => s.WritingMode).FirstOrDefault(v => v != null); set => EnsureStyle().WritingMode = value; }
     /// <summary>Effective paragraph line spacing.</summary>

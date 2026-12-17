@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reporting;
 
 /// <summary>Controls which formats a report inventory reads and how much work it may do.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReportInventoryOptions {
     /// <summary>Gets or sets whether to inspect child folders.</summary>
     public bool Recurse { get; set; }

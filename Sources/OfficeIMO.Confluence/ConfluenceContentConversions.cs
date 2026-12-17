@@ -28,6 +28,7 @@ public sealed class ConfluenceHtmlExportOptions : OfficeOutputOptions {
 
 /// <summary>Options for <see cref="ConfluenceContentConversions.ToConfluence(MarkdownDocument, MarkdownConfluenceExportOptions?, CancellationToken)"/>.</summary>
 /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the text produced, as UTF-8. <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownConfluenceExportOptions : OfficeOutputOptions {
     /// <summary>Body representation to create. Defaults to <see cref="ConfluenceBodyFormat.AtlasDocFormat"/>.</summary>
     public ConfluenceBodyFormat Format { get; set; } = ConfluenceBodyFormat.AtlasDocFormat;
@@ -44,6 +45,7 @@ public sealed class MarkdownConfluenceExportOptions : OfficeOutputOptions {
 
 /// <summary>Options for <see cref="ConfluenceContentConversions.ToConfluence(HtmlConversionDocument, HtmlConfluenceExportOptions?, CancellationToken)"/>.</summary>
 /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the text produced, as UTF-8. <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlConfluenceExportOptions : OfficeOutputOptions {
     /// <summary>Body representation to create. Defaults to <see cref="ConfluenceBodyFormat.Storage"/>, which keeps the source HTML.</summary>
     public ConfluenceBodyFormat Format { get; set; } = ConfluenceBodyFormat.Storage;

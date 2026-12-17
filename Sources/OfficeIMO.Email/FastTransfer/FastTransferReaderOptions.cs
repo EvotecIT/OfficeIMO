@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Resource limits for reading one MS-OXCFXICS message.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class FastTransferReaderOptions {
     /// <summary>Maximum bytes consumed, including markers and property metadata.</summary>
     public int MaxBytes { get; set; } = 128 * 1024 * 1024;

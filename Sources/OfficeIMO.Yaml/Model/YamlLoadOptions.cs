@@ -20,6 +20,7 @@ public enum YamlDuplicateKeyPolicy : byte {
 /// Settings for loading a <see cref="YamlDocument"/>. The defaults read YAML 1.2 as real files use it (see
 /// <see cref="Strict"/>) and bound resource use for untrusted input. An instance can be shared by loads on several threads as long as it is not modified while they run.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

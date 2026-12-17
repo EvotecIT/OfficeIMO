@@ -3,6 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Controls bounded SVG import limits for trusted inputs that legitimately contain many elements.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeSvgDrawingReaderOptions {
     internal OfficeSvgDrawingReader.SourceCache? OperationSourceCache { get; set; }
     /// <summary>Retains source identifiers as paint-neutral metadata for owned format adapters.</summary>

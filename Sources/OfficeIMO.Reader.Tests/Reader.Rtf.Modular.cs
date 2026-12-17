@@ -202,7 +202,7 @@ public sealed class ReaderRtfModularTests {
     [Fact]
     public void ReaderRtfOptions_CloneCopiesNestedReadOptionsIndependently() {
         var options = new ReaderRtfOptions {
-            RtfLoadOptions = new RtfLoadOptions { Limits = {
+            LoadOptions = new RtfLoadOptions { Limits = {
                 MaxDepth = 32 },
                 WarnOnUnsupportedCodePages = false,
                 WarnOnUnsupportedDestinations = false},
@@ -217,8 +217,8 @@ public sealed class ReaderRtfModularTests {
         ReaderRtfOptions clone = options.Clone();
 
         Assert.NotSame(options, clone);
-        Assert.NotSame(options.RtfLoadOptions, clone.RtfLoadOptions);
-        Assert.Equal(32, clone.RtfLoadOptions?.Limits.MaxDepth);
+        Assert.NotSame(options.LoadOptions, clone.LoadOptions);
+        Assert.Equal(32, clone.LoadOptions?.Limits.MaxDepth);
         Assert.False(clone.ChunkByBlock);
         Assert.False(clone.IncludeHeadersAndFooters);
         Assert.False(clone.IncludeNotes);
@@ -226,20 +226,20 @@ public sealed class ReaderRtfModularTests {
         Assert.False(clone.IncludeDiagnostics);
         Assert.True(clone.IncludePageLocations);
 
-        clone.RtfLoadOptions!.Limits.MaxDepth = 64;
+        clone.LoadOptions!.Limits.MaxDepth = 64;
 
-        Assert.Equal(32, options.RtfLoadOptions!.Limits.MaxDepth);
-        Assert.Equal(64, clone.RtfLoadOptions.Limits.MaxDepth);
+        Assert.Equal(32, options.LoadOptions!.Limits.MaxDepth);
+        Assert.Equal(64, clone.LoadOptions.Limits.MaxDepth);
     }
 
     [Fact]
     public void ReaderRtfOptions_Defaults_To_Bounded_Core_Profile() {
         var options = new ReaderRtfOptions();
 
-        Assert.NotNull(options.RtfLoadOptions?.MaxInputBytes);
-        Assert.NotNull(options.RtfLoadOptions?.Limits.MaxTokens);
-        Assert.False(options.RtfLoadOptions?.ReadEmbeddedObjects);
-        Assert.False(options.RtfLoadOptions?.ReadFileReferences);
+        Assert.NotNull(options.LoadOptions?.MaxInputBytes);
+        Assert.NotNull(options.LoadOptions?.Limits.MaxTokens);
+        Assert.False(options.LoadOptions?.ReadEmbeddedObjects);
+        Assert.False(options.LoadOptions?.ReadFileReferences);
     }
 
     [Fact]

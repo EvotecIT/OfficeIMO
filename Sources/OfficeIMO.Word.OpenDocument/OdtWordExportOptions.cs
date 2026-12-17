@@ -7,6 +7,7 @@ namespace OfficeIMO.Word.OpenDocument;
 /// stream. The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtWordExportOptions : OfficeOutputOptions {
     /// <summary>Copy embedded images when their bytes are available.</summary>
     public bool IncludeImages { get; set; } = true;

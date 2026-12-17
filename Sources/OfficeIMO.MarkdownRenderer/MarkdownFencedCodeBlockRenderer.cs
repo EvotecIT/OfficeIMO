@@ -23,6 +23,7 @@ public delegate string? MarkdownRendererShellUpdateScriptBuilder(MarkdownRendere
 /// <summary>
 /// Defines a custom fenced code block renderer extension.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownFencedCodeBlockRenderer {
     /// <summary>
     /// Creates a new fenced code block renderer.

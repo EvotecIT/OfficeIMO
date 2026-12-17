@@ -4,6 +4,7 @@ using OfficeIMO.Legacy;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Settings for loading Crystal Reports files.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CrystalReportLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

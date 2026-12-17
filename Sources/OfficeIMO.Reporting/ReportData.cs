@@ -4,6 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting;
 
 /// <summary>The rows, parameter values and limits for evaluating a report.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReportData {
     private readonly DataTable? _onlyTable;
 

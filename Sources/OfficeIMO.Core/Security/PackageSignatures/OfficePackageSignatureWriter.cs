@@ -8,6 +8,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Security {
     /// <summary>Options for signing an Open Packaging Convention package.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class OfficePackageSigningOptions {
         internal const string Sha256HashAlgorithm = "http://www.w3.org/2001/04/xmlenc#sha256";
 

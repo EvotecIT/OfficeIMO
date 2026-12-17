@@ -8,6 +8,7 @@ namespace OfficeIMO.Epub.Image;
 /// null exports every chapter. In paged mode every page of a selected chapter is exported.
 /// <see cref="OfficeIMO.OfficeImageExportOptions.MaxDegreeOfParallelism"/> renders that many chapters at once.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class EpubImageExportOptions : HtmlRenderOptions {
     /// <summary>Creates one continuous preview per chapter; paged output remains available through the shared mode setting.</summary>
     public EpubImageExportOptions() => Mode = HtmlRenderMode.Continuous;

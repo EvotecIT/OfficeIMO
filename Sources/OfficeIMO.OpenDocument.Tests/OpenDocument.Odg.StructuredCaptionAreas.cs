@@ -118,7 +118,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         list.AddItem("A\t123,45"); list.AddItem("A\tNext");
         foreach (var paragraph in shape.Paragraphs) {
             paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(10); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(11));
-            paragraph.TextAlign = "left";
+            paragraph.Alignment = OfficeAlignment.Left;
             paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Centimeters(1.5), "char", ",") });
         }
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();

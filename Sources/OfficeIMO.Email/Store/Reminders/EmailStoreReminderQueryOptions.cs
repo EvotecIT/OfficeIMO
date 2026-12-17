@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds and domain behavior for building an Outlook-compatible reminder queue.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreReminderQueryOptions {
 
     /// <summary>Optional folder scope.</summary>

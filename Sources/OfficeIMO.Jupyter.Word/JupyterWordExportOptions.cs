@@ -5,6 +5,7 @@ namespace OfficeIMO.Jupyter.Word;
 /// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterWordExportOptions : OfficeOutputOptions {
     /// <summary>Includes code inputs independently of the saved output.</summary>
     public bool IncludeCode { get; set; } = true;

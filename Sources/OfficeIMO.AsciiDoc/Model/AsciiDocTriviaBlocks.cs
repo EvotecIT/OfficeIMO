@@ -9,6 +9,7 @@ public sealed class AsciiDocBlankLine : AsciiDocBlock {
 }
 
 /// <summary>Single-line AsciiDoc comment.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocLineComment : AsciiDocBlock {
     private string _text;
 

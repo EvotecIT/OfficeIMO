@@ -14,6 +14,7 @@ public enum OfficeTextNormalization {
 }
 
 /// <summary>Controls how <see cref="OfficeTextAnalyzer"/> turns text into index terms.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeTextAnalyzerOptions {
     /// <summary>Unicode normalization of each token. Default: <see cref="OfficeTextNormalization.Nfkc"/>.</summary>
     public OfficeTextNormalization Normalization { get; set; } = OfficeTextNormalization.Nfkc;

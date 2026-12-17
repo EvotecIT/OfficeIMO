@@ -74,6 +74,14 @@ namespace OfficeIMO.PowerPoint {
             token != null && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointUnderlineStyle native)
                 ? native.ToOfficeStyle() : null;
 
+        internal static string? WriteStrikethrough(OfficeTextDecorationStyle? value) => value switch {
+            null => null,
+            OfficeTextDecorationStyle.None => "noStrike",
+            OfficeTextDecorationStyle.Single => "sngStrike",
+            OfficeTextDecorationStyle.Double => "dblStrike",
+            _ => throw new ArgumentOutOfRangeException(nameof(value))
+        };
+
         internal static string? WriteUnderline(OfficeTextDecorationStyle? value) => value?.ToNative().ToOpenXmlToken();
 
         internal static OfficeColorRole ToRole(this PowerPointThemeColor value) => value switch {

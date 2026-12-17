@@ -36,14 +36,14 @@ internal static class ReaderTestReaders {
         bool includeHiddenShapes = true) =>
         new OfficeDocumentReaderBuilder()
             .AddPowerPointHandler(new ReaderPowerPointOptions {
-                IncludeNotes = includeNotes,
+                IncludeSpeakerNotes = includeNotes,
                 IncludeHiddenShapes = includeHiddenShapes
             })
             .Build();
 
     internal static OfficeDocumentReader Markdown(OfficeIMO.Markdown.MarkdownLoadOptions parserOptions) =>
         new OfficeDocumentReaderBuilder()
-            .AddMarkdownHandler(new ReaderMarkdownOptions { ParserOptions = parserOptions })
+            .AddMarkdownHandler(new ReaderMarkdownOptions { LoadOptions = parserOptions })
             .Build();
 
     internal static OfficeDocumentReader OpenDocument(string? sheetName = null, string? a1Range = null) =>

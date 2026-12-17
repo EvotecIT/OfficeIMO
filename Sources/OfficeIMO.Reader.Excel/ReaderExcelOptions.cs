@@ -4,18 +4,24 @@ using OfficeIMO.Excel;
 namespace OfficeIMO.Reader.Excel;
 
 /// <summary>Controls Excel workbook projection into Reader chunks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderExcelOptions {
-    /// <summary>Optional worksheet name. All worksheets are read when omitted.</summary>
+    private bool? _hasHeaderRow;
+
+    /// <summary>Optional worksheet name. When both selectors are omitted, use the selection in <see cref="ReadOptions"/> or read all worksheets.</summary>
     public string? SheetName { get; set; }
 
     /// <summary>Optional one-based worksheet position. Cannot be combined with SheetName.</summary>
     public int? SheetNumber { get; set; }
 
-    /// <summary>Optional A1 range applied to each selected worksheet.</summary>
+    /// <summary>Optional A1 range applied to each selected worksheet. Defaults to the range in <see cref="ReadOptions"/> or the used range.</summary>
     public string? A1Range { get; set; }
 
-    /// <summary>Treats the first range row as column names.</summary>
-    public bool HeadersInFirstRow { get; set; } = true;
+    /// <summary>Treats the first range row as column names. Defaults to <see cref="ExcelReaderOptions.HasHeaderRow"/> or true.</summary>
+    public bool HasHeaderRow {
+        get => _hasHeaderRow ?? ReadOptions?.HasHeaderRow ?? true;
+        set => _hasHeaderRow = value;
+    }
 
     /// <summary>Number of source rows requested per extraction chunk.</summary>
     public int ChunkRows { get; set; } = 200;

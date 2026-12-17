@@ -4,6 +4,7 @@ namespace OfficeIMO.Yaml;
 /// The rules <see cref="YamlLinter"/> checks and how. The defaults report what is likely a mistake or reads
 /// differently in other tools, and leave matters of taste (document markers, empty values, quoting, key order) off.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintOptions {
     private readonly YamlLintRuleOptions[] _rules;
 
@@ -76,6 +77,7 @@ public sealed class YamlLintOptions {
 }
 
 /// <summary>Whether a rule runs and how severe its findings are.</summary>
+[PowerForge.Fluent.Fluent]
 public class YamlLintRuleOptions {
     internal YamlLintRuleOptions(string id, bool enabled, OfficeDiagnosticSeverity severity) {
         Id = id;
@@ -106,6 +108,7 @@ public enum YamlLintSequenceIndentation {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.Indentation"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintIndentationOptions : YamlLintRuleOptions {
     private int? _spaces;
 
@@ -128,6 +131,7 @@ public sealed class YamlLintIndentationOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.LineLength"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintLineLengthOptions : YamlLintRuleOptions {
     private int _max = 120;
 
@@ -147,6 +151,7 @@ public sealed class YamlLintLineLengthOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.Truthy"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintTruthyOptions : YamlLintRuleOptions {
     internal YamlLintTruthyOptions() : base(YamlLintRules.Truthy, enabled: true, OfficeDiagnosticSeverity.Warning) { }
 
@@ -165,6 +170,7 @@ public sealed class YamlLintTruthyOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.DocumentStart"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintDocumentStartOptions : YamlLintRuleOptions {
     internal YamlLintDocumentStartOptions() : base(YamlLintRules.DocumentStart, enabled: false, OfficeDiagnosticSeverity.Warning) { }
 
@@ -176,6 +182,7 @@ public sealed class YamlLintDocumentStartOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.EmptyValues"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintEmptyValuesOptions : YamlLintRuleOptions {
     internal YamlLintEmptyValuesOptions() : base(YamlLintRules.EmptyValues, enabled: false, OfficeDiagnosticSeverity.Warning) { }
 
@@ -190,6 +197,7 @@ public sealed class YamlLintEmptyValuesOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.Comments"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintCommentsOptions : YamlLintRuleOptions {
     private int _minSpacesFromContent = 2;
 
@@ -209,6 +217,7 @@ public sealed class YamlLintCommentsOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.OctalValues"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintOctalValuesOptions : YamlLintRuleOptions {
     internal YamlLintOctalValuesOptions() : base(YamlLintRules.OctalValues, enabled: true, OfficeDiagnosticSeverity.Warning) { }
 
@@ -220,6 +229,7 @@ public sealed class YamlLintOctalValuesOptions : YamlLintRuleOptions {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.EmptyLines"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintEmptyLinesOptions : YamlLintRuleOptions {
     private int _max = 2;
     private int _maxStart;
@@ -270,6 +280,7 @@ public enum YamlLintQuoteRequirement {
 }
 
 /// <summary>Settings of the <see cref="YamlLintRules.QuotedStrings"/> rule.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlLintQuotedStringsOptions : YamlLintRuleOptions {
     internal YamlLintQuotedStringsOptions() : base(YamlLintRules.QuotedStrings, enabled: false, OfficeDiagnosticSeverity.Warning) { }
 

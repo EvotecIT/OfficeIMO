@@ -22,6 +22,7 @@ namespace OfficeIMO.Access {
 
     /// <summary>An existing control on a form or report. Setting a property updates the stored designer in place.</summary>
     /// <remarks>Each change keeps the other designer records intact. A stored layout that cannot be changed safely throws NotSupportedException and stays as it was.</remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessDesignerControl {
         private readonly AccessDesigner _designer;
 
@@ -140,6 +141,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>An existing section of a form or report.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessDesignerSection {
         private readonly AccessDesigner _designer;
         internal AccessDesignerSection(AccessDesigner designer, AccessSection kind) {

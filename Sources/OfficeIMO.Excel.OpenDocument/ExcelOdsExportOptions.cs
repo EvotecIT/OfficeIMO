@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 /// stream. The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelOdsExportOptions : OfficeOutputOptions {
     /// <summary>Copy the basic font, fill, and number-format subset exposed by both typed models.</summary>
     public bool IncludeBasicStyles { get; set; } = true;

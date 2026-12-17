@@ -906,7 +906,6 @@ static OfficeIMO.Access.AccessCreateOptionsFluent.DatabaseTitle(this OfficeIMO.A
 static OfficeIMO.Access.AccessCreateOptionsFluent.Format(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.Access.AccessFileFormat value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.IncludeSharedResources(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, bool value = true) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, int value) -> OfficeIMO.Access.AccessCreateOptions!
-static OfficeIMO.Access.AccessCreateOptionsFluent.PersistenceMode(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessCreateOptionsFluent.Profile(this OfficeIMO.Access.AccessCreateOptions! accessCreateOptions, OfficeIMO.Access.AccessFormatProfile? value) -> OfficeIMO.Access.AccessCreateOptions!
 static OfficeIMO.Access.AccessDataMacroStatement.Comment(string! text) -> OfficeIMO.Access.AccessDataMacroComment!
 static OfficeIMO.Access.AccessDataMacroStatement.If(string! fieldName, OfficeIMO.Access.AccessComparison comparison, bool value, params OfficeIMO.Access.AccessDataMacroStatement![]! statements) -> OfficeIMO.Access.AccessDataMacroComparison<bool>!
@@ -938,7 +937,6 @@ static OfficeIMO.Access.AccessJoin.Inner(OfficeIMO.Access.AccessColumn! left, Of
 static OfficeIMO.Access.AccessJoin.Left(OfficeIMO.Access.AccessColumn! left, OfficeIMO.Access.AccessColumn! right, params OfficeIMO.Access.AccessColumn![]! columns) -> OfficeIMO.Access.AccessJoin!
 static OfficeIMO.Access.AccessJoin.Right(OfficeIMO.Access.AccessColumn! left, OfficeIMO.Access.AccessColumn! right, params OfficeIMO.Access.AccessColumn![]! columns) -> OfficeIMO.Access.AccessJoin!
 static OfficeIMO.Access.AccessLoadOptions.UntrustedDefaults.get -> OfficeIMO.Access.AccessLoadOptions!
-static OfficeIMO.Access.AccessLoadOptionsFluent.AccessMode(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.DocumentAccessMode value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.Configure(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, System.Action<OfficeIMO.Access.AccessLoadOptions!>! configure) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.DecodeApplicationObjects(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.DecodeCatalog(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
@@ -950,7 +948,6 @@ static OfficeIMO.Access.AccessLoadOptionsFluent.MaxPages(this OfficeIMO.Access.A
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRows(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, long value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxValueBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
-static OfficeIMO.Access.AccessLoadOptionsFluent.PersistenceMode(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.TableNames(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, System.Collections.Generic.IReadOnlyCollection<string!>? value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessMacroAction.Beep.get -> OfficeIMO.Access.AccessMacroAction!
 static OfficeIMO.Access.AccessMacroAction.FindNext.get -> OfficeIMO.Access.AccessMacroAction!
@@ -978,3 +975,20 @@ static OfficeIMO.Access.AccessTotals.GroupBy(OfficeIMO.Access.AccessColumn! fiel
 ~override OfficeIMO.Access.AccessBounds.ToString() -> string
 static OfficeIMO.Access.AccessDocument.IsLocked(string! path) -> bool
 OfficeIMO.Access.AccessLoadOptions.Clone() -> OfficeIMO.Access.AccessLoadOptions!
+OfficeIMO.Access.AccessColumnFluent
+OfficeIMO.Access.AccessDesignerControlFluent
+OfficeIMO.Access.AccessDesignerSectionFluent
+OfficeIMO.Access.AccessPreviewOptionsFluent
+static OfficeIMO.Access.AccessColumnFluent.AllowZeroLength(this OfficeIMO.Access.AccessColumn! accessColumn, bool value = true) -> OfficeIMO.Access.AccessColumn!
+static OfficeIMO.Access.AccessColumnFluent.Required(this OfficeIMO.Access.AccessColumn! accessColumn, bool value = true) -> OfficeIMO.Access.AccessColumn!
+static OfficeIMO.Access.AccessDesignerControlFluent.Bounds(this OfficeIMO.Access.AccessDesignerControl! accessDesignerControl, OfficeIMO.Access.AccessBounds value) -> OfficeIMO.Access.AccessDesignerControl!
+static OfficeIMO.Access.AccessDesignerControlFluent.Caption(this OfficeIMO.Access.AccessDesignerControl! accessDesignerControl, string? value) -> OfficeIMO.Access.AccessDesignerControl!
+static OfficeIMO.Access.AccessDesignerControlFluent.Expression(this OfficeIMO.Access.AccessDesignerControl! accessDesignerControl, OfficeIMO.Access.AccessExpression? value) -> OfficeIMO.Access.AccessDesignerControl!
+static OfficeIMO.Access.AccessDesignerSectionFluent.Height(this OfficeIMO.Access.AccessDesignerSection! accessDesignerSection, OfficeIMO.OfficeLength value) -> OfficeIMO.Access.AccessDesignerSection!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.AsOf(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, System.DateTime? value) -> OfficeIMO.Access.AccessPreviewOptions!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.Culture(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Access.AccessPreviewOptions!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.Culture(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, System.Globalization.CultureInfo! value) -> OfficeIMO.Access.AccessPreviewOptions!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.CurrentRecordIndex(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, int value) -> OfficeIMO.Access.AccessPreviewOptions!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.Font(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, OfficeIMO.Drawing.OfficeFontInfo? value) -> OfficeIMO.Access.AccessPreviewOptions!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.Lookups(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessComboBoxLookup!>? value) -> OfficeIMO.Access.AccessPreviewOptions!
+static OfficeIMO.Access.AccessPreviewOptionsFluent.Mode(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, OfficeIMO.Access.AccessPreviewMode value) -> OfficeIMO.Access.AccessPreviewOptions!

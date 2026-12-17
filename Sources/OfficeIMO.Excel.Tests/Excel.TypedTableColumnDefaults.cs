@@ -7,6 +7,49 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class ExcelTypedTableColumnDefaultsTests {
+    [Fact]
+    public void EmptyTypedTablesSelectColumnsBeforeCheckingBoundsAndFormattingHeaders() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Data");
+        int calls = 0;
+        var options = new ExcelTableOptions {
+            Projection = new OfficeIMO.Data.ObjectFlattenerOptions { MaxColumns = 1, MaxCells = 1 },
+            HeaderTransform = name => { calls++; return name + " header"; }
+        };
+        var empty = new[] { new { Left = 1, Right = 2 } }.Take(0);
+        Assert.Throws<InvalidDataException>(() => sheet.AddTable(empty, options));
+        Assert.Equal(0, calls);
+        options.Projection.Columns = new[] { "Right" };
+        var table = sheet.AddTable(empty, options);
+        Assert.Single(table.Columns);
+        Assert.Equal("Right header", sheet.Cell(1, 1).GetValue<string>());
+        Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData(1, 2, 6)]
+    [InlineData(2, 1, 6)]
+    [InlineData(2, 2, 5)]
+    public void FlatTablesCheckProjectionLimitsBeforeInvokingCallbacks(int maxRows, int maxColumns, int maxCells) {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Data");
+        var options = new ExcelTableOptions {
+            Projection = new OfficeIMO.Data.ObjectFlattenerOptions { MaxRows = maxRows, MaxColumns = maxColumns, MaxCells = maxCells }
+        };
+        int calls = 0;
+        var columns = new (string Header, Func<int, object?> Selector)[] { ("A", value => ++calls), ("B", value => value) };
+        Assert.Throws<InvalidDataException>(() => sheet.AddTable(new[] { 1, 2 }, columns, options));
+        using var data = new DataTable();
+        data.Columns.Add("A");
+        data.Columns.Add("B");
+        data.Rows.Add("1", "2");
+        data.Rows.Add("3", "4");
+        Assert.Throws<InvalidDataException>(() => sheet.AddTable(data, options));
+        options.HeaderTransform = name => { calls++; return name; };
+        Assert.Throws<InvalidDataException>(() => sheet.AddTable(data, options));
+        Assert.Equal(0, calls);
+    }
+
     [Theory]
     [InlineData("typed")]
     [InlineData("data-table")]

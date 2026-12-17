@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Scope and safety bounds for email-store validation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreValidationOptions {
     private string? _folderId;
 

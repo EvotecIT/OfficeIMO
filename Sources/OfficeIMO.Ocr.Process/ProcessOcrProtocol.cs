@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 namespace OfficeIMO.Ocr.Process;
 
 /// <summary>Portable request file written for an external OCR process.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ProcessOcrRequest {
     /// <summary>Protocol schema identifier.</summary>
     public string SchemaId { get; set; } = ProcessOcrProtocol.RequestSchemaId;

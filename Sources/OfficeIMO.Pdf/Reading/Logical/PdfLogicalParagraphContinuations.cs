@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls conservative recovery of paragraphs split across adjacent PDF pages.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfLogicalParagraphContinuationOptions {
     /// <summary>Whether adjacent page-edge paragraph segments may be merged. Default: true.</summary>
     public bool MergePageContinuations { get; set; } = true;

@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 /// the ones on <see cref="ExcelImageOptions"/> for the call, which keeps only its Excel-specific settings. This object's
 /// <see cref="OfficeOutputOptions.LossPolicy"/> also judges the findings of the conversion stage.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsImageExportOptions : OfficeImageExportOptions {
     private OdsExcelExportOptions _conversionOptions = new();
     private ExcelImageExportOptions _imageOptions = new();

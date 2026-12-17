@@ -27,13 +27,13 @@ internal static class LatexReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderLatexOptions adapter = ReaderLatexOptionsCloner.Clone(latexOptions);
         if (reader.MaxInputBytes is long readerLimit) {
-            adapter.ParseOptions.MaxInputBytes = Math.Min(adapter.ParseOptions.MaxInputBytes, readerLimit);
+            adapter.LoadOptions.MaxInputBytes = Math.Min(adapter.LoadOptions.MaxInputBytes, readerLimit);
         }
         LatexDocument result;
         try {
-            result = LatexDocument.Load(stream, adapter.ParseOptions, cancellationToken);
+            result = LatexDocument.Load(stream, adapter.LoadOptions, cancellationToken);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new IOException($"Input exceeds MaxInputBytes ({adapter.ParseOptions.MaxInputBytes} bytes).", exception);
+            throw new IOException($"Input exceeds MaxInputBytes ({adapter.LoadOptions.MaxInputBytes} bytes).", exception);
         }
         string name = string.IsNullOrWhiteSpace(sourceName) ? "document.tex" : sourceName!.Trim();
         return ReadResult(result, name, reader, adapter, cancellationToken).ToArray();

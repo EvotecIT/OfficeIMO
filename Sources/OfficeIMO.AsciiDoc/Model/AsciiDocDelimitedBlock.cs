@@ -23,6 +23,7 @@ public enum AsciiDocDelimitedBlockKind {
 }
 
 /// <summary>Source-preserving common AsciiDoc delimited block.</summary>
+[PowerForge.Fluent.Fluent]
 public class AsciiDocDelimitedBlock : AsciiDocBlock {
     private string _content;
     private bool _contentWasAssigned;

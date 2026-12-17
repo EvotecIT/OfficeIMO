@@ -55,6 +55,7 @@ public enum OfficeOpenXmlFileFormatVersion {
 }
 
 /// <summary>Low-level controls for opening an Open XML package.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeOpenXmlPackageOptions {
         internal OfficeOpenXmlPackageOptions Snapshot() => (OfficeOpenXmlPackageOptions)MemberwiseClone();
     /// <summary>Gets or sets the package-writing behavior the document keeps; see <see cref="OfficeOpenXmlCompatibilityLevel"/> for what each engine does with it.</summary>

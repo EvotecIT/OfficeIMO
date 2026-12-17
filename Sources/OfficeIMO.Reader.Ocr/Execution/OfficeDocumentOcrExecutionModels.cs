@@ -17,6 +17,7 @@ public sealed class OfficeDocumentOcrRecognition {
 }
 
 /// <summary>Controls bounded execution of an optional OCR engine over a document read result.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentOcrExecutionOptions {
     /// <summary>Language or provider-specific language expression requested for every candidate.</summary>
     public string? Language { get; set; }

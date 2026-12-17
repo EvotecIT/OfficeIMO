@@ -7,6 +7,7 @@ namespace OfficeIMO.Jupyter.Markdown;
 /// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
     /// <summary>Includes code inputs. This setting is independent of saved outputs.</summary>
     public bool IncludeCode { get; set; } = true;

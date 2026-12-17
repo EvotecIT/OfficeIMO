@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Safety and materialization limits for email-store readers.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreReaderOptions {
     private Encoding _pstPasswordEncoding = Encoding.ASCII;
 

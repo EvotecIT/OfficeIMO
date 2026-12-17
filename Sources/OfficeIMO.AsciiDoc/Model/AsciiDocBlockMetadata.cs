@@ -5,6 +5,7 @@ internal interface IAsciiDocBlockMetadata {
 }
 
 /// <summary>Source-preserving block title line such as <c>.Example</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocBlockTitle : AsciiDocBlock, IAsciiDocBlockMetadata {
     private readonly AsciiDocEditableInlineContent _content;
 
@@ -39,6 +40,7 @@ public sealed class AsciiDocBlockTitle : AsciiDocBlock, IAsciiDocBlockMetadata {
 }
 
 /// <summary>Source-preserving block anchor line such as <c>[[id,Reference text]]</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocBlockAnchor : AsciiDocBlock, IAsciiDocBlockMetadata {
     private string _id;
     private string? _referenceText;

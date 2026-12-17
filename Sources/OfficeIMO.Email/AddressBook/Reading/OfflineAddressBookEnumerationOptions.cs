@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.AddressBook;
 
 /// <summary>Selection and error policy for lazy OAB enumeration.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfflineAddressBookEnumerationOptions {
     private string? _addressListId;
 

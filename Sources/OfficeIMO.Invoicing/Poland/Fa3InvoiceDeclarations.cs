@@ -28,6 +28,7 @@ public enum Fa3MarginProcedure {
 
 /// <summary>National declarations supplied by the issuer. They are not inferred from party names, item descriptions or EN type codes.</summary>
 /// <remarks>This authoring contract declares no new means of transport. Such transactions require additional national data.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class Fa3InvoiceAnnotations {
     /// <summary>P_16: cash accounting.</summary>
     public bool CashAccounting { get; set; }
@@ -123,6 +124,7 @@ public sealed class Fa3Order {
 
 /// <summary>Explicit FA(3) authoring declarations, separate from EN profiles and releases, used when <see cref="InvoiceXmlOptions.Syntax"/> is <see cref="InvoiceSyntax.Fa3"/>.</summary>
 /// <remarks>The issuer supplies the kind, creation instant and annotations explicitly; <see cref="CreatedAt"/> has no default and a write without it fails validation.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class Fa3InvoiceDeclarations {
     /// <summary>National document kind. Defaults to <see cref="Fa3InvoiceKind.TaxInvoice"/>.</summary>
     public Fa3InvoiceKind Kind { get; set; }

@@ -69,8 +69,8 @@ internal static partial class OneNoteReaderAdapter {
         };
         var capabilities = new List<string> { "officeimo.onenote.native", "officeimo.reader.onenote.offline" };
         if (context.Notebook != null) capabilities.Add("officeimo.onenote.notebook");
-        if (context.OneNoteOptions.IncludeConflictPages) capabilities.Add("officeimo.onenote.conflict-pages");
-        if (context.OneNoteOptions.IncludeVersionHistory) capabilities.Add("officeimo.onenote.version-history");
+        if (context.LoadOptions.IncludeConflictPages) capabilities.Add("officeimo.onenote.conflict-pages");
+        if (context.LoadOptions.IncludeVersionHistory) capabilities.Add("officeimo.onenote.version-history");
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             context.Chunks,
             ReaderInputKind.OneNote,
@@ -97,10 +97,10 @@ internal static partial class OneNoteReaderAdapter {
                 byte[]? bytes = null;
                 OneNoteBinaryPayload? payload = binary.Bytes;
                 long? length = payload?.Length;
-                bool canMaterialize = payload != null && (!length.HasValue || length.Value <= context.OneNoteOptions.OneNoteOptions.MaxAssetBytes);
-                long remainingBudget = context.OneNoteOptions.OneNoteOptions.MaxTotalAssetBytes - totalMaterialized;
-                long materializationLimit = Math.Min(context.OneNoteOptions.OneNoteOptions.MaxAssetBytes, remainingBudget);
-                if (payload != null && context.OneNoteOptions.IncludeAssetPayloads && canMaterialize && materializationLimit > 0 &&
+                bool canMaterialize = payload != null && (!length.HasValue || length.Value <= context.LoadOptions.LoadOptions.MaxAssetBytes);
+                long remainingBudget = context.LoadOptions.LoadOptions.MaxTotalAssetBytes - totalMaterialized;
+                long materializationLimit = Math.Min(context.LoadOptions.LoadOptions.MaxAssetBytes, remainingBudget);
+                if (payload != null && context.LoadOptions.IncludeAssetPayloads && canMaterialize && materializationLimit > 0 &&
                     (!length.HasValue || length.Value <= materializationLimit)) {
                     bytes = length.HasValue
                         ? payload.ToArray(materializationLimit)
@@ -113,7 +113,7 @@ internal static partial class OneNoteReaderAdapter {
                 string? payloadHash = null;
                 if (payload != null && context.ReaderOptions.ComputeHashes) {
                     if (bytes != null) payloadHash = ComputeHash(bytes);
-                    else if (canMaterialize) payloadHash = ComputePayloadHash(payload, context.OneNoteOptions.OneNoteOptions.MaxAssetBytes);
+                    else if (canMaterialize) payloadHash = ComputePayloadHash(payload, context.LoadOptions.LoadOptions.MaxAssetBytes);
                 }
                 OneNoteImage? image = binary as OneNoteImage;
                 yield return new OfficeDocumentAsset {

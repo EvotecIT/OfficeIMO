@@ -3,6 +3,7 @@ namespace OfficeIMO.Csv;
 /// <summary>
 /// Controls how a <see cref="CsvDocument"/> is projected into a <see cref="System.Data.DataTable"/>.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CsvDataTableOptions
 {
     /// <summary>

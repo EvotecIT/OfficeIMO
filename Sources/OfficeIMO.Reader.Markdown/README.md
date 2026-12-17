@@ -35,7 +35,7 @@ The adapter preserves source spans and heading paths and projects Markdown table
 | `ReaderMarkdownOptions` | Default | Effect |
 |---|---|---|
 | `ChunkByHeadings` | `true` | Starts a new chunk at every heading. When `false`, blocks are packed into chunks by size only. |
-| `ParserOptions` | `null` (default `MarkdownLoadOptions`, the OfficeIMO profile) | Parser profile and switches. Use `MarkdownLoadOptions.CreateCommonMarkProfile()`, `CreateGitHubFlavoredMarkdownProfile()` or `CreatePortableProfile()` for standards-only parsing. The value is cloned at registration. |
+| `LoadOptions` | `null` (default `MarkdownLoadOptions`, the OfficeIMO profile) | Parser profile and switches. Use `MarkdownLoadOptions.CreateCommonMarkProfile()`, `CreateGitHubFlavoredMarkdownProfile()` or `CreatePortableProfile()` for standards-only parsing. The value is cloned at registration. |
 
 Shared `ReaderOptions` also apply:
 

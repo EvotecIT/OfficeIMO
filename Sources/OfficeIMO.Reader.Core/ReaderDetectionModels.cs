@@ -34,6 +34,7 @@ public enum ReaderDetectionConfidence {
 /// <summary>
 /// Bounds and policy for content detection.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderDetectionOptions {
     /// <summary>
     /// Detection policy. Standalone detection defaults to <see cref="ReaderDetectionMode.PreferContent"/>.

@@ -9,6 +9,7 @@ using OfficeIMO.Reader.All;
 namespace OfficeIMO;
 
 /// <summary>Format-neutral document inspection limits and native handler settings.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeInspectOptions {
     /// <summary>Bounds extraction and retained inspection metadata. Native inspection is enabled by default.</summary>
     public ReaderOptions Reader { get; set; } = CreateReaderOptions();

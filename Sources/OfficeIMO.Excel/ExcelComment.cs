@@ -3,6 +3,7 @@ namespace OfficeIMO.Excel {
     /// A comment (note) attached to a worksheet cell. Reads and edits go to the workbook, so the
     /// values always reflect the comment as it is now.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelComment {
         internal ExcelComment(ExcelSheet sheet, int row, int column) {
             Sheet = sheet;

@@ -9,6 +9,7 @@ public enum Iso9660InterchangeLevel {
 }
 
 /// <summary>Controls the filename views and reproducible metadata of an ISO 9660 image.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class Iso9660ArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>The primary filename limits. Defaults to Level 1.</summary>
     public Iso9660InterchangeLevel Level { get; set; }

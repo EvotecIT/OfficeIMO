@@ -126,6 +126,7 @@ public sealed class OfficeVbaSignatureInfo {
 }
 
 /// <summary>Bounded VBA signature inspection and CMS policy.</summary>
+[PowerForge.Fluent.Fluent]
 public class OfficeVbaSignatureInspectionOptions {
     /// <summary>Package resource policy.</summary>
     public OfficePackageSignatureInspectionOptions Package { get; } = new OfficePackageSignatureInspectionOptions();
@@ -193,6 +194,7 @@ public sealed class OfficeVbaSignatureValidationResult {
 }
 
 /// <summary>Portable managed VBA signing policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeVbaSigningOptions : OfficeVbaSignatureInspectionOptions {
     /// <summary>Whether signing may invalidate existing OPC package signatures. Defaults to false.</summary>
     public bool AllowPackageSignatureInvalidation { get; set; }

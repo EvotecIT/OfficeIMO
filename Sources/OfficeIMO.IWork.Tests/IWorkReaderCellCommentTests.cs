@@ -82,7 +82,7 @@ public sealed partial class IWorkBoundaryTests {
         var limits = new IWorkLoadOptions { MaxProjectedTextCharacters = 50 };
         Assert.NotNull(IWorkDocument.Load(package, limits).ReadNumbers().Sheets[0].Tables[0].Cells[0].Comment);
         package.Position = 0;
-        var reader = new OfficeDocumentReaderBuilder().AddIWorkHandler(new ReaderIWorkOptions { ReadOptions = limits }).Build();
+        var reader = new OfficeDocumentReaderBuilder().AddIWorkHandler(new ReaderIWorkOptions { LoadOptions = limits }).Build();
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(package, "comments.numbers"));
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
     }

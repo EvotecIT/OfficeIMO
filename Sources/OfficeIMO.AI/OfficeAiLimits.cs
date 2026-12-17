@@ -1,6 +1,7 @@
 namespace OfficeIMO.AI;
 
 /// <summary>Hard bounds for a document operation. All batches share the request and duration budgets. The engine copies them when an operation starts.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed record OfficeAiLimits {
     /// <summary>Maximum source bytes copied from a file or caller stream.</summary>
     public long MaxInputBytes { get; set; } = 32 * 1024 * 1024;

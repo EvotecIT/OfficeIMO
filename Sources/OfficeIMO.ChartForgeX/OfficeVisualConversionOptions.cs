@@ -10,6 +10,7 @@ namespace OfficeIMO.ChartForgeX;
 /// together. The conversion writes no files and no culture-dependent values, so
 /// <see cref="OfficeOutputOptions.FileConflict"/> does not apply and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
     private OfficeFontFaceCollection _fonts = new OfficeFontFaceCollection();
 

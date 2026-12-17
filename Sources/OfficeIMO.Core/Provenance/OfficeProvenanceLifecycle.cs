@@ -13,6 +13,7 @@ public enum OfficeProvenanceTransformationPolicy {
 }
 
 /// <summary>Configures provenance disposition for one transformation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceTransformationOptions {
     private readonly OfficeProvenanceRemovalOptions _removal = new OfficeProvenanceRemovalOptions {
         RemoveAiSourceMetadata = false

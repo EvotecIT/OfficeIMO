@@ -2,6 +2,7 @@ using DBAClientX.Dbf;
 
 namespace OfficeIMO.Reader.Dbf {
     /// <summary>Configures the text/table projection over the DbaClientX-owned typed DBF reader.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ReaderDbfOptions {
         /// <summary>Native codec limits, language driver override, and deleted-record policy. Caller streams always remain open.</summary>
         public DbfReadOptions ReadOptions { get; set; } = new();

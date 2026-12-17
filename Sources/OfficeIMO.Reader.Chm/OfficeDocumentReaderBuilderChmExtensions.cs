@@ -12,7 +12,7 @@ public static class OfficeDocumentReaderBuilderChmExtensions {
         return builder.AddHandler(new ReaderHandlerRegistration {
             Id = HandlerId, Origin = ReaderHandlerOrigin.OfficeIMO, Kind = ReaderInputKind.Chm,
             DisplayName = "Compiled HTML Help Reader", Description = "Bounded CHM archive and HTML topic ingestion.", Extensions = new[] { ".chm" },
-            DefaultMaxInputBytes = registered.ReadOptions.MaxInputBytes, MaxInputBytesCeiling = registered.ReadOptions.MaxInputBytes,
+            DefaultMaxInputBytes = registered.LoadOptions.MaxInputBytes, MaxInputBytesCeiling = registered.LoadOptions.MaxInputBytes,
             SourceHashBehavior = ReaderSourceHashBehavior.HandlerManaged, WarningBehavior = ReaderWarningBehavior.Mixed, DeterministicOutput = true,
             ReadPath = (path, reader, token) => ChmReaderAdapter.ReadDocument(path, reader, registered.Clone(), token).Chunks,
             ReadStream = (stream, name, reader, token) => ChmReaderAdapter.ReadDocument(stream, name, reader, registered.Clone(), token).Chunks,

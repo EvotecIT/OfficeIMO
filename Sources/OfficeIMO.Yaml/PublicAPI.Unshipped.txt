@@ -69,3 +69,118 @@ OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Yaml.YamlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Yaml.YamlLoadOptions.OnReport.set -> void
 static OfficeIMO.Yaml.YamlDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Yaml.YamlDocument!
+OfficeIMO.Yaml.YamlDocumentFluent
+OfficeIMO.Yaml.YamlLintCommentsOptionsFluent
+OfficeIMO.Yaml.YamlLintDocumentStartOptionsFluent
+OfficeIMO.Yaml.YamlLintEmptyLinesOptionsFluent
+OfficeIMO.Yaml.YamlLintEmptyValuesOptionsFluent
+OfficeIMO.Yaml.YamlLintIndentationOptionsFluent
+OfficeIMO.Yaml.YamlLintLineLengthOptionsFluent
+OfficeIMO.Yaml.YamlLintOctalValuesOptionsFluent
+OfficeIMO.Yaml.YamlLintOptionsFluent
+OfficeIMO.Yaml.YamlLintQuotedStringsOptionsFluent
+OfficeIMO.Yaml.YamlLintRuleOptionsFluent
+OfficeIMO.Yaml.YamlLintTruthyOptionsFluent
+OfficeIMO.Yaml.YamlLoadOptionsFluent
+OfficeIMO.Yaml.YamlMergeOptionsFluent
+OfficeIMO.Yaml.YamlReaderOptionsFluent
+OfficeIMO.Yaml.YamlSaveOptionsFluent
+OfficeIMO.Yaml.YamlSerializerOptionsFluent
+OfficeIMO.Yaml.YamlWriterOptionsFluent
+static OfficeIMO.Yaml.YamlDocumentFluent.Root(this OfficeIMO.Yaml.YamlDocument! yamlDocument, OfficeIMO.Yaml.YamlNode? value) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Yaml.YamlDocumentFluent.Root(this OfficeIMO.Yaml.YamlDocument! yamlDocument, System.Action<OfficeIMO.Yaml.YamlNode!>! configure) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Yaml.YamlLintCommentsOptionsFluent.IgnoreShebangs(this OfficeIMO.Yaml.YamlLintCommentsOptions! yamlLintCommentsOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintCommentsOptions!
+static OfficeIMO.Yaml.YamlLintCommentsOptionsFluent.MinSpacesFromContent(this OfficeIMO.Yaml.YamlLintCommentsOptions! yamlLintCommentsOptions, int value) -> OfficeIMO.Yaml.YamlLintCommentsOptions!
+static OfficeIMO.Yaml.YamlLintCommentsOptionsFluent.RequireStartingSpace(this OfficeIMO.Yaml.YamlLintCommentsOptions! yamlLintCommentsOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintCommentsOptions!
+static OfficeIMO.Yaml.YamlLintDocumentStartOptionsFluent.Present(this OfficeIMO.Yaml.YamlLintDocumentStartOptions! yamlLintDocumentStartOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintDocumentStartOptions!
+static OfficeIMO.Yaml.YamlLintEmptyLinesOptionsFluent.Max(this OfficeIMO.Yaml.YamlLintEmptyLinesOptions! yamlLintEmptyLinesOptions, int value) -> OfficeIMO.Yaml.YamlLintEmptyLinesOptions!
+static OfficeIMO.Yaml.YamlLintEmptyLinesOptionsFluent.MaxEnd(this OfficeIMO.Yaml.YamlLintEmptyLinesOptions! yamlLintEmptyLinesOptions, int value) -> OfficeIMO.Yaml.YamlLintEmptyLinesOptions!
+static OfficeIMO.Yaml.YamlLintEmptyLinesOptionsFluent.MaxStart(this OfficeIMO.Yaml.YamlLintEmptyLinesOptions! yamlLintEmptyLinesOptions, int value) -> OfficeIMO.Yaml.YamlLintEmptyLinesOptions!
+static OfficeIMO.Yaml.YamlLintEmptyValuesOptionsFluent.ForbidInBlockMappings(this OfficeIMO.Yaml.YamlLintEmptyValuesOptions! yamlLintEmptyValuesOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintEmptyValuesOptions!
+static OfficeIMO.Yaml.YamlLintEmptyValuesOptionsFluent.ForbidInBlockSequences(this OfficeIMO.Yaml.YamlLintEmptyValuesOptions! yamlLintEmptyValuesOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintEmptyValuesOptions!
+static OfficeIMO.Yaml.YamlLintEmptyValuesOptionsFluent.ForbidInFlowMappings(this OfficeIMO.Yaml.YamlLintEmptyValuesOptions! yamlLintEmptyValuesOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintEmptyValuesOptions!
+static OfficeIMO.Yaml.YamlLintIndentationOptionsFluent.Sequences(this OfficeIMO.Yaml.YamlLintIndentationOptions! yamlLintIndentationOptions, OfficeIMO.Yaml.YamlLintSequenceIndentation value) -> OfficeIMO.Yaml.YamlLintIndentationOptions!
+static OfficeIMO.Yaml.YamlLintIndentationOptionsFluent.Spaces(this OfficeIMO.Yaml.YamlLintIndentationOptions! yamlLintIndentationOptions, int? value) -> OfficeIMO.Yaml.YamlLintIndentationOptions!
+static OfficeIMO.Yaml.YamlLintLineLengthOptionsFluent.AllowNonBreakableInlineMappings(this OfficeIMO.Yaml.YamlLintLineLengthOptions! yamlLintLineLengthOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintLineLengthOptions!
+static OfficeIMO.Yaml.YamlLintLineLengthOptionsFluent.AllowNonBreakableWords(this OfficeIMO.Yaml.YamlLintLineLengthOptions! yamlLintLineLengthOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintLineLengthOptions!
+static OfficeIMO.Yaml.YamlLintLineLengthOptionsFluent.Max(this OfficeIMO.Yaml.YamlLintLineLengthOptions! yamlLintLineLengthOptions, int value) -> OfficeIMO.Yaml.YamlLintLineLengthOptions!
+static OfficeIMO.Yaml.YamlLintOctalValuesOptionsFluent.ForbidExplicitOctal(this OfficeIMO.Yaml.YamlLintOctalValuesOptions! yamlLintOctalValuesOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintOctalValuesOptions!
+static OfficeIMO.Yaml.YamlLintOctalValuesOptionsFluent.ForbidImplicitOctal(this OfficeIMO.Yaml.YamlLintOctalValuesOptions! yamlLintOctalValuesOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintOctalValuesOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.Comments(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintCommentsOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.DocumentStart(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintDocumentStartOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.EmptyLines(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintEmptyLinesOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.EmptyValues(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintEmptyValuesOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.Indentation(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintIndentationOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.KeyDuplicates(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintRuleOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.KeyOrdering(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintRuleOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.LineLength(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintLineLengthOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.LoadOptions(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, OfficeIMO.Yaml.YamlLoadOptions? value) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.LoadOptions(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLoadOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.NewLineAtEndOfFile(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintRuleOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.OctalValues(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintOctalValuesOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.QuotedStrings(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintQuotedStringsOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.Tabs(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintRuleOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.TrailingSpaces(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintRuleOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintOptionsFluent.Truthy(this OfficeIMO.Yaml.YamlLintOptions! yamlLintOptions, System.Action<OfficeIMO.Yaml.YamlLintTruthyOptions!>! configure) -> OfficeIMO.Yaml.YamlLintOptions!
+static OfficeIMO.Yaml.YamlLintQuotedStringsOptionsFluent.CheckKeys(this OfficeIMO.Yaml.YamlLintQuotedStringsOptions! yamlLintQuotedStringsOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintQuotedStringsOptions!
+static OfficeIMO.Yaml.YamlLintQuotedStringsOptionsFluent.QuoteType(this OfficeIMO.Yaml.YamlLintQuotedStringsOptions! yamlLintQuotedStringsOptions, OfficeIMO.Yaml.YamlLintQuoteType value) -> OfficeIMO.Yaml.YamlLintQuotedStringsOptions!
+static OfficeIMO.Yaml.YamlLintQuotedStringsOptionsFluent.Required(this OfficeIMO.Yaml.YamlLintQuotedStringsOptions! yamlLintQuotedStringsOptions, OfficeIMO.Yaml.YamlLintQuoteRequirement value) -> OfficeIMO.Yaml.YamlLintQuotedStringsOptions!
+static OfficeIMO.Yaml.YamlLintRuleOptionsFluent.Enabled<TSelf>(this TSelf! yamlLintRuleOptions, bool value = true) -> TSelf!
+static OfficeIMO.Yaml.YamlLintRuleOptionsFluent.Severity<TSelf>(this TSelf! yamlLintRuleOptions, OfficeIMO.OfficeDiagnosticSeverity value) -> TSelf!
+static OfficeIMO.Yaml.YamlLintTruthyOptionsFluent.AllowedValue(this OfficeIMO.Yaml.YamlLintTruthyOptions! yamlLintTruthyOptions, string! item) -> OfficeIMO.Yaml.YamlLintTruthyOptions!
+static OfficeIMO.Yaml.YamlLintTruthyOptionsFluent.AllowedValues(this OfficeIMO.Yaml.YamlLintTruthyOptions! yamlLintTruthyOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Yaml.YamlLintTruthyOptions!
+static OfficeIMO.Yaml.YamlLintTruthyOptionsFluent.CheckKeys(this OfficeIMO.Yaml.YamlLintTruthyOptions! yamlLintTruthyOptions, bool value = true) -> OfficeIMO.Yaml.YamlLintTruthyOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.Configure(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, System.Action<OfficeIMO.Yaml.YamlLoadOptions!>! configure) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.Dialect(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, OfficeIMO.Yaml.YamlDialect value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.DuplicateKeys(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, OfficeIMO.Yaml.YamlDuplicateKeyPolicy? value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.MaxAliasExpansion(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, int value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.MaxDepth(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, int value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, long value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.MaxNodes(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, int value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.MaxScalarLength(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, int value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.Schema(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, OfficeIMO.Yaml.YamlSchema? value) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlLoadOptionsFluent.Strict(this OfficeIMO.Yaml.YamlLoadOptions! yamlLoadOptions, bool value = true) -> OfficeIMO.Yaml.YamlLoadOptions!
+static OfficeIMO.Yaml.YamlMergeOptionsFluent.Lists(this OfficeIMO.Yaml.YamlMergeOptions! yamlMergeOptions, OfficeIMO.OfficeListMerge! value) -> OfficeIMO.Yaml.YamlMergeOptions!
+static OfficeIMO.Yaml.YamlMergeOptionsFluent.NullRemovesKey(this OfficeIMO.Yaml.YamlMergeOptions! yamlMergeOptions, bool value = true) -> OfficeIMO.Yaml.YamlMergeOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.Dialect(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, OfficeIMO.Yaml.YamlDialect value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.IncludeComments(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, bool value = true) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.MaxAliasExpansion(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, int value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.MaxDepth(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, int value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.MaxInputBytes(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, long? value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.MaxNodes(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, int value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.MaxScalarLength(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, int value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.Schema(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, OfficeIMO.Yaml.YamlSchema? value) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlReaderOptionsFluent.Strict(this OfficeIMO.Yaml.YamlReaderOptions! yamlReaderOptions, bool value = true) -> OfficeIMO.Yaml.YamlReaderOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.Configure(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, System.Action<OfficeIMO.Yaml.YamlSaveOptions!>! configure) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.FileConflict(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.FinalNewline(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, bool value = true) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.LossPolicy(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.MappingIndent(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, int? value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, long value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.NewLine(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, string? value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.Progress(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.QuoteStyle(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, OfficeIMO.Yaml.YamlStyle value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.Reformat(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, bool value = true) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.SequenceDashOffset(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, int? value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSaveOptionsFluent.SequenceIndent(this OfficeIMO.Yaml.YamlSaveOptions! yamlSaveOptions, int? value) -> OfficeIMO.Yaml.YamlSaveOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.Converter(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.Yaml.YamlConverter! item) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.Converters(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Yaml.YamlConverter!>! items) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.CopyAliases(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, bool value = true) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.DefaultIgnoreCondition(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.OfficeIgnoreCondition value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.PropertyNamingPolicy(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.OfficeNamingPolicy? value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.ReaderOptions(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.Yaml.YamlReaderOptions? value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.ReaderOptions(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, System.Action<OfficeIMO.Yaml.YamlReaderOptions!>! configure) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.ReferenceHandling(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.Yaml.YamlReferenceHandling value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.TypeInfoResolver(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.Yaml.IYamlTypeInfoResolver? value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.UnmappedMemberHandling(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.OfficeUnmappedMemberHandling value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.WriterOptions(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, OfficeIMO.Yaml.YamlWriterOptions? value) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlSerializerOptionsFluent.WriterOptions(this OfficeIMO.Yaml.YamlSerializerOptions! yamlSerializerOptions, System.Action<OfficeIMO.Yaml.YamlWriterOptions!>! configure) -> OfficeIMO.Yaml.YamlSerializerOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.Configure(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, System.Action<OfficeIMO.Yaml.YamlWriterOptions!>! configure) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.FileConflict(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.LossPolicy(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.MappingIndent(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, int value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, long value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.NewLine(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, string! value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.Progress(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.SequenceDashOffset(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, int value) -> OfficeIMO.Yaml.YamlWriterOptions!
+static OfficeIMO.Yaml.YamlWriterOptionsFluent.SequenceIndent(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, int value) -> OfficeIMO.Yaml.YamlWriterOptions!

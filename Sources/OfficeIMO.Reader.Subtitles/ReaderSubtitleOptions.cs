@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.Subtitles;
 
 /// <summary>Controls bounded SRT and WebVTT projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderSubtitleOptions {
     /// <summary>Gets or sets whether cue timing is included in Markdown. Default: true.</summary>
     public bool IncludeTimestampsInMarkdown { get; set; } = true;

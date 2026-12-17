@@ -8,6 +8,7 @@ namespace OfficeIMO.Invoicing.Pdf;
 /// <see cref="PdfInvoiceDocument.DefaultMaxGeneratedOutputBytes"/>. The invoice formats its own labels and reports no progress,
 /// so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoicePdfExportOptions : OfficeOutputOptions {
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions();
 

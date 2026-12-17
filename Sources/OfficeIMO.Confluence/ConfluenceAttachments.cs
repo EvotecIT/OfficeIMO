@@ -43,6 +43,7 @@ public sealed class ConfluenceAttachmentBatch {
 }
 
 /// <summary>Attachment data for Confluence's multipart upload endpoint.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ConfluenceAttachmentUpload {
     /// <summary>Gets or sets the required file name sent in the multipart upload.</summary>
     public string FileName { get; set; } = string.Empty;
@@ -57,6 +58,7 @@ public sealed class ConfluenceAttachmentUpload {
 }
 
 /// <summary>Streaming attachment data for Confluence's multipart upload endpoint.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ConfluenceAttachmentStreamUpload {
     /// <summary>Gets or sets the required file name sent in the multipart upload.</summary>
     public string FileName { get; set; } = string.Empty;

@@ -37,7 +37,7 @@ public sealed class OpenDocumentOdgTextClippingTests {
     public void OrdinaryUnwrappedBodyCanStillOverhangItsFiniteFrame(string alignment) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddTextBox(Bounds(40, 30), "A long complete unwrapped caption", "Overhang");
-        Configure(shape, OdfTextAreaVerticalAlignment.Top); shape.Paragraphs[0].TextAlign = alignment;
+        Configure(shape, OdfTextAreaVerticalAlignment.Top); shape.Paragraphs[0].Alignment = (OfficeAlignment)Enum.Parse(typeof(OfficeAlignment), alignment, true);
         var result = page.ProjectDrawing().RequireSupported();
         Assert.False(IsClipped(result.Report)); Assert.Contains(shape.Text, SvgText(result.Value));
     }

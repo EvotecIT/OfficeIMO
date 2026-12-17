@@ -9,6 +9,7 @@ public enum OfficeWebpEncodingMode {
 }
 
 /// <summary>Controls managed WebP encoding.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeWebpEncodeOptions : OfficeImageEncodeOptions {
     /// <inheritdoc />
     public override OfficeImageExportFormat Format => OfficeImageExportFormat.Webp;

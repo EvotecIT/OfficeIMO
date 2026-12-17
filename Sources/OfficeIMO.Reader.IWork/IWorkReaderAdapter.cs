@@ -9,7 +9,7 @@ internal static class IWorkReaderAdapter {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(sourceName) || !stream.CanSeek) return false;
         if (ExpectedKind(sourceName!) is not { } expectedKind) return false;
-        IWorkLoadOptions readOptions = options.ReadOptions ?? new IWorkLoadOptions();
+        IWorkLoadOptions readOptions = options.LoadOptions ?? new IWorkLoadOptions();
         long maximumPackageBytes = Math.Min(readOptions.MaxInputBytes,
             readerOptions.MaxInputBytes ?? readOptions.MaxInputBytes);
         return IWorkContainerProbe.HasSupportedIndex(stream, expectedKind, maximumPackageBytes,
@@ -21,7 +21,7 @@ internal static class IWorkReaderAdapter {
         ReaderIWorkOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         IWorkDocumentKind? expected = ExpectedKind(path);
-        IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Snapshot();
+        IWorkLoadOptions bounded = (options.LoadOptions ?? new IWorkLoadOptions()).Snapshot();
         if (readerOptions.MaxInputBytes is long maximumBytes) {
             bounded.MaxInputBytes = Math.Min(bounded.MaxInputBytes, maximumBytes);
         }
@@ -51,7 +51,7 @@ internal static class IWorkReaderAdapter {
         string logicalName = string.IsNullOrWhiteSpace(sourceName)
             ? "document.pages" : sourceName!.Trim();
         IWorkDocumentKind? expected = ExpectedKind(logicalName);
-        IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Snapshot();
+        IWorkLoadOptions bounded = (options.LoadOptions ?? new IWorkLoadOptions()).Snapshot();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(stream, logicalName,
             readerOptions, cancellationToken, bounded.MaxInputBytes);
         using IWorkDocument source = expected.HasValue
@@ -84,7 +84,7 @@ internal static class IWorkReaderAdapter {
             CapabilitiesUsed = new[] { "officeimo.reader.iwork", "officeimo.iwork.semantic-source" }
         };
         ReaderIWorkOptions destinationOptions = options.Clone();
-        destinationOptions.ReadOptions = source.Options;
+        destinationOptions.LoadOptions = source.Options;
         var projection = new IWorkReadProjection(result, path, readerOptions, destinationOptions,
             cancellationToken);
         switch (source.Kind) {

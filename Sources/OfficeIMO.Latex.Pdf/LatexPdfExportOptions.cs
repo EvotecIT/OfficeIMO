@@ -9,6 +9,7 @@ namespace OfficeIMO.Latex.Pdf;
 /// The route reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
 /// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexPdfExportOptions : OfficeOutputOptions {
     private LatexMarkdownExportOptions _projectionOptions = new LatexMarkdownExportOptions();
     private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions();

@@ -3,6 +3,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Pdf.Ocr;
 
 /// <summary>Controls canonical parsing, OCR rendering, confidence filtering, and native-text overlap removal.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfOcrMergeOptions {
     // Form review hosts retain their operation/admission ownership through actual provider cleanup.
     internal bool AwaitProviderSettlement { get; set; }

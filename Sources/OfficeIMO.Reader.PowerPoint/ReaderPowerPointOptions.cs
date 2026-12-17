@@ -1,9 +1,10 @@
 namespace OfficeIMO.Reader.PowerPoint;
 
 /// <summary>Controls PowerPoint presentation projection into Reader chunks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderPowerPointOptions {
     /// <summary>Includes speaker notes when present.</summary>
-    public bool IncludeNotes { get; set; } = true;
+    public bool IncludeSpeakerNotes { get; set; } = true;
 
     /// <summary>Includes tables in the Markdown projection.</summary>
     public bool IncludeTables { get; set; } = true;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Toml;
 
 /// <summary>Settings for <see cref="TomlDocument.Merge"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TomlMergeOptions {
     private OfficeListMerge _lists = OfficeListMerge.Replace;
 

@@ -2,6 +2,7 @@ namespace OfficeIMO.Word.Markdown {
     /// <summary>
     /// Controls how markdown image dimensions are normalized before insertion into Word.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordMarkdownImageLayoutOptions {
         /// <summary>Creates an independent copy.</summary>
         public WordMarkdownImageLayoutOptions Clone() => (WordMarkdownImageLayoutOptions)MemberwiseClone();

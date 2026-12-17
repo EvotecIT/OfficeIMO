@@ -104,7 +104,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(2, source.Body.Paragraphs.SelectMany(paragraph => paragraph.Runs).Count(run => run.InlineObject != null));
         package.Position = 0;
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => IWorkReaderAdapter.ReadDocument(package, "sample.pages",
-            new ReaderOptions(), new ReaderIWorkOptions { ReadOptions = limits, IncludeAssetPayloads = true }, CancellationToken.None));
+            new ReaderOptions(), new ReaderIWorkOptions { LoadOptions = limits, IncludeAssetPayloads = true }, CancellationToken.None));
         Assert.Equal(byteLimit ? "MaxProjectedImageBytes" : "MaxProjectedImages", failure.LimitName);
         Assert.Contains(byteLimit ? "Projected destination image data" : "iWork image count", failure.Message);
     }
@@ -128,7 +128,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] expected = ValidPreviewPng();
         var result = IWorkReaderAdapter.ReadDocument(package, "sample.pages", new ReaderOptions(),
             new ReaderIWorkOptions { IncludeAssetPayloads = true,
-                ReadOptions = new IWorkLoadOptions { MaxProjectedImages = 2, MaxProjectedImageBytes = 2L * expected.Length } },
+                LoadOptions = new IWorkLoadOptions { MaxProjectedImages = 2, MaxProjectedImageBytes = 2L * expected.Length } },
             CancellationToken.None);
         Assert.Equal(2, result.Assets.Count);
         Assert.All(result.Assets, asset => Assert.Equal(expected, asset.PayloadBytes));
@@ -140,7 +140,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Reader_bounds_repeated_inline_image_description_output() {
         using var package = InlineImagePackage("repeatedDrawableDescription");
         var options = new ReaderIWorkOptions {
-            ReadOptions = new IWorkLoadOptions {
+            LoadOptions = new IWorkLoadOptions {
                 MaxProjectedImages = 2,
                 MaxProjectedTextCharacters = 90
             }
@@ -152,7 +152,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Contains("Text character count", failure.Message);
 
         using var acceptedPackage = InlineImagePackage("repeatedDrawableDescription");
-        options.ReadOptions!.MaxProjectedTextCharacters = 120;
+        options.LoadOptions!.MaxProjectedTextCharacters = 120;
         OfficeDocumentReadResult accepted = IWorkReaderAdapter.ReadDocument(
             acceptedPackage, "sample.pages", new ReaderOptions(), options, CancellationToken.None);
         Assert.Equal(2, accepted.Assets.Count);

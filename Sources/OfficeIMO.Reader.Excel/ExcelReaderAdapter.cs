@@ -10,20 +10,31 @@ namespace OfficeIMO.Reader.Excel;
 
 internal static partial class ExcelReaderAdapter {
     internal static ReaderExcelOptions Clone(ReaderExcelOptions? source) {
-        if (source?.SheetNumber is int number) {
-            if (number < 1) throw new ArgumentOutOfRangeException(nameof(source.SheetNumber), "Worksheet positions start at one.");
-            if (!string.IsNullOrWhiteSpace(source.SheetName)) throw new ArgumentException("Choose SheetName or SheetNumber, not both.", nameof(source));
+        ExcelReaderOptions? read = source?.ReadOptions?.Clone();
+        string? sheetName = source?.SheetName;
+        int? sheetNumber = source?.SheetNumber;
+        if (sheetNumber == null && string.IsNullOrWhiteSpace(sheetName)) {
+            sheetName = read?.SheetName;
+            if (read?.SheetIndex is int index) {
+                if (index < 0 || index == int.MaxValue) throw new ArgumentOutOfRangeException(nameof(read.SheetIndex));
+                if (!string.IsNullOrWhiteSpace(sheetName)) throw new ArgumentException("Choose SheetName or SheetIndex, not both.", nameof(source));
+                sheetNumber = index + 1;
+            }
+        }
+        if (sheetNumber.HasValue) {
+            if (sheetNumber.Value < 1) throw new ArgumentOutOfRangeException(nameof(ReaderExcelOptions.SheetNumber), "Worksheet positions start at one.");
+            if (!string.IsNullOrWhiteSpace(sheetName)) throw new ArgumentException("Choose SheetName or SheetNumber, not both.", nameof(source));
         }
         return new ReaderExcelOptions {
-        SheetName = source?.SheetName,
-        SheetNumber = source?.SheetNumber,
-        A1Range = source?.A1Range,
-        HeadersInFirstRow = source?.HeadersInFirstRow ?? true,
-        ChunkRows = Math.Max(1, source?.ChunkRows ?? 200),
-        ReadOptions = source?.ReadOptions?.Clone(),
-        CellText = source?.CellText ?? ReaderExcelCellText.Formatted,
-        CellTextCulture = source?.CellTextCulture ?? System.Globalization.CultureInfo.InvariantCulture,
-        LegacyImport = LegacySpreadsheetReaderAdapter.Clone(source?.LegacyImport)
+            SheetName = sheetName,
+            SheetNumber = sheetNumber,
+            A1Range = source?.A1Range ?? read?.A1Range,
+            HasHeaderRow = source?.HasHeaderRow ?? true,
+            ChunkRows = Math.Max(1, source?.ChunkRows ?? 200),
+            ReadOptions = read,
+            CellText = source?.CellText ?? ReaderExcelCellText.Formatted,
+            CellTextCulture = source?.CellTextCulture ?? System.Globalization.CultureInfo.InvariantCulture,
+            LegacyImport = LegacySpreadsheetReaderAdapter.Clone(source?.LegacyImport)
         };
     }
 
@@ -228,7 +239,7 @@ internal static partial class ExcelReaderAdapter {
                          sheet,
                          options.A1Range,
                          new ExcelExtractionExtensions.ExcelExtractOptions {
-                             HeadersInFirstRow = options.HeadersInFirstRow,
+                             HasHeaderRow = options.HasHeaderRow,
                              ChunkRows = options.ChunkRows,
                              EmitMarkdownTable = readerOptions.Projection == ReaderProjection.Full,
                              DisplayProvider = options.CellText == ReaderExcelCellText.Formatted ? options.CellTextCulture : null

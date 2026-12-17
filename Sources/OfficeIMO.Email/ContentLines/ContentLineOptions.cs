@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Limits and decoding settings shared by the iCalendar and vCard readers.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ContentLineLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

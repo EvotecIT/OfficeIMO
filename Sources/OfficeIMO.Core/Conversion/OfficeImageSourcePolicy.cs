@@ -8,6 +8,7 @@ namespace OfficeIMO;
 /// A new policy embeds images carried by the source itself (data URIs) and reads nothing else. Every conversion that resolves
 /// image references uses this type, so a policy written once means the same for each target format.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeImageSourcePolicy {
     /// <summary>Default for <see cref="MaxDataUriBytes"/>: 32 MiB.</summary>
     public static long DefaultMaxDataUriBytes => 32L * 1024L * 1024L;

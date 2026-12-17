@@ -101,7 +101,7 @@ public sealed partial class OdgPage {
                     ParagraphValue(source, OdfNamespaces.Style + "line-spacing") != null)) losses.Add("additional-line-spacing");
                 string? lastAlignment = ParagraphValue(source, OdfNamespaces.Fo + "text-align-last");
                 if (lastAlignment is not (null or "start" or "left")) losses.Add("last-line-alignment");
-                OfficeAlignment alignment = source.TextAlign switch {
+                OfficeAlignment alignment = source.AlignmentToken switch {
                     null or "start" or "left" => OfficeAlignment.Left,
                     "center" => OfficeAlignment.Center,
                     "end" or "right" => OfficeAlignment.Right,

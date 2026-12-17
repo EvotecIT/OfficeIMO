@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Output, limit, and scope policy for recovering items from a damaged DBX or OLM source.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreSalvageOptions {
     private EmailStoreReaderOptions _readerOptions = new EmailStoreReaderOptions();
     private EmailSaveOptions _writerOptions = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };

@@ -2,6 +2,7 @@ namespace OfficeIMO.Drawing {
     /// <summary>Shared font, layout and effect settings for raster text measurement and drawing.</summary>
     /// <remarks>Operations snapshot scalar settings and the font collection. Font and shaping providers, and the optional
     /// diagnostic sink, are retained references. Drawing mutates pixels and cancellation does not undo pixels already painted.</remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class OfficeRasterTextOptions {
         /// <summary>Positive finite text size in pixels.</summary>
         public double FontSize { get; set; } = 16D;

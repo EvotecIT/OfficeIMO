@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Source-preserving element attribute list bound to the following block.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocBlockAttributeList : AsciiDocBlock, IAsciiDocBlockMetadata {
     private string _content;
     private AsciiDocElementAttributes _attributes;

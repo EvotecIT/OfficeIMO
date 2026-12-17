@@ -6,6 +6,7 @@ using System.Text;
 
 namespace OfficeIMO.GoogleWorkspace.Drive {
     /// <summary>File metadata, conversion, chunking, and progress settings for Drive uploads.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDriveUploadOptions {
         /// <summary>Gets or sets the destination file name.</summary>
         public string Name { get; set; } = string.Empty;

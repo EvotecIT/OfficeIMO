@@ -72,7 +72,7 @@ public sealed class OdtHyperlink {
     /// <summary>Explicit or inherited italic state.</summary>
     public bool? Italic { get => Resolve(style => style.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Explicit or inherited underline state.</summary>
-    public bool? Underline { get => Resolve(style => style.Underline); set => EnsureStyle().Underline = value; }
+    public bool? Underline { get => Resolve(style => style.Underline); set { if (value != true || Underline != true) EnsureStyle().Underline = value; } }
     /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
     public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline style.</summary>
@@ -82,7 +82,7 @@ public sealed class OdtHyperlink {
     /// <summary>Whether the effective underline uses a non-solid ODF decoration style.</summary>
     internal bool UsesNonSolidUnderlineStyle => Resolve(style => style.UsesNonSolidUnderlineStyle) == true;
     /// <summary>Explicit or inherited strike-through state.</summary>
-    public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set { if (value != true || Strikethrough != true) EnsureStyle().Strikethrough = value; } }
     /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
     public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(style => style.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     /// <summary>Explicit or inherited native line-through style.</summary>

@@ -3,6 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.Data;
 
 /// <summary>Controls one explicit column binding in <see cref="RowMapper{T}"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RowMappingColumnOptions {
     /// <summary>
     /// Gets or sets whether a missing source column leaves the model's initialized value
@@ -11,6 +12,7 @@ public sealed class RowMappingColumnOptions {
     public bool Optional { get; set; }
 
     /// <summary>Gets or sets a culture overriding the reader's conversion culture for this binding.</summary>
+    [PowerForge.Fluent.NoFluent]
     public CultureInfo? Culture { get; set; }
 
     /// <summary>
@@ -35,5 +37,15 @@ public sealed class RowMappingColumnOptions {
             DateTimeFormats = DateTimeFormats?.ToArray(),
             TypeConverter = TypeConverter
         };
+    }
+}
+
+/// <summary>Culture selection for <see cref="RowMappingColumnOptions"/>.</summary>
+public static class RowMappingColumnOptionsExtensions {
+    /// <summary>Sets the culture or restores the inherited default when null.</summary>
+    public static RowMappingColumnOptions Culture(this RowMappingColumnOptions options, CultureInfo? value) {
+        ArgumentNullException.ThrowIfNull(options);
+        options.Culture = value;
+        return options;
     }
 }

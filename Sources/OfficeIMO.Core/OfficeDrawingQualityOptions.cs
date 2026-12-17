@@ -3,6 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Options for shared drawing quality checks.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDrawingQualityOptions {
     private double _boundsTolerance = 0.01D;
     private double _overlapTolerance = 0.01D;

@@ -14,7 +14,7 @@ internal static class ExcelExtractionExtensions {
         /// <summary>
         /// When true, the first row of the range is treated as headers. Default: true.
         /// </summary>
-        public bool HeadersInFirstRow { get; set; } = true;
+        public bool HasHeaderRow { get; set; } = true;
 
         /// <summary>
         /// Number of worksheet rows per emitted chunk when streaming. Default: 200.
@@ -84,7 +84,7 @@ internal static class ExcelExtractionExtensions {
 
             if (!headersResolved) {
                 headersResolved = true;
-                if (extract.HeadersInFirstRow && chunk.Rows.Length > 0) {
+                if (extract.HasHeaderRow && chunk.Rows.Length > 0) {
                     headers.Clear();
                     var hdrRow = chunk.Rows[0];
                     for (int c = 0; c < chunk.ColCount; c++) headers.Add(ToCellString(hdrRow[c], $"Column{c + 1}", extract.DisplayProvider));
@@ -94,8 +94,8 @@ internal static class ExcelExtractionExtensions {
                 }
             }
 
-            // Build structured rows and optional markdown. Exclude header row on the first chunk when HeadersInFirstRow.
-            int startRowOffset = (extract.HeadersInFirstRow && chunk.StartRow == r1) ? 1 : 0;
+            // Build structured rows and optional markdown. Exclude header row on the first chunk when HasHeaderRow.
+            int startRowOffset = (extract.HasHeaderRow && chunk.StartRow == r1) ? 1 : 0;
             var rowList = new List<IReadOnlyList<string>>(capacity: Math.Max(0, chunk.RowCount - startRowOffset));
             for (int r = startRowOffset; r < chunk.RowCount; r++) {
                 var row = chunk.Rows[r];

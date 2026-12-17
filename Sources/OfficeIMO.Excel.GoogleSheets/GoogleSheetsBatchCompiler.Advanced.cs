@@ -173,8 +173,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
             return new GoogleSheetsCellStyle {
                 Bold = rule.DifferentialFontBold == true,
                 Italic = rule.DifferentialFontItalic == true,
-                Strikethrough = rule.DifferentialFontStrike == true,
-                StrikethroughSpecified = rule.DifferentialFontStrike.HasValue,
+                Strikethrough = rule.DifferentialFontStrikethrough == true,
+                StrikethroughSpecified = rule.DifferentialFontStrikethrough.HasValue,
                 FontColorArgb = rule.DifferentialFontColorArgb,
                 FillColorArgb = rule.DifferentialFillColorArgb,
             };

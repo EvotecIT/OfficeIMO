@@ -32,6 +32,7 @@ public enum OfficeRasterDecodeFailure {
 }
 
 /// <summary>Shared options for deterministic raster decoding.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeRasterDecodeOptions {
     private int _frameIndex;
     private long _maximumDecodedPixels = 50_000_000L;

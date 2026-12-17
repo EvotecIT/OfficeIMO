@@ -15,7 +15,7 @@ internal static class PowerPointReaderImageAssets {
             cancellationToken.ThrowIfCancellationRequested();
             if (!powerPointOptions.IncludeHiddenSlides && slides[index].Hidden) continue;
             foreach (var (owner, relationshipId, image) in PowerPointImageAssets.Enumerate(
-                slides[index].PartRef, powerPointOptions.IncludeNotes, cancellationToken)) {
+                slides[index].PartRef, powerPointOptions.IncludeSpeakerNotes, cancellationToken)) {
                 var placements = new List<(string? Alt, string? Title, bool Hidden)>();
                 foreach (var placement in PowerPointImageAssets.Placements(owner, relationshipId)) {
                     EnsureOpenXmlImagePlacementCount(options, placements.Count + 1, relationshipId);

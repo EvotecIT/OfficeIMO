@@ -11,6 +11,7 @@ public enum AsciiDocListKind {
 }
 
 /// <summary>Source-backed item within an AsciiDoc list.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocListItem {
     private readonly AsciiDocEditableInlineContent _content;
     private readonly List<AsciiDocBlock> _attachedBlocks = new List<AsciiDocBlock>();

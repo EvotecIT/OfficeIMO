@@ -44,7 +44,7 @@ public sealed class ReaderIncrementalTests {
             sheet.Cell(row, 3).Value(new string('x', 140));
         }
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions {
-            A1Range = "B5:C9", ChunkRows = 3, HeadersInFirstRow = true
+            A1Range = "B5:C9", ChunkRows = 3, HasHeaderRow = true
         }).Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(workbook.ToBytes(), "citations.xlsx",

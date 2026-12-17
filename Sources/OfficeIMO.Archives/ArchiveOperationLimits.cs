@@ -1,6 +1,7 @@
 namespace OfficeIMO.Archives {
 
     /// <summary>Finite cumulative admission allowances for a caller-owned tree of archive operations.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ArchiveOperationLimits {
         /// <summary>Aggregate compressed input admitted by all containers, including nested inputs.</summary>
         public long MaxInputBytes { get; set; } = 1024L * 1024 * 1024;

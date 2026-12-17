@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Settings for dependency-free mathematical layout and drawing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeMathRenderOptions {
     /// <summary>Base mathematical font, whose size is expressed in points.</summary>
     public OfficeFontInfo Font { get; set; } = new OfficeFontInfo("Cambria Math", 18D);

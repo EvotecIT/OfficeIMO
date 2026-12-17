@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls the files and resource limits of a PDF asset extraction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAssetExtractionOptions {
     /// <summary>Exports supported image soft masks as straight-alpha, 32-bit RGBA PNGs. When false, uses ordinary image extraction. Default: true.</summary>
     public bool CompositeSoftMasks { get; set; } = true;

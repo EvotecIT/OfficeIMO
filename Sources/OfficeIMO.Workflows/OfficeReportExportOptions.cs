@@ -12,6 +12,7 @@ namespace OfficeIMO.Workflows;
 /// <see cref="OfficeWorkflow.RegisterConversions"/>. The destination's extension selects the format. The conversion options own
 /// the loss policy, output limit, file conflict handling and publication guard. No query runs and no server is contacted.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
     /// <summary>New settings with lower size limits for reports and data from outside sources. Change them freely.</summary>
     public static OfficeReportExportOptions UntrustedDefaults => new() {
@@ -36,6 +37,7 @@ public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
     public CrystalReportLoadOptions Crystal { get; private set; } = new();
 
     /// <summary>Gets or sets the culture for text that report formulas produce. Null uses the report's own language.</summary>
+    [PowerForge.Fluent.NoFluent]
     public CultureInfo? Culture { get; set; }
 
     /// <summary>Gets or sets the dataset written to a CSV file. Required when the report has several.</summary>
@@ -82,5 +84,15 @@ public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
         if (DataPath != null && Data != null) throw new ArgumentException("Use either a data file or rows, not both.");
         if (Crystal.UseSavedData && (DataPath != null || Data != null))
             throw new ArgumentException("Use either the saved data or your own rows, not both.");
+    }
+}
+
+/// <summary>Culture selection for <see cref="OfficeReportExportOptions"/>.</summary>
+public static class OfficeReportExportOptionsExtensions {
+    /// <summary>Sets the culture or restores the inherited default when null.</summary>
+    public static OfficeReportExportOptions Culture(this OfficeReportExportOptions options, CultureInfo? value) {
+        ArgumentNullException.ThrowIfNull(options);
+        options.Culture = value;
+        return options;
     }
 }

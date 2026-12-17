@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Selection, estimation, fidelity, and verification policy for a safe PST rewrite compaction.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStorePstCompactionOptions {
     private string? _displayName;
 

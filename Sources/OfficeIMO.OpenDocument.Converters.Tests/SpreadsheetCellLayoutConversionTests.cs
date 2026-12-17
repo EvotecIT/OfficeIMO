@@ -66,9 +66,9 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(toOds.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         OdsCell cell = reopened.GetSheet("Layout")!.Cell(0, 0);
-        Assert.Equal("right", cell.TextAlign);
+        Assert.Equal(OfficeAlignment.Right, cell.Alignment);
         Assert.Equal("fix", cell.TextAlignSource);
-        Assert.Equal("middle", cell.VerticalAlign);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
         Assert.Equal("wrap", cell.WrapOption);
 
         OdfConversionResult<ExcelDocument> toExcel = reopened.ConvertToExcelWithEvidence();
@@ -97,7 +97,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
-        Assert.Equal("center", reopened.GetSheet("Layout")!.Cell(0, 0).TextAlign);
+        Assert.Equal(OfficeAlignment.Center, reopened.GetSheet("Layout")!.Cell(0, 0).Alignment);
         OdfConversionResult<ExcelDocument> conversion = reopened.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         ExcelCellStyleInfo style = target.Inspect().Worksheets.Single()
@@ -120,7 +120,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsDocument ods = OdsDocument.Create();
         OdsCell cell = ods.AddSheet("Layout").Cell(0, 0);
         cell.Text("Direction-sensitive");
-        cell.TextAlign = "start";
+        cell.Alignment = OfficeAlignment.Start;
         OdfConversionResult<ExcelDocument> toExcel = ods.ConvertToExcelWithEvidence();
         using ExcelDocument target = toExcel.Value;
         Assert.Contains(toExcel.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
@@ -152,8 +152,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(source.ToBytes()));
         OdsSheet loaded = reopened.GetSheet("Layout")!;
         Assert.True(reopened.Validate().IsValid);
-        Assert.Equal("center", loaded.Cell(0, 0).TextAlign);
-        Assert.Equal("right", loaded.Cell(1, 0).TextAlign);
+        Assert.Equal(OfficeAlignment.Center, loaded.Cell(0, 0).Alignment);
+        Assert.Equal(OfficeAlignment.Right, loaded.Cell(1, 0).Alignment);
         Assert.Equal("wrap", loaded.Cell(1, 0).WrapOption);
         OdfConversionResult<ExcelDocument> conversion = reopened.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;

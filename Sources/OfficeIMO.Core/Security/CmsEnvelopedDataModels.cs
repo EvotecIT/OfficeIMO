@@ -11,6 +11,7 @@ public enum CmsContentEncryptionAlgorithm {
 }
 
 /// <summary>Safety and algorithm options for CMS EnvelopedData.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CmsEnvelopeOptions {
     /// <summary>Content-encryption algorithm. Defaults to AES-256-CBC.</summary>
     public CmsContentEncryptionAlgorithm ContentEncryptionAlgorithm { get; set; } =

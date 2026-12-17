@@ -203,17 +203,21 @@ namespace OfficeIMO.Excel {
             CellValuesCore(cells, hasBlankDisplayHeader ? ExcelExecutionMode.Parallel : null, CancellationToken.None, preserveMissingValues: true);
         }
 
-        private static IReadOnlyList<T> MaterializeObjectRowsBounded<T>(IEnumerable<T> items, bool includeHeaderRow, int startRow, CancellationToken cancellationToken = default) {
+        private static IReadOnlyList<T> MaterializeObjectRowsBounded<T>(IEnumerable<T> items, bool includeHeaderRow, int startRow, CancellationToken cancellationToken = default, int rowLimit = int.MaxValue) {
             cancellationToken.ThrowIfCancellationRequested();
             if (startRow < 1 || startRow > ExcelA1.MaxRows) {
                 throw new ArgumentOutOfRangeException(nameof(startRow), $"Start row must be between 1 and {ExcelA1.MaxRows}.");
             }
 
-            int maximumRows = ExcelA1.MaxRows - startRow + 1 - (includeHeaderRow ? 1 : 0);
+            int worksheetLimit = ExcelA1.MaxRows - startRow + 1 - (includeHeaderRow ? 1 : 0);
+            int maximumRows = Math.Min(rowLimit, worksheetLimit);
+            InvalidDataException LimitExceeded() => new(rowLimit < worksheetLimit
+                ? $"Object insertion exceeds the {maximumRows}-row materialization limit."
+                : $"Object insertion exceeds the {maximumRows}-row worksheet limit.");
             if (items is IReadOnlyList<T> readOnlyList) {
                 int capturedCount = readOnlyList.Count;
                 if (capturedCount > maximumRows) {
-                    throw new InvalidDataException($"Object insertion exceeds the {maximumRows}-row worksheet limit.");
+                    throw LimitExceeded();
                 }
 
                 return capturedCount == 0
@@ -223,7 +227,7 @@ namespace OfficeIMO.Excel {
 
             int capacity = items is IReadOnlyCollection<T> collection ? collection.Count : 0;
             if (capacity > maximumRows) {
-                throw new InvalidDataException($"Object insertion exceeds the {maximumRows}-row worksheet limit.");
+                throw LimitExceeded();
             }
 
             var rows = new ObjectExportRowSnapshot<T>(capacity, maximumRows);
@@ -234,7 +238,7 @@ namespace OfficeIMO.Excel {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!hasNext) break;
                 if (rows.Count >= maximumRows) {
-                    throw new InvalidDataException($"Object insertion exceeds the {maximumRows}-row worksheet limit.");
+                    throw LimitExceeded();
                 }
                 rows.Add(enumerator.Current);
             }

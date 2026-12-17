@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader.Xml;
 /// <summary>
 /// Options for XML adapter behavior.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderXmlOptions {
     /// <summary>
     /// Rows per emitted chunk.

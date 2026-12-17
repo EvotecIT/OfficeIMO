@@ -3,6 +3,7 @@ namespace OfficeIMO;
 /// <summary>
 /// Controls bounded HTTP and HTTPS retrieval of remote content, such as images referenced by a document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeRemoteLoadOptions {
     /// <summary>Default maximum response size: 10 MiB.</summary>
     public static long DefaultMaxResponseBytes => 10L * 1024L * 1024L;

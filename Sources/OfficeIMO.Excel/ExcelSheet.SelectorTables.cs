@@ -32,7 +32,8 @@ public partial class ExcelSheet {
         bool includeHeaderRow = options?.IncludeHeaderRow ?? true;
         CancellationToken cancellation = cancellationToken;
         cancellation.ThrowIfCancellationRequested();
-        IReadOnlyList<T> items = MaterializeObjectRowsBounded(rows, includeHeaderRow, row, cancellation);
+        IReadOnlyList<T> items = MaterializeObjectRowsBounded(rows, includeHeaderRow, row, cancellation,
+            FlatTableRowLimit(options, selected.Length));
         ValidateObjectExportDenseDimensions(items.Count, selected.Length, includeHeaderRow);
         foreach (T item in items) {
             cancellation.ThrowIfCancellationRequested();

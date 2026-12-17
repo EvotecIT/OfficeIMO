@@ -427,6 +427,22 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
+        /// <summary>Sets the exact underline on all runs. Null removes direct underline formatting.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetUnderlineStyle(OfficeTextDecorationStyle? value) {
+            _ = PowerPointTextValueMaps.WriteUnderline(value);
+            FormatRuns(run => run.UnderlineStyle = value);
+            return this;
+        }
+
+        /// <summary>Sets the exact strike on all runs. Null removes direct strike formatting.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetStrikethroughStyle(OfficeTextDecorationStyle? value) {
+            _ = PowerPointTextValueMaps.WriteStrikethrough(value);
+            FormatRuns(run => run.StrikethroughStyle = value);
+            return this;
+        }
+
         /// <summary>
         /// Sets the strikethrough property of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.

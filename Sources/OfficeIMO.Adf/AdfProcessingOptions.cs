@@ -2,6 +2,7 @@ namespace OfficeIMO.Adf;
 
 /// <summary>Resource limits for ADF parsing, writing, validation and projections.</summary>
 /// <remarks>Limits reject the operation rather than truncating content. Cancellation is checked at ADF traversal boundaries; synchronous Markdown/HTML parsers are checked before and after their calls.</remarks>
+[PowerForge.Fluent.Fluent]
 public class AdfProcessingOptions {
     /// <summary>Maximum UTF-8 input size for JSON, Markdown or HTML text. Defaults to 16 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16 * 1024 * 1024;

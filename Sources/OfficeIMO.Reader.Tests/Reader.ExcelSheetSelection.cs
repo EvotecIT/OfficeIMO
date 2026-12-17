@@ -15,7 +15,7 @@ public sealed class ReaderExcelSheetSelectionTests {
     [InlineData("loaded", ReaderProjection.TextAndMetadata)]
     [InlineData("incremental", ReaderProjection.TextAndMetadata)]
     public void OneBasedSelectionAppliesAcrossEveryProjectionWithoutMutatingThePolicy(string route, ReaderProjection projection) {
-        var format = new ReaderExcelOptions { SheetNumber = 2, HeadersInFirstRow = false };
+        var format = new ReaderExcelOptions { SheetNumber = 2, HasHeaderRow = false };
         var reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).Build();
         string path = Path.Combine(Path.GetTempPath(), "reader-sheet-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
@@ -52,14 +52,50 @@ public sealed class ReaderExcelSheetSelectionTests {
     }
 
     [Fact]
+    public void NestedSelectionPreservesTheFirstDataRowAndAllowsProjectionOverrides() {
+        using var document = ExcelDocument.Create();
+        var first = document.AddSheet("First");
+        first.Cell(1, 1).Value("Title");
+        first.Cell(2, 1).Value("Body");
+        var second = document.AddSheet("Second");
+        second.Cell(1, 1).Value("Outside");
+        second.Cell(1, 2).Value("One");
+        second.Cell(2, 2).Value("Two");
+        byte[] bytes = document.ToBytes();
+
+        var nested = new ExcelReaderOptions { SheetIndex = 1, A1Range = "B1:B2", HasHeaderRow = false };
+        var format = new ReaderExcelOptions { ReadOptions = nested };
+        var inherited = new OfficeDocumentReaderBuilder().AddExcelHandler(format).Build();
+        format.SheetName = "First";
+        format.A1Range = "A1:A2";
+        format.HasHeaderRow = true;
+        var overridden = new OfficeDocumentReaderBuilder().AddExcelHandler(format).Build();
+
+        var selected = Assert.Single(inherited.ReadDocument(bytes, "book.xlsx").Chunks);
+        Assert.Equal("Second", selected.Location!.Sheet);
+        var data = Assert.Single(selected.Tables!);
+        Assert.Equal(new[] { "One", "Two" }, data.Rows.Select(row => Assert.Single(row)));
+
+        var other = Assert.Single(overridden.ReadDocument(bytes, "book.xlsx").Chunks);
+        Assert.Equal("First", other.Location!.Sheet);
+        var table = Assert.Single(other.Tables!);
+        Assert.Equal("Title", Assert.Single(table.Columns));
+        Assert.Equal("Body", Assert.Single(Assert.Single(table.Rows)));
+    }
+
+    [Fact]
     public void RegistrationRejectsContradictoryAndNonPositiveSelections() {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeDocumentReaderBuilder().AddExcelHandler(
+            new ReaderExcelOptions { ReadOptions = new ExcelReaderOptions { SheetIndex = -1 } }));
+        Assert.Throws<ArgumentException>(() => new OfficeDocumentReaderBuilder().AddExcelHandler(
+            new ReaderExcelOptions { ReadOptions = new ExcelReaderOptions { SheetName = "First", SheetIndex = 0 } }));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { SheetNumber = 0 }));
         Assert.Throws<ArgumentException>(() => new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { SheetNumber = 1, SheetName = "Evidence" }));
     }
 
     [Fact]
     public void RegistrationSnapshotsSelectionAndResolvesItForEachWorkbook() {
-        var format = new ReaderExcelOptions { SheetNumber = 2, HeadersInFirstRow = false };
+        var format = new ReaderExcelOptions { SheetNumber = 2, HasHeaderRow = false };
         var reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).Build();
         format.SheetNumber = 1;
         foreach (string selectedName in new[] { "2", "Evidence" }) {

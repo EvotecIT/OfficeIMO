@@ -4,6 +4,37 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Reader`, `OfficeIMO.Reader.Rtf`. [All 4.0 changes](README.md)
 
+## Native load options on reader adapters
+
+Pass the same native options through `LoadOptions`. Excel keeps `ReadOptions` because it accepts `ExcelReaderOptions`.
+
+| Before | After |
+| --- | --- |
+| `ReaderAsciiDocOptions.ParseOptions` | `ReaderAsciiDocOptions.LoadOptions` |
+| `ReaderLatexOptions.ParseOptions` | `ReaderLatexOptions.LoadOptions` |
+| `ReaderOneNoteOptions.OneNoteOptions` | `ReaderOneNoteOptions.LoadOptions` |
+| `ReaderHtmlOptions.ConversionOptions` | `ReaderHtmlOptions.LoadOptions` |
+| `ReaderMarkdownOptions.ParserOptions` | `ReaderMarkdownOptions.LoadOptions` |
+| `ReaderChmOptions.ReadOptions` | `ReaderChmOptions.LoadOptions` |
+| `ReaderDjVuOptions.ReadOptions` | `ReaderDjVuOptions.LoadOptions` |
+| `ReaderDocBookOptions.ReadOptions` | `ReaderDocBookOptions.LoadOptions` |
+| `ReaderIWorkOptions.ReadOptions` | `ReaderIWorkOptions.LoadOptions` |
+| `ReaderOpmlOptions.ReadOptions` | `ReaderOpmlOptions.LoadOptions` |
+| `ReaderPublisherOptions.ReadOptions` | `ReaderPublisherOptions.LoadOptions` |
+| `ReaderXpsOptions.ReadOptions` | `ReaderXpsOptions.LoadOptions` |
+| `ReaderRtfOptions.RtfLoadOptions` | `ReaderRtfOptions.LoadOptions` |
+
+## Table headers and slide notes
+
+Excel Reader uses the sheet, range and header settings from `ReadOptions` when you omit the corresponding outer value. Use `SheetNumber = 1` for the first sheet or `ReadOptions.SheetIndex = 0`. Set `HasHeaderRow = true` explicitly to override a nested false value. With neither value set, the first row supplies column names. Only the slide option changes for notes.
+
+| Before | After |
+| --- | --- |
+| `ReaderCsvOptions.HeadersInFirstRow` | `ReaderCsvOptions.HasHeaderRow` |
+| `ReaderExcelOptions.HeadersInFirstRow` | `ReaderExcelOptions.HasHeaderRow` |
+| `ReaderOpenDocumentOptions.HeadersInFirstRow` | `ReaderOpenDocumentOptions.HasHeaderRow` |
+| `ReaderPowerPointOptions.IncludeNotes` | `ReaderPowerPointOptions.IncludeSpeakerNotes` |
+
 ## Project schedules in Reader
 
 Reader emits schema version 20 and reads versions 5 through 20. Update every transport consumer to accept schema 20, including readers of existing formats. Handle `ReaderInputKind.Project` (36) for schedules. Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`. Set `ReaderAllOptions.IncludeProject` to `false` to retain your own Project handler.
@@ -18,7 +49,7 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 
 ## Reader adapter options
 
-`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged.
+`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. For CSV, use `HasHeaderRow` for the first-row policy.
 
 ## Read Markdown from the document result
 

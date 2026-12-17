@@ -14,6 +14,12 @@
   ],
   "entries": [
     {
+      "id": "chain-registrations",
+      "title": "Chain plugin and feature pack registrations",
+      "action": "change",
+      "replacement": "`ApplyPlugin` and `ApplyFeaturePack` return the same reader, HTML export or renderer options. The renderer also returns itself from `ApplyFenceOptionSchema`. Recompile existing assemblies. For an `Action` delegate, replace a method group with a lambda such as `plugin => options.ApplyPlugin(plugin)`. A failed reader or renderer callback can run again on retry. Make any partial changes in your callbacks safe to repeat."
+    },
+    {
       "id": "markdown-shorthand-methods",
       "title": "Markdown chaining shorthands are `Add*` methods",
       "action": "remove",

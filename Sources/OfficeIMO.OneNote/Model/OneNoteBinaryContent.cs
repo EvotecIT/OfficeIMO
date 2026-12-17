@@ -115,6 +115,7 @@ public sealed class OneNoteBinaryPayload {
 /// <summary>
 /// Base class for OneNote elements backed by binary payloads.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public abstract class OneNoteBinaryElement : OneNoteElement {
     /// <summary>Original or synthesized file name.</summary>
     public string? FileName { get; set; }

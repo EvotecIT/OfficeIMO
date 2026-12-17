@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// preflight in <see cref="FidelityPolicy"/> refuses the export before anything is sent to Google. Set it to
     /// <see cref="OfficeLossPolicy.Report"/> to apply the fallbacks chosen in <see cref="UnsupportedFeatures"/> instead.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class GoogleSheetsSaveOptions : OfficeOutputOptions {
         /// <summary>Creates export settings that refuse content Google Sheets cannot hold natively.</summary>
         public GoogleSheetsSaveOptions() {
@@ -42,6 +43,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Controls how compiled requests are sent to Google Sheets.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsExecutionOptions {
         /// <summary>Gets or sets whether cell values use the values batch-update endpoint; defaults to true.</summary>
         public bool UseValuesBatchUpdate { get; set; } = true;
@@ -80,6 +82,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Formula rewriting and unsupported-function policy.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsFormulaOptions {
         /// <summary>Gets or sets how unsupported formulas are handled; defaults to preserving with a warning.</summary>
         public GoogleSheetsUnsupportedFormulaMode UnsupportedFormulaMode { get; set; } = GoogleSheetsUnsupportedFormulaMode.PreserveWithWarning;
@@ -94,6 +97,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Report"/>; Sheets has no flatten or
     /// rasterize adapter yet, so those choices are reported as errors.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsUnsupportedFeatureOptions {
         /// <summary>Gets or sets the fallback for unsupported charts; defaults to skipping them with a warning.</summary>
         public UnsupportedFeatureMode Charts { get; set; } = UnsupportedFeatureMode.Skip;
@@ -104,6 +108,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Google spreadsheet properties that have no reliable workbook equivalent.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsSpreadsheetOptions {
         /// <summary>Gets or sets the target spreadsheet locale.</summary>
         public string? Locale { get; set; }
@@ -124,6 +129,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Target-side editors and unprotected subranges for translated Excel protection.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsProtectionOptions {
         /// <summary>Gets or sets whether protected ranges warn rather than block edits.</summary>
         public bool WarningOnly { get; set; }
@@ -136,6 +142,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Stable, discoverable metadata written into generated spreadsheets.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsIdentityOptions {
         /// <summary>Gets or sets whether generated spreadsheets receive developer metadata; defaults to false.</summary>
         public bool WriteDeveloperMetadata { get; set; }
@@ -160,6 +167,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Safety contract for destructive replacement of an existing Google spreadsheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsReplaceOptions {
         /// <summary>Gets or sets the conflict behavior; defaults to checking a matching Drive version before mutation.</summary>
         /// <remarks>The exporter reads and compares the Drive version before writing; this is not an atomic conditional write.</remarks>

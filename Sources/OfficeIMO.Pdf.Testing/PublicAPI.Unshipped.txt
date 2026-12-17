@@ -1,2 +1,7 @@
 #nullable enable
 
+OfficeIMO.Pdf.Testing.PdfSnapshotOptionsFluent
+static OfficeIMO.Pdf.Testing.PdfSnapshotOptionsFluent.AllowHostFonts(this OfficeIMO.Pdf.Testing.PdfSnapshotOptions! pdfSnapshotOptions, bool value = true) -> OfficeIMO.Pdf.Testing.PdfSnapshotOptions!
+static OfficeIMO.Pdf.Testing.PdfSnapshotOptionsFluent.Directory(this OfficeIMO.Pdf.Testing.PdfSnapshotOptions! pdfSnapshotOptions, string? value) -> OfficeIMO.Pdf.Testing.PdfSnapshotOptions!
+static OfficeIMO.Pdf.Testing.PdfSnapshotOptionsFluent.Pdf(this OfficeIMO.Pdf.Testing.PdfSnapshotOptions! pdfSnapshotOptions, OfficeIMO.Pdf.Testing.PdfSnapshotPdfMode value) -> OfficeIMO.Pdf.Testing.PdfSnapshotOptions!
+static OfficeIMO.Pdf.Testing.PdfSnapshotOptionsFluent.Visual(this OfficeIMO.Pdf.Testing.PdfSnapshotOptions! pdfSnapshotOptions, System.Action<OfficeIMO.Pdf.PdfVisualComparisonOptions!>! configure) -> OfficeIMO.Pdf.Testing.PdfSnapshotOptions!

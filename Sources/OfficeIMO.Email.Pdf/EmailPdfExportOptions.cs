@@ -11,6 +11,7 @@ namespace OfficeIMO.Email;
 /// the HTML-to-PDF rendering. Email to PDF reports no progress and formats no culture-dependent values, so
 /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailPdfExportOptions : OfficeOutputOptions {
     private HtmlPdfExportOptions _htmlPdfOptions = new();
 

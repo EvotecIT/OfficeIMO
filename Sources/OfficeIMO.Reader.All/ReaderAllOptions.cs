@@ -7,6 +7,7 @@ namespace OfficeIMO.Reader.All;
 /// Each adapter captures a defensive copy during registration. Changing this object after the preset is applied
 /// does not change a built reader.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderAllOptions {
     /// <summary>Native Access inventory and selected table extraction options.</summary>
     public Access.ReaderAccessOptions? Access { get; set; }

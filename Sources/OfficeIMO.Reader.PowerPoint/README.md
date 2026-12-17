@@ -83,7 +83,7 @@ string text = reader.ReadDocument("slides.pptx", new ReaderOptions {
 
 The default includes hidden slides, hidden shapes, and speaker notes. To read
 the visible slide body, configure the handler with
-`new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeHiddenShapes = false, IncludeNotes = false }`.
+`new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeHiddenShapes = false, IncludeSpeakerNotes = false }`.
 Locations keep their original slide numbers, including gaps for hidden slides.
 Requested inspection can still report authored visibility for the whole file.
 

@@ -6,6 +6,7 @@ using OfficeIMO.PowerPoint.Pdf;
 namespace OfficeIMO.Workflows.IWork;
 
 /// <summary>Per-request read bounds and acceptance choices for an Apple workflow conversion.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
     /// <summary>Source package and materialization limits. The workflow input limit also applies.</summary>
     public IWorkLoadOptions ReadOptions { get; set; } = new() { PreserveSourceRecords = false };

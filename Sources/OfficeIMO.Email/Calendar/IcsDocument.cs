@@ -220,6 +220,7 @@ public sealed partial class IcsDocument : IDisposable {
 }
 
 /// <summary>The product identifier for <see cref="IcsDocument.Create(IcsCreateOptions?)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class IcsCreateOptions {
     /// <summary>The calendar's <c>PRODID</c>. Defaults to the OfficeIMO product identifier.</summary>
     public string ProductId { get; set; } = "-//OfficeIMO//OfficeIMO.Email//EN";

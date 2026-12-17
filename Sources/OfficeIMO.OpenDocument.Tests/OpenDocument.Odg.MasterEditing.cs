@@ -65,7 +65,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         var document = OdgDocument.Create(); var page = document.AddPage("Text");
         var shape = page.MasterShapes.AddTextBox(R(10, 10, 160, 120), "Base", "Text");
         page.Shapes.AddTextBox(R(10, 150, 160, 40), "Local").AddList().AddItem("Local bullet");
-        var paragraph = shape.Paragraphs[0]; paragraph.FontSize = P(12); paragraph.TextAlign = "center";
+        var paragraph = shape.Paragraphs[0]; paragraph.FontSize = P(12); paragraph.Alignment = OfficeAlignment.Center;
         paragraph.TabStops(new[] { new OdfTabStop(P(30)) });
         var run = paragraph.AddRun("Styled"); run.Bold = true; run.Color = OfficeColor.Parse("#2040e0");
         var link = paragraph.AddHyperlink("Link", "https://example.invalid/master"); link.Italic = true;

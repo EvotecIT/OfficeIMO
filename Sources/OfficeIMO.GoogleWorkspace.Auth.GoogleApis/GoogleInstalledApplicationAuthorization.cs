@@ -5,6 +5,7 @@ namespace OfficeIMO.GoogleWorkspace.Auth.GoogleApis {
     /// <summary>
     /// Settings for interactive authorization of a desktop or other installed application.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleInstalledApplicationAuthorizationOptions {
         /// <summary>Gets or sets the installed-application OAuth client identifier and secret.</summary>
         public ClientSecrets? ClientSecrets { get; set; }

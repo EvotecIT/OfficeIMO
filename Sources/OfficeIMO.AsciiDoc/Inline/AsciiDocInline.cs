@@ -81,6 +81,7 @@ public sealed class AsciiDocInlineSequence {
 }
 
 /// <summary>Literal inline text not assigned another semantic kind.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocTextInline : AsciiDocInline {
     private string? _text;
 

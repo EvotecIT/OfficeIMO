@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Options controlling extraction behavior for <see cref="OfficeDocumentReader"/>.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderOptions {
     /// <summary>Optional defaults for file and folder selection. Explicit folder options replace this policy.</summary>
     public ReaderFolderOptions? FolderOptions { get; set; }
@@ -173,6 +174,7 @@ public sealed class ReaderOptions {
 /// <summary>
 /// Options controlling folder enumeration for <see cref="OfficeDocumentReader.EnumerateFolder"/>.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderFolderOptions {
     /// <summary>
     /// When true, enumerates all subdirectories. Default: true.

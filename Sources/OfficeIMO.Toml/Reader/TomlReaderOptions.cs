@@ -4,6 +4,7 @@ namespace OfficeIMO.Toml;
 /// Settings for <see cref="TomlReader"/>. The defaults follow TOML 1.1 and bound resource use. An instance can be shared
 /// by readers on several threads as long as it is not modified while they run.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TomlReaderOptions {
     private int _maxDepth = 256;
     private int _maxNodes = 1_000_000;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Bounds attachment export without following linked attachment paths. Embedded messages are exported as EML.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailAttachmentExtractionOptions {
     private IReadOnlyList<int>? _selectedAttachmentIndexes;
 

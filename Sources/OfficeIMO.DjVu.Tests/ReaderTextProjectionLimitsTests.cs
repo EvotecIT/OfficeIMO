@@ -11,14 +11,14 @@ public sealed class ReaderTextProjectionLimitsTests {
     public void OverlappingWordZonesRespectTheAggregateTextLimit(string entryPoint) {
         byte[] source = PageWithText();
         var options = new ReaderDjVuOptions {
-            ReadOptions = new DjVuLoadOptions { MaxTextCharacters = 9 }
+            LoadOptions = new DjVuLoadOptions { MaxTextCharacters = 9 }
         };
         var document = DjVuDocument.Load(source);
         Assert.Equal(DjVuTextStatus.Present, document.Pages[0].GetText().Status);
         var accepted = document.ReadDocument(formatOptions: options);
         Assert.Equal(new[] { "abc", "abc", "abc" }, accepted.Blocks.Select(block => block.Text));
 
-        options.ReadOptions.MaxTextCharacters = 8;
+        options.LoadOptions.MaxTextCharacters = 8;
         var reader = new OfficeDocumentReaderBuilder().AddDjVuHandler(options).Build();
         var error = Assert.Throws<OfficeLimitExceededException>(() => {
             if (entryPoint == "direct") document.ReadDocument(formatOptions: options);
@@ -43,10 +43,10 @@ public sealed class ReaderTextProjectionLimitsTests {
             ComponentResolver = (id, _) => components[id]
         });
         var options = new ReaderDjVuOptions {
-            ReadOptions = new DjVuLoadOptions { MaxTextCharacters = acceptedCharacters }
+            LoadOptions = new DjVuLoadOptions { MaxTextCharacters = acceptedCharacters }
         };
         Assert.Equal(acceptedCharacters, document.ReadDocument(formatOptions: options).Blocks.Sum(block => block.Text!.Length));
-        options.ReadOptions.MaxTextCharacters--;
+        options.LoadOptions.MaxTextCharacters--;
         var error = Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(formatOptions: options));
         Assert.Equal(nameof(DjVuLoadOptions.MaxTextCharacters), error.LimitName);
         Assert.Equal(acceptedCharacters - 1, error.Limit);

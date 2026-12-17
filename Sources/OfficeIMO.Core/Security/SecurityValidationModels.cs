@@ -37,6 +37,7 @@ public sealed class SecurityFinding {
 }
 
 /// <summary>Caller-controlled platform X.509 chain and trust policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CertificateValidationOptions {
     /// <summary>Whether to build a platform certificate chain. Defaults to true.</summary>
     public bool ValidateChain { get; set; } = true;
@@ -79,6 +80,7 @@ public sealed class CertificateValidationResult {
 }
 
 /// <summary>Options for CMS SignedData verification.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CmsVerificationOptions {
     /// <summary>Maximum encoded CMS bytes accepted. Defaults to 128 MiB.</summary>
     public long MaxEncodedBytes { get; set; } = 128L * 1024 * 1024;
@@ -106,6 +108,7 @@ public sealed class CmsVerificationOptions {
 }
 
 /// <summary>Options for CMS signing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CmsSigningOptions {
     /// <summary>Digest algorithm. SHA-256 is the default.</summary>
     public HashAlgorithmName DigestAlgorithm { get; set; } = HashAlgorithmName.SHA256;

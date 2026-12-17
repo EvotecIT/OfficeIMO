@@ -7,6 +7,7 @@ namespace OfficeIMO.Chm;
 /// reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and
 /// <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ChmConversionOptions : OfficeOutputOptions {
     /// <summary>Maximum aggregate parsed nodes across selected topics and nodes retained in a combined HTML book.</summary>
     public int MaxHtmlNodes { get; set; } = 1_000_000;

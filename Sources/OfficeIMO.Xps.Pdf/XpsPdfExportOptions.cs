@@ -12,6 +12,7 @@ namespace OfficeIMO.Xps;
 /// conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class XpsPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxSvgCharacters"/>: 32 Mi characters.</summary>
     public static long DefaultMaxSvgCharacters => 32L * 1024 * 1024;

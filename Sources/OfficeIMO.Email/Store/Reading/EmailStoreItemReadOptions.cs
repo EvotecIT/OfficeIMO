@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Controls which parts are decoded when one selected store item is read.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreItemReadOptions {
     private EmailStoreItemReadParts _parts = EmailStoreItemReadParts.All;
 

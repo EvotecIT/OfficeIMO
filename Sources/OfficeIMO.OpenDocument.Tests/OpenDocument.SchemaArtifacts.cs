@@ -207,8 +207,8 @@ public class OpenDocumentSchemaArtifactTests {
                 OdsCell formula = sheet.Cell(1, 0);
                 Assert.Contains(formula.Annotations, annotation => annotation.Text == "Calculated value" && annotation.Creator == "OfficeIMO");
                 Assert.False(string.IsNullOrWhiteSpace(formula.ValidationName));
-                Assert.Equal("center", formula.TextAlign);
-                Assert.Equal("middle", formula.VerticalAlign);
+                Assert.Equal(OfficeAlignment.Center, formula.Alignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Center, formula.VerticalAlignment);
                 Assert.Equal("wrap", formula.WrapOption);
                 Assert.Contains(spreadsheet.Validations, item => item.ParsedCondition?.ValueKind == OdsValidationValueKind.WholeNumber);
                 OdfStyle? conditional = spreadsheet.Styles.Find(OdfStyleFamily.TableCell, formula.StyleName!);

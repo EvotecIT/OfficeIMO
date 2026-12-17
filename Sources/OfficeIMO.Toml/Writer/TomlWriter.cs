@@ -9,6 +9,7 @@ namespace OfficeIMO.Toml;
 /// <see cref="OfficeFileConflictPolicy.Replace"/> and <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class TomlWriterOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the line break: <c>"\n"</c> (the default) or <c>"\r\n"</c>.</summary>
     public string NewLine { get; set; } = "\n";

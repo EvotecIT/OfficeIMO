@@ -46,6 +46,7 @@ public sealed class OfficeVisioVisualBookLink {
 }
 
 /// <summary>Configures a native Visio book: the options for every page and bounded cross-page navigation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeVisioVisualBookOptions {
     private IList<OfficeVisioVisualBookLink> _links = new List<OfficeVisioVisualBookLink>();
 

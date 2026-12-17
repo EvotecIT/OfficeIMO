@@ -58,7 +58,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             foreach (string text in new[] { "First item", "Second item" }) {
                 var paragraph = shape.AddParagraph(text); paragraph.FontFamily = "Arial";
                 paragraph.FontSize = OfficeLength.Points(10); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(11));
-                paragraph.TextAlign = "center";
+                paragraph.Alignment = OfficeAlignment.Center;
             }
             var graphic = Graphic(document, shape);
             graphic.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");

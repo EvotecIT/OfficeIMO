@@ -32,6 +32,7 @@ public enum OfficeTiffPredictor {
 }
 
 /// <summary>Settings for bounded classic TIFF encoding.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeTiffEncodeOptions : OfficeImageEncodeOptions {
     /// <inheritdoc />
     public override OfficeImageExportFormat Format => OfficeImageExportFormat.Tiff;

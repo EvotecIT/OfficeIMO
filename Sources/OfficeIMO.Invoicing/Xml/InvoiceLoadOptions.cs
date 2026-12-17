@@ -7,6 +7,7 @@ namespace OfficeIMO.Invoicing;
 /// Reading always rejects DTDs and external entities, and caps the XML at 100,000 nodes, 200,000 attributes and depth 128.
 /// Those ceilings are fixed; only the input size can be lowered.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

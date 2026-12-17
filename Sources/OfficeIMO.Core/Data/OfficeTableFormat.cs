@@ -39,6 +39,7 @@ public abstract class OfficeTableFormat {
 }
 
 /// <summary>Selects the cells <see cref="OfficeTableFormat.OpenReader"/> reads.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeTableReadRequest {
     /// <summary>Gets or sets the table to read, matched without regard to case, or <see langword="null"/> for every table.</summary>
     public string? Table { get; set; }

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Yaml;
 
 /// <summary>Settings for <see cref="YamlDocument.Merge"/> and <see cref="YamlMapping.Merge"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlMergeOptions {
     private OfficeListMerge _lists = OfficeListMerge.Replace;
 

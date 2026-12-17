@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>One ordered property in an iCalendar component or vCard.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ContentLineProperty {
     private readonly List<ContentLineParameter> _parameters = new List<ContentLineParameter>();
 

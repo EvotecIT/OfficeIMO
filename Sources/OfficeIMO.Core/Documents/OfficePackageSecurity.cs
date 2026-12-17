@@ -50,6 +50,7 @@ namespace OfficeIMO {
     }
 
     /// <summary>Resource limits and active-content policy applied before a document loader opens a package.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class OfficePackageSecurityOptions {
         /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
         public OfficePackageSecurityOptions Clone() => Snapshot();

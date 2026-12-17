@@ -5,6 +5,7 @@ using System.Text;
 namespace OfficeIMO.Diff;
 
 /// <summary>Settings for <see cref="OfficeDiffHtmlReport"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDiffHtmlOptions {
     /// <summary>Page title. The default is "Comparison".</summary>
     public string Title { get; set; } = "Comparison";

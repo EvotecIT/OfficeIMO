@@ -2,6 +2,7 @@ using OfficeIMO.GoogleWorkspace;
 
 namespace OfficeIMO.GoogleWorkspace.Drive {
     /// <summary>OAuth scopes, shared-drive behavior, and download limits for <see cref="GoogleDriveClient"/>.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDriveClientOptions {
         /// <summary>Default maximum buffered or file download size: 256 MiB.</summary>
         public static long DefaultMaxDownloadBytes => 256L * 1024L * 1024L;
@@ -35,6 +36,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     }
 
     /// <summary>Filtering, paging, projection, and corpus options for listing Drive files.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDriveListOptions {
         /// <summary>Gets or sets the Drive query expression.</summary>
         public string? Query { get; set; }

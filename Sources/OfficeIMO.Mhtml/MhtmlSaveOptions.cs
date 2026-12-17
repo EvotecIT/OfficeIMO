@@ -7,6 +7,7 @@ namespace OfficeIMO.Mhtml;
 /// Known semantic loss blocks the output by default. With <see cref="OfficeLossPolicy.Report"/> the archive is written and each
 /// loss is a warning in the report.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class MhtmlSaveOptions : OfficeOutputOptions {
     /// <summary>Creates MHTML save options with the defaults.</summary>
     public MhtmlSaveOptions() => LossPolicy = OfficeLossPolicy.Fail;

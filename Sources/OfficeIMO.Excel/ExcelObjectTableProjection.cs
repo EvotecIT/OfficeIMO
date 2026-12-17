@@ -67,17 +67,27 @@ internal sealed partial class ExcelObjectTableProjection {
                 if (enumerator.MoveNext()) {
                     throw new InvalidDataException("AddTable exceeds the 0-row worksheet boundary.");
                 }
-                return _lastRange;
+                if (projectionOptions == null || !_includeHeaders) return _lastRange;
+                // The last worksheet row can still hold a projected header. Do not enumerate twice.
+                data = Array.Empty<T>();
             }
-            options.MaxRows = maximumDataRows;
+            options.MaxRows = Math.Max(1, maximumDataRows);
             var flattener = new ObjectFlattener();
             ObjectTableProjection projection = flattener.FlattenRows(
                 data,
                 options,
                 "AddTable",
                 headerRowCount: HeaderRows,
-                enforceEmptyProjectionLimits: false);
-            if (projection.Rows.Count == 0) return _lastRange;
+                enforceEmptyProjectionLimits: projectionOptions != null && _includeHeaders);
+            if (projection.Rows.Count == 0) {
+                if (projectionOptions == null || !_includeHeaders) return _lastRange;
+                if (projection.Columns.Count == 0)
+                    throw new ArgumentException("The selected projection has no columns.", nameof(data));
+                ColumnNames = BuildTransformedHeaders(projection.Columns, options);
+                for (int i = 0; i < ColumnNames.Count; i++)
+                    Sheet.CellValue(startRow, _startColumn + i, ColumnNames[i]);
+                return BuildRange(startRow, startRow, ColumnNames.Count);
+            }
             IReadOnlyList<string> paths = projection.Columns;
             var headers = BuildTransformedHeaders(paths, options);
             ColumnNames = headers;

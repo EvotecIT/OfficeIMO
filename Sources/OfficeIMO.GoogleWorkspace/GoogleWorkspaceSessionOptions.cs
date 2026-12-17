@@ -4,6 +4,7 @@ namespace OfficeIMO.GoogleWorkspace {
     /// <summary>
     /// Session-level options shared by Google Workspace exporters.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleWorkspaceSessionOptions {
         /// <summary>Gets or sets the application name sent in Google API requests. The default is <c>OfficeIMO</c>.</summary>
         public string ApplicationName { get; set; } = "OfficeIMO";

@@ -5,6 +5,7 @@ namespace OfficeIMO.Reader;
 /// Null values leave a budget unlimited. These complement format parser limits; rich-model
 /// budgets are checked when the engine produces its model, not before its internal allocation.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderResourceLimits {
     /// <summary>Maximum distinct generated chunk objects, including nested content.</summary>
     public long? MaxChunks { get; set; }

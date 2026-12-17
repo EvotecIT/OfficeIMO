@@ -16,6 +16,7 @@ public enum LatexWriterMode {
 /// and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement character.
 /// LaTeX saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexSaveOptions : OfficeOutputOptions {
     /// <summary>Creates save options with the defaults.</summary>
     public LatexSaveOptions() {

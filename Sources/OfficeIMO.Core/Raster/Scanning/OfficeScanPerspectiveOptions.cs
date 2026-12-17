@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Four explicitly reviewed page corners for perspective correction, normalized to the source image edges.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeScanPerspectiveOptions {
     /// <summary>Top-left corner; both coordinates are from zero through one.</summary>
     public OfficePoint TopLeft { get; set; } = new OfficePoint(0, 0);

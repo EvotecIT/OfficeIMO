@@ -174,7 +174,7 @@ internal sealed partial class PublisherReadProjection {
 
     private void Item() {
         _token.ThrowIfCancellationRequested();
-        if (++_items > _options.ReadOptions!.Limits.MaxItems)
+        if (++_items > _options.LoadOptions!.Limits.MaxItems)
             throw new InvalidDataException("Publisher Reader projection item limit exceeded.");
     }
     private ReaderLocation Location(string? kind = null, string? anchor = null, int? sourceIndex = null) => new() {

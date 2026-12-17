@@ -41,7 +41,7 @@ dotnet add package OfficeIMO.Reader.AsciiDoc
 | `IncludeComments` | `false` | Emits line and block comments as chunks. |
 | `IncludeAttributes` | `false` | Emits attribute entries such as `:toc:` as chunks. |
 | `IncludeDiagnostics` | `true` | Adds parser and Markdown-conversion diagnostics to chunk `Warnings` as `CODE: message`. |
-| `ParseOptions` | `new AsciiDocLoadOptions()` | Parser profile and limits (see below). |
+| `LoadOptions` | `new AsciiDocLoadOptions()` | Parser profile and limits (see below). |
 | `MarkdownOptions` | `new AsciiDocMarkdownExportOptions()` | Controls the Markdown projection, for example attribute expansion and preserving unsupported constructs as source. |
 
 | `AsciiDocLoadOptions` | Default |

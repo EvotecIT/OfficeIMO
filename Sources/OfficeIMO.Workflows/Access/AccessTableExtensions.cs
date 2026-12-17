@@ -7,6 +7,7 @@ using OfficeIMO.Excel;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Settings for saving one Access table as CSV or Excel.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AccessTableExportOptions : OfficeOutputOptions {
     /// <summary>Largest number of rows to write. A larger table fails before any output is created.</summary>
     public long MaxRows { get; set; } = 1_000_000;

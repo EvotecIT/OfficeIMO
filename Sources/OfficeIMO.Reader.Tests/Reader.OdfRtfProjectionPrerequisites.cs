@@ -153,7 +153,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         byte[] bytes;
         if (format.StartsWith("f", StringComparison.Ordinal)) { using var source = new MemoryStream(); document.ToFlatXml().Save(source); bytes = source.ToArray(); }
         else bytes = document.ToBytes();
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { HeadersInFirstRow = false }).Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { HasHeaderRow = false }).Build();
         OfficeDocumentReadResult result = reader.ReadDocument(bytes, "source." + format, new ReaderOptions { Projection = ReaderProjection.TextAndMetadata });
         Assert.Contains(result.Chunks, chunk => chunk.Text!.Contains("visible text"));
         Assert.All(result.Chunks, chunk => { Assert.Null(chunk.Markdown); Assert.Equal("source." + format, chunk.Location.Path); });

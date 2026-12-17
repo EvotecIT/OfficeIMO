@@ -24,6 +24,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Import mode, tab/suggestion selection, and bounded projection limits.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsImportOptions {
         /// <summary>Default response-size limit for Drive-exported DOCX or native Docs JSON, in bytes.</summary>
         public static long DefaultMaxInputBytes => 64L * 1024L * 1024L;

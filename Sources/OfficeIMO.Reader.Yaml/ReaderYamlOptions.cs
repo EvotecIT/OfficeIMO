@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader.Yaml;
 /// <summary>
 /// Options for YAML adapter behavior.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderYamlOptions {
     /// <summary>
     /// Rows per emitted chunk. Each document of a multi-document stream starts a new chunk.

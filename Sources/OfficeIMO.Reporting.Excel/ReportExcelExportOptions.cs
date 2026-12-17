@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reporting.Excel;
 
 /// <summary>Controls Excel export of a report.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReportExcelExportOptions : OfficeOutputOptions {
     /// <summary>Whether the workbook holds the rows or looks like the report pages. Defaults to <see cref="ReportExcelLayout.Data"/>.</summary>
     public ReportExcelLayout Layout { get; set; }

@@ -84,6 +84,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ContentControlReadsExplicitlyDisabledBoldAndItalic() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph host = document.AddParagraph();
+            host.Edit(paragraph => paragraph.Append(new SdtRun(new SdtProperties(),
+                new SdtContentRun(new Run(new RunProperties(new Bold { Val = false }, new Italic { Val = false }), new Text("Plain"))))));
+
+            var tag = Assert.Single(document.StructuredDocumentTags);
+            Assert.False(tag.Bold);
+            Assert.False(tag.Italic);
+            tag.Bold = true;
+            tag.Italic = true;
+            Assert.True(tag.Bold);
+            Assert.True(tag.Italic);
+        }
+
+        [Fact]
         public void Test_StructuredDocumentTagFormatting() {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithContentControlFormatting.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {

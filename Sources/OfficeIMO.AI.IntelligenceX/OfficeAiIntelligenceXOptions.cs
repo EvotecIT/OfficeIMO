@@ -11,6 +11,7 @@ public enum OfficeAiIntelligenceXTransport {
 }
 
 /// <summary>Connection-only settings; document operations do not depend on these transport details.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeAiIntelligenceXOptions {
     /// <summary>Selected restricted transport.</summary>
     public OfficeAiIntelligenceXTransport Transport { get; set; } = OfficeAiIntelligenceXTransport.ChatGpt;

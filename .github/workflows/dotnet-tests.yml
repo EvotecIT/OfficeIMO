@@ -555,6 +555,10 @@ jobs:
         if: needs.changes.outputs.full == 'true'
         run: dotnet build OfficeIMO.slnx --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore
 
+      - name: Compile fluent authoring calls against both release surfaces
+        if: needs.changes.outputs.full == 'true' && runner.os == 'Linux'
+        run: dotnet run --project Build/ApiMap/FluentLedger -c Release -- . --output "$RUNNER_TEMP/fluent-ledger"
+
       - name: Build affected PR libraries and executable contracts
         if: needs.changes.outputs.full != 'true'
         shell: pwsh
