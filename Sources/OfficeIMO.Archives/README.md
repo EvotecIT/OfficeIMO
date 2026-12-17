@@ -450,10 +450,10 @@ using var package = ArchiveReader.Open(new MemoryStream(packageBytes), new Archi
 });
 var files = package.ReadFiles(entry => entry.Path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
 foreach (ArchiveEntryData file in files)
-    Console.WriteLine($"{file.Entry.Path}: {file.Data.Length} bytes");
+    Console.WriteLine($"{file.Entry.Path}: {file.Bytes.Length} bytes");
 ```
 
-Each `Data` is a `ReadOnlyMemory<byte>` that stays usable after the reader is disposed. A failure returns no partial result. Limits bound logical input and decoded content; buffers and result copies add managed-memory overhead.
+Each `Bytes` is a `ReadOnlyMemory<byte>` that stays usable after the reader is disposed. A failure returns no partial result. Limits bound logical input and decoded content; buffers and result copies add managed-memory overhead.
 
 ## Read ordered volumes and prefixed ZIPs
 
