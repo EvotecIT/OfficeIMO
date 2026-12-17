@@ -315,8 +315,8 @@ public partial class RtfDocumentRichFeatureTests {
         style.ParagraphDirection = RtfTextDirection.LeftToRight;
         style.Frame(frame => frame
             .Size(width: OfficeLength.Points(180), height: OfficeLength.Points(0))
-            .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-            .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfParagraphFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
+            .Anchors(RtfFrameHorizontalAnchor.Margin, RtfFrameVerticalAnchor.Paragraph)
+            .Position(RtfFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
             .Wrapping(noWrap: true, allDirections: OfficeLength.Points(6), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: true)
             .DropCap(2, RtfDropCapKind.InText));
         style.Frame.AnchorLocked = true;
@@ -333,10 +333,10 @@ public partial class RtfDocumentRichFeatureTests {
         style.ShadingForegroundColorIndex = blue;
         style.ShadingPatternPercent = 5000;
         style.ShadingPattern = RtfShadingPattern.DarkHorizontal;
-        style.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: red)
-            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: blue)
-            .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
-            .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
+        style.Border(RtfParagraphBorderSide.Top, RtfBorderStyle.Single, width: OfficeLength.Points(0.6), colorIndex: red)
+            .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: blue)
+            .Border(RtfParagraphBorderSide.Bottom, RtfBorderStyle.Dotted)
+            .Border(RtfParagraphBorderSide.Right, RtfBorderStyle.Dashed);
         style.ParagraphAlignment = OfficeAlignment.Justify;
         document.AddParagraph("Styled").Style(style.Id);
 
@@ -360,11 +360,11 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfTextDirection.LeftToRight, readStyle.ParagraphDirection);
         Assert.Equal(3600, readStyle.Frame.WidthTwips);
         Assert.Equal(0, readStyle.Frame.HeightTwips);
-        Assert.Equal(RtfParagraphFrameHorizontalAnchor.Margin, readStyle.Frame.HorizontalAnchor);
-        Assert.Equal(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, readStyle.Frame.HorizontalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Margin, readStyle.Frame.HorizontalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.NegativeAbsolute, readStyle.Frame.HorizontalPosition);
         Assert.Equal(-180, readStyle.Frame.HorizontalPositionTwips);
-        Assert.Equal(RtfParagraphFrameVerticalAnchor.Paragraph, readStyle.Frame.VerticalAnchor);
-        Assert.Equal(RtfParagraphFrameVerticalPosition.Absolute, readStyle.Frame.VerticalPosition);
+        Assert.Equal(RtfFrameVerticalAnchor.Paragraph, readStyle.Frame.VerticalAnchor);
+        Assert.Equal(RtfFrameVerticalPosition.Absolute, readStyle.Frame.VerticalPosition);
         Assert.Equal(720, readStyle.Frame.VerticalPositionTwips);
         Assert.True(readStyle.Frame.AnchorLocked);
         Assert.Equal(true, readStyle.Frame.NoOverlap);
@@ -392,14 +392,14 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(blue, readStyle.ShadingForegroundColorIndex);
         Assert.Equal(5000, readStyle.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkHorizontal, readStyle.ShadingPattern);
-        Assert.Equal(RtfParagraphBorderStyle.Single, readStyle.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, readStyle.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), readStyle.TopBorder.Width);
         Assert.Equal(red, readStyle.TopBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Double, readStyle.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, readStyle.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), readStyle.LeftBorder.Width);
         Assert.Equal(blue, readStyle.LeftBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Dotted, readStyle.BottomBorder.Style);
-        Assert.Equal(RtfParagraphBorderStyle.Dashed, readStyle.RightBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dotted, readStyle.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, readStyle.RightBorder.Style);
         Assert.Equal(OfficeAlignment.Justify, readStyle.ParagraphAlignment);
         Assert.Equal(style.Id, Assert.Single(read.Paragraphs).StyleId);
     }
@@ -421,13 +421,13 @@ public partial class RtfDocumentRichFeatureTests {
             .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
             .Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(9))
             .Spacing(top: OfficeLength.Points(1))
-            .PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
-            .Position(RtfTableHorizontalPosition.Absolute, horizontalOffset: OfficeLength.Points(72), RtfTableVerticalPosition.Bottom)
+            .PositionAnchors(RtfFrameHorizontalAnchor.Page, RtfFrameVerticalAnchor.Paragraph)
+            .Position(RtfFrameHorizontalPosition.Absolute, horizontalOffset: OfficeLength.Points(72), RtfFrameVerticalPosition.Bottom)
             .TextWrapDistances(left: OfficeLength.Points(4));
         row.HeightTwips = 360;
         row.PreferredWidth = RtfTableWidth.Length(OfficeLength.Points(250));
         row.NoOverlap = true;
-        row.TopBorder.Style = RtfTableCellBorderStyle.Single;
+        row.TopBorder.Style = RtfBorderStyle.Single;
         row.TopBorder.Width = OfficeLength.Points(0.6);
         row.TopBorder.ColorIndex = red;
 
@@ -439,7 +439,7 @@ public partial class RtfDocumentRichFeatureTests {
             .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
             .Padding(top: OfficeLength.Points(3));
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-        cell.TopBorder.Style = RtfTableCellBorderStyle.Double;
+        cell.TopBorder.Style = RtfBorderStyle.Double;
         cell.TopBorder.Width = OfficeLength.Points(0.4);
         cell.TopBorder.ColorIndex = blue;
         document.AddParagraph("Body");
@@ -472,14 +472,14 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(180, readRow.PaddingLeftTwips);
         Assert.Equal(20, readRow.SpacingTopTwips);
         Assert.True(readRow.NoOverlap);
-        Assert.Equal(RtfTableHorizontalAnchor.Page, readRow.HorizontalAnchor);
-        Assert.Equal(RtfTableVerticalAnchor.Paragraph, readRow.VerticalAnchor);
-        Assert.Equal(RtfTableHorizontalPosition.Absolute, readRow.HorizontalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Page, readRow.HorizontalAnchor);
+        Assert.Equal(RtfFrameVerticalAnchor.Paragraph, readRow.VerticalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.Absolute, readRow.HorizontalPosition);
         Assert.Equal(1440, readRow.HorizontalPositionTwips);
-        Assert.Equal(RtfTableVerticalPosition.Bottom, readRow.VerticalPosition);
+        Assert.Equal(RtfFrameVerticalPosition.Bottom, readRow.VerticalPosition);
         Assert.Equal(80, readRow.TextWrapLeftTwips);
         Assert.Equal(OfficeHorizontalAlignment.Center, readRow.Alignment);
-        Assert.Equal(RtfTableCellBorderStyle.Single, readRow.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, readRow.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), readRow.TopBorder.Width);
         Assert.Equal(red, readRow.TopBorder.ColorIndex);
 
@@ -495,7 +495,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfShadingPattern.DarkHorizontal, readCell.ShadingPattern);
         Assert.Equal(OfficeTextVerticalAlignment.Center, readCell.VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottomVertical, readCell.TextFlow);
-        Assert.Equal(RtfTableCellBorderStyle.Double, readCell.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, readCell.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), readCell.TopBorder.Width);
         Assert.Equal(blue, readCell.TopBorder.ColorIndex);
         Assert.Equal(60, readCell.PaddingTopTwips);

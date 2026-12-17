@@ -208,6 +208,10 @@ public sealed class CrossFormatContractTests {
             }
             foreach (PropertyInfo member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)) {
                 Type value = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                if (member.SetMethod?.IsPublic == true && value == typeof(OfficePageSelector) && member.Name == "Pages")
+                    failures.Add($"{type}.{member.Name} should distinguish PageSelector from the page collection");
+                if (member.SetMethod?.IsPublic == true && member.Name.EndsWith("Inches", StringComparison.Ordinal))
+                    failures.Add($"{type}.{member.Name} should use OfficeLength without a fixed unit");
                 if (value == typeof(OfficeTextBaseline) && member.Name != "Baseline")
                     failures.Add($"{type}.{member.Name} should expose Baseline");
                 if (value.IsEnum && value.Name.EndsWith("Alignment", StringComparison.Ordinal)

@@ -85,14 +85,14 @@ public class RtfHtmlTableRowMetadataTests {
             .CellGap(OfficeLength.Points(12))
             .LeftIndent(OfficeLength.Points(36))
             .Spacing(top: OfficeLength.Points(0.5), left: OfficeLength.Points(1), bottom: OfficeLength.Points(1.5), right: OfficeLength.Points(2))
-            .PositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page)
-            .Position(RtfTableHorizontalPosition.Center, null, RtfTableVerticalPosition.Bottom, null)
+            .PositionAnchors(RtfFrameHorizontalAnchor.Margin, RtfFrameVerticalAnchor.Page)
+            .Position(RtfFrameHorizontalPosition.Center, null, RtfFrameVerticalPosition.Bottom, null)
             .TextWrapDistances(left: OfficeLength.Points(9.35), right: OfficeLength.Points(9.4), top: OfficeLength.Points(9.45), bottom: OfficeLength.Points(9.5));
         row.NoOverlap = true;
-        row.TopBorder.Style = RtfTableCellBorderStyle.Single;
+        row.TopBorder.Style = RtfBorderStyle.Single;
         row.TopBorder.Width = OfficeLength.Points(0.6);
         row.TopBorder.ColorIndex = red;
-        row.VerticalBorder.Style = RtfTableCellBorderStyle.Double;
+        row.VerticalBorder.Style = RtfBorderStyle.Double;
         row.VerticalBorder.Width = OfficeLength.Points(0.4);
         row.VerticalBorder.ColorIndex = blue;
         row.Cells[0].AddParagraph("Floating");
@@ -116,20 +116,20 @@ public class RtfHtmlTableRowMetadataTests {
         Assert.Equal(30, roundTripRow.SpacingBottomTwips);
         Assert.Equal(40, roundTripRow.SpacingRightTwips);
         Assert.True(roundTripRow.NoOverlap);
-        Assert.Equal(RtfTableHorizontalAnchor.Margin, roundTripRow.HorizontalAnchor);
-        Assert.Equal(RtfTableVerticalAnchor.Page, roundTripRow.VerticalAnchor);
-        Assert.Equal(RtfTableHorizontalPosition.Center, roundTripRow.HorizontalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Margin, roundTripRow.HorizontalAnchor);
+        Assert.Equal(RtfFrameVerticalAnchor.Page, roundTripRow.VerticalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.Center, roundTripRow.HorizontalPosition);
         Assert.Null(roundTripRow.HorizontalPositionTwips);
-        Assert.Equal(RtfTableVerticalPosition.Bottom, roundTripRow.VerticalPosition);
+        Assert.Equal(RtfFrameVerticalPosition.Bottom, roundTripRow.VerticalPosition);
         Assert.Null(roundTripRow.VerticalPositionTwips);
         Assert.Equal(187, roundTripRow.TextWrapLeftTwips);
         Assert.Equal(188, roundTripRow.TextWrapRightTwips);
         Assert.Equal(189, roundTripRow.TextWrapTopTwips);
         Assert.Equal(190, roundTripRow.TextWrapBottomTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, roundTripRow.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, roundTripRow.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), roundTripRow.TopBorder.Width);
         Assert.Equal(red, roundTripRow.TopBorder.ColorIndex);
-        Assert.Equal(RtfTableCellBorderStyle.Double, roundTripRow.VerticalBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, roundTripRow.VerticalBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), roundTripRow.VerticalBorder.Width);
         Assert.Equal(blue, roundTripRow.VerticalBorder.ColorIndex);
 

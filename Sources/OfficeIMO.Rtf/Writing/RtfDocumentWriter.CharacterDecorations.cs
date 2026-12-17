@@ -58,10 +58,10 @@ internal static partial class RtfDocumentWriter {
     private static void WriteCharacterBorder(StringBuilder builder, RtfCharacterBorder border) {
         builder.Append(@"\chbrdr");
         builder.Append(border.Style switch {
-            RtfParagraphBorderStyle.Double => @"\brdrdb",
-            RtfParagraphBorderStyle.Dotted => @"\brdrdot",
-            RtfParagraphBorderStyle.Dashed => @"\brdrdash",
-            RtfParagraphBorderStyle.None => @"\brdrnil",
+            RtfBorderStyle.Double => @"\brdrdb",
+            RtfBorderStyle.Dotted => @"\brdrdot",
+            RtfBorderStyle.Dashed => @"\brdrdash",
+            RtfBorderStyle.None => @"\brdrnil",
             _ => @"\brdrs"
         });
         if (border.WidthTwips.HasValue) {

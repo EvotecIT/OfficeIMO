@@ -27,7 +27,11 @@ namespace OfficeIMO.PowerPoint {
         /// A shape on the same slide whose click starts the action (a trigger), instead of the slide's click sequence.
         /// Each <see cref="PowerPointTimelineStart.OnClick"/> action with the same trigger plays on the next click of it.
         /// </summary>
+        [PowerForge.Fluent.NoFluent]
         public PowerPointShape? Trigger { get; set; }
+
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetTrigger(PowerPointShape? value) => Trigger = value;
     }
 
     /// <summary>Stable handle for one typed timing action.</summary>

@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Use shared placement and border values, named document inputs and nullable fluent setters. Apply document styles explicitly and mark Excel pictures as decorative when inserting them.",
+  "breaking": [
+    "general/named-document-inputs",
+    "general/fluent-value-arguments",
+    "general/table-column-alignment",
+    "word/apply-document-style",
+    "general/slide-lengths-and-selectors",
+    "rtf-asciidoc-latex/shared-layout-values",
+    "visio/diagram-zones",
+    "other-formats/odf-package-state",
+    "general/image-export-delegates",
+    "visio/visio-horizontal-alignment"
+  ]
+}

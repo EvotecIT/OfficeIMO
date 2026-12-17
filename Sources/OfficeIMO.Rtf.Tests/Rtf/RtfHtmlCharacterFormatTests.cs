@@ -24,7 +24,7 @@ public class RtfHtmlCharacterFormatTests {
 
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         RtfRun flagged = paragraph.Runs.Single(run => run.Text == "Flag");
-        Assert.Equal(RtfParagraphBorderStyle.Single, flagged.CharacterBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, flagged.CharacterBorder.Style);
         Assert.Equal(OfficeLength.Points(1), flagged.CharacterBorder.Width);
         Assert.Equal(1, flagged.CharacterBorder.ColorIndex);
 
@@ -35,7 +35,7 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Contains(@"\chbrdr\brdrs\brdrw20\brdrcf1", rtf, StringComparison.Ordinal);
 
         RtfRun roundTripFlagged = RtfDocument.Parse(rtf).Paragraphs[0].Runs.Single(run => run.Text == "Flag");
-        Assert.Equal(RtfParagraphBorderStyle.Single, roundTripFlagged.CharacterBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, roundTripFlagged.CharacterBorder.Style);
         Assert.Equal(OfficeLength.Points(1), roundTripFlagged.CharacterBorder.Width);
         Assert.Equal(1, roundTripFlagged.CharacterBorder.ColorIndex);
     }
@@ -45,14 +45,14 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         int dark = document.AddColor(12, 34, 56);
         document.AddParagraph().AddText("Flag")
-            .CharacterBorder(RtfParagraphBorderStyle.Double, width: OfficeLength.Points(2), colorIndex: dark);
+            .CharacterBorder(RtfBorderStyle.Double, width: OfficeLength.Points(2), colorIndex: dark);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
         Assert.Equal("<p><span style=\"border:2pt double #0C2238;\">Flag</span></p>", html);
 
         RtfRun roundTripFlagged = HtmlConversionDocument.Parse(html).ToRtf().Paragraphs[0].Runs.Single(run => run.Text == "Flag");
-        Assert.Equal(RtfParagraphBorderStyle.Double, roundTripFlagged.CharacterBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, roundTripFlagged.CharacterBorder.Style);
         Assert.Equal(OfficeLength.Points(2), roundTripFlagged.CharacterBorder.Width);
         Assert.Equal(1, roundTripFlagged.CharacterBorder.ColorIndex);
     }

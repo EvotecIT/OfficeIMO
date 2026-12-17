@@ -1,6 +1,6 @@
 namespace OfficeIMO;
 
-/// <summary>Physical placement of a table or list marker along the horizontal axis.</summary>
+/// <summary>Physical placement of a shape, table or list marker along the horizontal axis.</summary>
 public enum OfficeHorizontalAlignment {
     /// <summary>Place at the left edge.</summary>
     Left,

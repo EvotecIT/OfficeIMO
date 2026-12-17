@@ -491,10 +491,12 @@
 *REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumPixels.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumProfileBytes.get -> int
 *REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumProfileBytes.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportAsyncConsumer
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException.Actual.get -> long
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException.LimitName.get -> string!
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportBatchLimitException.Maximum.get -> long
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportConsumer
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportDiagnostic
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportDiagnostic.Code.get -> string!
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
@@ -2818,6 +2820,7 @@ OfficeIMO.OfficeOutputOptions.Progress.set -> void
 OfficeIMO.OfficeOutputOptions.RejectCulture(string! format) -> void
 OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void
 OfficeIMO.OfficeOutputOptions.Validate() -> void
+OfficeIMO.OfficeOutputOptionsExtensions
 OfficeIMO.OfficePackageSecurityFinding.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maxParts) -> System.Collections.Generic.IReadOnlyList<int>!
 OfficeIMO.OfficePageSelector.Resolve(int pageCount, int maxPages) -> System.Collections.Generic.IReadOnlyList<int>!
@@ -3306,6 +3309,7 @@ static OfficeIMO.OfficeLineSpacing.Multiple(double value) -> OfficeIMO.OfficeLin
 static OfficeIMO.OfficeLineSpacing.operator !=(OfficeIMO.OfficeLineSpacing left, OfficeIMO.OfficeLineSpacing right) -> bool
 static OfficeIMO.OfficeLineSpacing.operator ==(OfficeIMO.OfficeLineSpacing left, OfficeIMO.OfficeLineSpacing right) -> bool
 static OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes.get -> long
+static OfficeIMO.OfficeOutputOptionsExtensions.Culture<T>(this T! options, System.Globalization.CultureInfo? value) -> T!
 static OfficeIMO.OfficePageSelector.From(params int[]! pageNumbers) -> OfficeIMO.OfficePageSelector!
 static OfficeIMO.OfficePageSelector.FromRange(int firstPage, int lastPage) -> OfficeIMO.OfficePageSelector!
 static OfficeIMO.OfficePageSizes.A0.get -> OfficeIMO.OfficePageSize
@@ -3362,8 +3366,6 @@ static OfficeIMO.OfficeSeries.operator !=(OfficeIMO.OfficeSeries? left, OfficeIM
 static OfficeIMO.OfficeSeries.operator ==(OfficeIMO.OfficeSeries? left, OfficeIMO.OfficeSeries? right) -> bool
 static OfficeIMO.OfficeVbaProject.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.OfficeVbaReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeVbaProject!
 static OfficeIMO.Provenance.OfficeProvenanceLifecycle.FinalizeFile(string! sourcePath, string! candidatePath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceTransformationOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceSigner? signer = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceTransformationResult!
-virtual OfficeIMO.Drawing.OfficeImageExportAsyncConsumer.Invoke(OfficeIMO.OfficeImageExportResult! result, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.OfficeImageExportResult! result) -> void
 virtual OfficeIMO.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
 OfficeIMO.OfficeHtmlStyle.ChatAuto = 11 -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.OfficeHtmlStyle.ChatDark = 10 -> OfficeIMO.OfficeHtmlStyle

@@ -470,7 +470,7 @@ public class RtfPdfConverterTests {
         header.RepeatHeader = true;
         header.BackgroundColor(rowFill);
         header.Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(7), bottom: OfficeLength.Points(8), right: OfficeLength.Points(9));
-        header.TopBorder.Style = RtfTableCellBorderStyle.Single;
+        header.TopBorder.Style = RtfBorderStyle.Single;
         header.TopBorder.Width = OfficeLength.Points(0.4);
         header.TopBorder.ColorIndex = borderBlue;
 
@@ -479,16 +479,16 @@ public class RtfPdfConverterTests {
         styledCell.BackgroundColor(cellFill);
         styledCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         styledCell.Padding(top: OfficeLength.Points(10), left: OfficeLength.Points(11), bottom: OfficeLength.Points(12), right: OfficeLength.Points(13));
-        styledCell.TopBorder.Style = RtfTableCellBorderStyle.Single;
+        styledCell.TopBorder.Style = RtfBorderStyle.Single;
         styledCell.TopBorder.Width = OfficeLength.Points(0.6);
         styledCell.TopBorder.ColorIndex = borderBlue;
-        styledCell.LeftBorder.Style = RtfTableCellBorderStyle.Double;
+        styledCell.LeftBorder.Style = RtfBorderStyle.Double;
         styledCell.LeftBorder.Width = OfficeLength.Points(0.4);
         styledCell.LeftBorder.ColorIndex = borderGreen;
-        styledCell.TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dotted;
+        styledCell.TopLeftToBottomRightBorder.Style = RtfBorderStyle.Dotted;
         styledCell.TopLeftToBottomRightBorder.Width = OfficeLength.Points(0.3);
         styledCell.TopLeftToBottomRightBorder.ColorIndex = borderBlue;
-        styledCell.TopRightToBottomLeftBorder.Style = RtfTableCellBorderStyle.Dashed;
+        styledCell.TopRightToBottomLeftBorder.Style = RtfBorderStyle.Dashed;
         styledCell.TopRightToBottomLeftBorder.Width = OfficeLength.Points(0.5);
         styledCell.TopRightToBottomLeftBorder.ColorIndex = borderGreen;
         header.Cells[1].AddParagraph("RowFill");

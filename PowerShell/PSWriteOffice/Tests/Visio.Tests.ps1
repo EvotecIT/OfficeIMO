@@ -383,6 +383,10 @@ Describe 'Visio cmdlets' {
         $ordered[1].PinX.ToInches() | Should -BeGreaterThan $ordered[0].PinX.ToInches()
         $ordered[2].PinX.ToInches() | Should -BeGreaterThan $ordered[1].PinX.ToInches()
 
+        $shape1, $shape2, $shape3 | Set-OfficeVisioShapeLayout -Page $page -HorizontalAlignment Center
+        $shape1.PinX | Should -Be $shape2.PinX
+        $shape2.PinX | Should -Be $shape3.PinX
+
         $container = Add-OfficeVisioContainer -Page $page -ShapeId $shape1.Id, $shape2.Id, $shape3.Id -Key 'milestone-container' -Text 'Milestones' -Margin 0.2in -HeadingHeight 0.3in -FillColor '#E0F2FE' -StrokeColor '#0369A1' -PassThru
         $container.IsContainer | Should -BeTrue
         $container.ContainerMemberIds | Should -Contain $shape1.Id

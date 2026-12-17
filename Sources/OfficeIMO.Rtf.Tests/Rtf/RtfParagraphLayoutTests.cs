@@ -384,11 +384,11 @@ public class RtfParagraphLayoutTests {
         Assert.True(framed.Frame.HasAnyValue);
         Assert.Equal(5040, framed.Frame.WidthTwips);
         Assert.Equal(-720, framed.Frame.HeightTwips);
-        Assert.Equal(RtfParagraphFrameHorizontalAnchor.Page, framed.Frame.HorizontalAnchor);
-        Assert.Equal(RtfParagraphFrameHorizontalPosition.Center, framed.Frame.HorizontalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Page, framed.Frame.HorizontalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.Center, framed.Frame.HorizontalPosition);
         Assert.Null(framed.Frame.HorizontalPositionTwips);
-        Assert.Equal(RtfParagraphFrameVerticalAnchor.Page, framed.Frame.VerticalAnchor);
-        Assert.Equal(RtfParagraphFrameVerticalPosition.Top, framed.Frame.VerticalPosition);
+        Assert.Equal(RtfFrameVerticalAnchor.Page, framed.Frame.VerticalAnchor);
+        Assert.Equal(RtfFrameVerticalPosition.Top, framed.Frame.VerticalPosition);
         Assert.Null(framed.Frame.VerticalPositionTwips);
         Assert.True(framed.Frame.AnchorLocked);
         Assert.False(framed.Frame.NoOverlap);
@@ -410,15 +410,15 @@ public class RtfParagraphLayoutTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Framed").Frame(frame => {
             frame.Size(width: OfficeLength.Points(180), height: OfficeLength.Points(0))
-                .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-                .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfParagraphFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
+                .Anchors(RtfFrameHorizontalAnchor.Margin, RtfFrameVerticalAnchor.Paragraph)
+                .Position(RtfFrameHorizontalPosition.NegativeAbsolute, horizontalOffset: OfficeLength.Points(-9), RtfFrameVerticalPosition.Absolute, verticalOffset: OfficeLength.Points(36))
                 .Wrapping(noWrap: true, allDirections: OfficeLength.Points(6), horizontal: OfficeLength.Points(12), vertical: OfficeLength.Points(18), overlayText: true, noOverlap: true)
                 .DropCap(2, RtfDropCapKind.InText);
             frame.AnchorLocked = true;
         });
         document.AddParagraph("Inside").Frame(frame => {
-            frame.Anchors(RtfParagraphFrameHorizontalAnchor.Column, RtfParagraphFrameVerticalAnchor.Margin)
-                .Position(RtfParagraphFrameHorizontalPosition.Inside, null, RtfParagraphFrameVerticalPosition.Outside, null);
+            frame.Anchors(RtfFrameHorizontalAnchor.Column, RtfFrameVerticalAnchor.Margin)
+                .Position(RtfFrameHorizontalPosition.Inside, null, RtfFrameVerticalPosition.Outside, null);
         });
         document.AddParagraph("Plain");
 
@@ -430,11 +430,11 @@ public class RtfParagraphLayoutTests {
         RtfParagraph framed = read.Paragraphs[0];
         Assert.Equal(3600, framed.Frame.WidthTwips);
         Assert.Equal(0, framed.Frame.HeightTwips);
-        Assert.Equal(RtfParagraphFrameHorizontalAnchor.Margin, framed.Frame.HorizontalAnchor);
-        Assert.Equal(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, framed.Frame.HorizontalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Margin, framed.Frame.HorizontalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.NegativeAbsolute, framed.Frame.HorizontalPosition);
         Assert.Equal(-180, framed.Frame.HorizontalPositionTwips);
-        Assert.Equal(RtfParagraphFrameVerticalAnchor.Paragraph, framed.Frame.VerticalAnchor);
-        Assert.Equal(RtfParagraphFrameVerticalPosition.Absolute, framed.Frame.VerticalPosition);
+        Assert.Equal(RtfFrameVerticalAnchor.Paragraph, framed.Frame.VerticalAnchor);
+        Assert.Equal(RtfFrameVerticalPosition.Absolute, framed.Frame.VerticalPosition);
         Assert.Equal(720, framed.Frame.VerticalPositionTwips);
         Assert.True(framed.Frame.AnchorLocked);
         Assert.True(framed.Frame.NoOverlap);
@@ -447,10 +447,10 @@ public class RtfParagraphLayoutTests {
         Assert.Equal(RtfDropCapKind.InText, framed.Frame.DropCapKind);
 
         RtfParagraph inside = read.Paragraphs[1];
-        Assert.Equal(RtfParagraphFrameHorizontalAnchor.Column, inside.Frame.HorizontalAnchor);
-        Assert.Equal(RtfParagraphFrameHorizontalPosition.Inside, inside.Frame.HorizontalPosition);
-        Assert.Equal(RtfParagraphFrameVerticalAnchor.Margin, inside.Frame.VerticalAnchor);
-        Assert.Equal(RtfParagraphFrameVerticalPosition.Outside, inside.Frame.VerticalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Column, inside.Frame.HorizontalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.Inside, inside.Frame.HorizontalPosition);
+        Assert.Equal(RtfFrameVerticalAnchor.Margin, inside.Frame.VerticalAnchor);
+        Assert.Equal(RtfFrameVerticalPosition.Outside, inside.Frame.VerticalPosition);
 
         Assert.False(read.Paragraphs[2].Frame.HasAnyValue);
     }

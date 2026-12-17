@@ -71,8 +71,8 @@ public enum PrintColorMode {
 [PowerForge.Fluent.Fluent]
 public sealed class PrintLayoutOptions {
     /// <summary>Pages to print, in order, such as <c>OfficePageSelector.Parse("1-3,last")</c>, or null for every page.</summary>
-    public OfficePageSelector? Pages { get; set; }
-    /// <summary>Keeps only the odd or even document pages of <see cref="Pages"/>, for manual two-sided printing.</summary>
+    public OfficePageSelector? PageSelector { get; set; }
+    /// <summary>Keeps only the odd or even document pages of <see cref="PageSelector"/>, for manual two-sided printing.</summary>
     public PrintPageSubset PageSubset { get; set; }
     /// <summary>Paper size, or null for the printer's own default paper. A4 is used when no printer names one.</summary>
     public OfficePageSize? PaperSize { get; set; }

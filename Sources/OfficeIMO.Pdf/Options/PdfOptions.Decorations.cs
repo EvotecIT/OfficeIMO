@@ -139,10 +139,15 @@ public sealed partial class PdfCreateOptions {
     }
     internal PdfPageBorder? PageBorderSnapshot => _pageBorder?.Clone();
     /// <summary>Optional reusable page background image rendered behind all page content.</summary>
+    [PowerForge.Fluent.NoFluent]
     public PdfPageBackgroundImage? PageBackgroundImage {
         get => _pageBackgroundImage?.Clone();
         set => _pageBackgroundImage = value?.Clone();
     }
+
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPageBackgroundImage(PdfPageBackgroundImage? value) => PageBackgroundImage = value;
+
     internal PdfPageBackgroundImage? PageBackgroundImageSnapshot => _pageBackgroundImage?.Clone();
     /// <summary>Optional reusable page background shapes rendered behind all page content.</summary>
     public System.Collections.Generic.IReadOnlyList<PdfPageBackgroundShape>? PageBackgroundShapes {

@@ -39,19 +39,19 @@ public sealed partial class PublisherDocument : IDisposable {
         return document;
     }
     /// <summary>Loads bounded native publication bytes. Unsupported generations and malformed records are rejected.</summary>
-    public static PublisherDocument Load(ReadOnlyMemory<byte> source, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Publisher, options?.OnReport, () => {
-        byte[] bytes = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(source, out ArraySegment<byte> segment)
-            && segment.Offset == 0 && segment.Count == segment.Array!.Length ? segment.Array : source.ToArray();
+    public static PublisherDocument Load(ReadOnlyMemory<byte> bytes, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.Publisher, options?.OnReport, () => {
+        byte[] buffer = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment)
+            && segment.Offset == 0 && segment.Count == segment.Array!.Length ? segment.Array : bytes.ToArray();
         PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.Length > operation.MaxInputBytes)
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxInputBytes), operation.MaxInputBytes, bytes.Length, "Publisher input byte limit exceeded.");
+        if (buffer.Length > operation.MaxInputBytes)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Publisher, nameof(PublisherLoadOptions.MaxInputBytes), operation.MaxInputBytes, buffer.Length, "Publisher input byte limit exceeded.");
         var compoundOptions = new OfficeCompoundReadOptions(maxDirectoryEntries: operation.Limits.MaxRecords,
             maxStreamCount: operation.Limits.MaxCompoundStreams, maxStreamBytes: operation.Limits.MaxInputBytes,
             maxTotalStreamBytes: operation.Limits.MaxInputBytes);
-        if (!OfficeCompoundFileReader.TryRead(bytes, compoundOptions, cancellationToken, out OfficeCompoundFile? compound, out string? error))
+        if (!OfficeCompoundFileReader.TryRead(buffer, compoundOptions, cancellationToken, out OfficeCompoundFile? compound, out string? error))
             throw new InvalidDataException(error ?? "Invalid Publisher compound document.");
-        return PublisherNativeReader.Read(compound!, operation, cancellationToken, bytes);
+        return PublisherNativeReader.Read(compound!, operation, cancellationToken, buffer);
     });
     /// <summary>Reads from the current position to EOF, leaving the caller's stream open. Non-seekable streams are supported.</summary>
     public static PublisherDocument Load(Stream stream, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) {

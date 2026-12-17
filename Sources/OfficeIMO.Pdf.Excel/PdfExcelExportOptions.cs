@@ -123,7 +123,11 @@ namespace OfficeIMO.Pdf.Excel {
         /// Optional culture used when parsing dates, date-times, and clock times. When null, date conversion accepts only
         /// unambiguous invariant year-first forms and clock times use invariant culture.
         /// </summary>
+        [PowerForge.Fluent.NoFluent]
         public CultureInfo? DateTimeCulture { get; set; }
+
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetDateTimeCulture(CultureInfo? value) => DateTimeCulture = value;
 
         /// <summary>
         /// How tables split across adjacent pages are recognized and merged. Defaults to the values of

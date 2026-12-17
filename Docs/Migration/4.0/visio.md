@@ -437,13 +437,13 @@ All diagram builders take the page size as `OfficeLength`, like their other leng
 | --- | --- |
 | `.PageSize(20, 12, VisioMeasurementUnit.Centimeters)` | `.PageSize(OfficeLength.Centimeters(20), OfficeLength.Centimeters(12))` |
 
-## `VisioHorizontalAlignment` is `OfficeAlignment`
+## Use `OfficeHorizontalAlignment` for selections
 
-Horizontal alignment of selections uses the shared enum. `Justify` is not valid for shape alignment.
+Use `selection.Align(OfficeHorizontalAlignment.Center)` for shape placement. The horizontal choices are Left, Center and Right. The same choices apply to `Set-OfficeVisioShapeLayout -HorizontalAlignment`. Text continues to use `OfficeAlignment`.
 
 | Before | After |
 | --- | --- |
-| `VisioHorizontalAlignment.Center` | `OfficeAlignment.Center` |
+| `VisioHorizontalAlignment.Center` | `OfficeHorizontalAlignment.Center` |
 
 ## `GetAbsolutePoint` takes and returns lengths
 
@@ -583,3 +583,7 @@ double width = snapshot.Pages[0].Shapes[0].Width.ToInches();
 ## Use the diagram builders for individual Visio samples
 
 Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one diagram, start with `VisioDocument.Create(path)` and the data-driven builders in `Sources/OfficeIMO.Visio/Gallery/VisioGallerySamples.cs` and the accompanying gallery files.
+
+## Group diagram nodes with Zone
+
+Replace `Cluster` on graph builders and `Subnet` on topology builders with `Zone(id, text, nodeIds)`. The node selection, background and metadata are unchanged.

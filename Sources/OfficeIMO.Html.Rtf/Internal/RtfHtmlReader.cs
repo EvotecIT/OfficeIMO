@@ -481,18 +481,18 @@ internal static partial class RtfHtmlReader {
             target.ColorIndex = source.Color == null ? null : GetOrAddColorIndex(source.Color);
         }
 
-        private static RtfParagraphBorderStyle MapParagraphBorderStyle(RtfTableCellBorderStyle style) {
+        private static RtfBorderStyle MapParagraphBorderStyle(RtfBorderStyle style) {
             switch (style) {
-                case RtfTableCellBorderStyle.Double:
-                    return RtfParagraphBorderStyle.Double;
-                case RtfTableCellBorderStyle.Dotted:
-                    return RtfParagraphBorderStyle.Dotted;
-                case RtfTableCellBorderStyle.Dashed:
-                    return RtfParagraphBorderStyle.Dashed;
-                case RtfTableCellBorderStyle.None:
-                    return RtfParagraphBorderStyle.None;
+                case RtfBorderStyle.Double:
+                    return RtfBorderStyle.Double;
+                case RtfBorderStyle.Dotted:
+                    return RtfBorderStyle.Dotted;
+                case RtfBorderStyle.Dashed:
+                    return RtfBorderStyle.Dashed;
+                case RtfBorderStyle.None:
+                    return RtfBorderStyle.None;
                 default:
-                    return RtfParagraphBorderStyle.Single;
+                    return RtfBorderStyle.Single;
             }
         }
 

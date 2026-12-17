@@ -146,7 +146,7 @@ internal static partial class RtfHtmlReader {
         }
 
         private static void ApplyBorder(Dictionary<string, string> values, string prefix, RtfParagraphBorder border) {
-            border.DirectStyle = ReadEnum<RtfParagraphBorderStyle>(values, prefix + ".style");
+            border.DirectStyle = ReadEnum<RtfBorderStyle>(values, prefix + ".style");
             border.WidthTwips = ReadInt(values, prefix + ".width");
             border.ColorIndex = ReadInt(values, prefix + ".color");
         }

@@ -296,6 +296,9 @@ when width, height and scale are omitted; use explicit lengths to request a fixe
 limits when rendering. `GetRangeSize` returns `Width` and `Height` as lengths;
 worksheet reports insert images through `sheet.Report().AddImage(...)`.
 
+For a purely decorative picture, set `Decorative = true` on `ExcelImageOptions` and leave `AltText` and
+`AltTextTitle` empty. Supplying either description with the decorative flag throws before insertion.
+
 
 Use `AddImage` with a path, stream or native byte array. `AddImageAsync` reads files
 and streams asynchronously or loads an HTTP or HTTPS `Uri`. Geometry, metadata,

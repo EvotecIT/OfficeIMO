@@ -186,7 +186,7 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
 
         try {
             PrintLayoutOptions layout = new() {
-                Pages = string.IsNullOrWhiteSpace(Pages) ? null : OfficePageSelector.Parse(Pages),
+                PageSelector = string.IsNullOrWhiteSpace(Pages) ? null : OfficePageSelector.Parse(Pages),
                 PaperSize = SelectedPaper.Size,
                 Orientation = SelectedOrientation.Value,
                 PagesPerSheet = SelectedPagesPerSheet.Value,

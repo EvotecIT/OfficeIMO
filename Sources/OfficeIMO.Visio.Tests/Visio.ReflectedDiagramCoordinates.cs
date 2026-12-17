@@ -92,7 +92,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
         var selection = page.SelectShapes(shape => ReferenceEquals(shape, leaf) || ReferenceEquals(shape, target));
         double expectedLeft = selection.GetShapeBounds().Left.ToInches();
-        selection.Align(OfficeAlignment.Left);
+        selection.Align(OfficeHorizontalAlignment.Left);
         Assert.Equal(expectedLeft, leaf.GetPageShapeBounds().Left.ToInches(), 8);
         Assert.Equal(expectedLeft, target.GetPageShapeBounds().Left.ToInches(), 8);
         double expectedTop = selection.GetShapeBounds().Top.ToInches();
@@ -127,7 +127,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         VisioPage page = document.Pages[0];
         var selection = page.SelectShapes(shape => true);
         double expected = selection.GetShapeBounds().Right.ToInches();
-        selection.Align(OfficeAlignment.Right);
+        selection.Align(OfficeHorizontalAlignment.Right);
         Assert.All(selection, shape => Assert.Equal(expected, shape.GetPageShapeBounds().Right.ToInches(), 8));
     }
 
@@ -160,7 +160,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
         VisioPage page = document.Pages[0]; VisioShape leaf = page.GetShape("1")!;
         page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
-        page.SelectShapes(shape => true).Align(OfficeAlignment.Right);
+        page.SelectShapes(shape => true).Align(OfficeHorizontalAlignment.Right);
         foreach (VisioDocument current in Reopenings(document)) {
             Assert.Equal(6.5, current.Pages[0].GetShape("1")!.GetShapeBounds().Right.ToInches(), 8);
             Assert.Contains(current.Pages[0].ToDrawingResult().Report.Diagnostics, finding => finding.Code == "VISIO_SHAPE_CACHED_REFLECTION");

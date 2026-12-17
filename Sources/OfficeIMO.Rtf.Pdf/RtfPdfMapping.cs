@@ -329,8 +329,8 @@ internal static class RtfPdfMapping {
     }
 
     private static PdfCore.PdfCellBorderSide? ToPdfCellBorderSide(RtfDocument document, RtfTableCellBorder cellBorder, RtfTableRowBorder? rowBorder) {
-        RtfTableCellBorderStyle style = cellBorder.HasAnyValue ? cellBorder.Style : rowBorder?.Style ?? RtfTableCellBorderStyle.None;
-        if (style == RtfTableCellBorderStyle.None) {
+        RtfBorderStyle style = cellBorder.HasAnyValue ? cellBorder.Style : rowBorder?.Style ?? RtfBorderStyle.None;
+        if (style == RtfBorderStyle.None) {
             return null;
         }
 
@@ -340,19 +340,19 @@ internal static class RtfPdfMapping {
     }
 
     private static PdfCore.PdfCellBorderSide? ToPdfDiagonalCellBorderSide(RtfDocument document, RtfTableCellBorder cellBorder) {
-        if (!cellBorder.HasAnyValue || cellBorder.Style == RtfTableCellBorderStyle.None) {
+        if (!cellBorder.HasAnyValue || cellBorder.Style == RtfBorderStyle.None) {
             return null;
         }
 
         return CreatePdfCellBorderSide(document, cellBorder.Style, cellBorder.WidthTwips, cellBorder.ColorIndex);
     }
 
-    private static PdfCore.PdfCellBorderSide CreatePdfCellBorderSide(RtfDocument document, RtfTableCellBorderStyle style, int? width, int? colorIndex) {
+    private static PdfCore.PdfCellBorderSide CreatePdfCellBorderSide(RtfDocument document, RtfBorderStyle style, int? width, int? colorIndex) {
         return new PdfCore.PdfCellBorderSide {
             Color = ToPdfColor(document, colorIndex) ?? DefaultBorderColor,
             Width = global::OfficeIMO.OfficeLength.Points(width.HasValue && width.Value > 0 ? TwipsToPoints(width.Value) : 0.5D),
             DashStyle = ToPdfDashStyle(style),
-            LineStyle = style == RtfTableCellBorderStyle.Double ? PdfCore.PdfCellBorderLineStyle.TwoLine : PdfCore.PdfCellBorderLineStyle.Standard
+            LineStyle = style == RtfBorderStyle.Double ? PdfCore.PdfCellBorderLineStyle.TwoLine : PdfCore.PdfCellBorderLineStyle.Standard
         };
     }
 
@@ -367,11 +367,11 @@ internal static class RtfPdfMapping {
         }
     }
 
-    private static OfficeIMO.Drawing.OfficeStrokeDashStyle ToPdfDashStyle(RtfTableCellBorderStyle style) {
+    private static OfficeIMO.Drawing.OfficeStrokeDashStyle ToPdfDashStyle(RtfBorderStyle style) {
         switch (style) {
-            case RtfTableCellBorderStyle.Dashed:
+            case RtfBorderStyle.Dashed:
                 return OfficeIMO.Drawing.OfficeStrokeDashStyle.Dash;
-            case RtfTableCellBorderStyle.Dotted:
+            case RtfBorderStyle.Dotted:
                 return OfficeIMO.Drawing.OfficeStrokeDashStyle.Dot;
             default:
                 return OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid;

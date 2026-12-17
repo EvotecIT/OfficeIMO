@@ -175,7 +175,7 @@ public sealed class PdfPrintJobTests {
             .Paragraph(p => p.AddText("Printable without extraction permission")).ToBytes();
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
         PrintJob job = PrintJob.Create(document, new PrintLayoutOptions {
-            PaperSize = OfficePageSizes.A4, Pages = OfficePageSelector.Parse("1"), Orientation = PrintOrientation.Landscape
+            PaperSize = OfficePageSizes.A4, PageSelector = OfficePageSelector.Parse("1"), Orientation = PrintOrientation.Landscape
         }, new PrintJobOptions { RasterContentDpi = 150 });
         Assert.Equal(PrintContentKind.Raster, job.ContentKind);
         Assert.Contains(job.Diagnostics, diagnostic => diagnostic.StartsWith("print.raster-content:", StringComparison.Ordinal));

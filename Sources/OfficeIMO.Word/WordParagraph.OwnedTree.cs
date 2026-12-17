@@ -259,14 +259,31 @@ namespace OfficeIMO.Word {
         private bool TrySetOwnedStyle(WordParagraphStyle? value) {
             WordPackageModel? model = OwnedModel;
             if (model == null) return false;
-            if (value == null) return true;
-            string styleId = _document.UseBuiltInStyle(value.Value.ToStringStyle());
-            if (!TryEditOwnedParagraphProperties(out OfficeXmlTree tree, out int properties)) return false;
-            int style = tree.GetOrInsertChild(properties, W, "pStyle", WPPrView.Order);
-            tree.SetAttribute(style, W, "val", styleId);
-            bool heading = value.Value >= WordParagraphStyle.Heading1 && value.Value <= WordParagraphStyle.Heading9;
-            if (heading && !_document.TryHeadingModifiedWithoutScan(model)) _document.HeadingModified();
+            ApplyParagraphStyleId(value.HasValue ? _document.UseBuiltInStyle(value.Value.ToStringStyle()) : null);
             return true;
+        }
+
+        private void ApplyParagraphStyleId(string? styleId) {
+            if (styleId == null && ParagraphPropertiesNode.Child(W, "pStyle").IsNone) return;
+            string? previous = StyleId;
+            if (styleId == null) {
+                SetParagraphToken("pStyle", null);
+            } else {
+                EditParagraphProperties().GetOrAddChild(W, "pStyle", WPPrView.Order).SetAttribute(W, "val", styleId);
+            }
+
+            if (OwnedModel is { } model && (IsHeadingStyle(previous) || IsHeadingStyle(styleId))
+                && !_document.TryHeadingModifiedWithoutScan(model)) _document.HeadingModified();
+        }
+
+        private bool IsHeadingStyle(string? id) {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (_document.GetHeadingLevel(id) != 0) return true;
+            foreach (OfficeXmlNode style in WordStyleCatalog.For(_document).StyleChainNodes(id, "paragraph")) {
+                int? level = style.Child(W, "pPr").Child(W, "outlineLvl").WInt32("val");
+                if (level.HasValue) return level is >= 0 and <= 8;
+            }
+            return false;
         }
 
         // The paragraph formatting members in WordParagraph.ParagraphProperties.cs edit through these, on the paragraph

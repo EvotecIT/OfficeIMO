@@ -11,7 +11,7 @@ internal static class StylesThemeSmoke {
             style.SpacingAfter = OfficeLength.Points(6);
             style.Borders.BottomStyle = WordBorderStyle.Single;
             document.Styles.AddTableStyle("AotGrid").GetTableRegion(WordTableStyleRegion.FirstRow).Bold = true;
-            document.AddParagraph("Styled").Style(style);
+            document.AddParagraph("Styled").ApplyStyle(style);
             document.Save();
         }
         stream.Position = 0;

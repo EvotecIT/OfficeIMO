@@ -14,5 +14,9 @@ public sealed class PdfLogicalTableValueAnalysisOptions {
     /// Optional culture used for dates, date-times, and clock times. When null, date inference accepts only
     /// unambiguous invariant year-first forms and clock times use invariant culture.
     /// </summary>
+    [PowerForge.Fluent.NoFluent]
     public CultureInfo? DateTimeCulture { get; set; }
+
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDateTimeCulture(CultureInfo? value) => DateTimeCulture = value;
 }

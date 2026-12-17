@@ -86,7 +86,7 @@ public abstract partial class OdfDocument {
     public OdfStyleRepository Styles { get; }
     /// <summary>Non-fatal diagnostics produced while opening the package.</summary>
     public IReadOnlyList<OdfDiagnostic> Diagnostics => Package.Diagnostics;
-    /// <summary>Password-protection state for the package loaded or most recently saved.</summary>
+    /// <summary>Password-protection state of the current package. Saving an independent copy does not change it.</summary>
     public OdfSecurityInfo Security => new OdfSecurityInfo(Package.SourceIsEncrypted);
 
     /// <summary>Saves the document back to the file it was opened from.</summary>

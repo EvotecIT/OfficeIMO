@@ -1185,6 +1185,73 @@
           "new": "run.ForegroundColor"
         }
       ]
+    },
+    {
+      "id": "shared-layout-values",
+      "title": "RTF frames and borders",
+      "action": "merge",
+      "old": [
+        "RtfParagraphFrameHorizontalAnchor",
+        "RtfTableHorizontalAnchor",
+        "RtfParagraphFrameHorizontalPosition",
+        "RtfTableHorizontalPosition",
+        "RtfParagraphFrameVerticalAnchor",
+        "RtfTableVerticalAnchor",
+        "RtfParagraphFrameVerticalPosition",
+        "RtfTableVerticalPosition",
+        "RtfParagraphBorderStyle",
+        "RtfTableCellBorderStyle"
+      ],
+      "new": [
+        "RtfFrameHorizontalAnchor",
+        "RtfFrameHorizontalPosition",
+        "RtfFrameVerticalAnchor",
+        "RtfFrameVerticalPosition",
+        "RtfBorderStyle"
+      ],
+      "replacement": "Use the same positioning values on paragraph frames and table rows. Paragraph, character, row and cell borders also share a style enum. Member names and numeric values stay the same.",
+      "renames": [
+        {
+          "old": "RtfParagraphFrameHorizontalAnchor",
+          "new": "RtfFrameHorizontalAnchor"
+        },
+        {
+          "old": "RtfTableHorizontalAnchor",
+          "new": "RtfFrameHorizontalAnchor"
+        },
+        {
+          "old": "RtfParagraphFrameHorizontalPosition",
+          "new": "RtfFrameHorizontalPosition"
+        },
+        {
+          "old": "RtfTableHorizontalPosition",
+          "new": "RtfFrameHorizontalPosition"
+        },
+        {
+          "old": "RtfParagraphFrameVerticalAnchor",
+          "new": "RtfFrameVerticalAnchor"
+        },
+        {
+          "old": "RtfTableVerticalAnchor",
+          "new": "RtfFrameVerticalAnchor"
+        },
+        {
+          "old": "RtfParagraphFrameVerticalPosition",
+          "new": "RtfFrameVerticalPosition"
+        },
+        {
+          "old": "RtfTableVerticalPosition",
+          "new": "RtfFrameVerticalPosition"
+        },
+        {
+          "old": "RtfParagraphBorderStyle",
+          "new": "RtfBorderStyle"
+        },
+        {
+          "old": "RtfTableCellBorderStyle",
+          "new": "RtfBorderStyle"
+        }
+      ]
     }
   ]
 }

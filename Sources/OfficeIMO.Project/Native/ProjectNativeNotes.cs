@@ -240,7 +240,7 @@ internal sealed class ProjectNativeNotes {
                 || format.FontSize is { } fontSize && fontSize > OfficeLength.Zero && fontSize != OfficeLength.Points(12) || (format.FontId.HasValue && format.FontId != defaultFont)
                 || format.ForegroundColor.HasValue || format.HighlightColor.HasValue
                 || format.CharacterScalePercent is not (null or 100) || format.CharacterOffset.GetValueOrDefault() != OfficeLength.Zero
-                || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfParagraphBorderStyle.None
+                || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfBorderStyle.None
                 || format.CharacterSpacing.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBackgroundColor.HasValue || format.StyleId is > 0 || format.Hyperlink != null) return true;
         }
         return false;

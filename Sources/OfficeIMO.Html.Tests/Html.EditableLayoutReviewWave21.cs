@@ -18,8 +18,8 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
             item.ToPlainText().Contains("Negative frame", StringComparison.Ordinal));
         string rtf = result.Value.ToRtf();
 
-        Assert.Equal(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, paragraph.Frame.HorizontalPosition);
-        Assert.Equal(RtfParagraphFrameVerticalPosition.NegativeAbsolute, paragraph.Frame.VerticalPosition);
+        Assert.Equal(RtfFrameHorizontalPosition.NegativeAbsolute, paragraph.Frame.HorizontalPosition);
+        Assert.Equal(RtfFrameVerticalPosition.NegativeAbsolute, paragraph.Frame.VerticalPosition);
         Assert.Contains(@"\posnegx-", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\posnegy-", rtf, StringComparison.Ordinal);
     }

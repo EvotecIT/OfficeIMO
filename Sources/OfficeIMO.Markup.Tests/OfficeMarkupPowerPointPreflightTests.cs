@@ -210,7 +210,7 @@ A deliberately long paragraph that cannot fit inside the very short slide used b
                 parsed.Document.SaveAsPowerPoint(presentationPath,
                     new MarkupPowerPointExportOptions {
                         MermaidDiagramsAsImages = false,
-                        SlideHeightInches = 1D,
+                        SlideHeight = OfficeLength.Inches(1D),
                         FailOnPreflightFindings = true,
                         PreflightOptions = new PowerPointDeckPreflightOptions {
                             DetectShapeCollisions = false,

@@ -29,7 +29,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets <see cref="FontSize"/> and returns this run.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointTextRun SetFontSize(global::OfficeIMO.OfficeLength size) {
             FontSize = size;
             return this;
@@ -43,14 +42,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets <see cref="Color"/> and returns this run.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointTextRun SetColor(global::OfficeIMO.OfficeColor color) {
             Color = color;
             return this;
         }
 
         /// <summary>Sets <see cref="BackgroundColor"/> and returns this run.</summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointTextRun SetBackgroundColor(global::OfficeIMO.OfficeColor color) {
             BackgroundColor = color;
             return this;

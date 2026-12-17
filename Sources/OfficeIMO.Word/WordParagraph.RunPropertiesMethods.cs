@@ -112,7 +112,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="fontSize">Font size in points.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
             this.FontSize = fontSize;
             return this;
@@ -142,7 +141,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="color">The color to apply.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetColor(OfficeIMO.OfficeColor color) {
             this.Color = color;
             return this;
@@ -162,7 +160,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="highlight">Highlight color.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetHighlight(WordHighlightColor highlight) {
             this.Highlight = highlight;
             return this;
@@ -254,7 +251,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">The style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetStyle(WordParagraphStyle style) {
             this.Style = style;
             return this;
@@ -270,7 +266,7 @@ namespace OfficeIMO.Word {
         internal WordParagraph SetStyleId(string styleId) {
             if (!string.IsNullOrEmpty(styleId)) {
                 if (_document != null) styleId = WordInlineStyles.Use(_document, styleId);
-                EditParagraphProperties().GetOrAddChild(W, "pStyle", WPPrView.Order).SetAttribute(W, "val", styleId);
+                ApplyParagraphStyleId(styleId);
             }
             return this;
         }
@@ -279,7 +275,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">A paragraph style from <see cref="WordDocument.Styles"/>.</param>
         /// <returns>The current paragraph instance.</returns>
         /// <exception cref="ArgumentException">The style is not a paragraph style of this document.</exception>
-        [PowerForge.Fluent.FluentMutator]
+        [PowerForge.Fluent.FluentMutator("ApplyStyle")]
         internal WordParagraph SetStyle(WordStyle style) {
             RequireOwnStyle(style, WordStyleType.Paragraph);
             return SetStyleId(style.StyleId);
@@ -289,7 +285,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">A character style from <see cref="WordDocument.Styles"/>.</param>
         /// <returns>The current paragraph instance.</returns>
         /// <exception cref="ArgumentException">The style is not a character style of this document.</exception>
-        [PowerForge.Fluent.FluentMutator]
+        [PowerForge.Fluent.FluentMutator("ApplyCharacterStyle")]
         internal WordParagraph SetCharacterStyle(WordStyle style) {
             RequireOwnStyle(style, WordStyleType.Character);
             return SetCharacterStyleId(style.StyleId);
@@ -306,7 +302,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">Character style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordParagraph SetCharacterStyle(WordCharacterStyle style) {
             CharacterStyle = style;
             return this;

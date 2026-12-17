@@ -185,10 +185,6 @@ namespace OfficeIMO.Visio.Diagrams {
             return this;
         }
 
-        /// <summary>Adds a semantic cluster around graph nodes. Clusters render as graph background zones and can carry Shape Data and hyperlinks.</summary>
-        public VisioGraphDiagramBuilder Cluster(string id, string text, params string[] nodeIds) =>
-            Zone(id, text, nodeIds);
-
         /// <summary>Adds and marks a root node used by layered and radial layout.</summary>
         public VisioGraphDiagramBuilder Root(string id, string text, VisioGraphNodeKind kind = VisioGraphNodeKind.External) {
             Node(id, text, kind);
@@ -573,7 +569,7 @@ namespace OfficeIMO.Visio.Diagrams {
             ArgumentNullException.ThrowIfNull(record);
             string clusterId = RequireId(record.Id, nameof(record.Id), "Cluster id");
             IReadOnlyList<string> nodeIds = NormalizeZoneNodeIds(record.NodeIds, nameof(record.NodeIds), "Cluster node id");
-            Cluster(clusterId, record.Text, nodeIds.ToArray());
+            Zone(clusterId, record.Text, nodeIds.ToArray());
             ZoneItem zone = GetKnownZone(clusterId, nameof(record.Id));
             zone.Placement = record.Placement;
             zone.FillColor = record.FillColor;

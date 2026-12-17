@@ -45,6 +45,7 @@ public abstract class OfficeOutputOptions {
     /// Culture used to format values in the output. Null keeps the source's culture where the source carries one,
     /// otherwise the invariant culture. Formats that write no culture-dependent values reject a non-null value.
     /// </summary>
+    [PowerForge.Fluent.NoFluent]
     public CultureInfo? Culture { get; set; }
 
     /// <summary>Optional observer for rendering and saving progress.</summary>

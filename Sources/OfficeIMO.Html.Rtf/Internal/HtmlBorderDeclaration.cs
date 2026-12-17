@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 internal sealed class HtmlBorderDeclaration {
-    internal RtfTableCellBorderStyle Style { get; set; } = RtfTableCellBorderStyle.Single;
+    internal RtfBorderStyle Style { get; set; } = RtfBorderStyle.Single;
 
     internal int? Width { get; set; }
 

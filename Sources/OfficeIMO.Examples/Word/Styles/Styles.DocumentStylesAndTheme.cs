@@ -62,11 +62,11 @@ internal static class Styles {
             WordStyleImportReport imported = report.Styles.Import(template, WordStyleConflictMode.Overwrite);
             Console.WriteLine($"    Styles added: {imported.Added.Count}, replaced: {imported.Replaced.Count}");
 
-            report.AddParagraph("Quarterly review").Style(report.Styles["Heading1"]);
+            report.AddParagraph("Quarterly review").ApplyStyle(report.Styles["Heading1"]);
             WordParagraph intro = report.AddParagraph("Revenue grew because of ");
-            intro.AddText("recurring contracts").CharacterStyle(report.Styles["KeyTerm"]);
+            intro.AddText("recurring contracts").ApplyCharacterStyle(report.Styles["KeyTerm"]);
             intro.AddText(" in every region.");
-            report.AddParagraph("Figures are unaudited.").Style(report.Styles["CalloutNote"]);
+            report.AddParagraph("Figures are unaudited.").ApplyStyle(report.Styles["CalloutNote"]);
 
             WordTable table = report.AddTable(3, 2);
             table.Style(report.Styles["ContosoGrid"]);

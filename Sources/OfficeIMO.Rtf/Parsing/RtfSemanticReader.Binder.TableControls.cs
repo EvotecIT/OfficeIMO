@@ -198,67 +198,67 @@ internal static partial class RtfSemanticReader {
 
                     return true;
                 case "tphcol":
-                    SetTableRowHorizontalAnchor(RtfTableHorizontalAnchor.Column);
+                    SetTableRowHorizontalAnchor(RtfFrameHorizontalAnchor.Column);
                     return true;
                 case "tphmrg":
-                    SetTableRowHorizontalAnchor(RtfTableHorizontalAnchor.Margin);
+                    SetTableRowHorizontalAnchor(RtfFrameHorizontalAnchor.Margin);
                     return true;
                 case "tphpg":
-                    SetTableRowHorizontalAnchor(RtfTableHorizontalAnchor.Page);
+                    SetTableRowHorizontalAnchor(RtfFrameHorizontalAnchor.Page);
                     return true;
                 case "tpvmrg":
-                    SetTableRowVerticalAnchor(RtfTableVerticalAnchor.Margin);
+                    SetTableRowVerticalAnchor(RtfFrameVerticalAnchor.Margin);
                     return true;
                 case "tpvpara":
-                    SetTableRowVerticalAnchor(RtfTableVerticalAnchor.Paragraph);
+                    SetTableRowVerticalAnchor(RtfFrameVerticalAnchor.Paragraph);
                     return true;
                 case "tpvpg":
-                    SetTableRowVerticalAnchor(RtfTableVerticalAnchor.Page);
+                    SetTableRowVerticalAnchor(RtfFrameVerticalAnchor.Page);
                     return true;
                 case "tposx":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.Absolute, control.Parameter);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.Absolute, control.Parameter);
                     return true;
                 case "tposnegx":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.NegativeAbsolute, control.Parameter);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.NegativeAbsolute, control.Parameter);
                     return true;
                 case "tposxl":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.Left, null);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.Left, null);
                     return true;
                 case "tposxc":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.Center, null);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.Center, null);
                     return true;
                 case "tposxr":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.Right, null);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.Right, null);
                     return true;
                 case "tposxi":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.Inside, null);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.Inside, null);
                     return true;
                 case "tposxo":
-                    SetTableRowHorizontalPosition(RtfTableHorizontalPosition.Outside, null);
+                    SetTableRowHorizontalPosition(RtfFrameHorizontalPosition.Outside, null);
                     return true;
                 case "tposy":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Absolute, control.Parameter);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Absolute, control.Parameter);
                     return true;
                 case "tposnegy":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.NegativeAbsolute, control.Parameter);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.NegativeAbsolute, control.Parameter);
                     return true;
                 case "tposyt":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Top, null);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Top, null);
                     return true;
                 case "tposyc":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Center, null);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Center, null);
                     return true;
                 case "tposyb":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Bottom, null);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Bottom, null);
                     return true;
                 case "tposyil":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Inline, null);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Inline, null);
                     return true;
                 case "tposyin":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Inside, null);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Inside, null);
                     return true;
                 case "tposyoutv":
-                    SetTableRowVerticalPosition(RtfTableVerticalPosition.Outside, null);
+                    SetTableRowVerticalPosition(RtfFrameVerticalPosition.Outside, null);
                     return true;
                 case "tdfrmtxtLeft":
                     if (_currentRow != null) {

@@ -116,6 +116,22 @@ namespace OfficeIMO.Tests {
             Assert.Equal(6.85, connector.LabelPlacement.AbsolutePinY!.Value, 6);
         }
 
+        [Theory]
+        [InlineData(OfficeHorizontalAlignment.Left, 1, 1)]
+        [InlineData(OfficeHorizontalAlignment.Center, 4, 3.5)]
+        [InlineData(OfficeHorizontalAlignment.Right, 7, 6)]
+        public void SelectionUsesPhysicalBoundsForDifferentShapeWidths(OfficeHorizontalAlignment alignment, double firstLeft, double secondLeft) {
+            using var document = VisioDocument.Create();
+            VisioPage page = document.AddPage("Layout");
+            var first = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1));
+            var second = page.AddRectangle(OfficeLength.Inches(6), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1));
+
+            page.SelectShapes(_ => true).Align(alignment);
+
+            Assert.Equal(firstLeft, first.GetShapeBounds().Left.ToInches(), 6);
+            Assert.Equal(secondLeft, second.GetShapeBounds().Left.ToInches(), 6);
+        }
+
         [Fact]
         public void SelectionCanAlignAndDistributeShapes() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
@@ -128,7 +144,7 @@ namespace OfficeIMO.Tests {
             three.Data["Row"] = "A";
 
             VisioShapeSelection selection = page.SelectWithData("Row", "A");
-            selection.Align(OfficeAlignment.Left);
+            selection.Align(OfficeHorizontalAlignment.Left);
 
             double left = one.GetShapeBounds().Left.ToInches();
             Assert.Equal(left, two.GetShapeBounds().Left.ToInches(), 6);

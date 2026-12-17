@@ -1079,3 +1079,7 @@ if (run.Baseline == OfficeTextBaseline.Superscript && paragraph.Alignment == Off
 ## Clone a table after itself
 
 Call `table.Clone()` to place the copy immediately after the source table. Overloads taking an anchor still support placement relative to another element.
+
+## Apply a style defined in the document
+
+Use `paragraph.ApplyStyle(style)` and `paragraph.ApplyCharacterStyle(characterStyle)` for a style from `document.Styles`. Keep `Style` and `CharacterStyle` for built-in enum values, or pass `null` to clear the style.

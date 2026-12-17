@@ -965,8 +965,6 @@ static OfficeIMO.Access.AccessRowEdit.Delete(int key, bool cascade = false) -> O
 static OfficeIMO.Access.AccessRowEdit.Insert(int key, OfficeIMO.Access.AccessRowValues! values) -> OfficeIMO.Access.AccessRowEdit!
 static OfficeIMO.Access.AccessRowEdit.Update(int key, OfficeIMO.Access.AccessRowValues! values) -> OfficeIMO.Access.AccessRowEdit!
 static OfficeIMO.Access.AccessSaveOptionsFluent.Configure(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Action<OfficeIMO.Access.AccessSaveOptions!>! configure) -> OfficeIMO.Access.AccessSaveOptions!
-static OfficeIMO.Access.AccessSaveOptionsFluent.Culture(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Access.AccessSaveOptions!
-static OfficeIMO.Access.AccessSaveOptionsFluent.Culture(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.Format(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.Access.AccessFileFormat? value) -> OfficeIMO.Access.AccessSaveOptions!
 static OfficeIMO.Access.AccessSaveOptionsFluent.LossPolicy(this OfficeIMO.Access.AccessSaveOptions! accessSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Access.AccessSaveOptions!

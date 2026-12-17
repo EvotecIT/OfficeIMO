@@ -84,16 +84,16 @@ internal static partial class RtfDocumentWriter {
 
         if (row.HorizontalAnchor.HasValue) {
             builder.Append(row.HorizontalAnchor.Value switch {
-                RtfTableHorizontalAnchor.Margin => @"\tphmrg",
-                RtfTableHorizontalAnchor.Page => @"\tphpg",
+                RtfFrameHorizontalAnchor.Margin => @"\tphmrg",
+                RtfFrameHorizontalAnchor.Page => @"\tphpg",
                 _ => @"\tphcol"
             });
         }
 
         if (row.VerticalAnchor.HasValue) {
             builder.Append(row.VerticalAnchor.Value switch {
-                RtfTableVerticalAnchor.Paragraph => @"\tpvpara",
-                RtfTableVerticalAnchor.Page => @"\tpvpg",
+                RtfFrameVerticalAnchor.Paragraph => @"\tpvpara",
+                RtfFrameVerticalAnchor.Page => @"\tpvpg",
                 _ => @"\tpvmrg"
             });
         }
@@ -106,26 +106,26 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\tdfrmtxtBottom", row.TextWrapBottomTwips);
     }
 
-    private static void WriteTableRowHorizontalPosition(StringBuilder builder, RtfTableHorizontalPosition? position, int? twips) {
+    private static void WriteTableRowHorizontalPosition(StringBuilder builder, RtfFrameHorizontalPosition? position, int? twips) {
         if (!position.HasValue) return;
 
         switch (position.Value) {
-            case RtfTableHorizontalPosition.Absolute:
+            case RtfFrameHorizontalPosition.Absolute:
                 AppendOptionalTwips(builder, @"\tposx", twips);
                 return;
-            case RtfTableHorizontalPosition.NegativeAbsolute:
+            case RtfFrameHorizontalPosition.NegativeAbsolute:
                 AppendOptionalTwips(builder, @"\tposnegx", twips);
                 return;
-            case RtfTableHorizontalPosition.Center:
+            case RtfFrameHorizontalPosition.Center:
                 builder.Append(@"\tposxc");
                 return;
-            case RtfTableHorizontalPosition.Right:
+            case RtfFrameHorizontalPosition.Right:
                 builder.Append(@"\tposxr");
                 return;
-            case RtfTableHorizontalPosition.Inside:
+            case RtfFrameHorizontalPosition.Inside:
                 builder.Append(@"\tposxi");
                 return;
-            case RtfTableHorizontalPosition.Outside:
+            case RtfFrameHorizontalPosition.Outside:
                 builder.Append(@"\tposxo");
                 return;
             default:
@@ -134,29 +134,29 @@ internal static partial class RtfDocumentWriter {
         }
     }
 
-    private static void WriteTableRowVerticalPosition(StringBuilder builder, RtfTableVerticalPosition? position, int? twips) {
+    private static void WriteTableRowVerticalPosition(StringBuilder builder, RtfFrameVerticalPosition? position, int? twips) {
         if (!position.HasValue) return;
 
         switch (position.Value) {
-            case RtfTableVerticalPosition.Absolute:
+            case RtfFrameVerticalPosition.Absolute:
                 AppendOptionalTwips(builder, @"\tposy", twips);
                 return;
-            case RtfTableVerticalPosition.NegativeAbsolute:
+            case RtfFrameVerticalPosition.NegativeAbsolute:
                 AppendOptionalTwips(builder, @"\tposnegy", twips);
                 return;
-            case RtfTableVerticalPosition.Center:
+            case RtfFrameVerticalPosition.Center:
                 builder.Append(@"\tposyc");
                 return;
-            case RtfTableVerticalPosition.Bottom:
+            case RtfFrameVerticalPosition.Bottom:
                 builder.Append(@"\tposyb");
                 return;
-            case RtfTableVerticalPosition.Inline:
+            case RtfFrameVerticalPosition.Inline:
                 builder.Append(@"\tposyil");
                 return;
-            case RtfTableVerticalPosition.Inside:
+            case RtfFrameVerticalPosition.Inside:
                 builder.Append(@"\tposyin");
                 return;
-            case RtfTableVerticalPosition.Outside:
+            case RtfFrameVerticalPosition.Outside:
                 builder.Append(@"\tposyoutv");
                 return;
             default:
@@ -216,16 +216,16 @@ internal static partial class RtfDocumentWriter {
         if (!border.HasAnyValue) return;
 
         builder.Append(sideControl);
-        if (border.Style == RtfTableCellBorderStyle.None) {
+        if (border.Style == RtfBorderStyle.None) {
             // Word can paint a border if width or color follows the no-border control.
             builder.Append(@"\brdrnone");
             return;
         }
 
         builder.Append(border.Style switch {
-            RtfTableCellBorderStyle.Double => @"\brdrdb",
-            RtfTableCellBorderStyle.Dotted => @"\brdrdot",
-            RtfTableCellBorderStyle.Dashed => @"\brdrdash",
+            RtfBorderStyle.Double => @"\brdrdb",
+            RtfBorderStyle.Dotted => @"\brdrdot",
+            RtfBorderStyle.Dashed => @"\brdrdash",
             _ => @"\brdrs"
         });
         AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);
@@ -327,15 +327,15 @@ internal static partial class RtfDocumentWriter {
         if (!border.HasAnyValue) return;
 
         builder.Append(sideControl);
-        if (border.Style == RtfTableCellBorderStyle.None) {
+        if (border.Style == RtfBorderStyle.None) {
             builder.Append(@"\brdrnone");
             return;
         }
 
         builder.Append(border.Style switch {
-            RtfTableCellBorderStyle.Double => @"\brdrdb",
-            RtfTableCellBorderStyle.Dotted => @"\brdrdot",
-            RtfTableCellBorderStyle.Dashed => @"\brdrdash",
+            RtfBorderStyle.Double => @"\brdrdb",
+            RtfBorderStyle.Dotted => @"\brdrdot",
+            RtfBorderStyle.Dashed => @"\brdrdash",
             _ => @"\brdrs"
         });
         AppendOptionalTwips(builder, @"\brdrw", border.WidthTwips);

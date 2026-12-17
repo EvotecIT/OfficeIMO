@@ -496,7 +496,7 @@ namespace OfficeIMO.Tests {
                         new[] { idp, api, worker, database },
                         new[] { auth, process, persist },
                         new[] { runtime })
-                    .Cluster("identity-cluster", "Identity", "idp", "api")
+                    .Zone("identity-cluster", "Identity", "idp", "api")
                     .ZoneShapeData("identity-cluster", "Owner", "IAM")
                     .ZoneHyperlink("identity-cluster", "https://example.org/identity", "Identity runbook"));
 

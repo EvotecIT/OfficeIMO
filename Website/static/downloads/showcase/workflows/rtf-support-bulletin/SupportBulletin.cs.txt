@@ -40,7 +40,7 @@ internal static class SupportBulletin {
                 cell.PaddingTop = cell.PaddingBottom = OfficeLength.Points(3);
                 cell.PaddingLeft = cell.PaddingRight = OfficeLength.Points(5.5);
                 foreach (RtfTableCellBorder border in new[] { cell.TopBorder, cell.LeftBorder, cell.BottomBorder, cell.RightBorder }) {
-                    border.Style = RtfTableCellBorderStyle.Single;
+                    border.Style = RtfBorderStyle.Single;
                     border.Width = OfficeLength.Points(0.2);
                     border.Color = line;
                 }

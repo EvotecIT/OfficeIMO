@@ -65,7 +65,7 @@ internal static partial class RtfSemanticReader {
             state.CurrentPageBorderSide = null;
             _currentRowBorderSide = null;
             _pendingCellProperties.CurrentBorderSide = null;
-            state.CharacterBorder.Style = RtfParagraphBorderStyle.Single;
+            state.CharacterBorder.Style = RtfBorderStyle.Single;
         }
     }
 }

@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 3810,
-      "sha256": "dc87d829713183c2d39157cb87745f713136eaec9909c903fcd29aa5b4c5a598",
+      "bytes": 3801,
+      "sha256": "a3a1a6edafb3df8520a94381bed6d33992029c3aca1f484d21436270fc63cf37",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 3894,
-      "sha256": "208131fd7115af4259c3e549cab53ce5c8147918834bd30e770bf0361e759bbb",
+      "bytes": 3885,
+      "sha256": "30b699c287b9a8620bb4de53f0c1898c4e628c2edbd1aa5becd92eeda5e26a37",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

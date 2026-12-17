@@ -12,19 +12,19 @@ public sealed partial class RtfParagraphFrame {
     public OfficeLength? Height { get; set; }
 
     /// <summary>Horizontal reference frame.</summary>
-    public RtfParagraphFrameHorizontalAnchor? HorizontalAnchor { get; set; }
+    public RtfFrameHorizontalAnchor? HorizontalAnchor { get; set; }
 
     /// <summary>Vertical reference frame.</summary>
-    public RtfParagraphFrameVerticalAnchor? VerticalAnchor { get; set; }
+    public RtfFrameVerticalAnchor? VerticalAnchor { get; set; }
 
     /// <summary>Horizontal positioning mode.</summary>
-    public RtfParagraphFrameHorizontalPosition? HorizontalPosition { get; set; }
+    public RtfFrameHorizontalPosition? HorizontalPosition { get; set; }
 
     /// <summary>Absolute horizontal offset used by <c>\posx</c> or <c>\posnegx</c>.</summary>
     public OfficeLength? HorizontalOffset { get; set; }
 
     /// <summary>Vertical positioning mode.</summary>
-    public RtfParagraphFrameVerticalPosition? VerticalPosition { get; set; }
+    public RtfFrameVerticalPosition? VerticalPosition { get; set; }
 
     /// <summary>Absolute vertical offset used by <c>\posy</c> or <c>\posnegy</c>.</summary>
     public OfficeLength? VerticalOffset { get; set; }
@@ -86,7 +86,7 @@ public sealed partial class RtfParagraphFrame {
 
     /// <summary>Sets frame reference anchors.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraphFrame SetAnchors(RtfParagraphFrameHorizontalAnchor? horizontalAnchor = null, RtfParagraphFrameVerticalAnchor? verticalAnchor = null) {
+    internal RtfParagraphFrame SetAnchors(RtfFrameHorizontalAnchor? horizontalAnchor = null, RtfFrameVerticalAnchor? verticalAnchor = null) {
         HorizontalAnchor = horizontalAnchor;
         VerticalAnchor = verticalAnchor;
         return this;
@@ -95,9 +95,9 @@ public sealed partial class RtfParagraphFrame {
     /// <summary>Sets horizontal and vertical frame positioning.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal RtfParagraphFrame SetPosition(
-        RtfParagraphFrameHorizontalPosition? horizontalPosition = null,
+        RtfFrameHorizontalPosition? horizontalPosition = null,
         OfficeLength? horizontalOffset = null,
-        RtfParagraphFrameVerticalPosition? verticalPosition = null,
+        RtfFrameVerticalPosition? verticalPosition = null,
         OfficeLength? verticalOffset = null) {
         HorizontalPosition = horizontalPosition;
         HorizontalOffset = horizontalOffset;

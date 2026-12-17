@@ -15,7 +15,7 @@ public partial class Word {
             WordStyle accent = document.Styles.AddParagraphStyle("AccentHeading");
             accent.ThemeColor = OfficeColorRole.Accent2;
             accent.ThemeFont = WordThemeFont.Major;
-            WordParagraph styled = document.AddParagraph("Theme text").Style(accent);
+            WordParagraph styled = document.AddParagraph("Theme text").ApplyStyle(accent);
             styled.AddText(" accent run").ThemeColor = OfficeColorRole.Accent1;
             styled.Borders.BottomStyle = WordBorderStyle.Single;
             styled.Borders.BottomThemeColor = OfficeColorRole.Accent1;

@@ -223,7 +223,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets paragraph alignment and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetAlignment(OfficeAlignment alignment) {
             Alignment = alignment;
             return this;
@@ -240,7 +239,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet/list level and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetLevel(int level) {
             Level = level;
             return this;
@@ -289,7 +287,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets indentation and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetIndent(global::OfficeIMO.OfficeLength value) {
             Indent = value;
             return this;
@@ -298,7 +295,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets left margin and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetLeftMargin(global::OfficeIMO.OfficeLength value) {
             LeftMargin = value;
             return this;
@@ -364,7 +360,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets line spacing and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetLineSpacing(OfficeLineSpacing value) {
             LineSpacing = value;
             return this;
@@ -381,7 +376,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets space before the paragraph and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetSpacingBefore(global::OfficeIMO.OfficeLength value) {
             SpacingBefore = value;
             return this;
@@ -398,7 +392,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets space after the paragraph and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetSpacingAfter(global::OfficeIMO.OfficeLength value) {
             SpacingAfter = value;
             return this;
@@ -555,7 +548,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet size and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetBulletSize(global::OfficeIMO.OfficeLength size) {
             BulletSize = size;
             return this;
@@ -564,7 +556,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet size in percent (100 = 100%) and returns the paragraph for chaining.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
         internal PowerPointParagraph SetBulletSizePercent(int percent) {
             BulletSizePercent = percent;
             return this;

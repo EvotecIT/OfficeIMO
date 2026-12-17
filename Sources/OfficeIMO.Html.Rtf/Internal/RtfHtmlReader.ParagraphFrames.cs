@@ -14,11 +14,11 @@ internal static partial class RtfHtmlReader {
         private static void ApplyParagraphFrame(Dictionary<string, string> values, string prefix, RtfParagraphFrame frame) {
             frame.WidthTwips = ReadInt(values, prefix + ".width");
             frame.HeightTwips = ReadInt(values, prefix + ".height");
-            frame.HorizontalAnchor = ReadEnum<RtfParagraphFrameHorizontalAnchor>(values, prefix + ".horizontalAnchor");
-            frame.VerticalAnchor = ReadEnum<RtfParagraphFrameVerticalAnchor>(values, prefix + ".verticalAnchor");
-            frame.HorizontalPosition = ReadEnum<RtfParagraphFrameHorizontalPosition>(values, prefix + ".horizontalPosition");
+            frame.HorizontalAnchor = ReadEnum<RtfFrameHorizontalAnchor>(values, prefix + ".horizontalAnchor");
+            frame.VerticalAnchor = ReadEnum<RtfFrameVerticalAnchor>(values, prefix + ".verticalAnchor");
+            frame.HorizontalPosition = ReadEnum<RtfFrameHorizontalPosition>(values, prefix + ".horizontalPosition");
             frame.HorizontalPositionTwips = ReadInt(values, prefix + ".horizontalTwips");
-            frame.VerticalPosition = ReadEnum<RtfParagraphFrameVerticalPosition>(values, prefix + ".verticalPosition");
+            frame.VerticalPosition = ReadEnum<RtfFrameVerticalPosition>(values, prefix + ".verticalPosition");
             frame.VerticalPositionTwips = ReadInt(values, prefix + ".verticalTwips");
             frame.AnchorLocked = ReadBool(values, prefix + ".anchorLocked") == true;
             frame.NoOverlap = ReadBool(values, prefix + ".noOverlap");

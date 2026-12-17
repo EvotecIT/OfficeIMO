@@ -1271,3 +1271,7 @@ The HTTP transport and its response are internal to the Google Workspace adapter
 ## Pass iWork options through the tool request
 
 The request model is internal to the OfficeIMO.Tool executable. The iworkOptions JSON field and its settings are unchanged.
+
+## OpenDocument package encryption state
+
+Replace `IsDecrypted` with `document.Security.SourceIsEncrypted` to check the current package. Capture this value immediately after loading if you need the original state. Saving the current package can change it. Independent copies, including copies sent to another stream, `ToBytes()` and flat XML output leave it unchanged.

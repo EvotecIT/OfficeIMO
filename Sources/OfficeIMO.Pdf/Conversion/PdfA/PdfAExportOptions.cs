@@ -35,7 +35,11 @@ public sealed class PdfAExportOptions : OfficeOutputOptions {
     /// <see cref="PdfOutputIntentSubtype.GtsPdfA1"/>; <see cref="PdfOutputIntent.Policy"/> declares readiness for generated
     /// documents and is not used by conversion.
     /// </remarks>
+    [PowerForge.Fluent.NoFluent]
     public PdfOutputIntent? OutputIntent { get; set; }
+
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetOutputIntent(PdfOutputIntent? value) => OutputIntent = value;
 
     /// <summary>
     /// Gets or sets what happens to embedded files when the target is PDF/A-2 or PDF/A-4, which cannot carry arbitrary

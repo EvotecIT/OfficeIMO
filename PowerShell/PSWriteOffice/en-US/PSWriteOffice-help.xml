@@ -231075,18 +231075,14 @@ equal to an array's length appends.</maml:para>
           <maml:description>
             <maml:para>Horizontal alignment inside the selected shapes' bounds.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHorizontalAlignment</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeAlignment</maml:name>
+            <maml:name>OfficeHorizontalAlignment</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -231549,18 +231545,14 @@ equal to an array's length appends.</maml:para>
         <maml:description>
           <maml:para>Horizontal alignment inside the selected shapes' bounds.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHorizontalAlignment</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeAlignment</maml:name>
+          <maml:name>OfficeHorizontalAlignment</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

@@ -245,8 +245,8 @@ namespace OfficeIMO.Tests {
             term.Color = OfficeColor.Parse("#C00000");
 
             document.AddParagraph("Styles").Style = WordParagraphStyle.Heading1;
-            document.AddParagraph("Body text in a custom paragraph style with ").Style(body)
-                .AddText("a custom character style").CharacterStyle(term)
+            document.AddParagraph("Body text in a custom paragraph style with ").ApplyStyle(body)
+                .AddText("a custom character style").ApplyCharacterStyle(term)
                 .AddText(" inside it.");
             WordParagraph direct = document.AddParagraph("Direct formatting: ");
             direct.AddText("bold").Bold = true;

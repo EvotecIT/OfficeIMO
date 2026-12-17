@@ -9,6 +9,36 @@ using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 namespace OfficeIMO.Tests;
 
 public partial class Excel {
+    [Fact]
+    public async Task DecorativePicturesPreserveAccessibilityAcrossAnchorsAndRejectConflictingTextBeforeInsertion() {
+        string path = Path.Combine(_directoryWithImages, "EvotecLogo.png");
+        byte[] bytes = File.ReadAllBytes(path);
+        using var output = new MemoryStream();
+        using (var document = ExcelDocument.Create()) {
+            var sheet = document.AddSheet("Pictures");
+            var options = new ExcelImageOptions { Decorative = true };
+            sheet.AddImage(1, 1, bytes, options);
+            await sheet.AddImageAsync("C1:D4", path, options);
+            sheet.AddImage(OfficeLength.Points(120), OfficeLength.Points(12), path, options);
+            options.AltText = "Logo";
+            Assert.Throws<ArgumentException>(() => sheet.AddImage(6, 1, bytes, options));
+            options.AltText = null;
+            options.AltTextTitle = "Company";
+            Assert.Throws<ArgumentException>(() => sheet.AddImage("E1:F4", path, options));
+            document.Save(output);
+        }
+
+        output.Position = 0;
+        using var reopened = ExcelDocument.Load(output);
+        var images = reopened.Sheets.Single().Images;
+        Assert.Equal(3, images.Count);
+        Assert.All(images, image => {
+            Assert.True(image.Decorative);
+            Assert.True(string.IsNullOrEmpty(image.AltText));
+            Assert.True(string.IsNullOrEmpty(image.AltTextTitle));
+        });
+    }
+
     [Theory]
     [InlineData(ExcelDrawingPlacement.MoveAndSize, "twoCell")]
     [InlineData(ExcelDrawingPlacement.MoveOnly, "oneCell")]

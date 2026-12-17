@@ -13,67 +13,67 @@ internal static partial class RtfSemanticReader {
                     state.Frame.HeightTwips = control.Parameter;
                     return true;
                 case "phcol":
-                    state.Frame.HorizontalAnchor = RtfParagraphFrameHorizontalAnchor.Column;
+                    state.Frame.HorizontalAnchor = RtfFrameHorizontalAnchor.Column;
                     return true;
                 case "phmrg":
-                    state.Frame.HorizontalAnchor = RtfParagraphFrameHorizontalAnchor.Margin;
+                    state.Frame.HorizontalAnchor = RtfFrameHorizontalAnchor.Margin;
                     return true;
                 case "phpg":
-                    state.Frame.HorizontalAnchor = RtfParagraphFrameHorizontalAnchor.Page;
+                    state.Frame.HorizontalAnchor = RtfFrameHorizontalAnchor.Page;
                     return true;
                 case "posx":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.Absolute, control.Parameter);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.Absolute, control.Parameter);
                     return true;
                 case "posnegx":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.NegativeAbsolute, control.Parameter);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.NegativeAbsolute, control.Parameter);
                     return true;
                 case "posxl":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.Left, null);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.Left, null);
                     return true;
                 case "posxc":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.Center, null);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.Center, null);
                     return true;
                 case "posxr":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.Right, null);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.Right, null);
                     return true;
                 case "posxi":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.Inside, null);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.Inside, null);
                     return true;
                 case "posxo":
-                    SetParagraphFrameHorizontalPosition(state, RtfParagraphFrameHorizontalPosition.Outside, null);
+                    SetParagraphFrameHorizontalPosition(state, RtfFrameHorizontalPosition.Outside, null);
                     return true;
                 case "pvmrg":
-                    state.Frame.VerticalAnchor = RtfParagraphFrameVerticalAnchor.Margin;
+                    state.Frame.VerticalAnchor = RtfFrameVerticalAnchor.Margin;
                     return true;
                 case "pvpara":
-                    state.Frame.VerticalAnchor = RtfParagraphFrameVerticalAnchor.Paragraph;
+                    state.Frame.VerticalAnchor = RtfFrameVerticalAnchor.Paragraph;
                     return true;
                 case "pvpg":
-                    state.Frame.VerticalAnchor = RtfParagraphFrameVerticalAnchor.Page;
+                    state.Frame.VerticalAnchor = RtfFrameVerticalAnchor.Page;
                     return true;
                 case "posy":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Absolute, control.Parameter);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Absolute, control.Parameter);
                     return true;
                 case "posnegy":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.NegativeAbsolute, control.Parameter);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.NegativeAbsolute, control.Parameter);
                     return true;
                 case "posyt":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Top, null);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Top, null);
                     return true;
                 case "posyc":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Center, null);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Center, null);
                     return true;
                 case "posyb":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Bottom, null);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Bottom, null);
                     return true;
                 case "posyil":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Inline, null);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Inline, null);
                     return true;
                 case "posyin":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Inside, null);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Inside, null);
                     return true;
                 case "posyout":
-                    SetParagraphFrameVerticalPosition(state, RtfParagraphFrameVerticalPosition.Outside, null);
+                    SetParagraphFrameVerticalPosition(state, RtfFrameVerticalPosition.Outside, null);
                     return true;
                 case "abslock":
                     state.Frame.AnchorLocked = !control.HasParameter || control.Parameter != 0;
@@ -107,12 +107,12 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private static void SetParagraphFrameHorizontalPosition(CharacterState state, RtfParagraphFrameHorizontalPosition position, int? twips) {
+        private static void SetParagraphFrameHorizontalPosition(CharacterState state, RtfFrameHorizontalPosition position, int? twips) {
             state.Frame.HorizontalPosition = position;
             state.Frame.HorizontalPositionTwips = twips;
         }
 
-        private static void SetParagraphFrameVerticalPosition(CharacterState state, RtfParagraphFrameVerticalPosition position, int? twips) {
+        private static void SetParagraphFrameVerticalPosition(CharacterState state, RtfFrameVerticalPosition position, int? twips) {
             state.Frame.VerticalPosition = position;
             state.Frame.VerticalPositionTwips = twips;
         }

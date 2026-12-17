@@ -12,13 +12,13 @@ public class RtfHtmlParagraphFormatTests {
         RtfDocument document = HtmlConversionDocument.Parse(html).ToRtf();
 
         RtfParagraph boxed = document.Paragraphs[0];
-        Assert.Equal(RtfParagraphBorderStyle.Single, boxed.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, boxed.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(1), boxed.TopBorder.Width);
         Assert.Equal(1, boxed.TopBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Double, boxed.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, boxed.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(2), boxed.LeftBorder.Width);
         Assert.Equal(2, boxed.LeftBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Single, boxed.RightBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, boxed.RightBorder.Style);
         Assert.False(document.Paragraphs[1].TopBorder.HasAnyValue);
 
         string rtf = document.ToRtf();
@@ -26,8 +26,8 @@ public class RtfHtmlParagraphFormatTests {
         Assert.Contains(@"\brdrl\brdrdb\brdrw40\brdrcf2", rtf, StringComparison.Ordinal);
 
         RtfParagraph roundTripBoxed = RtfDocument.Parse(rtf).Paragraphs[0];
-        Assert.Equal(RtfParagraphBorderStyle.Single, roundTripBoxed.TopBorder.Style);
-        Assert.Equal(RtfParagraphBorderStyle.Double, roundTripBoxed.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, roundTripBoxed.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, roundTripBoxed.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(2), roundTripBoxed.LeftBorder.Width);
     }
 
@@ -37,22 +37,22 @@ public class RtfHtmlParagraphFormatTests {
         int dark = document.AddColor(12, 34, 56);
         int red = document.AddColor(255, 0, 0);
         document.AddParagraph("Boxed")
-            .Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: OfficeLength.Points(1), colorIndex: dark)
-            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: OfficeLength.Points(2), colorIndex: red)
-            .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted);
+            .Border(RtfParagraphBorderSide.Top, RtfBorderStyle.Single, width: OfficeLength.Points(1), colorIndex: dark)
+            .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(2), colorIndex: red)
+            .Border(RtfParagraphBorderSide.Bottom, RtfBorderStyle.Dotted);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
         Assert.Equal("<p style=\"border-top:1pt solid #0C2238;border-left:2pt double #FF0000;border-bottom:dotted;\">Boxed</p>", html);
 
         RtfParagraph roundTripBoxed = HtmlConversionDocument.Parse(html).ToRtf().Paragraphs[0];
-        Assert.Equal(RtfParagraphBorderStyle.Single, roundTripBoxed.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, roundTripBoxed.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(1), roundTripBoxed.TopBorder.Width);
         Assert.Equal(1, roundTripBoxed.TopBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Double, roundTripBoxed.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, roundTripBoxed.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(2), roundTripBoxed.LeftBorder.Width);
         Assert.Equal(2, roundTripBoxed.LeftBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Dotted, roundTripBoxed.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dotted, roundTripBoxed.BottomBorder.Style);
     }
 
     [Fact]

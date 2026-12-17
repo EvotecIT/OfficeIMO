@@ -376,6 +376,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ClearingOrdinaryStylesPreservesFieldSettingsAndHeadingEditsQueueTocUpdates() {
+            using var document = WordDocument.Create();
+            document.AddTableOfContents();
+            var paragraph = document.AddParagraph("Section").Style(WordParagraphStyle.Normal);
+            document.Settings.UpdateFieldsOnOpen = false;
+            paragraph.Style(null);
+            Assert.False(document.Settings.UpdateFieldsOnOpen);
+
+            paragraph.ApplyStyle(document.Styles.GetOrAdd(WordParagraphStyle.Heading1));
+            Assert.True(document.Settings.UpdateFieldsOnOpen);
+            document.Settings.UpdateFieldsOnOpen = false;
+            paragraph.Style(null);
+            Assert.True(document.Settings.UpdateFieldsOnOpen);
+
+            var section = document.Styles.AddParagraphStyle("SectionTitle", "Section title");
+            section.OutlineLevel = 1;
+            document.Settings.UpdateFieldsOnOpen = false;
+            paragraph.ApplyStyle(section);
+            Assert.True(document.Settings.UpdateFieldsOnOpen);
+            document.Settings.UpdateFieldsOnOpen = false;
+            paragraph.Style(WordParagraphStyle.Normal);
+            Assert.True(document.Settings.UpdateFieldsOnOpen);
+        }
+
+        [Fact]
         public void Test_HeadingChangesReEnableTocUpdatesAfterDisable() {
             string filePath = Path.Combine(_directoryWithFiles, "TocHeadingChanges.docx");
             using (var document = WordDocument.Create(filePath)) {

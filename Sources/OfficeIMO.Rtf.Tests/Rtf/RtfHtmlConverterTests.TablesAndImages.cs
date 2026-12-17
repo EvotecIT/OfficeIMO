@@ -177,10 +177,10 @@ public partial class RtfHtmlConverterTests {
         Assert.Equal(240, cell.PaddingLeftTwips);
         Assert.Equal(60, cell.PaddingBottomTwips);
         Assert.Equal(180, cell.PaddingRightTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, cell.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, cell.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(1), cell.TopBorder.Width);
         Assert.Equal(1, cell.TopBorder.ColorIndex);
-        Assert.Equal(RtfTableCellBorderStyle.Dashed, cell.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, cell.BottomBorder.Style);
         Assert.Equal(OfficeLength.Points(2), cell.BottomBorder.Width);
         Assert.Equal(2, cell.BottomBorder.ColorIndex);
 
@@ -193,8 +193,8 @@ public partial class RtfHtmlConverterTests {
         RtfTable roundTripTable = Assert.IsType<RtfTable>(Assert.Single(RtfDocument.Parse(rtf).Blocks));
         RtfTableCell readCell = roundTripTable.Rows[0].Cells[0];
         Assert.Equal(120, readCell.PaddingTopTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, readCell.TopBorder.Style);
-        Assert.Equal(RtfTableCellBorderStyle.Dashed, readCell.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, readCell.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, readCell.BottomBorder.Style);
     }
 
     [Fact]
@@ -205,16 +205,16 @@ public partial class RtfHtmlConverterTests {
         RtfTable table = document.AddTable(1, 1);
         RtfTableCell cell = table.Rows[0].Cells[0];
         cell.Padding(top: OfficeLength.Points(6), left: OfficeLength.Points(12), bottom: OfficeLength.Points(3), right: OfficeLength.Points(9));
-        cell.TopBorder.Style = RtfTableCellBorderStyle.Single;
+        cell.TopBorder.Style = RtfBorderStyle.Single;
         cell.TopBorder.Width = OfficeLength.Points(1);
         cell.TopBorder.ColorIndex = dark;
-        cell.LeftBorder.Style = RtfTableCellBorderStyle.Single;
+        cell.LeftBorder.Style = RtfBorderStyle.Single;
         cell.LeftBorder.Width = OfficeLength.Points(1);
         cell.LeftBorder.ColorIndex = dark;
-        cell.BottomBorder.Style = RtfTableCellBorderStyle.Dashed;
+        cell.BottomBorder.Style = RtfBorderStyle.Dashed;
         cell.BottomBorder.Width = OfficeLength.Points(2);
         cell.BottomBorder.ColorIndex = red;
-        cell.RightBorder.Style = RtfTableCellBorderStyle.Double;
+        cell.RightBorder.Style = RtfBorderStyle.Double;
         cell.RightBorder.Width = OfficeLength.Points(1);
         cell.RightBorder.ColorIndex = dark;
         cell.AddParagraph("Value");

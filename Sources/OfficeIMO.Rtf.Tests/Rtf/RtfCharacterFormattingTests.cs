@@ -146,7 +146,7 @@ public class RtfCharacterFormattingTests {
         Assert.Equal(2, styled.CharacterShadingForegroundColorIndex);
         Assert.Equal(3750, styled.CharacterShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkForwardDiagonal, styled.CharacterShadingPattern);
-        Assert.Equal(RtfParagraphBorderStyle.Double, styled.CharacterBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, styled.CharacterBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), styled.CharacterBorder.Width);
         Assert.Equal(2, styled.CharacterBorder.ColorIndex);
 
@@ -166,7 +166,7 @@ public class RtfCharacterFormattingTests {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Styled")
             .CharacterShading(fill, foregroundColorIndex: foreground, patternPercent: 6250, pattern: RtfShadingPattern.DarkDiagonalCross)
-            .CharacterBorder(RtfParagraphBorderStyle.Dashed, width: OfficeLength.Points(0.7), colorIndex: foreground);
+            .CharacterBorder(RtfBorderStyle.Dashed, width: OfficeLength.Points(0.7), colorIndex: foreground);
         paragraph.AddText(" Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -185,7 +185,7 @@ public class RtfCharacterFormattingTests {
         Assert.Equal(foreground, styled.CharacterShadingForegroundColorIndex);
         Assert.Equal(6250, styled.CharacterShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkDiagonalCross, styled.CharacterShadingPattern);
-        Assert.Equal(RtfParagraphBorderStyle.Dashed, styled.CharacterBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, styled.CharacterBorder.Style);
         Assert.Equal(OfficeLength.Points(0.7), styled.CharacterBorder.Width);
         Assert.Equal(foreground, styled.CharacterBorder.ColorIndex);
 

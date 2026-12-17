@@ -1288,7 +1288,7 @@
         "Load",
         "EpubPublication.Create"
       ],
-      "replacement": "Use `Create()` in place of public constructors for Word, Excel, Visio, email messages, mailboxes and OneNote sections. Set properties on the returned document. Open an existing EPUB with `EpubDocument.Load` and author books with `EpubPublication.Create`. A path factory also accepts a writable, seekable stream. The caller owns that stream. For Word, Excel, PowerPoint and PDF, use `Create(stream)` or `Create(stream, options: null)` when you want default options. A positional `null` or `default` can also match the composition callback. Jupyter now remembers the destination of a successful path save for later `Save()` calls."
+      "replacement": "Use `Create()` in place of public constructors for Word, Excel, Visio, email messages, mailboxes and OneNote sections. Set properties on the returned document. Open an existing EPUB with `EpubDocument.Load` and author books with `EpubPublication.Create`. A path factory also accepts a writable, seekable stream. The caller owns that stream. For Word, Excel, PowerPoint and PDF, use `Create(stream)` or `Create(stream, options: null)` when you want default options. With a typed path or stream, a second argument of `null` or `default` selects the options overload. To compose the document, supply a callback. Jupyter now remembers the destination of a successful path save for later `Save()` calls."
     },
     {
       "id": "paragraph-spacing-names",
@@ -1311,6 +1311,83 @@
         "WithSpacingAfter"
       ],
       "replacement": "Use `SpacingBefore` and `SpacingAfter` on PowerPoint, OneNote, iWork and RTF paragraphs and styles. Update named arguments to `spacingBefore` and `spacingAfter`, PowerPoint style methods to `WithSpacingBefore` and `WithSpacingAfter`, and the two RTF automatic spacing flags to `SpacingBeforeAuto` and `SpacingAfterAuto`."
+    },
+    {
+      "id": "named-document-inputs",
+      "title": "Named arguments for text and bytes",
+      "action": "rename",
+      "old": [
+        "BibliographyDocument.Parse",
+        "ProjectDocument.Parse",
+        "PublisherDocument.Load"
+      ],
+      "new": [
+        "Parse",
+        "Load"
+      ],
+      "replacement": "For named arguments, change `BibliographyDocument.Parse(source: …)` and `ProjectDocument.Parse(xml: …)` to `Parse(text: …)`. Use `PublisherDocument.Load(bytes: …)` for a byte array or read-only memory. Positional calls stay the same."
+    },
+    {
+      "id": "fluent-value-arguments",
+      "title": "Fluent values and nested configuration",
+      "action": "change",
+      "old": [
+        "Culture(Action<CultureInfo>)",
+        "DateTimeCulture(Action<CultureInfo>)"
+      ],
+      "new": [
+        "OfficeOutputOptionsExtensions.Culture",
+        "Culture",
+        "DateTimeCulture"
+      ],
+      "replacement": "Import `OfficeIMO` for the shared output setter. Use `options.Culture(CultureInfo.GetCultureInfo(\"en-US\"))` or `options.Culture(null)` to restore the default. Assign a complete value for DateTimeCulture, PDF metadata, output intent, encryption, page background images and resizing, PowerPoint triggers and Visio callout or container styles. The callback forms required a value to be assigned first. For a setting that accepts both a value and a reset, use the same nullable setter for both. Use `value:` or pass the argument positionally if you previously named the non-nullable parameter, for example `paragraph.Alignment(value: null)`."
+    },
+    {
+      "id": "table-column-alignment",
+      "title": "Column alignment and table placement",
+      "action": "rename",
+      "old": [
+        "OfficeTableOptions.Alignments",
+        "Alignment(OfficeAlignment? item)"
+      ],
+      "new": [
+        "ColumnAlignment",
+        "Alignments",
+        "PdfTableOptions.Alignment"
+      ],
+      "replacement": "Use `ColumnAlignment(OfficeAlignment.Right)` to append an alignment for one column and `ColumnAlignment(null)` to keep its default. For a named argument, change `Alignment(value: null)` to `ColumnAlignment(item: null)`. You can also populate `Alignments` directly. In PDF, `Alignment(OfficeAlignment.Right)` still compiles and places the whole table. Change it to `ColumnAlignment(OfficeAlignment.Right)` when the intent is to align column text."
+    },
+    {
+      "id": "slide-lengths-and-selectors",
+      "title": "Slide dimensions and page selection",
+      "action": "rename",
+      "old": [
+        "SlideWidthInches",
+        "SlideHeightInches",
+        "PrintLayoutOptions.Pages",
+        "PdfInterleaveSource.Pages"
+      ],
+      "new": [
+        "SlideWidth",
+        "SlideHeight",
+        "PageSelector"
+      ],
+      "replacement": "Replace `SlideWidthInches` and `SlideHeightInches` on `MarkupPowerPointExportOptions` with `SlideWidth` and `SlideHeight`. Use lengths such as `OfficeLength.Inches(10)`. The defaults remain 10 × 5.625 inches. Replace `PrintLayoutOptions.Pages` and `PdfInterleaveSource.Pages` with `PageSelector`. For example, assign `PageSelector = OfficePageSelector.Parse(\"1,3\")`. A result still exposes its pages through `Pages`."
+    },
+    {
+      "id": "image-export-delegates",
+      "title": "Image export callbacks",
+      "action": "internalize",
+      "old": [
+        "OfficeImageExportConsumer",
+        "OfficeImageExportAsyncConsumer"
+      ],
+      "new": [
+        "SaveAsImages",
+        "SaveAsImagesAsync",
+        "ToImages"
+      ],
+      "replacement": "Use `SaveAsImages` or `SaveAsImagesAsync` to write the pages to a folder. To process images in memory, iterate the results of `ToImages`. For your own callbacks, replace `OfficeImageExportConsumer` with `Action<OfficeImageExportResult>` and `OfficeImageExportAsyncConsumer` with `Func<OfficeImageExportResult, CancellationToken, Task>`."
     }
   ]
 }

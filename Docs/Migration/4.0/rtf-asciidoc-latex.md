@@ -409,3 +409,20 @@ Set and read colours as `OfficeColor?`. The colour table is managed for you: sav
 | `run.ForegroundColorIndex = document.AddColor(r, g, b)` | `run.ForegroundColor = OfficeColor.FromRgb(r, g, b)` |
 | `border.ColorIndex(index)` | `border.Color(color)` |
 | `document.GetColor(run.ForegroundColorIndex.Value)` | `run.ForegroundColor` |
+
+## RTF frames and borders
+
+Use the same positioning values on paragraph frames and table rows. Paragraph, character, row and cell borders also share a style enum. Member names and numeric values stay the same.
+
+| Before | After |
+| --- | --- |
+| `RtfParagraphFrameHorizontalAnchor` | `RtfFrameHorizontalAnchor` |
+| `RtfTableHorizontalAnchor` | `RtfFrameHorizontalAnchor` |
+| `RtfParagraphFrameHorizontalPosition` | `RtfFrameHorizontalPosition` |
+| `RtfTableHorizontalPosition` | `RtfFrameHorizontalPosition` |
+| `RtfParagraphFrameVerticalAnchor` | `RtfFrameVerticalAnchor` |
+| `RtfTableVerticalAnchor` | `RtfFrameVerticalAnchor` |
+| `RtfParagraphFrameVerticalPosition` | `RtfFrameVerticalPosition` |
+| `RtfTableVerticalPosition` | `RtfFrameVerticalPosition` |
+| `RtfParagraphBorderStyle` | `RtfBorderStyle` |
+| `RtfTableCellBorderStyle` | `RtfBorderStyle` |

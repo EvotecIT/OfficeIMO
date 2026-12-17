@@ -1189,19 +1189,19 @@
     },
     {
       "id": "visio-horizontal-alignment",
-      "title": "`VisioHorizontalAlignment` is `OfficeAlignment`",
+      "title": "Use `OfficeHorizontalAlignment` for selections",
       "action": "rename",
       "old": [
         "VisioHorizontalAlignment"
       ],
       "new": [
-        "OfficeAlignment"
+        "OfficeHorizontalAlignment"
       ],
-      "replacement": "Horizontal alignment of selections uses the shared enum. `Justify` is not valid for shape alignment.",
+      "replacement": "Use `selection.Align(OfficeHorizontalAlignment.Center)` for shape placement. The horizontal choices are Left, Center and Right. The same choices apply to `Set-OfficeVisioShapeLayout -HorizontalAlignment`. Text continues to use `OfficeAlignment`.",
       "renames": [
         {
           "old": "VisioHorizontalAlignment.Center",
-          "new": "OfficeAlignment.Center"
+          "new": "OfficeHorizontalAlignment.Center"
         }
       ]
     },
@@ -1576,6 +1576,20 @@
         "VisioDocument.Create"
       ],
       "replacement": "Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one diagram, start with `VisioDocument.Create(path)` and the data-driven builders in `Sources/OfficeIMO.Visio/Gallery/VisioGallerySamples.cs` and the accompanying gallery files."
+    },
+    {
+      "id": "diagram-zones",
+      "title": "Group diagram nodes with Zone",
+      "action": "merge",
+      "old": [
+        "VisioGraphDiagramBuilder.Cluster",
+        "VisioNetworkTopologyDiagramBuilder.Subnet"
+      ],
+      "new": [
+        "VisioGraphDiagramBuilder.Zone",
+        "VisioNetworkTopologyDiagramBuilder.Zone"
+      ],
+      "replacement": "Replace `Cluster` on graph builders and `Subnet` on topology builders with `Zone(id, text, nodeIds)`. The node selection, background and metadata are unchanged."
     }
   ]
 }

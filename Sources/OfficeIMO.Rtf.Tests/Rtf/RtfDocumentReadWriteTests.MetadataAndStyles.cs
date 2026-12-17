@@ -232,10 +232,10 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(RtfTextDirection.RightToLeft, style.ParagraphDirection);
         Assert.Equal(5040, style.Frame.WidthTwips);
         Assert.Equal(-720, style.Frame.HeightTwips);
-        Assert.Equal(RtfParagraphFrameHorizontalAnchor.Page, style.Frame.HorizontalAnchor);
-        Assert.Equal(RtfParagraphFrameHorizontalPosition.Center, style.Frame.HorizontalPosition);
-        Assert.Equal(RtfParagraphFrameVerticalAnchor.Page, style.Frame.VerticalAnchor);
-        Assert.Equal(RtfParagraphFrameVerticalPosition.Top, style.Frame.VerticalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Page, style.Frame.HorizontalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.Center, style.Frame.HorizontalPosition);
+        Assert.Equal(RtfFrameVerticalAnchor.Page, style.Frame.VerticalAnchor);
+        Assert.Equal(RtfFrameVerticalPosition.Top, style.Frame.VerticalPosition);
         Assert.True(style.Frame.AnchorLocked);
         Assert.Equal(false, style.Frame.NoOverlap);
         Assert.True(style.Frame.NoWrap);
@@ -262,14 +262,14 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(2, style.ShadingForegroundColorIndex);
         Assert.Equal(5000, style.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.Horizontal, style.ShadingPattern);
-        Assert.Equal(RtfParagraphBorderStyle.Single, style.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, style.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), style.TopBorder.Width);
         Assert.Equal(1, style.TopBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Double, style.LeftBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, style.LeftBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), style.LeftBorder.Width);
         Assert.Equal(2, style.LeftBorder.ColorIndex);
-        Assert.Equal(RtfParagraphBorderStyle.Dotted, style.BottomBorder.Style);
-        Assert.Equal(RtfParagraphBorderStyle.Dashed, style.RightBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dotted, style.BottomBorder.Style);
+        Assert.Equal(RtfBorderStyle.Dashed, style.RightBorder.Style);
         Assert.Equal(OfficeAlignment.Center, style.ParagraphAlignment);
         Assert.Equal(3, Assert.Single(result.Paragraphs).StyleId);
     }
@@ -303,13 +303,13 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(180, row.PaddingLeftTwips);
         Assert.Equal(20, row.SpacingTopTwips);
         Assert.True(row.NoOverlap);
-        Assert.Equal(RtfTableHorizontalAnchor.Page, row.HorizontalAnchor);
-        Assert.Equal(RtfTableVerticalAnchor.Paragraph, row.VerticalAnchor);
-        Assert.Equal(RtfTableHorizontalPosition.Absolute, row.HorizontalPosition);
+        Assert.Equal(RtfFrameHorizontalAnchor.Page, row.HorizontalAnchor);
+        Assert.Equal(RtfFrameVerticalAnchor.Paragraph, row.VerticalAnchor);
+        Assert.Equal(RtfFrameHorizontalPosition.Absolute, row.HorizontalPosition);
         Assert.Equal(1440, row.HorizontalPositionTwips);
-        Assert.Equal(RtfTableVerticalPosition.Bottom, row.VerticalPosition);
+        Assert.Equal(RtfFrameVerticalPosition.Bottom, row.VerticalPosition);
         Assert.Equal(80, row.TextWrapLeftTwips);
-        Assert.Equal(RtfTableCellBorderStyle.Single, row.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Single, row.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.6), row.TopBorder.Width);
         Assert.Equal(1, row.TopBorder.ColorIndex);
 
@@ -325,7 +325,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottomVertical, cell.TextFlow);
         Assert.True(cell.NoWrap);
         Assert.True(cell.FitText);
-        Assert.Equal(RtfTableCellBorderStyle.Double, cell.TopBorder.Style);
+        Assert.Equal(RtfBorderStyle.Double, cell.TopBorder.Style);
         Assert.Equal(OfficeLength.Points(0.4), cell.TopBorder.Width);
         Assert.Equal(2, cell.TopBorder.ColorIndex);
         Assert.Equal(60, cell.PaddingTopTwips);

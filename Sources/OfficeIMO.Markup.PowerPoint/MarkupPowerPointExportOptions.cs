@@ -18,10 +18,10 @@ public sealed class MarkupPowerPointExportOptions : OfficeOutputOptions {
 
     /// <summary>Base directory used to resolve relative resource paths.</summary>
     public string? BaseDirectory { get; set; }
-    /// <summary>Slide width in inches.</summary>
-    public double SlideWidthInches { get; set; } = 10.0;
-    /// <summary>Slide height in inches.</summary>
-    public double SlideHeightInches { get; set; } = 5.625;
+    /// <summary>Slide width.</summary>
+    public OfficeLength SlideWidth { get; set; } = OfficeLength.Inches(10.0);
+    /// <summary>Slide height.</summary>
+    public OfficeLength SlideHeight { get; set; } = OfficeLength.Inches(5.625);
     /// <summary>Whether unsupported blocks should be preserved as visible text.</summary>
     public bool IncludeUnsupportedBlocksAsText { get; set; } = true;
     /// <summary>Whether image paths outside <see cref="BaseDirectory"/> may be read.</summary>
@@ -57,8 +57,8 @@ public sealed class MarkupPowerPointExportOptions : OfficeOutputOptions {
         var copy = new MarkupPowerPointExportOptions {
             Theme = Theme,
             BaseDirectory = BaseDirectory,
-            SlideWidthInches = SlideWidthInches,
-            SlideHeightInches = SlideHeightInches,
+            SlideWidth = SlideWidth,
+            SlideHeight = SlideHeight,
             IncludeUnsupportedBlocksAsText = IncludeUnsupportedBlocksAsText,
             IncludeImagesOutsideBaseDirectory = IncludeImagesOutsideBaseDirectory,
             IncludeDataUriImages = IncludeDataUriImages,

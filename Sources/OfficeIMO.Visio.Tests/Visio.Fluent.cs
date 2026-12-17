@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
                     VerticalSpacing = OfficeLength.Inches(0.25D),
                     Order = VisioSelectionLayoutOrder.TopLeftToBottomRight
                 });
-                page.SelectShapes(shape => shape.Id is "ingress" or "api" or "worker").Align(OfficeAlignment.Center);
+                page.SelectShapes(shape => shape.Id is "ingress" or "api" or "worker").Align(OfficeHorizontalAlignment.Center);
             });
             nativeDocument1.Save(updatedPath);
 

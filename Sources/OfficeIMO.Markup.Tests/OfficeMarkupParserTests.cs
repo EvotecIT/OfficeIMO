@@ -1736,8 +1736,8 @@ Scaled textbox
             var result = OfficeMarkupParser.Parse(markup);
 
             result.Document.SaveAsPowerPoint(path, new MarkupPowerPointExportOptions {
-                SlideWidthInches = 13.333,
-                SlideHeightInches = 7.5,
+                SlideWidth = OfficeLength.Inches(13.333),
+                SlideHeight = OfficeLength.Inches(7.5),
                 MermaidDiagramsAsImages = false
             });
 

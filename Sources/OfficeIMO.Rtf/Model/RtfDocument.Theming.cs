@@ -265,13 +265,13 @@ public sealed partial class RtfDocument {
         }
 
         private void SetBorder(RtfTableCellBorder border, bool visible, int width, OfficeColor color) {
-            border.Style = visible && width > 0 ? RtfTableCellBorderStyle.Single : RtfTableCellBorderStyle.None;
+            border.Style = visible && width > 0 ? RtfBorderStyle.Single : RtfBorderStyle.None;
             border.WidthTwips = visible ? width : 0;
             border.ColorIndex = visible ? Color(color) : (int?)null;
         }
 
         private static void ClearBorder(RtfTableRowBorder border) {
-            border.Style = RtfTableCellBorderStyle.None;
+            border.Style = RtfBorderStyle.None;
             border.WidthTwips = 0;
             border.ColorIndex = null;
         }

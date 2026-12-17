@@ -88,7 +88,9 @@ A theme applies when a document is created. Loading an existing document never r
 ### Shared enums and options
 
 - Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeTextVerticalAlignment`, `OfficeImageFormat`, `OfficePageOrientation`, `OfficeHeaderFooterKind` (`Default`, `First`, `Even`). An enum value has one name; there are no alias members.
-- `OfficeAlignment` controls paragraph alignment, including logical edges and justification. Use `OfficeHorizontalAlignment` for the three physical positions of a table or list marker. `OfficeTabAlignment` includes decimal stops. A character-delimited stop or a native tab mode such as Word's bar tab keeps its own vocabulary.
+- `OfficeAlignment` controls paragraph alignment, including logical edges and justification. Use `OfficeHorizontalAlignment` for the three physical positions of a shape selection, table or list marker. Table options use `ColumnAlignment` to append a column setting. PDF table placement uses `Alignment`. `OfficeTabAlignment` includes decimal stops. A character-delimited stop or a native tab mode such as Word's bar tab keeps its own vocabulary.
+- RTF paragraph frames and table rows use the same horizontal and vertical anchor and position enums. Their writers select the control word for each context. Use `RtfBorderStyle` for character, paragraph, cell and row borders.
+- A nullable fluent setter accepts both a value and a reset. A child configuration callback must work on a fresh options object. For values that require constructor arguments or a caller-owned instance, expose the value setter alone.
 - Format-only concepts keep a format prefix: `ExcelTableStyle`, `WordBreakType`.
 - Shared options follow the same rule: `OfficeTableOptions`, `OfficeChartOptions`, `OfficeTextSearchOptions`.
 - Enums that are not flags have singular names.

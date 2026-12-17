@@ -488,20 +488,20 @@ internal static partial class RtfSemanticReader {
                     BeginParagraphBorder(state, RtfParagraphBorderSide.Right);
                     return;
                 case "brdrs":
-                    ApplyCurrentBorderStyle(state, RtfParagraphBorderStyle.Single);
+                    ApplyCurrentBorderStyle(state, RtfBorderStyle.Single);
                     return;
                 case "brdrdb":
-                    ApplyCurrentBorderStyle(state, RtfParagraphBorderStyle.Double);
+                    ApplyCurrentBorderStyle(state, RtfBorderStyle.Double);
                     return;
                 case "brdrdot":
-                    ApplyCurrentBorderStyle(state, RtfParagraphBorderStyle.Dotted);
+                    ApplyCurrentBorderStyle(state, RtfBorderStyle.Dotted);
                     return;
                 case "brdrdash":
-                    ApplyCurrentBorderStyle(state, RtfParagraphBorderStyle.Dashed);
+                    ApplyCurrentBorderStyle(state, RtfBorderStyle.Dashed);
                     return;
                 case "brdrnone":
                 case "brdrnil":
-                    ApplyCurrentBorderStyle(state, RtfParagraphBorderStyle.None, explicitTableReset: control.Name == "brdrnone");
+                    ApplyCurrentBorderStyle(state, RtfBorderStyle.None, explicitTableReset: control.Name == "brdrnone");
                     return;
                 case "brdrw":
                     ApplyCurrentBorderWidth(state, control.Parameter);

@@ -153,6 +153,7 @@
 *REMOVED*static OfficeIMO.Project.ProjectCustomFieldValueFluent.DurationFormat(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, int? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 *REMOVED*static OfficeIMO.Project.ProjectCustomFieldValueFluent.ValueGuid(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, string? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 *REMOVED*static OfficeIMO.Project.ProjectDocument.Create() -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectDocument.Parse(string! xml, OfficeIMO.Project.ProjectLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
 *REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.CaptureSourcePackageSecurity(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, bool value = true) -> OfficeIMO.Project.ProjectLoadOptions!
 *REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.PackageSecurity(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, OfficeIMO.OfficePackageSecurityOptions? value) -> OfficeIMO.Project.ProjectLoadOptions!
 *REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.PackageSecurity(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, System.Action<OfficeIMO.OfficePackageSecurityOptions!>! configure) -> OfficeIMO.Project.ProjectLoadOptions!
@@ -601,6 +602,7 @@ static OfficeIMO.Project.ProjectCustomFieldDefinitionFluent.SummaryCalculation(t
 static OfficeIMO.Project.ProjectCustomFieldValueFluent.DurationFormat(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, OfficeIMO.Project.ProjectDurationFormat? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 static OfficeIMO.Project.ProjectCustomFieldValueFluent.ValueGuid(this OfficeIMO.Project.ProjectCustomFieldValue! projectCustomFieldValue, System.Guid? value) -> OfficeIMO.Project.ProjectCustomFieldValue!
 static OfficeIMO.Project.ProjectDocument.Create(OfficeIMO.Project.ProjectCreateOptions? options = null) -> OfficeIMO.Project.ProjectDocument!
+static OfficeIMO.Project.ProjectDocument.Parse(string! text, OfficeIMO.Project.ProjectLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
 static OfficeIMO.Project.ProjectLoadOptions.UntrustedDefaults.get -> OfficeIMO.Project.ProjectLoadOptions!
 static OfficeIMO.Project.ProjectLoadOptionsFluent.Configure(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, System.Action<OfficeIMO.Project.ProjectLoadOptions!>! configure) -> OfficeIMO.Project.ProjectLoadOptions!
 static OfficeIMO.Project.ProjectLoadOptionsFluent.SourceName(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, string? value) -> OfficeIMO.Project.ProjectLoadOptions!
@@ -624,8 +626,6 @@ static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(thi
 static OfficeIMO.Project.ProjectResourceRateFluent.OvertimeRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectResourceRate!
 static OfficeIMO.Project.ProjectResourceRateFluent.StandardRateFormat(this OfficeIMO.Project.ProjectResourceRate! projectResourceRate, OfficeIMO.Project.ProjectRateUnit? value) -> OfficeIMO.Project.ProjectResourceRate!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Configure(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Action<OfficeIMO.Project.ProjectSaveOptions!>! configure) -> OfficeIMO.Project.ProjectSaveOptions!
-static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Project.ProjectSaveOptions!
-static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.LossPolicy(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Progress(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectScheduleOptionsFluent.CriticalSlackMinutes(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, decimal? value) -> OfficeIMO.Project.ProjectScheduleOptions!

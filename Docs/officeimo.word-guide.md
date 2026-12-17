@@ -154,8 +154,8 @@ note.ParagraphFillColor = OfficeColor.Parse("#FFF2CC");
 WordStyle term = document.Styles.AddCharacterStyle("Term", "Key Term");
 term.Bold = true;
 
-document.AddParagraph("Results").Style(heading);
-document.AddParagraph("Unaudited. ").Style(note).AddText("Draft").CharacterStyle(term);
+document.AddParagraph("Results").ApplyStyle(heading);
+document.AddParagraph("Unaudited. ").ApplyStyle(note).AddText("Draft").ApplyCharacterStyle(term);
 document.Save();
 ```
 

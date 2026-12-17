@@ -237,7 +237,7 @@ namespace OfficeIMO.Word {
 
 
         /// <summary>
-        /// Gets or sets the paragraph style. Updating this to a heading style will flag the document to update the table of contents on open.
+        /// Gets or sets the paragraph style. Null removes the explicit style. Applying or clearing a heading requests a table of contents update on open.
         /// </summary>
         /// <remarks>
         /// Built-in styles are matched by their built-in name, so a localized template's <c>Titre1</c> reads as

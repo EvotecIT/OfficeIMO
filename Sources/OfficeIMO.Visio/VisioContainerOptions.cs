@@ -73,7 +73,11 @@ namespace OfficeIMO.Visio {
         /// Optional reusable visual style to apply to the container shape.
         /// When set, this overrides <see cref="FillColor"/>, <see cref="StrokeColor"/>, and related line/fill settings.
         /// </summary>
+        [PowerForge.Fluent.NoFluent]
         public VisioShapeStyle? ShapeStyle { get; set; }
+
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetShapeStyle(VisioShapeStyle? value) => ShapeStyle = value;
 
         /// <summary>
         /// Optional reusable text style to apply to the container heading.

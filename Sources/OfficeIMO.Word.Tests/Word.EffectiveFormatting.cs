@@ -20,8 +20,8 @@ namespace OfficeIMO.Tests {
             WordStyle term = document.Styles.AddCharacterStyle("ReportTerm", "Report Term");
             term.Bold = true;
 
-            WordParagraph inherited = document.AddParagraph("Inherited").Style(note);
-            WordParagraph direct = inherited.AddText(" direct").CharacterStyle(term);
+            WordParagraph inherited = document.AddParagraph("Inherited").ApplyStyle(note);
+            WordParagraph direct = inherited.AddText(" direct").ApplyCharacterStyle(term);
             direct.Italic = false;
             direct.Alignment = OfficeAlignment.Right;
 
@@ -54,8 +54,8 @@ namespace OfficeIMO.Tests {
             WordStyle strong = document.Styles.AddCharacterStyle("BoldTerm", "Bold Term");
             strong.Bold = true;
 
-            WordParagraph paragraph = document.AddParagraph("Bold").Style(heading);
-            WordParagraph term = paragraph.AddText(" flipped").CharacterStyle(strong);
+            WordParagraph paragraph = document.AddParagraph("Bold").ApplyStyle(heading);
+            WordParagraph term = paragraph.AddText(" flipped").ApplyCharacterStyle(strong);
             Assert.True(paragraph.EffectiveFormatting.Bold);
             // Two styles that both turn bold on cancel out, as Word shows them.
             Assert.False(term.EffectiveFormatting.Bold);
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
                 body.Bold = true;
                 WordStyle term = created.Styles.AddCharacterStyle("BoldTerm", "Bold Term");
                 term.Bold = true;
-                created.AddParagraph("Both").Style(body).AddText(" styles").CharacterStyle(term);
+                created.AddParagraph("Both").ApplyStyle(body).AddText(" styles").ApplyCharacterStyle(term);
                 created.AddParagraph("Plain");
                 created.Save();
             }
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (WordDocument created = WordDocument.Create(stream)) {
                 WordStyle indented = created.Styles.AddParagraphStyle("Indented", "Indented");
-                created.AddParagraph("Indented").Style(indented);
+                created.AddParagraph("Indented").ApplyStyle(indented);
                 created.Save();
             }
             using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {

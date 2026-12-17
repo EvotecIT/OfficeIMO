@@ -18,8 +18,10 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Selection to align.</param>
         /// <param name="alignment">Horizontal alignment.</param>
-        public static VisioShapeSelection Align(this VisioShapeSelection selection, OfficeAlignment alignment) {
+        public static VisioShapeSelection Align(this VisioShapeSelection selection, OfficeHorizontalAlignment alignment) {
             ArgumentNullException.ThrowIfNull(selection);
+            if (alignment is not (OfficeHorizontalAlignment.Left or OfficeHorizontalAlignment.Center or OfficeHorizontalAlignment.Right))
+                throw new ArgumentOutOfRangeException(nameof(alignment));
 
             VisioShapeBounds bounds = selection.GetShapeBounds();
             if (bounds.IsEmpty) {
@@ -29,9 +31,9 @@ namespace OfficeIMO.Visio {
             foreach (VisioShape shape in selection.Distinct().OrderBy(GetShapeDepth)) {
                 VisioShapeBounds current = shape.GetShapeBounds();
                 double delta = alignment switch {
-                    OfficeAlignment.Left => bounds.LeftInches - current.LeftInches,
-                    OfficeAlignment.Center => bounds.CenterXInches - current.CenterXInches,
-                    OfficeAlignment.Right => bounds.RightInches - current.RightInches,
+                    OfficeHorizontalAlignment.Left => bounds.LeftInches - current.LeftInches,
+                    OfficeHorizontalAlignment.Center => bounds.CenterXInches - current.CenterXInches,
+                    OfficeHorizontalAlignment.Right => bounds.RightInches - current.RightInches,
                     _ => throw new ArgumentOutOfRangeException(nameof(alignment))
                 };
                 VisioNativeShapeTransform.MoveInPage(shape, delta, 0);
@@ -47,6 +49,8 @@ namespace OfficeIMO.Visio {
         /// <param name="alignment">Vertical alignment.</param>
         public static VisioShapeSelection Align(this VisioShapeSelection selection, VisioVerticalAlignment alignment) {
             ArgumentNullException.ThrowIfNull(selection);
+            if (alignment is not (VisioVerticalAlignment.Top or VisioVerticalAlignment.Middle or VisioVerticalAlignment.Bottom))
+                throw new ArgumentOutOfRangeException(nameof(alignment));
 
             VisioShapeBounds bounds = selection.GetShapeBounds();
             if (bounds.IsEmpty) {

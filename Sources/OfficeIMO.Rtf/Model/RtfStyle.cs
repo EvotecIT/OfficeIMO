@@ -252,7 +252,7 @@ public sealed partial class RtfStyle : IRtfColorElement {
 
     /// <summary>Sets paragraph border formatting for one stylesheet side.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
+    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfBorderStyle style, OfficeLength? width = null, int? colorIndex = null) {
         RtfParagraphBorder border = GetBorder(side);
         border.Style = style;
         border.Width = width;

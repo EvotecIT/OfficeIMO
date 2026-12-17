@@ -204,7 +204,6 @@ namespace OfficeIMO.Word {
         /// <summary>Sets the document's background color.</summary>
         /// <param name="backgroundColor">Color value.</param>
         /// <returns>The current <see cref="WordSettings"/> instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
         internal WordSettings SetBackgroundColor(OfficeColor backgroundColor) {
             BackgroundColor = backgroundColor;
             return this;
