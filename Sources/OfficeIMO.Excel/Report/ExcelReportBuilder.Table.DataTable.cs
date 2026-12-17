@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
                 if (!string.IsNullOrWhiteSpace(title)) Section(title!);
                 Sheet.Cell(_row, 1).SetValue("(no data)");
                 _row++;
-                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeader: false, name: title ?? "Table", style: style, includeAutoFilter: false);
+                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeaderRow: false, name: title ?? "Table", style: style, includeAutoFilter: false);
             }
 
             var options = new ObjectFlattenerOptions {
@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
                 if (!string.IsNullOrWhiteSpace(title)) Section(title!);
                 Sheet.Cell(_row, 1).SetValue("(no tabular columns for the DataTable schema)");
                 _row++;
-                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeader: false, name: title ?? "Table", style: style, includeAutoFilter: false);
+                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeaderRow: false, name: title ?? "Table", style: style, includeAutoFilter: false);
             }
 
             int headerRow = checked(_row + (string.IsNullOrWhiteSpace(title) ? 0 : 1));
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
                 source,
                 startRow: headerRow,
                 startColumn: 1,
-                includeHeaders: true,
+                includeHeaderRow: true,
                 tableName: title ?? "Table",
                 style: style,
                 includeAutoFilter: autoFilter);

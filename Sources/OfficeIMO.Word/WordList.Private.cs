@@ -50,15 +50,13 @@ public partial class WordList : WordElement {
     private static OfficeXmlNode AppendNumberingElement(OfficeXmlNode parent, string name) =>
         WordParagraph.InsertBeforeTerminalExtension(parent, parent.CreateElement(WList, name));
 
-    private bool HasNumberingRunProperty(string name) => !FirstNumberingRunProperties.Child(WList, name).IsNone;
+    private bool HasNumberingRunProperty(string name) => WordXmlEdits.ReadOnOff(FirstNumberingRunProperties.Child(WList, name));
 
     private void SetNumberingRunToggle(bool value, string name, string? complexScript = null) =>
         EditNumberingRunProperties(properties => {
             properties.RemoveChildren(WList, name);
             if (complexScript != null) properties.RemoveChildren(WList, complexScript);
             if (!value) return;
-            if (name == "strike") properties.RemoveChildren(WList, "dstrike");
-            if (name == "dstrike") properties.RemoveChildren(WList, "strike");
             AppendNumberingElement(properties, name);
             if (complexScript != null) AppendNumberingElement(properties, complexScript);
         }, create: value);

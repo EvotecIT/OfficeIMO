@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Binds data to the table, expanding rows/columns as needed.
         /// </summary>
         public void Bind<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            bool includeHeaders = true, int startRow = 0, int startColumn = 0) {
+            bool includeHeaderRow = true, int startRow = 0, int startColumn = 0) {
             ArgumentNullException.ThrowIfNull(data);
             ArgumentNullException.ThrowIfNull(columns);
             ArgumentOutOfRangeException.ThrowIfNegative(startRow);
@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentException("At least one column is required.", nameof(columns));
             }
 
-            int requiredRows = items.Count + (includeHeaders ? 1 : 0);
+            int requiredRows = items.Count + (includeHeaderRow ? 1 : 0);
             int requiredColumns = columnList.Count;
 
             while (RowCount < startRow + requiredRows) {
@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             int rowIndex = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < columnList.Count; c++) {
                     GetCell(rowIndex, startColumn + c).Text = columnList[c].Header;
                 }

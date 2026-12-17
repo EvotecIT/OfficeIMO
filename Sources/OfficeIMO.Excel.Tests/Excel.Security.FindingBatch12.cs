@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             importedSheet.Cell(1, 1).Value("Value");
             importedSheet.AddTable(
                 "A1:A1",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "ImportedResults",
                 style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {

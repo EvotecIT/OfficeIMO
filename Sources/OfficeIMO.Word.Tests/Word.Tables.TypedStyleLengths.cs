@@ -90,7 +90,7 @@ public partial class Word {
         paper.TableLineSpacing = global::OfficeIMO.OfficeLength.Points(11);
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        paper.ApplyTable(table, hasHeader: false);
+        paper.ApplyTable(table, hasHeaderRow: false);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordTable actual = loaded.Tables[0];
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(4.5), actual.StyleDetails!.MarginDefaultTop);

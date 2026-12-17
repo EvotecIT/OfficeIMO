@@ -71,7 +71,7 @@ public partial class Excel {
             delivery.Cell(1, 2).Value("Status");
             delivery.Cell(2, 1).Value("PDF workbench");
             delivery.Cell(2, 2).Value("Ready");
-            delivery.AddTable("A1:B2", hasHeader: true, name: "DeliveryTable", style: ExcelTableStyle.TableStyleMedium2);
+            delivery.AddTable("A1:B2", hasHeaderRow: true, name: "DeliveryTable", style: ExcelTableStyle.TableStyleMedium2);
             document.AddSheet("Empty one");
             document.AddSheet("Empty two");
             document.Save();
@@ -100,7 +100,7 @@ public partial class Excel {
             excluded.Cell(10, 2).Value("Status");
             excluded.Cell(11, 1).Value("OfficeIMO");
             excluded.Cell(11, 2).Value("Ready");
-            excluded.AddTable("A10:B11", hasHeader: true, name: "ExcludedTable", style: ExcelTableStyle.TableStyleMedium2);
+            excluded.AddTable("A10:B11", hasHeaderRow: true, name: "ExcludedTable", style: ExcelTableStyle.TableStyleMedium2);
             excluded.PageSetup.PrintArea = "A1:B2";
             document.Save();
 

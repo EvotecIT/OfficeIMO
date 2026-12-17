@@ -101,7 +101,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         PdfCore.PdfTableStyle style = visualTheme.FrontMatterTableStyleSnapshot;
-        pdf.KeyValueTable(rows, style: style, includeHeader: true);
+        pdf.KeyValueTable(rows, style: style, includeHeaderRow: true);
     }
 
     /// <summary>Lists nested mappings as dotted keys (<c>author.name</c>) so each scalar gets its own row.</summary>

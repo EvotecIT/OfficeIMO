@@ -41,7 +41,7 @@ public class PdfDocumentWorkflowTests {
                     new[] { PdfTextRun.Create("Invoice").Bold() },
                     new[] { PdfTextRun.Create("FV/2026/001"), PdfTextRun.Create(" paid").Bold() }),
                 new PdfKeyValueRow("Customer", "Evotec")
-            }, style: style, includeHeader: true, keyHeader: "Field", valueHeader: "Value")
+            }, style: style, includeHeaderRow: true, keyHeader: "Field", valueHeader: "Value")
             .ToBytes();
 
         string raw = PdfTestContentText.ReadDecoded(bytes);

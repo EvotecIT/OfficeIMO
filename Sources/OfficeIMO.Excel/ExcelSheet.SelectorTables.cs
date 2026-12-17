@@ -29,11 +29,11 @@ public partial class ExcelSheet {
                 throw new ArgumentException("Table column names must be nonblank and unique.", nameof(columns));
             data.Columns.Add(header, typeof(object));
         }
-        bool includeHeaders = options?.IncludeHeaderRow ?? true;
+        bool includeHeaderRow = options?.IncludeHeaderRow ?? true;
         CancellationToken cancellation = cancellationToken;
         cancellation.ThrowIfCancellationRequested();
-        IReadOnlyList<T> items = MaterializeObjectRowsBounded(rows, includeHeaders, row, cancellation);
-        ValidateObjectExportDenseDimensions(items.Count, selected.Length, includeHeaders);
+        IReadOnlyList<T> items = MaterializeObjectRowsBounded(rows, includeHeaderRow, row, cancellation);
+        ValidateObjectExportDenseDimensions(items.Count, selected.Length, includeHeaderRow);
         foreach (T item in items) {
             cancellation.ThrowIfCancellationRequested();
             var values = new object?[selected.Length];

@@ -21,26 +21,26 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <typeparam name="T">Type of objects being inserted.</typeparam>
         /// <param name="items">Collection of objects to insert.</param>
-        /// <param name="includeHeaders">Whether to include column headers.</param>
+        /// <param name="includeHeaderRow">Whether to include column headers.</param>
         /// <param name="startRow">1-based starting row.</param>
         [RequiresUnreferencedCode("Uses reflection over arbitrary object graphs. For AOT-safe usage, map values explicitly with CellValues or pre-flatten using known types.")]
-        internal void InsertObjects<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(IEnumerable<T> items, bool includeHeaders = true, int startRow = 1) {
+        internal void InsertObjects<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(IEnumerable<T> items, bool includeHeaderRow = true, int startRow = 1) {
             ArgumentNullException.ThrowIfNull(items);
 
-            IReadOnlyList<T> rows = MaterializeObjectRowsBounded(items, includeHeaders, startRow);
+            IReadOnlyList<T> rows = MaterializeObjectRowsBounded(items, includeHeaderRow, startRow);
             if (rows.Count == 0) {
                 return;
             }
 
-            if (TryInsertSimpleObjectRowsAsDeferredDirectSave(rows, includeHeaders, startRow)) {
+            if (TryInsertSimpleObjectRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow)) {
                 return;
             }
 
-            if (TryInsertSimpleObjectRowsAsCellValues(rows, includeHeaders, startRow)) {
+            if (TryInsertSimpleObjectRowsAsCellValues(rows, includeHeaderRow, startRow)) {
                 return;
             }
 
-            if (TryInsertFlatDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow)) {
+            if (TryInsertFlatDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow)) {
                 return;
             }
 
@@ -54,22 +54,22 @@ namespace OfficeIMO.Excel {
                 flattenedItems.Add(dict);
                 foreach (var key in dict.Keys) {
                     if (headerSet.Add(key)) {
-                        ValidateObjectExportDenseDimensions(rows.Count, headers.Count + 1, includeHeaders);
+                        ValidateObjectExportDenseDimensions(rows.Count, headers.Count + 1, includeHeaderRow);
                         EnsureObjectExportColumnAvailable(headers.Count);
                         headers.Add(key);
                     }
                 }
             }
 
-            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaders);
+            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaderRow);
 
             string? directSaveRange = null;
-            bool hasBlankDisplayHeader = includeHeaders && headers.Any(string.IsNullOrWhiteSpace);
+            bool hasBlankDisplayHeader = includeHeaderRow && headers.Any(string.IsNullOrWhiteSpace);
             if (!hasBlankDisplayHeader && CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
                 try {
-                    directSaveRange = BuildObjectExportRange(startRow, headers.Count, flattenedItems.Count, includeHeaders);
+                    directSaveRange = BuildObjectExportRange(startRow, headers.Count, flattenedItems.Count, includeHeaderRow);
                     var directRows = CreateObjectExportRows(headers, flattenedItems, out var columnTypes);
-                    if (TryInsertRowsAsDeferredDirectSave(Name, headers, columnTypes, directRows, startRow, includeHeaders, directSaveRange)) {
+                    if (TryInsertRowsAsDeferredDirectSave(Name, headers, columnTypes, directRows, startRow, includeHeaderRow, directSaveRange)) {
                         return;
                     }
                 } catch {
@@ -77,12 +77,12 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            int headerRows = includeHeaders ? 1 : 0;
+            int headerRows = includeHeaderRow ? 1 : 0;
             int totalCellCount = checked((rows.Count + headerRows) * Math.Max(1, headers.Count));
             var cells = new (int Row, int Column, object Value)[totalCellCount];
             int cellIndex = 0;
             int row = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < headers.Count; c++) {
                     cells[cellIndex++] = (row, c + 1, headers[c]);
                 }
@@ -109,7 +109,7 @@ namespace OfficeIMO.Excel {
         /// <param name="items">Collection of objects to insert.</param>
         /// <param name="columns">Column headers and selectors.</param>
         internal void InsertObjects<T>(IEnumerable<T> items, params (string Header, Func<T, object?> Selector)[] columns) {
-            InsertObjects(items, includeHeaders: true, startRow: 1, columns);
+            InsertObjects(items, includeHeaderRow: true, startRow: 1, columns);
         }
 
         /// <summary>
@@ -118,23 +118,23 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <typeparam name="T">Type of objects being inserted.</typeparam>
         /// <param name="items">Collection of objects to insert.</param>
-        /// <param name="includeHeaders">Whether to include column headers.</param>
+        /// <param name="includeHeaderRow">Whether to include column headers.</param>
         /// <param name="startRow">1-based starting row.</param>
         /// <param name="columns">Column headers and selectors.</param>
-        internal void InsertObjects<T>(IEnumerable<T> items, bool includeHeaders, int startRow, params (string Header, Func<T, object?> Selector)[] columns) {
+        internal void InsertObjects<T>(IEnumerable<T> items, bool includeHeaderRow, int startRow, params (string Header, Func<T, object?> Selector)[] columns) {
             ArgumentNullException.ThrowIfNull(items);
             if (columns == null || columns.Length == 0) {
                 throw new ArgumentException("At least one column selector is required.", nameof(columns));
             }
 
-            ValidateObjectExportDenseDimensions(rowCount: 0, columns.Length, includeHeaders: false);
+            ValidateObjectExportDenseDimensions(rowCount: 0, columns.Length, includeHeaderRow: false);
 
-            IReadOnlyList<T> rows = MaterializeObjectRowsBounded(items, includeHeaders, startRow);
+            IReadOnlyList<T> rows = MaterializeObjectRowsBounded(items, includeHeaderRow, startRow);
             if (rows.Count == 0) {
                 return;
             }
 
-            ValidateObjectExportDenseDimensions(rows.Count, columns.Length, includeHeaders);
+            ValidateObjectExportDenseDimensions(rows.Count, columns.Length, includeHeaderRow);
 
             var headers = new string[columns.Length];
             var selectors = new Func<T, object?>[columns.Length];
@@ -143,14 +143,14 @@ namespace OfficeIMO.Excel {
                 string header = columns[c].Header ?? $"Column{c + 1}";
                 headers[c] = header;
                 selectors[c] = columns[c].Selector ?? NullObjectSelector;
-                if (includeHeaders && string.IsNullOrWhiteSpace(header)) {
+                if (includeHeaderRow && string.IsNullOrWhiteSpace(header)) {
                     hasBlankDisplayHeader = true;
                 }
             }
 
             // Selectors run once; their results stay typed for every route below.
             ExcelTabularCellValues values = CreateExplicitObjectExportCellValues(rows, selectors, out Type?[] inferredColumnTypes);
-            WriteProjectedObjectValues(headers, values, inferredColumnTypes, includeHeaders, startRow, hasBlankDisplayHeader);
+            WriteProjectedObjectValues(headers, values, inferredColumnTypes, includeHeaderRow, startRow, hasBlankDisplayHeader);
         }
 
         /// <summary>
@@ -158,15 +158,15 @@ namespace OfficeIMO.Excel {
         /// buffer on another empty sheet, and through the cell writer otherwise.
         /// </summary>
         private void WriteProjectedObjectValues(string[] headers, ExcelTabularCellValues values, Type?[] inferredColumnTypes,
-            bool includeHeaders, int startRow, bool hasBlankDisplayHeader) {
+            bool includeHeaderRow, int startRow, bool hasBlankDisplayHeader) {
             int rowCount = values.RowCount;
             if (!hasBlankDisplayHeader
                 && !HasDuplicateObjectExportHeaders(headers)
                 && CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Length)) {
                 try {
                     var columnTypes = CompleteObjectExportColumnTypes(inferredColumnTypes);
-                    string directSaveRange = BuildObjectExportRange(startRow, headers.Length, rowCount, includeHeaders);
-                    if (TryInsertCellValuesAsDeferredDirectSave(Name, headers, columnTypes, values, startRow, includeHeaders, directSaveRange)) {
+                    string directSaveRange = BuildObjectExportRange(startRow, headers.Length, rowCount, includeHeaderRow);
+                    if (TryInsertCellValuesAsDeferredDirectSave(Name, headers, columnTypes, values, startRow, includeHeaderRow, directSaveRange)) {
                         return;
                     }
                 } catch {
@@ -175,16 +175,16 @@ namespace OfficeIMO.Excel {
             }
 
             if (!hasBlankDisplayHeader
-                && TryBufferFreshSheetTabularValues(includeHeaders ? headers : null, values, startRow, CancellationToken.None)) {
+                && TryBufferFreshSheetTabularValues(includeHeaderRow ? headers : null, values, startRow, CancellationToken.None)) {
                 return;
             }
 
-            int headerRows = includeHeaders ? 1 : 0;
+            int headerRows = includeHeaderRow ? 1 : 0;
             int totalCellCount = checked((rowCount + headerRows) * headers.Length);
             var cells = new (int Row, int Column, object Value)[totalCellCount];
             int cellIndex = 0;
             int row = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < headers.Length; c++) {
                     cells[cellIndex++] = (row, c + 1, headers[c]);
                 }
@@ -203,13 +203,13 @@ namespace OfficeIMO.Excel {
             CellValuesCore(cells, hasBlankDisplayHeader ? ExcelExecutionMode.Parallel : null, CancellationToken.None, preserveMissingValues: true);
         }
 
-        private static IReadOnlyList<T> MaterializeObjectRowsBounded<T>(IEnumerable<T> items, bool includeHeaders, int startRow, CancellationToken cancellationToken = default) {
+        private static IReadOnlyList<T> MaterializeObjectRowsBounded<T>(IEnumerable<T> items, bool includeHeaderRow, int startRow, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (startRow < 1 || startRow > ExcelA1.MaxRows) {
                 throw new ArgumentOutOfRangeException(nameof(startRow), $"Start row must be between 1 and {ExcelA1.MaxRows}.");
             }
 
-            int maximumRows = ExcelA1.MaxRows - startRow + 1 - (includeHeaders ? 1 : 0);
+            int maximumRows = ExcelA1.MaxRows - startRow + 1 - (includeHeaderRow ? 1 : 0);
             if (items is IReadOnlyList<T> readOnlyList) {
                 int capturedCount = readOnlyList.Count;
                 if (capturedCount > maximumRows) {
@@ -276,12 +276,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void ValidateObjectExportDenseDimensions(int rowCount, int columnCount, bool includeHeaders) {
+        private static void ValidateObjectExportDenseDimensions(int rowCount, int columnCount, bool includeHeaderRow) {
             if (columnCount > ExcelA1.MaxColumns) {
                 throw new InvalidDataException($"Object insertion exceeds Excel's {ExcelA1.MaxColumns}-column limit.");
             }
 
-            long materializedCells = (long)(rowCount + (includeHeaders ? 1 : 0)) * Math.Max(1, columnCount);
+            long materializedCells = (long)(rowCount + (includeHeaderRow ? 1 : 0)) * Math.Max(1, columnCount);
             if (materializedCells > ObjectExportMaximumMaterializedCells) {
                 throw new InvalidDataException(
                     $"Object insertion would materialize {materializedCells} cells, exceeding the {ObjectExportMaximumMaterializedCells}-cell safety limit.");

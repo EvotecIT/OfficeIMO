@@ -232,7 +232,7 @@ namespace OfficeIMO.Excel {
             internal DirectDataSetWorkbookModel WithTable(
                 string sheetName,
                 string tableName,
-                bool includeHeaders,
+                bool includeHeaderRow,
                 ExcelTableStyle tableStyle,
                 bool includeAutoFilter,
                 IReadOnlyList<string> columnNames,
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel {
                     var table = sheet.Table.WithColumnNames(columnNames);
                     double[]? columnWidths = sheet.ColumnWidths;
                     if (sheet.AutoFitColumns && !ReferenceEquals(table, sheet.Table)) {
-                        columnWidths = table.CalculateColumnWidths(includeHeaders, dateTimeOffsetWriteStrategy, ct);
+                        columnWidths = table.CalculateColumnWidths(includeHeaderRow, dateTimeOffsetWriteStrategy, ct);
                     }
 
                     sheets[i] = new DirectDataSetSheetModel(
@@ -266,7 +266,7 @@ namespace OfficeIMO.Excel {
                         sheet.Range,
                         table,
                         tableStyle,
-                        includeHeaders,
+                        includeHeaderRow,
                         includeAutoFilter,
                         hasTable: true,
                         sheet.AutoFitColumns,
@@ -303,7 +303,7 @@ namespace OfficeIMO.Excel {
                 DataSet dataSet,
                 bool createTables,
                 ExcelTableStyle tableStyle,
-                bool includeHeaders,
+                bool includeHeaderRow,
                 bool includeAutoFilter,
                 bool autoFit,
                 Func<DateTimeOffset, DateTime> dateTimeOffsetWriteStrategy,
@@ -336,7 +336,7 @@ namespace OfficeIMO.Excel {
                     usedSheetNames.Add(sheetName);
                     string tableName = importResult?.TableName ?? GetUniqueName(SanitizeTableName(requestedName), usedTableNames, 255);
                     usedTableNames.Add(tableName);
-                    int rowCount = tableModel.RowCount + (includeHeaders ? 1 : 0);
+                    int rowCount = tableModel.RowCount + (includeHeaderRow ? 1 : 0);
                     ValidateWorksheetBounds(tableModel, rowCount, requestedName);
                     string range = importResult?.Range ?? (tableModel.ColumnCount == 0 || rowCount == 0
                         ? string.Empty
@@ -344,9 +344,9 @@ namespace OfficeIMO.Excel {
 
                     bool hasTable = createTables && range.Length > 0;
                     double[]? columnWidths = autoFit && tableModel.ColumnCount > 0
-                        ? tableModel.CalculateColumnWidths(includeHeaders, dateTimeOffsetWriteStrategy, ct)
+                        ? tableModel.CalculateColumnWidths(includeHeaderRow, dateTimeOffsetWriteStrategy, ct)
                         : null;
-                    var sheet = new DirectDataSetSheetModel(index, sheetName, hasTable ? tableName : null, range, tableModel, tableStyle, includeHeaders, includeAutoFilter, hasTable, autoFit, omitBlankCells, columnWidths);
+                    var sheet = new DirectDataSetSheetModel(index, sheetName, hasTable ? tableName : null, range, tableModel, tableStyle, includeHeaderRow, includeAutoFilter, hasTable, autoFit, omitBlankCells, columnWidths);
                     sheets.Add(sheet);
                     results.Add(new ExcelDataSetImportResult(sheetName, hasTable ? tableName : null, range, tableModel.RowCount, tableModel.ColumnCount));
                     index++;
@@ -367,7 +367,7 @@ namespace OfficeIMO.Excel {
                     string name = buffers[i].Sheet.Name;
                     string range = buffer.TabularRange;
                     sheets[i] = new DirectDataSetSheetModel(i + 1, name, null, range, DirectDataSetTableModel.FromCellValueBuffer(buffer),
-                        ExcelTableStyle.TableStyleMedium2, includeHeaders: false, includeAutoFilter: false, hasTable: false, autoFitColumns: false,
+                        ExcelTableStyle.TableStyleMedium2, includeHeaderRow: false, includeAutoFilter: false, hasTable: false, autoFitColumns: false,
                         omitBlankCells: true, columnWidths: null, useCellValueNumberFormats: true);
                     results[i] = new ExcelDataSetImportResult(name, null, range, buffer.RowCount, buffer.ColumnCount);
                 }
@@ -383,7 +383,7 @@ namespace OfficeIMO.Excel {
                 DirectDataSetTableModel tableModel,
                 bool createTable,
                 ExcelTableStyle tableStyle,
-                bool includeHeaders,
+                bool includeHeaderRow,
                 bool includeAutoFilter,
                 bool autoFit,
                 Func<DateTimeOffset, DateTime> dateTimeOffsetWriteStrategy,
@@ -393,16 +393,16 @@ namespace OfficeIMO.Excel {
                 bool includeCellReferences = true,
                 bool omitBlankCells = false,
                 ExcelTabularStylePlan? tabularStyles = null) {
-                int rowCount = tableModel.RowCount + (includeHeaders ? 1 : 0);
+                int rowCount = tableModel.RowCount + (includeHeaderRow ? 1 : 0);
                 ValidateWorksheetBounds(tableModel, rowCount, requestedName);
                 bool hasTable = createTable && range.Length > 0;
                 string? resolvedTableName = hasTable
                     ? SanitizeTableName(string.IsNullOrWhiteSpace(tableName) ? requestedName : tableName!)
                     : null;
                 double[]? columnWidths = autoFit && tableModel.ColumnCount > 0
-                    ? tableModel.CalculateColumnWidths(includeHeaders, dateTimeOffsetWriteStrategy, ct)
+                    ? tableModel.CalculateColumnWidths(includeHeaderRow, dateTimeOffsetWriteStrategy, ct)
                     : null;
-                var sheet = new DirectDataSetSheetModel(1, sheetName, resolvedTableName, range, tableModel, tableStyle, includeHeaders, includeAutoFilter, hasTable, autoFit, omitBlankCells, columnWidths: columnWidths, useCellValueNumberFormats: useCellValueNumberFormats, includeCellReferences: includeCellReferences);
+                var sheet = new DirectDataSetSheetModel(1, sheetName, resolvedTableName, range, tableModel, tableStyle, includeHeaderRow, includeAutoFilter, hasTable, autoFit, omitBlankCells, columnWidths: columnWidths, useCellValueNumberFormats: useCellValueNumberFormats, includeCellReferences: includeCellReferences);
                 var result = new ExcelDataSetImportResult(sheetName, resolvedTableName, range, tableModel.RowCount, tableModel.ColumnCount);
                 return new DirectDataSetWorkbookModel([sheet], [result], dateTimeOffsetWriteStrategy ?? DefaultDateTimeOffsetWriteStrategy, dateSystem, tabularStyles);
             }
@@ -529,7 +529,7 @@ namespace OfficeIMO.Excel {
                 string range,
                 DirectDataSetTableModel table,
                 ExcelTableStyle tableStyle,
-                bool includeHeaders,
+                bool includeHeaderRow,
                 bool includeAutoFilter,
                 bool hasTable,
                 bool autoFitColumns,
@@ -549,7 +549,7 @@ namespace OfficeIMO.Excel {
                 Range = range;
                 Table = table;
                 TableStyle = tableStyle;
-                IncludeHeaderRow = includeHeaders;
+                IncludeHeaderRow = includeHeaderRow;
                 IncludeAutoFilter = includeAutoFilter;
                 HasTable = hasTable;
                 AutoFitColumns = autoFitColumns;

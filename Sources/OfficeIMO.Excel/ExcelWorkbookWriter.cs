@@ -93,7 +93,7 @@ public sealed class ExcelWorkbookWriter : IDisposable {
     public ExcelDataSetImportResult WriteTable(string name, IDataReader reader, CancellationToken cancellationToken = default) =>
         WriteReaderTable(name, reader, null, cancellationToken);
 
-    internal ExcelDataSetImportResult WriteReaderTable(string name, IDataReader reader, bool? includeHeaders, CancellationToken cancellationToken) {
+    internal ExcelDataSetImportResult WriteReaderTable(string name, IDataReader reader, bool? includeHeaderRow, CancellationToken cancellationToken) {
         try {
             ArgumentNullException.ThrowIfNull(reader);
             string[] headers = ExcelSheet.BuildReaderHeaders(reader);
@@ -104,7 +104,7 @@ public sealed class ExcelWorkbookWriter : IDisposable {
                     if (row.IsDBNull(column)) writer.WriteBlank();
                     else writer.Write(row.GetValue(column));
                 }
-            }, cancellationToken, includeHeaders).GetAwaiter().GetResult();
+            }, cancellationToken, includeHeaderRow).GetAwaiter().GetResult();
         } catch { _workbook.Abort(); throw; }
     }
 

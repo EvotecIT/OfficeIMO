@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             table.Columns.Add("Label", typeof(string));
             table.Columns.Add("Count", typeof(int));
             table.Rows.Add("Retained label", 42);
-            sheet.WriteData(table, includeHeaders: true);
+            sheet.WriteData(table, includeHeaderRow: true);
 
             byte[] bytes;
             if (route == 0) {

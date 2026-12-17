@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             table.Columns.Add("Empty", typeof(string));
             table.Rows.Add(DBNull.Value, DBNull.Value, string.Empty);
 
-            sheet.WriteData(table, includeHeaders: false, mode: mode);
+            sheet.WriteData(table, includeHeaderRow: false, mode: mode);
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  FastPackageWriter = false });
 
             AssertMissingTabularDefaultStyles(package, "A1", "B1");
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
             var dataSet = new DataSet();
             dataSet.Tables.Add(table);
             using ExcelDocument document = ExcelDocument.Create();
-            document.InsertDataSet(dataSet, createTables: false, includeHeaders: false, includeAutoFilter: false);
+            document.InsertDataSet(dataSet, createTables: false, includeHeaderRow: false, includeAutoFilter: false);
 
             byte[] package = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
 

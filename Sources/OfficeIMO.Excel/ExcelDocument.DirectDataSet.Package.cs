@@ -817,7 +817,7 @@ namespace OfficeIMO.Excel {
 
             var model = DirectDataSetWorkbookModel.CreateSingle(entry.Name, "Cells", tableName: null, cellsToWrite.TabularRange,
                 DirectDataSetTableModel.FromCellValueBuffer(cellsToWrite), createTable: false, ExcelTableStyle.TableStyleMedium2,
-                includeHeaders: false, includeAutoFilter: false, autoFit: false, EffectiveDateTimeOffsetWriteStrategy, CancellationToken.None,
+                includeHeaderRow: false, includeAutoFilter: false, autoFit: false, EffectiveDateTimeOffsetWriteStrategy, CancellationToken.None,
                 useCellValueNumberFormats: true, DateSystem, omitBlankCells: true);
             bool disableSharedStrings = !model.Sheets[0].IncludeCellReferences;
             using var output = new LimitedMemoryStream(64 * 1024, limit);

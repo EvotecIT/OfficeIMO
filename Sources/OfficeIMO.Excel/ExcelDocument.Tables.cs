@@ -157,7 +157,7 @@ namespace OfficeIMO.Excel {
             string? displayName = Attribute("displayName");
             string name = Attribute("name") ?? displayName ?? string.Empty;
             string range = Attribute("ref") ?? string.Empty;
-            bool hasHeader = (TableCount("headerRowCount") ?? 1U) > 0U;
+            bool hasHeaderRow = (TableCount("headerRowCount") ?? 1U) > 0U;
             bool hasTotals = (TableCount("totalsRowCount") ?? 0U) > 0U;
             var columns = new List<ExcelTableColumnInfo>();
             foreach (OfficeXmlNode column in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel {
             attributes.Clear();
             table.Child(spreadsheet, "tableStyleInfo").CollectAttributes(attributes);
             return new ExcelTableInfo(name, displayName ?? name, range, sheetName, sheetIndex, Attribute("name"),
-                hasHeader, hasTotals, table.Child(spreadsheet, "autoFilter").Exists,
+                hasHeaderRow, hasTotals, table.Child(spreadsheet, "autoFilter").Exists,
                 StyleFlag("showFirstColumn"), StyleFlag("showLastColumn"), StyleFlag("showRowStripes"), StyleFlag("showColumnStripes"), columns);
 
             uint? TableCount(string attribute) => Attribute(attribute) is string value ? System.Xml.XmlConvert.ToUInt32(value) : null;

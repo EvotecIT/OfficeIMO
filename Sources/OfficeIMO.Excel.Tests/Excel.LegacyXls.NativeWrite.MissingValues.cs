@@ -171,9 +171,9 @@ namespace OfficeIMO.Tests {
             if (dataSet) {
                 DataSet set = new DataSet();
                 set.Tables.Add(table);
-                document.InsertDataSet(set, createTables: false, includeHeaders: false, includeAutoFilter: false);
+                document.InsertDataSet(set, createTables: false, includeHeaderRow: false, includeAutoFilter: false);
             } else {
-                document.AddSheet("Data").WriteData(table, includeHeaders: false);
+                document.AddSheet("Data").WriteData(table, includeHeaderRow: false);
             }
             byte[] bytes = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(bytes, new ExcelReaderOptions { HasHeaderRow = false });
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
             table.Columns.Add("B", typeof(string));
             table.Columns.Add("C", typeof(string));
             table.Rows.Add(DBNull.Value, DBNull.Value, DBNull.Value);
-            sheet.WriteData(table, includeHeaders: false, mode: ExcelExecutionMode.Parallel);
+            sheet.WriteData(table, includeHeaderRow: false, mode: ExcelExecutionMode.Parallel);
             sheet.Range("A1:C1").Clear(ExcelClearOptions.Values);
             byte[] missing = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  FastPackageWriter = false });
             using (ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(missing, new ExcelReaderOptions { HasHeaderRow = false })) {

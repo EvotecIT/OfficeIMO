@@ -41,7 +41,7 @@ public sealed partial class ExportOfficeExcelCommand {
 
         var results = sheet.ApplyColumnFormatPlan(
             plan,
-            includeHeader: false,
+            includeHeaderRow: false,
             autoFit: AutoFitFormattedColumn.IsPresent,
             headerRow: headerRow);
         var missing = results.Where(static result => !result.Applied).ToArray();
@@ -68,7 +68,7 @@ public sealed partial class ExportOfficeExcelCommand {
 
     private bool ColumnFormatRequiresMaterializedCells(ExcelColumnFormatPlan? plan)
     {
-        return plan?.Rules.Any(static rule => rule.IncludeHeader) ?? false;
+        return plan?.Rules.Any(static rule => rule.IncludeHeaderRow) ?? false;
     }
 
     private void ThrowForDataSetColumnFormatsMissingEverywhere(ExcelColumnFormatPlan? plan, HashSet<string> formattedHeaders)

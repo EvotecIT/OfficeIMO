@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.Excel
                 sheet.Cell(totalRow, 6).Formula($"E{totalRow}/C{totalRow}");
                 sheet.Cell(totalRow, 6).NumberFormat("0.0%");
                 // Table style, a colour scale on margin %, and a frozen header.
-                sheet.AddTable($"A4:F{lastRow}", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable($"A4:F{lastRow}", hasHeaderRow: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 sheet.Range($"F5:F{lastRow}").ConditionalFormat().ColorScale(OfficeColor.Parse("F8D7DA"), OfficeColor.Parse("C9ECD3"));
                 sheet.View.Freeze(topRows: 4);
                 // A SUMIF summary by region feeds the chart; the pivot reads the same table.

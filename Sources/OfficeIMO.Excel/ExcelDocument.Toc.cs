@@ -89,7 +89,7 @@ namespace OfficeIMO.Excel {
                 if (rowsEnd >= rowsStart) {
                     string endCol = includeNamedRanges ? "C" : "B";
                     string tableRange = $"A{headerRow}:{endCol}{rowsEnd}";
-                    toc.AddTable(tableRange, hasHeader: true, name: "TOC_Items", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    toc.AddTable(tableRange, hasHeaderRow: true, name: "TOC_Items", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 } else {
                     // With no data rows there is no table to own the header appearance.
                     // Keep the styled contract explicit and readable for this empty state.

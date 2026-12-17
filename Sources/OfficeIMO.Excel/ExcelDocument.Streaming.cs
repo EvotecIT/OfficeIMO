@@ -57,7 +57,7 @@ public partial class ExcelDocument {
         if (snapshot.ColumnFormat != null) {
             var formats = new ExcelColumnFormatPlan();
             foreach (ExcelColumnFormatRule rule in snapshot.ColumnFormat.Rules)
-                formats.AddFormat(rule.Header, rule.ResolveNumberFormat(), rule.IncludeHeader, rule.AutoFit);
+                formats.AddFormat(rule.Header, rule.ResolveNumberFormat(), rule.IncludeHeaderRow, rule.AutoFit);
             snapshot.ColumnFormat = formats;
         }
         snapshot.DocumentProperties = snapshot.DocumentProperties?.ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
@@ -143,7 +143,7 @@ public partial class ExcelDocument {
         }
 
         internal async Task<ExcelDataSetImportResult> WriteTable<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,
-            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken, bool? includeHeaders = null) {
+            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken, bool? includeHeaderRow = null) {
             if (_disposed) throw new ObjectDisposedException(nameof(ExcelWorkbookWriter));
             if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
                 throw new InvalidOperationException("Complete the current table before writing another table.");
@@ -163,10 +163,10 @@ public partial class ExcelDocument {
                 var types = Enumerable.Repeat(typeof(object), names.Length).ToArray();
                 var table = DirectDataSetTableModel.FromRows(names, types, Array.Empty<object?[]>());
                 ExcelWriterOptions sheetOptions = _options;
-                if (includeHeaders.HasValue && includeHeaders.Value != _options.IncludeHeaderRow) {
+                if (includeHeaderRow.HasValue && includeHeaderRow.Value != _options.IncludeHeaderRow) {
                     if (_format != ExcelFileFormat.Xlsx) throw new InvalidOperationException("Per-sheet headers require an XLSX streaming writer.");
                     sheetOptions = _options.Clone();
-                    sheetOptions.IncludeHeaderRow = includeHeaders.Value;
+                    sheetOptions.IncludeHeaderRow = includeHeaderRow.Value;
                 }
                 var styleOptions = PrepareStreamingStyles(sheetOptions, names);
                 var styles = ExcelTabularStylePlan.Create(styleOptions, names.Length, cancellationToken, _theme);

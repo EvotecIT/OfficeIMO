@@ -132,20 +132,20 @@ namespace OfficeIMO.PowerPoint {
 
             for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
                 PageSlice page = pages[pageIndex];
-                bool includeHeaders = pageIndex == 0 ? resolved.IncludeHeaderRow : resolved.RepeatHeaders;
+                bool includeHeaderRow = pageIndex == 0 ? resolved.IncludeHeaderRow : resolved.RepeatHeaders;
                 var context = new PowerPointTablePageContext(pageIndex, pages.Count, page.Offset, page.Count,
-                    includeHeaders);
+                    includeHeaderRow);
                 PowerPointSlide slide = AddSlide(resolved.MasterIndex, resolved.LayoutIndex);
                 resolved.ConfigureSlide?.Invoke(slide, context);
 
-                int physicalRows = page.Count + (includeHeaders ? 1 : 0);
+                int physicalRows = page.Count + (includeHeaderRow ? 1 : 0);
                 OfficeLength tableHeight = OfficeLength.Emus(Math.Min(resolved.TableBounds.Height.ToEmus(),
                     checked((long)physicalRows * resolved.MinimumRowHeight.ToEmus())));
                 OfficeRect tableBounds = new OfficeRect(resolved.TableBounds.Left,
                     resolved.TableBounds.Top, resolved.TableBounds.Width, tableHeight);
                 PowerPointTable table = slide.AddTable(rows.GetRange(page.Offset, page.Count), bindings,
                     new PowerPointTableOptions {
-                        IncludeHeaderRow = includeHeaders, Left = tableBounds.Left, Top = tableBounds.Top,
+                        IncludeHeaderRow = includeHeaderRow, Left = tableBounds.Left, Top = tableBounds.Top,
                         Width = tableBounds.Width, Height = tableBounds.Height
                     });
                 ApplyRowHeights(table, resolved.MinimumRowHeight);
@@ -164,8 +164,8 @@ namespace OfficeIMO.PowerPoint {
             int pageIndex = 0;
             var pages = new List<PageSlice>();
             while (offset < rowCount) {
-                bool includeHeaders = pageIndex == 0 ? options.IncludeHeaderRow : options.RepeatHeaders;
-                int derivedDataCapacity = physicalCapacity - (includeHeaders ? 1 : 0);
+                bool includeHeaderRow = pageIndex == 0 ? options.IncludeHeaderRow : options.RepeatHeaders;
+                int derivedDataCapacity = physicalCapacity - (includeHeaderRow ? 1 : 0);
                 if (derivedDataCapacity <= 0) {
                     throw new InvalidOperationException(
                         "The table bounds must fit at least one data row in addition to the repeated header.");

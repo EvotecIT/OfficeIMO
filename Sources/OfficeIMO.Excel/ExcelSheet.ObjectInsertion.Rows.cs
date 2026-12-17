@@ -55,25 +55,25 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Writes rows through typed columns along the selector route, without boxing their values.</summary>
-        private void InsertTypedObjects<T>(IEnumerable<T> items, ExcelDataColumns<T> columns, bool includeHeaders, int startRow) {
+        private void InsertTypedObjects<T>(IEnumerable<T> items, ExcelDataColumns<T> columns, bool includeHeaderRow, int startRow) {
             ArgumentNullException.ThrowIfNull(items);
             if (columns.Count == 0) {
                 throw new ArgumentException("At least one column is required.", nameof(columns));
             }
 
-            ValidateObjectExportDenseDimensions(rowCount: 0, columns.Count, includeHeaders: false);
-            IReadOnlyList<T> rows = MaterializeObjectRowsBounded(items, includeHeaders, startRow);
+            ValidateObjectExportDenseDimensions(rowCount: 0, columns.Count, includeHeaderRow: false);
+            IReadOnlyList<T> rows = MaterializeObjectRowsBounded(items, includeHeaderRow, startRow);
             if (rows.Count == 0) {
                 return;
             }
 
-            ValidateObjectExportDenseDimensions(rows.Count, columns.Count, includeHeaders);
+            ValidateObjectExportDenseDimensions(rows.Count, columns.Count, includeHeaderRow);
             var headers = new string[columns.Count];
             bool hasBlankDisplayHeader = false;
             for (int c = 0; c < headers.Length; c++) {
                 string header = columns[c].Header ?? $"Column{c + 1}";
                 headers[c] = header;
-                if (includeHeaders && string.IsNullOrWhiteSpace(header)) hasBlankDisplayHeader = true;
+                if (includeHeaderRow && string.IsNullOrWhiteSpace(header)) hasBlankDisplayHeader = true;
             }
 
             var values = new ExcelTabularCellValues(headers.Length, rows.Count);
@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                 snapshot?.Release(r);
             }
 
-            WriteProjectedObjectValues(headers, values, inferredColumnTypes, includeHeaders, startRow, hasBlankDisplayHeader);
+            WriteProjectedObjectValues(headers, values, inferredColumnTypes, includeHeaderRow, startRow, hasBlankDisplayHeader);
         }
 
         /// <summary>Projects an owned snapshot after enumeration, then releases each consumed row.</summary>

@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(i + 2, 2).Value((double)(i + 1));
                 sheet.Cell(i + 2, 3).Value(10.0 * (i + 1));
             }
-            sheet.AddTable("A1:D5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:D5", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
             return sheet;
         }
 

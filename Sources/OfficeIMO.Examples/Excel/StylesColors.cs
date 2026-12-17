@@ -27,14 +27,14 @@ namespace OfficeIMO.Examples.Excel
                 s.Cell(3, 3).Value("Hold");
 
                 // Header styling via builder (background + bold)
-                s.ColumnStyleByHeader("Name", includeHeader: true)
+                s.ColumnStyleByHeader("Name", includeHeaderRow: true)
                  .FillColor(Color.Parse("#E6EEF8"))
                  .Bold();
-                s.ColumnStyleByHeader("Value", includeHeader: true)
+                s.ColumnStyleByHeader("Value", includeHeaderRow: true)
                  .Number(decimals: 2)
                  .FillColor(OfficeColor.Parse("#FFF3CD"))
                  .Bold();
-                s.ColumnStyleByHeader("Status", includeHeader: true)
+                s.ColumnStyleByHeader("Status", includeHeaderRow: true)
                  .FillColor(Color.Parse("#E7FFE7"))
                  .Bold();
 

@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
 
             sheet.Range("A1:B3").SortByColumn(columnOffset: 2,
                 ascending: true,
-                hasHeader: true);
+                hasHeaderRow: true);
 
             string[] references = sheet.SdkWorksheetPart().WorksheetCommentsPart!
                 .Comments!.CommentList!.Elements<Comment>()

@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Times");
                 DataTable table = CreateEndOfDayTimeTable();
                 if (route == "WriteData") {
-                    sheet.WriteData(table, includeHeaders: true);
+                    sheet.WriteData(table, includeHeaderRow: true);
                 } else {
                     for (int column = 0; column < table.Columns.Count; column++) {
                         sheet.Cell(1, column + 1).Value(table.Columns[column].ColumnName);

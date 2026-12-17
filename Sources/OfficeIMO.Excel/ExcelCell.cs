@@ -541,8 +541,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sorts the range by a 1-based column offset.
         /// </summary>
-        public ExcelRange SortByColumn(int columnOffset, bool ascending = true, bool hasHeader = true) {
-            Sheet.SortRangeByColumn(SingleArea(nameof(SortByColumn)), columnOffset, ascending, hasHeader);
+        public ExcelRange SortByColumn(int columnOffset, bool ascending = true, bool hasHeaderRow = true) {
+            Sheet.SortRangeByColumn(SingleArea(nameof(SortByColumn)), columnOffset, ascending, hasHeaderRow);
             return this;
         }
 
@@ -1045,15 +1045,15 @@ namespace OfficeIMO.Excel {
         /// Sorts table rows by a 1-based column offset.
         /// </summary>
         public ExcelTable SortByColumn(int columnOffset, bool ascending = true) {
-            AsRange().SortByColumn(columnOffset, ascending, hasHeader: true);
+            AsRange().SortByColumn(columnOffset, ascending, hasHeaderRow: true);
             return this;
         }
 
         /// <summary>
         /// Resolves a data-column range in this table by its header text.
         /// </summary>
-        public ExcelRange Column(string headerName, bool includeHeader = false, bool normalizeHeader = true) {
-            string range = Sheet.GetColumnRangeByHeader(headerName, NameOrRange, headerRow: 0, includeHeader, normalizeHeader);
+        public ExcelRange Column(string headerName, bool includeHeaderRow = false, bool normalizeHeader = true) {
+            string range = Sheet.GetColumnRangeByHeader(headerName, NameOrRange, headerRow: 0, includeHeaderRow, normalizeHeader);
             return Sheet.Range(range);
         }
     }

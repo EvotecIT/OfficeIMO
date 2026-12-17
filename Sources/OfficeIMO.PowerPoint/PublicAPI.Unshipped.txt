@@ -869,6 +869,7 @@
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTabStop.Alignment.get -> OfficeIMO.PowerPoint.PowerPointTabAlignment
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTabStop.PowerPointTabStop(OfficeIMO.OfficeLength position, OfficeIMO.PowerPoint.PowerPointTabAlignment alignment = OfficeIMO.PowerPoint.PowerPointTabAlignment.Left) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTable.ApplyStyleByName(string! styleName, bool ignoreCase = true, bool? firstRow = null, bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null, bool? bandedColumns = null) -> OfficeIMO.PowerPoint.PowerPointTable!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointTable.Bind<T>(System.Collections.Generic.IEnumerable<T>! data, System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointTableColumn<T>!>! columns, bool includeHeaders = true, int startRow = 0, int startColumn = 0) -> void
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTable.GetColumnWidth(int columnIndex) -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTable.GetRowHeight(int rowIndex) -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.PowerPoint.PowerPointTable.HeaderRow.get -> bool
@@ -2053,6 +2054,7 @@ OfficeIMO.PowerPoint.PowerPointSmartArtNodeTexts.this[int index].set -> void
 OfficeIMO.PowerPoint.PowerPointTabStop.Alignment.get -> OfficeIMO.OfficeTabAlignment
 OfficeIMO.PowerPoint.PowerPointTabStop.PowerPointTabStop(OfficeIMO.OfficeLength position, OfficeIMO.OfficeTabAlignment alignment = OfficeIMO.OfficeTabAlignment.Left) -> void
 OfficeIMO.PowerPoint.PowerPointTable.ApplyStyle(string! nameOrId, bool? firstRow = null, bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null, bool? bandedColumns = null) -> OfficeIMO.PowerPoint.PowerPointTable!
+OfficeIMO.PowerPoint.PowerPointTable.Bind<T>(System.Collections.Generic.IEnumerable<T>! data, System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointTableColumn<T>!>! columns, bool includeHeaderRow = true, int startRow = 0, int startColumn = 0) -> void
 OfficeIMO.PowerPoint.PowerPointTableCell.AddList(System.Collections.Generic.IEnumerable<string!>! bullets, int level = 0, char bulletChar = '•', System.Action<OfficeIMO.PowerPoint.PowerPointParagraph!>? configure = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointParagraph!>!
 OfficeIMO.PowerPoint.PowerPointTableCell.AddNumberedItem(string! text, OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int start = 1, int level = 0, System.Action<OfficeIMO.PowerPoint.PowerPointParagraph!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 OfficeIMO.PowerPoint.PowerPointTableCell.AddNumberedItem(string! text, int start = 1, int level = 0, System.Action<OfficeIMO.PowerPoint.PowerPointParagraph!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointParagraph!

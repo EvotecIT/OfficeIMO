@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
             if (rows.Count == 0) {
                 Sheet.Cell(_row, 1).SetValue("(no data)");
                 _row++;
-                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeader: false, name: title ?? "Table", style: style, includeAutoFilter: false);
+                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeaderRow: false, name: title ?? "Table", style: style, includeAutoFilter: false);
             }
 
             // Pinned columns and priorities already ordered the projection; only an
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
             if (paths.Count == 0) {
                 Sheet.Cell(_row, 1).SetValue("(no tabular columns for row type)");
                 _row++;
-                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeader: false, name: title ?? "Table", style: style, includeAutoFilter: false);
+                return Sheet.AddTable($"A{_row - 1}:A{_row - 1}", hasHeaderRow: false, name: title ?? "Table", style: style, includeAutoFilter: false);
             }
 
             int headerRow = _row;
@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
             string range = start + ":" + end;
 
             var tableName = title ?? "Table";
-            Sheet.AddTable(range, hasHeader: true, name: tableName, style: style, includeAutoFilter: autoFilter);
+            Sheet.AddTable(range, hasHeaderRow: true, name: tableName, style: style, includeAutoFilter: autoFilter);
             return new ExcelTable(Sheet, CompleteTable(range, paths, headersT, headerRow, lastRow, style, freezeHeaderRow, visuals));
         }
 

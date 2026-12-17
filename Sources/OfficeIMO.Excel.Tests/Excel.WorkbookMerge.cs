@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
                 data.Cell(2, 2).Value(42);
                 data.Cell(2, 3).Value(0.2);
                 data.Cell(3, 2).Formula("Data!B2");
-                data.AddTable("A1:B2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                data.AddTable("A1:B2", hasHeaderRow: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.SetNamedRange("TaxRate", "C2", data, save: false);
 
                 ExcelSheet importedData = source.AddSheet("Imported Data");
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet existing = target.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Name");
                 existing.Cell(2, 1).Value("Grace");
-                existing.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                existing.AddTable("A1:A2", hasHeaderRow: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     SheetNamePrefix = "Imported ",
                     CopyMode = ExcelWorksheetCopyMode.Package
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = document.AddSheet("Source");
                 source.Cell(1, 1).Value("Amount");
                 source.Cell(2, 1).Value(10);
-                source.AddTable("A1:A2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(3, 1).Formula("SUM(Sales[Amount])");
 
                 ExcelWorkbookMergeResult result = document.MergeWorkbookFrom(document, new ExcelWorkbookMergeOptions {

@@ -48,28 +48,28 @@ namespace OfficeIMO.Excel {
         /// <param name="table">Source DataTable.</param>
         /// <param name="startRow">1-based start row.</param>
         /// <param name="startColumn">1-based start column.</param>
-        /// <param name="includeHeaders">Whether to write column headers.</param>
+        /// <param name="includeHeaderRow">Whether to write column headers.</param>
         /// <param name="mode">Optional execution mode override.</param>
         /// <param name="ct">Cancellation token.</param>
-        internal void InsertDataTable(DataTable table, int startRow = 1, int startColumn = 1, bool includeHeaders = true,
+        internal void InsertDataTable(DataTable table, int startRow = 1, int startColumn = 1, bool includeHeaderRow = true,
             ExcelExecutionMode? mode = null, CancellationToken ct = default) {
-            InsertDataTableCore(table, startRow, startColumn, includeHeaders, mode, ct, copyDirectSaveTable: true);
+            InsertDataTableCore(table, startRow, startColumn, includeHeaderRow, mode, ct, copyDirectSaveTable: true);
         }
 
-        internal void InsertOwnedDataTable(DataTable table, int startRow = 1, int startColumn = 1, bool includeHeaders = true,
+        internal void InsertOwnedDataTable(DataTable table, int startRow = 1, int startColumn = 1, bool includeHeaderRow = true,
             ExcelExecutionMode? mode = null, CancellationToken ct = default, bool registerDirectSaveCandidate = true) {
-            InsertDataTableCore(table, startRow, startColumn, includeHeaders, mode, ct, copyDirectSaveTable: false, registerDirectSaveCandidate);
+            InsertDataTableCore(table, startRow, startColumn, includeHeaderRow, mode, ct, copyDirectSaveTable: false, registerDirectSaveCandidate);
         }
 
-        private void InsertDataTableCore(DataTable table, int startRow, int startColumn, bool includeHeaders,
+        private void InsertDataTableCore(DataTable table, int startRow, int startColumn, bool includeHeaderRow,
             ExcelExecutionMode? mode, CancellationToken ct, bool copyDirectSaveTable, bool registerDirectSaveCandidate = true) {
             ArgumentNullException.ThrowIfNull(table);
             ArgumentOutOfRangeException.ThrowIfLessThan(startRow, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(startColumn, 1);
             _excelDocument.MaterializeDeferredDataSetImport(ct);
             bool writesTableHeader = false;
-            if (table.Columns.Count > 0 && table.Rows.Count + (includeHeaders ? 1L : 0L) > 0) {
-                long lastRow = (long)startRow + table.Rows.Count + (includeHeaders ? 1L : 0L) - 1;
+            if (table.Columns.Count > 0 && table.Rows.Count + (includeHeaderRow ? 1L : 0L) > 0) {
+                long lastRow = (long)startRow + table.Rows.Count + (includeHeaderRow ? 1L : 0L) - 1;
                 long lastColumn = (long)startColumn + table.Columns.Count - 1;
                 int bottom = (int)Math.Min(lastRow, int.MaxValue), right = (int)Math.Min(lastColumn, int.MaxValue);
                 // The write index and table parts are shared with concurrent writers, which apply under this lock.
@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                     table,
                     startRow,
                     startColumn,
-                    includeHeaders,
+                    includeHeaderRow,
                     copyDirectSaveTable,
                     createTable: false,
                     tableName: null,
@@ -104,17 +104,17 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (!writesTableHeader && TryInsertDataTableByAppendingRows(table, startRow, startColumn, includeHeaders, ct)) {
-                RegisterDirectDataTableSaveCandidateIfPossible(table, startRow, startColumn, includeHeaders, canRegisterDirectSave, copyDirectSaveTable);
+            if (!writesTableHeader && TryInsertDataTableByAppendingRows(table, startRow, startColumn, includeHeaderRow, ct)) {
+                RegisterDirectDataTableSaveCandidateIfPossible(table, startRow, startColumn, includeHeaderRow, canRegisterDirectSave, copyDirectSaveTable);
                 return;
             }
 
             // Prepare a flat list of cells and optional number formats
             var cells = new List<(int Row, int Col, object? Val, string? NumFmt)>(
-                (table.Rows.Count + (includeHeaders ? 1 : 0)) * Math.Max(1, table.Columns.Count));
+                (table.Rows.Count + (includeHeaderRow ? 1 : 0)) * Math.Max(1, table.Columns.Count));
 
             int row = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < table.Columns.Count; c++) {
                     cells.Add((row, startColumn + c, table.Columns[c].ColumnName, null));
                 }
@@ -211,24 +211,24 @@ namespace OfficeIMO.Excel {
                 ct: ct
             );
 
-            RegisterDirectDataTableSaveCandidateIfPossible(table, startRow, startColumn, includeHeaders, canRegisterDirectSave, copyDirectSaveTable);
+            RegisterDirectDataTableSaveCandidateIfPossible(table, startRow, startColumn, includeHeaderRow, canRegisterDirectSave, copyDirectSaveTable);
         }
 
-        private void RegisterDirectDataTableSaveCandidateIfPossible(DataTable table, int startRow, int startColumn, bool includeHeaders, bool canRegisterDirectSave, bool copyDirectSaveTable) {
+        private void RegisterDirectDataTableSaveCandidateIfPossible(DataTable table, int startRow, int startColumn, bool includeHeaderRow, bool canRegisterDirectSave, bool copyDirectSaveTable) {
             if (!canRegisterDirectSave) {
                 return;
             }
 
-            string range = BuildDataTableInsertedRange(table, startRow, startColumn, includeHeaders);
+            string range = BuildDataTableInsertedRange(table, startRow, startColumn, includeHeaderRow);
             if (range.Length == 0) {
                 return;
             }
 
-            _excelDocument.RegisterDirectTabularSaveCandidate(this, table, includeHeaders, range, copyTable: copyDirectSaveTable);
+            _excelDocument.RegisterDirectTabularSaveCandidate(this, table, includeHeaderRow, range, copyTable: copyDirectSaveTable);
         }
 
-        private static string BuildDataTableInsertedRange(DataTable table, int startRow, int startColumn, bool includeHeaders) {
-            int rowsCount = table.Rows.Count + (includeHeaders ? 1 : 0);
+        private static string BuildDataTableInsertedRange(DataTable table, int startRow, int startColumn, bool includeHeaderRow) {
+            int rowsCount = table.Rows.Count + (includeHeaderRow ? 1 : 0);
             if (table.Columns.Count == 0 || rowsCount == 0) {
                 return string.Empty;
             }
@@ -241,7 +241,7 @@ namespace OfficeIMO.Excel {
             DataTable table,
             int startRow,
             int startColumn,
-            bool includeHeaders,
+            bool includeHeaderRow,
             bool copyDirectSaveTable,
             bool createTable,
             string? tableName,
@@ -249,14 +249,14 @@ namespace OfficeIMO.Excel {
             bool includeAutoFilter,
             bool eagerValueSnapshot,
             CancellationToken ct) {
-            string range = BuildDataTableInsertedRange(table, startRow, startColumn, includeHeaders);
+            string range = BuildDataTableInsertedRange(table, startRow, startColumn, includeHeaderRow);
             if (range.Length == 0) {
                 return true;
             }
 
             DataTable directSaveTable = table;
-            bool directSaveIncludesHeaders = includeHeaders;
-            if (createTable && !includeHeaders) {
+            bool directSaveIncludesHeaders = includeHeaderRow;
+            if (createTable && !includeHeaderRow) {
                 directSaveTable = CreateHeaderlessDirectSaveTable(table, ct);
                 directSaveIncludesHeaders = false;
                 copyDirectSaveTable = eagerValueSnapshot;

@@ -134,16 +134,16 @@ namespace OfficeIMO.Excel {
 
             foreach (var kv in headers) {
                 int col = kv.Key; string h = kv.Value;
-                bool hasHeader = !string.IsNullOrEmpty(h);
+                bool hasHeaderRow = !string.IsNullOrEmpty(h);
 
                 ExcelColumnWidth? width = null;
-                if (hasHeader && opts.WidthByHeader.TryGetValue(h, out var explicitWidth)) {
+                if (hasHeaderRow && opts.WidthByHeader.TryGetValue(h, out var explicitWidth)) {
                     width = explicitWidth;
-                } else if (hasHeader && IsMatch(opts.ShortHeaders, h)) width = opts.ShortWidth;
-                else if (hasHeader && IsMatch(opts.NumericHeaders, h)) width = opts.NumericWidth;
-                else if (hasHeader && IsMatch(opts.LongHeaders, h)) width = opts.LongWidth;
+                } else if (hasHeaderRow && IsMatch(opts.ShortHeaders, h)) width = opts.ShortWidth;
+                else if (hasHeaderRow && IsMatch(opts.NumericHeaders, h)) width = opts.NumericWidth;
+                else if (hasHeaderRow && IsMatch(opts.LongHeaders, h)) width = opts.LongWidth;
 
-                bool shouldWrap = hasHeader && (IsMatch(opts.WrapHeaders, h) || IsMatch(opts.LongHeaders, h));
+                bool shouldWrap = hasHeaderRow && (IsMatch(opts.WrapHeaders, h) || IsMatch(opts.LongHeaders, h));
                 if (shouldWrap && width == null) {
                     width = opts.WrapWidth;
                 }
@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel {
                     else Sheet.WrapCells(fromRow + 1, toRow, col);
                 }
 
-                bool explicitAutoFit = hasHeader && IsMatch(opts.AutoFitHeaders, h);
+                bool explicitAutoFit = hasHeaderRow && IsMatch(opts.AutoFitHeaders, h);
                 if (!shouldWrap && !width.HasValue && (explicitAutoFit || opts.AutoFitRemainingColumns)) {
                     autoFitTargets.Add(col);
                 }

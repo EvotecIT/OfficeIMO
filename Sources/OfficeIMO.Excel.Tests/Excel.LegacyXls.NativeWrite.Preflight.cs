@@ -1758,7 +1758,7 @@ namespace OfficeIMO.Tests {
             AssertNativeXlsSaveNotSupported("tables", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Name");
                 sheet.Cell(2, 1).Value("Alpha");
-                sheet.AddTable("A1:A2", hasHeader: true, name: "NativeTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A1:A2", hasHeaderRow: true, name: "NativeTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             });
         }
 

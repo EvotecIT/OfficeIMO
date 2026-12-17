@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests
             source.Cell(2, 1).Value(10);
             source.AddTable(
                 "A1:A2",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "Table1",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             source.Cell(1, 3).Formula("A1048577+SUM(Table1[A3 Total])");
@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 1).Value("West");
             sheet.Cell(3, 2).Value(20);
-            sheet.AddTable("A1:B3", hasHeader: true, name: "PivotSourceData", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: "PivotSourceData", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             sheet.AddPivotTable("A1:B3", "E10", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             using ExcelDocument named = SdkMarkupEdits.EditPivotAndLoad(document, "Data", pivotPart => {
                 PivotTableCacheDefinitionPart cachePart = pivotPart.PivotTableCacheDefinitionPart!;

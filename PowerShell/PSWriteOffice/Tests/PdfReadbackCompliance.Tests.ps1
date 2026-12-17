@@ -171,14 +171,14 @@ Describe 'PDF readback and compliance cmdlets' {
         $proof.CanClaimConformance | Should -BeFalse
 
         $reported = [OfficeIMO.Pdf.PdfExternalValidationResult]::Passed('VeraPdf', 'veraPDF', 'caller reported veraPDF passed', 'PDF/A-3b')
-        $unbound = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; ExternalValidation = @($reported) }).NativeReports[0]
+        $unbound = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; ExternalValidationResults = @($reported) }).NativeReports[0]
         $unbound.PassedExternalValidationCount | Should -Be 0
         $unbound.ExternalValidations[0].HasArtifactBinding | Should -BeFalse
         $unbound.CanClaimConformance | Should -BeFalse
 
         $artifact = $document.CreateComplianceArtifact($proof.Profile)
         $validation = [OfficeIMO.Pdf.PdfExternalValidationResult]::PassedForArtifact('VeraPdf', 'veraPDF', '1.26.1', 'veraPDF passed', $artifact.ToBytes(), 'PDF/A-3b', $null, $null, $null, 0, $null)
-        $withEvidence = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; ExternalValidation = @($validation) }).NativeReports[0]
+        $withEvidence = ($document | Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA3B'; ExternalValidationResults = @($validation) }).NativeReports[0]
         $withEvidence.PassedExternalValidationCount | Should -Be 1
         $withEvidence.HasArtifactEvidence | Should -BeTrue
         $withEvidence.ExternalValidations[0].ArtifactSha256 | Should -Be $withEvidence.ArtifactSha256

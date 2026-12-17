@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests {
                 data.Cell(4, 2).Value("Bob");
                 data.Cell(4, 3).Value(20d);
                 data.Cell(4, 4).Value(false);
-                data.AddTable("B2:D4", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleLight9);
+                data.AddTable("B2:D4", hasHeaderRow: true, name: "Orders", style: ExcelTableStyle.TableStyleLight9);
                 data.Cell(7, 2).Formula(structuredReference ? "SUM(Orders[" + amount.Replace("@", "'@") + "])" : "SUM(C3:C4)");
                 if (latinSheet) document.AddSheet("Notes").Cell(1, 1).Value("Notes");
                 document.Save();

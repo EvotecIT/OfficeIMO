@@ -637,7 +637,7 @@ internal static partial class ExcelLibraryComparisonRunner {
     }
 
     private static void ApplyOfficeImoVariantTable(ExcelSheet sheet, string range, bool autoFit) {
-        sheet.AddTable(range, hasHeader: true, name: "SalesData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+        sheet.AddTable(range, hasHeaderRow: true, name: "SalesData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
         if (autoFit) {
             sheet.AutoFitColumns();
         }
@@ -800,7 +800,7 @@ internal static partial class ExcelLibraryComparisonRunner {
     private static void ApplyOfficeImoTable(ExcelSheet sheet, int rowCount) {
         sheet.AddTable(
             BuildSalesRange(rowCount),
-            hasHeader: true,
+            hasHeaderRow: true,
             name: "SalesData",
             style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2,
             includeAutoFilter: true);

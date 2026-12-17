@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             using (var table = new DataTable()) {
                 table.Columns.Add("Code", typeof(string));
                 table.Rows.Add("00127");
-                sheet.WriteData(table, includeHeaders: false);
+                sheet.WriteData(table, includeHeaderRow: false);
             }
 
             Assert.Equal("00127", sheet.Cell(1, 1).GetFormattedText());
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 third["Date"] = DBNull.Value;
                 table.Rows.Add(third);
 
-                sheet.WriteData(table, includeHeaders: true);
+                sheet.WriteData(table, includeHeaderRow: true);
                 document.Save();
             }
 
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
                 table.Rows.Add("Build", TimeSpan.FromMinutes(90));
                 table.Rows.Add("QA", new TimeSpan(2, 15, 30));
 
-                sheet.WriteData(table, includeHeaders: true);
+                sheet.WriteData(table, includeHeaderRow: true);
                 document.Save();
             }
 
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                 table.Columns.Add("Amount", typeof(int));
                 table.Rows.Add("Alpha", 10);
 
-                sheet.WriteData(table, includeHeaders: true);
+                sheet.WriteData(table, includeHeaderRow: true);
 
                 Assert.True(sheet.TryGetCellText(1, 1, out var header));
                 Assert.Equal("Name", header);
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
 
                 var source = new ThrowingTabularRowSource();
                 var exception = Assert.Throws<InvalidOperationException>(() =>
-                    sheet.TryInsertTabularRowSourceForDeferredMaterialization(source, startRow: 2, startColumn: 1, includeHeaders: true));
+                    sheet.TryInsertTabularRowSourceForDeferredMaterialization(source, startRow: 2, startColumn: 1, includeHeaderRow: true));
 
                 Assert.Equal("Synthetic row failure.", exception.Message);
                 Assert.True(sheet.TryGetCellText(1, 1, out var existing));
@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(second);
 
             using (var document = ExcelDocument.Create(filePath)) {
-                var results = document.InsertDataSet(dataSet, createTables: false, includeHeaders: false);
+                var results = document.InsertDataSet(dataSet, createTables: false, includeHeaderRow: false);
 
                 Assert.Equal(2, results.Count);
                 Assert.Equal("One", results[0].SheetName);
@@ -369,7 +369,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(empty);
 
             using (var document = ExcelDocument.Create(filePath)) {
-                var result = Assert.Single(document.InsertDataSet(dataSet, includeHeaders: false));
+                var result = Assert.Single(document.InsertDataSet(dataSet, includeHeaderRow: false));
 
                 Assert.Equal("EmptyTable", result.SheetName);
                 Assert.Null(result.TableName);
@@ -425,7 +425,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(empty);
 
             using (var document = ExcelDocument.Create(filePath)) {
-                var result = Assert.Single(document.InsertDataSet(dataSet, createTables: false, includeHeaders: false));
+                var result = Assert.Single(document.InsertDataSet(dataSet, createTables: false, includeHeaderRow: false));
 
                 Assert.Equal(string.Empty, result.Range);
                 document.Save();
@@ -487,7 +487,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Reader");
                 using IDataReader reader = source.CreateDataReader();
-                string range = sheet.InsertDataReader(reader, includeHeaders: false, tableName: "ReaderTable").Range;
+                string range = sheet.InsertDataReader(reader, includeHeaderRow: false, tableName: "ReaderTable").Range;
 
                 Assert.Equal(string.Empty, range);
                 document.Save();
@@ -652,7 +652,7 @@ namespace OfficeIMO.Tests {
                 table.Columns.Add("Region", typeof(string));
                 table.Columns.Add("Revenue", typeof(int));
                 table.Rows.Add("NA", 100);
-                sheet.InsertDataTableAsTable(table, startRow: 1, startColumn: 1, includeHeaders: false, tableName: "HeaderlessSales");
+                sheet.InsertDataTableAsTable(table, startRow: 1, startColumn: 1, includeHeaderRow: false, tableName: "HeaderlessSales");
 
                 var append = new DataTable();
                 append.Columns.Add("Column2", typeof(string));

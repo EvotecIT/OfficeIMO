@@ -204,7 +204,7 @@ public sealed class ReaderOfficeRichMappingTests {
             sheet.Cell(1, 2).Value("Qty");
             sheet.Cell(2, 1).Value("Bandage");
             sheet.Cell(2, 2).Value(4);
-            sheet.AddTable("A1:B2", hasHeader: true, name: "InventoryTable", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:B2", hasHeaderRow: true, name: "InventoryTable", style: ExcelTableStyle.TableStyleMedium2);
             sheet.SetHyperlink(2, 1, "https://example.test/bandage", display: "Bandage");
             sheet.Cell(1, 4).Value("Loose");
             sheet.Cell(1, 5).Value("Value");
@@ -257,7 +257,7 @@ public sealed class ReaderOfficeRichMappingTests {
             sheet.Cell(2, 2).Formula("1+1");
             sheet.Cell(3, 1).Value("Gauze");
             sheet.Cell(3, 2).Value(3);
-            sheet.AddTable("A1:B3", hasHeader: true, name: "InventoryTable", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: "InventoryTable", style: ExcelTableStyle.TableStyleMedium2);
             sheet.SetHyperlink(2, 1, "https://example.test/inside", display: "Bandage");
             sheet.AddComment(2, 1, "Inside comment");
             sheet.Cell(2, 4).Formula("2+2");

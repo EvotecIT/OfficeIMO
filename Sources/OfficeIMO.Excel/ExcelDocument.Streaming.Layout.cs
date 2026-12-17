@@ -63,7 +63,7 @@ public partial class ExcelDocument {
                     ExcelColumnFormatRule rule = options.ColumnFormat.Rules[index];
                     int column = ResolveStreamingColumn(headers, rule.Header);
                     if (column < 0) continue;
-                    if (rule.IncludeHeader) HeaderAttributes[column] = styles!.Resolve(StreamingFormatName(index) + "_Header")!.Attribute;
+                    if (rule.IncludeHeaderRow) HeaderAttributes[column] = styles!.Resolve(StreamingFormatName(index) + "_Header")!.Attribute;
                     AutoFitColumns[column] |= rule.AutoFit;
                 }
             }
@@ -93,8 +93,8 @@ public partial class ExcelDocument {
         internal string?[] HeaderAttributes { get; }
         internal bool[] AutoFitColumns { get; }
         internal string ViewsXml { get; }
-        internal string Range(int columns, int rows, bool includeHeaders) =>
-            columns <= 0 || (rows == 0 && !includeHeaders) ? string.Empty :
+        internal string Range(int columns, int rows, bool includeHeaderRow) =>
+            columns <= 0 || (rows == 0 && !includeHeaderRow) ? string.Empty :
             ExcelA1.CellReference(HeaderRow, FirstColumn) + ":" +
             ExcelA1.CellReference(Math.Max(HeaderRow, DataRow + rows - 1), FirstColumn + columns - 1);
     }

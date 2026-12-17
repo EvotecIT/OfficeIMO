@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryInsertPowerShellObjectRowsAsCellValues<T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             if (rows.Count == 0 || rows[0] == null) {
                 return false;
@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
             state.NormalizeColumnTypeWidth(headers.Count);
             if (headers.Count == 0
                 || headers.Count > BufferedPowerShellObjectExportColumnLimit
-                || includeHeaders && state.HasBlankDisplayHeader
+                || includeHeaderRow && state.HasBlankDisplayHeader
                 || HasDuplicateObjectExportHeaders(headers)
                 || !CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
                 return false;
@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            string range = BuildObjectExportRange(startRow, columnCount, rows.Count, includeHeaders);
+            string range = BuildObjectExportRange(startRow, columnCount, rows.Count, includeHeaderRow);
             return TryInsertCellValuesAsDeferredDirectSave(
                 Name,
                 headers,
@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
                 columnCount,
                 rows.Count,
                 startRow,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 includeCellReferences: false);
 

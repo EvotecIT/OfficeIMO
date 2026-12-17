@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryInsertFlatDictionaryRowsAsDeferredDirectSave<T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             if (rows.Count == 0) {
                 return false;
@@ -19,19 +19,19 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (TryInsertExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow)) {
+            if (TryInsertExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow)) {
                 return true;
             }
 
-            if (TryInsertReadOnlyDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow)) {
+            if (TryInsertReadOnlyDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow)) {
                 return true;
             }
 
-            if (TryInsertLegacyDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow)) {
+            if (TryInsertLegacyDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow)) {
                 return true;
             }
 
-            if (TryInsertPowerShellObjectRowsAsCellValues(rows, includeHeaders, startRow)) {
+            if (TryInsertPowerShellObjectRowsAsCellValues(rows, includeHeaderRow, startRow)) {
                 return true;
             }
 
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
                 if (!TryProjectFlatDictionaryRow(
                     rows[r],
                     r,
-                    includeHeaders,
+                    includeHeaderRow,
                     headers,
                     headerIndexes,
                     directRows,
@@ -53,39 +53,39 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaders);
+            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaderRow);
             NormalizeFlatDictionaryRowWidths(directRows, headers.Count);
             state.NormalizeColumnTypeWidth(headers.Count);
 
             if (headers.Count == 0
-                || includeHeaders && state.HasBlankDisplayHeader
+                || includeHeaderRow && state.HasBlankDisplayHeader
                 || HasDuplicateObjectExportHeaders(headers)
                 || !CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
                 return false;
             }
 
-            string range = BuildObjectExportRange(startRow, headers.Count, directRows.Length, includeHeaders);
+            string range = BuildObjectExportRange(startRow, headers.Count, directRows.Length, includeHeaderRow);
             return TryInsertRowsAsDeferredDirectSave(
                 Name,
                 headers,
                 CompleteObjectExportColumnTypes(state.InferredColumnTypes),
                 directRows,
                 startRow,
-                includeHeaders,
+                includeHeaderRow,
                 range);
         }
 
 
         private bool TryInsertExactDictionaryRowsAsDeferredDirectSave<T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             if (rows[0] is not Dictionary<string, object?> firstDictionary) {
                 return false;
             }
 
             if (firstDictionary.Count == 0) {
-                return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow);
+                return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow);
             }
 
             var headers = new List<string>();
@@ -94,10 +94,10 @@ namespace OfficeIMO.Excel {
             foreach (var entry in firstDictionary) {
                 string columnName = entry.Key ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(columnName)) {
-                    return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow);
+                    return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow);
                 }
 
-                ValidateObjectExportDenseDimensions(rows.Count, headers.Count + 1, includeHeaders);
+                ValidateObjectExportDenseDimensions(rows.Count, headers.Count + 1, includeHeaderRow);
                 EnsureObjectExportColumnAvailable(headers.Count);
                 headerIndexes.Add(columnName, headers.Count);
                 headers.Add(columnName);
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
 
             if (HasDuplicateObjectExportHeaders(headers)
                 || !CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
-                return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow);
+                return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow);
             }
 
             state.EnsureColumnTypeCapacity(headers.Count);
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel {
                     if (!headerIndexes.TryGetValue(columnName, out int columnIndex)) {
                         // Different casing, a custom comparer match, or a genuinely new key
                         // belongs to the general snapshotting shape planner.
-                        return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaders, startRow);
+                        return TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave(rows, includeHeaderRow, startRow);
                     }
 
                     object? value = entry.Value;
@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaders);
+            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaderRow);
             state.NormalizeColumnTypeWidth(headers.Count);
 
             Type[] columnTypes = CompleteObjectExportColumnTypes(state.InferredColumnTypes);
@@ -156,7 +156,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaders);
+            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaderRow);
             return TryInsertCellValuesAsDeferredDirectSave(
                 Name,
                 headers,
@@ -165,14 +165,14 @@ namespace OfficeIMO.Excel {
                 headers.Count,
                 rows.Count,
                 startRow,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 valuesMatchColumnTypes: valuesMatchColumnTypes);
         }
 
         private bool TryInsertGeneralExactDictionaryRowsAsDeferredDirectSave<T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             var headers = new List<string>();
             var headerIndexes = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -181,37 +181,37 @@ namespace OfficeIMO.Excel {
 
             for (int r = 0; r < rows.Count; r++) {
                 if (rows[r] is not Dictionary<string, object?> dictionary
-                    || !TryProjectExactDictionaryRow(dictionary, r, includeHeaders, headers, headerIndexes, directRows, state)) {
+                    || !TryProjectExactDictionaryRow(dictionary, r, includeHeaderRow, headers, headerIndexes, directRows, state)) {
                     return false;
                 }
             }
 
-            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaders);
+            ValidateObjectExportDenseDimensions(rows.Count, headers.Count, includeHeaderRow);
             NormalizeFlatDictionaryRowWidths(directRows, headers.Count);
             state.NormalizeColumnTypeWidth(headers.Count);
 
             if (headers.Count == 0
-                || includeHeaders && state.HasBlankDisplayHeader
+                || includeHeaderRow && state.HasBlankDisplayHeader
                 || HasDuplicateObjectExportHeaders(headers)
                 || !CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
                 return false;
             }
 
-            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaders);
+            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaderRow);
             return TryInsertRowsAsDeferredDirectSave(
                 Name,
                 headers,
                 CompleteObjectExportColumnTypes(state.InferredColumnTypes),
                 directRows,
                 startRow,
-                includeHeaders,
+                includeHeaderRow,
                 range);
         }
 
         private static bool TryProjectExactDictionaryRow(
             Dictionary<string, object?> dictionary,
             int rowIndex,
-            bool includeHeaders,
+            bool includeHeaderRow,
             List<string> headers,
             Dictionary<string, int> headerIndexes,
             object?[][] directRows,
@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (!headerIndexes.TryGetValue(columnName, out int columnIndex)) {
-                    ValidateObjectExportDenseDimensions(directRows.Length, headers.Count + 1, includeHeaders);
+                    ValidateObjectExportDenseDimensions(directRows.Length, headers.Count + 1, includeHeaderRow);
                     EnsureObjectExportColumnAvailable(headers.Count);
                     columnIndex = headers.Count;
                     headers.Add(columnName);
@@ -248,7 +248,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryInsertReadOnlyDictionaryRowsAsDeferredDirectSave<T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             var headers = new List<string>();
             var headerIndexes = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -286,26 +286,26 @@ namespace OfficeIMO.Excel {
             state.NormalizeColumnTypeWidth(headers.Count);
 
             if (headers.Count == 0
-                || includeHeaders && state.HasBlankDisplayHeader
+                || includeHeaderRow && state.HasBlankDisplayHeader
                 || HasDuplicateObjectExportHeaders(headers)
                 || !CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
                 return false;
             }
 
-            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaders);
+            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaderRow);
             return _excelDocument.RegisterDeferredDirectDictionaryRowsSaveCandidate(
                 this,
                 Name,
                 headers,
                 CompleteObjectExportColumnTypes(state.InferredColumnTypes),
                 dictionaryRows,
-                includeHeaders,
+                includeHeaderRow,
                 range);
         }
 
         private bool TryInsertLegacyDictionaryRowsAsDeferredDirectSave<T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             var headers = new List<string>();
             var headerIndexes = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -344,27 +344,27 @@ namespace OfficeIMO.Excel {
             state.NormalizeColumnTypeWidth(headers.Count);
 
             if (headers.Count == 0
-                || includeHeaders && state.HasBlankDisplayHeader
+                || includeHeaderRow && state.HasBlankDisplayHeader
                 || HasDuplicateObjectExportHeaders(headers, StringComparer.Ordinal)
                 || !CanRegisterDirectTabularSaveCandidate(startRow, 1, headers.Count)) {
                 return false;
             }
 
-            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaders);
+            string range = BuildObjectExportRange(startRow, headers.Count, rows.Count, includeHeaderRow);
             return _excelDocument.RegisterDeferredDirectLegacyDictionaryRowsSaveCandidate(
                 this,
                 Name,
                 headers,
                 CompleteObjectExportColumnTypes(state.InferredColumnTypes),
                 dictionaryRows,
-                includeHeaders,
+                includeHeaderRow,
                 range);
         }
 
         private static bool TryProjectFlatDictionaryRow(
             object? item,
             int rowIndex,
-            bool includeHeaders,
+            bool includeHeaderRow,
             List<string> headers,
             Dictionary<string, int> headerIndexes,
             object?[][] directRows,
@@ -437,7 +437,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (!headerIndexes.TryGetValue(columnName, out int columnIndex)) {
-                    ValidateObjectExportDenseDimensions(directRows.Length, headers.Count + 1, includeHeaders);
+                    ValidateObjectExportDenseDimensions(directRows.Length, headers.Count + 1, includeHeaderRow);
                     EnsureObjectExportColumnAvailable(headers.Count);
                     columnIndex = headers.Count;
                     headers.Add(columnName);

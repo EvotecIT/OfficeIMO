@@ -89,7 +89,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("Amount");
             sheet.Cell(2, 1).Value(10.5d);
             sheet.Cell(3, 1).Value(20.25d);
-            sheet.AddTable("A1:A3", hasHeader: true, name: "Amounts", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:A3", hasHeaderRow: true, name: "Amounts", style: ExcelTableStyle.TableStyleMedium2);
 
             GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
             GoogleSheetsAddTableRequest table = Assert.Single(batch.Requests.OfType<GoogleSheetsAddTableRequest>());

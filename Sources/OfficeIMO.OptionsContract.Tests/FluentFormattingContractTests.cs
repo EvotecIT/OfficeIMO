@@ -79,6 +79,26 @@ public sealed class FluentFormattingContractTests {
     }
 
     [Fact]
+    public void TableHeaderNamedArgumentsMatchTheCorrespondingOptions() {
+        Type[] owners = {
+            typeof(ExcelSheet), typeof(ExcelDocument), typeof(ExcelRange), typeof(ExcelTable),
+            typeof(ExcelColumnFormatPlan), typeof(ExcelColumnFormatRule), typeof(ExcelSheetScope),
+            typeof(WordPaperStyle), typeof(PowerPointTable), typeof(PowerPointSlide),
+            typeof(PdfContentBuilder), typeof(PdfDocument)
+        };
+        var parameters = owners.SelectMany(type => type.GetMethods())
+            .SelectMany(method => method.GetParameters())
+            .Where(parameter => parameter.ParameterType == typeof(bool))
+            .ToArray();
+
+        Assert.DoesNotContain(parameters, parameter => parameter.Name is "includeHeaders" or "includeHeader" or "hasHeader");
+        Assert.Contains(parameters, parameter => parameter.Member.DeclaringType == typeof(WordPaperStyle)
+            && parameter.Member.Name == nameof(WordPaperStyle.AddKeyValueTable) && parameter.Name == "includeHeaderRow");
+        Assert.Contains(parameters, parameter => parameter.Member.DeclaringType == typeof(ExcelSheet)
+            && parameter.Member.Name == nameof(ExcelSheet.AddTable) && parameter.Name == "hasHeaderRow");
+    }
+
+    [Fact]
     public void HeaderFluentCallsDistinguishInputFromOutput() {
         var input = new CsvLoadOptions().HasHeaderRow(false).Headers(new[] { "Name", "Value" });
         var output = new CsvSaveOptions().IncludeHeaderRow(false).Delimiter(';');

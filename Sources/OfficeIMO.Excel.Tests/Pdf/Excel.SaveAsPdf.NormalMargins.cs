@@ -74,7 +74,7 @@ public partial class Excel {
             sheet.Cell(row, 4).Formula($"A{row}&\"!\"");
         }
 
-        sheet.AddTable("A1:D4", hasHeader: true, name: "Costs", style: ExcelTableStyle.TableStyleMedium2);
+        sheet.AddTable("A1:D4", hasHeaderRow: true, name: "Costs", style: ExcelTableStyle.TableStyleMedium2);
 
         Assert.Equal("right", sheet.Cell(1, 2).GetStyle().HorizontalAlignmentToken);
         Assert.Equal("right", sheet.Cell(1, 3).GetStyle().HorizontalAlignmentToken);

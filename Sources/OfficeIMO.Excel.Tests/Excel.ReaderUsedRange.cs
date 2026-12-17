@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 2).Value("Value");
                     sheet.Cell(2, 1).Value("Alpha");
                     sheet.Cell(2, 2).Value(10);
-                    sheet.AddTable("A1:B2", hasHeader: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    sheet.AddTable("A1:B2", hasHeaderRow: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     document.Save();
                 }
 
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                     var sheet = document.AddSheet("Data");
                     sheet.Cell(1, 1).Value("Name");
                     sheet.Cell(2, 1).Value("Alpha");
-                    sheet.AddTable("A1:A2", hasHeader: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    sheet.AddTable("A1:A2", hasHeaderRow: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     sheet.Cell(4, 4).Value("Outside");
                     document.Save();
                 }

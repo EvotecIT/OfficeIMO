@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Quarterly budget";
             ExcelSheet sheet = document.AddSheet("Budget");
             WriteBlock(sheet, firstRow: 1, rows: 3, columns: 2);
-            sheet.AddTable("A1:B3", hasHeader: true, name: "BudgetTable");
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: "BudgetTable");
             sheet.AddImage(5, 1, Png(), new ExcelImageOptions { ContentType = "image/png" }).AltText("Company logo");
             sheet.AddImage(5, 3, Png(), new ExcelImageOptions { ContentType = "image/png" }).Decorative();
             sheet.SetHyperlink("C1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO documentation" });
@@ -67,8 +67,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteBlock(sheet, firstRow: 1, rows: 3, columns: 2);
             WriteBlock(sheet, firstRow: 1, rows: 3, columns: 2, firstColumn: 4);
-            sheet.AddTable("A1:B3", hasHeader: false, name: "NoHeader");
-            sheet.AddTable("D1:E3", hasHeader: true, name: "WithHeader");
+            sheet.AddTable("A1:B3", hasHeaderRow: false, name: "NoHeader");
+            sheet.AddTable("D1:E3", hasHeaderRow: true, name: "WithHeader");
 
             OfficeAccessibilityFinding finding = Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingTableHeader));
             Assert.Equal(OfficeDiagnosticSeverity.Error, finding.Severity);

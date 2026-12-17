@@ -409,20 +409,20 @@ namespace OfficeIMO.Tests {
                 data.Cell(4, 2).Value("Bob");
                 data.Cell(4, 3).Value(20d);
                 data.Cell(4, 4).Value(false);
-                data.AddTable("B2:D4", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleLight9)
+                data.AddTable("B2:D4", hasHeaderRow: true, name: "Orders", style: ExcelTableStyle.TableStyleLight9)
                     .Totals(new Dictionary<string, ExcelTableTotalsFunction> { ["Amount"] = ExcelTableTotalsFunction.Sum });
                 data.Cell(8, 1).Value("Code");
                 data.Cell(8, 2).Value("Label");
                 data.Cell(9, 1).Value(1);
                 data.Cell(9, 2).Value("one");
-                data.AddTable("A8:B9", hasHeader: true, name: "Codes", style: ExcelTableStyle.TableStyleDark2, includeAutoFilter: false)
+                data.AddTable("A8:B9", hasHeaderRow: true, name: "Codes", style: ExcelTableStyle.TableStyleDark2, includeAutoFilter: false)
                     .ShowFirstColumn(true).ShowColumnStripes(true);
                 if (sumSheet) {
                     data.Cell(12, 1).Formula("SUM(Orders[Amount])");
                     ExcelSheet other = document.AddSheet("Other");
                     other.Cell(1, 1).Value("Key");
                     other.Cell(2, 1).Value("k");
-                    other.AddTable("A1:A2", hasHeader: true, name: "Others", style: ExcelTableStyle.TableStyleLight1);
+                    other.AddTable("A1:A2", hasHeaderRow: true, name: "Others", style: ExcelTableStyle.TableStyleLight1);
                 }
                 document.Save();
             }

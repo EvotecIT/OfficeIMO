@@ -45,14 +45,14 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     }
                     foreach (RtfRun run in cell.Paragraphs.SelectMany(paragraph => paragraph.Runs).Where(_ => header)) {
                         run.Bold = true;
-                        run.ForegroundColor = white;
+                        run.Color = white;
                     }
                 }
             }
 
             void Heading(string text, double size = 14) {
                 var paragraph = document.AddParagraph(text); paragraph.SpacingBefore = OfficeLength.Points(11); paragraph.SpacingAfter = OfficeLength.Points(7);
-                foreach (var run in paragraph.Runs) { run.FontSize = OfficeLength.Points(size); run.Bold = true; run.ForegroundColor = navy; }
+                foreach (var run in paragraph.Runs) { run.FontSize = OfficeLength.Points(size); run.Bold = true; run.Color = navy; }
             }
         }
     }

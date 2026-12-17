@@ -124,7 +124,7 @@ public sealed partial class ExportOfficeExcelCommand {
             reader,
             startRow: dataStartRow,
             startColumn: StartColumn,
-            includeHeaders: !NoHeader.IsPresent,
+            includeHeaderRow: !NoHeader.IsPresent,
             tableName: TableName,
             style: style,
             includeAutoFilter: !NoAutoFilter.IsPresent,

@@ -167,12 +167,12 @@ internal static class RealWorldWorkflowShowcase {
         RtfStyle title = document.AddStyle(1, "Title");
         title.Bold = true;
         title.FontSize = OfficeLength.Points(22);
-        title.ForegroundColor = accent;
+        title.Color = accent;
         title.SpacingAfter = OfficeLength.Points(3);
         RtfStyle heading = document.AddStyle(2, "Heading 1");
         heading.Bold = true;
         heading.FontSize = OfficeLength.Points(14);
-        heading.ForegroundColor = accent;
+        heading.Color = accent;
         heading.SpacingBefore = OfficeLength.Points(12);
         heading.SpacingAfter = OfficeLength.Points(4);
 
@@ -182,8 +182,8 @@ internal static class RealWorldWorkflowShowcase {
 
         document.AddParagraph("Change approval memo").Style(1);
         RtfParagraph subtitle = document.AddParagraph();
-        subtitle.AddText("CHG-2041 · Rotate the payment gateway TLS certificates · ").ForegroundColor(muted);
-        subtitle.AddText("Ready for approval").Bold().ForegroundColor(accent);
+        subtitle.AddText("CHG-2041 · Rotate the payment gateway TLS certificates · ").Color(muted);
+        subtitle.AddText("Ready for approval").Bold().Color(accent);
 
         // A one-cell shaded table carries the decision.
         RtfTableCell callout = document.AddTable(1, 1).Rows[0].Cells[0];

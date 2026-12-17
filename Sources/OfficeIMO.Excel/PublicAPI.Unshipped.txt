@@ -258,6 +258,9 @@
 *REMOVED*OfficeIMO.Excel.ExcelChartSeriesDefinition<T>.ExcelChartSeriesDefinition(string! name, System.Func<T, double>! valueSelector, OfficeIMO.OfficeChartType? chartType = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> void
 *REMOVED*OfficeIMO.Excel.ExcelChartSeriesDefinition<T>.Name.get -> string!
 *REMOVED*OfficeIMO.Excel.ExcelChartSeriesDefinition<T>.ValueSelector.get -> System.Func<T, double>!
+*REMOVED*OfficeIMO.Excel.ExcelColumnFormatPlan.Add(string! header, OfficeIMO.Excel.ExcelNumberPreset preset, int decimals = 2, System.Globalization.CultureInfo? culture = null, bool includeHeader = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatPlan!
+*REMOVED*OfficeIMO.Excel.ExcelColumnFormatPlan.AddFormat(string! header, string! numberFormat, bool includeHeader = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatPlan!
+*REMOVED*OfficeIMO.Excel.ExcelColumnFormatRule.IncludeHeader.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelCommentInspectionInfo
 *REMOVED*OfficeIMO.Excel.ExcelCommentInspectionInfo.Author.get -> string?
 *REMOVED*OfficeIMO.Excel.ExcelCommentInspectionInfo.ExcelCommentInspectionInfo() -> void
@@ -363,6 +366,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.GetEmbeddedPayloads(bool includeSha256 = false) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.HasMacros.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDocument.InsertDataSet(System.Data.DataSet! dataSet, bool createTables = true, OfficeIMO.Excel.ExcelTableStyle tableStyle = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeHeaders = true, bool includeAutoFilter = true, bool autoFit = false, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelWorkbookInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.InspectVbaProject(bool includeSha256 = false) -> OfficeIMO.OfficeVbaProjectInfo?
@@ -612,6 +616,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumRows.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumRows.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelRange.CreateTable(string! name, bool hasHeader = true, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true) -> OfficeIMO.Excel.ExcelTable!
+*REMOVED*OfficeIMO.Excel.ExcelRange.SortByColumn(int columnOffset, bool ascending = true, bool hasHeader = true) -> OfficeIMO.Excel.ExcelRange!
 *REMOVED*OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
@@ -671,10 +676,13 @@
 *REMOVED*OfficeIMO.Excel.ExcelSheet.AddPivotChartFromRange(string! pivotTableName, string! dataRangeA1, int row, int column, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeChartType type = OfficeIMO.OfficeChartType.Column, bool hasHeaders = true, string? title = null, bool includeCachedData = true, uint formatId = 0) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.AddScatterChartFromRanges(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelChartSeriesRange!>! seriesRanges, int row, int column, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? title = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.AddTable(System.Data.DataTable! data, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1) -> OfficeIMO.Excel.ExcelTable!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.AddTable(string! range, bool hasHeader = true, string? name = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Sanitize) -> OfficeIMO.Excel.ExcelTable!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.AddTable<T>(System.Collections.Generic.IEnumerable<T>! rows, (string! Header, System.Func<T, object?>! Selector)[]! columns, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1) -> OfficeIMO.Excel.ExcelTable!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.AddWaterfallChart(System.Collections.Generic.IEnumerable<string!>! categories, System.Collections.Generic.IEnumerable<double>! changes, int row, int column, string! title = "Waterfall", bool includeTotal = true, string! totalLabel = "Total", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ApplyColumnFormatPlan(OfficeIMO.Excel.ExcelColumnFormatPlan! plan, bool includeHeader = false, bool autoFit = false, int? headerRow = null, OfficeIMO.Excel.ExcelReaderOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnFormatResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ApplyNamedStyle(string! name, string! range, int maximumCells = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ClearTableTotals(string! tableOrRange) -> void
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ColumnStyleByHeader(string! header, bool includeHeader = false, OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.CreateDataReader(OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookDataReader!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.DefaultRowHeight.get -> OfficeIMO.Excel.ExcelColumnWidth?
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ForEachColumn(string! a1, System.Action<int>! action) -> void
@@ -682,12 +690,14 @@
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetAllNamedRanges() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetColumnRangeByHeader(string! headerName, string? tableName = null, int headerRow = 0, bool includeHeader = false, bool normalizeHeader = true) -> string!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetInCellImages(long maximumTotalImageBytes = 64000000) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelInCellImage!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetMergedRanges(int maximumRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelMergedRangeInfo!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetModernChart(string! name) -> OfficeIMO.Excel.ExcelModernChart?
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetRangeBounds(string! a1) -> (int r1, int c1, int r2, int c2)
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetTableRange(string! tableName) -> string?
 *REMOVED*OfficeIMO.Excel.ExcelSheet.Images.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelImage!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.InsertDataReader(System.Data.IDataReader! reader, int startRow = 1, int startColumn = 1, bool includeHeaders = true, string? tableName = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, bool createTable = true, bool autoFit = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDataReaderInsertResult!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.LinkCellsToInternalSheets(string! a1, System.Func<string!, string!>! destinationSheetForCellText, string! targetA1 = "A1", System.Func<string!, string!>? display = null, bool styled = true) -> void
 *REMOVED*OfficeIMO.Excel.ExcelSheet.MaterializePivotTable(string! pivotTableName, OfficeIMO.Excel.ExcelMutationPlanOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), System.DateTime? referenceDate = null) -> OfficeIMO.Excel.ExcelPivotMaterializationResult!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ModernCharts.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelModernChart!>!
@@ -725,8 +735,13 @@
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ToImages(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ToImagesAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.TryGetColumnRangeByHeader(string! headerName, string? tableName, int headerRow, bool includeHeader, bool normalizeHeader, out string! range) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelSheet.TryGetColumnStyleByHeader(string! header, bool includeHeader, out OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! builder, out int columnIndex, OfficeIMO.Excel.ExcelReaderOptions? options = null, bool preferDirectTabularMetadata = true) -> bool
 *REMOVED*OfficeIMO.Excel.ExcelSheet.UpdateDataValidationMessages(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationMessageOptions!>! update) -> void
 *REMOVED*OfficeIMO.Excel.ExcelSheet.WriteChartData(OfficeIMO.Excel.ExcelChartData! data, int startRow = 1, int startColumn = 1, string? categoryHeader = null, bool includeHeaderRow = true, bool numericCategories = false, OfficeIMO.Excel.ExcelChartDataOrientation orientation = OfficeIMO.Excel.ExcelChartDataOrientation.Vertical) -> OfficeIMO.Excel.ExcelChartDataRange!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.WriteData(System.Data.DataTable! data, int row = 1, int column = 1, bool includeHeaders = true, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Excel.ExcelSheet.WriteData<T>(System.Collections.Generic.IEnumerable<T>! data, bool includeHeaders = true, int row = 1) -> void
+*REMOVED*OfficeIMO.Excel.ExcelSheet.WriteData<T>(System.Collections.Generic.IEnumerable<T>! data, bool includeHeaders, int row, params (string! Header, System.Func<T, object?>! Selector)[]! columns) -> void
 *REMOVED*OfficeIMO.Excel.ExcelSheetPageMargins.Footer.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Excel.ExcelSheetPageMargins.Header.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Excel.ExcelSheetPageSetup.DifferentOddEven.get -> bool
@@ -738,6 +753,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelSheetScope.ModernChart(OfficeIMO.Excel.ExcelChartData! data, int row, int column, OfficeIMO.Excel.ExcelModernChartType chartType, string? title = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.Excel.ExcelModernChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 *REMOVED*OfficeIMO.Excel.ExcelSheetScope.RowHeight(int rowIndex, OfficeIMO.Excel.ExcelColumnWidth height) -> OfficeIMO.Excel.ExcelSheetScope!
 *REMOVED*OfficeIMO.Excel.ExcelSheetScope.Table(System.Data.DataTable! data, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+*REMOVED*OfficeIMO.Excel.ExcelSheetScope.Table(string! range, bool hasHeader = true, string? name = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Sanitize, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 *REMOVED*OfficeIMO.Excel.ExcelSheetScope.Table<T>(System.Collections.Generic.IEnumerable<T>! rows, (string! Header, System.Func<T, object?>! Selector)[]! columns, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 *REMOVED*OfficeIMO.Excel.ExcelSheetScope.TableStyle(string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelSheetScope!
 *REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions
@@ -766,6 +782,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlReport
 *REMOVED*OfficeIMO.Excel.ExcelStyleDefinition.Underline.get -> OfficeIMO.Excel.ExcelUnderlineStyle?
 *REMOVED*OfficeIMO.Excel.ExcelStyleDefinition.Underline.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelTable.Column(string! headerName, bool includeHeader = false, bool normalizeHeader = true) -> OfficeIMO.Excel.ExcelRange!
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null) -> void
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInspectionInfo
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInspectionInfo.ExcelTableColumnInspectionInfo() -> void
@@ -1313,6 +1330,8 @@
 *REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Row(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, int value) -> OfficeIMO.Excel.ExcelChartOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Title(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Width(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelColumnFormatRule.FromFormat(string! header, string! numberFormat, bool includeHeader = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatRule!
+*REMOVED*static OfficeIMO.Excel.ExcelColumnFormatRule.FromPreset(string! header, OfficeIMO.Excel.ExcelNumberPreset preset, int decimals = 2, System.Globalization.CultureInfo? culture = null, bool includeHeader = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatRule!
 *REMOVED*static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.Underline(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.Excel.ExcelUnderlineStyle underlineStyle) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 *REMOVED*static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.VerticalTextAlignment(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.Excel.ExcelVerticalTextAlignment alignment) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 *REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Excel.ExcelCreateOptions!
@@ -1682,6 +1701,9 @@ OfficeIMO.Excel.ExcelChartSheet.Chart.get -> OfficeIMO.Excel.ExcelChart?
 OfficeIMO.Excel.ExcelChartSheet.Hidden.get -> bool
 OfficeIMO.Excel.ExcelChartSheet.Name.get -> string!
 OfficeIMO.Excel.ExcelChartSheet.Remove() -> void
+OfficeIMO.Excel.ExcelColumnFormatPlan.Add(string! header, OfficeIMO.Excel.ExcelNumberPreset preset, int decimals = 2, System.Globalization.CultureInfo? culture = null, bool includeHeaderRow = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatPlan!
+OfficeIMO.Excel.ExcelColumnFormatPlan.AddFormat(string! header, string! numberFormat, bool includeHeaderRow = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatPlan!
+OfficeIMO.Excel.ExcelColumnFormatRule.IncludeHeaderRow.get -> bool
 OfficeIMO.Excel.ExcelConnector
 OfficeIMO.Excel.ExcelConnector.AltText.get -> string!
 OfficeIMO.Excel.ExcelConnector.AltText.set -> void
@@ -1761,6 +1783,7 @@ OfficeIMO.Excel.ExcelDocument.GetNamedRanges(OfficeIMO.Excel.ExcelSheet? scope =
 OfficeIMO.Excel.ExcelDocument.GetVbaProjectBytes(long maxBytes = 67108864) -> byte[]?
 OfficeIMO.Excel.ExcelDocument.HasVbaProject.get -> bool
 OfficeIMO.Excel.ExcelDocument.ImportSheet(OfficeIMO.Excel.ExcelSheet! sourceSheet, string! newSheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode = OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize, OfficeIMO.Excel.ExcelSheetImportOptions? options = null) -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelDocument.InsertDataSet(System.Data.DataSet! dataSet, bool createTables = true, OfficeIMO.Excel.ExcelTableStyle tableStyle = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeHeaderRow = true, bool includeAutoFilter = true, bool autoFit = false, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookInfo!
 OfficeIMO.Excel.ExcelDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 67108864) -> OfficeIMO.OfficeVbaProjectInfo?
 OfficeIMO.Excel.ExcelDocument.LegacyXlsChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsChartSheet!>!
@@ -2065,6 +2088,7 @@ OfficeIMO.Excel.ExcelRange.NumberFormat.get -> string?
 OfficeIMO.Excel.ExcelRange.NumberFormat.set -> void
 OfficeIMO.Excel.ExcelRange.ShrinkToFit.get -> bool
 OfficeIMO.Excel.ExcelRange.ShrinkToFit.set -> void
+OfficeIMO.Excel.ExcelRange.SortByColumn(int columnOffset, bool ascending = true, bool hasHeaderRow = true) -> OfficeIMO.Excel.ExcelRange!
 OfficeIMO.Excel.ExcelRange.Strikethrough.get -> bool
 OfficeIMO.Excel.ExcelRange.Strikethrough.set -> void
 OfficeIMO.Excel.ExcelRange.TextRotation.get -> int
@@ -2227,13 +2251,17 @@ OfficeIMO.Excel.ExcelSheet.AddShape(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLe
 OfficeIMO.Excel.ExcelSheet.AddShape(int row, int column, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
 OfficeIMO.Excel.ExcelSheet.AddShape(string! cellOrRange, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
 OfficeIMO.Excel.ExcelSheet.AddTable(System.Data.DataTable! data, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelSheet.AddTable(string! range, bool hasHeaderRow = true, string? name = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Sanitize) -> OfficeIMO.Excel.ExcelTable!
 OfficeIMO.Excel.ExcelSheet.AddTable<T>(System.Collections.Generic.IEnumerable<T>! rows, (string! Header, System.Func<T, object?>! Selector)[]! columns, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelSheet.ApplyColumnFormatPlan(OfficeIMO.Excel.ExcelColumnFormatPlan! plan, bool includeHeaderRow = false, bool autoFit = false, int? headerRow = null, OfficeIMO.Excel.ExcelReaderOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnFormatResult!>!
 OfficeIMO.Excel.ExcelSheet.ApplyNamedStyle(string! name, string! range, int maxCells = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Excel.ExcelSheet.Calculate() -> int
+OfficeIMO.Excel.ExcelSheet.ColumnStyleByHeader(string! header, bool includeHeaderRow = false, OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 OfficeIMO.Excel.ExcelSheet.Connectors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConnector!>!
 OfficeIMO.Excel.ExcelSheet.CreateDataReader(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookDataReader!
 OfficeIMO.Excel.ExcelSheet.DefaultRowHeight.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
+OfficeIMO.Excel.ExcelSheet.GetColumnRangeByHeader(string! headerName, string? tableName = null, int headerRow = 0, bool includeHeaderRow = false, bool normalizeHeader = true) -> string!
 OfficeIMO.Excel.ExcelSheet.GetConnector(string! name) -> OfficeIMO.Excel.ExcelConnector?
 OfficeIMO.Excel.ExcelSheet.GetGroup(string! name) -> OfficeIMO.Excel.ExcelGroupShape?
 OfficeIMO.Excel.ExcelSheet.GetInCellImages(long maxTotalImageBytes = 64000000) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelInCellImage!>!
@@ -2243,6 +2271,7 @@ OfficeIMO.Excel.ExcelSheet.GetShape(string! name) -> OfficeIMO.Excel.ExcelShape?
 OfficeIMO.Excel.ExcelSheet.GroupShapes(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelDrawingObject!>! drawings, string? name = null) -> OfficeIMO.Excel.ExcelGroupShape!
 OfficeIMO.Excel.ExcelSheet.Groups.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelGroupShape!>!
 OfficeIMO.Excel.ExcelSheet.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelImage!>!
+OfficeIMO.Excel.ExcelSheet.InsertDataReader(System.Data.IDataReader! reader, int startRow = 1, int startColumn = 1, bool includeHeaderRow = true, string? tableName = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, bool createTable = true, bool autoFit = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDataReaderInsertResult!
 OfficeIMO.Excel.ExcelSheet.MaterializePivotTable(string! pivotTableName, OfficeIMO.Excel.ExcelMutationPlanOptions? options = null, System.DateTime? referenceDate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelPivotMaterializationResult!
 OfficeIMO.Excel.ExcelSheet.RemoveHyperlink(int row, int column) -> bool
 OfficeIMO.Excel.ExcelSheet.RemoveHyperlink(string! a1) -> bool
@@ -2258,8 +2287,13 @@ OfficeIMO.Excel.ExcelSheet.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? opti
 OfficeIMO.Excel.ExcelSheet.ToImageAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OfficeImageExportResult!>!>!
 OfficeIMO.Excel.ExcelSheet.ToImages(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
 OfficeIMO.Excel.ExcelSheet.ToImagesAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+OfficeIMO.Excel.ExcelSheet.TryGetColumnRangeByHeader(string! headerName, string? tableName, int headerRow, bool includeHeaderRow, bool normalizeHeader, out string! range) -> bool
+OfficeIMO.Excel.ExcelSheet.TryGetColumnStyleByHeader(string! header, bool includeHeaderRow, out OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! builder, out int columnIndex, OfficeIMO.Excel.ExcelReaderOptions? options = null, bool preferDirectTabularMetadata = true) -> bool
 OfficeIMO.Excel.ExcelSheet.UpdateDataValidations(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationInfo!>! update) -> void
 OfficeIMO.Excel.ExcelSheet.WriteChartData(OfficeIMO.OfficeChartData! data, int startRow = 1, int startColumn = 1, string? categoryHeader = null, bool includeHeaderRow = true, bool numericCategories = false, OfficeIMO.Excel.ExcelChartDataOrientation orientation = OfficeIMO.Excel.ExcelChartDataOrientation.Vertical) -> OfficeIMO.Excel.ExcelChartDataRange!
+OfficeIMO.Excel.ExcelSheet.WriteData(System.Data.DataTable! data, int row = 1, int column = 1, bool includeHeaderRow = true, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Excel.ExcelSheet.WriteData<T>(System.Collections.Generic.IEnumerable<T>! data, bool includeHeaderRow = true, int row = 1) -> void
+OfficeIMO.Excel.ExcelSheet.WriteData<T>(System.Collections.Generic.IEnumerable<T>! data, bool includeHeaderRow, int row, params (string! Header, System.Func<T, object?>! Selector)[]! columns) -> void
 OfficeIMO.Excel.ExcelSheetImportOptions
 OfficeIMO.Excel.ExcelSheetImportOptions.CopyExternalWorkbookReferences.get -> bool
 OfficeIMO.Excel.ExcelSheetImportOptions.CopyExternalWorkbookReferences.set -> void
@@ -2315,6 +2349,7 @@ OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.
 OfficeIMO.Excel.ExcelSheetScope.DefaultRowHeight(OfficeIMO.OfficeLength height, bool hidden = false, bool save = true) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.FreezeRows(int rows, int columns = 0) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.RowHeight(int rowIndex, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Table(string! range, bool hasHeaderRow = true, string? name = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Sanitize, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.TableStyle(string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle? style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetView.Split(OfficeIMO.OfficeLength leftPaneWidth = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength topPaneHeight = default(OfficeIMO.OfficeLength), string? topLeftCell = null, OfficeIMO.Excel.ExcelPane? activePane = null) -> OfficeIMO.Excel.ExcelSheetView!
 OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
@@ -2345,6 +2380,7 @@ OfficeIMO.Excel.ExcelStyleDefinition.UnderlineStyle.get -> OfficeIMO.OfficeTextD
 OfficeIMO.Excel.ExcelStyleDefinition.UnderlineStyle.set -> void
 OfficeIMO.Excel.ExcelTable.CalculatedColumn(string! headerName, string! formula) -> OfficeIMO.Excel.ExcelTable!
 OfficeIMO.Excel.ExcelTable.ClearCalculatedColumn(string! headerName) -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelTable.Column(string! headerName, bool includeHeaderRow = false, bool normalizeHeader = true) -> OfficeIMO.Excel.ExcelRange!
 OfficeIMO.Excel.ExcelTable.Columns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelTableColumnInfo!>!
 OfficeIMO.Excel.ExcelTable.HasHeaderRow.get -> bool
 OfficeIMO.Excel.ExcelTable.HasTotalsRow.get -> bool
@@ -2821,6 +2857,8 @@ static OfficeIMO.Excel.ExcelChartOptionsFluent.Title<TSelf>(this TSelf! excelCha
 static OfficeIMO.Excel.ExcelChartOptionsFluent.UseClassicChart<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.Waterfall<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelWaterfallChartOptions!>! configure) -> TSelf!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.Width<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
+static OfficeIMO.Excel.ExcelColumnFormatRule.FromFormat(string! header, string! numberFormat, bool includeHeaderRow = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatRule!
+static OfficeIMO.Excel.ExcelColumnFormatRule.FromPreset(string! header, OfficeIMO.Excel.ExcelNumberPreset preset, int decimals = 2, System.Globalization.CultureInfo? culture = null, bool includeHeaderRow = false, bool autoFit = false) -> OfficeIMO.Excel.ExcelColumnFormatRule!
 static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.Baseline(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.OfficeTextBaseline alignment) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.UnderlineStyle(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.OfficeTextDecorationStyle underlineStyle) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.AltText(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, string? value) -> OfficeIMO.Excel.ExcelConnectorOptions!

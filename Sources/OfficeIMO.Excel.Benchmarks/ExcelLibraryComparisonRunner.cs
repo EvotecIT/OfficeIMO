@@ -1660,7 +1660,7 @@ internal static partial class ExcelLibraryComparisonRunner {
     private static byte[] OfficeImoWriteDataSetTablesBytes(DataSet dataSet, bool autoFit = false, bool includeHeaders = true) {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
-            document.InsertDataSet(dataSet, includeHeaders: includeHeaders, autoFit: autoFit);
+            document.InsertDataSet(dataSet, includeHeaderRow: includeHeaders, autoFit: autoFit);
             document.Save(stream);
             AssertOfficeImoDirectPackageWriter(document, "DataSet comparison");
         }

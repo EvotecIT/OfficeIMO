@@ -254,7 +254,7 @@ namespace OfficeIMO.Tests {
             if (source == "Objects") {
                 document.AddSheet("Data").WriteData(new[] {
                     new HeaderlessDateStyleRow(), new HeaderlessDateStyleRow()
-                }, includeHeaders: false);
+                }, includeHeaderRow: false);
             } else {
                 var table = new DataTable("Data");
                 table.Columns.Add("Id", typeof(int));
@@ -265,9 +265,9 @@ namespace OfficeIMO.Tests {
                 if (source == "DataSet") {
                     var dataSet = new DataSet();
                     dataSet.Tables.Add(table);
-                    document.InsertDataSet(dataSet, createTables: false, includeHeaders: false, includeAutoFilter: false);
+                    document.InsertDataSet(dataSet, createTables: false, includeHeaderRow: false, includeAutoFilter: false);
                 } else {
-                    document.AddSheet("Data").WriteData(table, includeHeaders: false, mode: source == "ParallelDataTable" ? ExcelExecutionMode.Parallel : ExcelExecutionMode.Sequential);
+                    document.AddSheet("Data").WriteData(table, includeHeaderRow: false, mode: source == "ParallelDataTable" ? ExcelExecutionMode.Parallel : ExcelExecutionMode.Sequential);
                 }
             }
 

@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 document.Save(destination, ExcelFileFormat.Xlsb, new ExcelSaveOptions { XlsbUseSharedStrings = sharedStrings });
             } else {
                 var rows = new SnapshotXlsbRows(aboveCaptureLimit: route == "staged");
-                var tabular = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+                var tabular = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
                 Assert.True(XlsbNewPackageWriter.TryWriteDirectTabular(document, tabular, destination, CancellationToken.None, sharedStrings));
             }
             byte[] bytes = destination.ToArray();

@@ -59,7 +59,7 @@ Unsupported checks are reported as not applicable. For Word, use Security to che
 
 Accessibility runs the Office Accessibility Checker rules on Word, Excel and PowerPoint files (alternative text, table headers, document title and language, headings, link text, contrast, slide titles, merged cells, hidden sheets and blank spacing) and the PDF/UA-1 Matterhorn Protocol conditions on PDF files. PDF conditions that need a person's judgement are reported as warnings, never as passed.
 
-Compliance assesses a PDF against its formal profile (PDF/A, PDF/UA, PDF/X); set Profile, Proof and ExternalValidation through Options. A Structure check with a DifferencePath (and optional Rewrite policy) in Options proves which signals a PDF rewrite preserved.
+Compliance assesses a PDF against its formal profile (PDF/A, PDF/UA, PDF/X); set Profile, Proof and ExternalValidationResults through Options. A Structure check with a DifferencePath (and optional Rewrite policy) in Options proves which signals a PDF rewrite preserved.
 
 ## EXAMPLES
 
@@ -88,7 +88,7 @@ Test-OfficeDocument -Path .\Deck.pptx -Check Accessibility -Sarif | Set-Content 
 ### EXAMPLE 4
 ```powershell
 $verapdf = [OfficeIMO.Pdf.PdfExternalValidationResult]::new('VeraPdf', 'Passed', 'veraPDF', 'PDF/A-3B passed')
-Test-OfficeDocument -Path .\Invoice.pdf -Check Compliance -Options @{ Profile = 'PdfA3B'; Proof = $true; ExternalValidation = @($verapdf) }
+Test-OfficeDocument -Path .\Invoice.pdf -Check Compliance -Options @{ Profile = 'PdfA3B'; Proof = $true; ExternalValidationResults = @($verapdf) }
 ```
 
 

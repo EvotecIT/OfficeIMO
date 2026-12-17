@@ -46,7 +46,7 @@ public sealed class ExcelXlsbTableTests {
             for (int row = 2; row <= 4; row++) sheet.Cell(row, 3).Formula("Sales[@Amount]*2");
             sheet.Cell(5, 1).Value("Total");
             sheet.Cell(5, 3).Formula("SUM(Sales[Double])/2");
-            sheet.AddTable("A1:C5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
+            sheet.AddTable("A1:C5", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
         }, package => {
             // The public table API has no calculated-column or custom-totals setters; state them in the table definition.
             Table table = SingleTable(package);
@@ -77,7 +77,7 @@ public sealed class ExcelXlsbTableTests {
             WriteRows(sheet, 1, 1, new[] { "Region", "Amount", "Double" },
                 new object[] { "North", 10 }, new object[] { "South", 20 }, new object[] { "East", 30 });
             sheet.Cell(5, 1).Value("Total");
-            sheet.AddTable("A1:C5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
+            sheet.AddTable("A1:C5", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
         }, package => {
             Table table = SingleTable(package);
             table.TotalsRowCount = 1U;
@@ -209,7 +209,7 @@ public sealed class ExcelXlsbTableTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteRows(sheet, 1, 1, new[] { "Amount", " Amount " }, new object[] { 1, 10 }, new object[] { 2, 20 });
-            sheet.AddTable("A1:B3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
             sheet.Cell(5, 1).Formula("SUM(Sales[[ Amount ]])");
         });
 
@@ -322,7 +322,7 @@ public sealed class ExcelXlsbTableTests {
         ExcelSheet sheet = loaded["Data"];
         sheet.Cell(10, 1).Value("Code");
         sheet.Cell(11, 1).Value("A");
-        sheet.AddTable("A10:A11", hasHeader: true, name: "Codes");
+        sheet.AddTable("A10:A11", hasHeaderRow: true, name: "Codes");
 
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("add or remove tables", error.Message, StringComparison.Ordinal);
@@ -409,24 +409,24 @@ public sealed class ExcelXlsbTableTests {
             new object[] { "North", "Apples", 10 }, new object[] { "South", "Pears", 20 }, new object[] { "East", "Plums", 30 });
         switch (shape) {
             case "HeaderAndFilter":
-                sheet.AddTable("A1:C4", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 break;
             case "StyleFlagsWithoutFilter":
-                sheet.AddTable("A1:C4", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleLight9, includeAutoFilter: false);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleLight9, includeAutoFilter: false);
                 sheet.TableStyle("Sales", ExcelTableStyle.TableStyleLight9, showFirstColumn: true, showLastColumn: true,
                     showRowStripes: false, showColumnStripes: true);
                 break;
             case "NoHeaderRow":
-                sheet.AddTable("A2:C4", hasHeader: false, name: "Sales", style: ExcelTableStyle.TableStyleMedium9, includeAutoFilter: false);
+                sheet.AddTable("A2:C4", hasHeaderRow: false, name: "Sales", style: ExcelTableStyle.TableStyleMedium9, includeAutoFilter: false);
                 break;
             case "TotalsRow":
-                sheet.AddTable("A1:C4", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sheet.SetTableTotalsByName("Sales", new Dictionary<string, ExcelTableTotalsFunction> { ["Amount"] = ExcelTableTotalsFunction.Sum });
                 break;
             case "TwoTablesOnOneSheet":
-                sheet.AddTable("A1:C4", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 WriteRows(sheet, 1, 5, new[] { "Code", "Region name" }, new object[] { "N", "North" }, new object[] { "S", "South" });
-                sheet.AddTable("E1:F3", hasHeader: true, name: "Regions", style: ExcelTableStyle.TableStyleLight1, includeAutoFilter: false);
+                sheet.AddTable("E1:F3", hasHeaderRow: true, name: "Regions", style: ExcelTableStyle.TableStyleLight1, includeAutoFilter: false);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(shape), shape, null);

@@ -71,7 +71,7 @@ for (int i = 0; i < products.Length; i++)
 int totalsRow = products.Length + 2;
 var salesTable = sheet.AddTable(
     $"A1:C{totalsRow}",
-    hasHeader: true,
+    hasHeaderRow: true,
     name: "SalesTable",
     style: ExcelTableStyle.TableStyleMedium9);
 salesTable.Totals(

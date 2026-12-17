@@ -305,6 +305,26 @@ public class RtfPdfConverterTests {
     }
 
     [Fact]
+    public void PdfPreservesColoredUnderlinesAndReportsUnsupportedPatterns() {
+        RtfDocument document = RtfDocument.Create();
+        RtfRun run = document.AddParagraph().AddText("Colored");
+        run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
+        run.UnderlineColor = OfficeColor.Red;
+
+        var result = document.ConvertToPdfWithEvidence();
+        var block = Assert.IsType<PdfCore.RichParagraphBlock>(Assert.Single(result.Value.Blocks));
+        var projected = Assert.Single(block.Runs);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, projected.UnderlineStyle);
+        Assert.Equal(OfficeColor.Red, projected.DecorationColor);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "RunFormattingFlattened");
+
+        run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+        var fallback = document.ConvertToPdfWithEvidence();
+        Assert.Contains(fallback.Warnings, warning => warning.Code == "RunFormattingFlattened"
+            && warning.Details["Features"].Contains("underline-style-or-color"));
+    }
+
+    [Fact]
     public void RtfDocument_ToPdfDocumentResult_ReportsFlattenedCharacterFormatting() {
         RtfDocument document = RtfDocument.Create();
         RtfRun run = document.AddParagraph().AddText("Formatted");

@@ -101,12 +101,12 @@ namespace OfficeIMO.Excel {
         internal ExcelDirectTabularSource(
             string sheetName,
             IExcelSheetTabularRowSource rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             bool preserveMissingValues,
             bool useCellValueNumberFormats = false) {
             SheetName = sheetName ?? throw new ArgumentNullException(nameof(sheetName));
             Rows = rows ?? throw new ArgumentNullException(nameof(rows));
-            IncludeHeaderRow = includeHeaders;
+            IncludeHeaderRow = includeHeaderRow;
             PreserveMissingValues = preserveMissingValues;
             UseCellValueNumberFormats = useCellValueNumberFormats;
         }

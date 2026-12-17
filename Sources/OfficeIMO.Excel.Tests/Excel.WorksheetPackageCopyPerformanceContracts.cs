@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 source.Cell(2, 2).Value(125.5m);
                 source.Cell(1, 1).Bold(true);
                 source.Cell(1, 2).Bold(true);
-                source.AddTable("A1:B2", hasHeader: true, name: "SourceSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:B2", hasHeaderRow: true, name: "SourceSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 sourceDocument.Save();
             }
 

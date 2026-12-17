@@ -32,17 +32,17 @@ namespace OfficeIMO.Excel {
             ExcelNumberPreset preset,
             int decimals = 2,
             CultureInfo? culture = null,
-            bool includeHeader = false,
+            bool includeHeaderRow = false,
             bool autoFit = false) {
-            _rules.Add(ExcelColumnFormatRule.FromPreset(header, preset, decimals, culture, includeHeader, autoFit));
+            _rules.Add(ExcelColumnFormatRule.FromPreset(header, preset, decimals, culture, includeHeaderRow, autoFit));
             return this;
         }
 
         /// <summary>
         /// Adds a custom Excel number format for a column resolved by header text.
         /// </summary>
-        public ExcelColumnFormatPlan AddFormat(string header, string numberFormat, bool includeHeader = false, bool autoFit = false) {
-            _rules.Add(ExcelColumnFormatRule.FromFormat(header, numberFormat, includeHeader, autoFit));
+        public ExcelColumnFormatPlan AddFormat(string header, string numberFormat, bool includeHeaderRow = false, bool autoFit = false) {
+            _rules.Add(ExcelColumnFormatRule.FromFormat(header, numberFormat, includeHeaderRow, autoFit));
             return this;
         }
 
@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             string? numberFormat,
             int decimals,
             CultureInfo? culture,
-            bool includeHeader,
+            bool includeHeaderRow,
             bool autoFit) {
             ArgumentException.ThrowIfNullOrWhiteSpace(header);
 
@@ -158,13 +158,13 @@ namespace OfficeIMO.Excel {
             NumberFormat = string.IsNullOrWhiteSpace(numberFormat) ? null : numberFormat;
             Decimals = decimals;
             Culture = culture;
-            IncludeHeader = includeHeader;
+            IncludeHeaderRow = includeHeaderRow;
             AutoFit = autoFit;
         }
 
         // Rules are immutable apart from a writable culture, so only that needs its own copy.
         internal ExcelColumnFormatRule Copy() => Culture is { IsReadOnly: false } culture
-            ? new ExcelColumnFormatRule(Header, Preset, NumberFormat, Decimals, (CultureInfo)culture.Clone(), IncludeHeader, AutoFit)
+            ? new ExcelColumnFormatRule(Header, Preset, NumberFormat, Decimals, (CultureInfo)culture.Clone(), IncludeHeaderRow, AutoFit)
             : this;
 
         /// <summary>Header caption used to resolve the column.</summary>
@@ -183,7 +183,7 @@ namespace OfficeIMO.Excel {
         public CultureInfo? Culture { get; }
 
         /// <summary>Whether the header cell should also receive the format.</summary>
-        public bool IncludeHeader { get; }
+        public bool IncludeHeaderRow { get; }
 
         /// <summary>Whether the resolved column should be auto-fit after formatting.</summary>
         public bool AutoFit { get; }
@@ -196,16 +196,16 @@ namespace OfficeIMO.Excel {
             ExcelNumberPreset preset,
             int decimals = 2,
             CultureInfo? culture = null,
-            bool includeHeader = false,
+            bool includeHeaderRow = false,
             bool autoFit = false) {
-            return new ExcelColumnFormatRule(header, preset, null, decimals, culture, includeHeader, autoFit);
+            return new ExcelColumnFormatRule(header, preset, null, decimals, culture, includeHeaderRow, autoFit);
         }
 
         /// <summary>
         /// Creates a custom number-format rule.
         /// </summary>
-        public static ExcelColumnFormatRule FromFormat(string header, string numberFormat, bool includeHeader = false, bool autoFit = false) {
-            return new ExcelColumnFormatRule(header, null, numberFormat, 0, null, includeHeader, autoFit);
+        public static ExcelColumnFormatRule FromFormat(string header, string numberFormat, bool includeHeaderRow = false, bool autoFit = false) {
+            return new ExcelColumnFormatRule(header, null, numberFormat, 0, null, includeHeaderRow, autoFit);
         }
 
         /// <summary>

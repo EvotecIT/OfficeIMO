@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 2).Value(10d);
                 sheet.Cell(3, 1).Value("Beta");
                 sheet.Cell(3, 2).Value(20d);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "Scores", style: ExcelTableStyle.TableStyleMedium4);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "Scores", style: ExcelTableStyle.TableStyleMedium4);
                 document.Save();
             }
 

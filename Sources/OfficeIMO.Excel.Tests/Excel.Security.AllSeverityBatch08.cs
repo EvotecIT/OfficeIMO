@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).Value("Result");
                 sheet.Cell(2, 1).Value("Ada");
                 sheet.Cell(2, 2).Value(7);
-                sheet.AddTable("A1:B2", hasHeader: true, name: "CalculatedResults", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A1:B2", hasHeaderRow: true, name: "CalculatedResults", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 source.Save();
             }
 

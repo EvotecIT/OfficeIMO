@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 11).Value("B");
             sheet.Cell(2, 10).Formula("1+1");
             sheet.Cell(2, 11).Formula("ROWS([@B])");
-            sheet.AddTable("J1:K2", hasHeader: true, name: "ShapeTable", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("J1:K2", hasHeaderRow: true, name: "ShapeTable", style: ExcelTableStyle.TableStyleMedium2);
             document.SetNamedRange("ShapeRows", "'Reference Shapes'!C1:C3", save: false);
 
             ExcelSheet quotedShapeName = document.AddSheet("ROW(A1)");
@@ -228,7 +228,7 @@ namespace OfficeIMO.Tests {
             structuredSheet.Cell(1, 4).Formula("SUM(IntersectionData[Amount] A2:B2)");
             structuredSheet.AddTable(
                 "A1:B2",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "IntersectionData",
                 style: ExcelTableStyle.TableStyleMedium2);
 
@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).Value("B");
             sheet.Cell(2, 1).Formula("CurrentRowData[@B]");
             sheet.Cell(2, 2).Formula("CurrentRowData[[#This Row],[A]]");
-            sheet.AddTable("A1:B2", hasHeader: true, name: "CurrentRowData", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:B2", hasHeaderRow: true, name: "CurrentRowData", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelSheet crossSource = document.AddSheet("Cross Source");
             crossSource.Cell(2, 1).Formula("CrossRowData[@B]");
@@ -292,7 +292,7 @@ namespace OfficeIMO.Tests {
             crossTable.Cell(1, 2).Value("B");
             crossTable.Cell(2, 1).Value(1d);
             crossTable.Cell(2, 2).Formula("'Cross Source'!A2");
-            crossTable.AddTable("A1:B2", hasHeader: true, name: "CrossRowData", style: ExcelTableStyle.TableStyleMedium2);
+            crossTable.AddTable("A1:B2", hasHeaderRow: true, name: "CrossRowData", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
             ExcelFormulaDependencyNode first = Assert.IsType<ExcelFormulaDependencyNode>(graph.FindNode("Current Row", "A2"));
@@ -323,7 +323,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Formula("A2");
             sheet.Cell(2, 3).Value(1d);
             sheet.Cell(2, 5).Formula("SUM(Sales[[#Data],[B]:[C]])");
-            sheet.AddTable("A1:C2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:C2", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
             ExcelFormulaDependencyNode implicitData = Assert.IsType<ExcelFormulaDependencyNode>(
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(2d);
             sheet.Cell(1, 4).Formula("SUM(BracketData[Cost '[ old])");
             sheet.Cell(2, 4).Formula("SUM(BracketData[Cost '] new])");
-            sheet.AddTable("A1:B2", hasHeader: true, name: "BracketData", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:B2", hasHeaderRow: true, name: "BracketData", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
             ExcelFormulaDependencyNode escapedOpening = Assert.IsType<ExcelFormulaDependencyNode>(
@@ -385,7 +385,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 7).Formula("IF([@B]>10,1,0)");
             sheet.Cell(2, 8).Formula("[@B]");
             sheet.Cell(4, 8).Formula("[@B]");
-            sheet.AddTable("A1:H2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:H2", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
 
             int calculated = document.Calculate();
             Assert.True(sheet.TryGetCachedFormulaValue(2, 3, out string? atValue));
@@ -420,7 +420,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 5).Formula("SUM(Sales[[#Data], [A] : [C]])");
             sheet.Cell(2, 5).Formula("SUM(Sales[[#Headers],[#Data],[B]])");
             sheet.Cell(3, 5).Formula("SUM(Sales[[#Data],[#Totals],[B]])");
-            sheet.AddTable("A1:C3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:C3", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
                 Table table = Assert.Single(workbookPart.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
                 table.TotalsRowShown = true;
@@ -473,7 +473,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 5).Formula("[Book.xlsx]Sheet1!RemoteName");
             sheet.AddTable(
                 "A1:E3",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "UnqualifiedCurrentRowData",
                 style: ExcelTableStyle.TableStyleMedium2);
 
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 5).Value("Other");
             sheet.Cell(2, 4).Value(1d);
             sheet.Cell(2, 5).Value(2d);
-            sheet.AddTable("D1:E2", hasHeader: true, name: "LexicalData", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("D1:E2", hasHeaderRow: true, name: "LexicalData", style: ExcelTableStyle.TableStyleMedium2);
             sheet.Cell(4, 1).Formula("LET(Input,LexicalData[[#Headers],[Amount]],Input)");
             ExcelSheet quotedQualifier = document.AddSheet("O'A,B)");
             quotedQualifier.Cell(1, 1).Value(5d);
@@ -570,7 +570,7 @@ namespace OfficeIMO.Tests {
             other.Cell(2, 1).Value(2d);
             other.Cell(2, 2).Value("Row");
             other.Cell(2, 3).Formula("OtherSales[@Amount]+1");
-            other.AddTable("A1:C2", hasHeader: true, name: "OtherSales", style: ExcelTableStyle.TableStyleMedium2);
+            other.AddTable("A1:C2", hasHeaderRow: true, name: "OtherSales", style: ExcelTableStyle.TableStyleMedium2);
             Assert.Equal(1, other.Calculate());
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
@@ -638,7 +638,7 @@ namespace OfficeIMO.Tests {
                 structured.Cell(1, 2).Value("A1");
                 structured.Cell(2, 2).Value(2d);
                 structured.Cell(2, 3).Formula("SUM(Sales[A1])");
-                structured.AddTable("A1:B2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+                structured.AddTable("A1:B2", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
 
                 ExcelSheet sales = document.AddSheet("Sales");
                 sales.Cell(1, 1).Value(5d);
@@ -765,7 +765,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Formula("C2");
             sheet.Cell(2, 3).Formula("SUM(TableAlias)");
             sheet.Cell(1, 4).Formula("SUM(\\Sales[Amount])");
-            sheet.AddTable("A1:A2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:A2", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
                 Table table = Assert.Single(workbookPart.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
                 table.Name = "\\Sales";

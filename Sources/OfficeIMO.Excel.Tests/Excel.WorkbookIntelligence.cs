@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).Value(10);
                 sheet.Cell(1, 3).Formula("SUM(B1:B1)");
                 sheet.AddComment("A1", "Needs customer binding", author: "Reviewer", initials: "RV");
-                sheet.AddTable("A1:C1", hasHeader: true, name: "DataTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C1", hasHeaderRow: true, name: "DataTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.SetNamedRange("CustomerCell", "'Data'!A1", save: false);
                 document.AddPowerQueryMetadata(new ExcelPowerQueryMetadataOptions {
                     Name = "CustomerQuery",
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Northwind");
                 sheet.Cell(1, 2).Value(10);
                 sheet.Cell(1, 3).Formula("SUM(B1:B1)");
-                sheet.AddTable("A1:C1", hasHeader: true, name: "OtherTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C1", hasHeaderRow: true, name: "OtherTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.Save();
             }
 

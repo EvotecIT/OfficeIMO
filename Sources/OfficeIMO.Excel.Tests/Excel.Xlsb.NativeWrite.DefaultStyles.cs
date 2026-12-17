@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 1).Value("value");
                 document.AddSheet("Other").Cell(1, 1).Value("other");
             } else {
-                sheet.WriteData(new[] { "value" }, includeHeaders: true, row: 1, ("Text", static value => value));
+                sheet.WriteData(new[] { "value" }, includeHeaderRow: true, row: 1, ("Text", static value => value));
             }
 
             byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = sharedStrings });
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             rows.Values[0][2] = null;
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data");
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
             using var destination = new MemoryStream();
 
             Assert.True(XlsbNewPackageWriter.TryWriteDirectTabular(

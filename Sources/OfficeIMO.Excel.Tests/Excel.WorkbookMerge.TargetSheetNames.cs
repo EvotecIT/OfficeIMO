@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 orders.Cell(1, 2).Value("Tax");
                 orders.Cell(2, 1).Value(100);
                 orders.Cell(2, 2).Formula("OrderLines[[#This Row],[Amount]]*Rates!$A$1");
-                orders.AddTable("A1:B2", hasHeader: true, name: "OrderLines", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                orders.AddTable("A1:B2", hasHeaderRow: true, name: "OrderLines", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Save();
             }
 

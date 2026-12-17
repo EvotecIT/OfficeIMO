@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// <summary>Validates native document structure, schema, security, accessibility or compliance without changing the input.</summary>
 /// <para>Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability, accessibility, rewrite and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</para>
 /// <para>Accessibility runs the Office Accessibility Checker rules on Word, Excel and PowerPoint files (alternative text, table headers, document title and language, headings, link text, contrast, slide titles, merged cells, hidden sheets and blank spacing) and the PDF/UA-1 Matterhorn Protocol conditions on PDF files. PDF conditions that need a person's judgement are reported as warnings, never as passed.</para>
-/// <para>Compliance assesses a PDF against its formal profile (PDF/A, PDF/UA, PDF/X); set Profile, Proof and ExternalValidation through Options. A Structure check with a DifferencePath (and optional Rewrite policy) in Options proves which signals a PDF rewrite preserved.</para>
+/// <para>Compliance assesses a PDF against its formal profile (PDF/A, PDF/UA, PDF/X); set Profile, Proof and ExternalValidationResults through Options. A Structure check with a DifferencePath (and optional Rewrite policy) in Options proves which signals a PDF rewrite preserved.</para>
 /// <example>
 /// <summary>Validate workbook structure</summary>
 /// <code>Test-OfficeDocument -Path .\Reports\Sales.xlsx</code>
@@ -29,7 +29,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// <example>
 /// <summary>Assess PDF/A readiness with external validator proof</summary>
 /// <code>$verapdf = [OfficeIMO.Pdf.PdfExternalValidationResult]::new('VeraPdf', 'Passed', 'veraPDF', 'PDF/A-3B passed')
-/// Test-OfficeDocument -Path .\Invoice.pdf -Check Compliance -Options @{ Profile = 'PdfA3B'; Proof = $true; ExternalValidation = @($verapdf) }</code>
+/// Test-OfficeDocument -Path .\Invoice.pdf -Check Compliance -Options @{ Profile = 'PdfA3B'; Proof = $true; ExternalValidationResults = @($verapdf) }</code>
 /// </example>
 /// <example>
 /// <summary>Prove a PDF rewrite kept its signals</summary>

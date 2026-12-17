@@ -8,6 +8,23 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Fact]
+    public void NumberingStrikeStyleSurvivesToggleAndReload() {
+        using var document = WordDocument.Create();
+        var list = document.AddList(WordListStyle.BulletedChars);
+        list.AddItem("Text");
+        list.StrikethroughStyle(OfficeTextDecorationStyle.Double).Strikethrough();
+        Assert.Throws<ArgumentOutOfRangeException>(() => list.StrikethroughStyle = OfficeTextDecorationStyle.Wavy);
+        using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        var saved = Assert.Single(loaded.Lists);
+        Assert.True(saved.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, saved.StrikethroughStyle);
+        saved.Strikethrough(false);
+        Assert.Equal(OfficeTextDecorationStyle.None, saved.StrikethroughStyle);
+        saved.Strikethrough();
+        Assert.Equal(OfficeTextDecorationStyle.Single, saved.StrikethroughStyle);
+    }
+
+    [Fact]
     public void Test_CreatingWordDocumentWithLists() {
         var filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithLists.docx");
         using (var document = WordDocument.Create(filePath)) {

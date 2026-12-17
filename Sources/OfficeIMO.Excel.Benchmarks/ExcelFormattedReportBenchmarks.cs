@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel.Benchmarks {
                     sheet.Cell(1, column).Bold().FillColor(OfficeColor.Parse("D9EAF7")).Color(OfficeColor.Parse("1F4E79"));
                 }
                 if (StyleInBatch) sheet.Batch(WriteRows); else WriteRows(sheet);
-                sheet.AddTable("A1:L" + (RowCount + 1), hasHeader: true, name: "Report", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:L" + (RowCount + 1), hasHeaderRow: true, name: "Report", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sheet.View.Freeze(1, 0);
                 for (int column = 1; column <= Columns; column++) {
                     sheet.ColumnWidth(column, OfficeIMO.Excel.ExcelColumnWidth.Characters(18 + column));

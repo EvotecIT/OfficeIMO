@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
                     }
                     tableName = sheet.AddTableAndGetName(
                         range,
-                        hasHeader: true,
+                        hasHeaderRow: true,
                         requestedTableName,
                         ExcelTableStyle.TableStyleMedium2,
                         includeAutoFilter: true,

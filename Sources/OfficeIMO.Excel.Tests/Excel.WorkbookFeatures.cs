@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(4, 2).Value(20d);
                 sheet.AddComment(3, 1, "temporary comment", author: "Tester", initials: "TT");
 
-                sheet.Range("A1:B4").SortByColumn(2, ascending: true, hasHeader: true);
+                sheet.Range("A1:B4").SortByColumn(2, ascending: true, hasHeaderRow: true);
                 Assert.Equal("Alice", sheet.Cell(2, 1).GetValue<string>());
                 Assert.Equal(10d, sheet.Cell(2, 2).GetValue<double>());
                 Assert.True(sheet.HasComment(2, 1));
@@ -209,10 +209,10 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 2).Value(100);
                 sheet.Cell(3, 1).Value("EMEA");
                 sheet.Cell(3, 2).Value(200);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium2);
 
                 Assert.Equal("B2:B3", sheet.GetColumnRangeByHeader("Sales Amount"));
-                Assert.Equal("B1:B3", sheet.GetColumnRangeByHeader("Sales Amount", includeHeader: true));
+                Assert.Equal("B1:B3", sheet.GetColumnRangeByHeader("Sales Amount", includeHeaderRow: true));
                 Assert.Equal("B2:B3", sheet.GetColumnRangeByHeader("Sales   Amount", tableName: "SalesTable"));
 
                 ExcelRange tableColumn = sheet.Table("SalesTable").Column("sales amount");
@@ -1621,7 +1621,7 @@ namespace OfficeIMO.Tests
                 sheet.AddComment(3, 1, "moves with Two", author: "Tester");
 
                 Assert.Equal(2, document.Calculate());
-                sheet.Range("A1:B3").SortByColumn(2, ascending: true, hasHeader: true);
+                sheet.Range("A1:B3").SortByColumn(2, ascending: true, hasHeaderRow: true);
 
                 Assert.Equal("Two", sheet.Cell(2, 1).GetValue<string>());
                 Assert.True(sheet.HasComment(2, 1));
@@ -1644,7 +1644,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).Value(1);
             sheet.Cell(2, 2).Value("First");
 
-            sheet.Range("A1:B2").SortByColumn(1, ascending: true, hasHeader: false);
+            sheet.Range("A1:B2").SortByColumn(1, ascending: true, hasHeaderRow: false);
 
             using var bytes = new MemoryStream(document.ToBytes());
             using var reopened = ExcelDocument.Load(bytes);
@@ -1684,7 +1684,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 ExcelSheet sheet = document.Sheets[0];
-                sheet.Range("A1:B4").SortByColumn(2, ascending: true, hasHeader: true);
+                sheet.Range("A1:B4").SortByColumn(2, ascending: true, hasHeaderRow: true);
                 document.Save();
             }
 
@@ -1998,7 +1998,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 2).Formula("A2");
                 sheet.Cell(3, 2).Formula("A3");
 
-                sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeader: true);
+                sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeaderRow: true);
                 document.Save();
             }
 
@@ -2028,7 +2028,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 1).Value(2d);
                 sheet.Cell(3, 1).Value(1d);
 
-                sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeader: true);
+                sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeaderRow: true);
                 document.Save();
             }
 

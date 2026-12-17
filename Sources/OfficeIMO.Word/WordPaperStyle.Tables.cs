@@ -8,14 +8,14 @@ namespace OfficeIMO.Word;
 public sealed partial class WordPaperStyle {
     /// <summary>Applies horizontal hairlines, a muted header, and matched header/value alignment for numeric columns. Cell fills are retained.</summary>
     /// <param name="table">The table to style.</param>
-    /// <param name="hasHeader">Whether the first row contains column labels.</param>
+    /// <param name="hasHeaderRow">Whether the first row contains column labels.</param>
     /// <param name="allowRowSplit">Whether long evidence rows may continue on another page.</param>
     /// <param name="alignNumericColumns">Whether columns containing only numbers should align right, including their headers.</param>
-    public void ApplyTable(WordTable table, bool hasHeader = true, bool allowRowSplit = false, bool alignNumericColumns = true) {
+    public void ApplyTable(WordTable table, bool hasHeaderRow = true, bool allowRowSplit = false, bool alignNumericColumns = true) {
         ArgumentNullException.ThrowIfNull(table);
         table.Style = WordTableStyle.TableNormal;
         table.Width = WordTableWidth.Percent(100);
-        table.RepeatHeaderRow = hasHeader;
+        table.RepeatHeaderRow = hasHeaderRow;
         table.AllowRowBreakAcrossPages = allowRowSplit;
         table.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Nil, bottomStyle: WordBorderStyle.Nil,
             leftStyle: WordBorderStyle.Nil, rightStyle: WordBorderStyle.Nil,
@@ -31,7 +31,7 @@ public sealed partial class WordPaperStyle {
         var numericColumns = new HashSet<int>();
         if (alignNumericColumns) {
             for (int column = 0; column < columnCount; column++) {
-                string[] values = tableRows.Skip(hasHeader ? 1 : 0).Where(row => row.Cells.Count > column)
+                string[] values = tableRows.Skip(hasHeaderRow ? 1 : 0).Where(row => row.Cells.Count > column)
                     .Select(row => string.Join(" ", row.Cells[column].Paragraphs.Select(p => p.Text))).Where(text => !string.IsNullOrWhiteSpace(text)).ToArray();
                 if (values.Length > 0 && values.All(IsNumeric)) numericColumns.Add(column);
             }
@@ -42,7 +42,7 @@ public sealed partial class WordPaperStyle {
                 WordTableCell cell = cells[column];
                 // Explicit cell borders can otherwise override the table's border contract.
                 WordXmlEdits.RemoveChild(cell.Node().WChild("tcPr"), "tcBorders");
-                bool header = hasHeader && row == 0;
+                bool header = hasHeaderRow && row == 0;
                 if (header) cell.ShadingFillValue = Surface.ToRgbHex();
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
                     paragraph.FontFamily = FontFamily;
@@ -83,16 +83,16 @@ public sealed partial class WordPaperStyle {
     /// <param name="keyHeader">First column label.</param>
     /// <param name="valueHeader">Second column label.</param>
     /// <param name="allowRowSplit">Whether long evidence may continue on another page.</param>
-    /// <param name="hasHeader">Whether to include a header row; false is useful for cover and definition tables.</param>
+    /// <param name="includeHeaderRow">Whether to include a header row; false is useful for cover and definition tables.</param>
     /// <returns>The styled evidence table.</returns>
     public WordTable AddKeyValueTable(WordDocument document, IEnumerable<KeyValuePair<string, string>> rows,
-        string keyHeader = "Field", string valueHeader = "Value", bool allowRowSplit = false, bool hasHeader = true) {
+        string keyHeader = "Field", string valueHeader = "Value", bool allowRowSplit = false, bool includeHeaderRow = true) {
         var values = rows.ToList();
-        int offset = hasHeader ? 1 : 0;
+        int offset = includeHeaderRow ? 1 : 0;
         WordTable table = document.AddTable(Math.Max(1, values.Count + offset), 2, WordTableStyle.TableNormal);
         // Filling cells never adds or removes rows, so one row list serves every row.
         IReadOnlyList<WordTableRow> tableRows = table.Rows;
-        if (hasHeader) {
+        if (includeHeaderRow) {
             SetCellText(tableRows[0].Cells[0], keyHeader);
             SetCellText(tableRows[0].Cells[1], valueHeader);
         }
@@ -101,20 +101,20 @@ public sealed partial class WordPaperStyle {
             SetCellText(cells[0], values[row].Key);
             SetCellText(cells[1], values[row].Value);
         }
-        ApplyKeyValueTable(table, hasHeader: hasHeader, allowRowSplit: allowRowSplit);
-        if (!hasHeader) {
+        ApplyKeyValueTable(table, hasHeaderRow: includeHeaderRow, allowRowSplit: allowRowSplit);
+        if (!includeHeaderRow) {
             foreach (WordTableRow row in table.Rows) ApplyCellTone(row.Cells[0], Muted);
         }
         return table;
     }
 
     /// <summary>Styles a key/value or definition table with all labels and values aligned left, including numbers.</summary>
-    public void ApplyKeyValueTable(WordTable table, bool hasHeader = true, bool allowRowSplit = false)
-        => ApplyTable(table, hasHeader, allowRowSplit, alignNumericColumns: false);
+    public void ApplyKeyValueTable(WordTable table, bool hasHeaderRow = true, bool allowRowSplit = false)
+        => ApplyTable(table, hasHeaderRow, allowRowSplit, alignNumericColumns: false);
 
     /// <summary>Styles a compact count table with content-sized columns and a right-aligned value column and header.</summary>
-    public void ApplyCountTable(WordTable table, bool hasHeader = true) {
-        ApplyTable(table, hasHeader);
+    public void ApplyCountTable(WordTable table, bool hasHeaderRow = true) {
+        ApplyTable(table, hasHeaderRow);
         table.AutoFitToContents();
         foreach (WordTableRow row in table.Rows) {
             if (row.Cells.Count < 2) continue;

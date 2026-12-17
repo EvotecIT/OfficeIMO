@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(1, 1).Value("Amount");
                 sheet.Cell(2, 1).Value(10);
                 sheet.Cell(3, 1).Value(20);
-                sheet.AddTable("A1:A3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A1:A3", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
                 sheet.Cell(2, 3).Formula("SUM(Sales[Amount])");
                 document.Save(filePath, new ExcelSaveOptions { SafePreflight = true });
             }

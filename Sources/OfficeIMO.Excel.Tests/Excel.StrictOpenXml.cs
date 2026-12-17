@@ -117,7 +117,7 @@ public partial class Excel {
             sheet.Cell(3, 2).Value(80.25);
             sheet.Cell(4, 1).Value("West");
             sheet.Cell(4, 2).Value(42);
-            sheet.AddTable("A1:B4", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.AddTable("A1:B4", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
             sheet.Cell(6, 1).Value("Total");
             sheet.Cell(6, 2).Formula("SUM(B2:B4)");
             sheet.Cell(6, 2).Bold().FillColor(OfficeColor.Parse("#FFD966")).NumberFormat("0.00");

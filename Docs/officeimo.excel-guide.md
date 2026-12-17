@@ -1186,7 +1186,7 @@ rows can still be faster sequentially.
 `ExcelTable.Totals` adds the totals row below the data, extending the table by one row, and writes a `SUBTOTAL` formula with its calculated value for each column you name; the first column is labelled `Total` when it has no function. A blank last row inside the table is used instead of growing it. When the row below the table holds a value the call throws `InvalidOperationException` rather than overwrite it. `ExcelTable.ClearTotals` removes the row again. Typed reads with `RowsAs<T>()` skip the totals row of a table that ends the read range.
 
 ```csharp
-var orders = sheet.AddTable("A1:C501", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleMedium2);
+var orders = sheet.AddTable("A1:C501", hasHeaderRow: true, name: "Orders", style: ExcelTableStyle.TableStyleMedium2);
 orders.Totals(new Dictionary<string, ExcelTableTotalsFunction> {
     ["Amount"] = ExcelTableTotalsFunction.Sum
 });
@@ -1486,7 +1486,7 @@ sheet.Cell(4, 2).Value(24);
 sheet.Cell(5, 1).Value("Q4");
 sheet.Cell(5, 2).Value(30);
 
-sheet.AddTable("A1:B5", hasHeader: true, name: "RevenueTable", style: ExcelTableStyle.TableStyleMedium2);
+sheet.AddTable("A1:B5", hasHeaderRow: true, name: "RevenueTable", style: ExcelTableStyle.TableStyleMedium2);
 sheet.AddDashboardChart(new ExcelDashboardChartOptions {
     Preset = ExcelDashboardChartPreset.Trend, Range = "A1:B5", Row = 1, Column = 5, Title = "Revenue trend",
     Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(320)
@@ -1593,7 +1593,7 @@ sheet.Cell(4, 1).Value("APAC");
 sheet.Cell(4, 2).Value("Alpha");
 sheet.Cell(4, 3).Value("Q2");
 sheet.Cell(4, 4).Value(141000);
-sheet.AddTable("A1:D4", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium4);
+sheet.AddTable("A1:D4", hasHeaderRow: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium4);
 
 sheet.AddPivotTable("A1:D4", "F2", new ExcelPivotTableOptions {
     Name = "SalesPivot",

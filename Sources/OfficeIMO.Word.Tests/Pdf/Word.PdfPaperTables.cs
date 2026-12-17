@@ -28,7 +28,7 @@ public sealed class WordPaperTablesTests {
             new KeyValuePair<string, string>("Compliance", "100%"),
             new KeyValuePair<string, string>("Coverage", "62.5%"),
             new KeyValuePair<string, string>("Scope", "corp.example")
-        }, hasHeader: false);
+        }, includeHeaderRow: false);
         Assert.Equal(4, table.Rows.Count);
         Assert.False(table.RepeatHeaderRow);
         Assert.All(table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs),

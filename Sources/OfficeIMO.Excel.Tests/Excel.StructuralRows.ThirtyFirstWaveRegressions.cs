@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             sheet.SetInternalLink(3, 1, sheet, "A1", display: "Top");
             sheet.AddTable(
                 "A1:B2",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "DataTable",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 

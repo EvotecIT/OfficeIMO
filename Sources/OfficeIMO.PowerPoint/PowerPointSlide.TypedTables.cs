@@ -15,7 +15,7 @@ public partial class PowerPointSlide {
         ValidateTableOptions(options);
         PowerPointTableOptions? placement = options as PowerPointTableOptions;
         var table = AddTable(rows, configure: projection => OfficeIMO.Core.Internal.ObjectDataHelpers.ConfigureTableProjection(projection, options),
-            includeHeaders: options?.IncludeHeaderRow ?? true, placement?.Left, placement?.Top, placement?.Width, placement?.Height);
+            includeHeaderRow: options?.IncludeHeaderRow ?? true, placement?.Left, placement?.Top, placement?.Width, placement?.Height);
         ApplyTableOptions(table, options);
         ApplyTableAlignments(table, options);
         return table;

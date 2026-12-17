@@ -25,11 +25,11 @@ internal sealed partial class ExcelObjectTableProjection {
 
     private int HeaderRows => _includeHeaders ? 1 : 0;
 
-    internal ExcelObjectTableProjection(ExcelSheet sheet, int row, int column, bool includeHeaders) {
+    internal ExcelObjectTableProjection(ExcelSheet sheet, int row, int column, bool includeHeaderRow) {
         Sheet = sheet;
         _currentRow = row;
         _startColumn = column;
-        _includeHeaders = includeHeaders;
+        _includeHeaders = includeHeaderRow;
     }
     private string BuildRange(int startRow, int endRow, int columns) =>
         ExcelA1.CellReference(startRow, _startColumn) + ":" + ExcelA1.CellReference(endRow, _startColumn + columns - 1);
@@ -115,8 +115,8 @@ internal sealed partial class ExcelObjectTableProjection {
                 var table = CreateRowsFromDataTable(headers, rowValues);
                 int tableEndRow = startRow + dataRows + HeaderRows - 1;
                 string range = BuildRange(startRow, tableEndRow, headers.Count);
-                if (_startColumn != 1 || !Sheet.TryInsertOwnedDataTableAsDeferredDirectSave(table, startRow, includeHeaders: _includeHeaders, range: range)) {
-                    Sheet.InsertOwnedDataTable(table, startRow, startColumn: _startColumn, includeHeaders: _includeHeaders);
+                if (_startColumn != 1 || !Sheet.TryInsertOwnedDataTableAsDeferredDirectSave(table, startRow, includeHeaderRow: _includeHeaders, range: range)) {
+                    Sheet.InsertOwnedDataTable(table, startRow, startColumn: _startColumn, includeHeaderRow: _includeHeaders);
                 }
             } else {
                 var cells = new List<(int Row, int Column, object Value)>((dataRows + HeaderRows) * Math.Max(1, headers.Count));
@@ -241,7 +241,7 @@ internal sealed partial class ExcelObjectTableProjection {
             string[] headers = typePlan.Headers;
             ColumnNames = headers;
             string range = BuildRange(startRow, tableEndRow, headers.Length);
-            if (_startColumn == 1 && startRow == 1 && Sheet.TryInsertRowsAsDeferredDirectSave("AddTable", headers, columnTypes, directRows, startRow, includeHeaders: _includeHeaders, range: range)) {
+            if (_startColumn == 1 && startRow == 1 && Sheet.TryInsertRowsAsDeferredDirectSave("AddTable", headers, columnTypes, directRows, startRow, includeHeaderRow: _includeHeaders, range: range)) {
                 _currentRow = tableEndRow + 1;
                 _lastRange = range;
                 return true;

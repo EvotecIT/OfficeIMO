@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
                 data,
                 startRow: opts.TableRow,
                 startColumn: opts.TableColumn,
-                includeHeaders: true,
+                includeHeaderRow: true,
                 tableName: tableName,
                 style: opts.TableStyle,
                 includeAutoFilter: opts.IncludeAutoFilter);

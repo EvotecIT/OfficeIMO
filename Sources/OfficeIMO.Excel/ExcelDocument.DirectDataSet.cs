@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
             DataSet dataSet,
             bool createTables,
             ExcelTableStyle tableStyle,
-            bool includeHeaders,
+            bool includeHeaderRow,
             bool includeAutoFilter,
             bool autoFit,
             IReadOnlyList<ExcelDataSetImportResult> results) {
@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
                     dataSet,
                     createTables,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
         internal void RegisterDirectTabularSaveCandidate(
             ExcelSheet sheet,
             DataTable table,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                         tableModel,
                         createTable,
                         tableStyle,
-                        includeHeaders,
+                        includeHeaderRow,
                         includeAutoFilter,
                         autoFit,
                         EffectiveDateTimeOffsetWriteStrategy,
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
                         dataSet,
                         createTables: createTable,
                         tableStyle,
-                        includeHeaders,
+                        includeHeaderRow,
                         includeAutoFilter,
                         autoFit,
                         EffectiveDateTimeOffsetWriteStrategy,
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
         internal bool RegisterDeferredDirectTabularSaveCandidate(
             ExcelSheet sheet,
             DataTable table,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -196,7 +196,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             IReadOnlyList<object?[]> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -215,7 +215,7 @@ namespace OfficeIMO.Excel {
                 columnNames,
                 columnTypes,
                 rows,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 tableName,
                 createTable,
@@ -235,7 +235,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             IReadOnlyList<object?[]> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -272,7 +272,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -313,7 +313,7 @@ namespace OfficeIMO.Excel {
                     DirectDataSetTableModel.FromCellValueBuffer(buffer),
                     createTable: false,
                     ExcelTableStyle.TableStyleMedium2,
-                    includeHeaders: false,
+                    includeHeaderRow: false,
                     includeAutoFilter: false,
                     autoFit: false,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -342,7 +342,7 @@ namespace OfficeIMO.Excel {
             int columnCount,
             int rowCount,
             bool valuesMatchColumnTypes,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -360,7 +360,7 @@ namespace OfficeIMO.Excel {
             return RegisterDeferredDirectCellValuesSaveCandidate(
                 sheet, tableNameForModel, columnNames, columnTypes,
                 () => DirectDataSetTableModel.FromCellValues(columnNames, columnTypes, values, columnCount, rowCount, valuesMatchColumnTypes),
-                includeHeaders, range, tableName, createTable, tableStyle, includeAutoFilter, autoFit, useCellValueNumberFormats,
+                includeHeaderRow, range, tableName, createTable, tableStyle, includeAutoFilter, autoFit, useCellValueNumberFormats,
                 replacingPendingDirectCellValues, includeCellReferences, preserveMissingValues);
         }
 
@@ -371,14 +371,14 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             ExcelTabularCellValues values,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             bool includeCellReferences = true) {
             ArgumentNullException.ThrowIfNull(values);
             return RegisterDeferredDirectCellValuesSaveCandidate(
                 sheet, tableNameForModel, columnNames, columnTypes,
                 () => DirectDataSetTableModel.FromTypedCellValues(columnNames, columnTypes, values),
-                includeHeaders, range, tableName: null, createTable: false, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false, autoFit: false,
+                includeHeaderRow, range, tableName: null, createTable: false, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false, autoFit: false,
                 useCellValueNumberFormats: false, replacingPendingDirectCellValues: false, includeCellReferences, preserveMissingValues: true);
         }
 
@@ -388,7 +388,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             Func<DirectDataSetTableModel> createTableModel,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName,
             bool createTable,
@@ -421,7 +421,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -448,7 +448,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             IReadOnlyList<object?[]> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -478,7 +478,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -506,7 +506,7 @@ namespace OfficeIMO.Excel {
             int columnCount,
             int rowCount,
             bool valuesMatchColumnTypes,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -536,7 +536,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -555,7 +555,7 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet,
             string range,
             string tableName,
-            bool includeHeaders,
+            bool includeHeaderRow,
             ExcelTableStyle tableStyle,
             bool includeAutoFilter,
             IReadOnlyList<string> columnNames) {
@@ -573,14 +573,14 @@ namespace OfficeIMO.Excel {
             if (sheetModel.HasTable
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)
-                || sheetModel.IncludeHeaderRow != includeHeaders) {
+                || sheetModel.IncludeHeaderRow != includeHeaderRow) {
                 return false;
             }
 
             var promotedModel = candidate.Model.WithTable(
                 sheet.Name,
                 tableName,
-                includeHeaders,
+                includeHeaderRow,
                 tableStyle,
                 includeAutoFilter,
                 columnNames,
@@ -601,7 +601,7 @@ namespace OfficeIMO.Excel {
         internal bool TryGetDirectTabularSaveCandidateHeaders(
             ExcelSheet sheet,
             string range,
-            bool includeHeaders,
+            bool includeHeaderRow,
             out IReadOnlyList<string>? headers) {
             headers = null;
             ArgumentNullException.ThrowIfNull(sheet);
@@ -618,7 +618,7 @@ namespace OfficeIMO.Excel {
             if (sheetModel.HasTable
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)
-                || sheetModel.IncludeHeaderRow != includeHeaders
+                || sheetModel.IncludeHeaderRow != includeHeaderRow
                 || sheetModel.Table.ColumnCount <= 0) {
                 return false;
             }
