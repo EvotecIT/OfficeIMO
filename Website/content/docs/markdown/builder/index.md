@@ -127,7 +127,7 @@ document.AddTable(table => table
     .Headers("Name", "Role", "Location")
     .Row("Alice", "Developer", "New York")
     .Row("Bob", "Designer", "London")
-    .Align(OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right));
+    .ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right));
 document.AddHeading("Stock", 2);
 
 TableBlock stock = document.AddTable(products, new MarkdownTableOptions { AlignNumeric = true });

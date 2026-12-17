@@ -2653,4 +2653,5 @@ OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalResourcePathCharacters.set -> voi
 OfficeIMO.Pdf.PdfHeadingStyle.NaturalLineHeightMultiplier.get -> double
 OfficeIMO.Pdf.PdfListStyle.NaturalLineHeightMultiplier.set -> void
 OfficeIMO.Pdf.PdfParagraphStyle.NaturalLineHeightMultiplier.set -> void
+static OfficeIMO.Pdf.PdfDocument.Create(System.IO.Stream! stream, System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
 static OfficeIMO.Pdf.PdfListStyleFluent.LineSpacing(this OfficeIMO.Pdf.PdfListStyle! pdfListStyle, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.Pdf.PdfListStyle!

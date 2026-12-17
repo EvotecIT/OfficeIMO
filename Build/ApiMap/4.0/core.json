@@ -2505,6 +2505,7 @@
         "RtfTableAlignment",
         "WordListLevelAlignment",
         "RtfListLevelAlignment",
+        "RtfLegacyNumberingAlignment",
         "WordListLevel.LevelJustification",
         "PowerPointTabAlignment",
         "IWorkTabAlignment"
@@ -2514,7 +2515,7 @@
         "OfficeTabAlignment",
         "WordListLevel.Alignment"
       ],
-      "replacement": "Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for Word and RTF tables and list markers. Read or set `WordListLevel.Alignment` and read `ListInfo.Alignment`. PowerPoint and iWork tab stops take `OfficeTabAlignment`, including `Decimal`. Paragraph alignment still uses `OfficeAlignment`."
+      "replacement": "Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for Word and RTF tables and list markers, including legacy RTF numbering. Read or set `WordListLevel.Alignment` and read `ListInfo.Alignment`. PowerPoint and iWork tab stops take `OfficeTabAlignment`, including `Decimal`. Paragraph alignment still uses `OfficeAlignment`."
     },
     {
       "id": "diff-token",

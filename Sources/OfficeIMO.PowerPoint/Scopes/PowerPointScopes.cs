@@ -22,7 +22,18 @@ public sealed partial class PowerPointDocument {
     public static PowerPointDocument Create(string path, Action<PowerPointDocumentScope> compose, PowerPointCreateOptions? options = null) {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
-        PowerPointDocument document = Create(path, options);
+        return ComposeNew(Create(path, options), compose);
+    }
+
+    /// <summary>Composes a document for a caller-owned stream. Call Save to write the document.</summary>
+#pragma warning disable RS0026 // The compose callback is required.
+    public static PowerPointDocument Create(System.IO.Stream stream, Action<PowerPointDocumentScope> compose, PowerPointCreateOptions? options = null) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(compose);
+        return ComposeNew(Create(stream, options), compose);
+    }
+
+    private static PowerPointDocument ComposeNew(PowerPointDocument document, Action<PowerPointDocumentScope> compose) {
         try {
             compose(new PowerPointDocumentScope(document));
         } catch {

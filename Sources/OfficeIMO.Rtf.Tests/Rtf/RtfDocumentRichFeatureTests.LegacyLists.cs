@@ -22,7 +22,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(720, paragraph.LegacyNumbering.IndentTwips);
         Assert.Equal(240, paragraph.LegacyNumbering.SpaceTwips);
         Assert.True(paragraph.LegacyNumbering.IncludePreviousLevels);
-        Assert.Equal(RtfLegacyNumberingAlignment.Left, paragraph.LegacyNumbering.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Left, paragraph.LegacyNumbering.Alignment);
         Assert.Equal("(", paragraph.LegacyNumbering.TextBefore);
         Assert.Equal(")", paragraph.LegacyNumbering.TextAfter);
         Assert.Equal(720, paragraph.LeftIndentTwips);
@@ -52,7 +52,7 @@ public partial class RtfDocumentRichFeatureTests {
             numbering.IndentTwips = 720;
             numbering.SpaceTwips = 240;
             numbering.IncludePreviousLevels = true;
-            numbering.Alignment = RtfLegacyNumberingAlignment.Center;
+            numbering.Alignment = OfficeHorizontalAlignment.Center;
             numbering.StartAt = 3;
             numbering.HangingIndent = true;
             numbering.RestartAfterSection = false;
@@ -83,7 +83,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(720, roundTrip.LegacyNumbering.IndentTwips);
         Assert.Equal(240, roundTrip.LegacyNumbering.SpaceTwips);
         Assert.True(roundTrip.LegacyNumbering.IncludePreviousLevels);
-        Assert.Equal(RtfLegacyNumberingAlignment.Center, roundTrip.LegacyNumbering.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Center, roundTrip.LegacyNumbering.Alignment);
         Assert.Equal(3, roundTrip.LegacyNumbering.StartAt);
         Assert.True(roundTrip.LegacyNumbering.HangingIndent);
         Assert.False(roundTrip.LegacyNumbering.RestartAfterSection);
@@ -107,7 +107,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(4, style.LegacyNumbering.StartAt);
         Assert.Equal(720, style.LegacyNumbering.IndentTwips);
         Assert.Equal(240, style.LegacyNumbering.SpaceTwips);
-        Assert.Equal(RtfLegacyNumberingAlignment.Right, style.LegacyNumbering.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Right, style.LegacyNumbering.Alignment);
         Assert.Equal("Chapter ", style.LegacyNumbering.TextBefore);
         Assert.Equal(".", style.LegacyNumbering.TextAfter);
     }
@@ -124,7 +124,7 @@ public partial class RtfDocumentRichFeatureTests {
             numbering.StartAt = 4;
             numbering.IndentTwips = 720;
             numbering.SpaceTwips = 240;
-            numbering.Alignment = RtfLegacyNumberingAlignment.Right;
+            numbering.Alignment = OfficeHorizontalAlignment.Right;
             numbering.TextBefore = "Chapter";
             numbering.TextAfter = ".";
         });
@@ -141,7 +141,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(4, roundTrip.LegacyNumbering.StartAt);
         Assert.Equal(720, roundTrip.LegacyNumbering.IndentTwips);
         Assert.Equal(240, roundTrip.LegacyNumbering.SpaceTwips);
-        Assert.Equal(RtfLegacyNumberingAlignment.Right, roundTrip.LegacyNumbering.Alignment);
+        Assert.Equal(OfficeHorizontalAlignment.Right, roundTrip.LegacyNumbering.Alignment);
         Assert.Equal("Chapter", roundTrip.LegacyNumbering.TextBefore);
         Assert.Equal(".", roundTrip.LegacyNumbering.TextAfter);
     }

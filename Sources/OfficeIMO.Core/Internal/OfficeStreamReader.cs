@@ -199,6 +199,19 @@ namespace OfficeIMO.Core.Internal {
                 return expanded.ToArray();
             }
 
+            return await ReadForwardBytesAsync(source, cancellationToken, maxBytes, prefix, prefixCount).ConfigureAwait(false);
+        }
+
+        /// <summary>Reads forward asynchronously without relying on a caller's length or position.</summary>
+        internal static Task<byte[]> ReadForwardBytesAsync(Stream source, CancellationToken cancellationToken, long? maxBytes = null) {
+            ArgumentNullException.ThrowIfNull(source);
+            if (!source.CanRead) throw new ArgumentException("Stream must be readable.", nameof(source));
+            if (maxBytes.HasValue && maxBytes.Value < 1) throw new ArgumentOutOfRangeException(nameof(maxBytes));
+            return ReadForwardBytesAsync(source, cancellationToken, maxBytes, Array.Empty<byte>(), 0);
+        }
+
+        private static async Task<byte[]> ReadForwardBytesAsync(Stream source, CancellationToken cancellationToken,
+            long? maxBytes, byte[] prefix, int prefixCount) {
             using var output = new OfficeChunkedWriteStream();
             var buffer = new byte[BufferSize];
             output.Write(prefix, 0, prefixCount);

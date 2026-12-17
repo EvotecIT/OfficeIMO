@@ -4,6 +4,20 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Fb2.Tests;
 
 public sealed class Fb2ReaderTests {
+    [Fact]
+    public async Task AsyncReaderStartsAtTheCurrentPositionAndReportsOnce() {
+        byte[] book = Encoding.UTF8.GetBytes("prefix<FictionBook xmlns='http://www.gribuser.ru/xml/fictionbook/2.0'><body><section><p>News</p></section></body></FictionBook>");
+        using var source = new MemoryStream(book) { Position = 6 };
+        int reports = 0;
+        using var document = await Fb2Document.LoadAsync(source, new Fb2LoadOptions { SourceName = "news.fb2", OnReport = _ => reports++ });
+        Assert.Equal("news.fb2", document.SourceName);
+        Assert.Equal(1, reports);
+        Assert.True(source.CanRead);
+        source.Position = 6;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Fb2Document.LoadAsync(source, cancellationToken: new CancellationToken(true)));
+        Assert.Equal(6, source.Position);
+    }
+
     [Theory]
     [InlineData(".signal\u00a0 { font-weight: bold }")]
     [InlineData(".signal { font-weight: bold\u00a0 }")]

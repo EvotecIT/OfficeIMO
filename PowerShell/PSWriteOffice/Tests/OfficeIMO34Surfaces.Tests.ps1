@@ -26,7 +26,7 @@ Describe 'OfficeIMO 3.4 PowerShell surfaces' {
             param([string] $TypeName)
             [Activator]::CreateInstance($oneNoteAssembly.GetType($TypeName, $true))
         }
-        $section = & $newOneNoteObject 'OfficeIMO.OneNote.OneNoteSection'
+        $section = $oneNoteSectionType::Create()
         $section.Name = 'Operations'
         $page = & $newOneNoteObject 'OfficeIMO.OneNote.OneNotePage'
         $page.Title = 'Daily checks'

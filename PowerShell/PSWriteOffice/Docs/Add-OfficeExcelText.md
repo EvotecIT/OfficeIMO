@@ -11,7 +11,7 @@ Adds a styled rich-text run to the enclosing cell or comment.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-VerticalAlignment <OfficeTextBaseline>] [<CommonParameters>]
+Add-OfficeExcelText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -40,7 +40,7 @@ Open-OfficeExcel -Path .\Reports\Migration.xlsx {
         Set-OfficeExcelCell B3 {
             ExcelText 'Cutover risk: '
             ExcelText 'High' -Bold -Color Danger -Size 12pt
-            ExcelText '1' -VerticalAlignment Superscript
+            ExcelText '1' -Baseline Superscript
         }
         Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'
     }
@@ -50,6 +50,22 @@ Open-OfficeExcel -Path .\Reports\Migration.xlsx {
 Colours the risk word by its theme role and adds a superscript reference to the notes below.
 
 ## PARAMETERS
+
+### -Baseline
+Normal, superscript or subscript positioning for the text run.
+
+```yaml
+Type: OfficeTextBaseline
+Parameter Sets: Default
+Aliases: None
+Possible values: Normal, Superscript, Subscript
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -Bold
 Applies bold text. An explicit false value clears bold; omission preserves the native value.
@@ -171,22 +187,6 @@ Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -VerticalAlignment
-Normal, superscript or subscript positioning for the text run.
-
-```yaml
-Type: OfficeTextBaseline
-Parameter Sets: Default
-Aliases: None
-Possible values: Normal, Superscript, Subscript
 
 Required: False
 Position: named

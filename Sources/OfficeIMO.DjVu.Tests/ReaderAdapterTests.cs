@@ -8,6 +8,17 @@ public sealed class ReaderAdapterTests {
     internal static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Authored", name);
 
     [Fact]
+    public async Task AsyncReadersReturnTheSameOwnedPages() {
+        string path = Fixture("reader-book.djvu");
+        using var file = await DjVuDocument.LoadAsync(path);
+        using var input = File.OpenRead(path);
+        using var document = await DjVuDocument.LoadAsync(input);
+        Assert.Equal(file.SourceLengthBytes, document.SourceLengthBytes);
+        Assert.Equal(file.Pages[1].GetText().Text, document.Pages[1].GetText().Text);
+        Assert.True(input.CanRead);
+    }
+
+    [Fact]
     public void StoredUnicodeAndRotationRetainSourceGeometryAndStatus() {
         var document = DjVuDocument.Load(Fixture("reader-book.djvu"));
         Assert.Equal(new[] { DjVuTextStatus.Absent, DjVuTextStatus.Present, DjVuTextStatus.Empty, DjVuTextStatus.Corrupt }, document.Pages.Select(p => p.GetText().Status));

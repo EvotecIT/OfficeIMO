@@ -576,7 +576,7 @@ Rebuild callers that used shorter overloads. Ordinary calls can omit the same tr
 
 ## Create documents and bind destinations
 
-Use `Create()` in place of public constructors for Word, Excel, Visio, email messages, mailboxes and OneNote sections. Set properties on the returned document. Open an existing EPUB with `EpubDocument.Load` and author books with `EpubPublication.Create`. A path factory also accepts a writable, seekable stream. The caller owns that stream. Jupyter now remembers the destination of a successful path save for later `Save()` calls.
+Use `Create()` in place of public constructors for Word, Excel, Visio, email messages, mailboxes and OneNote sections. Set properties on the returned document. Open an existing EPUB with `EpubDocument.Load` and author books with `EpubPublication.Create`. A path factory also accepts a writable, seekable stream. The caller owns that stream. For Word, Excel, PowerPoint and PDF, use `Create(stream)` or `Create(stream, options: null)` when you want default options. A positional `null` or `default` can also match the composition callback. Jupyter now remembers the destination of a successful path save for later `Save()` calls.
 
 ## Paragraph spacing in authoring APIs
 

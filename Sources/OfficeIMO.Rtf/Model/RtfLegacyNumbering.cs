@@ -42,7 +42,7 @@ public sealed partial class RtfLegacyNumbering : IRtfColorElement {
     public int? StartAt { get; set; }
 
     /// <summary>Numbering alignment represented by <c>\pnql</c>, <c>\pnqc</c>, or <c>\pnqr</c>.</summary>
-    public RtfLegacyNumberingAlignment? Alignment { get; set; }
+    public OfficeHorizontalAlignment? Alignment { get; set; }
 
     /// <summary>Font id for the generated number text, represented by <c>\pnf</c>.</summary>
     public int? FontId { get; set; }

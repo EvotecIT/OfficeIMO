@@ -38,6 +38,12 @@ public sealed partial class PdfDocument {
         return Create(path, options).Compose(compose);
     }
 
+    /// <summary>Composes a PDF for a caller-owned stream. Call Save to write the document.</summary>
+    public static PdfDocument Create(Stream stream, System.Action<PdfDocumentScope> compose, PdfCreateOptions? options = null) {
+        Guard.NotNull(compose, nameof(compose));
+        return Create(stream, options).Compose(compose);
+    }
+
     /// <summary>Serializes PDF bytes and checks any new native-output fidelity findings.</summary>
     public byte[] ToBytes(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();

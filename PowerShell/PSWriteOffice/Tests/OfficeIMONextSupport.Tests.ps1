@@ -290,7 +290,7 @@ Describe 'Expanded OfficeIMO support' {
         $emailAddressType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailAddress' -CommandName 'Save-OfficeEmail'
         $emailMailboxType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailMailbox' -CommandName 'Save-OfficeEmailMailbox'
         $emailMailboxEntryType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailMailboxEntry' -CommandName 'Save-OfficeEmailMailbox'
-        $message = [Activator]::CreateInstance($emailDocumentType)
+        $message = $emailDocumentType::Create()
         $message.Subject = 'Native email contract'
         $message.From = [Activator]::CreateInstance($emailAddressType, @('sender@example.test', 'Sender', $null))
         $message.Body.Text = 'OfficeIMO email body'
@@ -321,7 +321,7 @@ Describe 'Expanded OfficeIMO support' {
             }
         }
 
-        $blocked = [Activator]::CreateInstance($emailDocumentType)
+        $blocked = $emailDocumentType::Create()
         $blocked.Subject = 'Blocked EMLX journal'
         $blocked.OutlookItemKind = 'Journal'
         $blockedPath = Join-Path $TestDrive 'blocked.emlx'
@@ -329,7 +329,7 @@ Describe 'Expanded OfficeIMO support' {
             Should -Throw '*would lose content*'
         Test-Path -LiteralPath $blockedPath | Should -BeFalse
 
-        $mailbox = [Activator]::CreateInstance($emailMailboxType)
+        $mailbox = $emailMailboxType::Create()
         $mailbox.Messages.Add([Activator]::CreateInstance($emailMailboxEntryType, @($message)))
         $mailboxPath = Join-Path $TestDrive 'mailbox.mbox'
         @($mailbox | Save-OfficeEmailMailbox -Path $mailboxPath) | Should -HaveCount 0

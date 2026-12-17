@@ -41,7 +41,7 @@ public static class HtmlEpubConverterExtensions {
     /// <summary>Writes the manuscript to an EPUB path and returns import and packaging findings.</summary>
     public static OfficeConversionReport SaveAsEpub(this HtmlConversionDocument manuscript, string path,
         EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeDestinationFormat.RequireFormat(path, "EPUB");
         if (options?.ResourceResolver != null) throw new ArgumentException("Use SaveAsEpubAsync with a resource resolver.", nameof(options));
         EpubManuscriptOptions effective = options?.Clone() ?? new EpubManuscriptOptions();
         var (bytes, report) = EncodeEpubAsync(manuscript, effective, cancellationToken).GetAwaiter().GetResult();
@@ -61,7 +61,7 @@ public static class HtmlEpubConverterExtensions {
     /// <summary>Writes the manuscript to an EPUB path and returns import and packaging findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsEpubAsync(this HtmlConversionDocument manuscript, string path,
         EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeDestinationFormat.RequireFormat(path, "EPUB");
         EpubManuscriptOptions effective = options?.Clone() ?? new EpubManuscriptOptions();
         var (bytes, report) = await EncodeEpubAsync(manuscript, effective, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
@@ -79,11 +79,11 @@ public static class HtmlEpubConverterExtensions {
     private static async Task<(byte[] Bytes, OfficeConversionReport Report)> EncodeEpubAsync(
         HtmlConversionDocument manuscript, EpubManuscriptOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(manuscript);
-        EpubManuscriptResult imported = await EpubManuscript.ImportHtmlAsync(manuscript, options, cancellationToken).ConfigureAwait(false);
+        EpubManuscriptResult imported = await EpubManuscript.ImportHtmlForWriteAsync(manuscript, options, cancellationToken).ConfigureAwait(false);
         using EpubPublication publication = imported.Publication;
-        if (!imported.Succeeded)
-            throw new OfficeConversionException("The manuscript import failed. Inspect the report for the failing content.", imported.Report);
         OfficeConversionReport report = new OfficeConversionReport("HTML", "EPUB", diagnostics: imported.Report.Diagnostics);
+        if (!imported.Succeeded)
+            throw new OfficeConversionException("The manuscript import failed. Inspect the report for the failing content.", report);
         if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         byte[] bytes = OfficeConversionOutput.Encode<EpubSaveOptions>(ref report, options,
             save => publication.ToBytes(save, cancellationToken));

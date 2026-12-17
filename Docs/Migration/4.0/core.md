@@ -909,7 +909,7 @@ Like every other options type, `OfficeAiLimits` has settable properties; the eng
 
 ## Table, list and tab alignment
 
-Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for Word and RTF tables and list markers. Read or set `WordListLevel.Alignment` and read `ListInfo.Alignment`. PowerPoint and iWork tab stops take `OfficeTabAlignment`, including `Decimal`. Paragraph alignment still uses `OfficeAlignment`.
+Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for Word and RTF tables and list markers, including legacy RTF numbering. Read or set `WordListLevel.Alignment` and read `ListInfo.Alignment`. PowerPoint and iWork tab stops take `OfficeTabAlignment`, including `Decimal`. Paragraph alignment still uses `OfficeAlignment`.
 
 ## Text comparison tokens
 

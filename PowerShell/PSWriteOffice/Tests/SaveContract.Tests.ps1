@@ -160,7 +160,7 @@ Describe 'Save-Office commands' {
     It 'refuse loss with the reason and store the report, and warn when the loss is accepted' {
         $path = Join-Path $TestDrive 'journal.emlx'
         $type = (Get-Command Save-OfficeEmail).Parameters['Document'].ParameterType
-        $message = [Activator]::CreateInstance($type)
+        $message = $type::Create()
         $message.Subject = 'Journal entry'
         $message.OutlookItemKind = 'Journal'
 

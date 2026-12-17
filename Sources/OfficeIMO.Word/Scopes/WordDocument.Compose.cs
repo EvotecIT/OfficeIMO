@@ -21,7 +21,18 @@ public partial class WordDocument {
     public static WordDocument Create(string path, Action<WordDocumentScope> compose, WordCreateOptions? options = null) {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
-        WordDocument document = Create(path, options);
+        return ComposeNew(Create(path, options), compose);
+    }
+
+    /// <summary>Composes a document for a caller-owned stream. Call Save to write the document.</summary>
+#pragma warning disable RS0026 // The compose callback is required.
+    public static WordDocument Create(System.IO.Stream stream, Action<WordDocumentScope> compose, WordCreateOptions? options = null) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(compose);
+        return ComposeNew(Create(stream, options), compose);
+    }
+
+    private static WordDocument ComposeNew(WordDocument document, Action<WordDocumentScope> compose) {
         try {
             compose(new WordDocumentScope(document));
         } catch {

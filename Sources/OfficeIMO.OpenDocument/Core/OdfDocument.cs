@@ -131,7 +131,7 @@ public abstract partial class OdfDocument {
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output);
         OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
-        if (_sourcePath == null) CompleteSave(output);
+        if (_sourcePath == null && (_destinationStream == null || ReferenceEquals(stream, _destinationStream))) CompleteSave(output);
         return report;
     }
 
@@ -189,7 +189,7 @@ public abstract partial class OdfDocument {
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output);
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeOutputBytes.ToStreamAsync(stream, bytes, options, cancellationToken).ConfigureAwait(false);
-        if (_sourcePath == null) CompleteSave(output);
+        if (_sourcePath == null && (_destinationStream == null || ReferenceEquals(stream, _destinationStream))) CompleteSave(output);
         return report;
     }
 

@@ -16812,6 +16812,23 @@ column; a header missing from the input is added as a new column.</maml:para>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>Add-OfficeExcelText</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Baseline</maml:name>
+          <maml:description>
+            <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeTextBaseline</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Bold</maml:name>
           <maml:description>
             <maml:para>Applies bold text. An explicit false value clears bold; omission preserves the native value.</maml:para>
@@ -16929,26 +16946,26 @@ column; a header missing from the input is added as a new column.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>VerticalAlignment</maml:name>
-          <maml:description>
-            <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>OfficeTextBaseline</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Baseline</maml:name>
+        <maml:description>
+          <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeTextBaseline</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Bold</maml:name>
         <maml:description>
@@ -17067,23 +17084,6 @@ column; a header missing from the input is added as a new column.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>VerticalAlignment</maml:name>
-        <maml:description>
-          <maml:para>Normal, superscript or subscript positioning for the text run.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeTextBaseline</command:parameterValue>
-        <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Superscript</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Subscript</command:parameterValue>
-        </command:parameterValueGroup>
-        <dev:type>
-          <maml:name>OfficeTextBaseline</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -17126,7 +17126,7 @@ column; a header missing from the input is added as a new column.</maml:para>
                     Set-OfficeExcelCell B3 {
                         ExcelText 'Cutover risk: '
                         ExcelText 'High' -Bold -Color Danger -Size 12pt
-                        ExcelText '1' -VerticalAlignment Superscript
+                        ExcelText '1' -Baseline Superscript
                     }
                     Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'
                 }
