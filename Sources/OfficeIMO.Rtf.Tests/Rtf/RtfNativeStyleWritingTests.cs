@@ -5,6 +5,38 @@ namespace OfficeIMO.Tests.Rtf;
 
 public sealed class RtfNativeStyleWritingTests {
     [Theory]
+    [InlineData(OfficeAlignment.Start, RtfTextDirection.RightToLeft, OfficeAlignment.Left)]
+    [InlineData(OfficeAlignment.End, RtfTextDirection.RightToLeft, OfficeAlignment.Right)]
+    [InlineData(OfficeAlignment.Start, RtfTextDirection.LeftToRight, OfficeAlignment.Right)]
+    [InlineData(OfficeAlignment.End, RtfTextDirection.LeftToRight, OfficeAlignment.Left)]
+    public void LogicalStyleAlignmentFollowsParagraphAndDerivedStyleDirection(
+        OfficeAlignment alignment, RtfTextDirection direction, OfficeAlignment expected) {
+        var document = RtfDocument.Create();
+        var original = document.AddStyle(11, "Logical");
+        original.ParagraphAlignment = alignment;
+        original.ParagraphDirection = direction;
+        var reversed = direction == RtfTextDirection.LeftToRight ? RtfTextDirection.RightToLeft : RtfTextDirection.LeftToRight;
+        var derived = document.AddStyle(12, "Reversed");
+        derived.BasedOnStyleId = original.Id;
+        derived.ParagraphDirection = reversed;
+        var paragraph = document.AddParagraph("Direct direction");
+        paragraph.StyleId = original.Id;
+        paragraph.Direction = reversed;
+        document.AddParagraph("Derived direction").StyleId = derived.Id;
+        document.AddParagraph("Unchanged").StyleId = original.Id;
+        var explicitAlignment = document.AddParagraph("Explicit alignment");
+        explicitAlignment.StyleId = derived.Id;
+        explicitAlignment.Alignment = OfficeAlignment.Center;
+
+        var saved = RtfDocument.Parse(document.ToRtf(new RtfSaveOptions { MaterializeStyleFormatting = false }));
+        Assert.Equal(expected, saved.ResolveParagraphFormatting(saved.Paragraphs[0]).Alignment);
+        Assert.Equal(expected, saved.ResolveParagraphFormatting(saved.Paragraphs[1]).Alignment);
+        Assert.Null(saved.Paragraphs[2].DirectAlignment);
+        Assert.Equal(OfficeAlignment.Center, saved.Paragraphs[3].Alignment);
+        Assert.Null(paragraph.DirectAlignment);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void TableFallbackMarkersMaterializeCharacterStylesAndReportTheLostInheritance(bool nested) {

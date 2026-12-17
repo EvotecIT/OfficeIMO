@@ -408,6 +408,8 @@ internal static partial class RtfDocumentWriter {
             if (paragraph.Alignment is OfficeAlignment.Start or OfficeAlignment.End)
                 direction ??= context.DirectionSource?.ParagraphDirection(styleId);
             builder.Append(AlignmentControl(paragraph.Alignment, direction));
+        } else if (context.DirectionSource?.InheritedAlignmentOverride(styleId.Value, paragraph.Direction) is { } inherited) {
+            builder.Append(AlignmentControl(inherited.Alignment, inherited.Direction));
         }
         builder.Append(' ');
     }
