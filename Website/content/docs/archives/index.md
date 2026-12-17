@@ -72,7 +72,7 @@ using var archive = ArchiveReader.Open("package.zip", new ArchiveReaderOptions {
 });
 var files = archive.ReadFiles(entry => entry.Path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
 foreach (var file in files)
-    Console.WriteLine($"{file.Entry.Path}: {file.Data.Length} bytes");
+    Console.WriteLine($"{file.Entry.Path}: {file.Bytes.Length} bytes");
 ```
 
 `ReadFiles` works for every format `ArchiveReader` opens, applies the same name, path and checksum rules as extraction and creates no files. `archive.Traverse()` selects members within traversal limits and reports ingestion warnings without decoding content.
