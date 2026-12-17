@@ -42,7 +42,8 @@ jobs:
     if: needs.coverage.outputs.build == 'true'
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    # Rosetta also translates the x64 SDK while it builds the test dependencies.
+    timeout-minutes: ${{ matrix.runner == 'macos-15' && matrix.architecture == 'x64' && 60 || 30 }}
     strategy:
       fail-fast: false
       matrix: >-
