@@ -39,7 +39,7 @@ internal sealed partial class WordMl2003Projection {
             ("tblW" or "tblInd" or "tblCellSpacing" or "wBefore" or "wAfter" or "tcW", "type") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableWidthUnit _),
             ("tblpPr", "vertAnchor") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableVerticalAnchor _),
             ("tblpPr", "horzAnchor") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableHorizontalAnchor _),
-            ("tblpPr", "tblpXSpec") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableHorizontalAlignment _),
+            ("tblpPr", "tblpXSpec") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordHorizontalPlacement _),
             ("tblpPr", "tblpYSpec") => static token => WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordTableVerticalPositionAlignment _),
             ("type", "val") when parent == "sectPr" => static token => ContainsName("nextPage nextColumn continuous evenPage oddPage", token),
             ("pgSz", "orient") => static token => ContainsName("portrait landscape", token),

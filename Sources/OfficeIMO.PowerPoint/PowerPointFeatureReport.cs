@@ -56,9 +56,11 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Returns discovered features matching the provided feature names.
         /// </summary>
-        /// <param name="featureNames">Feature names to match, for example <c>VBA macros</c> or <c>Digital signatures</c>.</param>
-        public IReadOnlyList<PowerPointFeatureFinding> FindFeatures(params string[] featureNames) {
-            return FindFeatures((IEnumerable<string>)featureNames);
+        /// <param name="featureName">First filter to match.</param>
+        /// <param name="additionalNames">Additional filters to match.</param>
+        public IReadOnlyList<PowerPointFeatureFinding> FindFeatures(string featureName, params string[] additionalNames) {
+            ArgumentNullException.ThrowIfNull(additionalNames);
+            return FindFeatures(new[] { featureName }.Concat(additionalNames));
         }
 
         /// <summary>
@@ -78,10 +80,19 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Returns discovered features with one of the provided support levels.
         /// </summary>
+        /// <param name="supportLevel">First filter to match.</param>
+        /// <param name="additionalLevels">Additional filters to match.</param>
+        public IReadOnlyList<PowerPointFeatureFinding> FindFeatures(OfficeFeatureSupportLevel supportLevel, params OfficeFeatureSupportLevel[] additionalLevels) {
+            ArgumentNullException.ThrowIfNull(additionalLevels);
+            return FindFeatures(new[] { supportLevel }.Concat(additionalLevels));
+        }
+
+        /// <summary>
+        /// Returns discovered features with one of the provided support levels.
+        /// </summary>
         /// <param name="supportLevels">Support levels to match.</param>
-        public IReadOnlyList<PowerPointFeatureFinding> FindFeatures(params OfficeFeatureSupportLevel[] supportLevels) {
+        public IReadOnlyList<PowerPointFeatureFinding> FindFeatures(IEnumerable<OfficeFeatureSupportLevel> supportLevels) {
             ArgumentNullException.ThrowIfNull(supportLevels);
-            if (supportLevels.Length == 0) return Array.Empty<PowerPointFeatureFinding>();
 
             var levels = new HashSet<OfficeFeatureSupportLevel>(supportLevels);
             return _features
@@ -114,9 +125,11 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Throws when the presentation contains any of the named features.
         /// </summary>
-        /// <param name="featureNames">Feature names to reject, for example <c>VBA macros</c> or <c>Digital signatures</c>.</param>
-        public PowerPointFeatureReport EnsureNoFeatures(params string[] featureNames) {
-            return EnsureNoFeatures((IEnumerable<string>)featureNames);
+        /// <param name="featureName">First filter to match.</param>
+        /// <param name="additionalNames">Additional filters to match.</param>
+        public PowerPointFeatureReport EnsureNoFeatures(string featureName, params string[] additionalNames) {
+            ArgumentNullException.ThrowIfNull(additionalNames);
+            return EnsureNoFeatures(new[] { featureName }.Concat(additionalNames));
         }
 
         /// <summary>
@@ -137,8 +150,18 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Throws when the presentation contains any features with the provided support levels.
         /// </summary>
+        /// <param name="supportLevel">First filter to match.</param>
+        /// <param name="additionalLevels">Additional filters to match.</param>
+        public PowerPointFeatureReport EnsureNoFeatures(OfficeFeatureSupportLevel supportLevel, params OfficeFeatureSupportLevel[] additionalLevels) {
+            ArgumentNullException.ThrowIfNull(additionalLevels);
+            return EnsureNoFeatures(new[] { supportLevel }.Concat(additionalLevels));
+        }
+
+        /// <summary>
+        /// Throws when the presentation contains any features with the provided support levels.
+        /// </summary>
         /// <param name="supportLevels">Support levels to reject.</param>
-        public PowerPointFeatureReport EnsureNoFeatures(params OfficeFeatureSupportLevel[] supportLevels) {
+        public PowerPointFeatureReport EnsureNoFeatures(IEnumerable<OfficeFeatureSupportLevel> supportLevels) {
             var matches = FindFeatures(supportLevels)
                 .Where(feature => feature.Count > 0)
                 .ToArray();

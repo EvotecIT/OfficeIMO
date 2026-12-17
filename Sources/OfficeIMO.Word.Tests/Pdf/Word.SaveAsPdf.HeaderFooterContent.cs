@@ -292,11 +292,11 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordTextBox headerTextBox = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddTextBox("Native header text box");
-            headerTextBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
+            headerTextBox.HorizontalAlignment = WordHorizontalPlacement.Center;
 
             WordParagraph footerParagraph = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph();
             WordTextBox footerTextBox = footerParagraph.AddTextBox("Native footer text box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
-            footerTextBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+            footerTextBox.HorizontalAlignment = WordHorizontalPlacement.Right;
 
             document.AddParagraph("Native text box body");
             document.Save();

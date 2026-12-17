@@ -342,80 +342,40 @@ namespace OfficeIMO.Visio.Diagrams {
             Edge(fromId, toId, VisioGraphConnectorKind.Standard, label, directed: true);
 
         /// <summary>Adds a named standard directed graph edge.</summary>
-        public VisioGraphDiagramBuilder Edge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label, directed: true);
-
-        /// <summary>Adds an unlabeled named standard directed graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedEdge(string edgeId, string fromId, string toId) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label: null, directed: true);
-
-        /// <summary>Adds a named standard directed graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label, directed: true);
+        public VisioGraphDiagramBuilder NamedEdge(string edgeId, string fromId, string toId, string? label = null) =>
+            NamedEdge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label, directed: true);
 
         /// <summary>Adds a data-flow graph edge.</summary>
         public VisioGraphDiagramBuilder DataEdge(string fromId, string toId, string? label = null) =>
             Edge(fromId, toId, VisioGraphConnectorKind.Data, label, directed: true);
 
         /// <summary>Adds a named data-flow graph edge.</summary>
-        public VisioGraphDiagramBuilder DataEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Data, label, directed: true);
-
-        /// <summary>Adds an unlabeled named data-flow graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedDataEdge(string edgeId, string fromId, string toId) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Data, label: null, directed: true);
-
-        /// <summary>Adds a named data-flow graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedDataEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Data, label, directed: true);
+        public VisioGraphDiagramBuilder NamedDataEdge(string edgeId, string fromId, string toId, string? label = null) =>
+            NamedEdge(edgeId, fromId, toId, VisioGraphConnectorKind.Data, label, directed: true);
 
         /// <summary>Adds a control-flow graph edge.</summary>
         public VisioGraphDiagramBuilder ControlEdge(string fromId, string toId, string? label = null) =>
             Edge(fromId, toId, VisioGraphConnectorKind.Control, label, directed: true);
 
         /// <summary>Adds a named control-flow graph edge.</summary>
-        public VisioGraphDiagramBuilder ControlEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Control, label, directed: true);
-
-        /// <summary>Adds an unlabeled named control-flow graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedControlEdge(string edgeId, string fromId, string toId) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Control, label: null, directed: true);
-
-        /// <summary>Adds a named control-flow graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedControlEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Control, label, directed: true);
+        public VisioGraphDiagramBuilder NamedControlEdge(string edgeId, string fromId, string toId, string? label = null) =>
+            NamedEdge(edgeId, fromId, toId, VisioGraphConnectorKind.Control, label, directed: true);
 
         /// <summary>Adds an emphasized graph edge.</summary>
         public VisioGraphDiagramBuilder EmphasisEdge(string fromId, string toId, string? label = null) =>
             Edge(fromId, toId, VisioGraphConnectorKind.Emphasis, label, directed: true);
 
         /// <summary>Adds a named emphasized graph edge.</summary>
-        public VisioGraphDiagramBuilder EmphasisEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Emphasis, label, directed: true);
-
-        /// <summary>Adds an unlabeled named emphasized graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedEmphasisEdge(string edgeId, string fromId, string toId) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Emphasis, label: null, directed: true);
-
-        /// <summary>Adds a named emphasized graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedEmphasisEdge(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Emphasis, label, directed: true);
+        public VisioGraphDiagramBuilder NamedEmphasisEdge(string edgeId, string fromId, string toId, string? label = null) =>
+            NamedEdge(edgeId, fromId, toId, VisioGraphConnectorKind.Emphasis, label, directed: true);
 
         /// <summary>Adds an undirected graph edge.</summary>
         public VisioGraphDiagramBuilder Relationship(string fromId, string toId, string? label = null) =>
             Edge(fromId, toId, VisioGraphConnectorKind.Standard, label, directed: false);
 
         /// <summary>Adds a named undirected graph edge.</summary>
-        public VisioGraphDiagramBuilder Relationship(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label, directed: false);
-
-        /// <summary>Adds an unlabeled named undirected graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedRelationship(string edgeId, string fromId, string toId) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label: null, directed: false);
-
-        /// <summary>Adds a named undirected graph edge.</summary>
-        public VisioGraphDiagramBuilder NamedRelationship(string edgeId, string fromId, string toId, string? label) =>
-            Edge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label, directed: false);
+        public VisioGraphDiagramBuilder NamedRelationship(string edgeId, string fromId, string toId, string? label = null) =>
+            NamedEdge(edgeId, fromId, toId, VisioGraphConnectorKind.Standard, label, directed: false);
 
         /// <summary>Adds a graph edge between two known nodes.</summary>
         public VisioGraphDiagramBuilder Edge(string fromId, string toId, VisioGraphConnectorKind kind, string? label = null, bool directed = true) {
@@ -424,7 +384,7 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Adds a named graph edge between two known nodes.</summary>
-        public VisioGraphDiagramBuilder Edge(string edgeId, string fromId, string toId, VisioGraphConnectorKind kind, string? label = null, bool directed = true) {
+        public VisioGraphDiagramBuilder NamedEdge(string edgeId, string fromId, string toId, VisioGraphConnectorKind kind, string? label = null, bool directed = true) {
             string normalizedEdgeId = RequireId(edgeId, nameof(edgeId), "Edge id");
             if (IsIdInUse(normalizedEdgeId)) {
                 throw new ArgumentException($"A graph diagram item with id '{normalizedEdgeId}' already exists.", nameof(edgeId));
@@ -546,7 +506,7 @@ namespace OfficeIMO.Visio.Diagrams {
             string edgeId = string.IsNullOrWhiteSpace(record.Id)
                 ? CreateStableEdgeId(record.FromId, record.ToId, record.Kind, reservedExplicitIds)
                 : RequireId(record.Id!, nameof(record.Id), "Edge id");
-            Edge(edgeId, record.FromId, record.ToId, record.Kind, record.Label, record.Directed);
+            NamedEdge(edgeId, record.FromId, record.ToId, record.Kind, record.Label, record.Directed);
             _edges[_edges.Count - 1].Route = record.Route;
             if (record.StartArrow.HasValue || record.EndArrow.HasValue || record.StrokeDashStyle.HasValue || record.StrokeColor.HasValue) {
                 EdgeStyle(edgeId, style => {

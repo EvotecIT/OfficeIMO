@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             nativeStyles.AddText("O and x");
             nativeStyles.AddText("2").Superscript();
             PowerPointTextRun caps = nativeStyles.AddText(" small caps");
-            caps.Capitalization = PowerPointCapitalization.SmallCaps;
+            caps.Capitalization = OfficeCapitalization.SmallCaps;
             caps.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.TitleCase);
 
             text.AddBullet("Bulleted item one");

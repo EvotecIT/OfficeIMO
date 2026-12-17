@@ -107,10 +107,10 @@ public sealed class BrowserPdfImportTests {
     [Fact]
     public void PdfToPng_MultiplePages_ReturnsNumberedPngArchive() {
         PdfDocument document = PdfDocument.Create(compose => {
-            compose.Page(page => page.Content(content => content.Column(column =>
-                column.Item().Paragraph(paragraph => paragraph.AddText("First page")))));
-            compose.Page(page => page.Content(content => content.Column(column =>
-                column.Item().Paragraph(paragraph => paragraph.AddText("Second page")))));
+            compose.Page(page => page.Content(content => content.Item(column =>
+                column.Paragraph(paragraph => paragraph.AddText("First page")))));
+            compose.Page(page => page.Content(content => content.Item(column =>
+                column.Paragraph(paragraph => paragraph.AddText("Second page")))));
         });
         byte[] pdf = document.ToBytes();
         var source = new SelectedDocument("pages.pdf", ".pdf", "PDF", pdf.LongLength, pdf);

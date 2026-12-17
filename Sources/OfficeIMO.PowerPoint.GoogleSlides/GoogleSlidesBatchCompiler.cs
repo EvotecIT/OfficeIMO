@@ -203,7 +203,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                             Italic = effective.Italic ?? false,
                             Underline = effective.Underline ?? false,
                             Strikethrough = effective.Strikethrough ?? false,
-                            SmallCaps = effective.Capitalization == PowerPointCapitalization.SmallCaps,
+                            SmallCaps = effective.Capitalization == OfficeCapitalization.SmallCaps,
                             BaselineOffset = ToGoogleBaselineOffset(effective.BaselinePercent),
                             FontSize = effective.FontSizePoints.HasValue
                                 ? (int?)Math.Round(effective.FontSizePoints.Value, MidpointRounding.AwayFromZero)
@@ -247,7 +247,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
         internal static string GetGoogleText(PowerPointTextRun run) {
             string text = run.Text ?? string.Empty;
-            if (run.Capitalization != PowerPointCapitalization.AllCaps) return text;
+            if (run.Capitalization != OfficeCapitalization.AllCaps) return text;
             return text.ToUpper(ResolveRunCulture(run.Language));
         }
 
@@ -263,7 +263,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             PowerPointParagraph paragraph,
             OfficeXmlNode listStyle,
             OfficeXmlNode masterTextStyle) =>
-            ResolveEffectiveRunStyle(run, paragraph, listStyle, masterTextStyle).Capitalization == PowerPointCapitalization.SmallCaps;
+            ResolveEffectiveRunStyle(run, paragraph, listStyle, masterTextStyle).Capitalization == OfficeCapitalization.SmallCaps;
 
         internal static string? GetGoogleBaselineOffset(
             PowerPointTextRun run,
@@ -276,7 +276,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             GetGoogleText(run.Text ?? string.Empty, effective);
 
         private static string GetGoogleText(string text, EffectiveGoogleRunStyle effective) {
-            if (effective.Capitalization != PowerPointCapitalization.AllCaps) return text;
+            if (effective.Capitalization != OfficeCapitalization.AllCaps) return text;
             return text.ToUpper(ResolveRunCulture(effective.Language));
         }
 
@@ -312,7 +312,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
         internal readonly struct EffectiveGoogleRunStyle {
             internal EffectiveGoogleRunStyle(
-                PowerPointCapitalization? capitalization,
+                OfficeCapitalization? capitalization,
                 double? baselinePercent,
                 string? language,
                 double? fontSizePoints,
@@ -334,7 +334,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 Strikethrough = strikethrough;
             }
 
-            internal PowerPointCapitalization? Capitalization { get; }
+            internal OfficeCapitalization? Capitalization { get; }
             internal double? BaselinePercent { get; }
             internal string? Language { get; }
             internal double? FontSizePoints { get; }

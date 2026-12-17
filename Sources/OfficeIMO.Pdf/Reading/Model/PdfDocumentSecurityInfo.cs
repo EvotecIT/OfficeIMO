@@ -9,7 +9,7 @@ public sealed class PdfDocumentSecurityInfo {
         HasSignatures ||
         HasReadableEncryptionSettings ||
         HasIncrementalUpdates ||
-        HasDocMDPPermissions ||
+        HasDocMdpPermissions ||
         HasUsageRights;
 
     internal PdfDocumentSecurityInfo WithoutSourceContent() {
@@ -18,8 +18,8 @@ public sealed class PdfDocumentSecurityInfo {
         copy.Signatures = Array.Empty<PdfSignatureInfo>();
         copy.EncryptionFilter = null;
         copy.EncryptionSubFilter = null;
-        copy.DocMDPTransformMethod = null;
-        copy.DocMDPTransformVersion = null;
+        copy.DocMdpTransformMethod = null;
+        copy.DocMdpTransformVersion = null;
         copy.UsageRightsFormPermissions = Array.Empty<string>();
         copy.DocumentSecurityStore = DocumentSecurityStore.WithoutSourceContent();
         return copy;
@@ -55,11 +55,11 @@ public sealed class PdfDocumentSecurityInfo {
         bool hasByteRange,
         int byteRangeValueCount,
         int? acroFormSignatureFlags,
-        bool hasDocMDPPermissions,
-        int? docMDPSignatureObjectNumber,
-        string? docMDPTransformMethod,
-        string? docMDPTransformVersion,
-        int? docMDPPermissionLevel,
+        bool hasDocMdpPermissions,
+        int? docMdpSignatureObjectNumber,
+        string? docMdpTransformMethod,
+        string? docMdpTransformVersion,
+        int? docMdpPermissionLevel,
         bool hasUsageRights,
         IReadOnlyList<int> usageRightsObjectNumbers,
         IReadOnlyList<string> usageRightsFormPermissions,
@@ -95,11 +95,11 @@ public sealed class PdfDocumentSecurityInfo {
         HasByteRange = hasByteRange;
         ByteRangeValueCount = byteRangeValueCount;
         AcroFormSignatureFlags = acroFormSignatureFlags;
-        HasDocMDPPermissions = hasDocMDPPermissions;
-        DocMDPSignatureObjectNumber = docMDPSignatureObjectNumber;
-        DocMDPTransformMethod = docMDPTransformMethod;
-        DocMDPTransformVersion = docMDPTransformVersion;
-        DocMDPPermissionLevel = docMDPPermissionLevel;
+        HasDocMdpPermissions = hasDocMdpPermissions;
+        DocMdpSignatureObjectNumber = docMdpSignatureObjectNumber;
+        DocMdpTransformMethod = docMdpTransformMethod;
+        DocMdpTransformVersion = docMdpTransformVersion;
+        DocMdpPermissionLevel = docMdpPermissionLevel;
         HasUsageRights = hasUsageRights;
         UsageRightsObjectNumbers = usageRightsObjectNumbers;
         UsageRightsFormPermissions = usageRightsFormPermissions;
@@ -233,19 +233,19 @@ public sealed class PdfDocumentSecurityInfo {
     public bool AcroFormAppendOnly => HasAcroFormSignatureFlag(AcroFormAppendOnlyFlag);
 
     /// <summary>True when catalog /Perms exposes DocMDP permissions.</summary>
-    public bool HasDocMDPPermissions { get; }
+    public bool HasDocMdpPermissions { get; }
 
     /// <summary>Object number referenced by catalog /Perms /DocMDP, when readable.</summary>
-    public int? DocMDPSignatureObjectNumber { get; }
+    public int? DocMdpSignatureObjectNumber { get; }
 
     /// <summary>DocMDP signature reference /TransformMethod name, when readable.</summary>
-    public string? DocMDPTransformMethod { get; private set; }
+    public string? DocMdpTransformMethod { get; private set; }
 
     /// <summary>DocMDP /TransformParams /V version name or string, when readable.</summary>
-    public string? DocMDPTransformVersion { get; private set; }
+    public string? DocMdpTransformVersion { get; private set; }
 
     /// <summary>DocMDP /TransformParams /P permission level, when readable.</summary>
-    public int? DocMDPPermissionLevel { get; }
+    public int? DocMdpPermissionLevel { get; }
 
     /// <summary>True when catalog /Perms exposes usage-rights entries such as /UR or /UR3.</summary>
     public bool HasUsageRights { get; }
@@ -265,7 +265,7 @@ public sealed class PdfDocumentSecurityInfo {
     /// </summary>
     public bool HasOnlyUsageRightsSignatures =>
         HasUsageRights &&
-        !HasDocMDPPermissions &&
+        !HasDocMdpPermissions &&
         UsageRightsObjectNumbers.Count > 0 &&
         Signatures.Count > 0 &&
         Signatures.Count == SignatureValueCount &&
@@ -329,7 +329,7 @@ public sealed class PdfDocumentSecurityInfo {
     public bool RequiresAppendOnlyMutation =>
         HasSignatures ||
         AcroFormAppendOnly ||
-        HasDocMDPPermissions ||
+        HasDocMdpPermissions ||
         HasUsageRights ||
         HasIncrementalUpdates;
 
@@ -337,14 +337,14 @@ public sealed class PdfDocumentSecurityInfo {
     public bool BlocksOfficeIMOAppendOnlyMutation =>
         HasEncryption ||
         HasSignatures ||
-        HasDocMDPPermissions ||
+        HasDocMdpPermissions ||
         HasUsageRights;
 
     /// <summary>True when OfficeIMO.Pdf should avoid safe full-rewrite mutation for this input.</summary>
     public bool BlocksOfficeIMOFullRewriteMutation =>
         HasEncryption ||
         HasSignatures ||
-        HasDocMDPPermissions ||
+        HasDocMdpPermissions ||
         HasUsageRights ||
         HasXrefStreams ||
         HasObjectStreams;

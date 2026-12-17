@@ -500,7 +500,7 @@ public class HtmlTextFormattingConversionTests {
         authored.Italic = true;
         authored.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
         authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
-        authored.Capitalization = PowerPointCapitalization.SmallCaps;
+        authored.Capitalization = OfficeCapitalization.SmallCaps;
         authored.BaselinePercent = 37.5D;
         authored.FontFamily = "Aptos";
         authored.FontSize = global::OfficeIMO.OfficeLength.Points(14.5D);
@@ -528,7 +528,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.True(actual.Italic);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
         Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
-        Assert.Equal(PowerPointCapitalization.SmallCaps, actual.Capitalization);
+        Assert.Equal(OfficeCapitalization.SmallCaps, actual.Capitalization);
         Assert.Equal(37.5D, actual.BaselinePercent);
         Assert.Equal("Aptos", actual.FontFamily);
         Assert.Equal(14.5D, actual.FontSize?.ToPoints());
@@ -544,7 +544,7 @@ public class HtmlTextFormattingConversionTests {
         PowerPointTextRun first = Assert.Single(paragraph.Runs);
         first.Bold = true;
         first.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-        first.Capitalization = PowerPointCapitalization.SmallCaps;
+        first.Capitalization = OfficeCapitalization.SmallCaps;
         first.Language = "pl-PL";
         PowerPointTextRun second = paragraph.AddText("Second");
         second.Italic = true;
@@ -580,7 +580,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Equal(2, runs.Length);
         Assert.True(runs[0].Bold);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, runs[0].UnderlineStyle);
-        Assert.Equal(PowerPointCapitalization.SmallCaps, runs[0].Capitalization);
+        Assert.Equal(OfficeCapitalization.SmallCaps, runs[0].Capitalization);
         Assert.Equal("pl-PL", runs[0].Language);
         Assert.True(runs[1].Italic);
         Assert.Equal(PowerPointStrikeStyle.Double, runs[1].StrikethroughStyle);

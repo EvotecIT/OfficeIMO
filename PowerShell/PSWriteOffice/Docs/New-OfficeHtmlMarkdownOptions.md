@@ -11,7 +11,7 @@ Creates native HTML-to-Markdown import and writer settings without converting or
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <MarkdownOutputProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
+New-OfficeHtmlMarkdownOptions [-BaseOptions <HtmlMarkdownExportOptions>] [-Portable] [-BaseUri <string>] [-IncludeDocumentChrome] [-PreserveScriptsAndStyles] [-UnknownBlockHandling <MarkdownHtmlUnknownTagHandling>] [-UnknownInlineHandling <MarkdownHtmlUnknownTagHandling>] [-MaxInputCharacters <Int32>] [-ImageExportMode <OfficeImageExportMode>] [-ImageDirectory <string>] [-ListingCardMetadataMode <MarkdownHtmlListingCardMetadataMode>] [-MaxTableExpandedColumns <Int32>] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <MarkdownProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -296,7 +296,7 @@ Accept wildcard characters: False
 Start with a named Markdown writer profile.
 
 ```yaml
-Type: MarkdownOutputProfile
+Type: MarkdownProfile
 Parameter Sets: Default
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable

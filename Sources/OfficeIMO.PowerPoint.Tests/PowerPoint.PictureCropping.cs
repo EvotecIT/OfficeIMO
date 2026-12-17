@@ -46,9 +46,9 @@ namespace OfficeIMO.Tests {
 
             using var edited = PowerPointDocument.Load(new MemoryStream(input, writable: false));
             PowerPointImage picture = edited.Slides.Single().Images.Single();
-            Assert.False(picture.GrayScale);
-            picture.GrayScale = true;
-            Assert.True(picture.GrayScale);
+            Assert.False(picture.Grayscale);
+            picture.Grayscale = true;
+            Assert.True(picture.Grayscale);
 
             using var saved = PresentationDocument.Open(new MemoryStream(edited.ToBytes()), false);
             var blipXml = XElement.Parse(saved.PresentationPart!.SlideParts.Single().Slide

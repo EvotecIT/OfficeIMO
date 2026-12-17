@@ -2888,6 +2888,11 @@ OfficeIMO.OfficeRemoteLoadOptions.Timeout.get -> System.TimeSpan
 OfficeIMO.OfficeRemoteLoadOptions.Timeout.set -> void
 OfficeIMO.OfficeRemoteLoadOptions.UserAgent.get -> string?
 OfficeIMO.OfficeRemoteLoadOptions.UserAgent.set -> void
+OfficeIMO.OfficeSectionVerticalAlignment
+OfficeIMO.OfficeSectionVerticalAlignment.Bottom = 3 -> OfficeIMO.OfficeSectionVerticalAlignment
+OfficeIMO.OfficeSectionVerticalAlignment.Center = 1 -> OfficeIMO.OfficeSectionVerticalAlignment
+OfficeIMO.OfficeSectionVerticalAlignment.Justified = 2 -> OfficeIMO.OfficeSectionVerticalAlignment
+OfficeIMO.OfficeSectionVerticalAlignment.Top = 0 -> OfficeIMO.OfficeSectionVerticalAlignment
 OfficeIMO.OfficeSeries.<Clone>$() -> OfficeIMO.OfficeSeries!
 OfficeIMO.OfficeSeries.AxisGroup.get -> OfficeIMO.OfficeChartAxisGroup
 OfficeIMO.OfficeSeries.AxisGroup.init -> void

@@ -21,8 +21,8 @@ public partial class PdfDocumentVisualQualityTests {
     public void WatermarkVisibleParityPreservesSeparateFirstPageChoice(bool image, int start, int first) {
         byte[] png = PdfPngTestImages.CreateRgbPng(255, 0, 0);
         var document = PdfDocument.Create();
-        document.Section(page => page.Content(content => content.Paragraph("S1")));
-        document.Section(page => {
+        document.Page(page => page.Content(content => content.Paragraph("S1")));
+        document.Page(page => {
             page.PageNumberStart(start);
             page.Options.PageSetup.UseVisiblePageNumberParity = true;
             if (image) {

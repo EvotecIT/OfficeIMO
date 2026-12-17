@@ -384,12 +384,12 @@ public class PdfMetadataEditorTests {
         doc.Compose(compose => {
             compose.Page(page => {
                 page.Size(OfficePageSizes.A4);
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("First page"))));
             });
 
             compose.Page(page => {
                 page.Size(new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)));
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Second page"))));
             });
         });
 

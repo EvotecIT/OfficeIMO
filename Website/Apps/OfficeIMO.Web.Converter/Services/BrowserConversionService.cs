@@ -396,7 +396,7 @@ public sealed partial class BrowserConversionService {
         first > long.MaxValue - second ? long.MaxValue : first + second;
 
     private static ConversionResult ConvertMarkdownToHtml(string input) {
-        var options = MarkdownRendererPresets.CreateStrictMinimal(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
+        var options = MarkdownRendererPresets.CreateStrictMinimal(MarkdownProfile.Portable);
         options.MarkdownOverflowHandling = OverflowHandling.Throw;
         string html = global::OfficeIMO.MarkdownRenderer.MarkdownRenderer.RenderBodyHtml(input, options);
         return TextResult(html, "officeimo-markdown.html", "text/html;charset=utf-8", html);

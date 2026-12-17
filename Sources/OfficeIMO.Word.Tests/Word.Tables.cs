@@ -922,7 +922,7 @@ namespace OfficeIMO.Tests {
 
                 wordTable1.Position.BottomFromText = OfficeLength.Centimeters(0.5);
 
-                wordTable1.Position.TablePositionXAlignment = WordTableHorizontalAlignment.Left;
+                wordTable1.Position.TablePositionXAlignment = WordHorizontalPlacement.Left;
 
                 wordTable1.Position.HorizontalAnchor = WordTableHorizontalAnchor.Margin;
 
@@ -951,7 +951,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeLength.Emus(101L * 635), wordTable1.Position.LeftFromText);
                 Assert.Equal(OfficeLength.Emus(57L * 635), wordTable1.Position.TopFromText);
                 Assert.Equal(OfficeLength.Emus(283L * 635), wordTable1.Position.BottomFromText);
-                Assert.True(wordTable1.Position.TablePositionXAlignment == WordTableHorizontalAlignment.Left);
+                Assert.True(wordTable1.Position.TablePositionXAlignment == WordHorizontalPlacement.Left);
                 Assert.Equal(OfficeLength.Emus(30L * 635), wordTable1.Position.TablePositionY);
                 Assert.Equal(OfficeLength.Emus(-635), wordTable1.Position.TablePositionX);
                 TablePositionProperties native = wordTable1.Xml().TableProperties!.TablePositionProperties!;
@@ -1030,7 +1030,7 @@ namespace OfficeIMO.Tests {
                 }
                 Assert.Equal(WordTableHorizontalAnchor.Margin, table.Position.HorizontalAnchor);
                 Assert.Equal(WordTableVerticalAnchor.Text, table.Position.VerticalAnchor);
-                Assert.Equal(WordTableHorizontalAlignment.Left, table.Position.TablePositionXAlignment);
+                Assert.Equal(WordHorizontalPlacement.Left, table.Position.TablePositionXAlignment);
                 Assert.Equal(WordTableOverlap.Overlap, table.Position.TableOverlap);
                 document.Save();
             }
@@ -1042,7 +1042,7 @@ namespace OfficeIMO.Tests {
                 }
                 Assert.Equal(WordTableHorizontalAnchor.Margin, table.Position.HorizontalAnchor);
                 Assert.Equal(WordTableVerticalAnchor.Text, table.Position.VerticalAnchor);
-                Assert.Equal(WordTableHorizontalAlignment.Left, table.Position.TablePositionXAlignment);
+                Assert.Equal(WordHorizontalPlacement.Left, table.Position.TablePositionXAlignment);
                 Assert.Equal(WordTableOverlap.Overlap, table.Position.TableOverlap);
 
                 // Imported tables may omit tblPr or just tblpPr. Neither a null

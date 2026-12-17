@@ -88,7 +88,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         return effective.Bold == true || effective.Italic == true
             || effective.UnderlineStyle is { } underline && underline != PptCore.PowerPointUnderlineStyle.None
             || effective.StrikeStyle is { } strike && strike != PptCore.PowerPointStrikeStyle.None
-            || effective.Capitalization is { } capitalization && capitalization != PptCore.PowerPointCapitalization.None
+            || effective.Capitalization is { } capitalization && capitalization != OfficeCapitalization.None
             || effective.BaselinePercent.HasValue
             || effective.FontSizePoints.HasValue || !string.IsNullOrWhiteSpace(effective.FontName)
             || !string.IsNullOrWhiteSpace(effective.Color)
@@ -126,8 +126,8 @@ public static partial class PowerPointHtmlConverterExtensions {
             < 0D => "sub",
             _ => null
         });
-        AppendCss(css, "font-variant", effective.Capitalization == PptCore.PowerPointCapitalization.SmallCaps ? "small-caps" : null);
-        AppendCss(css, "text-transform", effective.Capitalization == PptCore.PowerPointCapitalization.AllCaps ? "uppercase" : null);
+        AppendCss(css, "font-variant", effective.Capitalization == OfficeCapitalization.SmallCaps ? "small-caps" : null);
+        AppendCss(css, "text-transform", effective.Capitalization == OfficeCapitalization.AllCaps ? "uppercase" : null);
 
         if (css.Length > 0) {
             body.Append(" style=\"")

@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.Word
             paragraph1Image.ColorReplacement = Color.Lime;
             paragraph1Image.DuotoneColor1 = Color.Black;
             paragraph1Image.DuotoneColor2 = Color.White;
-            paragraph1Image.GrayScale = true;
+            paragraph1Image.Grayscale = true;
             paragraph1Image.LuminanceBrightness = 65;
             paragraph1Image.LuminanceContrast = 30;
             paragraph1Image.TintAmount = 50;

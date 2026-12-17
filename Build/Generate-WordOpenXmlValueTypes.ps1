@@ -12,7 +12,7 @@ $types = @(
     'WordEndnotePosition'
     'WordFootnotePosition'
     'WordHighlightColor'
-    'WordTableHorizontalAlignment'
+    'WordHorizontalPlacement'
     'WordTableHorizontalAnchor'
     'WordListLevelSuffix'
     'WordLineSpacingRule'

@@ -349,6 +349,25 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PowerPointCaseStudyLayoutVariant.VisualHero, options.Variant);
         }
 
+        [Theory]
+        [InlineData("Poppins", "Lato")]
+        [InlineData("Georgia", null)]
+        [InlineData(null, "Calibri")]
+        public void BrandAlternativesApplyEachFontOverrideIndependently(string? heading, string? body) {
+            var accent = OfficeColor.Parse("#008C95");
+            var directions = PowerPointDesignDirection.BuiltIn;
+            var counted = PowerPointDeckDesign.CreateAlternativesFromBrand(accent, "brand", directions.Count,
+                headingFontFamily: heading, bodyFontFamily: body);
+            var selected = PowerPointDeckDesign.CreateAlternativesFromBrand(accent, "brand", directions,
+                headingFontFamily: heading, bodyFontFamily: body);
+            for (int i = 0; i < directions.Count; i++) {
+                Assert.Equal(heading ?? directions[i].HeadingFontFamily, counted[i].Theme.HeadingFontFamily);
+                Assert.Equal(body ?? directions[i].BodyFontFamily, counted[i].Theme.BodyFontFamily);
+                Assert.Equal(selected[i].Theme.HeadingFontFamily, counted[i].Theme.HeadingFontFamily);
+                Assert.Equal(selected[i].Theme.BodyFontFamily, counted[i].Theme.BodyFontFamily);
+            }
+        }
+
         [Fact]
         public void DesignerDeckDesign_CanCreateDistinctAlternativesFromOneBrand() {
             IReadOnlyList<PowerPointDeckDesign> alternatives =

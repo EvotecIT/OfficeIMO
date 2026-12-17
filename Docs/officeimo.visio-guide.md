@@ -525,8 +525,8 @@ VisioDocument.Create("flowchart.vsdx")
         .Decision("agreement", "Agreement?")
         .Step("contract", "Accept the contract")
         .End("close", "Close on the property")
-        .Branch("agreement", "No", "consult")
-        .Branch("agreement", "Yes", "contract")
+        .Connect("agreement", "consult", label: "No")
+        .Connect("agreement", "contract", label: "Yes")
         .Callout("agreement", "retry-note", "Loop back if rejected", VisioSide.Right))
     .Save();
 ```

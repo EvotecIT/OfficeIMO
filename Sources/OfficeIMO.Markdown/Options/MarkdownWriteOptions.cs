@@ -24,12 +24,12 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     public static MarkdownSaveOptions CreateOfficeIMOProfile() => new MarkdownSaveOptions();
 
     /// <summary>Creates writer options for the requested output profile.</summary>
-    public static MarkdownSaveOptions CreateProfile(MarkdownOutputProfile profile) =>
+    public static MarkdownSaveOptions CreateProfile(MarkdownProfile profile) =>
         profile switch {
-            MarkdownOutputProfile.OfficeIMO => CreateOfficeIMOProfile(),
-            MarkdownOutputProfile.CommonMark => CreateCommonMarkProfile(),
-            MarkdownOutputProfile.GitHubFlavoredMarkdown => CreateGitHubFlavoredMarkdownProfile(),
-            MarkdownOutputProfile.Portable => CreatePortableProfile(),
+            MarkdownProfile.OfficeIMO => CreateOfficeIMOProfile(),
+            MarkdownProfile.CommonMark => CreateCommonMarkProfile(),
+            MarkdownProfile.GitHubFlavoredMarkdown => CreateGitHubFlavoredMarkdownProfile(),
+            MarkdownProfile.Portable => CreatePortableProfile(),
             _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unknown markdown output profile.")
         };
 

@@ -49,6 +49,7 @@
 *REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaximumEntries, int MaximumDepth = 32) -> void
 *REMOVED*OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.MaximumRetainedBytes.get -> long
 *REMOVED*OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.OfficeWorkflowOutputRecoveryStore(string! directory, long maximumRetainedBytes = 1073741824) -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.VerifyAsync(OfficeIMO.Workflows.OfficeWorkflowOutputRecovery! recovery, System.Threading.CancellationToken token = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Workflows.OfficeWorkflowRequest.MaximumExtractedPages.get -> int
 *REMOVED*OfficeIMO.Workflows.OfficeWorkflowRequest.MaximumExtractedPages.set -> void
 *REMOVED*OfficeIMO.Workflows.OfficeWorkflowRequest.PdfAConversion.get -> OfficeIMO.Pdf.PdfAConversionOptions?
@@ -266,6 +267,7 @@ OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.MaxEntries.get -> int
 OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.OfficeWorkflowDirectoryPackageInput(string! name, OfficeIMO.Workflows.OfficeWorkflowDirectoryInput! directory, OfficeIMO.IOfficePublicationGuard! sourcePublicationGuard, int maxEntries = 10000) -> void
 OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.MaxRetainedBytes.get -> long
 OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.OfficeWorkflowOutputRecoveryStore(string! directory, long maxRetainedBytes = 1073741824) -> void
+OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.VerifyAsync(OfficeIMO.Workflows.OfficeWorkflowOutputRecovery! recovery, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OfficeIMO.Workflows.OfficeWorkflowRequest.MaxExtractedPages.get -> int
 OfficeIMO.Workflows.OfficeWorkflowRequest.MaxExtractedPages.set -> void
 OfficeIMO.Workflows.OfficeWorkflowRequest.PdfAConversion.get -> OfficeIMO.Pdf.PdfAExportOptions?

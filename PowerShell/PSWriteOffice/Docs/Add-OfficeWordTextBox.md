@@ -11,7 +11,7 @@ Adds an OfficeIMO Word text box to the current Word DSL location.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeWordTextBox [-Text] <string> [-Wrap <WordTextWrapping>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-HorizontalAlignment <WordTextBoxHorizontalAlignment>] [-HorizontalPositionRelativeFrom <WordHorizontalRelativePosition>] [-VerticalPositionRelativeFrom <WordVerticalRelativePosition>] [-AutoFit <WordTextBoxAutoFitType>] [-AutoFitToTextSize] [-PassThru] [<CommonParameters>]
+Add-OfficeWordTextBox [-Text] <string> [-Wrap <WordTextWrapping>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Left <OfficeLength>] [-Top <OfficeLength>] [-HorizontalAlignment <WordHorizontalPlacement>] [-HorizontalPositionRelativeFrom <WordHorizontalRelativePosition>] [-VerticalPositionRelativeFrom <WordVerticalRelativePosition>] [-AutoFit <WordTextBoxAutoFitType>] [-AutoFitToTextSize] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -93,10 +93,10 @@ Accept wildcard characters: False
 Horizontal alignment for anchored text boxes.
 
 ```yaml
-Type: WordTextBoxHorizontalAlignment
+Type: WordHorizontalPlacement
 Parameter Sets: Default
 Aliases: None
-Possible values: Left, Center, Right, Outside, Inside
+Possible values: Left, Center, Right, Inside, Outside
 
 Required: False
 Position: named

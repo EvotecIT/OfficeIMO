@@ -27,7 +27,7 @@ public sealed class PdfReusableContentLayoutTests {
     public void IncrementalContentAndCallbackContentShareOneDocument() {
         var document = PdfDocument.Create(Options());
         document.Content.Paragraph("Before");
-        document.Content.Column(content => content.Paragraph("Middle"));
+        document.Content.Item(content => content.Paragraph("Middle"));
         document.Content.Paragraph("After");
         string text = PdfReadDocument.Open(document.ToBytes()).ExtractText();
         Assert.True(text.IndexOf("Before", StringComparison.Ordinal) < text.IndexOf("Middle", StringComparison.Ordinal));

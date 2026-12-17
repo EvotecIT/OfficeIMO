@@ -93,7 +93,7 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
         Add("unclosed links B", () => Case(Repeat("[a](b", 30000), @"(\[a\]\(b){30000}"));
         Add("unclosed <!--", () => Case("</" + Repeat("<!--", 300000), @"&lt;/(&lt;!--){300000}"));
         // A bare carriage return is not treated as a line ending, so no table is formed.
-        Add("tables", () => Case(Repeat("aaa\rbbb\n-\v\n", 30000), pattern: null, profile: MarkdownDialectProfile.GitHubFlavoredMarkdown));
+        Add("tables", () => Case(Repeat("aaa\rbbb\n-\v\n", 30000), pattern: null, profile: MarkdownProfile.GitHubFlavoredMarkdown));
         Add("reference collisions", ReferenceCollisionsCase);
         // Inputs that were quadratic in the reader before the scans were indexed.
         Add("unclosed link openers with spaces", () => Case(Repeat("[a ", 65000), @"(\[a ){64999}"));
@@ -110,7 +110,7 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
             string.Concat(Enumerable.Range(0, 40000).Select(index => "> quote [ref" + index + "]\n> - item\n\n")),
             "<blockquote><p>quote <a href=\"/u39999\">ref39999</a></p><ul><li>item</li></ul></blockquote>$"));
         // The default profile checks each bare autolink candidate against its line.
-        Add("bare autolink candidates on one line", () => Case(Repeat("www.a ", 65000), "^<p>", profile: MarkdownDialectProfile.OfficeIMO));
+        Add("bare autolink candidates on one line", () => Case(Repeat("www.a ", 65000), "^<p>", profile: MarkdownProfile.OfficeIMO));
         return cases;
     }
 
@@ -135,7 +135,7 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
     }
 
     public sealed class PathologicalCase {
-        public PathologicalCase(string markdown, string? pattern, bool rejectedByNestingLimit, MarkdownDialectProfile profile) {
+        public PathologicalCase(string markdown, string? pattern, bool rejectedByNestingLimit, MarkdownProfile profile) {
             Markdown = markdown;
             Pattern = pattern;
             RejectedByNestingLimit = rejectedByNestingLimit;
@@ -145,10 +145,10 @@ public sealed class Markdown_Reader_Pathological_Input_Tests {
         public string Markdown { get; }
         public string? Pattern { get; }
         public bool RejectedByNestingLimit { get; }
-        public MarkdownDialectProfile Profile { get; }
+        public MarkdownProfile Profile { get; }
     }
 
-    private static PathologicalCase Case(string markdown, string? pattern = null, bool rejectedByNestingLimit = false, MarkdownDialectProfile profile = MarkdownDialectProfile.CommonMark) =>
+    private static PathologicalCase Case(string markdown, string? pattern = null, bool rejectedByNestingLimit = false, MarkdownProfile profile = MarkdownProfile.CommonMark) =>
         new PathologicalCase(markdown, pattern, rejectedByNestingLimit, profile);
 
     private static PathologicalCase ReferenceCollisionsCase() {

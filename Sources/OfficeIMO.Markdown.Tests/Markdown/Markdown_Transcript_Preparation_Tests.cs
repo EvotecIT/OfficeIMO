@@ -48,7 +48,7 @@ public sealed class MarkdownTranscriptPreparationTests {
     [Fact]
     public void CreateIntelligenceXTranscriptReaderOptions_Can_Compose_On_Portable_Profile_Without_Losing_Transcript_Normalization() {
         var options = MarkdownTranscriptPreparation.CreateIntelligenceXTranscriptReaderOptions(
-            readerProfile: MarkdownLoadOptions.MarkdownDialectProfile.Portable,
+            readerProfile: MarkdownProfile.Portable,
             preservesGroupedDefinitionLikeParagraphs: true);
         var expectedNormalization = MarkdownInputNormalizationPresets.CreateIntelligenceXTranscript();
 

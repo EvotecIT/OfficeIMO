@@ -356,6 +356,19 @@
           "new": "OfficeDocumentReaderBuilder.ProcessorFailureBehavior"
         }
       ]
+    },
+    {
+      "id": "result-json",
+      "title": "Serialize reader results with ToJson",
+      "action": "merge",
+      "old": [
+        "ReaderChunkHierarchyJson.Serialize",
+        "OfficeDocumentStructuredExtractionJson.Serialize"
+      ],
+      "new": [
+        "ToJson"
+      ],
+      "replacement": "Import `OfficeIMO.Reader` and call `result.ToJson(indented: true)` on either result. The static form also works. Schema validation is unchanged."
     }
   ]
 }

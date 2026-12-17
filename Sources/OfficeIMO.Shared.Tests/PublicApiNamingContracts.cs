@@ -338,7 +338,7 @@ public sealed class PublicApiNamingContracts {
 
         Assert.Equal(typeof(OfficeHorizontalAlignment?), typeof(WordTable).GetProperty(nameof(WordTable.Alignment))!.PropertyType);
         Assert.Equal(typeof(OfficeHorizontalAlignment), typeof(WordListLevel).GetProperty(nameof(WordListLevel.Alignment))!.PropertyType);
-        Assert.Contains(typeof(WordTextBoxHorizontalAlignment), exportedTypes);
+        Assert.Contains(typeof(WordHorizontalPlacement), exportedTypes);
         Assert.Contains(typeof(WordTableLayoutMode), exportedTypes);
         Assert.DoesNotContain(exportedTypes, type => type.Name is
             "HorizontalAlignment" or

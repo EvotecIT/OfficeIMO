@@ -526,8 +526,8 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content => {
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(75)
                             }));
                         content.Row(row => {
@@ -535,8 +535,8 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Paragraph(p => p.AddText("RowKeepColumn")));
                         });
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("FollowingRowBody")));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("FollowingRowBody")));
                     })))
             .ToBytes();
 
@@ -568,8 +568,8 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content => {
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(56)
                             }));
                         content.Row(row => {
@@ -577,9 +577,9 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Paragraph(p => p.AddText("RowChainKeepColumn")));
                         });
-                        content.Column(column => {
-                            column.Item().H3("FollowingRowHeading");
-                            column.Item().Paragraph(p => p.AddText("FollowingRowChainBody"));
+                        content.Item(column => {
+                            column.H3("FollowingRowHeading");
+                            column.Paragraph(p => p.AddText("FollowingRowChainBody"));
                         });
                     })))
             .ToBytes();

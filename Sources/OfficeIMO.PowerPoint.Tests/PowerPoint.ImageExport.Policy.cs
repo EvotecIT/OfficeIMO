@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox textBox = slide.AddTextBox("Keep this text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50));
-            textBox.Paragraphs[0].Runs[0].Capitalization = PowerPointCapitalization.SmallCaps;
+            textBox.Paragraphs[0].Runs[0].Capitalization = OfficeCapitalization.SmallCaps;
 
             OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,

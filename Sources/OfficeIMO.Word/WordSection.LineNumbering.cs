@@ -12,18 +12,6 @@ namespace OfficeIMO.Word {
         Continuous
     }
 
-    /// <summary>How text is aligned vertically between a section's top and bottom margins.</summary>
-    public enum WordSectionVerticalAlignment {
-        /// <summary>Text starts at the top margin.</summary>
-        Top,
-        /// <summary>Text is centred between the margins.</summary>
-        Center,
-        /// <summary>Paragraphs are spread evenly between the margins.</summary>
-        Justified,
-        /// <summary>Text ends at the bottom margin.</summary>
-        Bottom
-    }
-
     /// <summary>The line numbering of a section, shown in the margin. Get it from <see cref="WordSection.LineNumbering"/>.</summary>
     public sealed class WordLineNumbering {
         private const int W = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML;
@@ -101,23 +89,23 @@ namespace OfficeIMO.Word {
         private WordLineNumbering? _lineNumbering;
 
         /// <summary>How the section's text is aligned vertically between its top and bottom margins.</summary>
-        public WordSectionVerticalAlignment VerticalAlignment {
+        public OfficeSectionVerticalAlignment VerticalAlignment {
             get => FindSectionChild(SectionNode, "vAlign").Attribute(SectionNamespace, "val") switch {
-                "center" => WordSectionVerticalAlignment.Center,
-                "both" => WordSectionVerticalAlignment.Justified,
-                "bottom" => WordSectionVerticalAlignment.Bottom,
-                _ => WordSectionVerticalAlignment.Top
+                "center" => OfficeSectionVerticalAlignment.Center,
+                "both" => OfficeSectionVerticalAlignment.Justified,
+                "bottom" => OfficeSectionVerticalAlignment.Bottom,
+                _ => OfficeSectionVerticalAlignment.Top
             };
             set {
-                if (value == WordSectionVerticalAlignment.Top) {
+                if (value == OfficeSectionVerticalAlignment.Top) {
                     OfficeXmlNode existing = FindSectionChild(EditSectionNode(), "vAlign");
                     if (existing.Exists) existing.Remove();
                     return;
                 }
                 EnsureSectionChild("vAlign").SetAttribute(SectionNamespace, "val", value switch {
-                    WordSectionVerticalAlignment.Center => "center",
-                    WordSectionVerticalAlignment.Justified => "both",
-                    WordSectionVerticalAlignment.Bottom => "bottom",
+                    OfficeSectionVerticalAlignment.Center => "center",
+                    OfficeSectionVerticalAlignment.Justified => "both",
+                    OfficeSectionVerticalAlignment.Bottom => "bottom",
                     _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
                 });
             }

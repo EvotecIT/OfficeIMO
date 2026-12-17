@@ -90,7 +90,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         variants.AddText("O x");
         variants.AddText("2").Superscript();
         PowerPointTextRun caps = variants.AddText(" small caps");
-        caps.Capitalization = PowerPointCapitalization.SmallCaps;
+        caps.Capitalization = OfficeCapitalization.SmallCaps;
         text.AddBullet("First bullet");
         text.AddBullet("Second bullet");
         text.AddNumberedItem("First step");

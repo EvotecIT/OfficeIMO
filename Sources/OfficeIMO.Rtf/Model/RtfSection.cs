@@ -40,14 +40,14 @@ public sealed partial class RtfSection {
     public RtfLineNumbering LineNumbering { get; private set; } = new RtfLineNumbering();
 
     /// <summary>Vertical text alignment for pages in the section.</summary>
-    public RtfSectionVerticalAlignment? VerticalAlignment { get; set; }
+    public OfficeSectionVerticalAlignment? VerticalAlignment { get; set; }
 
     /// <summary>Section text direction represented by <c>\ltrsect</c> or <c>\rtlsect</c>.</summary>
     public RtfTextDirection? Direction { get; set; }
 
     /// <summary>Sets vertical text alignment for pages in the section.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfSection SetVerticalAlignment(RtfSectionVerticalAlignment? alignment) {
+    internal RtfSection SetVerticalAlignment(OfficeSectionVerticalAlignment? alignment) {
         VerticalAlignment = alignment;
         return this;
     }

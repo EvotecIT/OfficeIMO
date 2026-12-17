@@ -89,7 +89,7 @@ public class PdfDefaultFontEmbeddingTests {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true });
         for (int index = 0; index < 4; index++) {
             int section = index;
-            document.Section(page => page.Content(content => content.H2("Section " + section).Paragraph("Body text for section " + section)));
+            document.Page(page => page.Content(content => content.H2("Section " + section).Paragraph("Body text for section " + section)));
         }
         byte[] bytes = document.ToBytes();
         string pdf = PdfEncoding.Latin1GetString(bytes);

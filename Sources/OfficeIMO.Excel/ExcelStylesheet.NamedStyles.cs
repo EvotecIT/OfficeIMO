@@ -38,8 +38,8 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode font = baseFont.IsNone ? fonts.CreateElement(Spreadsheet, "font") : CloneStyleForEdit(baseFont);
             SetFontChild(font, "b", definition.Bold, null);
             SetFontChild(font, "i", definition.Italic, null);
-            SetFontChild(font, "u", definition.Underline is { } underline && underline != OfficeTextDecorationStyle.None,
-                definition.Underline?.ToOpenXmlToken());
+            SetFontChild(font, "u", definition.UnderlineStyle is { } underline && underline != OfficeTextDecorationStyle.None,
+                definition.UnderlineStyle?.ToOpenXmlToken());
             if (definition.FontFamily is string family) {
                 ExcelStylesheet.StyleCollection(font, "scheme").Remove();
                 SetFontChild(font, "name", true, family);

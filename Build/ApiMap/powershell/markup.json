@@ -42,7 +42,7 @@
             },
             {
               "name": "WriteProfile",
-              "type": "OfficeIMO.Markdown.MarkdownOutputProfile",
+              "type": "OfficeIMO.Markdown.MarkdownProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -326,7 +326,7 @@
             },
             {
               "name": "WriteProfile",
-              "type": "OfficeIMO.Markdown.MarkdownOutputProfile",
+              "type": "OfficeIMO.Markdown.MarkdownProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -437,7 +437,7 @@
           "parameters": [
             {
               "name": "Profile",
-              "type": "MarkdownDialectProfile",
+              "type": "MarkdownProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -747,7 +747,7 @@
             },
             {
               "name": "WriteProfile",
-              "type": "OfficeIMO.Markdown.MarkdownOutputProfile",
+              "type": "OfficeIMO.Markdown.MarkdownProfile",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -1050,7 +1050,7 @@
             },
             {
               "name": "Profile",
-              "type": "MarkdownLoadOptions.MarkdownDialectProfile",
+              "type": "MarkdownProfile",
               "mandatory": false,
               "pipeline": "none"
             }

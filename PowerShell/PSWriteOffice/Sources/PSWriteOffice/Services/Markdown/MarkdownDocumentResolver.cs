@@ -57,7 +57,7 @@ internal static class MarkdownDocumentResolver
         string? inputPath,
         string? text,
         MarkdownLoadOptions? options,
-        MarkdownLoadOptions.MarkdownDialectProfile? profile)
+        MarkdownProfile? profile)
     {
         if (options != null && profile.HasValue)
         {

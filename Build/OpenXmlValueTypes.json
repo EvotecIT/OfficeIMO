@@ -1295,7 +1295,7 @@
     "Heavy": "heavy",
     "MiddleDot": "middleDot"
   },
-  "WordTableHorizontalAlignment": {
+  "WordHorizontalPlacement": {
     "Left": "left",
     "Center": "center",
     "Right": "right",

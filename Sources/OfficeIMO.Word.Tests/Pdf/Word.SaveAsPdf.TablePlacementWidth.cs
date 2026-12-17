@@ -133,7 +133,7 @@ public partial class Word {
             ConfigurePlacementTable(positionedTable, "PosCenter", OfficeHorizontalAlignment.Left);
             positionedTable.Alignment = null;
             positionedTable.Position.HorizontalAnchor = WordTableHorizontalAnchor.Margin;
-            positionedTable.Position.TablePositionXAlignment = WordTableHorizontalAlignment.Center;
+            positionedTable.Position.TablePositionXAlignment = WordHorizontalPlacement.Center;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

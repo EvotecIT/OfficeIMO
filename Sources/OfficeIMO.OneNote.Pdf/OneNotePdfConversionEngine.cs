@@ -8,7 +8,7 @@ internal static class OneNotePdfConversionEngine {
     internal static PdfCore.PdfDocumentConversionResult Convert(OneNoteSection section, OneNotePdfExportOptions effective, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(section);
-        if (effective.Mode == OneNotePdfProjectionMode.VisualPages)
+        if (effective.Mode == OneNoteProjectionMode.VisualPages)
             return OneNoteVisualPdfRenderer.Render(section.Name, OneNotePageTraversal.Flatten(section), effective, cancellationToken);
         // Tag fallback changes the projection settings between attempts, so the call works on its own copy.
         OneNotePdfExportOptions operation = effective.Clone();
@@ -18,7 +18,7 @@ internal static class OneNotePdfConversionEngine {
     internal static PdfCore.PdfDocumentConversionResult Convert(OneNoteNotebook notebook, OneNotePdfExportOptions effective, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(notebook);
-        if (effective.Mode == OneNotePdfProjectionMode.VisualPages)
+        if (effective.Mode == OneNoteProjectionMode.VisualPages)
             return OneNoteVisualPdfRenderer.Render(notebook.Name, OneNotePageTraversal.Flatten(notebook), effective, cancellationToken);
         // Tag fallback changes the projection settings between attempts, so the call works on its own copy.
         OneNotePdfExportOptions operation = effective.Clone();

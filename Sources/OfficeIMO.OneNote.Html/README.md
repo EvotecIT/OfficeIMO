@@ -33,7 +33,7 @@ The visual path maps each page to the same `OfficeDrawing` canvas used by OneNot
 
 ```csharp
 var options = new OneNoteHtmlExportOptions {
-    Mode = OneNoteHtmlProjectionMode.VisualPages,
+    Mode = OneNoteProjectionMode.VisualPages,
     HtmlOptions = { DocumentOutput = { Title = "Project notebook", Language = "en" } },
     IncludeAccessibleText = true
 };

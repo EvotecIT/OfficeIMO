@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
 
-                pdf.Section(page => {
+                pdf.Page(page => {
                     ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
                     ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup);
                     page.Content(content => content.Item(item => {

@@ -11,7 +11,7 @@ Creates native Markdown slide boundaries, speaker-note, front-matter and image p
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownPowerPointOptions [-SlideBreak <MarkdownSlideBreak>] [-TitleHeadingLevel <Int32>] [-NoBlockquoteNotes] [-NoFrontMatter] [-SlideSize <PowerPointSlideSizePreset>] [-BaseDirectory <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-AllowRemoteImages] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-Profile <MarkdownDialectProfile>] [<CommonParameters>]
+New-OfficeMarkdownPowerPointOptions [-SlideBreak <MarkdownSlideBreak>] [-TitleHeadingLevel <Int32>] [-NoBlockquoteNotes] [-NoFrontMatter] [-SlideSize <PowerPointSlideSizePreset>] [-BaseDirectory <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-AllowRemoteImages] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-Profile <MarkdownProfile>] [<CommonParameters>]
 ```
 
 ### LoadOptions
@@ -190,7 +190,7 @@ Accept wildcard characters: False
 Native Markdown dialect profile; mutually exclusive with LoadOptions.
 
 ```yaml
-Type: MarkdownDialectProfile
+Type: MarkdownProfile
 Parameter Sets: Default
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable

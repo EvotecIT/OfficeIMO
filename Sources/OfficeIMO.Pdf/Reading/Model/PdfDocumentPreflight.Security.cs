@@ -59,10 +59,10 @@ public sealed partial class PdfDocumentPreflight {
 
             AddRange(messages, SignatureMutationDiagnostics);
 
-            if (security.HasDocMDPPermissions) {
+            if (security.HasDocMdpPermissions) {
                 AddDistinct(messages, "Catalog /Perms contains DocMDP permissions; rewrite requires certification-signature preservation semantics.");
-                if (security.DocMDPPermissionLevel.HasValue) {
-                    AddDistinct(messages, "DocMDP certification permission level /P=" + security.DocMDPPermissionLevel.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " was detected.");
+                if (security.DocMdpPermissionLevel.HasValue) {
+                    AddDistinct(messages, "DocMDP certification permission level /P=" + security.DocMdpPermissionLevel.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " was detected.");
                 }
             }
 
@@ -186,19 +186,19 @@ public sealed partial class PdfDocumentPreflight {
                     AddDistinct(messages, "Signature field locks restrict append-only form filling; requested fields must be checked before update.");
                 }
 
-                if (usageRightsFormFillIn || (security.HasDocMDPPermissions &&
-                    security.DocMDPPermissionLevel.HasValue &&
-                    security.DocMDPPermissionLevel.Value >= 2 &&
-                    security.DocMDPPermissionLevel.Value <= 3)) {
+                if (usageRightsFormFillIn || (security.HasDocMdpPermissions &&
+                    security.DocMdpPermissionLevel.HasValue &&
+                    security.DocMdpPermissionLevel.Value >= 2 &&
+                    security.DocMdpPermissionLevel.Value <= 3)) {
                 } else {
                     AddDistinct(messages, "Append-only signature preservation is not implemented by OfficeIMO.Pdf yet.");
                 }
             }
 
-            if (security.HasDocMDPPermissions) {
-                if (security.DocMDPPermissionLevel.HasValue &&
-                    security.DocMDPPermissionLevel.Value >= 2 &&
-                    security.DocMDPPermissionLevel.Value <= 3) {
+            if (security.HasDocMdpPermissions) {
+                if (security.DocMdpPermissionLevel.HasValue &&
+                    security.DocMdpPermissionLevel.Value >= 2 &&
+                    security.DocMdpPermissionLevel.Value <= 3) {
                 } else {
                     AddDistinct(messages, "DocMDP certification permissions do not allow append-only form filling.");
                 }

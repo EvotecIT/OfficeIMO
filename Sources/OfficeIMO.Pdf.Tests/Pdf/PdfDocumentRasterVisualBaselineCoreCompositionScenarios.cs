@@ -36,10 +36,10 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     page.Header(h => h.Alignment(OfficeAlignment.Left).Text("OfficeIMO.Pdf compose DSL gate"));
 
                     page.Content(c => c
-                        .Column(column => {
-                            column.Item().H1("Compose DSL");
-                            column.Item().Paragraph(p => p.AddText("A compact multi-page visual baseline for the OfficeIMO.Pdf composition API."));
-                            column.Item().PanelParagraph(
+                        .Item(column => {
+                            column.H1("Compose DSL");
+                            column.Paragraph(p => p.AddText("A compact multi-page visual baseline for the OfficeIMO.Pdf composition API."));
+                            column.PanelParagraph(
                                 p => {
                                     p.AddText("What this protects").Bold();
                                     p.AddLineBreak();
@@ -49,27 +49,27 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
                                     Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(7))});
-                            column.Item().PageBreak();
+                            column.PageBreak();
 
-                            column.Item().H2("Operational Notes");
-                            column.Item().List(new[] {
+                            column.H2("Operational Notes");
+                            column.List(new[] {
                                 "Compose uses the same document engine as fluent blocks.",
                                 "Visual gates should cover both public authoring styles.",
                                 "Footer page totals must remain correct after explicit breaks."
                             }, color: global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81));
-                            column.Item().HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8));
-                            column.Item().Paragraph(p => {
+                            column.HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8));
+                            column.Paragraph(p => {
                                 p.AddText("Status: ");
                                 p.AddText("ready for wrapper experiments ").Bold();
                                 p.AddText("once visual quality keeps improving.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                             });
-                            column.Item().PageBreak();
+                            column.PageBreak();
 
-                            column.Item().H2("Color Sections");
-                            column.Item().Paragraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
-                            column.Item().Paragraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
-                            column.Item().Paragraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
-                            column.Item().Paragraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                            column.H2("Color Sections");
+                            column.Paragraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
+                            column.Paragraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
+                            column.Paragraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
+                            column.Paragraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                         }));
 
                     page.Footer(f => f.Alignment(OfficeAlignment.Center).Text(t => t
@@ -564,9 +564,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             .Compose(document => {
                 document.Page(page => {
                     page.Content(content => {
-                        content.Column(column => {
-                            column.Item().H1("Row Columns");
-                            column.Item().Paragraph(p => p.AddText("A compact visual gate for composed columns with first-class gutters and independent column flow."));
+                        content.Item(column => {
+                            column.H1("Row Columns");
+                            column.Paragraph(p => p.AddText("A compact visual gate for composed columns with first-class gutters and independent column flow."));
                         });
                         content.Row(row => {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(18));
@@ -623,8 +623,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                     p.AddText("the Poppler baseline catches cramped columns and accidental gutter regressions.");
                                 }));
                         });
-                        content.Column(column => {
-                            column.Item().Paragraph(p => p.AddText("End of row column sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                        content.Item(column => {
+                            column.Paragraph(p => p.AddText("End of row column sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                         });
                     });
                 });

@@ -9,9 +9,9 @@ public sealed class PdfSectionStartParityTests {
     [InlineData(false, 3)]
     [InlineData(true, 2)]
     public void StartParityCanUsePhysicalIndexOrContinuingNumber(bool useContinuingNumber, int expectedPages) {
-        var document = PdfDocument.Create(builder => builder.Section(page => page.PageNumberStart(2)
+        var document = PdfDocument.Create(builder => builder.Page(page => page.PageNumberStart(2)
             .Content(content => content.Paragraph("First"))));
-        document.Section(page => page.StartOnPageParity(PdfPageParity.Odd, useContinuingNumber)
+        document.Page(page => page.StartOnPageParity(PdfPageParity.Odd, useContinuingNumber)
             .PageNumberStart(8).Content(content => content.Paragraph("Second")));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(expectedPages, pdf.NumberOfPages);

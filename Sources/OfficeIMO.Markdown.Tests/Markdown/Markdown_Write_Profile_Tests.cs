@@ -517,70 +517,70 @@ HTML text
 
     [Fact]
     public void MarkdownWriteOptions_CreateProfile_Maps_Named_Output_Profiles() {
-        Assert.Empty(MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.OfficeIMO).BlockRenderExtensions);
-        Assert.Equal(MarkdownFrontMatterRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).FrontMatterRendering);
-        Assert.Equal(MarkdownAbbreviationDefinitionRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).AbbreviationDefinitionRendering);
+        Assert.Empty(MarkdownSaveOptions.CreateProfile(MarkdownProfile.OfficeIMO).BlockRenderExtensions);
+        Assert.Equal(MarkdownFrontMatterRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).FrontMatterRendering);
+        Assert.Equal(MarkdownAbbreviationDefinitionRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).AbbreviationDefinitionRendering);
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkTableMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkTaskListMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkDefinitionListMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkFootnoteDefinitionMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkDetailsMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkCustomContainerMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkParagraphLineStartMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.CommonMarkAttributedBlockMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.CommonMarkStrikethroughMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.CommonMarkFootnoteReferenceMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.CommonMarkInsertedMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.CommonMarkSuperscriptMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.CommonMarkSubscriptMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.CommonMark).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.CommonMark).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.CommonMarkAttributedInlineMarkdownName, StringComparison.Ordinal));
-        Assert.Equal(MarkdownImageRenderingMode.PortableMarkdown, MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).ImageRenderingMode);
+        Assert.Equal(MarkdownImageRenderingMode.PortableMarkdown, MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).ImageRenderingMode);
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.GitHubHighlightMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).InlineRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).InlineRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownInlineRenderBuiltInExtensions.GitHubAttributedInlineMarkdownName, StringComparison.Ordinal));
-        Assert.Equal(MarkdownAbbreviationDefinitionRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).AbbreviationDefinitionRendering);
+        Assert.Equal(MarkdownAbbreviationDefinitionRenderingMode.Omit, MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).AbbreviationDefinitionRendering);
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.GitHubCustomContainerMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.GitHubParagraphLineStartMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.GitHubFlavoredMarkdown).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.GitHubFlavoredMarkdown).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.GitHubAttributedBlockMarkdownName, StringComparison.Ordinal));
         Assert.Contains(
-            MarkdownSaveOptions.CreateProfile(MarkdownOutputProfile.Portable).BlockRenderExtensions,
+            MarkdownSaveOptions.CreateProfile(MarkdownProfile.Portable).BlockRenderExtensions,
             extension => string.Equals(extension.Name, MarkdownBlockRenderBuiltInExtensions.PortableCalloutMarkdownName, StringComparison.Ordinal));
     }
 

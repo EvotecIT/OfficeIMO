@@ -1545,7 +1545,7 @@
       "example": {
         "language": "csharp",
         "before": "string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, EmbedImages = false });\nstring pages = section.ToVisualHtml(new OneNoteVisualHtmlExportOptions { DocumentTitle = \"Notebook\" });",
-        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToHtml(new OneNoteHtmlExportOptions {\n    Mode = OneNoteHtmlProjectionMode.VisualPages,\n    HtmlOptions = { DocumentOutput = { Title = \"Notebook\" } }\n});"
+        "after": "string html = section.ToHtml(new OneNoteHtmlExportOptions {\n    ProjectionOptions = { ImageExportMode = OfficeImageExportMode.Placeholder },\n    HtmlOptions = { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } }\n});\nstring pages = section.ToHtml(new OneNoteHtmlExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    HtmlOptions = { DocumentOutput = { Title = \"Notebook\" } }\n});"
       }
     },
     {
@@ -1579,12 +1579,12 @@
         {
           "old": "section.ToVisualPdf(options)",
           "new": "section.ToPdf(options)",
-          "note": "With `Mode = OneNotePdfProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow."
+          "note": "With `Mode = OneNoteProjectionMode.VisualPages`. `SaveAsVisualPdf` and the async methods follow."
         },
         {
           "old": "section.ToVisualHtml(options)",
           "new": "section.ToHtml(options)",
-          "note": "With `Mode = OneNoteHtmlProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow."
+          "note": "With `Mode = OneNoteProjectionMode.VisualPages`. `SaveAsVisualHtml` and the async methods follow."
         },
         {
           "old": "OneNoteVisualPdfExportOptions.PdfOptions",
@@ -1618,7 +1618,7 @@
       "example": {
         "language": "csharp",
         "before": "section.SaveAsVisualPdf(\"Planning.pdf\", new OneNoteVisualPdfExportOptions { PdfOptions = { Metadata = { Title = \"Planning\" } } });",
-        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNotePdfProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
+        "after": "section.SaveAsPdf(\"Planning.pdf\", new OneNotePdfExportOptions {\n    Mode = OneNoteProjectionMode.VisualPages,\n    MarkdownOptions = { PdfOptions = { Metadata = { Title = \"Planning\" } } }\n});"
       }
     },
     {
@@ -3479,6 +3479,31 @@
         "OdfSecurityInfo.SourceIsEncrypted"
       ],
       "replacement": "Replace `IsDecrypted` with `document.Security.SourceIsEncrypted` to check the current package. Capture this value immediately after loading if you need the original state. Saving the current package can change it. Independent copies, including copies sent to another stream, `ToBytes()` and flat XML output leave it unchanged."
+    },
+    {
+      "id": "onenote-projection",
+      "title": "Share OneNote projection settings",
+      "action": "merge",
+      "old": [
+        "OneNoteHtmlProjectionMode",
+        "OneNotePdfProjectionMode"
+      ],
+      "new": [
+        "OneNoteProjectionMode"
+      ],
+      "replacement": "Import `OfficeIMO.OneNote` and set `Mode` to `OneNoteProjectionMode.VisualPages` for the original page layout. Both converters default to `SemanticDocument`."
+    },
+    {
+      "id": "confluence-site-uri",
+      "title": "Configure the Confluence site before opening a session",
+      "action": "rename",
+      "old": [
+        "ConfluenceSessionOptions.SiteUri"
+      ],
+      "new": [
+        "Uri? SiteUri"
+      ],
+      "replacement": "A new options object has no site URI. Set `SiteUri` to an absolute HTTPS URI before creating the session. Handle null when inspecting incomplete settings."
     }
   ]
 }

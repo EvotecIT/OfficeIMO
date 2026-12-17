@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 run.FontFamily = "Arial";
                 run.FontSize = global::OfficeIMO.OfficeLength.Points(15);
                 run.UnderlineStyle = OfficeTextDecorationStyle.Double;
-                run.Capitalization = PowerPointCapitalization.AllCaps;
+                run.Capitalization = OfficeCapitalization.AllCaps;
             }
 
             PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(175), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(140), Height = global::OfficeIMO.OfficeLength.Points(55) }).GetCell(0, 0);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                 run.FontFamily = "Consolas";
                 run.FontSize = global::OfficeIMO.OfficeLength.Points(13);
                 run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
-                run.Capitalization = PowerPointCapitalization.SmallCaps;
+                run.Capitalization = OfficeCapitalization.SmallCaps;
             }
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
@@ -98,12 +98,12 @@ namespace OfficeIMO.Tests {
             PowerPointParagraph textBoxParagraph = slide.AddTextBox("izmir",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(60)).Paragraphs[0];
             PowerPointTextRun textBoxRun = textBoxParagraph.Runs[0];
             textBoxRun.Language = "tr-TR";
-            textBoxRun.Capitalization = PowerPointCapitalization.AllCaps;
+            textBoxRun.Capitalization = OfficeCapitalization.AllCaps;
             textBoxParagraph.AddLineBreak().AddField("custom", "TextBoxField");
 
             PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(170), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0);
             cell.Text = "small caps";
-            cell.Runs[0].Capitalization = PowerPointCapitalization.SmallCaps;
+            cell.Runs[0].Capitalization = OfficeCapitalization.SmallCaps;
             cell.Paragraphs[0].AddLineBreak().AddField("custom", "CellField");
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });

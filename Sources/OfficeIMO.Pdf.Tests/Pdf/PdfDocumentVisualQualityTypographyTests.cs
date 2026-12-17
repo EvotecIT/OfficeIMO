@@ -244,7 +244,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content =>
-                        content.Column(column =>
+                        content.Item(column =>
                             column.Item(item =>
                                 item.H2("ComposeHead", OfficeAlignment.Center, global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30)))))))
             .ToBytes();

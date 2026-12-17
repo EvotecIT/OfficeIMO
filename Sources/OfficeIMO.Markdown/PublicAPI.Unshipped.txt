@@ -60,6 +60,11 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlKind.Document = 1 -> OfficeIMO.Markdown.MarkdownHtmlKind
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlKind.Fragment = 0 -> OfficeIMO.Markdown.MarkdownHtmlKind
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.List<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile.CommonMark = 1 -> OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown = 2 -> OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO = 0 -> OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile.Portable = 3 -> OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnostic.Severity.get -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticInfo.Severity.get -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
@@ -279,6 +284,7 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListGroupInfo.SourceSpan.get -> OfficeIMO.Markdown.MarkdownNativeSourceSpanInfo?
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListGroupInfo.SourceText.get -> string?
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListGroupInfo.Terms.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownNativeDefinitionListTermInfo!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListTerm.Term.get -> OfficeIMO.Markdown.InlineSequence!
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListTermInfo
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListTermInfo.Inlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownNativeInlineInfo!>!
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeDefinitionListTermInfo.Markdown.get -> string!
@@ -405,6 +411,11 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeTableRowInfo.RowIndex.get -> int
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeTableRowInfo.SourceSpan.get -> OfficeIMO.Markdown.MarkdownNativeSourceSpanInfo?
 *REMOVED*OfficeIMO.Markdown.MarkdownNativeTableRowInfo.SourceText.get -> string?
+*REMOVED*OfficeIMO.Markdown.MarkdownOutputProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownOutputProfile.CommonMark = 1 -> OfficeIMO.Markdown.MarkdownOutputProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownOutputProfile.GitHubFlavoredMarkdown = 2 -> OfficeIMO.Markdown.MarkdownOutputProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownOutputProfile.OfficeIMO = 0 -> OfficeIMO.Markdown.MarkdownOutputProfile
+*REMOVED*OfficeIMO.Markdown.MarkdownOutputProfile.Portable = 3 -> OfficeIMO.Markdown.MarkdownOutputProfile
 *REMOVED*OfficeIMO.Markdown.MarkdownTable
 *REMOVED*OfficeIMO.Markdown.MarkdownTable.AddRow(params string![]! cells) -> string![]!
 *REMOVED*OfficeIMO.Markdown.MarkdownTable.MarkdownTable(System.Collections.Generic.IEnumerable<string!>! headers) -> void
@@ -422,9 +433,11 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown
 *REMOVED*OfficeIMO.Markdown.TableCell.TextColor.get -> string?
 *REMOVED*static OfficeIMO.Markdown.MarkdownDocument.Parse(string! markdown, OfficeIMO.Markdown.MarkdownLoadOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Style(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlStyle value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownLoadOptions.CreateProfile(OfficeIMO.Markdown.MarkdownLoadOptions.MarkdownDialectProfile profile) -> OfficeIMO.Markdown.MarkdownLoadOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, long? value) -> OfficeIMO.Markdown.MarkdownLoadOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownNativeDocument.FromParseResult(OfficeIMO.Markdown.MarkdownParseInfo! parseResult, string? sourceMarkdown = null, OfficeIMO.Markdown.MarkdownNativeDocumentSourceKind sourceKind = OfficeIMO.Markdown.MarkdownNativeDocumentSourceKind.ReaderInput) -> OfficeIMO.Markdown.MarkdownNativeDocument!
 *REMOVED*static OfficeIMO.Markdown.MarkdownNativeDocument.Parse(string! markdown, OfficeIMO.Markdown.MarkdownLoadOptions? options = null) -> OfficeIMO.Markdown.MarkdownNativeDocument!
+*REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptions.CreateProfile(OfficeIMO.Markdown.MarkdownOutputProfile profile) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Alignment(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Markdown.MarkdownTableOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableVisualStyleFluent.UseRowStripes(this OfficeIMO.Markdown.MarkdownTableVisualStyle! markdownTableVisualStyle, bool value = true) -> OfficeIMO.Markdown.MarkdownTableVisualStyle!
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualThemeFluent.HtmlStyle(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Markdown.MarkdownHtmlStyle value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
@@ -454,6 +467,11 @@ OfficeIMO.Markdown.MarkdownHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlSt
 OfficeIMO.Markdown.MarkdownLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Markdown.MarkdownNativeTableAlignmentCell.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Markdown.MarkdownNativeTableCell.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Markdown.MarkdownProfile
+OfficeIMO.Markdown.MarkdownProfile.CommonMark = 1 -> OfficeIMO.Markdown.MarkdownProfile
+OfficeIMO.Markdown.MarkdownProfile.GitHubFlavoredMarkdown = 2 -> OfficeIMO.Markdown.MarkdownProfile
+OfficeIMO.Markdown.MarkdownProfile.OfficeIMO = 0 -> OfficeIMO.Markdown.MarkdownProfile
+OfficeIMO.Markdown.MarkdownProfile.Portable = 3 -> OfficeIMO.Markdown.MarkdownProfile
 OfficeIMO.Markdown.MarkdownTableBuilder.AlignAll(OfficeIMO.OfficeAlignment? alignment) -> OfficeIMO.Markdown.MarkdownTableBuilder!
 OfficeIMO.Markdown.MarkdownTableBuilder.AlignByHeaders(OfficeIMO.OfficeAlignment? alignment, params string![]! headerNames) -> OfficeIMO.Markdown.MarkdownTableBuilder!
 OfficeIMO.Markdown.MarkdownTableVisualStyle.BandedRows.get -> bool
@@ -512,4 +530,6 @@ OfficeIMO.Markdown.TableBlock.Rows.get -> System.Collections.Generic.IReadOnlyLi
 *REMOVED*static OfficeIMO.Markdown.MarkdownScaffold.Readme(string! projectName, System.Action<OfficeIMO.Markdown.MarkdownReadmeOptions!>! configure) -> OfficeIMO.Markdown.MarkdownDocument!
 OfficeIMO.Markdown.MarkdownTableBuilder.ColumnAlignments(params OfficeIMO.OfficeAlignment?[]! alignments) -> OfficeIMO.Markdown.MarkdownTableBuilder!
 static OfficeIMO.Markdown.MarkdownDocument.Create(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownCreateOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Markdown.MarkdownLoadOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownTableOptionsFluent.ColumnAlignment(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Markdown.MarkdownTableOptions!

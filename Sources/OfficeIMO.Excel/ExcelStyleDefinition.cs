@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Displays text in italics.</summary>
         public bool Italic { get; set; }
         /// <summary>Optional underline treatment.</summary>
-        public OfficeTextDecorationStyle? Underline { get; set; }
+        public OfficeTextDecorationStyle? UnderlineStyle { get; set; }
         /// <summary>Optional font family; null keeps the Normal font.</summary>
         public string? FontFamily { get; set; }
         /// <summary>Optional positive physical font size; null keeps the Normal font size.</summary>
@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
         internal ExcelStyleDefinition Copy() => (ExcelStyleDefinition)MemberwiseClone();
 
         internal ExcelStyleDefinition Snapshot() {
-            ValidateEnum(Underline, nameof(Underline));
+            ValidateEnum(UnderlineStyle, nameof(UnderlineStyle));
             ValidateEnum(HorizontalAlignment, nameof(HorizontalAlignment));
             ValidateEnum(VerticalAlignment, nameof(VerticalAlignment));
             if (FontSize.HasValue && FontSize.Value <= OfficeLength.Zero) {
@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("A diagonal border needs DiagonalUp, DiagonalDown or both.", nameof(DiagonalBorder));
             }
             return new ExcelStyleDefinition {
-                Bold = Bold, Italic = Italic, Underline = Underline, FontFamily = FontFamily?.Trim(),
+                Bold = Bold, Italic = Italic, UnderlineStyle = UnderlineStyle, FontFamily = FontFamily?.Trim(),
                 FontSize = FontSize, Color = Color, BackgroundColor = BackgroundColor,
                 FillPattern = FillPattern, PatternColor = PatternColor,
                 LeftBorder = LeftBorder, RightBorder = RightBorder, TopBorder = TopBorder, BottomBorder = BottomBorder,

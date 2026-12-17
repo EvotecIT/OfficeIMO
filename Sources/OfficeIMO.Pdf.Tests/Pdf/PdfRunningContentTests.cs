@@ -286,7 +286,7 @@ public sealed class PdfRunningContentTests {
     [InlineData(true)]
     public void Physical_section_counts_are_independent_of_visible_numbering_sequences(bool continuingSections) {
         var document = PdfDocument.Create(Options());
-        void AddSection(string label, int? start) => document.Section(section => {
+        void AddSection(string label, int? start) => document.Page(section => {
             if (start.HasValue) section.PageNumberStart(start.Value);
             section.Header(header => header.Content(context => content => content.Paragraph(paragraph =>
                 paragraph.AddText($"{label}/{context.PageNumber}/{context.TotalPages}/{context.SectionPageNumber}/{context.SectionPages}/{context.DocumentPages}")), global::OfficeIMO.OfficeLength.Points(18)));

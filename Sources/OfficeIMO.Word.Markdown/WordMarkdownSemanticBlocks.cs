@@ -28,7 +28,7 @@ internal static class WordMarkdownSemanticBlocks {
     /// Creates reader options with the Word header/footer semantic fenced-block extensions registered.
     /// </summary>
     public static MarkdownLoadOptions CreateReaderOptions(
-        MarkdownLoadOptions.MarkdownDialectProfile profile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO) {
+        MarkdownProfile profile = MarkdownProfile.OfficeIMO) {
         var options = MarkdownLoadOptions.CreateProfile(profile);
         ConfigureReaderOptions(options);
         return options;

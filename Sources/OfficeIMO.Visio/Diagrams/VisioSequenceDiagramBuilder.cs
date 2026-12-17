@@ -146,9 +146,6 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Adds an actor participant.</summary>
         public VisioSequenceDiagramBuilder Actor(string id, string text) => Participant(id, text, VisioSequenceParticipantKind.Actor);
 
-        /// <summary>Adds a system/service participant.</summary>
-        public VisioSequenceDiagramBuilder System(string id, string text) => Participant(id, text, VisioSequenceParticipantKind.Participant);
-
         /// <summary>Adds a boundary/interface participant.</summary>
         public VisioSequenceDiagramBuilder Boundary(string id, string text) => Participant(id, text, VisioSequenceParticipantKind.Boundary);
 

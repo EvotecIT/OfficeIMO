@@ -66,7 +66,7 @@ internal static class MarkdownTranscriptPreparation {
     /// </param>
     /// <returns>Configured reader options for transcript parsing.</returns>
     public static MarkdownLoadOptions CreateIntelligenceXTranscriptReaderOptions(
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO,
+        MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO,
         bool preservesGroupedDefinitionLikeParagraphs = true,
         MarkdownVisualFenceLanguageMode? visualFenceLanguageMode = null) {
         var options = MarkdownLoadOptions.CreateProfile(readerProfile);
@@ -146,7 +146,7 @@ internal static class MarkdownTranscriptPreparation {
     /// <returns>Prepared transcript document.</returns>
     public static MarkdownDocument PrepareIntelligenceXTranscriptDocument(
         string? markdown,
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO,
+        MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO,
         MarkdownVisualFenceLanguageMode? visualFenceLanguageMode = null) {
         return PrepareIntelligenceXTranscriptDocumentForDocx(
             markdown,
@@ -185,7 +185,7 @@ internal static class MarkdownTranscriptPreparation {
     public static MarkdownDocument PrepareIntelligenceXTranscriptDocumentForDocx(
         string? markdown,
         bool preservesGroupedDefinitionLikeParagraphs,
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO,
+        MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO,
         MarkdownVisualFenceLanguageMode? visualFenceLanguageMode = null) {
         var value = markdown ?? string.Empty;
         if (value.Length == 0) {

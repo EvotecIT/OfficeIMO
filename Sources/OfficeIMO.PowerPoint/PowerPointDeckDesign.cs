@@ -69,13 +69,21 @@ namespace OfficeIMO.PowerPoint {
                 direction.ShowDirectionMotif);
         }
 
+        private static PowerPointDesignDirection WithFontOverrides(PowerPointDesignDirection direction,
+            string? headingFontFamily, string? bodyFontFamily) =>
+            new(direction.Name, direction.Mood, direction.Density, direction.VisualStyle,
+                string.IsNullOrWhiteSpace(headingFontFamily) ? direction.HeadingFontFamily : headingFontFamily!,
+                string.IsNullOrWhiteSpace(bodyFontFamily) ? direction.BodyFontFamily : bodyFontFamily!,
+                direction.ShowDirectionMotif);
+
         /// <summary>
         ///     Creates several deterministic design directions from the same brand accent and content seed.
+        ///     Each omitted font family comes from the current direction.
         /// </summary>
 #pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
         public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(OfficeColor accentColor, string seed,
             int count = 3, string? name = null, string? eyebrow = null, string? footerLeft = null,
-            string? footerRight = null, string headingFontFamily = "Poppins", string bodyFontFamily = "Lato") {
+            string? footerRight = null, string? headingFontFamily = null, string? bodyFontFamily = null) {
 #pragma warning restore RS0026
             ArgumentException.ThrowIfNullOrWhiteSpace(seed);
             if (count <= 0) {
@@ -90,15 +98,7 @@ namespace OfficeIMO.PowerPoint {
                 string candidateName = string.IsNullOrWhiteSpace(name)
                     ? direction.Name + " Direction"
                     : name + " " + direction.Name;
-                string candidateHeadingFont = headingFontFamily == "Poppins" && bodyFontFamily == "Lato"
-                    ? direction.HeadingFontFamily
-                    : headingFontFamily;
-                string candidateBodyFont = headingFontFamily == "Poppins" && bodyFontFamily == "Lato"
-                    ? direction.BodyFontFamily
-                    : bodyFontFamily;
-                PowerPointDesignDirection candidateDirection = new(direction.Name, direction.Mood,
-                    direction.Density, direction.VisualStyle, candidateHeadingFont, candidateBodyFont,
-                    direction.ShowDirectionMotif);
+                var candidateDirection = WithFontOverrides(direction, headingFontFamily, bodyFontFamily);
                 designs[i] = FromBrand(accentColor, candidateSeed, candidateDirection, candidateName,
                     eyebrow, footerLeft, footerRight);
             }
@@ -132,15 +132,7 @@ namespace OfficeIMO.PowerPoint {
                 string candidateName = string.IsNullOrWhiteSpace(name)
                     ? recipe.Name + " " + direction.Name
                     : name + " " + direction.Name;
-                string candidateHeadingFont = string.IsNullOrWhiteSpace(headingFontFamily)
-                    ? direction.HeadingFontFamily
-                    : headingFontFamily!;
-                string candidateBodyFont = string.IsNullOrWhiteSpace(bodyFontFamily)
-                    ? direction.BodyFontFamily
-                    : bodyFontFamily!;
-                PowerPointDesignDirection candidateDirection = new(direction.Name, direction.Mood,
-                    direction.Density, direction.VisualStyle, candidateHeadingFont, candidateBodyFont,
-                    direction.ShowDirectionMotif);
+                var candidateDirection = WithFontOverrides(direction, headingFontFamily, bodyFontFamily);
                 designs[i] = FromBrand(accentColor, candidateSeed, candidateDirection, candidateName,
                     resolvedEyebrow, footerLeft, footerRight);
             }
@@ -179,15 +171,7 @@ namespace OfficeIMO.PowerPoint {
                 string candidateName = string.IsNullOrWhiteSpace(name)
                     ? direction.Name + " Direction"
                     : name + " " + direction.Name;
-                string candidateHeadingFont = string.IsNullOrWhiteSpace(headingFontFamily)
-                    ? direction.HeadingFontFamily
-                    : headingFontFamily!;
-                string candidateBodyFont = string.IsNullOrWhiteSpace(bodyFontFamily)
-                    ? direction.BodyFontFamily
-                    : bodyFontFamily!;
-                PowerPointDesignDirection candidateDirection = new(direction.Name, direction.Mood,
-                    direction.Density, direction.VisualStyle, candidateHeadingFont, candidateBodyFont,
-                    direction.ShowDirectionMotif);
+                var candidateDirection = WithFontOverrides(direction, headingFontFamily, bodyFontFamily);
                 designs[i] = FromBrand(accentColor, candidateSeed, candidateDirection, candidateName,
                     eyebrow, footerLeft, footerRight);
             }

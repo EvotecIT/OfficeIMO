@@ -6,7 +6,7 @@ namespace OfficeIMO.Reader;
 /// <summary>Deterministic JSON serialization for structured extraction results.</summary>
 public static class OfficeDocumentStructuredExtractionJson {
     /// <summary>Serializes a current structured extraction result.</summary>
-    public static string Serialize(OfficeDocumentStructuredExtractionResult result, bool indented = false) {
+    public static string ToJson(this OfficeDocumentStructuredExtractionResult result, bool indented = false) {
         ArgumentNullException.ThrowIfNull(result);
         if (!string.Equals(result.SchemaId, OfficeDocumentStructuredExtractionSchema.Id, StringComparison.Ordinal) ||
             result.SchemaVersion != OfficeDocumentStructuredExtractionSchema.Version) {
@@ -15,11 +15,6 @@ public static class OfficeDocumentStructuredExtractionJson {
         }
         var context = new ReaderJsonSerializerContext(CreateOptions(indented));
         return JsonSerializer.Serialize(result, context.OfficeDocumentStructuredExtractionResult);
-    }
-
-    /// <summary>Serializes a current structured extraction result.</summary>
-    public static string ToJson(this OfficeDocumentStructuredExtractionResult result, bool indented = false) {
-        return Serialize(result, indented);
     }
 
     private static JsonSerializerOptions CreateOptions(bool indented) {

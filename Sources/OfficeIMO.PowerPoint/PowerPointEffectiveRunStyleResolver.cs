@@ -11,7 +11,7 @@ namespace OfficeIMO.PowerPoint {
             bool? italic,
             PowerPointUnderlineStyle? underlineStyle,
             PowerPointStrikeStyle? strikeStyle,
-            PowerPointCapitalization? capitalization,
+            OfficeCapitalization? capitalization,
             double? baselinePercent,
             double? fontSizePoints,
             string? fontName,
@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
         internal bool? Italic { get; }
         internal PowerPointUnderlineStyle? UnderlineStyle { get; }
         internal PowerPointStrikeStyle? StrikeStyle { get; }
-        internal PowerPointCapitalization? Capitalization { get; }
+        internal OfficeCapitalization? Capitalization { get; }
         internal double? BaselinePercent { get; }
         internal double? FontSizePoints { get; }
         internal string? FontName { get; }
@@ -451,10 +451,10 @@ namespace OfficeIMO.PowerPoint {
             _ => null
         };
 
-        private static PowerPointCapitalization? ToCapitalization(string? value) => value switch {
-            "none" => PowerPointCapitalization.None,
-            "small" => PowerPointCapitalization.SmallCaps,
-            "all" => PowerPointCapitalization.AllCaps,
+        private static OfficeCapitalization? ToCapitalization(string? value) => value switch {
+            "none" => OfficeCapitalization.None,
+            "small" => OfficeCapitalization.SmallCaps,
+            "all" => OfficeCapitalization.AllCaps,
             _ => null
         };
     }

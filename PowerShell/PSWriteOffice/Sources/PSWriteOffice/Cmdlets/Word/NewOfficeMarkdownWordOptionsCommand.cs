@@ -60,7 +60,7 @@ public sealed class NewOfficeMarkdownWordOptionsCommand : OfficeCmdlet {
     public MarkdownLoadOptions? LoadOptions { get; set; }
     /// <summary>Profile override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Profile")]
-    public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
+    public MarkdownProfile? Profile { get; set; }
     /// <summary>NormalizeInput override; omission preserves the native default.</summary>
     [Parameter]
     public MarkdownInputNormalizationPreset? NormalizeInput { get; set; }

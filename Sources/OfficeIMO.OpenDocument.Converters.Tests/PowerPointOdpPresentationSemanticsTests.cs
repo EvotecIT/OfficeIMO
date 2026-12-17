@@ -167,7 +167,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        slide.AddImage(image).GrayScale = true;
+        slide.AddImage(image).Grayscale = true;
 
         OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&

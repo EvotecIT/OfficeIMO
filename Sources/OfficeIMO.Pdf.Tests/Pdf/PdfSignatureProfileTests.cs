@@ -23,8 +23,8 @@ public class PdfSignatureProfileTests {
         string raw = PdfEncoding.Latin1GetString(preparation.PreparedPdf);
 
         Assert.Equal(PdfSignatureProfile.Certification, preparation.Profile);
-        Assert.True(security.HasDocMDPPermissions);
-        Assert.Equal(2, security.DocMDPPermissionLevel);
+        Assert.True(security.HasDocMdpPermissions);
+        Assert.Equal(2, security.DocMdpPermissionLevel);
         Assert.Contains("/Perms << /DocMDP", raw, StringComparison.Ordinal);
         Assert.Contains("/TransformMethod /DocMDP", raw, StringComparison.Ordinal);
         Assert.Contains("/P 2 /V /1.2", raw, StringComparison.Ordinal);
@@ -385,7 +385,7 @@ public class PdfSignatureProfileTests {
         PdfDocumentSecurityInfo security = PdfInspector.Inspect(preparation.PreparedPdf).Security;
 
         Assert.True(preparation.PreparedPdf.AsSpan(0, certified.Length).SequenceEqual(certified));
-        Assert.Equal(permissionLevel, security.DocMDPPermissionLevel);
+        Assert.Equal(permissionLevel, security.DocMdpPermissionLevel);
         Assert.Equal(2, security.SignatureFieldCount);
     }
 

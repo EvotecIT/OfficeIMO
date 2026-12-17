@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 public sealed class NewOfficeMarkdownLoadOptionsCommand : OfficeCmdlet, IMarkdownReaderOptionSource {
     /// <summary>Native Markdown dialect profile.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
+    public MarkdownProfile? Profile { get; set; }
     /// <summary>Base URI for relative links and images.</summary>
     [Parameter]
     public string? BaseUri { get; set; }

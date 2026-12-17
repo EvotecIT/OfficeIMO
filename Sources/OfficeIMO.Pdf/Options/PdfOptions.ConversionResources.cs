@@ -30,6 +30,7 @@ public sealed partial class PdfCreateOptions {
         set {
             _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
             ResourcePolicyAssigned = true;
+            if (!_resourcePolicy.AllowSystemFontEmbedding) ClearPresetFonts();
         }
     }
 
@@ -37,7 +38,14 @@ public sealed partial class PdfCreateOptions {
     /// Built-in fallback font groups a conversion uses for text the chosen font cannot draw. Applies only when
     /// <see cref="ResourcePolicy"/> allows system fonts. Defaults to <see cref="PdfTextFallbackFeatures.Default"/>.
     /// </summary>
-    public PdfTextFallbackFeatures TextFallbacks { get; set; } = PdfTextFallbackFeatures.Default;
+    public PdfTextFallbackFeatures TextFallbacks {
+        get => _textFallbacks;
+        set {
+            if (_textFallbacks != value || !ResourcePolicy.AllowSystemFontEmbedding) ClearPresetFonts();
+            _textFallbacks = value;
+        }
+    }
+    private PdfTextFallbackFeatures _textFallbacks = PdfTextFallbackFeatures.Default;
 
     /// <summary>
     /// The settings a conversion from another format works on: a copy of <paramref name="options"/>, or new settings when it
@@ -45,6 +53,8 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal static PdfCreateOptions CreateConversionSnapshot(PdfCreateOptions? options) {
         PdfCreateOptions snapshot = options == null ? CreateNeutralOptions() : options.CreateDocumentSnapshot(useThemeDefaults: options.Theme != null);
+        // A mutable policy may have been tightened after selecting a preset.
+        if (!snapshot.ResourcePolicy.AllowSystemFontEmbedding) snapshot.ClearPresetFonts();
         // A source document is converted with a visible mark for a character no font covers, and the report names it.
         // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
         snapshot.SubstituteUncoveredText = snapshot.TextFallbacks != PdfTextFallbackFeatures.None;

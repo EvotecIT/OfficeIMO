@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(36));
                     page.DefaultTextStyle(style => style.Font(PdfStandardFont.Helvetica).FontSize(global::OfficeIMO.OfficeLength.Points(14)));
                     page.Content(content =>
-                        content.Column(col =>
-                            col.Item().Paragraph(p => p.AddText("First page body."))));
+                        content.Item(col =>
+                            col.Paragraph(p => p.AddText("First page body."))));
                 });
                 c.Page(page => {
                     page.Size(OfficePageSizes.Letter);
@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultTextStyle(style => style.Font(PdfStandardFont.TimesRoman).FontSize(global::OfficeIMO.OfficeLength.Points(11)));
                     page.Footer(f => f.PageNumber());
                     page.Content(content =>
-                        content.Column(col =>
-                            col.Item().Paragraph(p => p.AddText("Second page body."))));
+                        content.Item(col =>
+                            col.Paragraph(p => p.AddText("Second page body."))));
                 });
             });
 
@@ -67,14 +67,14 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)));
                     page.Header(header => header.Text("Small page {page}/{pages}"));
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Scoped page body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Scoped page body."))));
                 })
                 .Page(page => {
                     page.Landscape();
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Inherited landscape body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Inherited landscape body."))));
                 });
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -102,25 +102,25 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void PdfDocumentSection_CreatesSectionScopedFlowAcrossPhysicalPages() {
             var doc = PdfDocument.Create()
-                .Section(section => {
+                .Page(section => {
                     section.Size(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(170));
                     section.Margin(global::OfficeIMO.OfficeLength.Points(24));
                     section.Header(header => header.Text("Small section {page}/{pages}"));
                     section.Content(content =>
-                        content.Column(column => {
+                        content.Item(column => {
                             for (int i = 1; i <= 18; i++) {
                                 int item = i;
-                                column.Item().Paragraph(p => p.AddText("Small section item " + item.ToString("D2", System.Globalization.CultureInfo.InvariantCulture)));
+                                column.Paragraph(p => p.AddText("Small section item " + item.ToString("D2", System.Globalization.CultureInfo.InvariantCulture)));
                             }
                         }));
                 })
-                .Section(section => {
+                .Page(section => {
                     section.Size(OfficePageSizes.A5.Landscape());
                     section.Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)));
                     section.Header(header => header.Text("Wide section {page}/{pages}"));
                     section.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Wide section body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Wide section body."))));
                 });
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
@@ -174,15 +174,15 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Size(OfficePageSizes.A4);
                     page.Landscape();
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Landscape page body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Landscape page body."))));
                 });
                 c.Page(page => {
                     page.Size(OfficePageSizes.A4.Landscape());
                     page.Portrait();
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Portrait page body."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Portrait page body."))));
                 });
             });
 

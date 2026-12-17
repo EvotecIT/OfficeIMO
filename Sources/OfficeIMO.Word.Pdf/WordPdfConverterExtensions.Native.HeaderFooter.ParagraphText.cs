@@ -467,12 +467,12 @@ namespace OfficeIMO.Word.Pdf {
             return string.IsNullOrWhiteSpace(ommlText) ? null : ommlText;
         }
 
-        private static NativeHeaderFooterZone MapNativeTextBoxHeaderFooterZone(WordTextBoxHorizontalAlignment alignment) {
+        private static NativeHeaderFooterZone MapNativeTextBoxHeaderFooterZone(WordHorizontalPlacement alignment) {
             switch (alignment) {
-                case WordTextBoxHorizontalAlignment.Center:
+                case WordHorizontalPlacement.Center:
                     return NativeHeaderFooterZone.Center;
-                case WordTextBoxHorizontalAlignment.Right:
-                case WordTextBoxHorizontalAlignment.Outside:
+                case WordHorizontalPlacement.Right:
+                case WordHorizontalPlacement.Outside:
                     return NativeHeaderFooterZone.Right;
                 default:
                     return NativeHeaderFooterZone.Left;

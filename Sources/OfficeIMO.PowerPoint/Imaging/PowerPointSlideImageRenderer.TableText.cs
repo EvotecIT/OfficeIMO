@@ -189,7 +189,7 @@ internal static partial class PowerPointSlideImageRenderer {
     private static string ResolvePowerPointDisplayText(PowerPointTableCell cell) {
         IReadOnlyList<PowerPointParagraph> paragraphs = cell.Paragraphs;
         if (!paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
-                ResolvePowerPointCapitalization(node.Run, paragraph) is PowerPointCapitalization.AllCaps or PowerPointCapitalization.SmallCaps))) {
+                ResolvePowerPointCapitalization(node.Run, paragraph) is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps))) {
             return cell.Text;
         }
 
@@ -203,7 +203,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
         bool hasSmallCaps = cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
-            ResolvePowerPointCapitalization(node.Run, paragraph) == PowerPointCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)));
+            ResolvePowerPointCapitalization(node.Run, paragraph) == OfficeCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)));
         if (!hasSmallCaps) return;
 
         diagnostics.Add(OfficeImageExportDiagnostics.Create(

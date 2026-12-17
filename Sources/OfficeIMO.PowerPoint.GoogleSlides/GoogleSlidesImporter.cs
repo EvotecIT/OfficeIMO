@@ -263,7 +263,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             run.Italic = style.Italic == true;
             run.Underline = style.Underline == true;
             run.Strikethrough = style.Strikethrough == true;
-            run.Capitalization = style.SmallCaps == true ? PowerPointCapitalization.SmallCaps : null;
+            run.Capitalization = style.SmallCaps == true ? OfficeCapitalization.SmallCaps : null;
             run.BaselinePercent = style.BaselineOffset switch {
                 "SUPERSCRIPT" => 30D,
                 "SUBSCRIPT" => -25D,

@@ -17,7 +17,7 @@ OfficeIMO.Access.AccessAttachment.Flags.get -> int?
 OfficeIMO.Access.AccessAttachment.GetBytes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Access.AccessAttachment.GetEncodedBytes() -> byte[]!
 OfficeIMO.Access.AccessAttachment.OpenRead(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
-OfficeIMO.Access.AccessAttachment.TimeStamp.get -> System.DateTime?
+OfficeIMO.Access.AccessAttachment.Timestamp.get -> System.DateTime?
 OfficeIMO.Access.AccessAttachmentExportFile
 OfficeIMO.Access.AccessAttachmentExportFile.AttachmentNumber.get -> int
 OfficeIMO.Access.AccessAttachmentExportFile.Bytes.get -> long

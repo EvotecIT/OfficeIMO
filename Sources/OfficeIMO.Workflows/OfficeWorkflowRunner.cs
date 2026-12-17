@@ -434,7 +434,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             cancellationToken: cancellationToken);
         PdfDocumentSecurityInfo security = analysis.Info.Security;
         bool hasProtectedSecurity = security.HasEncryption || security.HasSignatures ||
-                                    security.HasDocMDPPermissions || security.HasUsageRights;
+                                    security.HasDocMdpPermissions || security.HasUsageRights;
         bool canPersist = analysis.Repair.RepairCount > 0 &&
                           analysis.Repair.DetectionOnlyCount == 0 &&
                           mutationPlan.CanExecute &&

@@ -113,16 +113,16 @@ public sealed partial class WordTextBox : WordElement {
     }
 
     /// <summary>Gets or sets the horizontal alignment for anchored boxes.</summary>
-    public WordTextBoxHorizontalAlignment HorizontalAlignment {
+    public WordHorizontalPlacement HorizontalAlignment {
         get {
             OfficeXmlNode alignment = Position(horizontal: true).Child(WordXml.Wp, "align");
-            return alignment.IsNone ? WordTextBoxHorizontalAlignment.Center : WordTextBoxHorizontalAlignmentSerializer.FromString(alignment.InnerText);
+            return alignment.IsNone ? WordHorizontalPlacement.Center : WordTextBoxHorizontalAlignmentSerializer.FromString(alignment.InnerText);
         }
         set {
             OfficeXmlNode position = EditPosition(horizontal: true);
             if (position.IsNone) return;
             position.RemoveChildren(WordXml.Wp, "posOffset");
-            UpdatePositionText(position, "align", WordTextBoxHorizontalAlignmentSerializer.ToString(value));
+            UpdatePositionText(position, "align", value.ToOpenXmlToken());
             MarkChanged();
         }
     }

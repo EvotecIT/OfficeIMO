@@ -512,6 +512,10 @@
 *REMOVED*OfficeIMO.Word.WordEndNote.ReferenceId.get -> long?
 *REMOVED*OfficeIMO.Word.WordEndNote.Remove() -> void
 *REMOVED*OfficeIMO.Word.WordEndNote.TextParagraphs.get -> System.Collections.Generic.IReadOnlyList<string!>?
+*REMOVED*OfficeIMO.Word.WordFeatureReport.EnsureNoFeatures(params OfficeIMO.OfficeFeatureSupportLevel[]! supportLevels) -> OfficeIMO.Word.WordFeatureReport!
+*REMOVED*OfficeIMO.Word.WordFeatureReport.EnsureNoFeatures(params string![]! featureNames) -> OfficeIMO.Word.WordFeatureReport!
+*REMOVED*OfficeIMO.Word.WordFeatureReport.FindFeatures(params OfficeIMO.OfficeFeatureSupportLevel[]! supportLevels) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFeatureFinding!>!
+*REMOVED*OfficeIMO.Word.WordFeatureReport.FindFeatures(params string![]! featureNames) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFeatureFinding!>!
 *REMOVED*OfficeIMO.Word.WordFootNote
 *REMOVED*OfficeIMO.Word.WordFootNote.Paragraph.get -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordFootNote.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>?
@@ -607,6 +611,8 @@
 *REMOVED*OfficeIMO.Word.WordImage.CropTopRatio.set -> void
 *REMOVED*OfficeIMO.Word.WordImage.FixedOpacity.get -> int?
 *REMOVED*OfficeIMO.Word.WordImage.FixedOpacity.set -> void
+*REMOVED*OfficeIMO.Word.WordImage.GrayScale.get -> bool?
+*REMOVED*OfficeIMO.Word.WordImage.GrayScale.set -> void
 *REMOVED*OfficeIMO.Word.WordImage.Rotation.get -> int?
 *REMOVED*OfficeIMO.Word.WordImage.Shape.get -> OfficeIMO.Drawing.OfficePresetShapeType?
 *REMOVED*OfficeIMO.Word.WordImage.Shape.set -> void
@@ -635,6 +641,7 @@
 *REMOVED*OfficeIMO.Word.WordImageScope.CropTop(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordImageScope!
 *REMOVED*OfficeIMO.Word.WordImageScope.CropTopRatio(double? value) -> OfficeIMO.Word.WordImageScope!
 *REMOVED*OfficeIMO.Word.WordImageScope.FixedOpacity(int? value) -> OfficeIMO.Word.WordImageScope!
+*REMOVED*OfficeIMO.Word.WordImageScope.GrayScale(bool? value = true) -> OfficeIMO.Word.WordImageScope!
 *REMOVED*OfficeIMO.Word.WordImageScope.MaximumWidth(OfficeIMO.OfficeLength width) -> OfficeIMO.Word.WordImageScope!
 *REMOVED*OfficeIMO.Word.WordImageScope.Rotation(int? value) -> OfficeIMO.Word.WordImageScope!
 *REMOVED*OfficeIMO.Word.WordImageScope.Shape(OfficeIMO.Drawing.OfficePresetShapeType? value) -> OfficeIMO.Word.WordImageScope!
@@ -1100,6 +1107,12 @@
 *REMOVED*OfficeIMO.Word.WordTableCellScope.ShadingFillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordTableCellScope!
 *REMOVED*OfficeIMO.Word.WordTableCellScope.Table(System.Action<OfficeIMO.Word.WordTableBuilder!>! compose) -> OfficeIMO.Word.WordTableCellScope!
 *REMOVED*OfficeIMO.Word.WordTableCellScope.VerticalAlignment(OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCellScope!
+*REMOVED*OfficeIMO.Word.WordTableHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTableHorizontalAlignment.Center = 1 -> OfficeIMO.Word.WordTableHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTableHorizontalAlignment.Inside = 3 -> OfficeIMO.Word.WordTableHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTableHorizontalAlignment.Left = 0 -> OfficeIMO.Word.WordTableHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTableHorizontalAlignment.Outside = 4 -> OfficeIMO.Word.WordTableHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTableHorizontalAlignment.Right = 2 -> OfficeIMO.Word.WordTableHorizontalAlignment
 *REMOVED*OfficeIMO.Word.WordTableOfContent
 *REMOVED*OfficeIMO.Word.WordTableOfContent.MaxLevel.get -> int
 *REMOVED*OfficeIMO.Word.WordTableOfContent.MinLevel.get -> int
@@ -1138,6 +1151,7 @@
 *REMOVED*OfficeIMO.Word.WordTableOfContentScope.Text(string! value) -> OfficeIMO.Word.WordTableOfContentScope!
 *REMOVED*OfficeIMO.Word.WordTableOfContentScope.TextNoContent(string! value) -> OfficeIMO.Word.WordTableOfContentScope!
 *REMOVED*OfficeIMO.Word.WordTableOfContentScope.TitleParagraph(System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContentScope!
+*REMOVED*OfficeIMO.Word.WordTablePosition.TablePositionXAlignment.get -> OfficeIMO.Word.WordTableHorizontalAlignment?
 *REMOVED*OfficeIMO.Word.WordTableRow.AllowRowToBreakAcrossPages.get -> bool
 *REMOVED*OfficeIMO.Word.WordTableRow.AllowRowToBreakAcrossPages.set -> void
 *REMOVED*OfficeIMO.Word.WordTableRow.CellsCount.get -> int
@@ -1170,12 +1184,20 @@
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment.Top = 0 -> OfficeIMO.Word.WordTableVerticalAlignment
 *REMOVED*OfficeIMO.Word.WordTextBox.Description.get -> string?
 *REMOVED*OfficeIMO.Word.WordTextBox.Description.set -> void
+*REMOVED*OfficeIMO.Word.WordTextBox.HorizontalAlignment.get -> OfficeIMO.Word.WordTextBoxHorizontalAlignment
 *REMOVED*OfficeIMO.Word.WordTextBox.HorizontalPositionRelativeFrom.get -> OfficeIMO.Word.WordHorizontalRelativePosition?
 *REMOVED*OfficeIMO.Word.WordTextBox.WordTextBox(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordHeaderFooter! wordHeaderFooter, string! text, OfficeIMO.Word.WordImageTextWrapping wrapTextImage) -> void
 *REMOVED*OfficeIMO.Word.WordTextBox.WordTextBox(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordParagraph! paragraph, string! text, OfficeIMO.Word.WordImageTextWrapping wrapTextImage) -> void
 *REMOVED*OfficeIMO.Word.WordTextBox.WordTextBox(OfficeIMO.Word.WordDocument! wordDocument, string! text, OfficeIMO.Word.WordImageTextWrapping wrapTextImage) -> void
 *REMOVED*OfficeIMO.Word.WordTextBox.WrapText.get -> OfficeIMO.Word.WordImageTextWrapping?
+*REMOVED*OfficeIMO.Word.WordTextBoxHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTextBoxHorizontalAlignment.Center = 1 -> OfficeIMO.Word.WordTextBoxHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTextBoxHorizontalAlignment.Inside = 4 -> OfficeIMO.Word.WordTextBoxHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTextBoxHorizontalAlignment.Left = 0 -> OfficeIMO.Word.WordTextBoxHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTextBoxHorizontalAlignment.Outside = 3 -> OfficeIMO.Word.WordTextBoxHorizontalAlignment
+*REMOVED*OfficeIMO.Word.WordTextBoxHorizontalAlignment.Right = 2 -> OfficeIMO.Word.WordTextBoxHorizontalAlignment
 *REMOVED*OfficeIMO.Word.WordTextBoxScope.Description(string? value) -> OfficeIMO.Word.WordTextBoxScope!
+*REMOVED*OfficeIMO.Word.WordTextBoxScope.HorizontalAlignment(OfficeIMO.Word.WordTextBoxHorizontalAlignment value) -> OfficeIMO.Word.WordTextBoxScope!
 *REMOVED*OfficeIMO.Word.WordTextBoxScope.HorizontalPositionRelativeFrom(OfficeIMO.Word.WordHorizontalRelativePosition? value) -> OfficeIMO.Word.WordTextBoxScope!
 *REMOVED*OfficeIMO.Word.WordTextBoxScope.WrapText(OfficeIMO.Word.WordImageTextWrapping? value) -> OfficeIMO.Word.WordTextBoxScope!
 *REMOVED*OfficeIMO.Word.WordTheme.GetColor(OfficeIMO.Word.WordThemeColor color) -> OfficeIMO.OfficeColor?
@@ -1322,6 +1344,7 @@
 *REMOVED*static OfficeIMO.Word.WordImageFluent.CropTop(this OfficeIMO.Word.WordImage! wordImage, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordImage!
 *REMOVED*static OfficeIMO.Word.WordImageFluent.CropTopRatio(this OfficeIMO.Word.WordImage! wordImage, double? value) -> OfficeIMO.Word.WordImage!
 *REMOVED*static OfficeIMO.Word.WordImageFluent.FixedOpacity(this OfficeIMO.Word.WordImage! wordImage, int? value) -> OfficeIMO.Word.WordImage!
+*REMOVED*static OfficeIMO.Word.WordImageFluent.GrayScale(this OfficeIMO.Word.WordImage! wordImage, bool? value = true) -> OfficeIMO.Word.WordImage!
 *REMOVED*static OfficeIMO.Word.WordImageFluent.MaximumWidth(this OfficeIMO.Word.WordImage! wordImage, OfficeIMO.OfficeLength width) -> OfficeIMO.Word.WordImage!
 *REMOVED*static OfficeIMO.Word.WordImageFluent.Rotation(this OfficeIMO.Word.WordImage! wordImage, int? value) -> OfficeIMO.Word.WordImage!
 *REMOVED*static OfficeIMO.Word.WordImageFluent.Shape(this OfficeIMO.Word.WordImage! wordImage, OfficeIMO.Drawing.OfficePresetShapeType? value) -> OfficeIMO.Word.WordImage!
@@ -1487,9 +1510,11 @@
 *REMOVED*static OfficeIMO.Word.WordTableOfContentFluent.TextNoContent(this OfficeIMO.Word.WordTableOfContent! wordTableOfContent, string! value) -> OfficeIMO.Word.WordTableOfContent!
 *REMOVED*static OfficeIMO.Word.WordTableOfContentFluent.TitleParagraph(this OfficeIMO.Word.WordTableOfContent! wordTableOfContent, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContent!
 *REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Alignment(this OfficeIMO.Word.WordTableOptions! wordTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTablePositionFluent.TablePositionXAlignment(this OfficeIMO.Word.WordTablePosition! wordTablePosition, OfficeIMO.Word.WordTableHorizontalAlignment? value) -> OfficeIMO.Word.WordTablePosition!
 *REMOVED*static OfficeIMO.Word.WordTableRowFluent.AllowRowToBreakAcrossPages(this OfficeIMO.Word.WordTableRow! wordTableRow, bool value = true) -> OfficeIMO.Word.WordTableRow!
 *REMOVED*static OfficeIMO.Word.WordTableRowFluent.RepeatHeaderRowAtTheTopOfEachPage(this OfficeIMO.Word.WordTableRow! wordTableRow, bool value = true) -> OfficeIMO.Word.WordTableRow!
 *REMOVED*static OfficeIMO.Word.WordTextBoxFluent.Description(this OfficeIMO.Word.WordTextBox! wordTextBox, string? value) -> OfficeIMO.Word.WordTextBox!
+*REMOVED*static OfficeIMO.Word.WordTextBoxFluent.HorizontalAlignment(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextBoxHorizontalAlignment value) -> OfficeIMO.Word.WordTextBox!
 *REMOVED*static OfficeIMO.Word.WordTextBoxFluent.HorizontalPositionRelativeFrom(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordHorizontalRelativePosition? value) -> OfficeIMO.Word.WordTextBox!
 *REMOVED*static OfficeIMO.Word.WordTextBoxFluent.WrapText(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordImageTextWrapping? value) -> OfficeIMO.Word.WordTextBox!
 *REMOVED*static OfficeIMO.Word.WordThemeFluent.Color(this OfficeIMO.Word.WordTheme! wordTheme, OfficeIMO.Word.WordThemeColor color, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordTheme!
@@ -1935,6 +1960,12 @@ OfficeIMO.Word.WordEndnote.ParentParagraph.get -> OfficeIMO.Word.WordParagraph?
 OfficeIMO.Word.WordEndnote.ReferenceId.get -> long?
 OfficeIMO.Word.WordEndnote.Remove() -> void
 OfficeIMO.Word.WordEndnote.TextParagraphs.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Word.WordFeatureReport.EnsureNoFeatures(OfficeIMO.OfficeFeatureSupportLevel supportLevel, params OfficeIMO.OfficeFeatureSupportLevel[]! additionalLevels) -> OfficeIMO.Word.WordFeatureReport!
+OfficeIMO.Word.WordFeatureReport.EnsureNoFeatures(System.Collections.Generic.IEnumerable<OfficeIMO.OfficeFeatureSupportLevel>! supportLevels) -> OfficeIMO.Word.WordFeatureReport!
+OfficeIMO.Word.WordFeatureReport.EnsureNoFeatures(string! featureName, params string![]! additionalNames) -> OfficeIMO.Word.WordFeatureReport!
+OfficeIMO.Word.WordFeatureReport.FindFeatures(OfficeIMO.OfficeFeatureSupportLevel supportLevel, params OfficeIMO.OfficeFeatureSupportLevel[]! additionalLevels) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFeatureFinding!>!
+OfficeIMO.Word.WordFeatureReport.FindFeatures(System.Collections.Generic.IEnumerable<OfficeIMO.OfficeFeatureSupportLevel>! supportLevels) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFeatureFinding!>!
+OfficeIMO.Word.WordFeatureReport.FindFeatures(string! featureName, params string![]! additionalNames) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFeatureFinding!>!
 OfficeIMO.Word.WordFooterScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.PageNumber(OfficeIMO.Word.WordPageNumberOptions? options = null, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
@@ -2007,6 +2038,12 @@ OfficeIMO.Word.WordHeaderScope.PageNumber(OfficeIMO.Word.WordPageNumberOptions? 
 OfficeIMO.Word.WordHeaderScope.Shape(OfficeIMO.Drawing.OfficePresetShapeType type, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Word.WordShapeOptions? options = null, System.Action<OfficeIMO.Word.WordShapeScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.TextBox(string! text, OfficeIMO.Word.WordTextBoxOptions? options = null, System.Action<OfficeIMO.Word.WordTextBoxScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Watermark(OfficeIMO.Word.WordWatermarkOptions! options, System.Action<OfficeIMO.Word.WordWatermarkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
+OfficeIMO.Word.WordHorizontalPlacement
+OfficeIMO.Word.WordHorizontalPlacement.Center = 1 -> OfficeIMO.Word.WordHorizontalPlacement
+OfficeIMO.Word.WordHorizontalPlacement.Inside = 3 -> OfficeIMO.Word.WordHorizontalPlacement
+OfficeIMO.Word.WordHorizontalPlacement.Left = 0 -> OfficeIMO.Word.WordHorizontalPlacement
+OfficeIMO.Word.WordHorizontalPlacement.Outside = 4 -> OfficeIMO.Word.WordHorizontalPlacement
+OfficeIMO.Word.WordHorizontalPlacement.Right = 2 -> OfficeIMO.Word.WordHorizontalPlacement
 OfficeIMO.Word.WordHyperlink
 OfficeIMO.Word.WordHyperlink.AddText(string! text) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordHyperlink.Anchor.get -> string?
@@ -2062,6 +2099,8 @@ OfficeIMO.Word.WordImage.Crop.get -> OfficeIMO.OfficeImageSourceCrop
 OfficeIMO.Word.WordImage.Crop.set -> void
 OfficeIMO.Word.WordImage.Decorative.get -> bool
 OfficeIMO.Word.WordImage.Decorative.set -> void
+OfficeIMO.Word.WordImage.Grayscale.get -> bool?
+OfficeIMO.Word.WordImage.Grayscale.set -> void
 OfficeIMO.Word.WordImage.Opacity.get -> double?
 OfficeIMO.Word.WordImage.Opacity.set -> void
 OfficeIMO.Word.WordImage.ReplaceImage(System.IO.Stream! imageStream) -> OfficeIMO.Word.WordImage!
@@ -2087,6 +2126,7 @@ OfficeIMO.Word.WordImageOptions.Wrapping.get -> OfficeIMO.Word.WordTextWrapping
 OfficeIMO.Word.WordImageScope.AltTextTitle(string? value) -> OfficeIMO.Word.WordImageScope!
 OfficeIMO.Word.WordImageScope.Crop(OfficeIMO.OfficeImageSourceCrop value) -> OfficeIMO.Word.WordImageScope!
 OfficeIMO.Word.WordImageScope.Decorative(bool value = true) -> OfficeIMO.Word.WordImageScope!
+OfficeIMO.Word.WordImageScope.Grayscale(bool? value = true) -> OfficeIMO.Word.WordImageScope!
 OfficeIMO.Word.WordImageScope.MaxWidth(OfficeIMO.OfficeLength width) -> OfficeIMO.Word.WordImageScope!
 OfficeIMO.Word.WordImageScope.Opacity(double? value) -> OfficeIMO.Word.WordImageScope!
 OfficeIMO.Word.WordImageScope.Rotation(double? value) -> OfficeIMO.Word.WordImageScope!
@@ -2390,7 +2430,7 @@ OfficeIMO.Word.WordSection.ParagraphsEndnotes.get -> System.Collections.Generic.
 OfficeIMO.Word.WordSection.ParagraphsFootnotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 OfficeIMO.Word.WordSection.ParagraphsHyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 OfficeIMO.Word.WordSection.Remove() -> void
-OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.OfficeSectionVerticalAlignment
 OfficeIMO.Word.WordSection.VerticalAlignment.set -> void
 OfficeIMO.Word.WordSectionScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
@@ -2400,13 +2440,8 @@ OfficeIMO.Word.WordSectionScope.LineNumbering(System.Action<OfficeIMO.Word.WordL
 OfficeIMO.Word.WordSectionScope.Shape(OfficeIMO.Drawing.OfficePresetShapeType type, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.Word.WordShapeOptions? options = null, System.Action<OfficeIMO.Word.WordShapeScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.SmartArt(OfficeIMO.Drawing.OfficeDiagramKind kind, System.Action<OfficeIMO.Word.WordSmartArtScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.TextBox(string! text, OfficeIMO.Word.WordTextBoxOptions? options = null, System.Action<OfficeIMO.Word.WordTextBoxScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.VerticalAlignment(OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSectionScope!
+OfficeIMO.Word.WordSectionScope.VerticalAlignment(OfficeIMO.OfficeSectionVerticalAlignment value) -> OfficeIMO.Word.WordSectionScope!
 OfficeIMO.Word.WordSectionScope.Watermark(OfficeIMO.Word.WordWatermarkOptions! options, System.Action<OfficeIMO.Word.WordWatermarkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Bottom = 3 -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Center = 1 -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Justified = 2 -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Top = 0 -> OfficeIMO.Word.WordSectionVerticalAlignment
 OfficeIMO.Word.WordSettings.AttachedTemplate.get -> string?
 OfficeIMO.Word.WordSettings.AttachedTemplate.set -> void
 OfficeIMO.Word.WordSettings.AutoHyphenation.get -> bool
@@ -2579,6 +2614,7 @@ OfficeIMO.Word.WordTableOfContentsScope.Model.get -> OfficeIMO.Word.WordTableOfC
 OfficeIMO.Word.WordTableOfContentsScope.Text(string! value) -> OfficeIMO.Word.WordTableOfContentsScope!
 OfficeIMO.Word.WordTableOfContentsScope.TextNoContent(string! value) -> OfficeIMO.Word.WordTableOfContentsScope!
 OfficeIMO.Word.WordTableOfContentsScope.TitleParagraph(System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContentsScope!
+OfficeIMO.Word.WordTablePosition.TablePositionXAlignment.get -> OfficeIMO.Word.WordHorizontalPlacement?
 OfficeIMO.Word.WordTableRow.AllowRowBreakAcrossPages.get -> bool
 OfficeIMO.Word.WordTableRow.AllowRowBreakAcrossPages.set -> void
 OfficeIMO.Word.WordTableRow.CellCount.get -> int
@@ -2599,6 +2635,7 @@ OfficeIMO.Word.WordTableScope.RepeatHeaderRow(bool value = true) -> OfficeIMO.Wo
 OfficeIMO.Word.WordTableScope.Row(int? index = null, System.Action<OfficeIMO.Word.WordTableRowScope!>? configure = null) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTextBox.AltText.get -> string?
 OfficeIMO.Word.WordTextBox.AltText.set -> void
+OfficeIMO.Word.WordTextBox.HorizontalAlignment.get -> OfficeIMO.Word.WordHorizontalPlacement
 OfficeIMO.Word.WordTextBox.HorizontalPositionRelativeFrom.get -> OfficeIMO.Word.WordHorizontalRelativePosition
 OfficeIMO.Word.WordTextBox.TextWarp.get -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextBox.TextWarp.set -> void
@@ -2611,6 +2648,7 @@ OfficeIMO.Word.WordTextBoxOptions.Wrapping.get -> OfficeIMO.Word.WordTextWrappin
 OfficeIMO.Word.WordTextBoxOptions.Wrapping.set -> void
 OfficeIMO.Word.WordTextBoxOptionsFluent
 OfficeIMO.Word.WordTextBoxScope.AltText(string? value) -> OfficeIMO.Word.WordTextBoxScope!
+OfficeIMO.Word.WordTextBoxScope.HorizontalAlignment(OfficeIMO.Word.WordHorizontalPlacement value) -> OfficeIMO.Word.WordTextBoxScope!
 OfficeIMO.Word.WordTextBoxScope.HorizontalPositionRelativeFrom(OfficeIMO.Word.WordHorizontalRelativePosition value) -> OfficeIMO.Word.WordTextBoxScope!
 OfficeIMO.Word.WordTextBoxScope.TextWarp(OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBoxScope!
 OfficeIMO.Word.WordTextBoxScope.WrapText(OfficeIMO.Word.WordTextWrapping? value) -> OfficeIMO.Word.WordTextBoxScope!
@@ -2757,6 +2795,7 @@ static OfficeIMO.Word.WordHyperlinkOptionsFluent.Tooltip(this OfficeIMO.Word.Wor
 static OfficeIMO.Word.WordImageFluent.AltTextTitle(this OfficeIMO.Word.WordImage! wordImage, string? value) -> OfficeIMO.Word.WordImage!
 static OfficeIMO.Word.WordImageFluent.Crop(this OfficeIMO.Word.WordImage! wordImage, OfficeIMO.OfficeImageSourceCrop value) -> OfficeIMO.Word.WordImage!
 static OfficeIMO.Word.WordImageFluent.Decorative(this OfficeIMO.Word.WordImage! wordImage, bool value = true) -> OfficeIMO.Word.WordImage!
+static OfficeIMO.Word.WordImageFluent.Grayscale(this OfficeIMO.Word.WordImage! wordImage, bool? value = true) -> OfficeIMO.Word.WordImage!
 static OfficeIMO.Word.WordImageFluent.MaxWidth(this OfficeIMO.Word.WordImage! wordImage, OfficeIMO.OfficeLength width) -> OfficeIMO.Word.WordImage!
 static OfficeIMO.Word.WordImageFluent.Opacity(this OfficeIMO.Word.WordImage! wordImage, double? value) -> OfficeIMO.Word.WordImage!
 static OfficeIMO.Word.WordImageFluent.Rotation(this OfficeIMO.Word.WordImage! wordImage, double? value) -> OfficeIMO.Word.WordImage!
@@ -2838,7 +2877,7 @@ static OfficeIMO.Word.WordSaveOptionsFluent.LossPolicy(this OfficeIMO.Word.WordS
 static OfficeIMO.Word.WordSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, long value) -> OfficeIMO.Word.WordSaveOptions!
 static OfficeIMO.Word.WordSaveOptionsFluent.Progress(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.WordSaveOptions!
 static OfficeIMO.Word.WordSectionFluent.LineNumbering(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.VerticalAlignment(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSection!
+static OfficeIMO.Word.WordSectionFluent.VerticalAlignment(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.OfficeSectionVerticalAlignment value) -> OfficeIMO.Word.WordSection!
 static OfficeIMO.Word.WordSettingsFluent.AttachedTemplate(this OfficeIMO.Word.WordSettings! wordSettings, string? value) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordSettingsFluent.AutoHyphenation(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordSettingsFluent.ConsecutiveHyphenLimit(this OfficeIMO.Word.WordSettings! wordSettings, int? value) -> OfficeIMO.Word.WordSettings!
@@ -2897,9 +2936,11 @@ static OfficeIMO.Word.WordTableOfContentsFluent.Text(this OfficeIMO.Word.WordTab
 static OfficeIMO.Word.WordTableOfContentsFluent.TextNoContent(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, string! value) -> OfficeIMO.Word.WordTableOfContents!
 static OfficeIMO.Word.WordTableOfContentsFluent.TitleParagraph(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContents!
 static OfficeIMO.Word.WordTableOptionsFluent.ColumnAlignment(this OfficeIMO.Word.WordTableOptions! wordTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Word.WordTableOptions!
+static OfficeIMO.Word.WordTablePositionFluent.TablePositionXAlignment(this OfficeIMO.Word.WordTablePosition! wordTablePosition, OfficeIMO.Word.WordHorizontalPlacement? value) -> OfficeIMO.Word.WordTablePosition!
 static OfficeIMO.Word.WordTableRowFluent.AllowRowBreakAcrossPages(this OfficeIMO.Word.WordTableRow! wordTableRow, bool value = true) -> OfficeIMO.Word.WordTableRow!
 static OfficeIMO.Word.WordTableRowFluent.RepeatHeaderRow(this OfficeIMO.Word.WordTableRow! wordTableRow, bool value = true) -> OfficeIMO.Word.WordTableRow!
 static OfficeIMO.Word.WordTextBoxFluent.AltText(this OfficeIMO.Word.WordTextBox! wordTextBox, string? value) -> OfficeIMO.Word.WordTextBox!
+static OfficeIMO.Word.WordTextBoxFluent.HorizontalAlignment(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordHorizontalPlacement value) -> OfficeIMO.Word.WordTextBox!
 static OfficeIMO.Word.WordTextBoxFluent.HorizontalPositionRelativeFrom(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordHorizontalRelativePosition value) -> OfficeIMO.Word.WordTextBox!
 static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!
 static OfficeIMO.Word.WordTextBoxFluent.WrapText(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWrapping? value) -> OfficeIMO.Word.WordTextBox!

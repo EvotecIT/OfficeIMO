@@ -239,11 +239,11 @@ public partial class PdfInspectorTests {
         Assert.Equal(3, security.AcroFormSignatureFlags);
         Assert.True(security.AcroFormSignaturesExist);
         Assert.True(security.AcroFormAppendOnly);
-        Assert.True(security.HasDocMDPPermissions);
-        Assert.Equal(6, security.DocMDPSignatureObjectNumber);
-        Assert.Equal("DocMDP", security.DocMDPTransformMethod);
-        Assert.Equal("1.2", security.DocMDPTransformVersion);
-        Assert.Equal(2, security.DocMDPPermissionLevel);
+        Assert.True(security.HasDocMdpPermissions);
+        Assert.Equal(6, security.DocMdpSignatureObjectNumber);
+        Assert.Equal("DocMDP", security.DocMdpTransformMethod);
+        Assert.Equal("1.2", security.DocMdpTransformVersion);
+        Assert.Equal(2, security.DocMdpPermissionLevel);
         Assert.True(security.HasUsageRights);
         Assert.Equal(new[] { 6 }, security.UsageRightsObjectNumbers);
         Assert.True(security.HasDocumentSecurityStore);
@@ -433,8 +433,8 @@ public partial class PdfInspectorTests {
         Assert.True(documentInfo.Security.HasLongTermValidationEvidence);
         Assert.Equal(new[] { "ABCDEF" }, documentInfo.Security.DocumentSecurityStore.VriKeys);
         Assert.Equal(new[] { 14 }, documentInfo.Security.DocumentSecurityStore.TimestampObjectNumbers);
-        Assert.Equal("DocMDP", documentInfo.Security.DocMDPTransformMethod);
-        Assert.Equal(2, documentInfo.Security.DocMDPPermissionLevel);
+        Assert.Equal("DocMDP", documentInfo.Security.DocMdpTransformMethod);
+        Assert.Equal(2, documentInfo.Security.DocMdpPermissionLevel);
     }
 
     private static byte[] BuildEncryptedPdf() {

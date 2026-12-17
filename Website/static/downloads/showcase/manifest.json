@@ -1125,8 +1125,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-rowcolumns-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.RowColumns.cs.txt",
-      "bytes": 6901,
-      "sha256": "4c88183286e3159f4797dea952bb07b503e91d14c900125b92a925b7482ead52",
+      "bytes": 6876,
+      "sha256": "0b788d647df02bdbe7af058da2be61374ebe631b7e7de55e606a83b8a89cd467",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -3213,8 +3213,8 @@
     {
       "id": "visio-triage-flow-source",
       "path": "/downloads/showcase/workflows/visio-triage-flow/TriageFlow.cs.txt",
-      "bytes": 1179,
-      "sha256": "197984747d673cf76c800c8dad920cff99fe05d0210f1cc217f64a1b4f6393d8",
+      "bytes": 1187,
+      "sha256": "caec4ff1c768c260fdb8a522677759bdd08093283c9f1072898a1e6a1b01d183",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

@@ -490,7 +490,7 @@ internal static class PdfMutationPlanner {
     private static bool RequiresAppendOnlyForOperation(PdfDocumentSecurityInfo security, PdfMutationOperation operation) {
         if ((security.HasSignatures && !((operation == PdfMutationOperation.ModifyAcroForm || operation == PdfMutationOperation.NormalizePageRotation) && HasOnlyUnsignedSignatureFields(security))) ||
             security.AcroFormAppendOnly ||
-            security.HasDocMDPPermissions ||
+            security.HasDocMdpPermissions ||
             security.HasUsageRights) {
             return true;
         }
@@ -633,7 +633,7 @@ internal static class PdfMutationPlanner {
         } else {
             Add(proofs, PdfMutationProof.BytePrefixPreservation);
             Add(proofs, PdfMutationProof.RevisionChain);
-            if (security.HasSignatures || security.HasDocMDPPermissions) {
+            if (security.HasSignatures || security.HasDocMdpPermissions) {
                 Add(proofs, PdfMutationProof.SignatureByteRanges);
                 Add(proofs, PdfMutationProof.SignaturePermissions);
             }
@@ -756,7 +756,7 @@ internal static class PdfMutationPlanner {
                 Add(blockers, "FullRewrite.SignaturePreservation");
             }
 
-            if (security.HasDocMDPPermissions) {
+            if (security.HasDocMdpPermissions) {
                 Add(blockers, "FullRewrite.DocMdpPreservation");
             }
 
@@ -775,7 +775,7 @@ internal static class PdfMutationPlanner {
                 }
             }
 
-            if (security.HasDocMDPPermissions) Add(blockers, "FullRewrite.DocMdpPreservation");
+            if (security.HasDocMdpPermissions) Add(blockers, "FullRewrite.DocMdpPreservation");
             if (security.HasUsageRights) Add(blockers, "FullRewrite.UsageRightsPreservation");
             if ((operation == PdfMutationOperation.ImportPages || operation == PdfMutationOperation.OrganizePages ||
                 operation == PdfMutationOperation.ExtractPages || operation == PdfMutationOperation.NormalizePageRotation) &&
@@ -828,7 +828,7 @@ internal static class PdfMutationPlanner {
     private static bool HasExistingSignedRevision(PdfDocumentSecurityInfo security) =>
         security.SignatureValueCount > 0 ||
         security.HasByteRange ||
-        security.HasDocMDPPermissions;
+        security.HasDocMdpPermissions;
 
     private static IReadOnlyList<string> GetWarnings(
         PdfDocumentPreflight preflight,
@@ -991,7 +991,7 @@ internal static class PdfMutationPlanner {
         }
 
         PdfDocumentSecurityInfo security = preflight.Probe.Security;
-        if (security.HasSignatures || security.HasDocMDPPermissions || security.HasUsageRights) {
+        if (security.HasSignatures || security.HasDocMdpPermissions || security.HasUsageRights) {
             return false;
         }
 
@@ -1056,14 +1056,14 @@ internal static class PdfMutationPlanner {
     private static bool CanOptimize(PdfDocumentPreflight preflight) {
         if (!preflight.CanRead) return false;
         PdfDocumentSecurityInfo security = preflight.Probe.Security;
-        if (security.HasEncryption || security.HasSignatures || security.HasDocMDPPermissions || security.HasUsageRights) return false;
+        if (security.HasEncryption || security.HasSignatures || security.HasDocMdpPermissions || security.HasUsageRights) return false;
         return !preflight.RewriteBlockers.Any(static blocker => blocker.Kind == PdfRewriteBlockerKind.InvalidObjectReferences);
     }
 
     private static bool CanRedact(PdfDocumentPreflight preflight) {
         if (!preflight.CanRead) return false;
         PdfDocumentSecurityInfo security = preflight.Probe.Security;
-        if (security.HasSignatures || security.HasDocMDPPermissions || security.HasUsageRights) return false;
+        if (security.HasSignatures || security.HasDocMdpPermissions || security.HasUsageRights) return false;
         if (!preflight.CanNormalizeRedactionObjectGraph) return false;
         if (!preflight.CanPreserveRedactionNavigation) return false;
         if (security.HasEncryption && !CanUseAuthenticatedEncryptedRewrite(preflight, PdfMutationOperation.Redact)) return false;
@@ -1081,7 +1081,7 @@ internal static class PdfMutationPlanner {
         security.SignatureFieldCount > 0 &&
         security.SignatureValueCount == 0 &&
         !security.HasByteRange &&
-        !security.HasDocMDPPermissions;
+        !security.HasDocMdpPermissions;
 
     private static bool CanFullRewriteUnsignedSignatureFields(PdfDocumentSecurityInfo security) =>
         HasOnlyUnsignedSignatureFields(security) &&
@@ -1094,7 +1094,7 @@ internal static class PdfMutationPlanner {
         PdfDocumentSecurityInfo security = preflight.Probe.Security;
         return (!security.HasEncryption || PdfPermissionAuthorization.CanMutate(security, preflight.PermissionPolicy, operation)) &&
         (!security.HasSignatures || operation == PdfMutationOperation.NormalizePageRotation && HasOnlyUnsignedSignatureFields(security)) &&
-        !security.HasDocMDPPermissions &&
+        !security.HasDocMdpPermissions &&
         !security.HasUsageRights &&
         preflight.UncheckedDocumentInfo?.AcroFormXfa is null;
     }
@@ -1103,7 +1103,7 @@ internal static class PdfMutationPlanner {
         PdfDocumentSecurityInfo security = preflight.Probe.Security;
         if (!security.HasEncryption || security.HasSignatures &&
             !(operation == PdfMutationOperation.NormalizePageRotation && HasOnlyUnsignedSignatureFields(security)) ||
-            security.HasDocMDPPermissions || security.HasUsageRights) {
+            security.HasDocMdpPermissions || security.HasUsageRights) {
             return false;
         }
 

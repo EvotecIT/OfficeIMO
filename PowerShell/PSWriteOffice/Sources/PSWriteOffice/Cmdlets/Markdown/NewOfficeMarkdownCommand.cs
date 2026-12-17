@@ -24,7 +24,7 @@ public sealed class NewOfficeMarkdownCommand : OfficeNewLifecycleCmdlet<Markdown
     public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Writer profile used when publishing a block.</summary>
     [Parameter(ParameterSetName = "Content")]
-    public MarkdownOutputProfile? WriteProfile { get; set; }
+    public MarkdownProfile? WriteProfile { get; set; }
     /// <summary>Image serialization used when publishing a block.</summary>
     [Parameter(ParameterSetName = "Content")]
     public MarkdownImageRenderingMode? ImageRenderingMode { get; set; }

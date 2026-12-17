@@ -57,7 +57,7 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
 
     /// <summary>Horizontal alignment for anchored text boxes.</summary>
     [Parameter]
-    public WordTextBoxHorizontalAlignment? HorizontalAlignment { get; set; }
+    public WordHorizontalPlacement? HorizontalAlignment { get; set; }
 
     /// <summary>Horizontal relative position anchor.</summary>
     [Parameter]

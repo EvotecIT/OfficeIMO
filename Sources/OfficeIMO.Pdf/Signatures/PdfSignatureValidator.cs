@@ -595,15 +595,15 @@ internal static class PdfSignatureValidator {
                 "AcroForm /SigFlags indicates append-only updates are expected."));
         }
 
-        if (security.HasDocMDPPermissions) {
-            string suffix = security.DocMDPPermissionLevel.HasValue
-                ? " Permission level /P=" + security.DocMDPPermissionLevel.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " was detected."
+        if (security.HasDocMdpPermissions) {
+            string suffix = security.DocMdpPermissionLevel.HasValue
+                ? " Permission level /P=" + security.DocMdpPermissionLevel.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + " was detected."
                 : string.Empty;
             findings.Add(new PdfSignatureValidationFinding(
                 OfficeDiagnosticSeverity.Information,
                 "doc-mdp-detected",
                 "Catalog /Perms contains DocMDP certification permissions." + suffix,
-                security.DocMDPSignatureObjectNumber));
+                security.DocMdpSignatureObjectNumber));
         }
 
         if (security.HasUsageRights) {

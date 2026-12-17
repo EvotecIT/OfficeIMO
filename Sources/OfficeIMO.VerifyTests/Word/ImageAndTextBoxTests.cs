@@ -70,7 +70,7 @@ public class ImageAndTextBoxTests {
         var defaultHeader = document.Sections[0].PageSetup.Header;
         var textBox = defaultHeader.AddTextBox("Header textbox", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         textBox.AutoFit = WordTextBoxAutoFitType.ResizeShapeToFitText;
-        textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+        textBox.HorizontalAlignment = WordHorizontalPlacement.Right;
         textBox.VerticalPositionOffset = OfficeLength.Centimeters(1.5);
         textBox.Paragraphs[0].AddHyperlink(" link", new Uri("https://officeimo.example/header"), new WordHyperlinkOptions { ApplyStyle = true });
 

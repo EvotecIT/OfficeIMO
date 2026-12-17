@@ -54,7 +54,7 @@ public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
     public long? MaxDataUriImageBytes { get; set; }
     /// <summary>Native Markdown dialect profile; mutually exclusive with LoadOptions.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
+    public MarkdownProfile? Profile { get; set; }
     /// <summary>Native parser, normalization and input-limit policy, captured independently.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "LoadOptions"), OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
     public MarkdownLoadOptions? LoadOptions { get; set; }

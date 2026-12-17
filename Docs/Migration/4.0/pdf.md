@@ -325,7 +325,7 @@ pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
 ## Conversion settings on `PdfCreateOptions`
 
-Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
+Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`. Calling `TextFallbacks(...)` respects the system font policy. Switching groups or selecting `None` removes the previous automatic fallbacks and keeps your registered fonts. Every conversion to PDF now treats a character that no available font can draw the same way. The PDF shows a simpler form of it, such as the base letter, or an empty box (□) when there is none. Searching, copying and text extraction still return the original character. The report lists each one as a loss with the code `OfficeDiagnosticCodes.TextGlyphReplaced` (`text-glyph-replaced`), which replaces `HtmlPdfUnavailableTextGlyphReplaced` from HTML and `ONENOTE_PDF_GLYPH_SUBSTITUTED` from OneNote. To refuse such a document and keep the existing file, set `LossPolicy = OfficeLossPolicy.Fail`, use `-FailOnLoss` with `Convert-OfficeDocument` or `--require-no-loss` with the command line tool. `TextFallbacks = PdfTextFallbackFeatures.None` also stops at the first such character.
 
 ## PDF limit names
 
@@ -1209,3 +1209,15 @@ Use `OfficeLineSpacing.Multiple(1.4)`, `Exact(height)` or `AtLeast(height)` for 
 ## Element and free-text alignment
 
 Call `.Alignment(OfficeAlignment.Center)` on a PDF element. Use the named argument `textAlignment` for the text inside a free-text annotation. The separate `alignment` argument still positions the block.
+
+## Read PDF modification permissions
+
+Use the spelling `DocMdp` for .NET members on both security and signature revision results. PDF dictionaries still use `DocMDP`.
+
+## Compose pages and group content
+
+Replace `scope.Section(page => ...)` with `scope.Page(page => ...)`. Replace `content.Column(c => c.Item().Paragraph("Hello"))` with `content.Item(c => c.Paragraph("Hello"))` or call `content.Paragraph("Hello")` directly. Titled sections and multi-column layouts are unchanged.
+
+## Supply a cell for table summaries
+
+Supply a first string or `PdfTableCell` before additional cells, or pass a nonempty array as `cells:`. Omit the call when there is no summary row.

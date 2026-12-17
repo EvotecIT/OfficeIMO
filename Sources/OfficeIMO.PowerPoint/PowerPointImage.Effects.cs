@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Gets or sets whether the picture uses grayscale display.</summary>
-        public bool GrayScale {
+        public bool Grayscale {
             get => ImageBlip.Child(Drawing, "grayscl").Exists;
             set {
                 OfficeXmlNode blip = GetRequiredBlip();

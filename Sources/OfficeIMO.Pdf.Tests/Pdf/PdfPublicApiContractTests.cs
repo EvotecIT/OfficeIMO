@@ -105,7 +105,7 @@ public sealed class PdfPublicApiContractTests {
 
         Assert.Equal(contentCallback, typeof(PdfDocumentScope).GetMethod(nameof(PdfDocumentScope.Content))!.GetParameters()[0].ParameterType);
         Assert.Equal(contentCallback, typeof(PdfPageBuilder).GetMethod(nameof(PdfPageBuilder.Content))!.GetParameters()[0].ParameterType);
-        Assert.Equal(contentCallback, typeof(PdfContentBuilder).GetMethod(nameof(PdfContentBuilder.Column))!.GetParameters()[0].ParameterType);
+        Assert.Equal(contentCallback, typeof(PdfContentBuilder).GetMethod(nameof(PdfContentBuilder.Item))!.GetParameters()[0].ParameterType);
         Assert.Equal(typeof(Action<PdfElementBuilder>), typeof(PdfContentBuilder).GetMethod(nameof(PdfContentBuilder.Element))!.GetParameters()[0].ParameterType);
         Assert.Equal(contentCallback, typeof(PdfElementBuilder).GetMethod(nameof(PdfElementBuilder.Content))!.GetParameters()[0].ParameterType);
         Assert.Equal(contentCallback, typeof(PdfRowBuilder).GetMethod(nameof(PdfRowBuilder.Column))!.GetParameters()[1].ParameterType);

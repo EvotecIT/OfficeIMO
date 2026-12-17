@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 
 /// <summary>
 /// Entry point for the fluent composition DSL. Add ordinary flow through <see cref="Content"/>,
-/// or use <see cref="Page"/> and <see cref="Section"/> for scoped page settings and layout.
+/// or use <see cref="Page"/> for scoped page settings and layout.
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfDocumentScope {
@@ -40,11 +40,4 @@ public sealed class PdfDocumentScope {
         _doc.AddComposedPage(configure);
         return this;
     }
-
-    /// <summary>Configures a section-scoped flow with its own page setup and content.</summary>
-    public PdfDocumentScope Section(System.Action<PdfPageBuilder> configure) {
-        _doc.AddComposedPage(configure);
-        return this;
-    }
 }
-

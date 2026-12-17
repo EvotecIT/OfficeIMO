@@ -75,7 +75,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.True(runs[0].Italic);
         Assert.Equal(OfficeTextDecorationStyle.Wavy, runs[0].UnderlineStyle);
         Assert.Equal(PowerPointStrikeStyle.Double, runs[0].StrikethroughStyle);
-        Assert.Equal(PowerPointCapitalization.SmallCaps, runs[0].Capitalization);
+        Assert.Equal(OfficeCapitalization.SmallCaps, runs[0].Capitalization);
         Assert.Equal(30D, runs[0].BaselinePercent);
         Assert.Equal(OfficeLength.Points(18), runs[0].FontSize);
         Assert.Equal("Aptos Display", runs[0].FontFamily);
@@ -85,7 +85,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.False(runs[1].Italic);
         Assert.Equal(OfficeTextDecorationStyle.None, runs[1].UnderlineStyle);
         Assert.Equal(PowerPointStrikeStyle.None, runs[1].StrikethroughStyle);
-        Assert.Equal(PowerPointCapitalization.None, runs[1].Capitalization);
+        Assert.Equal(OfficeCapitalization.None, runs[1].Capitalization);
         Assert.Equal(0D, runs[1].BaselinePercent);
     }
 

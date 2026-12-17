@@ -525,8 +525,8 @@ public class PdfPageImporterTests {
                     string text = pages[i];
                     compose.Page(page =>
                         page.Content(content =>
-                            content.Column(column =>
-                                column.Item().Paragraph(p => p.AddText(text)))));
+                            content.Item(column =>
+                                column.Paragraph(p => p.AddText(text)))));
                 }
             });
         }

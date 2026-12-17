@@ -3168,7 +3168,7 @@
             },
             {
               "name": "HorizontalAlignment",
-              "type": "WordTextBoxHorizontalAlignment",
+              "type": "WordHorizontalPlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9330,7 +9330,7 @@
             },
             {
               "name": "Profile",
-              "type": "OfficeIMO.Markdown.MarkdownLoadOptions+MarkdownDialectProfile",
+              "type": "OfficeIMO.Markdown.MarkdownProfile",
               "mandatory": false,
               "pipeline": "none"
             },

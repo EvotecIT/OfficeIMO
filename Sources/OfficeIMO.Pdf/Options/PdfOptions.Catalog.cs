@@ -322,6 +322,7 @@ public sealed partial class PdfCreateOptions {
         ResolvePendingDefaultFontFamilies(font);
         // Any explicit face registration claims the whole compatibility family,
         // even when its bytes and generated name already match the current face.
+        _presetFontFamilies?.Remove(PdfStandardFontMapper.GetFontFamily(font));
         _fallbackOwnedFontFamilies?.Remove(PdfStandardFontMapper.GetFontFamily(font));
         _defaultEmbeddedFontFamilies?.Remove(PdfStandardFontMapper.GetFontFamily(font));
 
@@ -422,6 +423,8 @@ public sealed partial class PdfCreateOptions {
         _embeddedOpenTypeCffFontPrograms?.Clear();
         _embeddedFontProgramFailures?.Clear();
         _reportedEmbeddedFontProgramFailures?.Clear();
+        _presetRunFonts = null;
+        _presetFontFamilies = null;
         _embeddedFontFallbacks = null;
         return this;
     }

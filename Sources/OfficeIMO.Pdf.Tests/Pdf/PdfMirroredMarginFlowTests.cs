@@ -76,9 +76,9 @@ public sealed class PdfMirroredMarginFlowTests {
     [Fact]
     public void MirroredMarginsFollowNumberingAcrossSectionsAndRestarts() {
         var document = PdfDocument.Create(builder => builder
-            .Section(page => page.MirrorMargins().Content(content => content.Paragraph("A").PageBreak().Paragraph("B")))
-            .Section(page => page.MirrorMargins().Content(content => content.Paragraph("C")))
-            .Section(page => page.MirrorMargins().PageNumberStart(2).Content(content => content.Paragraph("D").PageBreak().Paragraph("E")))
+            .Page(page => page.MirrorMargins().Content(content => content.Paragraph("A").PageBreak().Paragraph("B")))
+            .Page(page => page.MirrorMargins().Content(content => content.Paragraph("C")))
+            .Page(page => page.MirrorMargins().PageNumberStart(2).Content(content => content.Paragraph("D").PageBreak().Paragraph("E")))
             .Content(content => content.Paragraph("Tail")), MirroredOptions());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(6, pdf.NumberOfPages);
@@ -93,8 +93,8 @@ public sealed class PdfMirroredMarginFlowTests {
         var options = MirroredOptions();
         options.PageStartParity = PdfPageParity.Odd;
         var document = PdfDocument.Create(builder => builder
-            .Section(page => page.Content(content => content.Paragraph("First")))
-            .Section(page => page.PageNumberStart(2).Content(content => content.Paragraph("EvenNumber"))), options);
+            .Page(page => page.Content(content => content.Paragraph("First")))
+            .Page(page => page.PageNumberStart(2).Content(content => content.Paragraph("EvenNumber"))), options);
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.Empty(pdf.GetPage(2).Letters);

@@ -601,3 +601,19 @@ Replace `SlideWidthInches` and `SlideHeightInches` on `MarkupPowerPointExportOpt
 ## Image export callbacks
 
 Use `SaveAsImages` or `SaveAsImagesAsync` to write the pages to a folder. To process images in memory, iterate the results of `ToImages`. For your own callbacks, replace `OfficeImageExportConsumer` with `Action<OfficeImageExportResult>` and `OfficeImageExportAsyncConsumer` with `Func<OfficeImageExportResult, CancellationToken, Task>`.
+
+## Supply a feature filter
+
+Word, Excel and PowerPoint accept a first name or support level followed by additional values. Pass a collection as `featureNames:` or `supportLevels:` as before. Use `report.Features` for the whole list. An empty collection explicitly selects nothing.
+
+## Pass cancellation by name
+
+Use `store.VerifyAsync(recovery, cancellationToken: token)`. Positional calls are unchanged.
+
+## Align text within a section
+
+Use `OfficeSectionVerticalAlignment` from `OfficeIMO` for Word and RTF. Map stored numbers from the old type by name. RTF used 2 for Bottom and 3 for Justified. The shared type uses 2 for Justified and 3 for Bottom.
+
+## Use the same spelling for images and timestamps
+
+Use `image.Grayscale` for Word and PowerPoint, including fluent setters. Read `attachment.Timestamp` in Access. The native attachment column remains `FileTimeStamp`.

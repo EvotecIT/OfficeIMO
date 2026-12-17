@@ -21,16 +21,8 @@ public sealed partial class PdfContentBuilder {
         _doc.Heading(level, title, build, alignment, color, style);
         return this;
     }
-    /// <summary>Returns this content receiver for readable grouping in fluent chains.</summary>
-    public PdfContentBuilder Item() => this;
     /// <summary>Adds a logical group of content without introducing layout behavior.</summary>
     public PdfContentBuilder Item(System.Action<PdfContentBuilder> build) {
-        Guard.NotNull(build, nameof(build));
-        build(this);
-        return this;
-    }
-    /// <summary>Adds a vertical content sequence using this same universal receiver.</summary>
-    public PdfContentBuilder Column(System.Action<PdfContentBuilder> build) {
         Guard.NotNull(build, nameof(build));
         build(this);
         return this;

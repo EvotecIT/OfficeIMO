@@ -1862,7 +1862,7 @@ Top-IDs:
 
     [Fact]
     public void MarkdownRenderer_IntelligenceXTranscriptMinimalPortable_Disables_Callouts_TaskLists_And_LiteralAutolinks() {
-        var opts = MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal(MarkdownLoadOptions.MarkdownDialectProfile.Portable);
+        var opts = MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal(MarkdownProfile.Portable);
         var markdown = """
 > [!NOTE]
 > body

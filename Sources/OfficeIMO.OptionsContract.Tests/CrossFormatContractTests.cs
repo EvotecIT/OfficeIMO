@@ -175,13 +175,18 @@ public sealed class CrossFormatContractTests {
     public void SharedFormattingEnumsAreReusedAcrossFormats() {
         Type[] shared = [
             typeof(OfficeAlignment), typeof(OfficeHorizontalAlignment), typeof(OfficeTabAlignment),
-            typeof(OfficeTextBaseline), typeof(OfficeLineSpacingRule), typeof(OfficeConversionProfile)
+            typeof(OfficeTextBaseline), typeof(OfficeLineSpacingRule), typeof(OfficeConversionProfile),
+            typeof(OfficeCapitalization), typeof(OfficeSectionVerticalAlignment), typeof(Markdown.MarkdownProfile),
+            typeof(OneNote.OneNoteProjectionMode), typeof(Word.WordHorizontalPlacement)
         ];
         var failures = new List<string>();
         foreach (Type candidate in OptionsContractTests.ShippedTypes().Where(t => t.IsEnum && !shared.Contains(t))) {
             if (!(candidate.Name.EndsWith("Alignment", StringComparison.Ordinal)
+                || candidate.Name.EndsWith("Placement", StringComparison.Ordinal)
                 || candidate.Name.EndsWith("Baseline", StringComparison.Ordinal)
                 || candidate.Name.EndsWith("SpacingRule", StringComparison.Ordinal)
+                || candidate.Name.EndsWith("Capitalization", StringComparison.Ordinal)
+                || candidate.Name.EndsWith("ProjectionMode", StringComparison.Ordinal)
                 || candidate.Name.EndsWith("Profile", StringComparison.Ordinal))) continue;
 
             // Formats with additional native choices need a separate type to round-trip those values.
@@ -212,6 +217,8 @@ public sealed class CrossFormatContractTests {
                     failures.Add($"{type}.{member.Name} should distinguish PageSelector from the page collection");
                 if (member.SetMethod?.IsPublic == true && member.Name.EndsWith("Inches", StringComparison.Ordinal))
                     failures.Add($"{type}.{member.Name} should use OfficeLength without a fixed unit");
+                if (value == typeof(OfficeTextDecorationStyle) && member.Name is "Underline" or "Strikethrough")
+                    failures.Add($"{type}.{member.Name} should distinguish {member.Name}Style from the boolean toggle");
                 if (value == typeof(OfficeTextBaseline) && member.Name != "Baseline")
                     failures.Add($"{type}.{member.Name} should expose Baseline");
                 if (value.IsEnum && value.Name.EndsWith("Alignment", StringComparison.Ordinal)

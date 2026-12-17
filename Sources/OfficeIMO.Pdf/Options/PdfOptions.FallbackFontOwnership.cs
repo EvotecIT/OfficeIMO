@@ -71,18 +71,22 @@ public sealed partial class PdfCreateOptions {
         // set, including the writer's resolved slots, while retaining caller faces.
         foreach (PdfStandardFont family in _fallbackOwnedFontFamilies.ToArray()) {
             if (!previous.Candidates.Any(candidate => IsRegisteredFallbackFontFamily(family, candidate))) continue;
-            for (int style = 0; style < 4; style++) {
-                PdfStandardFont font = PdfStandardFontMapper.GetStyledFont(family,
-                    bold: (style & 1) != 0, italic: (style & 2) != 0);
-                ResolvePendingDefaultFontFamilies(font);
-                _embeddedFonts?.Remove(font);
-                _embeddedFontPrograms?.Remove(font);
-                _embeddedOpenTypeCffFontPrograms?.Remove(font);
-                _embeddedFontProgramFailures?.Remove(font);
-                ClearReportedEmbeddedFontProgramFailure(font);
-            }
-            _fallbackOwnedFontFamilies.Remove(family);
-            RemoveUsedEmbeddedFallbackFontSlot(family);
+            RemoveFallbackFontFamily(family);
         }
+    }
+
+    private void RemoveFallbackFontFamily(PdfStandardFont family) {
+        for (int style = 0; style < 4; style++) {
+            PdfStandardFont font = PdfStandardFontMapper.GetStyledFont(family,
+                bold: (style & 1) != 0, italic: (style & 2) != 0);
+            ResolvePendingDefaultFontFamilies(font);
+            _embeddedFonts?.Remove(font);
+            _embeddedFontPrograms?.Remove(font);
+            _embeddedOpenTypeCffFontPrograms?.Remove(font);
+            _embeddedFontProgramFailures?.Remove(font);
+            ClearReportedEmbeddedFontProgramFailure(font);
+        }
+        _fallbackOwnedFontFamilies?.Remove(family);
+        RemoveUsedEmbeddedFallbackFontSlot(family);
     }
 }

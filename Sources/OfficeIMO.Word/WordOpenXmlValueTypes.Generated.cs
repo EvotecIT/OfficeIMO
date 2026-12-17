@@ -563,7 +563,7 @@ public enum WordHighlightColor {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordTableHorizontalAlignment {
+public enum WordHorizontalPlacement {
     /// <summary>Represents the Open XML value <c>left</c>.</summary>
     Left,
     /// <summary>Represents the Open XML value <c>center</c>.</summary>
@@ -1362,7 +1362,7 @@ internal static class WordOpenXmlValueTypeExtensions {
     internal static string ToOpenXmlToken(this WordHighlightColor value) =>
         (uint)(int)value < (uint)WordHighlightColorTokens.Length ? WordHighlightColorTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static readonly string[] WordTableHorizontalAlignmentTokens = {
+    private static readonly string[] WordHorizontalPlacementTokens = {
         "left",
         "center",
         "right",
@@ -1370,14 +1370,14 @@ internal static class WordOpenXmlValueTypeExtensions {
         "outside",
     };
 
-    internal static bool TryParseOpenXmlValue(string token, out WordTableHorizontalAlignment value) {
-        int index = Array.IndexOf(WordTableHorizontalAlignmentTokens, token);
-        value = index < 0 ? default : (WordTableHorizontalAlignment)index;
+    internal static bool TryParseOpenXmlValue(string token, out WordHorizontalPlacement value) {
+        int index = Array.IndexOf(WordHorizontalPlacementTokens, token);
+        value = index < 0 ? default : (WordHorizontalPlacement)index;
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableHorizontalAlignment value) =>
-        (uint)(int)value < (uint)WordTableHorizontalAlignmentTokens.Length ? WordTableHorizontalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
+    internal static string ToOpenXmlToken(this WordHorizontalPlacement value) =>
+        (uint)(int)value < (uint)WordHorizontalPlacementTokens.Length ? WordHorizontalPlacementTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableHorizontalAnchorTokens = {
         "text",

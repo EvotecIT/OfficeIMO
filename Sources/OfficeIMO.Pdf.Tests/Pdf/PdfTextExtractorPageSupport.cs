@@ -9,15 +9,15 @@ public partial class PdfTextExtractorPageTests {
         var doc = PdfDocument.Create();
         doc.Compose(compose => {
             compose.Page(page => {
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page marker"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("First page marker"))));
             });
 
             compose.Page(page => {
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page marker"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Second page marker"))));
             });
 
             compose.Page(page => {
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Third page marker"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Third page marker"))));
             });
         });
 

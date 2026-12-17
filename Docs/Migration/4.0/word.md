@@ -1083,3 +1083,7 @@ Call `table.Clone()` to place the copy immediately after the source table. Overl
 ## Apply a style defined in the document
 
 Use `paragraph.ApplyStyle(style)` and `paragraph.ApplyCharacterStyle(characterStyle)` for a style from `document.Styles`. Keep `Style` and `CharacterStyle` for built-in enum values, or pass `null` to clear the style.
+
+## Place a table or text box horizontally
+
+Use `WordHorizontalPlacement.Inside` or `.Outside` for text boxes and floating tables, including the PowerShell text box command. The new numbers match the table values. Migrate stored text box values by name, as 3 and 4 have exchanged meanings.

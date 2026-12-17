@@ -425,6 +425,8 @@ public sealed partial class PdfCreateOptions {
     private void SetCallerEmbeddedFontFallbacks(
         PdfEmbeddedFontFallbackSet? fallbackSet) {
         if (fallbackSet == null) {
+            _reapplyAfterFontFamily = false;
+            _presetRunFonts = null;
             ReleasePreviousFallbackFontSlots(_embeddedFontFallbacks);
             _embeddedFontFallbacks = null;
             _renderingProfileDeclaredFallbackCandidates = null;
@@ -465,6 +467,8 @@ public sealed partial class PdfCreateOptions {
 
         _renderingProfileDeclaredFallbackCandidates = null;
         ReleasePreviousFallbackFontSlots(previous);
+        _reapplyAfterFontFamily = false;
+        _presetRunFonts = null;
         _embeddedFontFallbacks = prepared;
         if (prepared.UsesNamedFontFamilies) {
             prepared.RegisterFonts(this);

@@ -256,7 +256,7 @@ public sealed class ConverterTests {
         OneNoteSection section = CreateNotebook().SectionGroups[0].Sections[0];
         section.Pages[0].Title = "Visual <script>title</script>";
         var options = new OneNoteHtmlExportOptions {
-            Mode = OneNoteHtmlProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             HtmlOptions = { DocumentOutput = { Title = "Canvas export" } },
             PageRendering = new OneNoteImageExportOptions { Scale = 0.5D }
         };
@@ -290,7 +290,7 @@ public sealed class ConverterTests {
             Bytes = OneNoteBinaryPayload.FromBytes(sourceTiff)
         });
         section.AddPage(page);
-        string html = section.ToHtml(new OneNoteHtmlExportOptions { Mode = OneNoteHtmlProjectionMode.VisualPages }, out OfficeConversionReport report);
+        string html = section.ToHtml(new OneNoteHtmlExportOptions { Mode = OneNoteProjectionMode.VisualPages }, out OfficeConversionReport report);
 
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
         Assert.Contains("data:image/png;base64,", html, StringComparison.Ordinal);
@@ -323,7 +323,7 @@ public sealed class ConverterTests {
         section.Pages[0].PageSize = OneNotePageSize.IndexCard;
         OneNoteImage image = Assert.Single(section.Pages[0].DirectContent.OfType<OneNoteImage>());
         image.Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(new OfficeRasterImage(4, 4, OfficeColor.CornflowerBlue)));
-        var options = new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages };
+        var options = new OneNotePdfExportOptions { Mode = OneNoteProjectionMode.VisualPages };
 
         var result = section.ConvertToPdfWithEvidence(options, default);
         byte[] bytes = result.ToBytes();
@@ -353,11 +353,11 @@ public sealed class ConverterTests {
         // The fixture stores "et dolore " + protected "﷟HYPERLINK \"https://example.com\"" + protected "magna".
         OneNoteSection section = OneNoteSection.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "handwriting_recognition.one"));
 
-        var pdf = section.ConvertToPdfWithEvidence(new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages }, default);
+        var pdf = section.ConvertToPdfWithEvidence(new OneNotePdfExportOptions { Mode = OneNoteProjectionMode.VisualPages }, default);
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes()));
         string pdfText = System.Text.RegularExpressions.Regex.Replace(loaded.ExtractText(), @"\s+", " ");
         string markdown = MarkdownText(section, null);
-        string visualHtml = section.ToHtml(new OneNoteHtmlExportOptions { Mode = OneNoteHtmlProjectionMode.VisualPages });
+        string visualHtml = section.ToHtml(new OneNoteHtmlExportOptions { Mode = OneNoteProjectionMode.VisualPages });
 
         Assert.Contains("et dolore magna aliquyam", pdfText, StringComparison.Ordinal);
         foreach (string output in new[] { pdfText, markdown, visualHtml }) {
@@ -398,7 +398,7 @@ public sealed class ConverterTests {
         page.DirectContent.Add(Paragraph("Covered words ͸ stay searchable"));
         section.AddPage(page);
 
-        var result = section.ConvertToPdfWithEvidence(new OneNotePdfExportOptions { Mode = OneNotePdfProjectionMode.VisualPages }, default);
+        var result = section.ConvertToPdfWithEvidence(new OneNotePdfExportOptions { Mode = OneNoteProjectionMode.VisualPages }, default);
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes()));
         string text = System.Text.RegularExpressions.Regex.Replace(loaded.ExtractText(), @"\s+", " ");
 
@@ -414,7 +414,7 @@ public sealed class ConverterTests {
         image.Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 0x49, 0x49, 0xBC, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 });
         image.MediaType = "image/vnd.ms-photo";
         var options = new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             PageRendering = new OneNoteImageExportOptions { ImageCodec = new SolidCodec(3, 2) }
         };
 
@@ -442,7 +442,7 @@ public sealed class ConverterTests {
         image.Bytes = OneNoteBinaryPayload.FromBytes(
             OfficePngWriter.Encode(new OfficeRasterImage(4, 4, OfficeColor.CornflowerBlue)));
         var options = new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             MarkdownOptions = { PdfOptions = new PdfCreateOptions().Encryption("open", "owner") }
         };
 
@@ -464,11 +464,11 @@ public sealed class ConverterTests {
             OfficePngWriter.Encode(new OfficeRasterImage(4, 4, OfficeColor.CornflowerBlue)));
 
         byte[] compressed = section.ToPdf(new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             MarkdownOptions = { PdfOptions = new PdfCreateOptions { Language = "en-US" } }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] uncompressed = section.ToPdf(new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             MarkdownOptions = { PdfOptions = new PdfCreateOptions { CompressContentStreams = false } }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
@@ -505,7 +505,7 @@ public sealed class ConverterTests {
 
         IReadOnlyList<OneNotePageReference> pages = OneNotePageTraversal.Flatten(notebook);
         string html = notebook.ToHtml(FragmentOptions(new OneNoteHtmlExportOptions {
-            Mode = OneNoteHtmlProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             PageRendering = new OneNoteImageExportOptions { Scale = 0.25D }
         }));
 
@@ -892,7 +892,7 @@ public sealed class ConverterTests {
     }
 
     private static OneNoteHtmlExportOptions FragmentOptions(OneNoteHtmlExportOptions? options = null) {
-        OneNoteHtmlExportOptions copy = options?.Clone() ?? new OneNoteHtmlExportOptions { Mode = OneNoteHtmlProjectionMode.VisualPages };
+        OneNoteHtmlExportOptions copy = options?.Clone() ?? new OneNoteHtmlExportOptions { Mode = OneNoteProjectionMode.VisualPages };
         copy.HtmlOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
         return copy;
     }

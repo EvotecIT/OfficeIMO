@@ -42,14 +42,14 @@ public sealed class Markdown_Reader_Deferred_Source_Tests {
 
     public static IEnumerable<object?[]> Profiles() {
         yield return new object?[] { null };
-        yield return new object?[] { MarkdownLoadOptions.MarkdownDialectProfile.CommonMark };
-        yield return new object?[] { MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown };
-        yield return new object?[] { MarkdownLoadOptions.MarkdownDialectProfile.Portable };
+        yield return new object?[] { MarkdownProfile.CommonMark };
+        yield return new object?[] { MarkdownProfile.GitHubFlavoredMarkdown };
+        yield return new object?[] { MarkdownProfile.Portable };
     }
 
     [Theory]
     [MemberData(nameof(Profiles))]
-    public void Parse_SourceInformation_Matches_SourceBacked_Parse(MarkdownLoadOptions.MarkdownDialectProfile? profile) {
+    public void Parse_SourceInformation_Matches_SourceBacked_Parse(MarkdownProfile? profile) {
         MarkdownLoadOptions? options = profile.HasValue ? MarkdownLoadOptions.CreateProfile(profile.Value) : null;
         var expected = MarkdownReader.ParseWithSyntaxTree(RichMarkdown, options);
 

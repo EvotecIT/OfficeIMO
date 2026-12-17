@@ -68,7 +68,7 @@ public sealed class PdfPadesProofTests {
         Assert.Equal(PdfPadesLevel.BaselineLT, Level(longTerm));
         Assert.Equal(PdfPadesLevel.BaselineLTA, Level(archived));
         Assert.Equal(PdfPadesLevel.BaselineT, Level(certified));
-        Assert.Equal(2, PdfDocument.Load(certified).Security.ValidateSignatures(provider).Security.DocMDPPermissionLevel);
+        Assert.Equal(2, PdfDocument.Load(certified).Security.ValidateSignatures(provider).Security.DocMdpPermissionLevel);
 
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_PDF_COMPLIANCE_PROOF_OUTPUT");
         if (string.IsNullOrWhiteSpace(output)) return;

@@ -17,8 +17,8 @@ internal static class OfficeImoPdfInvoiceGenerator {
         PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Page(page => {
             page.Size(OfficePageSizes.A4).Margin(global::OfficeIMO.OfficeLength.Points(42D));
             page.DefaultTextStyle(style => style.FontSize(global::OfficeIMO.OfficeLength.Points(9.5D)).Color(Navy));
-            page.Content(content => content.Column(column => {
-                column.Item().Row(row => row
+            page.Content(column => {
+                column.Row(row => row
                     .Style(new PdfRowStyle { Gap = global::OfficeIMO.OfficeLength.Points(20D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D) })
                     .PercentColumn(44D, left => left.Image(
                         scenario.LogoBytes,
@@ -34,12 +34,12 @@ internal static class OfficeImoPdfInvoiceGenerator {
                             OfficeAlignment.Right, style: Tight(0D));
                     }));
 
-                column.Item().Row(row => row
+                column.Row(row => row
                     .Style(new PdfRowStyle { Gap = global::OfficeIMO.OfficeLength.Points(12D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D) })
                     .PercentColumn(50D, cell => PartyCard(cell, "SELLER", invoice.Seller))
                     .PercentColumn(50D, cell => PartyCard(cell, "BUYER", invoice.Buyer)));
 
-                column.Item().Table(new[] {
+                column.Table(new[] {
                     new[] { "Currency", invoice.Currency, "Buyer reference", invoice.BuyerReference ?? string.Empty }
                 }, new PdfTableOptions { Style = IdentityStyle() });
 
@@ -56,8 +56,8 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         InvoiceComparisonScenario.Money(scenario.Calculation.Lines[index].NetAmount, invoice.Currency)
                     });
                 }
-                column.Item().Table(lines, new PdfTableOptions { Style = LinesStyle() });
-                column.Item().Table(new[] {
+                column.Table(lines, new PdfTableOptions { Style = LinesStyle() });
+                column.Table(new[] {
                     new[] { "VAT category", "Taxable amount", "VAT amount", "Exemption" },
                     new[] {
                         "S 23%",
@@ -67,8 +67,8 @@ internal static class OfficeImoPdfInvoiceGenerator {
                     }
                 }, new PdfTableOptions { Style = TaxStyle() });
 
-                column.Item().PageBreak();
-                column.Item().Row(row => row
+                column.PageBreak();
+                column.Row(row => row
                     .Style(new PdfRowStyle { Gap = global::OfficeIMO.OfficeLength.Points(18D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(16D), KeepTogether = true })
                     .PercentColumn(55D, left => left.PanelParagraph(p => {
                         p.AddText("Payment reference\n").Bold().Color(Navy);
@@ -76,26 +76,26 @@ internal static class OfficeImoPdfInvoiceGenerator {
                     }, CardStyle()))
                     .PercentColumn(45D, right => right.Table(TotalRows(scenario), new PdfTableOptions { Style = TotalsStyle() })));
 
-                column.Item().H2("References", OfficeAlignment.Left, Navy);
-                column.Item().Table(new[] {
+                column.H2("References", OfficeAlignment.Left, Navy);
+                column.Table(new[] {
                     new[] { "Purchase order", invoice.PurchaseOrderReference ?? string.Empty },
                     new[] { "Document type", invoice.TypeCode }
                 }, new PdfTableOptions { Style = DetailsStyle() });
-                column.Item().H2("Payment", OfficeAlignment.Left, Navy);
-                column.Item().Table(new[] {
+                column.H2("Payment", OfficeAlignment.Left, Navy);
+                column.Table(new[] {
                     new[] { "Payment means", invoice.Payments[0].MeansCode + " " + invoice.Payments[0].MeansText },
                     new[] { "Reference", invoice.Payments[0].Reference ?? string.Empty },
                     new[] { "IBAN", invoice.Payments[0].Account!.Identifier + "\n" + invoice.Payments[0].Account!.Name }
                 }, new PdfTableOptions { Style = DetailsStyle() });
-                column.Item().Paragraph(p => p.AddText(invoice.PaymentTerms ?? string.Empty));
-                column.Item().H2("Notes", OfficeAlignment.Left, Navy);
-                column.Item().Paragraph(p => p.AddText(invoice.Notes[0].Text));
-                column.Item().H2("Approvals", OfficeAlignment.Left, Navy);
-                column.Item().Row(row => row
+                column.Paragraph(p => p.AddText(invoice.PaymentTerms ?? string.Empty));
+                column.H2("Notes", OfficeAlignment.Left, Navy);
+                column.Paragraph(p => p.AddText(invoice.Notes[0].Text));
+                column.H2("Approvals", OfficeAlignment.Left, Navy);
+                column.Row(row => row
                     .Style(new PdfRowStyle { Gap = global::OfficeIMO.OfficeLength.Points(12D) })
                     .PercentColumn(50D, cell => Approval(cell, "PREPARED BY", "Marta Nowak", "Finance · 17/09/2026"))
                     .PercentColumn(50D, cell => Approval(cell, "APPROVED BY", "Daniel Reed", "Delivery lead · 17/09/2026")));
-            }));
+            });
         }), scenario.PdfOptions);
         pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Evotec invoice PDF renderer comparison" });
         PdfDocument document = pdfWithInfo;

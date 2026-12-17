@@ -898,3 +898,7 @@ Use `workbook.Calculate()` or `sheet.Calculate()`. Each returns the number of up
 ## Excel rich text baseline
 
 Use `run.Baseline = OfficeTextBaseline.Superscript` to raise text. The column style builder uses `.Baseline(...)` and the visual snapshot exposes `Baseline`.
+
+## Choose an underline style on a named or tabular style
+
+Use `new ExcelStyleDefinition { UnderlineStyle = OfficeTextDecorationStyle.Double }` or call `.UnderlineStyle(style)`. On a cell or range, `Underline` remains a boolean switch.

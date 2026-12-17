@@ -60,7 +60,7 @@ public partial class PdfRedactionApplierTests {
                 Assert.False(gate.CanExecute);
                 if (variant == "ByteRange") Assert.True(gate.Preflight.Probe.Security.HasByteRange);
                 if (variant is "Sig" or "SigFlags") Assert.True(gate.Preflight.Probe.Security.HasSignatures);
-                if (variant == "DocMDP") Assert.True(gate.Preflight.Probe.Security.HasDocMDPPermissions);
+                if (variant == "DocMDP") Assert.True(gate.Preflight.Probe.Security.HasDocMdpPermissions);
                 if (variant == "UR3") Assert.True(gate.Preflight.Probe.Security.HasUsageRights);
                 if (variant is "AA" or "NamesJavaScript" or "OpenAction") Assert.Contains("FullRewrite.ActiveContent", gate.BlockerCodes);
             }

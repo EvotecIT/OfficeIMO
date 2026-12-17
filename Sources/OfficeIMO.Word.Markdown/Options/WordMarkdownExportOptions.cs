@@ -157,7 +157,7 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
 
     /// <summary>Creates reader options that understand the Word-specific semantic fenced blocks emitted by this converter.</summary>
     internal MarkdownLoadOptions CreateReaderOptions(
-        MarkdownLoadOptions.MarkdownDialectProfile profile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO) {
+        MarkdownProfile profile = MarkdownProfile.OfficeIMO) {
         var options = MarkdownLoadOptions.CreateProfile(profile);
         WordMarkdownSemanticBlocks.ConfigureReaderOptions(options);
         return options;

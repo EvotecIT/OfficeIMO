@@ -191,7 +191,7 @@ public partial class WordRtfConverterTests {
         Assert.Equal(360, rtfDocument.Sections[0].LineNumbering.DistanceFromTextTwips);
         Assert.Equal(10, rtfDocument.Sections[0].LineNumbering.StartNumber);
         Assert.Equal(RtfLineNumberRestart.EachPage, rtfDocument.Sections[0].LineNumbering.Restart);
-        Assert.Equal(RtfSectionVerticalAlignment.Center, rtfDocument.Sections[0].VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Center, rtfDocument.Sections[0].VerticalAlignment);
         Assert.True(rtfDocument.Sections[0].PageSetup.DifferentFirstPageHeaderFooter);
         RtfTable sectionTable = Assert.IsType<RtfTable>(rtfDocument.Sections[1].Blocks[1]);
         Assert.Equal("S2A", sectionTable.Rows[0].Cells[0].Paragraphs[0].ToPlainText());
@@ -236,7 +236,7 @@ public partial class WordRtfConverterTests {
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         RtfSection section = Assert.Single(rtfDocument.Sections);
-        Assert.Equal(RtfSectionVerticalAlignment.Bottom, section.VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Bottom, section.VerticalAlignment);
         Assert.Contains(@"\sectd", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\vertalb", rtf, StringComparison.Ordinal);
     }
@@ -261,7 +261,7 @@ public partial class WordRtfConverterTests {
             .EndnoteNumbering(start: 9, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerLetter)
             .EndnotePlacement(RtfEndnotePlacement.SectionEnd);
         first.LineNumbering.CountBy(2).DistanceFromText(OfficeLength.Points(18)).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
-        first.VerticalAlignment = RtfSectionVerticalAlignment.Justified;
+        first.VerticalAlignment = OfficeSectionVerticalAlignment.Justified;
         first.ColumnCount = 2;
         first.ColumnSpaceTwips = 720;
         first.ColumnSeparator = true;

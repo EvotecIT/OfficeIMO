@@ -261,7 +261,7 @@ namespace OfficeIMO.Word.Pdf {
                 (double Header, double Footer) headerFooterMarginExpansion = GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers);
                 global::OfficeIMO.OfficeInsets sectionMargins = GetNativeMargins(firstSection, options, headerFooterMarginExpansion);
                 double sectionContentWidth = Math.Max(1D, sectionPageSize.Width.ToPoints() - sectionMargins.Left.ToPoints() - sectionMargins.Right.ToPoints());
-                pdf.Section(page => {
+                pdf.Page(page => {
                     page.Size(sectionPageSize);
                     page.Margin(sectionMargins);
                     page.MirrorMargins(ShouldMirrorNativeMargins(firstSection, options));

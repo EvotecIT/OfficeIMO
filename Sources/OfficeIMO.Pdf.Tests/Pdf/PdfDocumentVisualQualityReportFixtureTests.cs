@@ -205,7 +205,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Compose(document =>
                 document.Page(page =>
                     page.Content(content => {
-                        content.Column(column => column.Item()
+                        content.Item(column => column
                             .H1("WordFlowGate", new PdfHeadingStyle {
                                 FontSize = global::OfficeIMO.OfficeLength.Points(18),
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(12)

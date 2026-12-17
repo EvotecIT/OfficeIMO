@@ -59,9 +59,11 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Returns discovered features matching the provided feature names.
         /// </summary>
-        /// <param name="featureNames">Feature names to match, for example <c>VBA macros</c> or <c>External workbook links</c>.</param>
-        public IReadOnlyList<ExcelFeatureFinding> FindFeatures(params string[] featureNames) {
-            return FindFeatures((IEnumerable<string>)featureNames);
+        /// <param name="featureName">First filter to match.</param>
+        /// <param name="additionalNames">Additional filters to match.</param>
+        public IReadOnlyList<ExcelFeatureFinding> FindFeatures(string featureName, params string[] additionalNames) {
+            ArgumentNullException.ThrowIfNull(additionalNames);
+            return FindFeatures(new[] { featureName }.Concat(additionalNames));
         }
 
         /// <summary>
@@ -81,10 +83,19 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Returns discovered features with one of the provided support levels.
         /// </summary>
+        /// <param name="supportLevel">First filter to match.</param>
+        /// <param name="additionalLevels">Additional filters to match.</param>
+        public IReadOnlyList<ExcelFeatureFinding> FindFeatures(OfficeFeatureSupportLevel supportLevel, params OfficeFeatureSupportLevel[] additionalLevels) {
+            ArgumentNullException.ThrowIfNull(additionalLevels);
+            return FindFeatures(new[] { supportLevel }.Concat(additionalLevels));
+        }
+
+        /// <summary>
+        /// Returns discovered features with one of the provided support levels.
+        /// </summary>
         /// <param name="supportLevels">Support levels to match.</param>
-        public IReadOnlyList<ExcelFeatureFinding> FindFeatures(params OfficeFeatureSupportLevel[] supportLevels) {
+        public IReadOnlyList<ExcelFeatureFinding> FindFeatures(IEnumerable<OfficeFeatureSupportLevel> supportLevels) {
             ArgumentNullException.ThrowIfNull(supportLevels);
-            if (supportLevels.Length == 0) return Array.Empty<ExcelFeatureFinding>();
 
             var levels = new HashSet<OfficeFeatureSupportLevel>(supportLevels);
             return _features
@@ -117,9 +128,11 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Throws when the workbook contains any of the named features.
         /// </summary>
-        /// <param name="featureNames">Feature names to reject, for example <c>VBA macros</c> or <c>External workbook links</c>.</param>
-        public ExcelFeatureReport EnsureNoFeatures(params string[] featureNames) {
-            return EnsureNoFeatures((IEnumerable<string>)featureNames);
+        /// <param name="featureName">First filter to match.</param>
+        /// <param name="additionalNames">Additional filters to match.</param>
+        public ExcelFeatureReport EnsureNoFeatures(string featureName, params string[] additionalNames) {
+            ArgumentNullException.ThrowIfNull(additionalNames);
+            return EnsureNoFeatures(new[] { featureName }.Concat(additionalNames));
         }
 
         /// <summary>
@@ -138,8 +151,18 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Throws when the workbook contains any features with the provided support levels.
         /// </summary>
+        /// <param name="supportLevel">First filter to match.</param>
+        /// <param name="additionalLevels">Additional filters to match.</param>
+        public ExcelFeatureReport EnsureNoFeatures(OfficeFeatureSupportLevel supportLevel, params OfficeFeatureSupportLevel[] additionalLevels) {
+            ArgumentNullException.ThrowIfNull(additionalLevels);
+            return EnsureNoFeatures(new[] { supportLevel }.Concat(additionalLevels));
+        }
+
+        /// <summary>
+        /// Throws when the workbook contains any features with the provided support levels.
+        /// </summary>
         /// <param name="supportLevels">Support levels to reject.</param>
-        public ExcelFeatureReport EnsureNoFeatures(params OfficeFeatureSupportLevel[] supportLevels) {
+        public ExcelFeatureReport EnsureNoFeatures(IEnumerable<OfficeFeatureSupportLevel> supportLevels) {
             var matches = FindFeatures(supportLevels);
             if (matches.Count > 0) {
                 ThrowBlockedFeatures("Workbook contains blocked feature support levels", matches);

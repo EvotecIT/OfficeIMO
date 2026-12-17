@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Retry Loop", graph => graph
                     .Node("worker", "Worker")
-                    .Edge("retry", "worker", "worker", "retry"));
+                    .NamedEdge("retry", "worker", "worker", "retry"));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape worker = Assert.Single(page.Shapes, shape => shape.Id == "worker");
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                     .Node("middle", "Middle")
                     .Node("target", "Target")
                     .Edge("source", "middle")
-                    .DataEdge("1", "middle", "target", "uses"));
+                    .NamedDataEdge("1", "middle", "target", "uses"));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(page.Connectors.Count, page.Connectors.Select(connector => connector.Id).Distinct().Count());
@@ -538,10 +538,10 @@ namespace OfficeIMO.Tests {
                     .Node("api", "API")
                     .Node("decision", "Policy", VisioGraphNodeKind.Decision)
                     .Node("db", "Database", VisioGraphNodeKind.Data)
-                    .ControlEdge("client-api", "client", "api", "calls")
-                    .Edge("api-policy", "api", "decision", "checks")
-                    .DataEdge("api-db", "api", "db", "reads")
-                    .Relationship("decision-db", "decision", "db", "documents"));
+                    .NamedControlEdge("client-api", "client", "api", "calls")
+                    .NamedEdge("api-policy", "api", "decision", "checks")
+                    .NamedDataEdge("api-db", "api", "db", "reads")
+                    .NamedRelationship("decision-db", "decision", "db", "documents"));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Contains(page.Shapes, shape => shape.Id == "legend-title" && shape.Text == "Legend");
@@ -582,7 +582,7 @@ namespace OfficeIMO.Tests {
                         style.LineColor = nodeLine;
                         style.LineWeight = 0.031D;
                     })
-                    .DataEdge("api-reads-database", "api", "database", "reads")
+                    .NamedDataEdge("api-reads-database", "api", "database", "reads")
                     .EdgeStyle("api-reads-database", style => {
                         style.LineColor = edgeLine;
                         style.LineWeight = 0.033D;
@@ -625,7 +625,7 @@ namespace OfficeIMO.Tests {
                 document.GraphDiagram("Unknown Edge", graph => graph
                     .Node("api", "API")
                     .Node("database", "Database")
-                    .DataEdge("api-reads-database", "api", "database", "reads")
+                    .NamedDataEdge("api-reads-database", "api", "database", "reads")
                     .EdgeHyperlink("missing-edge", "https://example.org")));
 
             Assert.Contains("Unknown graph edge id", unknown.Message);
@@ -635,7 +635,7 @@ namespace OfficeIMO.Tests {
                     .GraphDiagram("Duplicate Edge", graph => graph
                         .Node("api", "API")
                         .Node("database", "Database")
-                        .DataEdge("api", "api", "database", "reads")));
+                        .NamedDataEdge("api", "api", "database", "reads")));
 
             Assert.Contains("already exists", duplicate.Message);
         }

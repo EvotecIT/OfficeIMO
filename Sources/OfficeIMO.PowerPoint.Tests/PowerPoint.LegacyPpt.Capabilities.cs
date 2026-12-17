@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             OfficeDiagnostic diagnostic = Assert.Single(
                 commonReport.Diagnostics,
                 item => item.Code == finding.Code);
-            Assert.True(report.HasConversionLoss);
+            Assert.True(report.HasLoss);
             Assert.True(commonReport.HasLoss);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
             Assert.Equal("OfficeIMO.PowerPoint.LegacyPpt.Writer", diagnostic.Format);

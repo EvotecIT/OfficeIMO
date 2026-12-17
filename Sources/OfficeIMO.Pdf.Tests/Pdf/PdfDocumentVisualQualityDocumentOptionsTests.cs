@@ -227,8 +227,8 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(160));
                         page.Margin(left: global::OfficeIMO.OfficeLength.Points(100), top: global::OfficeIMO.OfficeLength.Points(20), right: global::OfficeIMO.OfficeLength.Points(100), bottom: global::OfficeIMO.OfficeLength.Points(20));
                         page.Content(content =>
-                            content.Column(column =>
-                                column.Item().Paragraph(p => p.AddText("No content width"))));
+                            content.Item(column =>
+                                column.Paragraph(p => p.AddText("No content width"))));
                     }))
                 .ToBytes());
 

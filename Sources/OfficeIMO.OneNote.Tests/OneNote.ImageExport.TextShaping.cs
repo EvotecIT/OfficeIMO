@@ -38,7 +38,7 @@ public sealed class OneNoteImageExportTextShapingTests {
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             PageRendering = new OneNoteImageExportOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider,
@@ -66,7 +66,7 @@ public sealed class OneNoteImageExportTextShapingTests {
         });
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new OneNotePdfExportOptions {
-            Mode = OneNotePdfProjectionMode.VisualPages,
+            Mode = OneNoteProjectionMode.VisualPages,
             PageRendering = new OneNoteImageExportOptions {
                 DefaultFont = new OfficeFontInfo(ManagedTextShapingTestAssets.FamilyName, 12D),
                 TextShapingProvider = provider

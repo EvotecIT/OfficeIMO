@@ -239,7 +239,7 @@ Inline <xmp>bad</xmp>.
 
     [Fact]
     public void GitHubFlavoredMarkdown_Html_Profile_Does_Not_Change_Strict_Renderer_Security_Defaults() {
-        var strict = MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.GitHubFlavoredMarkdown);
+        var strict = MarkdownRendererPresets.CreateStrict(MarkdownProfile.GitHubFlavoredMarkdown);
 
         var html = MarkdownRenderer.MarkdownRenderer.RenderBodyHtml(
             "<script>alert(1)</script>\n\n- [x] done",

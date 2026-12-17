@@ -1146,12 +1146,12 @@ namespace OfficeIMO.Word.Pdf {
             return style;
         }
 
-        private static global::OfficeIMO.OfficeAlignment MapNativeTextBoxBoxAlign(WordTextBoxHorizontalAlignment alignment) {
+        private static global::OfficeIMO.OfficeAlignment MapNativeTextBoxBoxAlign(WordHorizontalPlacement alignment) {
             switch (alignment) {
-                case WordTextBoxHorizontalAlignment.Center:
+                case WordHorizontalPlacement.Center:
                     return global::OfficeIMO.OfficeAlignment.Center;
-                case WordTextBoxHorizontalAlignment.Right:
-                case WordTextBoxHorizontalAlignment.Outside:
+                case WordHorizontalPlacement.Right:
+                case WordHorizontalPlacement.Outside:
                     return global::OfficeIMO.OfficeAlignment.Right;
                 default:
                     return global::OfficeIMO.OfficeAlignment.Left;

@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal("PageNumberStart", documentPageNumberException.ParamName);
 
             var sectionPageNumberException = Assert.Throws<ArgumentOutOfRangeException>(() =>
-                PdfDocument.Create().Section(section => section.PageNumberStart(0)));
+                PdfDocument.Create().Page(section => section.PageNumberStart(0)));
             Assert.Equal("PageNumberStart", sectionPageNumberException.ParamName);
 
             var pageNumberStyleException = Assert.Throws<ArgumentException>(() =>
@@ -54,8 +54,8 @@ namespace OfficeIMO.Tests.Pdf {
                 page.Margin(global::OfficeIMO.OfficeLength.Points(400));
                 page.Size(global::OfficeIMO.OfficeLength.Points(1000), global::OfficeIMO.OfficeLength.Points(1000));
                 page.Content(content =>
-                    content.Column(column =>
-                        column.Item().Paragraph(p => p.AddText("Large page after margins."))));
+                    content.Item(column =>
+                        column.Paragraph(p => p.AddText("Large page after margins."))));
             }));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -67,8 +67,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(200));
                     page.Margin(global::OfficeIMO.OfficeLength.Points(100));
                     page.Content(content =>
-                        content.Column(column =>
-                            column.Item().Paragraph(p => p.AddText("Impossible frame."))));
+                        content.Item(column =>
+                            column.Paragraph(p => p.AddText("Impossible frame."))));
                 })).ToBytes());
 
             Assert.Contains("PDF margins must leave a positive content width.", exception.Message, StringComparison.Ordinal);
@@ -106,8 +106,8 @@ namespace OfficeIMO.Tests.Pdf {
 
             doc.Compose(c => c.Page(page =>
                 page.Content(content =>
-                    content.Column(column =>
-                        column.Item().Paragraph(p => p.AddText("Composed page inherits setup."))))));
+                    content.Item(column =>
+                        column.Paragraph(p => p.AddText("Composed page inherits setup."))))));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
             Assert.Equal(2, pdf.NumberOfPages);
@@ -133,8 +133,8 @@ namespace OfficeIMO.Tests.Pdf {
                 page.Size(OfficePageSizes.A4);
                 page.Margin(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(0.5)));
                 page.Content(content =>
-                    content.Column(column =>
-                        column.Item().Paragraph(p => p.AddText("Narrow margin body."))));
+                    content.Item(column =>
+                        column.Paragraph(p => p.AddText("Narrow margin body."))));
             }));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -158,9 +158,9 @@ namespace OfficeIMO.Tests.Pdf {
                 c.Page(page => {
                     page.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     page.PageSetup.Footer.Text("Group footer");
-                    page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First group."))));
+                    page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("First group."))));
                 });
-                c.Page(page => page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second group.")))));
+                c.Page(page => page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Second group.")))));
             });
 
             Assert.Equal("Document footer", options.PageSetup.Footer.Format);

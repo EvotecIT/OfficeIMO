@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
                     .Step("consult", "Consult")
                     .Decision("agreement", "Agreement?")
                     .End("close", "Close")
-                    .Branch("agreement", "No", "consult"));
+                    .Connect("agreement", "consult", label: "No"));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal("Buying", page.Name);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
                     .Decision("agreement", "Agreement?")
                     .Step("contract", "Contract")
                     .End("done", "Done")
-                    .Branch("agreement", "No", "market"));
+                    .Connect("agreement", "market", label: "No"));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioConnector branch = Assert.Single(page.Connectors, connector => connector.Label == "No");
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                     .Start(" start ", "Start")
                     .Step(" review ", "Review")
                     .End(" done ", "Done")
-                    .Branch(" review ", "retry", " start "));
+                    .Connect(" review ", " start ", label: "retry"));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Contains(page.Shapes, shape => shape.Id == "start");

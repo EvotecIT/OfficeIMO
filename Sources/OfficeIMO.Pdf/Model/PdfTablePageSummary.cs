@@ -139,10 +139,22 @@ public sealed class PdfTablePageSummary {
     public bool Remove(PdfTableAggregate aggregate) => _aggregates.Remove(aggregate);
 
     /// <summary>Adds a row drawn at the bottom of every page fragment that continues on a later page.</summary>
-    public PdfTablePageSummary AddPageFooterRow(params string[] cells) => AddPageFooterRow(ToCells(cells));
+    public PdfTablePageSummary AddPageFooterRow(string first, params string[] remaining) {
+        Guard.NotNull(remaining, nameof(remaining));
+        return AddPageFooterRow(new[] { first }.Concat(remaining).ToArray());
+    }
+
+    /// <summary>Adds a complete row of cells.</summary>
+    public PdfTablePageSummary AddPageFooterRow(string[] cells) => AddPageFooterRow(ToCells(cells));
 
     /// <summary>Adds a row drawn at the bottom of every page fragment that continues on a later page.</summary>
-    public PdfTablePageSummary AddPageFooterRow(params PdfTableCell[] cells) {
+    public PdfTablePageSummary AddPageFooterRow(PdfTableCell first, params PdfTableCell[] remaining) {
+        Guard.NotNull(remaining, nameof(remaining));
+        return AddPageFooterRow(new[] { first }.Concat(remaining).ToArray());
+    }
+
+    /// <summary>Adds a complete row of cells.</summary>
+    public PdfTablePageSummary AddPageFooterRow(PdfTableCell[] cells) {
         _pageFooterRows.Add(SnapshotRow(cells));
         return this;
     }
@@ -154,10 +166,22 @@ public sealed class PdfTablePageSummary {
     }
 
     /// <summary>Adds a row drawn at the top of every continuation fragment.</summary>
-    public PdfTablePageSummary AddContinuationHeaderRow(params string[] cells) => AddContinuationHeaderRow(ToCells(cells));
+    public PdfTablePageSummary AddContinuationHeaderRow(string first, params string[] remaining) {
+        Guard.NotNull(remaining, nameof(remaining));
+        return AddContinuationHeaderRow(new[] { first }.Concat(remaining).ToArray());
+    }
+
+    /// <summary>Adds a complete row of cells.</summary>
+    public PdfTablePageSummary AddContinuationHeaderRow(string[] cells) => AddContinuationHeaderRow(ToCells(cells));
 
     /// <summary>Adds a row drawn at the top of every continuation fragment.</summary>
-    public PdfTablePageSummary AddContinuationHeaderRow(params PdfTableCell[] cells) {
+    public PdfTablePageSummary AddContinuationHeaderRow(PdfTableCell first, params PdfTableCell[] remaining) {
+        Guard.NotNull(remaining, nameof(remaining));
+        return AddContinuationHeaderRow(new[] { first }.Concat(remaining).ToArray());
+    }
+
+    /// <summary>Adds a complete row of cells.</summary>
+    public PdfTablePageSummary AddContinuationHeaderRow(PdfTableCell[] cells) {
         _continuationHeaderRows.Add(SnapshotRow(cells));
         return this;
     }
@@ -183,6 +207,7 @@ public sealed class PdfTablePageSummary {
 
     private static PdfTableCell[] SnapshotRow(PdfTableCell[] cells) {
         Guard.NotNull(cells, nameof(cells));
+        if (cells.Length == 0) throw new ArgumentException("A summary row needs at least one cell.", nameof(cells));
         if (cells.Any(cell => cell is null)) throw new ArgumentException("Summary rows cannot contain null cells.", nameof(cells));
         return cells.Select(cell => cell.Clone()).ToArray();
     }

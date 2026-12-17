@@ -293,19 +293,19 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Gets or sets native DrawingML capitalization without changing the stored characters.
         /// </summary>
-        public PowerPointCapitalization? Capitalization {
+        public OfficeCapitalization? Capitalization {
             get => PropertiesElement.Attribute("cap") switch {
                 null => null,
-                "none" => PowerPointCapitalization.None,
-                "small" => PowerPointCapitalization.SmallCaps,
-                "all" => PowerPointCapitalization.AllCaps,
+                "none" => OfficeCapitalization.None,
+                "small" => OfficeCapitalization.SmallCaps,
+                "all" => OfficeCapitalization.AllCaps,
                 string other => throw new InvalidOperationException($"Unsupported DrawingML capitalization value '{other}'.")
             };
             set => SetProperty("cap", value switch {
                 null => null,
-                PowerPointCapitalization.None => "none",
-                PowerPointCapitalization.SmallCaps => "small",
-                PowerPointCapitalization.AllCaps => "all",
+                OfficeCapitalization.None => "none",
+                OfficeCapitalization.SmallCaps => "small",
+                OfficeCapitalization.AllCaps => "all",
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             });
         }

@@ -492,6 +492,69 @@ public partial class PdfFontFamilyTests {
     }
 
     [Fact]
+    public void ChangingTextFallbacksReleasesOnlyTheSelectedPreset() {
+        var original = new PdfCreateOptions().TextFallbacks(PdfTextFallbackFeatures.SymbolAndEmojiFonts);
+        PdfCreateOptions copy = original.Clone();
+        copy.TextFallbacks(PdfTextFallbackFeatures.MonospaceFont);
+        Assert.Null(copy.EmbeddedFontFallbacks);
+        copy.TextFallbacks = PdfTextFallbackFeatures.None;
+        Assert.Empty(copy.EmbeddedFonts);
+        if (DefaultTextSymbolFallbackFontIsAvailable()) Assert.NotNull(original.EmbeddedFontFallbacks);
+
+        byte[] font = File.ReadAllBytes(Assert.IsType<string>(PdfComplianceTestFonts.FindBundledTrueTypeFont()));
+        original.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Private fallback", font)
+        }));
+        original.RegisterFontFamily(PdfStandardFont.Courier, new PdfEmbeddedFontFamily("Private code", font));
+        var configured = original.Clone().TextFallbacks(PdfTextFallbackFeatures.None);
+        Assert.Equal("Private fallback", Assert.Single(Assert.IsType<PdfEmbeddedFontFallbackSet>(
+            configured.EmbeddedFontFallbacks).Candidates).FontName);
+        Assert.True(configured.HasEmbeddedStandardFontFamily(PdfStandardFont.Courier));
+    }
+
+    [Fact]
+    public void ResettingTextFallbacksKeepsTheChosenFamilyAndDropsAutomaticFonts() {
+        byte[] font = File.ReadAllBytes(Assert.IsType<string>(PdfComplianceTestFonts.FindBundledTrueTypeFont()));
+        var options = new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Private body", font));
+        var expected = options.EmbeddedFonts.Keys.ToArray();
+        options.TextFallbacks().TextFallbacks(PdfTextFallbackFeatures.None);
+        Assert.Null(options.EmbeddedFontFallbacks);
+        Assert.Equal(expected, options.EmbeddedFonts.Keys);
+    }
+
+    [Fact]
+    public void DocumentFallbackKeepsAuthoredSlotsAndThemeInheritance() {
+        var inherited = new PdfCreateOptions().TextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        Assert.False(inherited.HasExplicitDefaultFont);
+        Assert.False(inherited.HasExplicitHeaderFont);
+        Assert.False(inherited.HasExplicitFooterFont);
+        var chosen = new PdfCreateOptions {
+            DefaultFont = PdfStandardFont.Courier, HeaderFont = PdfStandardFont.TimesBold, FooterFont = PdfStandardFont.CourierBold
+        }.TextFallbacks(PdfTextFallbackFeatures.DocumentFont).Clone().TextFallbacks(PdfTextFallbackFeatures.None);
+        Assert.Equal(PdfStandardFont.Courier, chosen.DefaultFont);
+        Assert.Equal(PdfStandardFont.TimesBold, chosen.HeaderFont);
+        Assert.Equal(PdfStandardFont.CourierBold, chosen.FooterFont);
+        Assert.Empty(chosen.EmbeddedFonts);
+    }
+
+    [Fact]
+    public void PortablePolicyExcludesInstalledPresetFontsBeforeAndAfterSelection() {
+        var portable = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        portable.TextFallbacks();
+        Assert.Null(portable.EmbeddedFontFallbacks);
+        Assert.Empty(portable.EmbeddedFonts);
+
+        var options = new PdfCreateOptions().TextFallbacks();
+        options.ResourcePolicy.AllowSystemFontEmbedding = false;
+        var snapshot = PdfCreateOptions.CreateConversionSnapshot(options);
+        Assert.Null(snapshot.EmbeddedFontFallbacks);
+        Assert.Empty(snapshot.EmbeddedFonts);
+        options.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        Assert.Null(options.EmbeddedFontFallbacks);
+        Assert.Empty(options.EmbeddedFonts);
+    }
+
+    [Fact]
     public void PdfOptions_UseTextFallbacksReturnsOptionsForFluentConfiguration() {
         var options = new PdfCreateOptions();
 

@@ -51,8 +51,8 @@ internal sealed class PdfSignatureRevisionComparer {
 
         var signedOwners = ReadOwners(signed);
         var changes = new List<PdfSignatureRevisionChange>();
-        int? certificationLevel = signed.Security.DocMDPSignatureObjectNumber == signature.ObjectNumber
-            ? signed.Security.DocMDPPermissionLevel : null;
+        int? certificationLevel = signed.Security.DocMdpSignatureObjectNumber == signature.ObjectNumber
+            ? signed.Security.DocMdpPermissionLevel : null;
         bool forbidden = false;
         foreach (int number in signed.Objects.Keys.Union(_current.Objects.Keys).OrderBy(static number => number)) {
             CheckBudget();

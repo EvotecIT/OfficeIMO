@@ -333,7 +333,7 @@ internal static partial class PdfIncrementalUpdater {
                 warnings.Add("SignedDocMDPFormFill");
             }
 
-            if (!security.HasDocMDPPermissions && !usageRightsFormFillIn) {
+            if (!security.HasDocMdpPermissions && !usageRightsFormFillIn) {
                 warnings.Add("SignedApprovalAnnotationChange");
             }
         }
@@ -342,7 +342,7 @@ internal static partial class PdfIncrementalUpdater {
             longTermValidationBlockers.Add("Unsigned");
         }
 
-        if (security.HasDocMDPPermissions) {
+        if (security.HasDocMdpPermissions) {
             metadataBlockers.Add("DocMDP");
             // None of the DocMDP permission levels permit page rotation or boundary changes.
             pageAttributeBlockers.Add("DocMDP");
@@ -353,7 +353,7 @@ internal static partial class PdfIncrementalUpdater {
             }
 
             warnings.Add("DocMDPDssMaintenance");
-            if (security.DocMDPPermissionLevel == 3) {
+            if (security.DocMdpPermissionLevel == 3) {
                 warnings.Add("DocMDPAllowsAnnotations");
             } else {
                 annotationBlockers.Add("DocMDP");
@@ -394,7 +394,7 @@ internal static partial class PdfIncrementalUpdater {
             if (hasSignatureContent) warnings.Add("SignedApprovalPageAttributeChange");
         }
 
-        if (security.HasDocMDPPermissions && !CanAppendFormFieldsWithDocMDP(security, null)) {
+        if (security.HasDocMdpPermissions && !CanAppendFormFieldsWithDocMDP(security, null)) {
             signaturePreparationBlockers.Add("DocMDP");
         } else if (blockedBySignatureFieldLock) {
             signaturePreparationBlockers.Add("SignatureFieldLock");
@@ -451,10 +451,10 @@ internal static partial class PdfIncrementalUpdater {
         security.HasOnlyUsageRightsSignatures && security.UsageRightsAllowFormFillIn;
 
     private static bool CanAppendFormFieldsWithDocMDP(PdfDocumentSecurityInfo security, IEnumerable<string>? fieldNames) {
-        if (!security.HasDocMDPPermissions ||
-            !security.DocMDPPermissionLevel.HasValue ||
-            security.DocMDPPermissionLevel.Value < 2 ||
-            security.DocMDPPermissionLevel.Value > 3) {
+        if (!security.HasDocMdpPermissions ||
+            !security.DocMdpPermissionLevel.HasValue ||
+            security.DocMdpPermissionLevel.Value < 2 ||
+            security.DocMdpPermissionLevel.Value > 3) {
             return false;
         }
 

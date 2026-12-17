@@ -631,3 +631,15 @@ Pass the data and bounds to the composition methods. The layout engine uses the 
 ## Table header styling
 
 Use `table.FirstRow = true` to turn on first-row styling. Both properties used the same presentation attribute.
+
+## Use the same capitalization as Word
+
+Use `OfficeCapitalization.SmallCaps` or `OfficeCapitalization.AllCaps` from `OfficeIMO`. Map old values by name. PowerPoint used 1 for SmallCaps and 2 for AllCaps. The shared type uses 1 for AllCaps and 2 for SmallCaps. Pass null to inherit the text style.
+
+## Choose fonts for brand alternatives
+
+Omit either font argument to inherit that font from each design direction. The count overload now honors explicit `headingFontFamily: "Poppins"` and `bodyFontFamily: "Lato"` together. If you previously specified just one font and want to keep the other fixed, pass both. Recompile callers to pick up the new optional defaults.
+
+## Check binary presentation write loss
+
+Use `preflight.HasLoss` and inspect `preflight.Findings` for the omitted content.

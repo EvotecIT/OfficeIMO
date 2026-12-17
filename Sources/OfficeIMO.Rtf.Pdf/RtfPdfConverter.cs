@@ -85,7 +85,7 @@ internal static partial class RtfPdfConverter {
                     RtfConversionAction.Flattened);
             }
 
-            pdf.Section(page => {
+            pdf.Page(page => {
                 ApplyPageSetup(document, section, page, pdfOptions);
                 ApplySectionHeaderFooters(document, section, page, pdf, options, state);
                 currentPageOptions = page.Options.Clone();

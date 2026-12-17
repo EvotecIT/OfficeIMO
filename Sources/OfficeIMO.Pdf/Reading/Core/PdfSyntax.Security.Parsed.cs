@@ -61,11 +61,11 @@ internal static partial class PdfSyntax {
             hasByteRange: false,
             byteRangeValueCount: 0,
             acroFormSignatureFlags: null,
-            hasDocMDPPermissions: false,
-            docMDPSignatureObjectNumber: null,
-            docMDPTransformMethod: null,
-            docMDPTransformVersion: null,
-            docMDPPermissionLevel: null,
+            hasDocMdpPermissions: false,
+            docMdpSignatureObjectNumber: null,
+            docMdpTransformMethod: null,
+            docMdpTransformVersion: null,
+            docMdpPermissionLevel: null,
             hasUsageRights: false,
             Array.Empty<int>(),
             Array.Empty<string>(),
@@ -171,11 +171,11 @@ internal static partial class PdfSyntax {
         int signatureValueCount = 0;
         int byteRangeValueCount = 0;
         int? acroFormSignatureFlags = null;
-        bool hasDocMDPPermissions = false;
-        int? docMDPSignatureObjectNumber = null;
-        string? docMDPTransformMethod = null;
-        string? docMDPTransformVersion = null;
-        int? docMDPPermissionLevel = null;
+        bool hasDocMdpPermissions = false;
+        int? docMdpSignatureObjectNumber = null;
+        string? docMdpTransformMethod = null;
+        string? docMdpTransformVersion = null;
+        int? docMdpPermissionLevel = null;
         bool hasUsageRights = false;
         var usageRightsObjectNumbers = new List<int>();
         var usageRightsFormPermissions = new List<string>();
@@ -192,11 +192,11 @@ internal static partial class PdfSyntax {
                 objects,
                 catalog,
                 out acroFormSignatureFlags,
-                out hasDocMDPPermissions,
-                out docMDPSignatureObjectNumber,
-                out docMDPTransformMethod,
-                out docMDPTransformVersion,
-                out docMDPPermissionLevel,
+                out hasDocMdpPermissions,
+                out docMdpSignatureObjectNumber,
+                out docMdpTransformMethod,
+                out docMdpTransformVersion,
+                out docMdpPermissionLevel,
                 out hasUsageRights,
                 usageRightsObjectNumbers,
                 usageRightsFormPermissions,
@@ -314,11 +314,11 @@ internal static partial class PdfSyntax {
             hasByteRange,
             byteRangeValueCount,
             acroFormSignatureFlags,
-            hasDocMDPPermissions,
-            docMDPSignatureObjectNumber,
-            docMDPTransformMethod,
-            docMDPTransformVersion,
-            docMDPPermissionLevel,
+            hasDocMdpPermissions,
+            docMdpSignatureObjectNumber,
+            docMdpTransformMethod,
+            docMdpTransformVersion,
+            docMdpPermissionLevel,
             hasUsageRights,
             usageRightsObjectNumbers.Count == 0 ? Array.Empty<int>() : usageRightsObjectNumbers.AsReadOnly(),
             usageRightsFormPermissions.Count == 0 ? Array.Empty<string>() : usageRightsFormPermissions.AsReadOnly(),

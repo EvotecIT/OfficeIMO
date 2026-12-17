@@ -16,7 +16,7 @@ New-OfficeMarkdown [[-Path] <string>] [-Force] [-WhatIf] [-Confirm] [<CommonPara
 
 ### Content
 ```powershell
-New-OfficeMarkdown [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <MarkdownOutputProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeMarkdown [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <MarkdownSaveOptions>] [-WriteProfile <MarkdownProfile>] [-ImageRenderingMode <MarkdownImageRenderingMode>] [-LineEnding <OfficeLineEnding>] [-UnorderedListMarker <string>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -205,7 +205,7 @@ Accept wildcard characters: False
 Writer profile used when publishing a block.
 
 ```yaml
-Type: MarkdownOutputProfile
+Type: MarkdownProfile
 Parameter Sets: Content
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable

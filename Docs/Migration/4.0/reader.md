@@ -142,3 +142,7 @@ The builder methods return the same builder. Use the setting name directly when 
 | `OfficeDocumentReaderBuilder.WithDefaultOptions` | `OfficeDocumentReaderBuilder.DefaultOptions` |
 | `OfficeDocumentReaderBuilder.WithMaxConcurrentReads` | `OfficeDocumentReaderBuilder.MaxConcurrentReads` |
 | `OfficeDocumentReaderBuilder.WithProcessorFailureBehavior` | `OfficeDocumentReaderBuilder.ProcessorFailureBehavior` |
+
+## Serialize reader results with ToJson
+
+Import `OfficeIMO.Reader` and call `result.ToJson(indented: true)` on either result. The static form also works. Schema validation is unchanged.

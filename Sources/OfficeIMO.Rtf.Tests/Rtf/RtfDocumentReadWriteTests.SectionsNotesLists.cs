@@ -134,7 +134,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(360, first.LineNumbering.DistanceFromTextTwips);
         Assert.Equal(10, first.LineNumbering.StartNumber);
         Assert.Equal(RtfLineNumberRestart.EachPage, first.LineNumbering.Restart);
-        Assert.Equal(RtfSectionVerticalAlignment.Justified, first.VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Justified, first.VerticalAlignment);
         Assert.Equal(10000, first.PageSetup.PaperWidthTwips);
         Assert.Equal(12000, first.PageSetup.PaperHeightTwips);
         Assert.Equal(720, first.PageSetup.MarginLeftTwips);
@@ -172,7 +172,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(1, second.ColumnCount);
         Assert.Equal(0, second.LineNumbering.CountBy);
         Assert.Equal(RtfLineNumberRestart.Continuous, second.LineNumbering.Restart);
-        Assert.Equal(RtfSectionVerticalAlignment.Top, second.VerticalAlignment);
+        Assert.Equal(OfficeSectionVerticalAlignment.Top, second.VerticalAlignment);
         Assert.False(second.PageSetup.PageNumberRestart);
         Assert.Equal(RtfPageNumberFormat.Decimal, second.PageSetup.PageNumberFormat);
         Assert.Equal("Second", Assert.IsType<RtfParagraph>(Assert.Single(second.Blocks)).ToPlainText());

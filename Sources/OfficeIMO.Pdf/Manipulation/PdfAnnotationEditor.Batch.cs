@@ -96,7 +96,7 @@ internal static partial class PdfAnnotationEditor {
         var catalog = (PdfDictionary)objects[catalogNumber].Value;
         if (catalog.Items.TryGetValue("Version", out PdfObject? version) && PdfObjectLookup.Resolve(objects, version) is PdfName name &&
             PdfFileAssembler.ParseHeaderVersionOrDefault(name.Name) >= PdfFileVersion.Pdf16) return;
-        if (security.HasDocMDPPermissions || security.HasUsageRights)
+        if (security.HasDocMdpPermissions || security.HasUsageRights)
             throw new NotSupportedException("Grouping requires PDF 1.6. A certified or usage-rights document cannot receive the required catalog version upgrade.");
         // A catalog version upgrade is valid for PDF 1.4 without replacing input revision bytes.
         catalog.Items["Version"] = new PdfName("1.6");

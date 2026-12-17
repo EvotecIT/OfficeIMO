@@ -11,7 +11,7 @@ Creates native Markdown dialect, normalization, URL and input-limit settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownLoadOptions [-Profile <MarkdownDialectProfile>] [-BaseUri <string>] [-MaxInputCharacters <Int32>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-DisallowFileUrls] [-AllowDataUrls] [-AllowMailtoUrls] [-AllowProtocolRelativeUrls] [-RestrictUrlSchemes] [-AllowedUrlScheme <string[]>] [<CommonParameters>]
+New-OfficeMarkdownLoadOptions [-Profile <MarkdownProfile>] [-BaseUri <string>] [-MaxInputCharacters <Int32>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-DisallowFileUrls] [-AllowDataUrls] [-AllowMailtoUrls] [-AllowProtocolRelativeUrls] [-RestrictUrlSchemes] [-AllowedUrlScheme <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -170,7 +170,7 @@ Accept wildcard characters: False
 Native Markdown dialect profile.
 
 ```yaml
-Type: MarkdownDialectProfile
+Type: MarkdownProfile
 Parameter Sets: Default
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable

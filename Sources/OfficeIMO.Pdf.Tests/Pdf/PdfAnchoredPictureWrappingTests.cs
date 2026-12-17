@@ -302,10 +302,10 @@ public sealed class PdfAnchoredPictureWrappingTests {
         const double headerDistance = 18D;
         double tallHeader = Options().PageSetup.Size.Height.ToPoints() - Options().PageSetup.Margins.Bottom.ToPoints() - headerDistance - 2D * 15D;
         PdfDocument Document(Func<PdfRunningContentContext, double> headerHeight) => PdfDocument.Create(pdf => {
-            pdf.Section(page => page.Content(content => content.Paragraph(p => p.AddText("ANCHOR"),
+            pdf.Page(page => page.Content(content => content.Paragraph(p => p.AddText("ANCHOR"),
                 style: withPicture && !movingPicture
                     ? PictureStyle(PdfImageTextWrapKind.Square, paragraphY: false) : TextStyle())));
-            pdf.Section(page => {
+            pdf.Page(page => {
                 page.Header(header => header.Content(context =>
                     content => content.Spacer(global::OfficeIMO.OfficeLength.Points(headerHeight(context))), global::OfficeIMO.OfficeLength.Points(headerDistance)));
                 page.Content(content => {

@@ -63,12 +63,12 @@ public partial class Word {
     public void RemainingGeometry_TextBoxRejectsOffsetOverflowBeforeChangingAlignment() {
         using var document = WordDocument.Create();
         var box = document.AddTextBox("Aligned");
-        box.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+        box.HorizontalAlignment = WordHorizontalPlacement.Right;
         Assert.Throws<OverflowException>(() => box.HorizontalPositionOffset = OfficeLength.Emus((long)int.MaxValue + 1));
-        Assert.Equal(WordTextBoxHorizontalAlignment.Right, box.HorizontalAlignment);
+        Assert.Equal(WordHorizontalPlacement.Right, box.HorizontalAlignment);
         Assert.Null(box.HorizontalPositionOffset);
         box.HorizontalPositionOffset = null;
-        Assert.Equal(WordTextBoxHorizontalAlignment.Right, box.HorizontalAlignment);
+        Assert.Equal(WordHorizontalPlacement.Right, box.HorizontalAlignment);
         box.VerticalPositionOffset = OfficeLength.Emus(int.MinValue);
         Assert.Throws<OverflowException>(() => box.VerticalPositionOffset = OfficeLength.Emus((long)int.MinValue - 1));
         Assert.Equal(OfficeLength.Emus(int.MinValue), box.VerticalPositionOffset);

@@ -394,6 +394,10 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
 *REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
 *REMOVED*OfficeIMO.Excel.ExcelDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+*REMOVED*OfficeIMO.Excel.ExcelFeatureReport.EnsureNoFeatures(params OfficeIMO.OfficeFeatureSupportLevel[]! supportLevels) -> OfficeIMO.Excel.ExcelFeatureReport!
+*REMOVED*OfficeIMO.Excel.ExcelFeatureReport.EnsureNoFeatures(params string![]! featureNames) -> OfficeIMO.Excel.ExcelFeatureReport!
+*REMOVED*OfficeIMO.Excel.ExcelFeatureReport.FindFeatures(params OfficeIMO.OfficeFeatureSupportLevel[]! supportLevels) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFeatureFinding!>!
+*REMOVED*OfficeIMO.Excel.ExcelFeatureReport.FindFeatures(params string![]! featureNames) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFeatureFinding!>!
 *REMOVED*OfficeIMO.Excel.ExcelFilterColumnInfo
 *REMOVED*OfficeIMO.Excel.ExcelFilterColumnInfo.ColumnId.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelFilterColumnInfo.CustomFilters.get -> OfficeIMO.Excel.ExcelCustomFiltersInfo?
@@ -737,6 +741,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent
 *REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlReport
 *REMOVED*OfficeIMO.Excel.ExcelStyleDefinition.Underline.get -> OfficeIMO.Excel.ExcelUnderlineStyle?
+*REMOVED*OfficeIMO.Excel.ExcelStyleDefinition.Underline.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null) -> void
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInspectionInfo
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInspectionInfo.ExcelTableColumnInspectionInfo() -> void
@@ -1756,6 +1761,12 @@ OfficeIMO.Excel.ExcelExternalLinkKind
 OfficeIMO.Excel.ExcelExternalLinkKind.Dde = 1 -> OfficeIMO.Excel.ExcelExternalLinkKind
 OfficeIMO.Excel.ExcelExternalLinkKind.Ole = 2 -> OfficeIMO.Excel.ExcelExternalLinkKind
 OfficeIMO.Excel.ExcelExternalLinkKind.Workbook = 0 -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelFeatureReport.EnsureNoFeatures(OfficeIMO.OfficeFeatureSupportLevel supportLevel, params OfficeIMO.OfficeFeatureSupportLevel[]! additionalLevels) -> OfficeIMO.Excel.ExcelFeatureReport!
+OfficeIMO.Excel.ExcelFeatureReport.EnsureNoFeatures(System.Collections.Generic.IEnumerable<OfficeIMO.OfficeFeatureSupportLevel>! supportLevels) -> OfficeIMO.Excel.ExcelFeatureReport!
+OfficeIMO.Excel.ExcelFeatureReport.EnsureNoFeatures(string! featureName, params string![]! additionalNames) -> OfficeIMO.Excel.ExcelFeatureReport!
+OfficeIMO.Excel.ExcelFeatureReport.FindFeatures(OfficeIMO.OfficeFeatureSupportLevel supportLevel, params OfficeIMO.OfficeFeatureSupportLevel[]! additionalLevels) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFeatureFinding!>!
+OfficeIMO.Excel.ExcelFeatureReport.FindFeatures(System.Collections.Generic.IEnumerable<OfficeIMO.OfficeFeatureSupportLevel>! supportLevels) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFeatureFinding!>!
+OfficeIMO.Excel.ExcelFeatureReport.FindFeatures(string! featureName, params string![]! additionalNames) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFeatureFinding!>!
 OfficeIMO.Excel.ExcelFileFormat.SpreadsheetMl2003 = 3 -> OfficeIMO.Excel.ExcelFileFormat
 OfficeIMO.Excel.ExcelFormulaCellInfo.Functions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Excel.ExcelFormulaCellInfo.HasExternalReference.get -> bool
@@ -2269,7 +2280,8 @@ OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.get -> OfficeIMO.Excel.ExcelBor
 OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.set -> void
 OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
 OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.Underline.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Excel.ExcelStyleDefinition.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Excel.ExcelStyleDefinition.UnderlineStyle.set -> void
 OfficeIMO.Excel.ExcelTable.CalculatedColumn(string! headerName, string! formula) -> OfficeIMO.Excel.ExcelTable!
 OfficeIMO.Excel.ExcelTable.ClearCalculatedColumn(string! headerName) -> OfficeIMO.Excel.ExcelTable!
 OfficeIMO.Excel.ExcelTable.Columns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelTableColumnInfo!>!
@@ -2949,7 +2961,7 @@ static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Locked(this OfficeIMO.Excel.Ex
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.PatternColor(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.RightBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.TopBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Underline(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.UnderlineStyle(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelTableFluent.ShowColumnStripes(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
 static OfficeIMO.Excel.ExcelTableFluent.ShowFirstColumn(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!
 static OfficeIMO.Excel.ExcelTableFluent.ShowLastColumn(this OfficeIMO.Excel.ExcelTable! excelTable, bool value = true) -> OfficeIMO.Excel.ExcelTable!

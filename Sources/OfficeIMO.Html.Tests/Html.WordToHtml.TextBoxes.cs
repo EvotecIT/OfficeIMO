@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph anchor = document.AddParagraph("Anchor text.");
             WordTextBox textBox = anchor.AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
-            textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+            textBox.HorizontalAlignment = WordHorizontalPlacement.Right;
             textBox.Paragraphs[0].Bold = true;
 
             IElement body = ParseBody(document.ToHtml());

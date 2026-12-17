@@ -345,7 +345,7 @@ public class OfficeMarkupTextFormattingTests {
         Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
         Assert.Equal(PowerPointStrikeStyle.Double, run.StrikethroughStyle);
         Assert.True(run.BaselinePercent < 0D);
-        Assert.Equal(PowerPointCapitalization.SmallCaps, run.Capitalization);
+        Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
         Assert.Equal(OfficeColor.Parse("336699"), run.Color);
         Assert.Equal(OfficeColor.Parse("FFF2CC"), run.BackgroundColor);
     }

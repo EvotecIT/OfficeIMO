@@ -205,7 +205,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         authored.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
         authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
         authored.Subscript();
-        authored.Capitalization = PowerPointCapitalization.SmallCaps;
+        authored.Capitalization = OfficeCapitalization.SmallCaps;
         authored.Color = OfficeColor.Parse("336699");
         authored.FontFamily = "Aptos";
         authored.FontSize = global::OfficeIMO.OfficeLength.Points(14D);
@@ -235,7 +235,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         PowerPointTextRun authored = presentation.AddSlide()
             .AddTextBox("i",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0];
-        authored.Capitalization = PowerPointCapitalization.AllCaps;
+        authored.Capitalization = OfficeCapitalization.AllCaps;
         authored.Language = "tr-TR";
 
         PdfCore.PdfDocumentConversionResult conversion = presentation.ConvertToPdfWithEvidence();

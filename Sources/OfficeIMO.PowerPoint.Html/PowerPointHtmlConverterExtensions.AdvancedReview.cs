@@ -178,7 +178,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendPictureEffectAttributes(StringBuilder body, PptCore.PowerPointImage picture) {
         AppendOptionalAttribute(body, "data-officeimo-brightness", picture.LuminanceBrightness);
         AppendOptionalAttribute(body, "data-officeimo-contrast", picture.LuminanceContrast);
-        AppendDataAttribute(body, "data-officeimo-grayscale", picture.GrayScale);
+        AppendDataAttribute(body, "data-officeimo-grayscale", picture.Grayscale);
         AppendOptionalAttribute(body, "data-officeimo-bilevel", picture.BlackWhiteThreshold);
         if (picture.TransparentColor.HasValue) {
             body.Append(" data-officeimo-transparent-color=\"")
@@ -211,7 +211,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     private static bool HasReviewEffect(PptCore.PowerPointImage picture) =>
         picture.LuminanceBrightness.HasValue ||
         picture.LuminanceContrast.HasValue ||
-        picture.GrayScale ||
+        picture.Grayscale ||
         picture.BlackWhiteThreshold.HasValue ||
         picture.TransparentColor.HasValue ||
         picture.RecolorColor.HasValue;

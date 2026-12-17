@@ -587,3 +587,11 @@ Use `VisioGallery.Create(folderPath)` for the full gallery. To build just one di
 ## Group diagram nodes with Zone
 
 Replace `Cluster` on graph builders and `Subnet` on topology builders with `Zone(id, text, nodeIds)`. The node selection, background and metadata are unchanged.
+
+## Distinguish an edge ID from a label
+
+When supplying an ID, change `Edge(id, from, to, label)` to `NamedEdge(id, from, to, label)`. The label is optional. The same rule applies to the connector kind overload and to data, control, emphasis and relationship edges. Without an ID, keep `Edge(from, to, label)`.
+
+## Connect flowchart branches and add participants
+
+Change `Branch(from, label, to)` to `Connect(from, to, label: label)`. The target now precedes the label. Use `Participant(id, text)` for a service in a sequence diagram.

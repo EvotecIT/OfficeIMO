@@ -8,13 +8,13 @@ namespace OfficeIMO.Tests;
 public class WordAllSeverityBatch18SecurityTests {
     [Fact]
     public void TextBoxAlignmentAcceptsInsideAndDefaultsMalformedValues() {
-        Assert.Equal(WordTextBoxHorizontalAlignment.Inside, WordTextBoxHorizontalAlignmentSerializer.FromString(" inside "));
-        Assert.Equal("inside", WordTextBoxHorizontalAlignmentSerializer.ToString(WordTextBoxHorizontalAlignment.Inside));
-        Assert.Equal(WordTextBoxHorizontalAlignment.Center, WordTextBoxHorizontalAlignmentSerializer.FromString(null));
-        Assert.Equal(WordTextBoxHorizontalAlignment.Center, WordTextBoxHorizontalAlignmentSerializer.FromString(string.Empty));
-        Assert.Equal(WordTextBoxHorizontalAlignment.Center, WordTextBoxHorizontalAlignmentSerializer.FromString("future-value"));
-        Assert.Equal(3, (int)WordTextBoxHorizontalAlignment.Outside);
-        Assert.Equal(4, (int)WordTextBoxHorizontalAlignment.Inside);
+        Assert.Equal(WordHorizontalPlacement.Inside, WordTextBoxHorizontalAlignmentSerializer.FromString(" inside "));
+        Assert.Equal("inside", WordHorizontalPlacement.Inside.ToOpenXmlToken());
+        Assert.Equal(WordHorizontalPlacement.Center, WordTextBoxHorizontalAlignmentSerializer.FromString(null));
+        Assert.Equal(WordHorizontalPlacement.Center, WordTextBoxHorizontalAlignmentSerializer.FromString(string.Empty));
+        Assert.Equal(WordHorizontalPlacement.Center, WordTextBoxHorizontalAlignmentSerializer.FromString("future-value"));
+        Assert.Equal(WordHorizontalPlacement.Outside, WordTextBoxHorizontalAlignmentSerializer.FromString(" OUTSIDE "));
+        Assert.Equal("outside", WordHorizontalPlacement.Outside.ToOpenXmlToken());
     }
 
     [Fact]

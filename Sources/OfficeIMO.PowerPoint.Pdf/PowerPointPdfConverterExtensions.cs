@@ -249,15 +249,15 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static string ApplyPowerPointDisplayCase(
         string text,
-        PptCore.PowerPointCapitalization? capitalization,
+        OfficeCapitalization? capitalization,
         string? language,
         PowerPointPdfExportOptions options,
         int slideNumber) {
-        if (capitalization is not (PptCore.PowerPointCapitalization.AllCaps or PptCore.PowerPointCapitalization.SmallCaps)) {
+        if (capitalization is not (OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps)) {
             return text;
         }
 
-        if (capitalization == PptCore.PowerPointCapitalization.SmallCaps) {
+        if (capitalization == OfficeCapitalization.SmallCaps) {
             AddWarning(options, slideNumber, "small-caps-approximation", "Rendered PowerPoint small caps as uppercase because PDF text runs do not provide native small-cap glyph substitution.");
         }
 

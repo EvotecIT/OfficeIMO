@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
                 PowerPointImage second = AddImage(slide, image, 700000);
                 second.LuminanceContrast = 40;
                 PowerPointImage third = AddImage(slide, image, 1400000);
-                third.GrayScale = true;
+                third.Grayscale = true;
                 PowerPointImage fourth = AddImage(slide, image, 2100000);
                 fourth.BlackWhiteThreshold = 50;
                 PowerPointImage fifth = AddImage(slide, image, 2800000);
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
                 projectedPictureModels[0].LuminanceBrightness);
             Assert.Equal(-30,
                 projectedPictureModels[0].LuminanceContrast);
-            Assert.True(projectedPictureModels[2].GrayScale);
+            Assert.True(projectedPictureModels[2].Grayscale);
             Assert.Equal(50,
                 projectedPictureModels[3].BlackWhiteThreshold);
             Assert.Equal(OfficeColor.CornflowerBlue,

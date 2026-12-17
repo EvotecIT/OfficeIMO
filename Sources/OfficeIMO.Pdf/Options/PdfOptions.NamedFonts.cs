@@ -107,6 +107,7 @@ public sealed partial class PdfCreateOptions {
         _namedFontProgramFailures?.Clear();
         _automaticFallbackOwnedNamedFamilyKeys?.Clear();
         if (_embeddedFontFallbacks?.UsesNamedFontFamilies == true) {
+            _presetRunFonts = null;
             _embeddedFontFallbacks = null;
         }
         _renderingProfileFamilyFallbacks?.Clear();

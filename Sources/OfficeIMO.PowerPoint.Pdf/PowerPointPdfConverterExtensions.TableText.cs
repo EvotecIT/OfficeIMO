@@ -69,8 +69,8 @@ public static partial class PowerPointPdfConverterExtensions {
             text = ApplyPowerPointDisplayCase(
                 text,
                 capitalization == "small"
-                    ? PptCore.PowerPointCapitalization.SmallCaps
-                    : PptCore.PowerPointCapitalization.AllCaps,
+                    ? OfficeCapitalization.SmallCaps
+                    : OfficeCapitalization.AllCaps,
                 language,
                 options,
                 slideNumber);

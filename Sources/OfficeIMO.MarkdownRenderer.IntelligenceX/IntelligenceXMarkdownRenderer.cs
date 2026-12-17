@@ -135,7 +135,7 @@ public static class IntelligenceXMarkdownRenderer {
     /// <param name="baseHref">Base address for relative links and images, or null.</param>
     public static MarkdownRendererOptions CreateTranscript(
         IntelligenceXTranscriptVariant variant = IntelligenceXTranscriptVariant.Strict,
-        MarkdownLoadOptions.MarkdownDialectProfile readerProfile = MarkdownLoadOptions.MarkdownDialectProfile.OfficeIMO,
+        MarkdownProfile readerProfile = MarkdownProfile.OfficeIMO,
         string? baseHref = null) {
         MarkdownRendererOptions options = variant switch {
             IntelligenceXTranscriptVariant.Strict => MarkdownRendererPresets.CreateIntelligenceXTranscript(readerProfile, baseHref),

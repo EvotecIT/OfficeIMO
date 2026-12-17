@@ -16,7 +16,7 @@ New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-Co
 
 ### Profile
 ```powershell
-New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-ContentControlTag <string>] [-ContentControlAlias <string>] [-KeepPlaceholder] [-NoFrontMatter] [-Font <string>] [-BaseUri <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-Theme <OfficeThemeInput>] [-AllowRemoteImages] [-LoadOptions <MarkdownLoadOptions>] [-Profile <MarkdownDialectProfile>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-PreferNarrativeSingleLineDefinitions] [-ImageFit <WordMarkdownImageFitMode>] [-MaxImageWidth <OfficeLength>] [-MaxImageHeight <OfficeLength>] [-MaxImageWidthPercentOfContent <Double>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [<CommonParameters>]
+New-OfficeMarkdownWordOptions [-Template <string>] [-BookmarkName <string>] [-ContentControlTag <string>] [-ContentControlAlias <string>] [-KeepPlaceholder] [-NoFrontMatter] [-Font <string>] [-BaseUri <string>] [-AllowLocalImages] [-AllowedImageDirectory <string[]>] [-Theme <OfficeThemeInput>] [-AllowRemoteImages] [-LoadOptions <MarkdownLoadOptions>] [-Profile <MarkdownProfile>] [-NormalizeInput <MarkdownInputNormalizationPreset>] [-NoDataUriImages] [-MaxDataUriImageBytes <Int64>] [-PreferNarrativeSingleLineDefinitions] [-ImageFit <WordMarkdownImageFitMode>] [-MaxImageWidth <OfficeLength>] [-MaxImageHeight <OfficeLength>] [-MaxImageWidthPercentOfContent <Double>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -381,7 +381,7 @@ Accept wildcard characters: False
 Profile override; omission preserves the native default.
 
 ```yaml
-Type: MarkdownDialectProfile
+Type: MarkdownProfile
 Parameter Sets: Profile
 Aliases: None
 Possible values: OfficeIMO, CommonMark, GitHubFlavoredMarkdown, Portable

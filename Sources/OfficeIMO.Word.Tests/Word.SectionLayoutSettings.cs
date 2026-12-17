@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 section.LineNumbering.Start = 10;
                 section.LineNumbering.Distance = OfficeLength.Points(18);
                 section.LineNumbering.Restart = WordLineNumberRestart.NewSection;
-                section.VerticalAlignment = WordSectionVerticalAlignment.Center;
+                section.VerticalAlignment = OfficeSectionVerticalAlignment.Center;
                 document.Settings.AutoHyphenation = true;
                 document.Settings.HyphenationZone = OfficeLength.Points(18);
                 document.Settings.ConsecutiveHyphenLimit = 2;
@@ -44,14 +44,14 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(10, section.LineNumbering.Start);
                 Assert.Equal(18, section.LineNumbering.Distance!.Value.ToPoints(), 3);
                 Assert.Equal(WordLineNumberRestart.NewSection, section.LineNumbering.Restart);
-                Assert.Equal(WordSectionVerticalAlignment.Center, section.VerticalAlignment);
+                Assert.Equal(OfficeSectionVerticalAlignment.Center, section.VerticalAlignment);
                 Assert.True(reloaded.Settings.AutoHyphenation);
                 Assert.Equal(18, reloaded.Settings.HyphenationZone!.Value.ToPoints(), 3);
                 Assert.Equal(2, reloaded.Settings.ConsecutiveHyphenLimit);
                 Assert.True(reloaded.Settings.DoNotHyphenateCaps);
 
                 section.LineNumbering.Enabled = false;
-                section.VerticalAlignment = WordSectionVerticalAlignment.Top;
+                section.VerticalAlignment = OfficeSectionVerticalAlignment.Top;
                 reloaded.Settings.AutoHyphenation = false;
                 saved = reloaded.ToBytes();
             }

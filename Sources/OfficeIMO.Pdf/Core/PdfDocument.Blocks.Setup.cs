@@ -99,12 +99,6 @@ public sealed partial class PdfDocument {
         return this;
     }
 
-    /// <summary>Configures a section-scoped flow with its own page setup and default styles.</summary>
-    internal PdfDocument Section(System.Action<PdfPageBuilder> configure) {
-        AddComposedPage(configure);
-        return this;
-    }
-
     /// <summary>Sets the document-wide default page size used by top-level flow and composed pages.</summary>
     internal PdfDocument Size(OfficePageSize size) {
         OptionsToChange.PageSize = size;

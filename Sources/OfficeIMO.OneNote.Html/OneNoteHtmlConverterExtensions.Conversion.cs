@@ -14,7 +14,7 @@ public static partial class OneNoteHtmlConverterExtensions {
         ArgumentNullException.ThrowIfNull(section);
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
-        if (effective.Mode == OneNoteHtmlProjectionMode.VisualPages) {
+        if (effective.Mode == OneNoteProjectionMode.VisualPages) {
             string pages = OneNoteVisualHtmlRenderer.Render(section.Name, OneNotePageTraversal.Flatten(section), effective, out OfficeConversionReport rendering);
             return OfficeConversionOutput.CompleteText(pages, rendering, effective, null, out report);
         }
@@ -103,7 +103,7 @@ public static partial class OneNoteHtmlConverterExtensions {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteHtmlExportOptions effective = OneNoteHtmlExportOptions.CreateEffective(options);
-        if (effective.Mode == OneNoteHtmlProjectionMode.VisualPages) {
+        if (effective.Mode == OneNoteProjectionMode.VisualPages) {
             string pages = OneNoteVisualHtmlRenderer.Render(notebook.Name, OneNotePageTraversal.Flatten(notebook), effective, out OfficeConversionReport rendering);
             return OfficeConversionOutput.CompleteText(pages, rendering, effective, null, out report);
         }

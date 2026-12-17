@@ -24,50 +24,50 @@ public sealed partial class PdfCreateOptions {
     /// </remarks>
     [PowerForge.Fluent.FluentMutator("TextFallbacks")]
     internal PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
+        TextFallbacks = features;
         PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
         bool keepDocumentFamily = HasEmbeddedStandardFontFamily(documentSlot);
-        bool callerFallbacks = _embeddedFontFallbacks != null;
         UseTextFallbacks(
             features,
             keepDocumentFamily
                 ? new[] { PdfStandardFont.TimesRoman, documentSlot }
                 : new[] { PdfStandardFont.TimesRoman },
-            allowSystemFontEmbedding: true,
+            allowSystemFontEmbedding: ResourcePolicy.AllowSystemFontEmbedding,
             keepDocumentFamily: keepDocumentFamily);
-        _textFallbacksBeforeFontFamily = keepDocumentFamily ? null : new TextFallbacksBeforeFontFamily(features, _embeddedFontFallbacks, callerFallbacks);
+        _reapplyAfterFontFamily = !keepDocumentFamily;
         return this;
     }
 
-    // Fallbacks chosen before the document family know nothing about it. Choosing the family afterwards
-    // replaces them with the ones the family-first order produces, unless the caller changed them in between.
-    // A fallback set the caller registered before UseTextFallbacks is kept either way.
-    private TextFallbacksBeforeFontFamily? _textFallbacksBeforeFontFamily;
+    // A caller can replace a preset with private fonts, even with identical bytes. Only
+    // remove resources still owned by the preset when the selection or policy changes.
+    private HashSet<string>? _presetRunFonts;
+    private HashSet<PdfStandardFont>? _presetFontFamilies;
+    private bool _reapplyAfterFontFamily;
+
+    private void ClearPresetFonts() {
+        _reapplyAfterFontFamily = false;
+        if (_presetRunFonts != null && _embeddedFontFallbacks != null) {
+            // Profile overlays can combine private and automatic candidates in one named set.
+            var retained = _embeddedFontFallbacks.Candidates
+                .Where(candidate => !_presetRunFonts.Contains(candidate.FontName)).ToArray();
+            ReleasePreviousFallbackFontSlots(_embeddedFontFallbacks);
+            _embeddedFontFallbacks = retained.Length == 0 ? null : new PdfEmbeddedFontFallbackSet(retained);
+        }
+        _presetRunFonts = null;
+        if (_presetFontFamilies == null) return;
+        foreach (PdfStandardFont family in _presetFontFamilies) RemoveFallbackFontFamily(family);
+        _presetFontFamilies = null;
+    }
 
     private void ReapplyTextFallbacksForChosenFontFamily() {
-        TextFallbacksBeforeFontFamily? pending = _textFallbacksBeforeFontFamily;
-        _textFallbacksBeforeFontFamily = null;
-        if (pending is null || !ReferenceEquals(pending.Fallbacks, _embeddedFontFallbacks)) return;
-        if (_embeddedFontFallbacks != null && !pending.CallerFallbacks) EmbeddedFontFallbacks = null;
-        UseTextFallbacks(pending.Features);
+        if (!_reapplyAfterFontFamily) return;
+        ClearPresetFonts();
+        UseTextFallbacks(TextFallbacks);
     }
 
-    // A clone owns copies of the fallbacks, so its pending record has to point at those copies.
-    private TextFallbacksBeforeFontFamily? CloneTextFallbacksBeforeFontFamily(PdfEmbeddedFontFallbackSet? clonedFallbacks) {
-        TextFallbacksBeforeFontFamily? pending = _textFallbacksBeforeFontFamily;
-        if (pending is null || !ReferenceEquals(pending.Fallbacks, _embeddedFontFallbacks)) return null;
-        return new TextFallbacksBeforeFontFamily(pending.Features, clonedFallbacks, pending.CallerFallbacks);
-    }
-
-    private sealed class TextFallbacksBeforeFontFamily {
-        internal TextFallbacksBeforeFontFamily(PdfTextFallbackFeatures features, PdfEmbeddedFontFallbackSet? fallbacks, bool callerFallbacks) {
-            Features = features;
-            Fallbacks = fallbacks;
-            CallerFallbacks = callerFallbacks;
-        }
-
-        internal PdfTextFallbackFeatures Features { get; }
-        internal PdfEmbeddedFontFallbackSet? Fallbacks { get; }
-        internal bool CallerFallbacks { get; }
+    private void RememberPresetFontFamily(PdfStandardFont family) {
+        if (HasEmbeddedStandardFontFamily(family))
+            (_presetFontFamilies ??= new HashSet<PdfStandardFont>()).Add(family);
     }
 
     internal PdfCreateOptions UseTextFallbacks(
@@ -97,21 +97,23 @@ public sealed partial class PdfCreateOptions {
         if ((features & PdfTextFallbackFeatures.DocumentFont) != 0 &&
             requestedSlots.Contains(PdfStandardFont.Helvetica) &&
             !configuredSlots.Contains(PdfStandardFont.Helvetica) &&
-            !HasEmbeddedStandardFontFamily(PdfStandardFont.Helvetica)) {
+            !HasEmbeddedFontInFamily(PdfStandardFont.Helvetica)) {
             RegisterOfficeFontFamily(
                 DefaultDocumentFontFamilyFallback,
                 PdfStandardFont.Helvetica);
+            RememberPresetFontFamily(PdfStandardFont.Helvetica);
         }
 
         var reservedSlots = new HashSet<PdfStandardFont>(requestedSlots);
         reservedSlots.UnionWith(configuredSlots);
 
         bool documentFontRequested = (features & PdfTextFallbackFeatures.DocumentFont) != 0;
-        if (documentFontRequested) {
-            PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
-            if (!reservedSlots.Contains(documentSlot)) {
-                TryUseDefaultDocumentFontFallback(requireEmbeddedFont: false);
-            }
+        // Back the existing body slot without assigning a font to the body, header or footer.
+        // Other body families get the document font as a run fallback instead.
+        if (documentFontRequested && PdfStandardFontMapper.GetFontFamily(DefaultFont) == PdfStandardFont.Helvetica &&
+            !reservedSlots.Contains(PdfStandardFont.Helvetica) && !HasEmbeddedFontInFamily(PdfStandardFont.Helvetica)) {
+            RegisterOfficeFontFamily(DefaultDocumentFontFamilyFallback, PdfStandardFont.Helvetica);
+            RememberPresetFontFamily(PdfStandardFont.Helvetica);
         }
 
         PdfTextFallbackFeatures runFallbacks = features &
@@ -124,14 +126,18 @@ public sealed partial class PdfCreateOptions {
              !HasEmbeddedStandardFontFamily(effectiveDocumentSlot))) {
             runFallbacks |= PdfTextFallbackFeatures.DocumentFont;
         }
-        if (runFallbacks != PdfTextFallbackFeatures.None) {
+        if (runFallbacks != PdfTextFallbackFeatures.None && _embeddedFontFallbacks == null) {
             TryRegisterRunFallbacksFromSystem(runFallbacks, reservedSlots, requiredText);
+            if (_embeddedFontFallbacks != null)
+                _presetRunFonts = new HashSet<string>(_embeddedFontFallbacks.Candidates.Select(c => c.FontName),
+                    StringComparer.OrdinalIgnoreCase);
         }
 
         if ((features & PdfTextFallbackFeatures.MonospaceFont) != 0 &&
             !configuredSlots.Contains(PdfStandardFont.Courier) &&
-            !HasEmbeddedStandardFontFamily(PdfStandardFont.Courier)) {
+            !HasEmbeddedFontInFamily(PdfStandardFont.Courier)) {
             TryRegisterDefaultDocumentMonospaceFontFallback(requireEmbeddedFont: false);
+            RememberPresetFontFamily(PdfStandardFont.Courier);
         }
 
         return this;

@@ -24,7 +24,7 @@ public sealed class SaveOfficeMarkdownCommand : OfficeSaveCmdlet, IMarkdownWrite
     public MarkdownSaveOptions? SaveOptions { get; set; }
     /// <summary>Writer profile: OfficeIMO, CommonMark, GitHubFlavoredMarkdown or Portable. Use -ImageRenderingMode Html for HTML images.</summary>
     [Parameter]
-    public MarkdownOutputProfile? WriteProfile { get; set; }
+    public MarkdownProfile? WriteProfile { get; set; }
     /// <summary>Controls Markdown image serialization.</summary>
     [Parameter]
     public MarkdownImageRenderingMode? ImageRenderingMode { get; set; }

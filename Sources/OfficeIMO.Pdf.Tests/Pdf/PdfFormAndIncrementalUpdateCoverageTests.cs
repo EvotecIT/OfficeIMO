@@ -614,7 +614,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
         PdfFormField textField = Assert.Single(info.FormFields, static field => field.Name == "Name");
         Assert.Equal("Grace", textField.Value);
         Assert.True(info.Security.HasSignatures);
-        Assert.True(info.Security.HasDocMDPPermissions);
+        Assert.True(info.Security.HasDocMdpPermissions);
         Assert.True(info.Security.HasIncrementalUpdates);
         Assert.Contains("/Prev", PdfEncoding.Latin1GetString(updated), StringComparison.Ordinal);
     }

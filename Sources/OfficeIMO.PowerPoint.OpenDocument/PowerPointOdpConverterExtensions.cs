@@ -717,10 +717,10 @@ public static partial class PowerPointOdpConverterExtensions {
             ? OdfTextDecorationType.Double
             : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.Baseline = MapPowerPointTextPosition(source.BaselinePercent);
-        target.TextCase = source.Capitalization == PowerPointCapitalization.AllCaps
+        target.TextCase = source.Capitalization == OfficeCapitalization.AllCaps
             ? OfficeTextCase.Uppercase
             : OfficeTextCase.None;
-        target.SmallCaps = source.Capitalization == PowerPointCapitalization.SmallCaps ? true : (bool?)null;
+        target.SmallCaps = source.Capitalization == OfficeCapitalization.SmallCaps ? true : (bool?)null;
     }
 
     private static (OdfTextDecorationStyle? Style, OdfTextDecorationType? Type) MapPowerPointUnderline(

@@ -94,7 +94,7 @@ public static class PdfRepairArtifact {
             cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (source.Security.HasEncryption) throw new NotSupportedException("Repair artifacts do not silently remove or replace source encryption.");
-        if (source.Security.HasSignatures || source.Security.HasDocMDPPermissions || source.Security.HasUsageRights) {
+        if (source.Security.HasSignatures || source.Security.HasDocMdpPermissions || source.Security.HasUsageRights) {
             throw new NotSupportedException("Repair artifacts cannot preserve signatures, certification permissions, or usage rights through a full rewrite.");
         }
 

@@ -34,11 +34,11 @@ public partial class PdfDocumentVisualQualityTests {
             .Watermark(PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.16))
             .Page(page => {
                 page.Watermark(PdfTestWatermarks.Text("SECTION", fontSize: 30, opacity: 0.16));
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Section page"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Section page"))));
             })
             .Page(page => {
                 page.Watermark(null);
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
 
@@ -93,11 +93,11 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create()
             .Watermark(PdfTestWatermarks.Image(image, width: 80, height: 80, opacity: 0.18))
             .Page(page => {
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Marked page"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Marked page"))));
             })
             .Page(page => {
                 page.Watermark(null);
-                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
+                page.Content(content => content.Item(column => column.Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
 
@@ -234,10 +234,10 @@ public partial class PdfDocumentVisualQualityTests {
                 : PdfTestWatermarks.Text("GLOBAL", fontSize: 30, opacity: 0.18))
             .Page(page => {
                 page.SuppressFirstPageWatermark();
-                page.Content(content => content.Column(column => {
-                    column.Item().Paragraph(p => p.AddText("First page body."));
-                    column.Item().PageBreak();
-                    column.Item().Paragraph(p => p.AddText("Second page body."));
+                page.Content(content => content.Item(column => {
+                    column.Paragraph(p => p.AddText("First page body."));
+                    column.PageBreak();
+                    column.Paragraph(p => p.AddText("Second page body."));
                 }));
             })
             .ToBytes();
@@ -264,10 +264,10 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create(options)
             .Page(page => {
                 page.SuppressFirstPageWatermark();
-                page.Content(content => content.Column(column => {
-                    column.Item().Paragraph(p => p.AddText("First page body."));
-                    column.Item().PageBreak();
-                    column.Item().Paragraph(p => p.AddText("Second page body."));
+                page.Content(content => content.Item(column => {
+                    column.Paragraph(p => p.AddText("First page body."));
+                    column.PageBreak();
+                    column.Paragraph(p => p.AddText("Second page body."));
                 }));
             })
             .ToBytes();

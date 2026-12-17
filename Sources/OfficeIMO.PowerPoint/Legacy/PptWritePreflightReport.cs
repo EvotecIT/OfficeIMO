@@ -49,9 +49,6 @@ namespace OfficeIMO.PowerPoint.Legacy {
         /// <summary>Gets known conversion-loss findings.</summary>
         public IReadOnlyList<PptWriteFinding> Findings { get; }
 
-        /// <summary>Gets whether writing would omit known content.</summary>
-        public bool HasConversionLoss => Findings.Count > 0;
-
         /// <inheritdoc />
         protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
         private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
@@ -60,7 +57,7 @@ namespace OfficeIMO.PowerPoint.Legacy {
         public override bool HasLoss => FidelityDiagnostics.Count > 0;
 
         /// <summary>Gets whether the default loss policy permits writing.</summary>
-        public bool CanWrite => !HasConversionLoss;
+        public bool CanWrite => !HasLoss;
 
         /// <inheritdoc />
         protected override OfficeConversionException CreateLossException() => new OfficeConversionException("The legacy PPT write preflight reported content that the native writer would omit. Inspect Findings for details.", this);

@@ -766,7 +766,7 @@
         "MarkdownRendererPresets.CreateRelaxed",
         "IntelligenceXMarkdownRenderer.CreateTranscript"
       ],
-      "replacement": "`CreateStrict`, `CreateStrictMinimal` and `CreateRelaxed` each take `(readerProfile = MarkdownDialectProfile.OfficeIMO, baseHref = null)`; pass `MarkdownDialectProfile.Portable` instead of calling the `*Portable` preset. A call with only a base address names it: `CreateStrict(baseHref: url)`. The IntelligenceX transcript presets moved to the OfficeIMO.MarkdownRenderer.IntelligenceX package as `IntelligenceXMarkdownRenderer.CreateTranscript(variant, readerProfile, baseHref)` with `IntelligenceXTranscriptVariant.Strict`, `Minimal`, `DesktopShell` or `Relaxed`; `ParseTranscriptNative(markdown, variant, baseHref)` replaces its four variants.",
+      "replacement": "`CreateStrict`, `CreateStrictMinimal` and `CreateRelaxed` each take `(readerProfile = MarkdownProfile.OfficeIMO, baseHref = null)`; pass `MarkdownProfile.Portable` instead of calling the `*Portable` preset. A call with only a base address names it: `CreateStrict(baseHref: url)`. The IntelligenceX transcript presets moved to the OfficeIMO.MarkdownRenderer.IntelligenceX package as `IntelligenceXMarkdownRenderer.CreateTranscript(variant, readerProfile, baseHref)` with `IntelligenceXTranscriptVariant.Strict`, `Minimal`, `DesktopShell` or `Relaxed`; `ParseTranscriptNative(markdown, variant, baseHref)` replaces its four variants.",
       "renames": [
         {
           "old": "MarkdownRendererPresets.CreateStrict(baseHref)",
@@ -774,7 +774,7 @@
         },
         {
           "old": "MarkdownRendererPresets.CreateStrictPortable()",
-          "new": "MarkdownRendererPresets.CreateStrict(MarkdownLoadOptions.MarkdownDialectProfile.Portable)"
+          "new": "MarkdownRendererPresets.CreateStrict(MarkdownProfile.Portable)"
         },
         {
           "old": "MarkdownRendererPresets.CreateIntelligenceXTranscriptMinimal()",
@@ -991,6 +991,31 @@
         "MarkdownTableBuilder.ColumnAlignments"
       ],
       "replacement": "Use `.ColumnAlignments(OfficeAlignment.Left, OfficeAlignment.Right)` to specify the alignment of each column."
+    },
+    {
+      "id": "shared-profile",
+      "title": "Choose a Markdown dialect once",
+      "action": "merge",
+      "old": [
+        "MarkdownLoadOptions.MarkdownDialectProfile",
+        "MarkdownOutputProfile"
+      ],
+      "new": [
+        "MarkdownProfile"
+      ],
+      "replacement": "Pass the same `MarkdownProfile` to `MarkdownLoadOptions.CreateProfile` and `MarkdownSaveOptions.CreateProfile`. The presets retain their format-specific behavior. PowerShell accepts the same profile names with `-Profile` and `-WriteProfile`."
+    },
+    {
+      "id": "definition-term",
+      "title": "Read definition term inlines",
+      "action": "merge",
+      "old": [
+        "MarkdownNativeDefinitionListTerm.Term"
+      ],
+      "new": [
+        "MarkdownNativeDefinitionListTerm.Inlines"
+      ],
+      "replacement": "Read `term.Inlines` for the inline sequence or `term.TermObject` for the semantic term."
     }
   ]
 }
