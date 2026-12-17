@@ -122,7 +122,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a table built from a sequence of objects.
         /// </summary>
         internal PowerPointTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(IEnumerable<T> data, Action<ObjectFlattenerOptions>? configure,
-            bool includeHeaders = true, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
+            bool includeHeaderRow = true, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(data);
 
             var options = new ObjectFlattenerOptions();
@@ -137,7 +137,7 @@ namespace OfficeIMO.PowerPoint {
                 data,
                 options,
                 "PowerPoint AddTable",
-                includeHeaders ? 1 : 0,
+                includeHeaderRow ? 1 : 0,
                 columnLimitGuidance: maxColumnsGuidance,
                 cellLimitGuidance: maxCellsGuidance);
             IReadOnlyList<string> paths = projection.Columns;
@@ -168,7 +168,7 @@ namespace OfficeIMO.PowerPoint {
                             EnsureObjectTableCellLimit(
                                 rowsData.Count + 1,
                                 paths.Count,
-                                includeHeaders,
+                                includeHeaderRow,
                                 options.MaxCells,
                                 maxCellsGuidance);
                             expanded = true;
@@ -186,7 +186,7 @@ namespace OfficeIMO.PowerPoint {
                             EnsureObjectTableCellLimit(
                                 rowsData.Count + 1,
                                 paths.Count,
-                                includeHeaders,
+                                includeHeaderRow,
                                 options.MaxCells,
                                 maxCellsGuidance);
                             rowsData.Add(paths.Select(p => dict.TryGetValue(p, out var v) ? v :
@@ -203,24 +203,24 @@ namespace OfficeIMO.PowerPoint {
                 EnsureObjectTableCellLimit(
                     rowsData.Count + 1,
                     paths.Count,
-                    includeHeaders,
+                    includeHeaderRow,
                     options.MaxCells,
                     maxCellsGuidance);
                 rowsData.Add(paths.Select(p => dict.TryGetValue(p, out var v) ? v :
                     (options.DefaultValues.TryGetValue(p, out var d) ? d : null)).ToArray());
             }
 
-            int totalRows = rowsData.Count + (includeHeaders ? 1 : 0);
+            int totalRows = rowsData.Count + (includeHeaderRow ? 1 : 0);
             if (totalRows <= 0) {
                 throw new InvalidOperationException("No data rows were generated.");
             }
 
             PowerPointTable table = AddTableAt(totalRows, headers.Count, left, top, width, height);
-            table.FirstRow = includeHeaders;
+            table.FirstRow = includeHeaderRow;
             table.BandedRows = true;
 
             int rowIndex = 0;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < headers.Count; c++) {
                     table.GetCell(0, c).Text = headers[c];
                 }
@@ -245,10 +245,10 @@ namespace OfficeIMO.PowerPoint {
         private static void EnsureObjectTableCellLimit(
             int dataRowCount,
             int columnCount,
-            bool includeHeaders,
+            bool includeHeaderRow,
             long maximumCells,
             Func<long, string?>? limitGuidance = null) {
-            long projectedCells = ((long)dataRowCount + (includeHeaders ? 1L : 0L)) * columnCount;
+            long projectedCells = ((long)dataRowCount + (includeHeaderRow ? 1L : 0L)) * columnCount;
             if (projectedCells > maximumCells) {
                 string guidance = limitGuidance?.Invoke(projectedCells)
                     ?? $"If this materialization is intentional, raise the limit with configure: options => options.MaxCells = {projectedCells}.";
@@ -269,7 +269,7 @@ namespace OfficeIMO.PowerPoint {
 #pragma warning restore RS0026, RS0027
             PowerPointTableOptions? options = null) {
             ValidateTableOptions(options);
-            PowerPointTable table = AddTableFromColumns(data, columns, options?.IncludeHeaders ?? true,
+            PowerPointTable table = AddTableFromColumns(data, columns, options?.IncludeHeaderRow ?? true,
                 options?.Left, options?.Top, options?.Width, options?.Height);
             ApplyTableOptions(table, options);
             ApplyTableAlignments(table, options);
@@ -277,7 +277,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private PowerPointTable AddTableFromColumns<T>(IEnumerable<T> data, IEnumerable<PowerPointTableColumn<T>> columns,
-            bool includeHeaders, OfficeLength? left, OfficeLength? top, OfficeLength? width, OfficeLength? height) {
+            bool includeHeaderRow, OfficeLength? left, OfficeLength? top, OfficeLength? width, OfficeLength? height) {
             ArgumentNullException.ThrowIfNull(data);
             ArgumentNullException.ThrowIfNull(columns);
 
@@ -291,7 +291,7 @@ namespace OfficeIMO.PowerPoint {
 
             int maximumDataRows = checked((int)Math.Max(
                 0L,
-                MaximumObjectTableCells / columnList.Count - (includeHeaders ? 1L : 0L)));
+                MaximumObjectTableCells / columnList.Count - (includeHeaderRow ? 1L : 0L)));
             var items = MaterializeObjectTableItemsBounded(
                 data,
                 maximumDataRows,
@@ -299,21 +299,21 @@ namespace OfficeIMO.PowerPoint {
             EnsureObjectTableCellLimit(
                 items.Count,
                 columnList.Count,
-                includeHeaders,
+                includeHeaderRow,
                 MaximumObjectTableCells,
                 GetObjectTableCellLimitGuidance);
 
-            int totalRows = items.Count + (includeHeaders ? 1 : 0);
+            int totalRows = items.Count + (includeHeaderRow ? 1 : 0);
             if (totalRows == 0) {
                 throw new InvalidOperationException("No data rows were generated.");
             }
 
             PowerPointTable table = AddTableAt(totalRows, columnList.Count, left, top, width, height);
-            table.FirstRow = includeHeaders;
+            table.FirstRow = includeHeaderRow;
             table.BandedRows = true;
 
             int rowIndex = 0;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < columnList.Count; c++) {
                     table.GetCell(0, c).Text = columnList[c].Header;
                 }

@@ -22,6 +22,7 @@ public sealed partial class MarkdownTableBuilder {
     }
     /// <summary>Sets the header row.</summary>
     public MarkdownTableBuilder Headers(params string[] headers) {
+        _table.HeaderList.Clear();
         var hs = headers ?? Array.Empty<string>();
         int skippedColumns = Math.Max(0, hs.Length - MaxColumns);
         for (int i = 0; i < hs.Length && i < MaxColumns; i++) _table.HeaderList.Add(hs[i]?.Trim() ?? string.Empty);
@@ -59,7 +60,7 @@ public sealed partial class MarkdownTableBuilder {
     [RequiresUnreferencedCode("Uses reflection over arbitrary runtime types. For AOT-safe usage, use FromSequenceAuto/FromObject or FromSequence with selectors.")]
     [RequiresDynamicCode("Uses runtime generic inspection for arbitrary dictionaries. For NativeAOT, use FromSequenceAuto/FromObject or FromSequence with selectors.")]
     public MarkdownTableBuilder FromAny(object? data, OfficeTableOptions? options) {
-        _includeHeaders = options?.IncludeHeaders ?? true;
+        _includeHeaders = options?.IncludeHeaderRow ?? true;
         if (data is null) return this;
         if (data is string || data.GetType().IsPrimitive) {
             if (_table.Headers.Count == 0) _table.HeaderList.Add("Value");
@@ -154,7 +155,7 @@ public sealed partial class MarkdownTableBuilder {
     /// Populates the table from a sequence of objects using public readable properties.
     /// </summary>
     public MarkdownTableBuilder FromSequenceAuto<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(IEnumerable<T> items, OfficeTableOptions? options = null) {
-        _includeHeaders = options?.IncludeHeaders ?? true;
+        _includeHeaders = options?.IncludeHeaderRow ?? true;
         if (items == null) return this;
         var props = SelectProperties(typeof(T), options);
         if (_table.HeaderList.Count == 0) _table.HeaderList.AddRange(props.Select(p => Rename(p.Name, options)));
@@ -180,7 +181,7 @@ public sealed partial class MarkdownTableBuilder {
     /// Populates the table from a single object using public readable properties.
     /// </summary>
     public MarkdownTableBuilder FromObject<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(T data, OfficeTableOptions? options = null) {
-        _includeHeaders = options?.IncludeHeaders ?? true;
+        _includeHeaders = options?.IncludeHeaderRow ?? true;
         if (data == null) return this;
         var props = SelectProperties(typeof(T), options);
         bool wide = options != null && (

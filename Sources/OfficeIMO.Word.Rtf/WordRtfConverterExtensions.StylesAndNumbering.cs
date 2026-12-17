@@ -68,6 +68,7 @@ public static partial class WordRtfConverterExtensions {
         OfficeXmlNode paragraph = source.ModelChild("pPr");
         if (paragraph.IsNone) return;
         destination.ParagraphAlignment = ToRtfTextAlignment(paragraph.ChildVal("jc"));
+        destination.ParagraphDirection = ReadParagraphDirection(paragraph);
         OfficeXmlNode numberingProperties = paragraph.ModelChild("numPr");
         destination.ListId = WordXml.ParseInt32(numberingProperties.ChildVal("numId"));
         destination.ListLevel = WordXml.ParseInt32(numberingProperties.ChildVal("ilvl"));
@@ -250,6 +251,7 @@ public static partial class WordRtfConverterExtensions {
             AppendValueChild(numberingProperties, "ilvl", FormatInt(source.ListLevel ?? 0)!);
             AppendValueChild(numberingProperties, "numId", FormatInt(source.ListId.Value)!);
         }
+        WriteParagraphDirection(paragraph, source.ParagraphDirection);
         if (source.ParagraphAlignment.HasValue) paragraph.AddOrdered(WordXml.W, "jc", WPPrView.Order).SetAttribute(WordXml.W, "val", ToWordTextAlignment(source.ParagraphAlignment.Value));
         if (source.LeftIndentTwips.HasValue || source.RightIndentTwips.HasValue || source.FirstLineIndentTwips.HasValue) {
             OfficeXmlNode indentation = paragraph.AddOrdered(WordXml.W, "ind", WPPrView.Order);
@@ -263,7 +265,7 @@ public static partial class WordRtfConverterExtensions {
             OfficeXmlNode spacing = paragraph.AddOrdered(WordXml.W, "spacing", WPPrView.Order);
             spacing.SetAttribute(WordXml.W, "before", FormatInt(source.SpaceBeforeTwips));
             spacing.SetAttribute(WordXml.W, "after", FormatInt(source.SpaceAfterTwips));
-            spacing.SetAttribute(WordXml.W, "line", FormatInt(ToWordLineSpacingValue(source.LineSpacingTwips, source.LineSpacingMultiple)));
+            spacing.SetAttribute(WordXml.W, "line", FormatInt(ToWordLineSpacingValue(source.LineSpacingTwips)));
             spacing.SetAttribute(WordXml.W, "lineRule", ToWordLineSpacingRule(source.LineSpacingTwips, source.LineSpacingMultiple));
         }
         if (source.TabStops.Count > 0) {
@@ -370,8 +372,19 @@ public static partial class WordRtfConverterExtensions {
     private static string? FormatInt(int? value) => value?.ToString(CultureInfo.InvariantCulture);
     private static string FormatOnOff(bool value) => value ? "true" : "false";
     // Alignments are w:jc tokens.
-    private static OfficeAlignment? ToRtfTextAlignment(string? value) => value == "center" ? OfficeAlignment.Center : value == "right" ? OfficeAlignment.Right : value == "both" ? OfficeAlignment.Justify : value != null ? OfficeAlignment.Left : null;
-    private static string ToWordTextAlignment(OfficeAlignment value) => value == OfficeAlignment.Center ? "center" : value == OfficeAlignment.Right ? "right" : value == OfficeAlignment.Justify ? "both" : "left";
+    private static OfficeAlignment? ToRtfTextAlignment(string? value) => value switch {
+        null => null,
+        "start" => OfficeAlignment.Start,
+        "end" => OfficeAlignment.End,
+        "center" => OfficeAlignment.Center,
+        "right" => OfficeAlignment.Right,
+        "both" or "lowKashida" or "mediumKashida" or "highKashida" => OfficeAlignment.Justify,
+        "distribute" or "thaiDistribute" => OfficeAlignment.Distribute,
+        _ => OfficeAlignment.Left
+    };
+
+    private static string ToWordTextAlignment(OfficeAlignment value) =>
+        WordParagraphAlignmentTokens.ToToken(WordTextFormattingMaps.ToWord(value, null));
     private static OfficeHorizontalAlignment? ToRtfListAlignment(OfficeHorizontalAlignment? value) => value switch {
         OfficeHorizontalAlignment.Center => OfficeHorizontalAlignment.Center,
         OfficeHorizontalAlignment.Right => OfficeHorizontalAlignment.Right,

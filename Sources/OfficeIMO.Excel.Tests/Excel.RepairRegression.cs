@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests
                 data.Cell(4, 3).Value(5d);
                 data.Cell(4, 4).Value(7d);
                 data.Range("A1:D4").AutoFilter();
-                data.AddTable("A1:D4", hasHeader: true, name: "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
+                data.AddTable("A1:D4", hasHeaderRow: true, name: "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
                 data.AddSparklines("C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#FF0000"));
                 data.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 7, Column = 1, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220) });
                 data.AddPivotTable("A1:B4", "G2", options: new ExcelPivotTableOptions { Name = "DataPivot" });
@@ -262,7 +262,7 @@ namespace OfficeIMO.Tests
             string startColumnName = ColumnName(startColumn);
             string endColumnName = ColumnName(startColumn + columns - 1);
             string address = $"{startColumnName}{startRow}:{endColumnName}{startRow + rows - 1}";
-            sheet.AddTable(address, hasHeader: true, tableName, OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+            sheet.AddTable(address, hasHeaderRow: true, tableName, OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
         }
 
         private static int ColumnIndex(string reference) {

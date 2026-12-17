@@ -63,7 +63,7 @@ public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
 
     /// <summary>Creates an independent copy of these settings without checking them. The rows and parameter values are shared, not copied.</summary>
     public OfficeReportExportOptions Clone() => new() {
-        DataPath = DataPath, Data = Data, Parameters = Parameters, Crystal = Crystal.Clone(), Culture = Culture, DatasetName = DatasetName,
+        DataPath = DataPath, Data = Data, Parameters = Parameters, Crystal = Crystal.Clone(), Culture = Culture is { IsReadOnly: false } ? (System.Globalization.CultureInfo)Culture.Clone() : Culture, DatasetName = DatasetName,
         ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout, UseUntrustedLimits = UseUntrustedLimits
     };
 

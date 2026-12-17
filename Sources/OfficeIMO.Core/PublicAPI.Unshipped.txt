@@ -1,5 +1,7 @@
 #nullable enable
 *REMOVED*OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
+*REMOVED*OfficeIMO.Data.OfficeTable.IncludeHeader.get -> bool
+*REMOVED*OfficeIMO.Data.OfficeTable.OfficeTable(string! name, System.Data.Common.DbDataReader! rows, bool includeHeader = true) -> void
 *REMOVED*OfficeIMO.Diff.OfficeTextToken
 *REMOVED*OfficeIMO.Diff.OfficeTextToken.Equals(OfficeIMO.Diff.OfficeTextToken other) -> bool
 *REMOVED*OfficeIMO.Diff.OfficeTextToken.Kind.get -> OfficeIMO.Diff.OfficeTextTokenKind
@@ -483,6 +485,19 @@
 *REMOVED*OfficeIMO.Drawing.OfficeFontFaceCollection.TryResolveFaceForText(string? text, string? familyNames, OfficeIMO.Drawing.OfficeFontStyle style, out OfficeIMO.Drawing.OfficeFontFace? face) -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeFontFallbackPack.CreateRenderingProfile(OfficeIMO.Drawing.IOfficeTextShapingProvider? textShapingProvider = null, string? textShapingLanguage = null, OfficeIMO.Drawing.IOfficeRasterImageCodec? imageCodec = null, OfficeIMO.Drawing.OfficeImageExportPolicy? policy = null) -> OfficeIMO.Drawing.OfficeRenderingProfile!
 *REMOVED*OfficeIMO.Drawing.OfficeFontProgramLoadRequest.MaximumDecodedBytes.get -> int
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.DiagonalDown = 2 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.DiagonalUp = 3 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Dotted = 6 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Grid = 4 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Horizontal = 0 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Percent12_5 = 8 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Percent25 = 9 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Percent50 = 10 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Percent6_25 = 7 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Percent75 = 11 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Trellis = 5 -> OfficeIMO.Drawing.OfficeHatchPatternKind
+*REMOVED*OfficeIMO.Drawing.OfficeHatchPatternKind.Vertical = 1 -> OfficeIMO.Drawing.OfficeHatchPatternKind
 *REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.CancellationToken.get -> System.Threading.CancellationToken
 *REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.CancellationToken.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaximumManagedBytes.get -> long
@@ -1068,6 +1083,8 @@
 *REMOVED*OfficeIMO.OfficeSeries.WithPointStyles(System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeChartPointStyle?>? pointStyles) -> OfficeIMO.OfficeSeries!
 *REMOVED*OfficeIMO.OfficeSeries.WithSeriesStyle(OfficeIMO.Drawing.OfficeChartPointStyle? style) -> OfficeIMO.OfficeSeries!
 *REMOVED*OfficeIMO.OfficeSeries.WithTrendline(OfficeIMO.Drawing.OfficeChartTrendline? trendline) -> OfficeIMO.OfficeSeries!
+*REMOVED*OfficeIMO.OfficeTableOptions.IncludeHeaders.get -> bool
+*REMOVED*OfficeIMO.OfficeTableOptions.IncludeHeaders.set -> void
 *REMOVED*OfficeIMO.OfficeThemeChartStyle.Markers.get -> OfficeIMO.Drawing.OfficeChartMarkerShape
 *REMOVED*OfficeIMO.OfficeThemeChartStyle.OfficeThemeChartStyle(System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeColor>! seriesPalette, OfficeIMO.OfficeThemeFont! axisFont, OfficeIMO.OfficeThemeFont! titleFont, OfficeIMO.OfficeLength axisFontSize, OfficeIMO.OfficeLength titleFontSize, OfficeIMO.OfficeColor gridlineColor, bool showDataLabels, bool showLegend, OfficeIMO.OfficeColor axisLineColor, OfficeIMO.OfficeColor axisTextColor, OfficeIMO.OfficeLength gridlineWidth, OfficeIMO.OfficeLength lineWidth, int barGapPercent, OfficeIMO.Drawing.OfficeChartMarkerShape markers) -> void
 *REMOVED*OfficeIMO.OfficeThemeChartStyle.With(System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeColor>? seriesPalette = null, OfficeIMO.OfficeThemeFont? axisFont = null, OfficeIMO.OfficeThemeFont? titleFont = null, OfficeIMO.OfficeLength? axisFontSize = null, OfficeIMO.OfficeLength? titleFontSize = null, OfficeIMO.OfficeColor? gridlineColor = null, bool? showDataLabels = null, bool? showLegend = null, OfficeIMO.OfficeColor? axisLineColor = null, OfficeIMO.OfficeColor? axisTextColor = null, OfficeIMO.OfficeLength? gridlineWidth = null, OfficeIMO.OfficeLength? lineWidth = null, int? barGapPercent = null, OfficeIMO.Drawing.OfficeChartMarkerShape? markers = null) -> OfficeIMO.OfficeThemeChartStyle!
@@ -1100,6 +1117,9 @@
 *REMOVED*OfficeIMO.Provenance.OfficeProvenanceSigningOptions.ReplaceExistingOutput.set -> void
 *REMOVED*OfficeIMO.Security.IOfficeSecurityProvider.NormalizeAsn1Object(byte[]! encoded, bool allowTrailingZeroPadding, long maxEncodedBytes) -> byte[]!
 *REMOVED*OfficeIMO.Security.IOfficeSecurityProvider.VerifyTimestamp(byte[]! encodedToken, byte[]! timestampedData, OfficeIMO.Security.CertificateValidationOptions? certificateOptions = null, long maxEncodedBytes = 16777216, int maxCertificates = 64) -> OfficeIMO.Security.Rfc3161TimestampVerificationResult!
+*REMOVED*OfficeIMO.Security.OfficeXmlPackageSignatureFormat
+*REMOVED*OfficeIMO.Security.OfficeXmlPackageSignatureFormat.Epub = 1 -> OfficeIMO.Security.OfficeXmlPackageSignatureFormat
+*REMOVED*OfficeIMO.Security.OfficeXmlPackageSignatureFormat.OpenDocument = 0 -> OfficeIMO.Security.OfficeXmlPackageSignatureFormat
 *REMOVED*OfficeIMO.Security.SecurityFinding.SecurityFinding(OfficeIMO.Security.SecurityFindingSeverity severity, string! code, string! message, int? signerIndex = null) -> void
 *REMOVED*OfficeIMO.Security.SecurityFinding.Severity.get -> OfficeIMO.Security.SecurityFindingSeverity
 *REMOVED*OfficeIMO.Security.SecurityFindingSeverity
@@ -1456,6 +1476,8 @@
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.Drawing.OfficeImageExportResult! result) -> void
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
 OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
+OfficeIMO.Data.OfficeTable.IncludeHeaderRow.get -> bool
+OfficeIMO.Data.OfficeTable.OfficeTable(string! name, System.Data.Common.DbDataReader! rows, bool includeHeaderRow = true) -> void
 OfficeIMO.Diff.OfficeDiffToken
 OfficeIMO.Diff.OfficeDiffToken.Equals(OfficeIMO.Diff.OfficeDiffToken other) -> bool
 OfficeIMO.Diff.OfficeDiffToken.Kind.get -> OfficeIMO.Diff.OfficeTextTokenKind
@@ -2926,6 +2948,8 @@ OfficeIMO.OfficeTabAlignment.Center = 1 -> OfficeIMO.OfficeTabAlignment
 OfficeIMO.OfficeTabAlignment.Decimal = 3 -> OfficeIMO.OfficeTabAlignment
 OfficeIMO.OfficeTabAlignment.Left = 0 -> OfficeIMO.OfficeTabAlignment
 OfficeIMO.OfficeTabAlignment.Right = 2 -> OfficeIMO.OfficeTabAlignment
+OfficeIMO.OfficeTableOptions.IncludeHeaderRow.get -> bool
+OfficeIMO.OfficeTableOptions.IncludeHeaderRow.set -> void
 OfficeIMO.OfficeTextBaseline
 OfficeIMO.OfficeTextBaseline.Normal = 0 -> OfficeIMO.OfficeTextBaseline
 OfficeIMO.OfficeTextBaseline.Subscript = 2 -> OfficeIMO.OfficeTextBaseline

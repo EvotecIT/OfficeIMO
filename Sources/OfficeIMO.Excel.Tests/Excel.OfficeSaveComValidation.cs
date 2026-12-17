@@ -75,7 +75,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
         sheet.Cell(15, 1).Value("Cross-sheet");
         sheet.Cell(15, 2).Formula("Lookup!B2*2");
 
-        sheet.Range("A1:B1").Bold().FillColor(OfficeColor.Parse("1F4E79")).FontColor(OfficeColor.White);
+        sheet.Range("A1:B1").Bold().FillColor(OfficeColor.Parse("1F4E79")).Color(OfficeColor.White);
         sheet.Range("A1:B15").Border(ExcelBorderStyle.Thin, OfficeColor.Parse("A6A6A6"));
         sheet.Range("A2:A15").Italic().FontFamily("Calibri").FontSize(OfficeLength.Points(10));
         sheet.Range("B2:B15").HorizontalAlignment(ExcelHorizontalAlignment.Right).VerticalAlignment(ExcelVerticalAlignment.Center);

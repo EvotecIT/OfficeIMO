@@ -74,7 +74,7 @@ internal static class OfficeImoLanes {
             for (int row = 1; row <= Workloads.TableRows; row++) {
                 for (int column = 1; column <= 4; column++) sheet.Cell(top + row, column).Value(table * 1000 + row * 4 + column);
             }
-            sheet.AddTable($"A{top}:D{top + Workloads.TableRows}", hasHeader: true, name: "Table" + table.ToString(CultureInfo.InvariantCulture));
+            sheet.AddTable($"A{top}:D{top + Workloads.TableRows}", hasHeaderRow: true, name: "Table" + table.ToString(CultureInfo.InvariantCulture));
         }
         for (int name = 1; name <= Workloads.DefinedNames; name++) {
             document.SetNamedRange("Name" + name.ToString(CultureInfo.InvariantCulture), $"Data!$A${name}:$D${name}");

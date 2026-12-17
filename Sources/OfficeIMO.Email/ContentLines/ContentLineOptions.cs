@@ -21,7 +21,11 @@ public sealed class ContentLineLoadOptions {
     public Encoding Encoding { get; set; } = new UTF8Encoding(false, true);
 
     /// <summary>Creates an independent copy.</summary>
-    public ContentLineLoadOptions Clone() => (ContentLineLoadOptions)MemberwiseClone();
+    public ContentLineLoadOptions Clone() {
+        var copy = (ContentLineLoadOptions)MemberwiseClone();
+        if (Encoding is { IsReadOnly: false }) copy.Encoding = (System.Text.Encoding)Encoding.Clone();
+        return copy;
+    }
 
     internal ContentLineLoadOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
@@ -56,7 +60,7 @@ public sealed class ContentLineSaveOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new ContentLineSaveOptions { FoldAtOctets = FoldAtOctets, Encoding = Encoding };
+        var copy = new ContentLineSaveOptions { FoldAtOctets = FoldAtOctets, Encoding = Encoding is { IsReadOnly: false } ? (System.Text.Encoding)Encoding.Clone() : Encoding };
         CopyOutputOptionsTo(copy);
         return copy;
     }

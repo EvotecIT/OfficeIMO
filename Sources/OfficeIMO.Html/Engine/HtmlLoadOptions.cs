@@ -116,7 +116,7 @@ public sealed class HtmlLoadOptions {
             OnReport = OnReport,
             ParserProvider = ParserProvider,
             EncodingProvider = EncodingProvider,
-            Encoding = Encoding,
+            Encoding = Encoding is { IsReadOnly: false } ? (System.Text.Encoding)Encoding.Clone() : Encoding,
             Profile = Profile,
             Trust = Trust,
             BaseUri = BaseUri,

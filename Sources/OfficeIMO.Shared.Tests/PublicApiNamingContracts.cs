@@ -384,7 +384,6 @@ public sealed class PublicApiNamingContracts {
             typeof(WordDocumentCleanupOptions),
             typeof(WordImageFillMode),
             typeof(WordTableOfContentsStyle),
-            typeof(WordHyperlinkTargetFrame),
             typeof(WordTextMatchType),
             typeof(WordTextWrapping),
             typeof(ExcelApplicationProperties),

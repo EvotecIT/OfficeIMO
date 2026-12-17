@@ -377,7 +377,7 @@ internal static partial class CsvParser
         {
             CsvParsingSettings options = _options;
             bool canReadW3CFieldsHeader = _emittedRecordCount <= GetParserInitialRecordsToSkip(options) &&
-                options.HasHeaderRow && options.Header is null && options.RecognizeW3CFieldsHeader;
+                options.HasHeaderRow && options.Headers is null && options.RecognizeW3CFieldsHeader;
             // Compare the marker as bytes: decoding a fixed-length prefix can split a character.
             ReadOnlySpan<byte> marker = "#Fields:"u8;
             if (canReadW3CFieldsHeader && firstLine.Length >= marker.Length &&
@@ -387,7 +387,7 @@ internal static partial class CsvParser
             }
 
             return options.SkipCommentRows ||
-                (options.HasHeaderRow && options.Header is null && options.SkipCommentRowsBeforeHeader &&
+                (options.HasHeaderRow && options.Headers is null && options.SkipCommentRowsBeforeHeader &&
                     _emittedRecordCount <= GetParserInitialRecordsToSkip(options));
         }
 

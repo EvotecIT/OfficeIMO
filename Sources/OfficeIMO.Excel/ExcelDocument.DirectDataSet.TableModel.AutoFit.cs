@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private sealed partial class DirectDataSetTableModel {
             internal double[] CalculateColumnWidths(
-                bool includeHeaders,
+                bool includeHeaderRow,
                 Func<DateTimeOffset, DateTime> dateTimeOffsetWriteStrategy,
                 CancellationToken ct,
                 IReadOnlyList<int>? columnIndexes = null) {
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
                     return widths;
                 }
 
-                if (includeHeaders) {
+                if (includeHeaderRow) {
                     if (selectedColumnIndexes == null) {
                         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
                             widths[columnIndex] = Math.Max(widths[columnIndex], EstimateAutoFitWidth(GetColumnName(columnIndex)));

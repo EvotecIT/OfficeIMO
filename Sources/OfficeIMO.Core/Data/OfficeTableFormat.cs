@@ -59,10 +59,10 @@ public sealed class OfficeTableReadRequest {
 /// <summary>One table handed to <see cref="OfficeTableFormat.Write"/>.</summary>
 public sealed class OfficeTable {
     /// <summary>Creates a table.</summary>
-    public OfficeTable(string name, DbDataReader rows, bool includeHeader = true) {
+    public OfficeTable(string name, DbDataReader rows, bool includeHeaderRow = true) {
         Name = name ?? throw new ArgumentNullException(nameof(name));
         Rows = rows ?? throw new ArgumentNullException(nameof(rows));
-        IncludeHeader = includeHeader;
+        IncludeHeaderRow = includeHeaderRow;
     }
 
     /// <summary>Gets the table name. Providers adjust it to what the format allows.</summary>
@@ -72,5 +72,5 @@ public sealed class OfficeTable {
     public DbDataReader Rows { get; }
 
     /// <summary>Gets whether the field names are written as the first row.</summary>
-    public bool IncludeHeader { get; }
+    public bool IncludeHeaderRow { get; }
 }

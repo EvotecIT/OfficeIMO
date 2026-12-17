@@ -77,7 +77,7 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
         if (BoundSwitch(nameof(Bold)) is bool bold) run.Bold(bold);
         if (BoundSwitch(nameof(Italic)) is bool italic) run.Italic(italic);
         if (BoundSwitch(nameof(Strikethrough)) is bool strike) run.Strikethrough(strike);
-        if (Underline.HasValue) run.Underline(Underline.Value);
+        if (Underline.HasValue) run.UnderlineStyle(Underline.Value);
         var running = OfficeDocumentContext.Find<PdfRunningTextContent>();
         if (running != null && Document == null) { running.Run(run); return; }
         var runs = OfficeDocumentContext.Find<List<PdfTextRun>>();

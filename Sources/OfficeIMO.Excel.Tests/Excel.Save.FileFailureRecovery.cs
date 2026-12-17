@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                 DataTable table = data.Tables.Add("Report");
                 table.Columns.Add("Name", typeof(string));
                 table.Rows.Add("Before file failure");
-                document.InsertDataSet(data, createTables: false, includeHeaders: false,
+                document.InsertDataSet(data, createTables: false, includeHeaderRow: false,
                     includeAutoFilter: false, autoFit: false);
                 return document;
             }

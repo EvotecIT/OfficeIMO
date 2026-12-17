@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests
                 (reportBuilder11).Finish(autoFitColumns: false);
             }
 
-            report!.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFF00"));
+            report!.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).Color(global::OfficeIMO.OfficeColor.Parse("FFFF00"));
             string svg = System.Text.Encoding.UTF8.GetString(report.Range("A1:B2").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
             int headerTextIndex = svg.IndexOf(">Name</text>", StringComparison.Ordinal);
             Assert.True(headerTextIndex > 0);

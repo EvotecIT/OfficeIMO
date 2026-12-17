@@ -11,7 +11,8 @@ namespace OfficeIMO.Csv;
 /// <see cref="CsvDocument.Parse(string, CsvLoadOptions?, CancellationToken)"/> and the
 /// forward-only <see cref="CsvDataReader"/>. <see cref="ParallelProcessing"/> applies to data readers only.
 /// </summary>
-public sealed class CsvLoadOptions
+[PowerForge.Fluent.Fluent]
+public sealed partial class CsvLoadOptions
 {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
@@ -55,14 +56,14 @@ public sealed class CsvLoadOptions
 
     /// <summary>
     /// Gets or sets whether the first record in the file represents the header row. Default is <c>true</c>.
-    /// Ignored when <see cref="Header"/> is provided; in that case the first record is treated as data.
+    /// Ignored when <see cref="Headers"/> is provided; in that case the first record is treated as data.
     /// </summary>
     public bool HasHeaderRow { get => Parsing.HasHeaderRow; set => Parsing.HasHeaderRow = value; }
 
     /// <summary>
     /// Gets or sets explicit header names to use for the CSV data. When provided, no input row is consumed as the header.
     /// </summary>
-    public string[]? Header { get => Parsing.Header; set => Parsing.Header = value; }
+    public string[]? Headers { get => Parsing.Headers; set => Parsing.Headers = value; }
 
     /// <summary>
     /// Gets or sets the number of parsed records to skip before header discovery or data emission. Default is <c>0</c>.

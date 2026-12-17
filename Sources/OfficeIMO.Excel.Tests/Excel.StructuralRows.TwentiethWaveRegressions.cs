@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             originalSheet.Cell(3, 1).Value(20);
             originalSheet.AddTable(
                 "A1:B3",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "CalculatedData",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {

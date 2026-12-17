@@ -402,8 +402,8 @@ namespace OfficeIMO.PowerPoint {
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetBold(bool isBold = true) {
-            FormatRuns(run => run.Bold = isBold);
+        internal PowerPointParagraph SetBold(bool value = true) {
+            FormatRuns(run => run.Bold = value);
             return this;
         }
 
@@ -412,8 +412,8 @@ namespace OfficeIMO.PowerPoint {
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetItalic(bool isItalic = true) {
-            FormatRuns(run => run.Italic = isItalic);
+        internal PowerPointParagraph SetItalic(bool value = true) {
+            FormatRuns(run => run.Italic = value);
             return this;
         }
 
@@ -422,8 +422,8 @@ namespace OfficeIMO.PowerPoint {
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetUnderline(bool underline = true) {
-            FormatRuns(run => run.Underline = underline);
+        internal PowerPointParagraph SetUnderline(bool value = true) {
+            FormatRuns(run => run.Underline = value);
             return this;
         }
 
@@ -432,8 +432,8 @@ namespace OfficeIMO.PowerPoint {
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetStrikethrough(bool strikethrough = true) {
-            FormatRuns(run => run.Strikethrough = strikethrough);
+        internal PowerPointParagraph SetStrikethrough(bool value = true) {
+            FormatRuns(run => run.Strikethrough = value);
             return this;
         }
 
@@ -509,11 +509,12 @@ namespace OfficeIMO.PowerPoint {
                 return size.HasValue ? global::OfficeIMO.OfficeLength.Points(size.Value / 100D) : (global::OfficeIMO.OfficeLength?)null;
             }
             set {
+                int? size = value.HasValue ? ToSpacingPoints(value.Value) : null;
                 OfficeXmlNode properties = EnsureProperties();
                 properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "buSzPts");
                 properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "buSzPct");
                 if (value != null) {
-                    properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buSzPts", ATextParagraphPropertiesView.Order).SetInt32Attribute("val", ToSpacingPoints(value.Value));
+                    properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buSzPts", ATextParagraphPropertiesView.Order).SetInt32Attribute("val", size);
                 }
             }
         }
@@ -648,7 +649,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static int ToSpacingPoints(global::OfficeIMO.OfficeLength length) {
-            return (int)Math.Round(length.ToPoints() * 100);
+            double units = Math.Round(length.ToPoints() * 100D);
+            if (length < OfficeLength.Zero || units > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(length));
+            return (int)units;
         }
 
         private static global::OfficeIMO.OfficeLength? FromSpacingPoints(int? value) {
@@ -656,7 +659,9 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static int ToSpacingPercent(double multiplier) {
-            return (int)Math.Round(multiplier * 100000d);
+            double units = Math.Round(multiplier * 100000D);
+            if (double.IsNaN(units) || multiplier < 0D || units > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(multiplier));
+            return (int)units;
         }
 
         private static double? FromSpacingPercent(int? value) {

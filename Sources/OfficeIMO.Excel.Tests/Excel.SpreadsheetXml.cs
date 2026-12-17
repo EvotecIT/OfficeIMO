@@ -258,7 +258,7 @@ public sealed class ExcelSpreadsheetXmlTests {
                 // A workbook read from XML Spreadsheet 2003 saves back to it under the default loss policy.
                 Assert.Equal(Path.GetFullPath(path), loaded.Save().OutputPath);
 
-                loaded.Sheets[0].AddTable("A1:A2", hasHeader: true, name: "DataTable", style: ExcelTableStyle.TableStyleMedium9);
+                loaded.Sheets[0].AddTable("A1:A2", hasHeaderRow: true, name: "DataTable", style: ExcelTableStyle.TableStyleMedium9);
                 using var refused = new MemoryStream();
                 var options = new ExcelSaveOptions { Format = ExcelFileFormat.SpreadsheetMl2003 };
                 OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.Save(refused, options));
@@ -292,7 +292,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.Equal("C", document.Sheets[0].Cell(1, 3).GetValue<string>());
         Assert.Contains(result.Report.Diagnostics, item => item.Message.Contains("Unsupported"));
-        document.Sheets[0].AddTable("D1:F1", hasHeader: true, name: "DataTable", style: ExcelTableStyle.TableStyleMedium9);
+        document.Sheets[0].AddTable("D1:F1", hasHeaderRow: true, name: "DataTable", style: ExcelTableStyle.TableStyleMedium9);
         Assert.True(SpreadsheetXmlRoute.Export(document).HasLoss);
     }
 

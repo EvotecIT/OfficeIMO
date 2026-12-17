@@ -19,7 +19,7 @@ public sealed class ExcelPdfTextFormattingTests {
             .Superscript()
             .FontFamily("Aptos")
             .FontSize(global::OfficeIMO.OfficeLength.Points(14))
-            .FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         PdfCore.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,

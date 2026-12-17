@@ -163,8 +163,8 @@ namespace OfficeIMO.Pdf.Excel {
                 AutoFitColumns = AutoFitColumns,
                 PreserveColumnProportions = PreserveColumnProportions,
                 TypedColumns = TypedColumns,
-                NumericCulture = NumericCulture,
-                DateTimeCulture = DateTimeCulture,
+                NumericCulture = NumericCulture is { IsReadOnly: false } ? (System.Globalization.CultureInfo)NumericCulture.Clone() : NumericCulture,
+                DateTimeCulture = DateTimeCulture is { IsReadOnly: false } ? (System.Globalization.CultureInfo)DateTimeCulture.Clone() : DateTimeCulture,
                 TableContinuation = CopyTableContinuation(TableContinuation),
                 EmptyWorkbookSheetName = EmptyWorkbookSheetName,
                 HeaderRow = HeaderRow

@@ -255,10 +255,11 @@ internal static partial class RtfPdfConverter {
         var pdfRun = new PdfCore.PdfTextRun(
             text,
             bold: run.Bold,
-            underline: run.Underline,
+            underlineStyle: run.UnderlineStyle <= OfficeTextDecorationStyle.Words ? run.UnderlineStyle : OfficeTextDecorationStyle.Single,
+            decorationColor: run.Underline && !run.Strikethrough ? RtfPdfMapping.ToPdfColor(document, run.UnderlineColorIndex) : null,
             color: foreground,
             italic: run.Italic,
-            strikethrough: run.Strikethrough || run.DoubleStrikethrough,
+            strikethroughStyle: run.StrikethroughStyle,
             fontSize: run.FontSize,
             standardFont: font,
             fontFamily: state.ResolveFontFamily(run.FontId),
@@ -278,9 +279,9 @@ internal static partial class RtfPdfConverter {
     private static void ReportUnsupportedRunFormatting(RtfRun run, RtfPdfExportOptions options) {
         var features = new List<string>();
         if (run.Hidden && options.Includes(RtfPdfContent.HiddenText)) features.Add("hidden-visibility");
-        if ((run.UnderlineStyle != OfficeTextDecorationStyle.None && run.UnderlineStyle != OfficeTextDecorationStyle.Single)
-            || run.UnderlineColorIndex.HasValue) features.Add("underline-style-or-color");
-        if (run.DoubleStrikethrough) features.Add("double-strike");
+        // PDF shares one decoration color between the underline and strike.
+        if (run.UnderlineStyle > OfficeTextDecorationStyle.Words
+            || (run.Underline && run.Strikethrough && run.UnderlineColorIndex is > 0)) features.Add("underline-style-or-color");
         if (run.Outline || run.Shadow || run.Emboss || run.Imprint || run.CapsStyle != RtfCapsStyle.None) {
             features.Add("text-effects");
         }

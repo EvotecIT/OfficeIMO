@@ -36,7 +36,7 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(expected.Vertical == OfficeTextVerticalAlignment.Center ? OfficeTextVerticalAlignment.Center : OfficeTextVerticalAlignment.Bottom,
                     cell.VerticalAlignment);
             }
-            Assert.Equal(new[] { 800, 680, 680, 640 }, target.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
+            Assert.Equal(new[] { 800, 680, 680, 640 }, target.RowHeights.Select(height => checked((int)(height?.ToTwips() ?? 0))));
             Assert.Equal((short)40, checked((short?)(target.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
             Assert.Equal((short)0, checked((short?)(target.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, target.Rows[0].Cells[0].VerticalAlignment);

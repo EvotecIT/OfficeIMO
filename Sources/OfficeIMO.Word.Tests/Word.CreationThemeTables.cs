@@ -156,7 +156,7 @@ public class WordCreationThemeTables {
     [InlineData("text")]
     public void HeaderlessRoutesDisableHeaderTreatment(string route) {
         using var document = WordDocument.Create();
-        WordTable table = AddRows(document, route, new WordTableOptions { Style = WordTableStyle.OfficeIMOModern, IncludeHeaders = false });
+        WordTable table = AddRows(document, route, new WordTableOptions { Style = WordTableStyle.OfficeIMOModern, IncludeHeaderRow = false });
         Assert.False(table.ConditionalFormattingFirstRow);
         Assert.False(table.Rows[0].RepeatHeaderRow);
         var native = ReadNative(document.ToBytes());

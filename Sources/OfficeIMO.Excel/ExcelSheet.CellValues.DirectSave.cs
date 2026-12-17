@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
                     candidate.ColumnNames,
                     candidate.ColumnTypes,
                     candidate.Rows,
-                    candidate.IncludeHeaders,
+                    candidate.IncludeHeaderRow,
                     candidate.Range,
                     includeCellReferences: candidate.IncludeCellReferences,
                     preserveMissingValues: preserveMissingValues);
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
                     candidate.ColumnCount,
                     candidate.RowCount,
                     candidate.ValuesMatchColumnTypes,
-                    candidate.IncludeHeaders,
+                    candidate.IncludeHeaderRow,
                     candidate.Range,
                     includeCellReferences: candidate.IncludeCellReferences,
                     preserveMissingValues: preserveMissingValues);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
                     candidate.ColumnNames,
                     candidate.ColumnTypes,
                     candidate.Rows,
-                    candidate.IncludeHeaders,
+                    candidate.IncludeHeaderRow,
                     candidate.Range,
                     includeCellReferences: candidate.IncludeCellReferences,
                     preserveMissingValues: preserveMissingValues)
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
                     candidate.ColumnCount,
                     candidate.RowCount,
                     candidate.ValuesMatchColumnTypes,
-                    candidate.IncludeHeaders,
+                    candidate.IncludeHeaderRow,
                     candidate.Range,
                     includeCellReferences: candidate.IncludeCellReferences,
                     preserveMissingValues: preserveMissingValues);
@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            candidate = new DirectCellValuesSaveCandidate(headers, columnTypes, values, columnCount, rowCount, valuesMatchColumnTypes, includeHeaders: true, range: string.Empty);
+            candidate = new DirectCellValuesSaveCandidate(headers, columnTypes, values, columnCount, rowCount, valuesMatchColumnTypes, includeHeaderRow: true, range: string.Empty);
             return true;
         }
 
@@ -202,14 +202,14 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            bool includeHeaders = CanTreatFirstCellValuesRowAsHeaders(cells, columnCount, rowCount);
-            if (!includeHeaders
+            bool includeHeaderRow = CanTreatFirstCellValuesRowAsHeaders(cells, columnCount, rowCount);
+            if (!includeHeaderRow
                 && mode != ExcelExecutionMode.Parallel
                 && FirstCellValuesRowLooksLikeHeaderText(cells, columnCount)) {
                 return false;
             }
 
-            int dataStartIndex = includeHeaders ? columnCount : 0;
+            int dataStartIndex = includeHeaderRow ? columnCount : 0;
             bool useFlatSnapshot = cells.Count - dataStartIndex <= DirectCellValuesFlatSnapshotCellLimit;
             Type[] columnTypes;
             object?[]? values = null;
@@ -228,20 +228,20 @@ namespace OfficeIMO.Excel {
 
             var columnNames = new string[columnCount];
             for (int column = 0; column < columnCount; column++) {
-                columnNames[column] = includeHeaders
+                columnNames[column] = includeHeaderRow
                     ? OfficeIMO.OfficeRoundTripNumberText.FormatObject(cells[column].Value, CultureInfo.InvariantCulture) ?? string.Empty
                     : "Column" + (column + 1).ToString(CultureInfo.InvariantCulture);
             }
 
             string range = ExcelA1.CellReference(1, 1) + ":" + ExcelA1.CellReference(rowCount, columnCount);
             candidate = values != null
-                ? new DirectCellValuesSaveCandidate(columnNames, columnTypes, values, columnCount, dataRowCount, valuesMatchColumnTypes, includeHeaders, range)
-                : new DirectCellValuesSaveCandidate(columnNames, columnTypes, rows!, includeHeaders, range);
+                ? new DirectCellValuesSaveCandidate(columnNames, columnTypes, values, columnCount, dataRowCount, valuesMatchColumnTypes, includeHeaderRow, range)
+                : new DirectCellValuesSaveCandidate(columnNames, columnTypes, rows!, includeHeaderRow, range);
             return true;
         }
 
         private sealed class DirectCellValuesSaveCandidate {
-            internal DirectCellValuesSaveCandidate(string[] columnNames, Type[] columnTypes, object?[][] rows, bool includeHeaders, string range) {
+            internal DirectCellValuesSaveCandidate(string[] columnNames, Type[] columnTypes, object?[][] rows, bool includeHeaderRow, string range) {
                 ColumnNames = columnNames;
                 ColumnTypes = columnTypes;
                 Rows = rows;
@@ -249,7 +249,7 @@ namespace OfficeIMO.Excel {
                 RowCount = rows.Length;
                 ValuesMatchColumnTypes = false;
                 IncludeCellReferences = ShouldIncludeDirectCellValuesReferences(RowCount, ColumnCount);
-                IncludeHeaders = includeHeaders;
+                IncludeHeaderRow = includeHeaderRow;
                 Range = range;
             }
 
@@ -260,7 +260,7 @@ namespace OfficeIMO.Excel {
                 int columnCount,
                 int rowCount,
                 bool valuesMatchColumnTypes,
-                bool includeHeaders,
+                bool includeHeaderRow,
                 string range) {
                 ColumnNames = columnNames;
                 ColumnTypes = columnTypes;
@@ -269,7 +269,7 @@ namespace OfficeIMO.Excel {
                 RowCount = rowCount;
                 ValuesMatchColumnTypes = valuesMatchColumnTypes;
                 IncludeCellReferences = ShouldIncludeDirectCellValuesReferences(RowCount, ColumnCount);
-                IncludeHeaders = includeHeaders;
+                IncludeHeaderRow = includeHeaderRow;
                 Range = range;
             }
 
@@ -289,14 +289,14 @@ namespace OfficeIMO.Excel {
 
             internal bool IncludeCellReferences { get; }
 
-            internal bool IncludeHeaders { get; }
+            internal bool IncludeHeaderRow { get; }
 
             internal string Range { get; }
 
             internal DirectCellValuesSaveCandidate WithRange(string range) {
                 return Rows != null
-                    ? new DirectCellValuesSaveCandidate(ColumnNames, ColumnTypes, Rows, IncludeHeaders, range)
-                    : new DirectCellValuesSaveCandidate(ColumnNames, ColumnTypes, Values!, ColumnCount, RowCount, ValuesMatchColumnTypes, IncludeHeaders, range);
+                    ? new DirectCellValuesSaveCandidate(ColumnNames, ColumnTypes, Rows, IncludeHeaderRow, range)
+                    : new DirectCellValuesSaveCandidate(ColumnNames, ColumnTypes, Values!, ColumnCount, RowCount, ValuesMatchColumnTypes, IncludeHeaderRow, range);
             }
         }
 

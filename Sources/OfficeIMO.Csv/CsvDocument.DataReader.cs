@@ -489,7 +489,7 @@ public sealed partial class CsvDocument
     private static bool CanUseSinglePassFileDataReader(CsvLoadOptions options) =>
         options.Mode == CsvLoadMode.Stream &&
         options.HasHeaderRow &&
-        options.Header is null &&
+        options.Headers is null &&
         options.SkipInitialRecords == 0 &&
         !options.DetectDelimiter &&
         (!options.InferSchema || options.Schema is not null);
@@ -501,7 +501,7 @@ public sealed partial class CsvDocument
         out CsvDataReader? dataReader)
     {
         if (options.HasHeaderRow ||
-            options.Header is not null ||
+            options.Headers is not null ||
             options.DetectDelimiter ||
             options.Schema is not null ||
             options.InferSchema ||
@@ -545,7 +545,7 @@ public sealed partial class CsvDocument
         CsvLoadOptions options) =>
         (CanUseSinglePassFileDataReader(options)
             || (options.Mode == CsvLoadMode.Stream
-                && (options.Header is not null || !options.HasHeaderRow)
+                && (options.Headers is not null || !options.HasHeaderRow)
                 && options.SkipInitialRecords == 0
                 && !options.DetectDelimiter))
         && !options.InferSchema

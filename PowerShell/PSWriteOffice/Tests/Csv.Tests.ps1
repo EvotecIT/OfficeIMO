@@ -284,7 +284,7 @@ Describe 'CSV cmdlets' {
 
         $imported.Count | Should -Be 2
         $imported[1].Name | Should -Be 'Beta'
-        $document.Header | Should -Be @('Name', 'Value')
+        $document.Headers | Should -Be @('Name', 'Value')
         $table.Rows.Count | Should -Be 2
         $table.Rows[0]['Value'] | Should -Be '1'
     }
@@ -1396,7 +1396,7 @@ Describe 'CSV cmdlets' {
         $data = Import-OfficeCsv -Path $path -DetectDelimiter
 
         $document.Delimiter | Should -Be ';'
-        $document.Header | Should -Be @('Field1', 'Field2', 'Field3')
+        $document.Headers | Should -Be @('Field1', 'Field2', 'Field3')
         $data[0].Field2 | Should -Be '5,6,7,8'
     }
 
@@ -1408,7 +1408,7 @@ Describe 'CSV cmdlets' {
         $data = Import-OfficeCsv -Path $path -DetectDelimiter -SkipRows 1
 
         $document.Delimiter | Should -Be ';'
-        $document.Header | Should -Be @('Name', 'Value')
+        $document.Headers | Should -Be @('Name', 'Value')
         $data[0].Value | Should -Be '1'
     }
 
@@ -1461,7 +1461,7 @@ Describe 'CSV cmdlets' {
 
         $document = Import-OfficeCsv -As Document -LiteralPath $path
 
-        $document.Header | Should -Be @('Name', 'Value')
+        $document.Headers | Should -Be @('Name', 'Value')
         $document.AsEnumerable().Count | Should -Be 1
     }
 
@@ -1471,7 +1471,7 @@ Describe 'CSV cmdlets' {
 
         $document = Import-OfficeCsv -As Document -Path $path
 
-        $document.Header | Should -Be @('Name', 'Value')
+        $document.Headers | Should -Be @('Name', 'Value')
         $document.AsEnumerable().Count | Should -Be 1
     }
 
@@ -1501,7 +1501,7 @@ Describe 'CSV cmdlets' {
         $documents = @(Import-OfficeCsv -As Document -Path $paths)
 
         $documents.Count | Should -Be 2
-        $documents[0].Header | Should -Be @('Name', 'Value')
+        $documents[0].Headers | Should -Be @('Name', 'Value')
         @($documents[1].AsEnumerable())[0]['Name'] | Should -Be 'Beta'
     }
 
@@ -1572,7 +1572,7 @@ Describe 'CSV cmdlets' {
         $data.Count | Should -Be 2
         $data[0].Column1 | Should -Be 'Alpha'
         $data[0].Column2 | Should -Be '1'
-        $document.Header | Should -Be @('Column1', 'Column2')
+        $document.Headers | Should -Be @('Column1', 'Column2')
         @($document.AsEnumerable()).Count | Should -Be 2
     }
 
@@ -1586,7 +1586,7 @@ Describe 'CSV cmdlets' {
 
         $data.Count | Should -Be 1
         $data[0].Name | Should -Be 'Alpha'
-        $document.Header | Should -Be @('Name', 'Value')
+        $document.Headers | Should -Be @('Name', 'Value')
         $fromText[0].Name | Should -Be 'Beta'
     }
 
@@ -1628,7 +1628,7 @@ Describe 'CSV cmdlets' {
     It 'recognizes W3C fields headers when loading CSV documents' {
         $document = ConvertFrom-OfficeCsv -As Document -InputObject "#Version: 1.0`n#Fields: date time cs-uri`n2026-06-24 12:00 /index" -Delimiter ' '
 
-        $document.Header | Should -Be @('date', 'time', 'cs-uri')
+        $document.Headers | Should -Be @('date', 'time', 'cs-uri')
         $row = @($document.AsEnumerable())[0]
         $row['cs-uri'] | Should -Be '/index'
     }
@@ -1636,7 +1636,7 @@ Describe 'CSV cmdlets' {
     It 'can treat a leading comment row as the header when requested' {
         $document = ConvertFrom-OfficeCsv -As Document -InputObject "#Name,Value`nAlpha,1" -NoSkipCommentRowsBeforeHeader
 
-        $document.Header | Should -Be @('#Name', 'Value')
+        $document.Headers | Should -Be @('#Name', 'Value')
         $row = @($document.AsEnumerable())[0]
         $row['#Name'] | Should -Be 'Alpha'
     }
@@ -1648,7 +1648,7 @@ Describe 'CSV cmdlets' {
         $data = @(Import-OfficeCsv -Path $path)
         $document = Import-OfficeCsv -As Document -Path $path
 
-        $document.Header | Should -Be @('#Tag', 'Name')
+        $document.Headers | Should -Be @('#Tag', 'Name')
         $data.Count | Should -Be 1
         $data[0].'#Tag' | Should -Be '10'
         $data[0].Name | Should -Be 'Alpha'
@@ -1727,7 +1727,7 @@ Describe 'CSV cmdlets' {
         $document = Import-OfficeCsv -As Document -Path $path -Delimiter '||'
         $data = @(Import-OfficeCsv -Path $path -Delimiter '||')
 
-        $document.Header | Should -Be @('Name', 'Value')
+        $document.Headers | Should -Be @('Name', 'Value')
         $data.Count | Should -Be 1
         $data[0].Name | Should -Be 'Alpha'
         $data[0].Value | Should -Be 'one||two'

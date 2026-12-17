@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                 document.Execution.SaveWorksheetAfterAutoFit = false;
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Id", item => item.Id), ("Region", item => item.Region), ("CreatedOn", item => item.CreatedOn), ("Amount", item => item.Amount));
-                sheet.AddTable("A1:D3", hasHeader: true, name: "SalesData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:D3", hasHeaderRow: true, name: "SalesData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sheet.AutoFitColumns();
             }
 
@@ -277,7 +277,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Sales");
                 sheet.WriteData(rows, ("Id", item => item.Id), ("Region", item => item.Region), ("CreatedOn", item => item.CreatedOn), ("Amount", item => item.Amount));
                 sheet.SortUsedRangeByHeader("Amount", ascending: false);
-                sheet.AddTable("A1:D4", hasHeader: true, name: "SalesExport", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:D4", hasHeaderRow: true, name: "SalesExport", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.Range("A1:D4").AutoFilter().Column(1U).Equals(new[] { "West", "South" });
                 sheet.View.Freeze(topRows: 1, leftColumns: 0);
                 sheet.AutoFitColumns();

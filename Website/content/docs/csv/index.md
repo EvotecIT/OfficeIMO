@@ -25,7 +25,7 @@ using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .Delimiter(',')
-    .Header("Name", "Age", "City")
+    .Headers("Name", "Age", "City")
     .AddRow("Alice", "30", "New York")
     .AddRow("Bob", "25", "London")
     .AddRow("Carol", "35", "Tokyo");
@@ -157,7 +157,7 @@ using OfficeIMO.Csv;
 var csv = CsvDocument.Load("people.csv");
 csv.Save("output.csv", new CsvSaveOptions {
     Delimiter = ',',
-    IncludeHeader = true,
+    IncludeHeaderRow = true,
     Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)
 });
 ```
@@ -195,7 +195,7 @@ using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .Culture(new CultureInfo("fr-FR"))
-    .Header("Produit", "Prix")
+    .Headers("Produit", "Prix")
     .AddRow("Widget A", "9,99")   // French decimal separator
     .AddRow("Widget B", "14,99");
 ```

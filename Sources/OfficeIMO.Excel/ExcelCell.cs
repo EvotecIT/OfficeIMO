@@ -175,8 +175,8 @@ namespace OfficeIMO.Excel {
         /// Sets or clears bold font style.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetBold(bool bold = true) {
-            Sheet.CellBold(Row, Column, bold);
+        internal ExcelCell SetBold(bool value = true) {
+            Sheet.CellBold(Row, Column, value);
             return this;
         }
 
@@ -184,8 +184,8 @@ namespace OfficeIMO.Excel {
         /// Sets or clears italic font style.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetItalic(bool italic = true) {
-            Sheet.CellItalic(Row, Column, italic);
+        internal ExcelCell SetItalic(bool value = true) {
+            Sheet.CellItalic(Row, Column, value);
             return this;
         }
 
@@ -193,8 +193,8 @@ namespace OfficeIMO.Excel {
         /// Sets or clears underline font style.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetUnderline(bool underline = true) {
-            Sheet.CellUnderline(Row, Column, underline);
+        internal ExcelCell SetUnderline(bool value = true) {
+            Sheet.CellUnderline(Row, Column, value);
             return this;
         }
 
@@ -202,8 +202,8 @@ namespace OfficeIMO.Excel {
         /// Sets the native Excel underline style.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetUnderlineStyle(OfficeTextDecorationStyle underlineStyle) {
-            Sheet.CellUnderline(Row, Column, underlineStyle);
+        internal ExcelCell SetUnderlineStyle(OfficeTextDecorationStyle? value) {
+            Sheet.CellUnderline(Row, Column, value ?? OfficeTextDecorationStyle.None);
             return this;
         }
 
@@ -211,8 +211,8 @@ namespace OfficeIMO.Excel {
         /// Sets or clears strikethrough font style.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetStrikethrough(bool strikethrough = true) {
-            Sheet.CellStrikethrough(Row, Column, strikethrough);
+        internal ExcelCell SetStrikethrough(bool value = true) {
+            Sheet.CellStrikethrough(Row, Column, value);
             return this;
         }
 
@@ -220,8 +220,8 @@ namespace OfficeIMO.Excel {
         /// Sets the native Excel baseline, superscript, or subscript alignment.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetBaseline(OfficeTextBaseline alignment) {
-            Sheet.CellVerticalTextAlignment(Row, Column, alignment);
+        internal ExcelCell SetBaseline(OfficeTextBaseline? value) {
+            Sheet.CellVerticalTextAlignment(Row, Column, value ?? OfficeTextBaseline.Normal);
             return this;
         }
 
@@ -254,8 +254,13 @@ namespace OfficeIMO.Excel {
         /// Sets the font family name.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetFontFamily(string fontFamily) {
-            ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
+        internal ExcelCell SetFontFamily(string? value) {
+            if (value is null) {
+                Sheet.ClearFontProperty(Row, Column, "name");
+                return this;
+            }
+            var fontFamily = value;
+            ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(value), "Font name");
             Sheet.CellFontName(Row, Column, fontFamily);
             return this;
         }
@@ -264,7 +269,12 @@ namespace OfficeIMO.Excel {
         /// Sets a positive physical font size.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetFontSize(OfficeLength fontSize) {
+        internal ExcelCell SetFontSize(OfficeLength? value) {
+            if (value is null) {
+                Sheet.ClearFontProperty(Row, Column, "sz");
+                return this;
+            }
+            var fontSize = value.Value;
             Sheet.CellFontSize(Row, Column, fontSize);
             return this;
         }
@@ -273,22 +283,27 @@ namespace OfficeIMO.Excel {
         /// Sets the font color using a hex color value.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetFontColor(OfficeColor color) {
+        internal ExcelCell SetColor(OfficeColor? value) {
+            if (value is null) {
+                Sheet.ClearFontProperty(Row, Column, "color");
+                return this;
+            }
+            var color = value.Value;
             Sheet.CellFontColor(Row, Column, color);
             return this;
         }
 
         /// <summary>Sets the horizontal alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
-            Sheet.CellAlign(Row, Column, alignment);
+        internal ExcelCell SetHorizontalAlignment(ExcelHorizontalAlignment? value) {
+            Sheet.CellAlign(Row, Column, value ?? ExcelHorizontalAlignment.General);
             return this;
         }
 
         /// <summary>Sets the vertical alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelCell SetVerticalAlignment(ExcelVerticalAlignment alignment) {
-            Sheet.CellVerticalAlign(Row, Column, alignment);
+        internal ExcelCell SetVerticalAlignment(ExcelVerticalAlignment? value) {
+            Sheet.CellVerticalAlign(Row, Column, value ?? ExcelVerticalAlignment.Bottom);
             return this;
         }
 
@@ -526,8 +541,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sorts the range by a 1-based column offset.
         /// </summary>
-        public ExcelRange SortByColumn(int columnOffset, bool ascending = true, bool hasHeader = true) {
-            Sheet.SortRangeByColumn(SingleArea(nameof(SortByColumn)), columnOffset, ascending, hasHeader);
+        public ExcelRange SortByColumn(int columnOffset, bool ascending = true, bool hasHeaderRow = true) {
+            Sheet.SortRangeByColumn(SingleArea(nameof(SortByColumn)), columnOffset, ascending, hasHeaderRow);
             return this;
         }
 
@@ -662,7 +677,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a font color to every cell in the range.
         /// </summary>
-        internal ExcelRange SetColor(OfficeColor color) {
+        internal ExcelRange SetColor(OfficeColor? value) {
+            if (value is null) {
+                Sheet.StyleCells(this, ExcelStyleOperation.ClearFontProperty("color"));
+                return this;
+            }
+            var color = value.Value;
             Sheet.StyleCells(this, Sheet.FontColorStyle(color));
             return this;
         }
@@ -670,8 +690,13 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a font family name to every cell in the range.
         /// </summary>
-        internal ExcelRange SetFontFamily(string fontFamily) {
-            ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
+        internal ExcelRange SetFontFamily(string? value) {
+            if (value is null) {
+                Sheet.StyleCells(this, ExcelStyleOperation.ClearFontProperty("name"));
+                return this;
+            }
+            var fontFamily = value;
+            ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(value), "Font name");
             if (!string.IsNullOrWhiteSpace(fontFamily)) Sheet.StyleCells(this, ExcelStyleOperation.FontName(fontFamily));
             return this;
         }
@@ -679,8 +704,13 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a positive physical font size to every cell in the range.
         /// </summary>
-        internal ExcelRange SetFontSize(OfficeLength fontSize) {
-            if (fontSize <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize), "Font size must be positive.");
+        internal ExcelRange SetFontSize(OfficeLength? value) {
+            if (value is null) {
+                Sheet.StyleCells(this, ExcelStyleOperation.ClearFontProperty("sz"));
+                return this;
+            }
+            var fontSize = value.Value;
+            if (fontSize <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(value), "Font size must be positive.");
             Sheet.StyleCells(this, ExcelStyleOperation.FontSize(fontSize));
             return this;
         }
@@ -1015,15 +1045,15 @@ namespace OfficeIMO.Excel {
         /// Sorts table rows by a 1-based column offset.
         /// </summary>
         public ExcelTable SortByColumn(int columnOffset, bool ascending = true) {
-            AsRange().SortByColumn(columnOffset, ascending, hasHeader: true);
+            AsRange().SortByColumn(columnOffset, ascending, hasHeaderRow: true);
             return this;
         }
 
         /// <summary>
         /// Resolves a data-column range in this table by its header text.
         /// </summary>
-        public ExcelRange Column(string headerName, bool includeHeader = false, bool normalizeHeader = true) {
-            string range = Sheet.GetColumnRangeByHeader(headerName, NameOrRange, headerRow: 0, includeHeader, normalizeHeader);
+        public ExcelRange Column(string headerName, bool includeHeaderRow = false, bool normalizeHeader = true) {
+            string range = Sheet.GetColumnRangeByHeader(headerName, NameOrRange, headerRow: 0, includeHeaderRow, normalizeHeader);
             return Sheet.Range(range);
         }
     }

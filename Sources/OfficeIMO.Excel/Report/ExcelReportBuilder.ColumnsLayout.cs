@@ -32,8 +32,8 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Adds vertical space.</summary>
-            /// <param name="rows">Number of rows to skip (minimum 1).</param>
-            public ColumnComposer Spacer(int rows = 1) { _row += Math.Max(1, rows); return this; }
+            /// <param name="rows">Number of rows to skip. Nonpositive values use the theme spacing.</param>
+            public ColumnComposer Spacer(int rows = -1) { _row += rows > 0 ? rows : _theme.DefaultSpacingRows; return this; }
 
             /// <summary>Writes a section header cell using the current theme's section style.</summary>
             public ColumnComposer Section(string text) {
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
                 if (rows.Count == 0) {
                     _sheet.Cell(_row, _baseCol).SetValue("(no data)");
                     _row++;
-                    return _sheet.AddTable($"{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}:{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}", hasHeader: false, name: title ?? "Table", style: style, includeAutoFilter: false);
+                    return _sheet.AddTable($"{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}:{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}", hasHeaderRow: false, name: title ?? "Table", style: style, includeAutoFilter: false);
                 }
 
                 List<string> paths = opts.Columns == null
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
                 if (paths.Count == 0) {
                     _sheet.Cell(_row, _baseCol).SetValue("(no tabular columns)");
                     _row++;
-                    return _sheet.AddTable($"{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}:{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}", hasHeader: false, name: title ?? "Table", style: style, includeAutoFilter: false);
+                    return _sheet.AddTable($"{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}:{ExcelReportBuilder.ColumnLetter(_baseCol)}{_row - 1}", hasHeaderRow: false, name: title ?? "Table", style: style, includeAutoFilter: false);
                 }
 
                 int headerRow = _row;
@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel {
                 string range = start + ":" + end;
 
                 string tableName = title ?? "Table";
-                _sheet.AddTable(range, hasHeader: true, name: tableName, style: style, includeAutoFilter: autoFilter);
+                _sheet.AddTable(range, hasHeaderRow: true, name: tableName, style: style, includeAutoFilter: autoFilter);
 
                 var viz = new ExcelTableVisualOptions(); visuals?.Invoke(viz);
                 _sheet.SetTableStyle(range, style, viz.ShowFirstColumn, viz.ShowLastColumn, viz.ShowRowStripes, viz.ShowColumnStripes);

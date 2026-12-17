@@ -252,7 +252,7 @@ public static partial class ExcelOdsConverterExtensions {
         string? fontFamily = SelectOdfFontFamily(style.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily(fontFamily);
-        if (style.Color.HasValue) target.FontColor(OfficeColor.Parse(style.Color.Value.ToString()));
+        if (style.Color.HasValue) target.Color(OfficeColor.Parse(style.Color.Value.ToString()));
         if (style.BackgroundColor.HasValue) target.FillColor(OfficeColor.Parse(style.BackgroundColor.Value.ToString()));
         string? textAlign = style.TextAlign;
         string? textAlignSource = style.TextAlignSource;

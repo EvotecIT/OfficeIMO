@@ -143,7 +143,7 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "name\n");
             CsvDocument.SaveObjects(path, new[] { new { Name = "ada" } },
-                new CsvSaveOptions { Encoding = new UpperCaseEncoding(), Append = true, IncludeHeader = false, NewLine = "\n" });
+                new CsvSaveOptions { Encoding = new UpperCaseEncoding(), Append = true, IncludeHeaderRow = false, NewLine = "\n" });
             Assert.Equal("name\nADA\n", File.ReadAllText(path));
         }
         finally
@@ -261,9 +261,9 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "Name,Value\nAlpha,1\n");
             await CsvDocument.Create()
-                .Header("Name", "Value")
+                .Headers("Name", "Value")
                 .AddRow("Beta", 2)
-                .SaveAsync(path, new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n" });
+                .SaveAsync(path, new CsvSaveOptions { Append = true, IncludeHeaderRow = false, NewLine = "\n" });
 
             Assert.Equal("Name,Value\nAlpha,1\nBeta,2\n", File.ReadAllText(path));
         }
@@ -284,11 +284,11 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "Name,Value\nAlpha,1\n", encoding);
             await CsvDocument.Create()
-                .Header("Name", "Value")
+                .Headers("Name", "Value")
                 .AddRow("Beta", 2)
                 .SaveAsync(path, new CsvSaveOptions {
                     Append = true,
-                    IncludeHeader = false,
+                    IncludeHeaderRow = false,
                     NewLine = "\n",
                     Encoding = encoding
                 });
@@ -414,7 +414,7 @@ public class CsvSaveApiTests
     }
 
     private static CsvDocument CreateDocument() => CsvDocument.Create()
-        .Header("Name", "Value")
+        .Headers("Name", "Value")
         .AddRow("Alpha", 1);
 
     private static int FindSequence(byte[] bytes, byte[] sequence, int startIndex)

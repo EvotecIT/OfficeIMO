@@ -306,7 +306,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     ? effective.UnderlineStyle.Value != PowerPointUnderlineStyle.None
                     : (bool?)null,
                 effective.StrikeStyle.HasValue
-                    ? effective.StrikeStyle.Value != PowerPointStrikeStyle.None
+                    ? effective.StrikeStyle.Value != OfficeTextDecorationStyle.None
                     : (bool?)null);
         }
 

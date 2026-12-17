@@ -31,7 +31,7 @@ public partial class ExcelDocument {
                         CompressionLevel.Fastest, background: true);
                     sink = new XlsbWorksheetPartWriter.StreamingRowSink(output, headers.Length);
                 }
-                if (_options.IncludeHeaders) {
+                if (_options.IncludeHeaderRow) {
                     sink.BeginRow(1);
                     for (int column = 0; column < headers.Length; column++) {
                         sink.BeginCell(column, 0U);
@@ -39,9 +39,9 @@ public partial class ExcelDocument {
                     }
                     sink.EndRow();
                 }
-                var writer = ExcelTabularRowWriter.Create(sink, headers.Length, _options.IncludeHeaders,
+                var writer = ExcelTabularRowWriter.Create(sink, headers.Length, _options.IncludeHeaderRow,
                     _options.CellValueNumberFormats, _options.DateSystem, GetDateTimeOffsetWriteStrategy(_options));
-                int maximumRows = (_format == ExcelFileFormat.Xls ? 65_536 : ExcelA1.MaxRows) - (_options.IncludeHeaders ? 1 : 0);
+                int maximumRows = (_format == ExcelFileFormat.Xls ? 65_536 : ExcelA1.MaxRows) - (_options.IncludeHeaderRow ? 1 : 0);
                 int count = await WriteStreamingRowCallbacks(rows, writer, writeRow, maximumRows, ct).ConfigureAwait(false);
                 sink.Complete();
                 completed = true;

@@ -278,7 +278,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             return;
         }
 
-        WriteDocumentRows(document, csvWriter, document.Header, projectByName: false);
+        WriteDocumentRows(document, csvWriter, document.Headers, projectByName: false);
     }
 
     private void WriteStreamingInputObject(object? value)
@@ -481,7 +481,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
         {
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = Delimiter,
-            IncludeHeader = includeHeader ?? !NoHeader.IsPresent,
+            IncludeHeaderRow = includeHeader ?? !NoHeader.IsPresent,
             Culture = Culture ?? CultureInfo.InvariantCulture,
             Encoding = Encoding,
             LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
@@ -824,7 +824,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             return;
         }
 
-        var documentHeader = new HashSet<string>(document.Header, StringComparer.OrdinalIgnoreCase);
+        var documentHeader = new HashSet<string>(document.Headers, StringComparer.OrdinalIgnoreCase);
         foreach (var column in appendHeader)
         {
             if (!documentHeader.Contains(column))
@@ -878,7 +878,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             return _appendHeader;
         }
 
-        var documentHeader = new HashSet<string>(document.Header, StringComparer.OrdinalIgnoreCase);
+        var documentHeader = new HashSet<string>(document.Headers, StringComparer.OrdinalIgnoreCase);
         return _appendHeader.All(documentHeader.Contains) ? _appendHeader : null;
     }
 

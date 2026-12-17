@@ -89,7 +89,7 @@ internal static partial class CsvParser
                     !isW3CFieldsHeader &&
                     (options.SkipCommentRows ||
                         (options.HasHeaderRow &&
-                            options.Header is null &&
+                            options.Headers is null &&
                             options.SkipCommentRowsBeforeHeader &&
                             emittedRecordCount <= GetParserInitialRecordsToSkip(options)));
                 if (skipCommentRecord)

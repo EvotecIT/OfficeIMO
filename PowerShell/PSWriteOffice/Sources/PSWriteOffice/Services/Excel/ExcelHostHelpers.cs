@@ -75,7 +75,7 @@ internal static class ExcelHostHelpers
     /// <summary>Adds a table that, without a header row, uses Excel's default Column1, Column2 names rather than the source names.</summary>
     public static ExcelTable AddTable(ExcelSheet sheet, DataTable data, ExcelTableOptions options, int row, int column)
     {
-        if (options.IncludeHeaders) return sheet.AddTable(data, options, row, column);
+        if (options.IncludeHeaderRow) return sheet.AddTable(data, options, row, column);
         var original = data.Columns.Cast<DataColumn>().Select(dataColumn => dataColumn.ColumnName).ToArray();
         try
         {

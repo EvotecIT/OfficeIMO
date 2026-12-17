@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
         /// <param name="reader">Open data reader positioned before the first row.</param>
         /// <param name="startRow">1-based start row.</param>
         /// <param name="startColumn">1-based start column.</param>
-        /// <param name="includeHeaders">Write field names as the first row.</param>
+        /// <param name="includeHeaderRow">Write field names as the first row.</param>
         /// <param name="tableName">Optional Excel table name.</param>
         /// <param name="style">Excel table style to use when <paramref name="createTable"/> is true.</param>
         /// <param name="includeAutoFilter">Include table AutoFilter dropdowns when creating a table.</param>
@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             IDataReader reader,
             int startRow = 1,
             int startColumn = 1,
-            bool includeHeaders = true,
+            bool includeHeaderRow = true,
             string? tableName = null,
             ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
             bool includeAutoFilter = true,
@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
                     fieldTypes,
                     startRow,
                     startColumn,
-                    includeHeaders,
+                    includeHeaderRow,
                     tableName,
                     style,
                     includeAutoFilter,
@@ -71,13 +71,13 @@ namespace OfficeIMO.Excel {
                     startColumn,
                     headers,
                     fieldTypes,
-                    includeHeaders,
+                    includeHeaderRow,
                     canRegisterDirectSave,
                     cancellationToken,
                     out int appendedDataRows,
                     out List<object?[]>? appendedDirectRows)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int appendedOccupiedRows = appendedDataRows + (includeHeaders ? 1 : 0);
+                int appendedOccupiedRows = appendedDataRows + (includeHeaderRow ? 1 : 0);
                 if (appendedOccupiedRows == 0) {
                     return new ExcelDataReaderInsertResult(Name, null, string.Empty, 0, headers.Length);
                 }
@@ -87,10 +87,10 @@ namespace OfficeIMO.Excel {
 
                 string? appendedTableName = null;
                 if (createTable) {
-                    string[]? headerNames = includeHeaders ? headers : null;
+                    string[]? headerNames = includeHeaderRow ? headers : null;
                     appendedTableName = AddTableAndGetName(
                         appendedRange,
-                        includeHeaders,
+                        includeHeaderRow,
                         tableName ?? string.Empty,
                         style,
                         includeAutoFilter,
@@ -108,7 +108,7 @@ namespace OfficeIMO.Excel {
                     appendedDirectRows,
                     headers,
                     fieldTypes,
-                    includeHeaders,
+                    includeHeaderRow,
                     appendedRange,
                     appendedTableName,
                     createTable,
@@ -125,7 +125,7 @@ namespace OfficeIMO.Excel {
             List<object?[]>? directRows = canRegisterDirectSave ? CreateDirectDataReaderRowBuffer() : null;
 
             int row = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int i = 0; i < headers.Length; i++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     CellValue(row, startColumn + i, headers[i]);
@@ -172,7 +172,7 @@ namespace OfficeIMO.Excel {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            int occupiedRows = dataRows + (includeHeaders ? 1 : 0);
+            int occupiedRows = dataRows + (includeHeaderRow ? 1 : 0);
             if (occupiedRows == 0) {
                 return new ExcelDataReaderInsertResult(Name, null, string.Empty, 0, headers.Length);
             }
@@ -182,8 +182,8 @@ namespace OfficeIMO.Excel {
 
             string? actualTableName = null;
             if (createTable) {
-                string[]? headerNames = includeHeaders ? headers : null;
-                actualTableName = AddTableAndGetName(range, includeHeaders, tableName ?? string.Empty, style, includeAutoFilter, headerNames: headerNames);
+                string[]? headerNames = includeHeaderRow ? headers : null;
+                actualTableName = AddTableAndGetName(range, includeHeaderRow, tableName ?? string.Empty, style, includeAutoFilter, headerNames: headerNames);
             }
 
             if (autoFit) {
@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel {
                 directRows,
                 headers,
                 fieldTypes,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 actualTableName,
                 createTable,
@@ -214,7 +214,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<Type> fieldTypes,
             int startRow,
             int startColumn,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string? tableName,
             ExcelTableStyle style,
             bool includeAutoFilter,
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel {
             var rows = CreateDirectDataReaderRowBuffer();
             bool canCancel = ct.CanBeCanceled;
             bool useBulkRead = CanUseBulkDataReaderValues(reader);
-            int headerRowOffset = includeHeaders ? 1 : 0;
+            int headerRowOffset = includeHeaderRow ? 1 : 0;
             int maxDataRows = ExcelA1.MaxRows - startRow - headerRowOffset + 1;
             if (!canCancel && !useBulkRead && columnCount == 8) {
                 while (reader.Read()) {
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel {
             }
 
             ct.ThrowIfCancellationRequested();
-            int occupiedRows = rows.Count + (includeHeaders ? 1 : 0);
+            int occupiedRows = rows.Count + (includeHeaderRow ? 1 : 0);
             if (occupiedRows == 0) {
                 result = new ExcelDataReaderInsertResult(Name, null, string.Empty, 0, columnCount);
                 return true;
@@ -265,7 +265,7 @@ namespace OfficeIMO.Excel {
             string range = ExcelA1.CellReference(startRow, startColumn) + ":" +
                 ExcelA1.CellReference(startRow + occupiedRows - 1, startColumn + columnCount - 1);
 
-            string[] columnNames = BuildDirectReaderColumnNames(headers, includeHeaders);
+            string[] columnNames = BuildDirectReaderColumnNames(headers, includeHeaderRow);
             Type[] columnTypes = BuildDirectReaderColumnTypes(fieldTypes);
             if (_excelDocument.RegisterDeferredDirectTabularSaveCandidate(
                 this,
@@ -274,7 +274,7 @@ namespace OfficeIMO.Excel {
                 columnNames,
                 columnTypes,
                 rows,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 createTable ? tableName : null,
                 createTable,
@@ -298,7 +298,7 @@ namespace OfficeIMO.Excel {
                 rows,
                 startRow,
                 startColumn,
-                includeHeaders,
+                includeHeaderRow,
                 tableName,
                 style,
                 includeAutoFilter,
@@ -317,7 +317,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<object?[]> rows,
             int startRow,
             int startColumn,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string? tableName,
             ExcelTableStyle style,
             bool includeAutoFilter,
@@ -328,7 +328,7 @@ namespace OfficeIMO.Excel {
             ct.ThrowIfCancellationRequested();
             string? actualTableName = null;
             int row = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int i = 0; i < headers.Count; i++) {
                     ct.ThrowIfCancellationRequested();
                     CellValue(row, startColumn + i, headers[i]);
@@ -357,10 +357,10 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
             if (createTable && range.Length != 0) {
-                string[]? headerNames = includeHeaders
+                string[]? headerNames = includeHeaderRow
                     ? headers is string[] headerArray ? headerArray : headers.ToArray()
                     : null;
-                actualTableName = AddTableAndGetName(range, includeHeaders, tableName ?? string.Empty, style, includeAutoFilter, headerNames: headerNames);
+                actualTableName = AddTableAndGetName(range, includeHeaderRow, tableName ?? string.Empty, style, includeAutoFilter, headerNames: headerNames);
             }
 
             if (autoFit) {
@@ -376,7 +376,7 @@ namespace OfficeIMO.Excel {
             int startColumn,
             IReadOnlyList<string> headers,
             IReadOnlyList<Type> fieldTypes,
-            bool includeHeaders,
+            bool includeHeaderRow,
             bool collectDirectRows,
             CancellationToken ct,
             out int dataRows,
@@ -403,7 +403,7 @@ namespace OfficeIMO.Excel {
                 startColumn,
                 headers,
                 fieldTypes,
-                includeHeaders,
+                includeHeaderRow,
                 collectDirectRows,
                 ct,
                 out capturedDataRows,
@@ -420,7 +420,7 @@ namespace OfficeIMO.Excel {
             int startColumn,
             IReadOnlyList<string> headers,
             IReadOnlyList<Type> fieldTypes,
-            bool includeHeaders,
+            bool includeHeaderRow,
             bool collectDirectRows,
             CancellationToken ct,
             out int dataRows,
@@ -516,7 +516,7 @@ namespace OfficeIMO.Excel {
             bool canCancel = ct.CanBeCanceled;
             List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
 
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 ExcelGridRow headerRow = CreateDataReaderHeaderRow(rowIndex++, columnReferencePrefixes, headers, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
                 pendingRows.Add(headerRow);
                 appendedRowCount++;
@@ -657,7 +657,7 @@ namespace OfficeIMO.Excel {
             List<object?[]>? directRows,
             IReadOnlyList<string> headers,
             IReadOnlyList<Type> fieldTypes,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName,
             bool createTable,
@@ -671,7 +671,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            string[] columnNames = BuildDirectReaderColumnNames(headers, includeHeaders);
+            string[] columnNames = BuildDirectReaderColumnNames(headers, includeHeaderRow);
             Type[] columnTypes = BuildDirectReaderColumnTypes(fieldTypes);
 
             _excelDocument.RegisterDirectTabularSaveCandidate(
@@ -680,7 +680,7 @@ namespace OfficeIMO.Excel {
                 columnNames,
                 columnTypes,
                 directRows,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 tableName,
                 createTable,
@@ -782,8 +782,8 @@ namespace OfficeIMO.Excel {
             return types;
         }
 
-        internal static string[] BuildDirectReaderColumnNames(IReadOnlyList<string> headers, bool includeHeaders) {
-            if (includeHeaders) {
+        internal static string[] BuildDirectReaderColumnNames(IReadOnlyList<string> headers, bool includeHeaderRow) {
+            if (includeHeaderRow) {
                 if (headers is string[] headerArray) {
                     return headerArray;
                 }

@@ -102,7 +102,7 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
             if (Underline.HasValue) run.UnderlineStyle = Underline.Value;
             if (fontId.HasValue) run.FontId = fontId.Value;
             if (Size.HasValue) run.FontSize = Size.Value;
-            if (color.HasValue) run.ForegroundColor = color.Value;
+            if (color.HasValue) run.Color = color.Value;
             if (link != null) run.Hyperlink = link;
         }
         if (PassThru) WriteObject(paragraph);

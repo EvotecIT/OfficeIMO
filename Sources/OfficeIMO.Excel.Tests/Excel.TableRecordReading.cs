@@ -41,7 +41,7 @@ public sealed class ExcelTableRecordReadingTests {
         var expected = new[] { new Order(1, "First", 10m), new Order(2, "Second", 20m) };
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        var options = new OfficeTableOptions { Name = "HiddenHeaders", IncludeHeaders = false };
+        var options = new OfficeTableOptions { Name = "HiddenHeaders", IncludeHeaderRow = false };
         if (projected) {
             options.HeaderRenames[nameof(Order.Customer)] = "Customer name";
             options.Order.Add(nameof(Order.Total));

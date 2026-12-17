@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 1).Bold(true);
                     summary.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 3).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 3).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.ColumnWidth(1, ExcelColumnWidth.Characters(20));
                     // Row 3 stays free for the totals row that SetTableTotals adds below the table.
                     summary.Cell(4, 1).Value("First line\nSecond line");
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(4, 5).Value("East");
                     summary.Cell(4, 6).Value(30d);
                     summary.Cell(4, 7).Value(28d);
-                    summary.AddTable("A1:B2", hasHeader: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B2", hasHeaderRow: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B2", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Column2"] = ExcelTableTotalsFunction.Sum,
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
 
                     sheet.Cell(2, 1).Value(12.34d);
                     sheet.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    sheet.Cell(2, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    sheet.Cell(2, 1).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     sheet.Cell(2, 1).Bold(true);
                     sheet.Cell(2, 1).Italic(true);
                     sheet.Cell(2, 1).Underline(true);
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
 
                     sheet.Cell(3, 1).Value("First line\nSecond line");
                     sheet.Range(3, 1, 3, 1).WrapText(); sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
-                    sheet.Cell(3, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#445566"));
+                    sheet.Cell(3, 1).Color(global::OfficeIMO.OfficeColor.Parse("#445566"));
                     sheet.Cell(3, 1).Bold(true);
                     sheet.Cell(3, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
 
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 2).Bold(true);
                     summary.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 6).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 6).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.ColumnWidth(2, ExcelColumnWidth.Characters(20));
                     summary.Cell(3, 2).Value("Wrapped\nRow");
                     summary.Range(3, 2, 3, 2).WrapText(); summary.ColumnWidth(2, ExcelColumnWidth.Characters(20));
@@ -312,7 +312,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(4, 8).Value("East");
                     summary.Cell(4, 9).Value(30d);
                     summary.Cell(4, 10).Value(28d);
-                    summary.AddTable("A1:B3", hasHeader: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B3", hasHeaderRow: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B3", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Count"] = ExcelTableTotalsFunction.Sum,
@@ -595,7 +595,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(4, 1).Value("Total");
                     summary.Cell(4, 2).Value(30d);
 
-                    summary.AddTable("A1:B4", hasHeader: true, name: "StyledTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B4", hasHeaderRow: true, name: "StyledTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B4", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Amount"] = ExcelTableTotalsFunction.Sum,
@@ -669,7 +669,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(3, 1).Value("Beta");
                     summary.Cell(3, 2).Value("Closed");
 
-                    summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B3", hasHeaderRow: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().List(new[] { "Open", "Closed", "Pending" });
 
                     document.Save();
@@ -733,7 +733,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(3, 1).Value("Beta");
                     summary.Cell(3, 2).Value("Closed");
 
-                    summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B3", hasHeaderRow: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().ListNamedRange("StatusOptions");
 
                     document.Save();
@@ -791,7 +791,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(3, 1).Value("Beta");
                     summary.Cell(3, 2).Value("Closed");
 
-                    summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B3", hasHeaderRow: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().ListRange("A1:A3", "Options");
 
                     document.Save();
@@ -848,7 +848,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(3, 4).Value("Closed");
                     summary.Cell(4, 4).Value("Pending");
 
-                    summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B3", hasHeaderRow: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().ListRange("D2:D4");
 
                     document.Save();
@@ -1275,7 +1275,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(4, 8).Value("East");
                     summary.Cell(4, 9).Value(30d);
                     summary.Cell(4, 10).Value(28d);
-                    summary.AddTable("A1:B3", hasHeader: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    summary.AddTable("A1:B3", hasHeaderRow: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B3", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Count"] = ExcelTableTotalsFunction.Sum,

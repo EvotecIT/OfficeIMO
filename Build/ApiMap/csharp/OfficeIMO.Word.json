@@ -8385,7 +8385,7 @@
       "action": "merge",
       "category": "units",
       "old": "WordTable.ColumnWidth : List<int>; ColumnWidthType; GridColumnWidth : List<int>",
-      "new": "WordTable.ColumnWidth : List<WordTableWidth?>; GridColumnWidth : List<OfficeLength>",
+      "new": "WordTable.ColumnWidths : IReadOnlyList<WordTableWidth?>; GridColumnWidth : List<OfficeLength>",
       "reason": "Retain positional absence and per-cell interpretation independently from the physical grid.",
       "files": [
         "Sources/OfficeIMO.Word/WordTable.Properties.cs",

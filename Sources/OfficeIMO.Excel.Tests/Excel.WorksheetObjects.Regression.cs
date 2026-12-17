@@ -62,7 +62,7 @@ public partial class Excel {
         ExcelSheet authored = created.AddSheet("Template");
         authored.Cell(1, 1).Value("Header");
         authored.Cell(2, 1).Value(7);
-        authored.AddTable("A1:A2", hasHeader: true, name: "TemplateTable", ExcelTableStyle.TableStyleMedium2);
+        authored.AddTable("A1:A2", hasHeaderRow: true, name: "TemplateTable", ExcelTableStyle.TableStyleMedium2);
         ExcelGridCell header = ExcelWorksheetScan.Cells(authored.GetWorksheetGridIncludingPendingCells()).Single(cell => cell.Reference == "A1");
         header.ValueText = null;
         header.ValueType = ExcelCellValueType.InlineString;

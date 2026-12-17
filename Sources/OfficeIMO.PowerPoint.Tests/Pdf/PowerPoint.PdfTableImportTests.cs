@@ -563,7 +563,7 @@ public class PowerPointPdfTableImportTests {
                 new PdfCore.PdfKeyValueRow("InvoiceId", "INV-001"),
                 new PdfCore.PdfKeyValueRow("Customer", "Evotec"),
                 new PdfCore.PdfKeyValueRow("Status", "Open")
-            }, includeHeader: false)
+            }, includeHeaderRow: false)
             .ToBytes();
 
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf)

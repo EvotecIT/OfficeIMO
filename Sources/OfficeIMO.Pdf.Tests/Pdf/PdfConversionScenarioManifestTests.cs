@@ -2245,7 +2245,7 @@ public sealed class PdfConversionScenarioManifestTests {
 
         RtfParagraph rich = document.AddParagraph();
         rich.AddText("Rich run marker ");
-        rich.AddText("bold").Bold().ForegroundColor(accentColor);
+        rich.AddText("bold").Bold().Color(accentColor);
         rich.AddText(" and plain text.");
 
         document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));

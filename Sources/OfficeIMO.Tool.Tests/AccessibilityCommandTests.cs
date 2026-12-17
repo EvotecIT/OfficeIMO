@@ -131,7 +131,7 @@ public sealed class AccessibilityCommandTests {
         sheet.Cell(1, 2).Value("Score");
         sheet.Cell(2, 1).Value("Ada");
         sheet.Cell(2, 2).Value(10);
-        if (withHeaderlessTable) sheet.AddTable("A1:B2", hasHeader: false, name: "Scores");
+        if (withHeaderlessTable) sheet.AddTable("A1:B2", hasHeaderRow: false, name: "Scores");
         sheet.Cell(4, 1).Value("Note");
         sheet.Range("A4:B4").Merge();
         sheet.Cell(3, 1).Value("Spacer");

@@ -219,7 +219,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
             CsvSaveOptions save = IsTsvPath(temporaryPath, options.OutputDelimiter)
                 ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv)
                 : new CsvSaveOptions { Delimiter = ResolveDelimiter(temporaryPath, options.OutputDelimiter) };
-            save.IncludeHeader = options.HasHeaderRow;
+            save.IncludeHeaderRow = options.HasHeaderRow;
             conversion.CsvWriter = save;
         }
 

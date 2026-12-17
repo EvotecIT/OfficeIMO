@@ -204,10 +204,10 @@ namespace OfficeIMO.Tests {
             source.AddParagraph("SOURCE");
             WordHeaderFooter story = footer ? source.PageSetup.Footer : source.PageSetup.Header;
             WordTable removed = story.AddTable(1, 2);
-            removed.ColumnWidth = Widths(72, 144);
+            removed.ColumnWidths = Widths(72, 144);
             removed.Rows[0].Cells[0].Paragraphs[0].Text = "REMOVED";
             WordTable authored = story.AddTable(1, 2);
-            authored.ColumnWidth = Widths(72, 144);
+            authored.ColumnWidths = Widths(72, 144);
             authored.GridColumnWidths = new List<global::OfficeIMO.OfficeLength> {
                 global::OfficeIMO.OfficeLength.Points(105), global::OfficeIMO.OfficeLength.Points(135)
             };
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
             source.Save();
             removed.Remove();
             WordTable added = story.AddTable(1, 2);
-            added.ColumnWidth = Widths(72, 144);
+            added.ColumnWidths = Widths(72, 144);
             added.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(90));
             added.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(150));
             added.Rows[0].Cells[0].Paragraphs[0].Text = "ADDED";

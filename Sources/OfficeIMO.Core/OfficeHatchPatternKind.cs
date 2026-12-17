@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Shared dependency-free hatch pattern primitives used by OfficeIMO image renderers.
 /// </summary>
-public enum OfficeHatchPatternKind {
+internal enum OfficeHatchPatternKind {
     /// <summary>Horizontal hatch lines.</summary>
     Horizontal,
 

@@ -98,7 +98,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("Merged title");
         sheet.Range("A1:B1").Merge();
-        sheet.Cell(1, 1).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).FontColor(global::OfficeIMO.OfficeColor.Parse("112233"));
+        sheet.Cell(1, 1).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).Color(global::OfficeIMO.OfficeColor.Parse("112233"));
         sheet.Cell(1, 3).Value("First page"); sheet.Cell(1, 5).Value("Second page");
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(10)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(20));
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 2);

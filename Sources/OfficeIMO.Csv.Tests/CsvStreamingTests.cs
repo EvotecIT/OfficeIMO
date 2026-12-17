@@ -14,7 +14,7 @@ public class CsvStreamingTests
         try
         {
             CsvDocument.Create()
-                .Header("Id", "Name")
+                .Headers("Id", "Name")
                 .AddRow(1, "Alice")
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
@@ -35,7 +35,7 @@ public class CsvStreamingTests
         try
         {
             CsvDocument.Create()
-                .Header("Id", "Name")
+                .Headers("Id", "Name")
                 .AddRow(1, "Alice")
                 .Save(path, new CsvSaveOptions { CompressionType = CsvCompressionType.GZip, NewLine = "\n" });
 
@@ -58,7 +58,7 @@ public class CsvStreamingTests
         try
         {
             CsvDocument.Create()
-                .Header("Id", "Name")
+                .Headers("Id", "Name")
                 .AddRow(1, "Alice")
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
@@ -226,7 +226,7 @@ public class CsvStreamingTests
         try
         {
             CsvDocument.Create()
-                .Header("Id", "Name")
+                .Headers("Id", "Name")
                 .AddRow(1, "Alice")
                 .Save(tempPath, new CsvSaveOptions { NewLine = "\n" });
 
@@ -268,7 +268,7 @@ public class CsvStreamingTests
             staticColumns["Batch"] = "late";
 
             var row = Assert.Single(doc.AsEnumerable());
-            Assert.Equal(new[] { "Id", "Name", "Source" }, doc.Header);
+            Assert.Equal(new[] { "Id", "Name", "Source" }, doc.Headers);
             Assert.Equal("original.csv", row.AsString("Source"));
         }
         finally
@@ -563,7 +563,7 @@ public class CsvStreamingTests
         try
         {
             CsvDocument.Create()
-                .Header("Name", "Value")
+                .Headers("Name", "Value")
                 .AddRow("Alpha", 1)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
@@ -664,7 +664,7 @@ public class CsvStreamingTests
             ref visitor,
             new CsvLoadOptions {
                 Delimiter = ';',
-                Header = new[] { "Name", "Value" }
+                Headers = new[] { "Name", "Value" }
             });
 
         Assert.Equal(

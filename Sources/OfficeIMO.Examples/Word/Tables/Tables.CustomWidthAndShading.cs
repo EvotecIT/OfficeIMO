@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(2, 2);
 
-                table.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(72)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(144)) };
+                table.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(72)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(144)) };
                 var cell1 = table.Rows[0].Cells[0];
                 cell1.AddParagraph("Red");
                 cell1.FillColor = OfficeColor.Parse("ff0000");

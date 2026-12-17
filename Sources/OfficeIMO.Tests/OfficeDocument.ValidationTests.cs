@@ -60,7 +60,7 @@ public sealed class OfficeDocumentValidationTests {
             sheet.Cell(1, 2).Formula("UNSUPPORTED(A1)");
             var options = new OfficeExcelValidationOptions {
                 Doctor = new ExcelWorkbookDoctorOptions { CheckStructure = false },
-                Capability = new[] { ExcelPreflightCapability.CalculateFormulas },
+                Capabilities = new[] { ExcelPreflightCapability.CalculateFormulas },
                 IncludeFeatures = true, IncludeRepairHints = true
             };
             var report = OfficeDocument.Validate(book, options: new OfficeDocumentValidationOptions { Excel = options });

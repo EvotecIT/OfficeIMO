@@ -78,7 +78,7 @@ public sealed class ExcelLegacyCellEditingTests {
             using var document = ExcelDocument.Load(new MemoryStream(bytes));
             document.Sheets[0].Cell(2, 1).Value("New color");
             document.Sheets[0].Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#123456"));
-            document.Sheets[0].Cell(2, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#654321"));
+            document.Sheets[0].Cell(2, 1).Color(global::OfficeIMO.OfficeColor.Parse("#654321"));
             bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
             Assert.Equal("FFABCDEF", loaded.Sheets[0].Cell(1, 1).GetStyle().FillColorArgb);

@@ -37,8 +37,8 @@ public abstract class OfficeVisioTextCmdlet : OfficeMutationCmdlet {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) shape.Bold(Bold.IsPresent);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Italic))) shape.Italic(Italic.IsPresent);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Strikethrough)))
-            shape.Strikethrough(Strikethrough.IsPresent ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
-        if (Underline.HasValue) shape.Underline(Underline.Value);
+            shape.Strikethrough(Strikethrough.IsPresent);
+        if (Underline.HasValue) shape.UnderlineStyle(Underline.Value);
         if (Font != null) shape.FontFamily(Font);
         if (Size.HasValue) shape.FontSize(Size.Value);
         if (Color.HasValue) shape.TextColor(Color.Value.Resolve(OfficeTheme.Default));

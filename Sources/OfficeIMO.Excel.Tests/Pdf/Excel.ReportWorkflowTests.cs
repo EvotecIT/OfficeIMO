@@ -37,7 +37,7 @@ public partial class Excel
                 Assert.Equal(2, document.Calculate());
                 Assert.True(sheet.TryGetCachedFormulaValue(3, 4, out string? eastMargin));
                 Assert.Equal("70", eastMargin);
-                sheet.AddTable("A2:D4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4);
+                sheet.AddTable("A2:D4", hasHeaderRow: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A2:D4", new OfficeIMO.Excel.ExcelChartOptions { Row = 6, Column = 1, Width = OfficeLength.Pixels(420), Height = OfficeLength.Pixels(240), Title = "Revenue and Margin" });
                 sheet.AddPivotTable("A2:D4", "F2", options: new ExcelPivotTableOptions { Name = "RevenuePivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Revenue", ExcelPivotDataFunction.Sum, "Total Revenue") }, PivotStyleName = "PivotStyleMedium9" });
                 ExcelFeatureReport report = document.InspectFeatures();

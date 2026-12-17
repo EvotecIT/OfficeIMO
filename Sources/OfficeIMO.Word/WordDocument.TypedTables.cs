@@ -11,7 +11,7 @@ public partial class WordDocument {
         IEnumerable<T> rows, OfficeTableOptions? options = null) {
         // Arrays of strings bind here rather than to the text-row overload; their elements are cells, not members.
         if (rows is IEnumerable<IReadOnlyList<string>> textRows) return AddTable(textRows, options);
-        bool headers = options?.IncludeHeaders ?? true;
+        bool headers = options?.IncludeHeaderRow ?? true;
         var data = ObjectDataHelpers.ProjectTypedTable(rows, headers, options: options);
         int rowCount = checked(data.Rows.Count + (headers ? 1 : 0));
         if (rowCount == 0) throw new ArgumentException("A headerless table requires at least one row.", nameof(rows));
@@ -57,7 +57,7 @@ public partial class WordDocument {
         var table = AddTable(rows, columns, wordOptions?.Style ?? WordTableStyle.TableGrid);
         if (wordOptions?.LayoutMode is { } layoutMode) table.LayoutMode = layoutMode;
         table.Title = options?.Name;
-        bool headers = options?.IncludeHeaders ?? true;
+        bool headers = options?.IncludeHeaderRow ?? true;
         table.ConditionalFormattingFirstRow = headers;
         table.Rows[0].RepeatHeaderRow = headers;
         return table;

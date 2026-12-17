@@ -3094,6 +3094,24 @@
         "PdfBytesResult.RequireValue()"
       ],
       "replacement": "Use `result.Value` for a defensive copy or an empty array after failure. Use `result.RequireValue()` to throw on failure with the original exception as the cause. Update serialized result consumers to read `Value`."
+    },
+    {
+      "id": "pdf-list-report",
+      "title": "Construct PDF lists and read output warnings",
+      "action": "change",
+      "old": [
+        "PdfListItem.Plain",
+        "PdfListItem.Rich",
+        "PdfBytesResult.Warnings",
+        "PdfBytesResult.HasWarnings"
+      ],
+      "new": [
+        "new PdfListItem(text)",
+        "new PdfListItem(runs)",
+        "PdfBytesResult.Report.Warnings",
+        "PdfBytesResult.Report.HasWarnings"
+      ],
+      "replacement": "Pass text or a sequence of runs to the constructor. Read warnings through `result.Report`. Link runs inherit bold and italic defaults. Null entries in a run sequence are rejected. Use `document.ExtractText(new PdfTextLayoutOptions().CropBoxOnly())` to restrict extraction to complete text spans inside the displayed page bounds."
     }
   ]
 }

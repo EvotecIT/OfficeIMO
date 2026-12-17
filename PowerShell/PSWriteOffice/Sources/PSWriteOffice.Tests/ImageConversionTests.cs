@@ -44,7 +44,7 @@ public sealed class ImageConversionTests
             var csvOptions = new OfficeIMO.Csv.CsvSaveOptions { FormulaInjectionPolicy = OfficeIMO.Csv.CsvFormulaInjectionPolicy.Preserve };
             OfficeImageExporter.Export(review, Path.Combine(directory, "exact.csv"), false, options, null, default, csvOptions: csvOptions);
             Assert.Contains("Credit,-13.50", File.ReadAllText(Path.Combine(directory, "exact.csv")));
-            Assert.True(csvOptions.IncludeHeader);
+            Assert.True(csvOptions.IncludeHeaderRow);
             OfficeImageExporter.Export(review, Path.Combine(directory, "ledger.json"), false, options, null, default);
             Assert.Equal(1, calls);
         }
@@ -83,7 +83,7 @@ public sealed class ImageConversionTests
                         .Select((value, index) => (item.Escape ? "'" : "") + value + item.Delimiter + (index + 1))), lines);
                 if (item.Options != null)
                 {
-                    Assert.True(item.Options.IncludeHeader);
+                    Assert.True(item.Options.IncludeHeaderRow);
                     Assert.Equal(item.Escape ? CsvFormulaInjectionPolicy.Escape : CsvFormulaInjectionPolicy.Preserve, item.Options.FormulaInjectionPolicy);
                 }
             }

@@ -110,7 +110,7 @@ public sealed class ExcelResourceBudgetSecurityTests {
                 sheet.Cell(1, 2).Value("B");
                 sheet.Cell(2, 1).Value(1);
                 sheet.Cell(2, 2).Value(2);
-                sheet.AddTable("A1:B2", hasHeader: true, name: "BudgetTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A1:B2", hasHeaderRow: true, name: "BudgetTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 document.Save();
             }
 

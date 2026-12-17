@@ -3984,7 +3984,7 @@ namespace OfficeIMO.Tests {
 
             var table = document.AddTable(2, 2, WordTableStyle.TableGrid);
             table.RepeatHeaderRow = true;
-            table.ColumnWidth = new List<WordTableWidth?> {
+            table.ColumnWidths = new List<WordTableWidth?> {
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(72)),
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(144))
             };

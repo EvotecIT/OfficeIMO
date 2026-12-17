@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             PowerPointTable table = slide.AddTable(
                 rows,
                 options => options.MaxCells = 2,
-                includeHeaders: false);
+                includeHeaderRow: false);
 
             Assert.Equal(1, table.RowCount);
             Assert.Equal(2, table.ColumnCount);
@@ -451,7 +451,7 @@ namespace OfficeIMO.Tests {
 
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
-                slide.AddTable(data, configure: null, includeHeaders: true,
+                slide.AddTable(data, configure: null, includeHeaderRow: true,
                     left: OfficeIMO.OfficeLength.Zero, top: OfficeIMO.OfficeLength.Zero,
                     width: OfficeIMO.OfficeLength.Emus(tableWidth), height: OfficeIMO.OfficeLength.Emus(2000000L));
                 presentation.Save();
@@ -577,7 +577,7 @@ namespace OfficeIMO.Tests {
                     table.AddColumnFromTemplate(0, index: 1);
                     table.RemoveRow(table.RowCount - 1);
                     table.RemoveColumn(table.ColumnCount - 1);
-                    table.Bind(data, columns, includeHeaders: true, startRow: 1, startColumn: 1);
+                    table.Bind(data, columns, includeHeaderRow: true, startRow: 1, startColumn: 1);
                     table.MergeCells(0, 0, 1, 1);
 
                     presentation.Save();

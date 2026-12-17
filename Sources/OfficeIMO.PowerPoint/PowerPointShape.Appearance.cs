@@ -311,7 +311,10 @@ namespace OfficeIMO.PowerPoint {
                 return rotation != null ? rotation.Value / 60000d : null;
             }
             set {
-                int? rotation = value != null ? (int)Math.Round(value.Value * 60000d) : null;
+                double? units = value.HasValue ? Math.Round(value.Value * 60000D) : null;
+                if (units is double angle && (double.IsNaN(angle) || angle < int.MinValue || angle > int.MaxValue))
+                    throw new ArgumentOutOfRangeException(nameof(value), "Rotation must be finite and fit the native DrawingML angle range.");
+                int? rotation = (int?)units;
                 SetTransformAttribute("rot", rotation?.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 OnGeometryChanged();
             }

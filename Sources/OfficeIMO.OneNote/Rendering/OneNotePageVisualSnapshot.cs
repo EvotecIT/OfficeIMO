@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OneNote;
 
 /// <summary>A reusable Drawing scene plus structured diagnostics for one OneNote page.</summary>
-public sealed class OneNotePageVisualSnapshot {
+internal sealed class OneNotePageVisualSnapshot {
     internal OneNotePageVisualSnapshot(OfficeDrawing drawing, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         Drawing = drawing;
         Diagnostics = diagnostics;

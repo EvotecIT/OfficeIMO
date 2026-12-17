@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
                 s.Cell(1, 1).Value("Domain"); s.Cell(1, 2).Value("RFC");
                 s.Cell(2, 1).Value("domain-001.example"); s.Cell(2, 2).Value("rfc7208");
                 s.Cell(3, 1).Value("domain-002.example"); s.Cell(3, 2).Value("rfc6376");
-                s.AddTable("A1:B3", hasHeader: true, name: "TblSummary", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
+                s.AddTable("A1:B3", hasHeaderRow: true, name: "TblSummary", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
                 // Destination sheets
                 doc.AddSheet("domain-001.example");
                 doc.AddSheet("domain-002.example");

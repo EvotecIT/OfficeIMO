@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel.Reports {
         public ExcelSubtotalFunction Function { get; set; } = ExcelSubtotalFunction.Sum;
 
         /// <summary>Whether to write a header row for the summary block.</summary>
-        public bool IncludeHeader { get; set; } = true;
+        public bool IncludeHeaderRow { get; set; } = true;
 
         /// <summary>Whether to add a grand total row after group subtotal rows.</summary>
         public bool IncludeGrandTotal { get; set; } = true;

@@ -10,7 +10,7 @@ using System.Reflection;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        internal bool TryInsertOwnedDataTableAsDeferredDirectSave(DataTable table, int startRow, bool includeHeaders, string range) {
+        internal bool TryInsertOwnedDataTableAsDeferredDirectSave(DataTable table, int startRow, bool includeHeaderRow, string range) {
             ArgumentNullException.ThrowIfNull(table);
             if (string.IsNullOrEmpty(range)) {
                 return false;
@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            return _excelDocument.RegisterDeferredDirectTabularSaveCandidate(this, table, includeHeaders, range);
+            return _excelDocument.RegisterDeferredDirectTabularSaveCandidate(this, table, includeHeaderRow, range);
         }
 
         internal bool TryInsertRowsAsDeferredDirectSave(
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<Type> columnTypes,
             object?[][] rows,
             int startRow,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range) {
             ArgumentNullException.ThrowIfNull(columnNames);
             ArgumentNullException.ThrowIfNull(columnTypes);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
                 columnNames,
                 columnTypes,
                 rows,
-                includeHeaders,
+                includeHeaderRow,
                 range);
         }
 
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
             int columnCount,
             int rowCount,
             int startRow,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             bool includeCellReferences = true,
             bool valuesMatchColumnTypes = false) {
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
                 columnCount,
                 rowCount,
                 valuesMatchColumnTypes,
-                includeHeaders,
+                includeHeaderRow,
                 range,
                 includeCellReferences: includeCellReferences,
                 preserveMissingValues: true);
@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<Type> columnTypes,
             ExcelTabularCellValues values,
             int startRow,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range) {
             ArgumentNullException.ThrowIfNull(columnNames);
             ArgumentNullException.ThrowIfNull(columnTypes);
@@ -116,7 +116,7 @@ namespace OfficeIMO.Excel {
             }
 
             return _excelDocument.RegisterDeferredDirectCellValuesSaveCandidate(
-                this, tableNameForModel, columnNames, columnTypes, values, includeHeaders, range);
+                this, tableNameForModel, columnNames, columnTypes, values, includeHeaderRow, range);
         }
 
         private static bool HasDuplicateObjectExportHeaders(IEnumerable<string> columnNames) {
@@ -175,8 +175,8 @@ namespace OfficeIMO.Excel {
                 && !part.HasExternalRelationships && !part.FirstPartOfKind(ExcelPartKind.Table).Exists;
         }
 
-        internal static string BuildObjectExportRange(int startRow, int columnCount, int dataRowCount, bool includeHeaders) {
-            int rowCount = dataRowCount + (includeHeaders ? 1 : 0);
+        internal static string BuildObjectExportRange(int startRow, int columnCount, int dataRowCount, bool includeHeaderRow) {
+            int rowCount = dataRowCount + (includeHeaderRow ? 1 : 0);
             if (columnCount <= 0 || rowCount <= 0) {
                 return string.Empty;
             }

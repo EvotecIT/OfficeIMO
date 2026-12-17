@@ -23,7 +23,7 @@ internal static class OfficeDocumentValidationOptionBinding {
         foreach (object item in values ?? Array.Empty<object>()) {
             object? value = OfficeArgumentValue.Unwrap(item);
             if (value is ExcelTestOptions shell && excel) value = new OfficeExcelValidationOptions {
-                Doctor = shell.Doctor, Capability = shell.Capability, IncludeFeatures = shell.IncludeFeatures, IncludeRepairHints = shell.IncludeRepairHints
+                Doctor = shell.Doctor, Capabilities = shell.Capability, IncludeFeatures = shell.IncludeFeatures, IncludeRepairHints = shell.IncludeRepairHints
             };
             // A fresh holder ensures a hashtable never modifies an earlier caller-owned typed options object.
             var holder = new Slots();
@@ -62,7 +62,7 @@ internal static class OfficeDocumentValidationOptionBinding {
     }
 
     private static OfficeExcelValidationOptions CopyExcel(OfficeExcelValidationOptions source) => new() {
-        Doctor = source.Doctor, Capability = source.Capability, IncludeFeatures = source.IncludeFeatures, IncludeRepairHints = source.IncludeRepairHints
+        Doctor = source.Doctor, Capabilities = source.Capabilities, IncludeFeatures = source.IncludeFeatures, IncludeRepairHints = source.IncludeRepairHints
     };
     // Several -Options values combine: settings named by a later value win, and the ones it leaves unset keep earlier values.
     private static OfficePdfValidationOptions MergePdf(OfficePdfValidationOptions? earlier, OfficePdfValidationOptions later) {
@@ -70,16 +70,16 @@ internal static class OfficeDocumentValidationOptionBinding {
         if (earlier == null) return merged;
         merged.Profile ??= earlier.Profile;
         merged.Proof |= earlier.Proof;
-        merged.ExternalValidation ??= earlier.ExternalValidation;
-        merged.Capability ??= earlier.Capability;
+        merged.ExternalValidationResults ??= earlier.ExternalValidationResults;
+        merged.Capabilities ??= earlier.Capabilities;
         merged.DifferenceDocument ??= earlier.DifferenceDocument;
         merged.DifferencePath ??= earlier.DifferencePath;
         merged.Rewrite ??= earlier.Rewrite;
         return merged;
     }
     private static OfficePdfValidationOptions CopyPdf(OfficePdfValidationOptions source) => new() {
-        Profile = source.Profile, Proof = source.Proof, ExternalValidation = source.ExternalValidation,
-        Capability = source.Capability, DifferenceDocument = source.DifferenceDocument, DifferencePath = source.DifferencePath, Rewrite = source.Rewrite
+        Profile = source.Profile, Proof = source.Proof, ExternalValidationResults = source.ExternalValidationResults,
+        Capabilities = source.Capabilities, DifferenceDocument = source.DifferenceDocument, DifferencePath = source.DifferencePath, Rewrite = source.Rewrite
     };
 
     private sealed class Slots {

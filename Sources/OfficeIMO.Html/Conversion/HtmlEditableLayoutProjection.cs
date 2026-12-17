@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 
 /// <summary>Formatting regions a native destination can request from the shared projector.</summary>
 [Flags]
-public enum HtmlEditableLayoutRegionKinds {
+internal enum HtmlEditableLayoutRegionKinds {
     /// <summary>No editable regions.</summary>
     None = 0,
     /// <summary>Absolutely or fixed-positioned boxes.</summary>

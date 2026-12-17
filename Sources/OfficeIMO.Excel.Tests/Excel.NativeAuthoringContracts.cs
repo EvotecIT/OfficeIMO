@@ -96,7 +96,7 @@ public sealed class ExcelNativeAuthoringContracts {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Data");
         using DataTable rows = SampleTable();
-        ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "RevenueTable", IncludeHeaders = headers });
+        ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "RevenueTable", IncludeHeaderRow = headers });
         Assert.Same(sheet, table.Sheet);
         Assert.Equal(headers ? "A1:B3" : "A1:B2", table.Range);
         // Native totals metadata denotes the final row in the table's current reference.
@@ -181,9 +181,9 @@ public sealed class ExcelNativeAuthoringContracts {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Plain");
         using DataTable rows = SampleTable();
-        sheet.WriteData(rows, row: 2, column: 3, includeHeaders: false);
-        sheet.WriteData(new[] { new { Region = "West", Revenue = 9m } }, includeHeaders: false, row: 6);
-        sheet.WriteData(new[] { 1, 2 }, includeHeaders: true, row: 10,
+        sheet.WriteData(rows, row: 2, column: 3, includeHeaderRow: false);
+        sheet.WriteData(new[] { new { Region = "West", Revenue = 9m } }, includeHeaderRow: false, row: 6);
+        sheet.WriteData(new[] { 1, 2 }, includeHeaderRow: true, row: 10,
             ("", value => value == 1 ? null : DBNull.Value),
             ("Same", value => string.Empty), ("Same", value => value));
         Assert.Empty(sheet.GetTables());

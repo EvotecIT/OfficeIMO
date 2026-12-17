@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.Excel
                 sheet.Cell(totalRow, 6).Formula($"E{totalRow}/C{totalRow}");
                 sheet.Cell(totalRow, 6).NumberFormat("0.0%");
                 // Table style, a colour scale on margin %, and a frozen header.
-                sheet.AddTable($"A4:F{lastRow}", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable($"A4:F{lastRow}", hasHeaderRow: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 sheet.Range($"F5:F{lastRow}").ConditionalFormat().ColorScale(OfficeColor.Parse("F8D7DA"), OfficeColor.Parse("C9ECD3"));
                 sheet.View.Freeze(topRows: 4);
                 // A SUMIF summary by region feeds the chart; the pivot reads the same table.
@@ -123,12 +123,12 @@ namespace OfficeIMO.Examples.Excel
             sheet.Cell(1, 1).Value("{{ReportTitle}}")
                 .FontSize(global::OfficeIMO.OfficeLength.Points(20))
                 .Bold()
-                .FontColor(OfficeColor.Parse("FFFFFF"));
+                .Color(OfficeColor.Parse("FFFFFF"));
             sheet.Range("A1:F1").FillColor(OfficeColor.Parse("17365D"));
             sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(34));
             sheet.Range("A2:F2").Merge();
             sheet.Cell(2, 1).Value("Revenue, cost and margin by region and product line. Margin columns are formulas.");
-            sheet.Cell(2, 1).FontColor(OfficeColor.Parse("5B6B7F"));
+            sheet.Cell(2, 1).Color(OfficeColor.Parse("5B6B7F"));
             string[] headers = { "Region", "Product", "Revenue", "Cost", "Margin", "Margin %" };
             for (int column = 0; column < headers.Length; column++) sheet.Cell(4, column + 1).Value(headers[column]);
         }

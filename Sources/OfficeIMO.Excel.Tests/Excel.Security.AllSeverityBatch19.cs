@@ -16,7 +16,7 @@ public partial class Excel {
         sheet.Cell(1, 2).Value("B");
         sheet.Cell(2, 1).Value(1D);
         sheet.Cell(2, 2).Value(2D);
-        sheet.AddTable("A1:B2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+        sheet.AddTable("A1:B2", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
         sheet.Cell(2, 4).Formula("SUM(Sales[[B]:])");
         sheet.Cell(2, 5).Formula("SUM(Sales[@[B]:])");
 

@@ -63,9 +63,9 @@ internal static class DataConversionEngine {
         OfficeIMO.Csv.CsvSaveOptions save = context.Options.CreateCsvSave(tsvTarget);
         read.Schema = null;
         read.InferSchema = false;
-        if (!read.HasHeaderRow && read.Header is null) {
-            save.IncludeHeader = false;
-        } else if (read.HasHeaderRow && read.Header is null) {
+        if (!read.HasHeaderRow && read.Headers is null) {
+            save.IncludeHeaderRow = false;
+        } else if (read.HasHeaderRow && read.Headers is null) {
             // The header is copied as written: blank and repeated names are neither generated nor renamed.
             read.GenerateMissingHeaderNames = false;
             read.DuplicateHeaderBehavior = OfficeIMO.Csv.CsvDuplicateHeaderBehavior.Preserve;
@@ -74,6 +74,8 @@ internal static class DataConversionEngine {
         using OfficeIMO.Csv.CsvDataReader reader = OfficeIMO.Csv.CsvDocument.OpenReader(input, read, cancellationToken: context.CancellationToken);
         CheckColumns(reader.FieldCount, context);
         OfficeConversionReport written = OfficeIMO.Csv.CsvDocument.WriteDataReader(output, reader, save, leaveOpen: true, context.CancellationToken);
+        context.ReportSkippedRows(reader.ParseErrors);
+        context.ThrowIfLossNotAllowed(source, target);
         return context.CreateReport(source, target).WithAddedDiagnostics(written.Diagnostics);
     }
 
@@ -102,12 +104,17 @@ internal static class DataConversionEngine {
     internal static OfficeConversionReport Write(Stream output, DataConversionOptions options, CancellationToken cancellationToken,
         Func<Stream, OfficeConversionReport> convert) {
         OfficeConversionReport? report = null;
-        OfficeStreamWriter.Write(output, destination => {
+        // A strict conversion can discover loss in the last row, after the writer emitted earlier rows.
+        // Seekable output is already protected by OfficeStreamWriter.
+        using Stream? pending = options.LossPolicy == OfficeLossPolicy.Fail && !output.CanSeek
+            ? OfficeTemporaryFile.Create("officeimo-data-", ".tmp", FileOptions.SequentialScan, out _) : null;
+        OfficeStreamWriter.Write(pending ?? output, destination => {
             using var limited = new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen: true, seekable: true);
             report = convert(limited);
             // A workbook provider rewinds a stream it has filled; the output ends where the stream does.
             if (destination.CanSeek) destination.Position = destination.Length;
         }, cancellationToken);
+        if (pending != null) OfficeStreamWriter.WriteAll(output, pending, cancellationToken);
         return report!;
     }
 

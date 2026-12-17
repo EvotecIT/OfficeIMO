@@ -188,7 +188,7 @@ public static partial class ReportExcelExtensions {
         if (text.Decoration.Underline) cell.Underline();
         if (text.Appearance.Italic) cell.Italic();
         if (fit.Family is { } family) cell.FontFamily(family);
-        if (text.Appearance.TextRgb is int color) cell.FontColor(Rgb(color));
+        if (text.Appearance.TextRgb is int color) cell.Color(Rgb(color));
         if (text.Appearance.BackgroundRgb is int fill) WriteFill(sheet, cells, fill, location, ref remainingWork, token);
         OfficeColor? borderColor = text.Appearance.BorderRgb is int borderRgb ? Rgb(borderRgb) : null;
         ExcelBorderStyle? frame = null;

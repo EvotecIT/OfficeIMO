@@ -41,7 +41,7 @@ public class PdfTextCaseTests {
     [Fact]
     public void RichParagraphWordsUnderlineLeavesSpacesClear() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
-            .Paragraph(paragraph => paragraph.AddText("Elite Performance").Underline(OfficeTextDecorationStyle.Words))
+            .Paragraph(paragraph => paragraph.AddText("Elite Performance").UnderlineStyle(OfficeTextDecorationStyle.Words))
             .ToBytes();
         MatchCollection strokes = Regex.Matches(Encoding.ASCII.GetString(bytes), @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
         Assert.Equal(2, strokes.Count);
@@ -177,7 +177,7 @@ public class PdfTextCaseTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Header(header => header.Text(text => text.Run(run)))
-            .Paragraph(paragraph => paragraph.AddText("Body").Underline(OfficeTextDecorationStyle.Dashed).Strikethrough(OfficeTextDecorationStyle.Double))
+            .Paragraph(paragraph => paragraph.AddText("Body").UnderlineStyle(OfficeTextDecorationStyle.Dashed).StrikethroughStyle(OfficeTextDecorationStyle.Double))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);

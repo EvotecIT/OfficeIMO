@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Sales", Style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
+                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaderRow = true, Name = "Sales", Style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
                 sheet.Protect(ExcelSheetProtectionOptions.TableEditing());
                 document.Save();
             }

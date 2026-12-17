@@ -316,6 +316,7 @@ namespace OfficeIMO.Word {
                 var images = run.GetPositionedImages().Select(positionedImage =>
                     new WordPositionedImageSnapshot(positionedImage.Offset,
                         BuildInlineImageSnapshot(positionedImage.Image, expansionContext.IncludeImageBytes))).ToArray();
+                OfficeColor? authoredColor = run.Color;
                 snapshot.AddRun(new WordRunInfo {
                     Text = runText,
                     NonTextBreaks = nonTextBreaks,
@@ -323,11 +324,11 @@ namespace OfficeIMO.Word {
                     Italic = run.Italic,
                     Underline = run.Underline,
                     UnderlineStyle = run.UnderlineStyle,
-                    Strikethrough = run.Strikethrough || run.DoubleStrikethrough,
-                    DoubleStrikethrough = run.DoubleStrikethrough,
+                    StrikethroughStyle = run.StrikethroughStyle,
                     FontSize = run.FontSize,
                     FontFamily = run.FontFamily,
-                    Color = run.Color,
+                    Color = authoredColor,
+                    ResolvedColor = authoredColor is OfficeColor color ? WordRunColor.Resolve(color, this) : null,
                     Highlight = run.Highlight,
                     BackgroundColor = run.BackgroundColor,
                     RunShadingPattern = ReadInspectionShading(hyperlink?.PropertiesNode ?? run.DirectRunPropertiesNode),

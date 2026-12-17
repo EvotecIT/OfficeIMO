@@ -281,7 +281,7 @@ public static partial class HtmlExcelConverterExtensions {
         }
         if (TryGetCss(css, "font-family", out string fontFamily)) target.FontFamily(HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty);
         if (TryGetCssPoints(css, "font-size", out double fontSize)) target.FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.FontColor(fontColor);
+        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.Color(fontColor);
     }
 
     private static ExcelRichTextRun CreateImportedRichTextRun(
@@ -294,8 +294,7 @@ public static partial class HtmlExcelConverterExtensions {
         if (HasCss(css, "font-weight")) run.Bold = IsCssBold(css);
         if (HasCss(css, "font-style")) run.Italic = IsCssItalic(css);
         if (!suppressCssUnderline && (nativeUnderline.HasValue || HasDecorationDeclaration(css))) {
-            run.Underline = underline.HasValue && underline.Value != OfficeTextDecorationStyle.None;
-            run.UnderlineStyle = underline;
+            run.UnderlineStyle = underline ?? OfficeTextDecorationStyle.None;
         }
         if (HasDecorationDeclaration(css)) run.Strikethrough = HasDecoration(css, "line-through");
         TryGetCss(css, "vertical-align", out string verticalAlign);

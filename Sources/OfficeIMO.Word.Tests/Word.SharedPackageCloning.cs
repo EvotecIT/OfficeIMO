@@ -26,7 +26,7 @@ public partial class Word {
         using WordDocument target = WordDocument.Load(input);
         target.Paragraphs[0].Text = "Pending target text";
         WordTable table = target.AddTable(1, 2);
-        table.ColumnWidth = new List<WordTableWidth?> {
+        table.ColumnWidths = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Length(OfficeLength.Points(144))
         };
         if (authored) table.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };

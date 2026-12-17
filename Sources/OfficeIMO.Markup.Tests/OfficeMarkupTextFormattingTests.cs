@@ -232,7 +232,7 @@ public class OfficeMarkupTextFormattingTests {
             Assert.True(run.Bold);
             Assert.True(run.Italic);
             Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
-            Assert.True(run.DoubleStrikethrough);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
             Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
             Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
             Assert.Equal(OfficeColor.Parse("336699"), run.Color);
@@ -343,7 +343,7 @@ public class OfficeMarkupTextFormattingTests {
         Assert.True(run.Bold);
         Assert.True(run.Italic);
         Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, run.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
         Assert.True(run.BaselinePercent < 0D);
         Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
         Assert.Equal(OfficeColor.Parse("336699"), run.Color);

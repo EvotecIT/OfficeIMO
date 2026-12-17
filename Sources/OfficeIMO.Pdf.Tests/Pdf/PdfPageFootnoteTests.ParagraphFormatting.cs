@@ -84,8 +84,8 @@ public partial class PdfPageFootnoteTests {
     public void NumberedNoteItemsKeepTheirMarkersOnceAcrossContinuationAndNestedFrames() {
         var document = PdfDocument.Create(Options());
         var note = document.Content.DefineFootnote(body => body.Panel(panel => panel.NumberedList(new[] {
-            PdfListItem.Rich(new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(0, 12).Select(index => $"ListLine{index:D2}"))).Bold() }),
-            PdfListItem.Plain("SecondItem"), PdfListItem.Plain("ThirdItem")
+            new PdfListItem(new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(0, 12).Select(index => $"ListLine{index:D2}"))).Bold() }),
+            new PdfListItem("SecondItem"), new PdfListItem("ThirdItem")
         }, style: new PdfListStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), IndentStart = global::OfficeIMO.OfficeLength.Points(4),
             MarkerWidth = global::OfficeIMO.OfficeLength.Points(12), MarkerGap = global::OfficeIMO.OfficeLength.Points(3), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
@@ -164,7 +164,7 @@ public partial class PdfPageFootnoteTests {
         var document = PdfDocument.Create(Options());
         var original = document.Content.DefineFootnote(body => body.Paragraph("OriginalNote", style: Style()));
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.NumberedList(new[] {
-            PdfListItem.Rich(new[] { PdfTextRun.Create("Nested").WithFootnoteReference(original) })
+            new PdfListItem(new[] { PdfTextRun.Create("Nested").WithFootnoteReference(original) })
         })));
     }
 

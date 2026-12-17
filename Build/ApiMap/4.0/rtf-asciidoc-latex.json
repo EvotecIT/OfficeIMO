@@ -37,7 +37,7 @@
         "DeletedRevision",
         "DefaultLanguages"
       ],
-      "replacement": "Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor, with the same arguments: `paragraph.AddText(\"Total\").Bold().FontSize(12).ForegroundColor(red)`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`.",
+      "replacement": "Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor, with the same arguments: `paragraph.AddText(\"Total\").Bold().FontSize(OfficeLength.Points(12)).Color(red)`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`.",
       "renames": [
         {
           "old": "RtfRun.SetBold()",
@@ -49,7 +49,7 @@
         },
         {
           "old": "RtfRun.SetForegroundColor(...)",
-          "new": "RtfRun.ForegroundColor(...)"
+          "new": "RtfRun.Color(...)"
         },
         {
           "old": "RtfRun.SetCharacterShading(...)",
@@ -1148,7 +1148,7 @@
         "RtfDocument.GetColor"
       ],
       "new": [
-        "RtfRun.ForegroundColor",
+        "RtfRun.Color",
         "RtfRun.HighlightColor",
         "RtfRun.CharacterBackgroundColor",
         "RtfRun.CharacterShadingForegroundColor",
@@ -1159,11 +1159,11 @@
         "RtfTableRow.ShadingForegroundColor",
         "RtfTableCell.BackgroundColor",
         "RtfTableCell.ShadingForegroundColor",
-        "RtfStyle.ForegroundColor",
+        "RtfStyle.Color",
         "RtfStyle.HighlightColor",
         "RtfStyle.BackgroundColor",
         "RtfStyle.ShadingForegroundColor",
-        "RtfLegacyNumbering.ForegroundColor",
+        "RtfLegacyNumbering.Color",
         "RtfCharacterBorder.Color",
         "RtfParagraphBorder.Color",
         "RtfPageBorder.Color",
@@ -1174,7 +1174,7 @@
       "renames": [
         {
           "old": "run.ForegroundColorIndex = document.AddColor(r, g, b)",
-          "new": "run.ForegroundColor = OfficeColor.FromRgb(r, g, b)"
+          "new": "run.Color = OfficeColor.FromRgb(r, g, b)"
         },
         {
           "old": "border.ColorIndex(index)",
@@ -1182,7 +1182,7 @@
         },
         {
           "old": "document.GetColor(run.ForegroundColorIndex.Value)",
-          "new": "run.ForegroundColor"
+          "new": "run.Color"
         }
       ]
     },

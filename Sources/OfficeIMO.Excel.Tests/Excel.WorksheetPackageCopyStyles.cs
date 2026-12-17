@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(2, 2).Value(1234.5).NumberFormat("#,##0.00 \"kg\"");
                     sheet.Cell(3, 1).Value("South");
                     sheet.Cell(3, 2).Value(0.5).NumberFormat("0.0%").FillColor(OfficeColor.Parse("#DDEBF7"));
-                    sheet.AddTable("A1:B3", hasHeader: true, name: name + "Table");
+                    sheet.AddTable("A1:B3", hasHeaderRow: true, name: name + "Table");
                 }
 
                 sourceDocument.Save();
@@ -652,7 +652,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 1).Value("South");
             sheet.Cell(3, 2).Value(20);
-            sheet.AddTable("A1:B3", hasHeader: true, name: tableName);
+            sheet.AddTable("A1:B3", hasHeaderRow: true, name: tableName);
             document.Save();
         }
 

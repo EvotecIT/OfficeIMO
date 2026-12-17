@@ -562,7 +562,7 @@ public static partial class HtmlExcelConverterExtensions {
         string cellFont = HtmlRenderCssValues.FirstFontFamily(style?.GetValue("font-family")) ?? string.Empty;
         if (cellFont.Length > 0) cell.FontFamily(cellFont);
         if (TryParseCssPixels(style?.GetValue("font-size"), out double cellFontPixels)) cell.FontSize(OfficeLength.Points(cellFontPixels * 0.75D));
-        if (HtmlRenderCssValues.TryColor(style?.GetValue("color"), out OfficeColor fontColor)) cell.FontColor(fontColor);
+        if (HtmlRenderCssValues.TryColor(style?.GetValue("color"), out OfficeColor fontColor)) cell.Color(fontColor);
         if (HtmlRenderCssValues.TryColor(style?.GetValue("background-color"), out OfficeColor fillColor)) cell.FillColor(fillColor);
         if (!allowRichText) ApplyScalarCellFormatting(cell, runs);
 

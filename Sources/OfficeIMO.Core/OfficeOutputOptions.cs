@@ -94,7 +94,7 @@ public abstract class OfficeOutputOptions {
         if (target == null) throw new ArgumentNullException(nameof(target));
         target.LossPolicy = LossPolicy;
         target.FileConflict = FileConflict;
-        target.Culture = Culture;
+        target.Culture = Culture is { IsReadOnly: false } ? (System.Globalization.CultureInfo)Culture.Clone() : Culture;
         target.Progress = Progress;
         target.OnReport = target.GetType() == GetType() ? OnReport : null;
         target._maxOutputBytes = _maxOutputBytes;

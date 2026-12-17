@@ -32,7 +32,7 @@ public class CsvDocumentTextFormattingTests
                 break;
             case "CustomNull": options.NullValue = "<missing, value>"; missing = "\"<missing, value>\""; break;
         }
-        var document = CsvDocument.Create().Header("Number", "Flag", "Text", "Missing")
+        var document = CsvDocument.Create().Headers("Number", "Flag", "Text", "Missing")
             .AddRow(12.50m, true, "Łódź, \"quoted\"\nnext;end", null)
             .AddRow(-2, false, "plain", DBNull.Value);
         string firstHeader = profile == "SelectedQuotes" ? "\"Number\"" : "Number";
@@ -49,7 +49,7 @@ public class CsvDocumentTextFormattingTests
         // Enough text to span many write batches, with rows far longer than a batch late in the document so the
         // output grows past the size the first rows suggest.
         var options = new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
-        var document = CsvDocument.Create().Header("Id", "Name", "Note");
+        var document = CsvDocument.Create().Headers("Id", "Name", "Note");
         var expected = new System.Text.StringBuilder("Id,Name,Note\n");
         for (int row = 0; row < 20_000; row++)
         {
@@ -69,7 +69,7 @@ public class CsvDocumentTextFormattingTests
         var value = new GrowingValue();
         var document = CsvDocument.Create().AddRow(value);
 
-        string text = document.ToCsv(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" });
+        string text = document.ToCsv(new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\n" });
 
         Assert.Equal("x\n", text);
         Assert.Equal(1, value.Calls);
@@ -81,7 +81,7 @@ public class CsvDocumentTextFormattingTests
     public void ToString_Quotes_Custom_Formatted_Values(string cultureName, string number)
     {
         var options = new CsvSaveOptions {
-            IncludeHeader = false,
+            IncludeHeaderRow = false,
             NewLine = "\n",
             Culture = CultureInfo.GetCultureInfo(cultureName)
         };

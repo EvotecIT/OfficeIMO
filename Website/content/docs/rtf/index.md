@@ -39,7 +39,7 @@ using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Create();
 OfficeColor accent = OfficeColor.FromRgb(0x3E, 0x63, 0xDD);
-document.AddParagraph().AddText("Maintenance window, 14 November").Bold().ForegroundColor = accent;
+document.AddParagraph().AddText("Maintenance window, 14 November").Bold().Color = accent;
 document.AddParagraph("The file service is unavailable between 22:00 and 23:30.");
 document.AddParagraph("Save open files before 21:45. Mail and chat keep working.");
 

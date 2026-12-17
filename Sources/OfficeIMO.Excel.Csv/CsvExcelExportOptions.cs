@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel.Csv;
 /// <see cref="OfficeOutputOptions.Culture"/> must stay null, and the import reports no progress, so
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
-public sealed class CsvExcelExportOptions : OfficeOutputOptions {
+[PowerForge.Fluent.Fluent]
+public sealed partial class CsvExcelExportOptions : OfficeOutputOptions {
     private CsvLoadOptions _csvLoad = CreateCsvLoad();
 
     /// <summary>
@@ -35,7 +36,7 @@ public sealed class CsvExcelExportOptions : OfficeOutputOptions {
     public string SheetName { get; set; } = "Import";
 
     /// <summary>Gets or sets whether the CSV field names are written above the rows. Defaults to <see langword="true"/>.</summary>
-    public bool HeaderRow { get; set; } = true;
+    public bool IncludeHeaderRow { get; set; } = true;
 
     /// <summary>Gets or sets the 1-based row the rows start at. Defaults to 1.</summary>
     public int StartRow { get; set; } = 1;

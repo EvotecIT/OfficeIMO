@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
         public bool ShowColumnStripes { get; set; }
 
         /// <summary>Writes column names as the first worksheet row.</summary>
-        public bool IncludeHeaders { get; set; } = true;
+        public bool IncludeHeaderRow { get; set; } = true;
 
         /// <summary>Creates an Excel table over the exported range.</summary>
         public bool CreateTable { get; set; }

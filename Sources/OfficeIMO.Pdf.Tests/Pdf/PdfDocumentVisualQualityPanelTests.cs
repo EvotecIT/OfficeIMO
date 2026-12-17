@@ -333,7 +333,7 @@ public partial class PdfDocumentVisualQualityTests {
                     .H3("Panel Snapshot")
                     .Paragraph(p => p.AddText("A reusable panel can combine regular document blocks."))
                     .List(new[] {
-                        PdfListItem.Rich(new[] {
+                        new PdfListItem(new[] {
                             PdfTextRun.Create("Reusable").Bold(),
                             PdfTextRun.Create(" core behavior")
                         })
@@ -428,13 +428,13 @@ public partial class PdfDocumentVisualQualityTests {
                         content.Item(item =>
                             item.Element(element => element.Content(nested => nested
                                 .List(new[] {
-                                    PdfListItem.Rich(new[] {
+                                    new PdfListItem(new[] {
                                         PdfTextRun.Create("Rich").Bold(),
                                         PdfTextRun.Create(" bullet")
                                     })
                                 })
                                 .NumberedList(new[] {
-                                    PdfListItem.Rich(new[] {
+                                    new PdfListItem(new[] {
                                         PdfTextRun.Create("Numbered element item")
                                     })
                                 })

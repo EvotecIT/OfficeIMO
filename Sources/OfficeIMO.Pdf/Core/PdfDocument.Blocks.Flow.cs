@@ -9,7 +9,7 @@ public sealed partial class PdfDocument {
     /// <param name="alignment">Paragraph alignment. The default, Start, is the right edge for a paragraph whose first strong character is right-to-left.</param>
     /// <param name="color">Optional text colour; it becomes <see cref="PdfTextRunDefaults.Color"/> and the colour of runs that carry none.</param>
     /// <param name="style">Optional paragraph layout style.</param>
-    /// <returns>The paragraph. It stays editable until the document is laid out, so <c>AddParagraph().AddText("x").SetBold()</c> renders bold text.</returns>
+    /// <returns>The paragraph. It stays editable until the document is laid out, so <c>AddParagraph().AddText("x").Bold()</c> renders bold text.</returns>
     public PdfParagraph AddParagraph(string? text = null, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) {
         var paragraph = new PdfParagraph(alignment, color, this);
         if (text != null) paragraph.AddText(text);

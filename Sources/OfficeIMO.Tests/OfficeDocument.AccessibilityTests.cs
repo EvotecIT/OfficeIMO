@@ -60,7 +60,7 @@ public sealed class OfficeDocumentAccessibilityTests {
     public void SarifWithoutAnArtifactUsesLogicalLocationsAndStaysValid() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Q1 Sales");
-        sheet.Cell(1, 1).Value("Total").FontColor(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
+        sheet.Cell(1, 1).Value("Total").Color(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
         sheet.Range("A1:B1").Merge();
         OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook, new OfficeAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict });
 

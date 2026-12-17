@@ -24,9 +24,9 @@ namespace OfficeIMO.Excel {
                 builder.Append("\" ref=\"");
                 AppendEscaped(builder, reference);
                 builder.Append("\" headerRowCount=\"");
-                builder.Append(sheet.IncludeHeaders ? "1" : "0");
+                builder.Append(sheet.IncludeHeaderRow ? "1" : "0");
                 builder.Append("\" totalsRowShown=\"0\">");
-                if (sheet.IncludeAutoFilter && sheet.IncludeHeaders) {
+                if (sheet.IncludeAutoFilter && sheet.IncludeHeaderRow) {
                     builder.Append("<autoFilter ref=\"");
                     AppendEscaped(builder, reference);
                     builder.Append("\"/>");
@@ -282,7 +282,7 @@ namespace OfficeIMO.Excel {
                         }
 
                         int columnCount = sheet.Table.ColumnCount;
-                        if (sheet.IncludeHeaders) {
+                        if (sheet.IncludeHeaderRow) {
                             for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
                                 NoteString(sheet.Table.GetColumnName(columnIndex), forceShared: true);
                             }
@@ -517,7 +517,7 @@ namespace OfficeIMO.Excel {
                     long possibleStringReferences = 0L;
                     for (int sheetIndex = 0; sheetIndex < model.Sheets.Count; sheetIndex++) {
                         var sheet = model.Sheets[sheetIndex];
-                        if (sheet.IncludeHeaders) {
+                        if (sheet.IncludeHeaderRow) {
                             possibleStringReferences += sheet.Table.ColumnCount;
                         }
 
@@ -536,7 +536,7 @@ namespace OfficeIMO.Excel {
                     for (int sheetIndex = 0; sheetIndex < model.Sheets.Count; sheetIndex++) {
                         var sheet = model.Sheets[sheetIndex];
                         int columnCount = sheet.Table.ColumnCount;
-                        if (sheet.IncludeHeaders) {
+                        if (sheet.IncludeHeaderRow) {
                             possibleStringReferences += columnCount;
                         }
 

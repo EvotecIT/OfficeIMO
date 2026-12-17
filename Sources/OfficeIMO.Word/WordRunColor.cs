@@ -45,6 +45,9 @@ internal static class WordRunColor {
         "accent3" => OfficeColor.Accent3, "accent4" => OfficeColor.Accent4,
         "accent5" => OfficeColor.Accent5, "accent6" => OfficeColor.Accent6,
         "dark1" or "dk1" => OfficeColor.Text, "dark2" or "dk2" => OfficeColor.TextMuted,
-        "light1" or "lt1" => OfficeColor.Background, _ => null
+        "light1" or "lt1" => OfficeColor.Background, "light2" or "lt2" => OfficeColor.Background2,
+        "hyperlink" or "hlink" => OfficeColor.Hyperlink,
+        "followedHyperlink" or "folHlink" => OfficeColor.FollowedHyperlink,
+        _ => null
     };
 }

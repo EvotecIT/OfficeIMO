@@ -17,7 +17,7 @@ public class CsvSynchronousStreamSaveTests
 #endif
     public void Save_Replaces_Seekable_Stream_And_Rewinds(CsvCompressionType compression)
     {
-        var document = CsvDocument.Create().Header("Name", "Notes")
+        var document = CsvDocument.Create().Headers("Name", "Notes")
             .AddRow("Alpha", "Łódź, line1\nline2");
         var options = new CsvSaveOptions { NewLine = "\n", CompressionType = compression };
         using var output = new MemoryStream();
@@ -41,7 +41,7 @@ public class CsvSynchronousStreamSaveTests
     [InlineData(CsvCompressionType.GZip, true)]
     public void Save_Formatting_Failure_Preserves_Contents_And_Position(CsvCompressionType compression, bool useUtf16)
     {
-        var document = CsvDocument.Create().Header("Value")
+        var document = CsvDocument.Create().Headers("Value")
             .AddRow(new string('x', 600_000))
             .AddRow(new ThrowingValue());
         var options = new CsvSaveOptions {
@@ -74,7 +74,7 @@ public class CsvSynchronousStreamSaveTests
             {
                 output.Position = 5;
                 Assert.Throws<NotSupportedException>(() =>
-                    CsvDocument.Create().Header("Name").AddRow("Alpha").Save(output));
+                    CsvDocument.Create().Headers("Name").AddRow("Alpha").Save(output));
                 Assert.True(output.CanWrite);
                 output.Flush();
             }
@@ -93,7 +93,7 @@ public class CsvSynchronousStreamSaveTests
         byte[] prefix = Encoding.UTF8.GetBytes("prefix\n");
         output.Write(prefix, 0, prefix.Length);
 
-        CsvDocument.Create().Header("Name").AddRow("Alpha")
+        CsvDocument.Create().Headers("Name").AddRow("Alpha")
             .Save(output, new CsvSaveOptions { NewLine = "\n" });
 
         Assert.True(output.CanWrite);

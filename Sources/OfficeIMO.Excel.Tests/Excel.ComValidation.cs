@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(3, 1).Value("Beta");
             sheet.Cell(3, 2).Value(20.5d);
             sheet.Cell(4, 2).Formula("SUM(B2:B3)");
-            sheet.Range("A1:B1").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+            sheet.Range("A1:B1").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
             document.Save();
             return filePath;
         }
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(3, 2).Value(16d);
             sheet.Cell(4, 1).Value("Mar");
             sheet.Cell(4, 2).Value(13d);
-            sheet.AddTable("A1:B4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+            sheet.AddTable("A1:B4", hasHeaderRow: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
             sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Trend, Range = "A1:B4", Row = 1, Column = 5 });
             sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.TopItems, Range = "A1:B4", Row = 18, Column = 5, Title = "Top Revenue" });
             sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Comparison, Range = "A1:B4", Row = 35, Column = 5, Title = "Revenue Variance" });

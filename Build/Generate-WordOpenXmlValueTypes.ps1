@@ -42,7 +42,7 @@ $sharedTypes = @(
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `
     -Types $types `
     -SharedTypes $sharedTypes `
-    -InternalTypes @('WordLineSpacingRule', 'WordThemeColor', 'WordVerticalTextPosition') `
+    -InternalTypes @('WordTableWidthUnit', 'WordLineSpacingRule', 'WordThemeColor', 'WordVerticalTextPosition') `
     -Namespace 'OfficeIMO.Word' `
     -ExtensionClassName 'WordOpenXmlValueTypeExtensions' `
     -OutputPath $OutputPath `

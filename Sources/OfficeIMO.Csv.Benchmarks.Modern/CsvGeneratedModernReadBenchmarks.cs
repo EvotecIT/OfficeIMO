@@ -99,7 +99,7 @@ public class CsvGeneratedModernReadBenchmarks
     {
         using var input = new MemoryStream(_utf8, writable: false);
         using var reader = SepOptions.From(input);
-        if (_validate) ValidateHeaders(reader.Header.ColNames);
+        if (_validate) ValidateHeaders(reader.Headers.ColNames);
         int checksum = 0, rows = 0;
         foreach (var row in reader)
         {
@@ -184,7 +184,7 @@ public class CsvGeneratedModernReadBenchmarks
     {
         using var input = new MemoryStream(_utf8, writable: false);
         using var reader = SepPooledOptions.From(input);
-        if (_validate) ValidateHeaders(reader.Header.ColNames);
+        if (_validate) ValidateHeaders(reader.Headers.ColNames);
         int checksum = 0, rows = 0;
         foreach (var row in reader)
         {

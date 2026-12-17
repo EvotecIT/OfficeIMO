@@ -26,7 +26,7 @@ internal static partial class RtfDocumentWriter {
         var context = new RtfWriteContext(document.Settings.DefaultLanguageId, unicodeSkipCount,
             document.Styles.Any(style => style.Id == 0 && style.Kind == RtfStyleKind.Paragraph) ? 0 : (int?)null,
             formattingDocument: options.MaterializeStyleFormatting ? document : null) {
-            MaxCharacters = maximumCharacters, CancellationToken = cancellationToken
+            MaxCharacters = maximumCharacters, CancellationToken = cancellationToken, DirectionSource = document
         };
         context.TrackMaterialization(report);
 
@@ -320,6 +320,17 @@ internal static partial class RtfDocumentWriter {
         }
     }
 
+    private static string AlignmentControl(OfficeAlignment alignment, RtfTextDirection? direction) => alignment switch {
+        OfficeAlignment.Left => @"\ql",
+        OfficeAlignment.Right => @"\qr",
+        OfficeAlignment.Start => direction == RtfTextDirection.RightToLeft ? @"\qr" : @"\ql",
+        OfficeAlignment.End => direction == RtfTextDirection.RightToLeft ? @"\ql" : @"\qr",
+        OfficeAlignment.Center => @"\qc",
+        OfficeAlignment.Justify => @"\qj",
+        OfficeAlignment.Distribute => @"\qd",
+        _ => throw new ArgumentOutOfRangeException(nameof(alignment))
+    };
+
     private static void WriteParagraphStart(StringBuilder builder, RtfParagraph paragraph, bool inTable, RtfWriteContext context) {
         paragraph = context.ResolveParagraph(paragraph);
         int? styleId = paragraph.StyleId ?? context.DefaultParagraphStyleId;
@@ -392,14 +403,14 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphBorder(builder, @"\brdrl", paragraph.LeftBorder);
         WriteParagraphBorder(builder, @"\brdrb", paragraph.BottomBorder);
         WriteParagraphBorder(builder, @"\brdrr", paragraph.RightBorder);
-        if (paragraph.DirectAlignment.HasValue || !styleId.HasValue) builder.Append(paragraph.Alignment switch {
-            OfficeAlignment.Center => @"\qc",
-            OfficeAlignment.Right => @"\qr",
-            OfficeAlignment.End => @"\qr",
-            OfficeAlignment.Justify => @"\qj",
-            OfficeAlignment.Distribute => @"\qd",
-            _ => @"\ql"
-        });
+        if (paragraph.DirectAlignment.HasValue || !styleId.HasValue) {
+            var direction = paragraph.Direction;
+            if (paragraph.Alignment is OfficeAlignment.Start or OfficeAlignment.End)
+                direction ??= context.DirectionSource?.ParagraphDirection(styleId);
+            builder.Append(AlignmentControl(paragraph.Alignment, direction));
+        } else if (context.DirectionSource?.InheritedAlignmentOverride(styleId.Value, paragraph.Direction) is { } inherited) {
+            builder.Append(AlignmentControl(inherited.Alignment, inherited.Direction));
+        }
         builder.Append(' ');
     }
 

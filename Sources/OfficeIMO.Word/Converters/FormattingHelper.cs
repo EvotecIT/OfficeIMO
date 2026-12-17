@@ -52,7 +52,7 @@ namespace OfficeIMO.Word {
             string? documentFont = WordRunFormatting.GetDocumentDefaultRunProperties(paragraph).WChild("rFonts").WAttr("ascii");
             foreach (WordParagraph run in paragraph.GetRuns()) {
                 if (run.IsImage && run.Image != null) {
-                    yield return new WordFormattedRun(null, run.Image, false, false, false, false, false, false, false, null);
+                    yield return new WordFormattedRun(null, run.Image, false, false, null, OfficeTextDecorationStyle.None, false, false, false, null);
                     continue;
                 }
 
@@ -62,11 +62,10 @@ namespace OfficeIMO.Word {
                 }
 
                 string? hyperlink = run.IsHyperlink && run.Hyperlink != null ? run.Hyperlink.Uri?.ToString() : null;
-                bool strike = run.Strikethrough;
                 bool superscript = run.VerticalTextAlignment == WordVerticalTextPosition.Superscript;
                 bool subscript = run.VerticalTextAlignment == WordVerticalTextPosition.Subscript;
                 bool code = IsCodeRun(run, documentFont);
-                yield return new WordFormattedRun(text, null, run.Bold, run.Italic, run.Underline, strike, superscript, subscript, code, hyperlink);
+                yield return new WordFormattedRun(text, null, run.Bold, run.Italic, run.UnderlineStyle, run.StrikethroughStyle, superscript, subscript, code, hyperlink);
             }
         }
     }

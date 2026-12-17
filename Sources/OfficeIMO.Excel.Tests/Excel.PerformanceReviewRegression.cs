@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests
                     s.Cell(1, 2).Value("Score");
                     s.Cell(2, 1).Value("Alpha");
                     s.Cell(2, 2).Value(42);
-                    s.AddTable("A1:B2", hasHeader: true, name: "BatchTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                    s.AddTable("A1:B2", hasHeaderRow: true, name: "BatchTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 });
 
                 document.Save(memory);
@@ -867,7 +867,7 @@ namespace OfficeIMO.Tests
             dataSet.Tables.Add(table);
 
             using (var document = ExcelDocument.Create(filePath)) {
-                var results = document.InsertDataSet(dataSet, includeHeaders: false);
+                var results = document.InsertDataSet(dataSet, includeHeaderRow: false);
 
                 document.Save();
 
@@ -2476,7 +2476,7 @@ namespace OfficeIMO.Tests
                     (2, 1, (object)"Alpha"),
                     (2, 2, (object)"Beta")
                 }, ExcelExecutionMode.Parallel);
-                sheet.AddTable("A1:B2", hasHeader: true, name: "RepairedHeaders", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:B2", hasHeaderRow: true, name: "RepairedHeaders", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
 
                 document.Save(memory);
 
@@ -2570,7 +2570,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(CreateSingleColumnDataTable("First", "Alpha"));
-                sheet.WriteData(CreateSingleColumnDataTable("Second", "Beta"), row: 3, includeHeaders: false);
+                sheet.WriteData(CreateSingleColumnDataTable("Second", "Beta"), row: 3, includeHeaderRow: false);
 
                 document.Save(memory);
 
@@ -2613,7 +2613,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(CreateSingleColumnDataTable("First", "Alpha"));
-                sheet.WriteData(CreateSingleColumnDataTable("Second", "Beta"), row: 3, includeHeaders: false, mode: ExcelExecutionMode.Parallel);
+                sheet.WriteData(CreateSingleColumnDataTable("Second", "Beta"), row: 3, includeHeaderRow: false, mode: ExcelExecutionMode.Parallel);
 
                 document.Save(memory);
 
@@ -2636,7 +2636,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(CreateSingleColumnDataTable("First", "Alpha"));
                 using var reader = CreateSingleColumnDataTable("Second", "Beta").CreateDataReader();
-                sheet.InsertDataReader(reader, startRow: 3, includeHeaders: false, createTable: false);
+                sheet.InsertDataReader(reader, startRow: 3, includeHeaderRow: false, createTable: false);
 
                 document.Save(memory);
 
@@ -3498,7 +3498,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "Object Sales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "Object Sales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
 
                 document.Save(memory);
 
@@ -3532,7 +3532,7 @@ namespace OfficeIMO.Tests
                 document.Execution.SaveWorksheetAfterAutoFit = false;
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "Object Sales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "Object Sales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
 
                 document.Save(memory);
@@ -4111,7 +4111,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores", IncludeCachedData = false });
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 document.Save(memory);
@@ -4176,7 +4176,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 var chartData = new OfficeChartData(rows.Select(row => row.Name), new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
@@ -4207,7 +4207,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
 
                 AddRawExternalHyperlink(sheet, "D7", new Uri("https://example.org/deferred"));
 
@@ -4246,7 +4246,7 @@ namespace OfficeIMO.Tests
                 document.CustomProperties.Set("OfficeIMOReview", new OfficeCustomProperty("preserved"));
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 sheet.Cell(2, 4).Value(123.45d);
                 sheet.Cell(2, 4).NumberFormat("0.00");
@@ -4472,7 +4472,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 sheet.Cell(10, 4).Value("Manual");
                 document.Save(firstMemory);
@@ -4506,7 +4506,7 @@ namespace OfficeIMO.Tests
                 {
                     var sheet = document.AddSheet("Data");
                     sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                    sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                    sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                     sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                     document.Save(path, null);
                     Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
@@ -4543,7 +4543,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 document.Save(stream);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
@@ -4583,7 +4583,7 @@ namespace OfficeIMO.Tests
                 chartSheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 5, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores", IncludeCachedData = false });
                 var dataSheet = document.AddSheet("Data");
                 dataSheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                dataSheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                dataSheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 dataSheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 document.Save(memory);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
@@ -4618,7 +4618,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
                 ExcelGridCell master = grid.GetOrCreateRow(2, out _).AppendCell("D2");
@@ -4660,7 +4660,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 sheet.Cell(2, 4).Value(string.Empty);
                 sheet.Cell(2, 5).Value(string.Empty);
@@ -4701,7 +4701,7 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 sheet.Cell(2, 2).Value(42);
                 document.Save(memory);
@@ -4850,7 +4850,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
                 sheet.View.Freeze(topRows: 1, leftColumns: 1);
                 sheet.Range("A1:C3").AutoFilter();
@@ -4895,7 +4895,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
                 sheet.View.Freeze(topRows: 1, leftColumns: 1);
                 sheet.Range("A1:C3").AutoFilter();
@@ -4939,7 +4939,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
                 sheet.ColumnStyleByHeader("Score").NumberFormat("#,##0.000");
                 sheet.ColumnStyleByHeader("Created").NumberFormat("yyyy-mm-dd hh:mm");
@@ -4971,7 +4971,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.ColumnStyleByHeader("Score").NumberFormat("#,##0.000");
-                sheet.AddTable("A1:C3", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
 
                 document.Save(memory);
@@ -5065,7 +5065,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.ColumnStyleByHeader("Score", includeHeader: true).NumberFormat("#,##0.000");
+                sheet.ColumnStyleByHeader("Score", includeHeaderRow: true).NumberFormat("#,##0.000");
 
                 document.Save(memory);
             }
@@ -5091,7 +5091,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C4", hasHeaderRow: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 var chartData = new OfficeChartData(
                     rows.Select(row => row.Name),
                     new[] { new OfficeSeries("Score", rows.Select(row => (double)row.Score)) });
@@ -5154,7 +5154,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "FilteredReport", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "FilteredReport", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.Range("A1:C3").AutoFilter().Column(0U).Equals(new[] { "Alpha" });
 
                 document.Save(memory);
@@ -5184,7 +5184,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C3", hasHeader: true, name: "FilteredReport", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: false);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "FilteredReport", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: false);
                 sheet.Range("A1:C3").AutoFilter();
 
                 document.Save(memory);
@@ -5563,7 +5563,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Name", row => row.Score));
-                sheet.AddTable("A1:B2", hasHeader: true, name: "DuplicateHeaders", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:B2", hasHeaderRow: true, name: "DuplicateHeaders", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
 
                 document.Save(memory);
 
@@ -5628,7 +5628,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C2", hasHeader: true, name: "ObjectSales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
+                sheet.AddTable("A1:C2", hasHeaderRow: true, name: "ObjectSales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.Cell(4, 1).Value("Manual edit");
 
                 document.Save(memory);
@@ -5963,7 +5963,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.WriteData(table, includeHeaders: false);
+                sheet.WriteData(table, includeHeaderRow: false);
 
                 document.Save(memory);
 
@@ -5991,8 +5991,8 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.WriteData(table, includeHeaders: false);
-                sheet.AddTable("A1:B1", hasHeader: false, name: "HeaderlessSales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
+                sheet.WriteData(table, includeHeaderRow: false);
+                sheet.AddTable("A1:B1", hasHeaderRow: false, name: "HeaderlessSales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
 
                 document.Save(memory);
             }
@@ -6246,7 +6246,7 @@ namespace OfficeIMO.Tests
             Assert.Throws<OperationCanceledException>(() =>
                 sheet.InsertDataTableAsTable(
                     table,
-                    includeHeaders: false,
+                    includeHeaderRow: false,
                     tableName: "Sales Table",
                     mode: ExcelExecutionMode.Parallel,
                     ct: cancellation.Token));
@@ -6265,7 +6265,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                Assert.Equal("A1:B1", sheet.InsertDataTableAsTable(table, includeHeaders: false, tableName: "HeaderlessSales"));
+                Assert.Equal("A1:B1", sheet.InsertDataTableAsTable(table, includeHeaderRow: false, tableName: "HeaderlessSales"));
 
                 document.Save(memory);
 
@@ -6445,7 +6445,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 using IDataReader reader = table.CreateDataReader();
-                Assert.Equal("A1:B1", sheet.InsertDataReader(reader, includeHeaders: false, tableName: "HeaderlessReader").Range);
+                Assert.Equal("A1:B1", sheet.InsertDataReader(reader, includeHeaderRow: false, tableName: "HeaderlessReader").Range);
 
                 document.Save(memory);
 

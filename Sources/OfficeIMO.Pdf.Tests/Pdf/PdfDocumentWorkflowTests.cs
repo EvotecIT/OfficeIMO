@@ -41,7 +41,7 @@ public class PdfDocumentWorkflowTests {
                     new[] { PdfTextRun.Create("Invoice").Bold() },
                     new[] { PdfTextRun.Create("FV/2026/001"), PdfTextRun.Create(" paid").Bold() }),
                 new PdfKeyValueRow("Customer", "Evotec")
-            }, style: style, includeHeader: true, keyHeader: "Field", valueHeader: "Value")
+            }, style: style, includeHeaderRow: true, keyHeader: "Field", valueHeader: "Value")
             .ToBytes();
 
         string raw = PdfTestContentText.ReadDecoded(bytes);
@@ -1394,7 +1394,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(invalidPdf, bytesResult.RequireValue());
         Assert.Empty(bytesResult.Diagnostics);
         Assert.Empty(bytesResult.TextEncodingDiagnostics);
-        Assert.Empty(bytesResult.Warnings);
+        Assert.Empty(bytesResult.Report.Warnings);
 
         PdfSaveResult streamResult = document.TrySaveWithEvidence(stream);
 
@@ -1477,7 +1477,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(diagnostic.Location, bytesDiagnostic.Location);
 
         PdfConversionWarning warning = Assert.Single(result.Warnings);
-        PdfConversionWarning bytesWarning = Assert.Single(bytesResult.Warnings);
+        PdfConversionWarning bytesWarning = Assert.Single(bytesResult.Report.Warnings);
 
         Assert.Equal("OfficeIMO.Pdf", warning.Converter);
         Assert.Equal(diagnostic.Code, warning.Code);
@@ -1544,15 +1544,15 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(1, result.TextEncodingDiagnostics[0].PageNumber);
         Assert.Equal("U+2603", result.TextEncodingDiagnostics[0].CodePoint);
         Assert.Equal("PDF WinAnsiEncoding", result.TextEncodingDiagnostics[0].Encoding);
-        Assert.Equal(diagnostics.Count, result.Warnings.Count);
-        Assert.Equal("PdfHeader[page=1]", result.Warnings[0].Details["location"]);
-        Assert.Equal("1", result.Warnings[0].Details["pageNumber"]);
-        Assert.Equal("PDF WinAnsiEncoding", result.Warnings[0].Details["encoding"]);
-        Assert.Contains(result.Warnings, warning =>
+        Assert.Equal(diagnostics.Count, result.Report.Warnings.Count);
+        Assert.Equal("PdfHeader[page=1]", result.Report.Warnings[0].Details["location"]);
+        Assert.Equal("1", result.Report.Warnings[0].Details["pageNumber"]);
+        Assert.Equal("PDF WinAnsiEncoding", result.Report.Warnings[0].Details["encoding"]);
+        Assert.Contains(result.Report.Warnings, warning =>
             warning.Source == "PdfTableCell" &&
             warning.Details["tableRowIndex"] == "0" &&
             warning.Details["tableColumnIndex"] == "0");
-        Assert.Contains(result.Warnings, warning =>
+        Assert.Contains(result.Report.Warnings, warning =>
             warning.Source == "PdfTextField" &&
             warning.Details["fieldName"] == "Person.Name");
         Assert.Contains("preflight found 10 generated text issues", result.Diagnostics[0], StringComparison.Ordinal);

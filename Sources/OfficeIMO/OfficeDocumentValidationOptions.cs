@@ -34,7 +34,7 @@ public sealed class OfficeExcelValidationOptions {
     /// <summary>Doctor policy. RepairDefinedNames is rejected by validation.</summary>
     public ExcelWorkbookDoctorOptions Doctor { get; set; } = new();
     /// <summary>Capabilities to check; null selects every capability when this options object is supplied.</summary>
-    public ExcelPreflightCapability[]? Capability { get; set; }
+    public ExcelPreflightCapability[]? Capabilities { get; set; }
     /// <summary>Retains the native feature report in the common report.</summary>
     public bool IncludeFeatures { get; set; }
     /// <summary>Retains native repair hints as evidence without applying them.</summary>
@@ -48,9 +48,9 @@ public sealed class OfficePdfValidationOptions {
     /// <summary>Combines compliance readiness with exact-artifact external validation evidence.</summary>
     public bool Proof { get; set; }
     /// <summary>External results already obtained by the caller; validation does not launch executables.</summary>
-    public PdfExternalValidationResult[]? ExternalValidation { get; set; }
+    public PdfExternalValidationResult[]? ExternalValidationResults { get; set; }
     /// <summary>Optional read/rewrite capabilities to require during Structure checks.</summary>
-    public PdfPreflightCapability[]? Capability { get; set; }
+    public PdfPreflightCapability[]? Capabilities { get; set; }
     /// <summary>Caller-owned rewritten document to compare during Structure checks.</summary>
     public PdfDocument? DifferenceDocument { get; set; }
     /// <summary>Rewritten PDF path to compare during Structure checks; exclusive with DifferenceDocument.</summary>

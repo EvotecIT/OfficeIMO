@@ -349,11 +349,12 @@ namespace OfficeIMO.Excel {
         private string? GetTableRangeWithoutMaterializing(string tableName) =>
             FindTablePartByRangeNameOrDisplayName(tableName, matchRange: false).Root.Attribute("ref");
 
+        #pragma warning disable RS0026 // Only the header argument name changed. Optional overloads and defaults are unchanged.
         /// <summary>
         /// Adds an Excel table to the worksheet over the specified range with optional AutoFilter and name validation behavior.
         /// </summary>
         /// <param name="range">Cell range (e.g. "A1:B3") defining the table area.</param>
-        /// <param name="hasHeader">Indicates whether the first row is a header row.</param>
+        /// <param name="hasHeaderRow">Indicates whether the first row is a header row.</param>
         /// <param name="name">Name of the table. If empty, a default name is used.
         /// Examples: "My Table" becomes "My_Table"; "123Report" becomes "_123Report"; spaces and invalid characters are replaced with underscores.
         /// If a name already exists in this workbook, a numeric suffix is appended (e.g., "Table", "Table2").</param>
@@ -369,19 +370,20 @@ namespace OfficeIMO.Excel {
         /// - Order doesn't matter — the final state will be consistent regardless of operation order.
         /// </remarks>
         [PowerForge.Fluent.FluentScope]
-        public ExcelTable AddTable(string range, bool hasHeader = true, string? name = null, ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Sanitize) {
+        public ExcelTable AddTable(string range, bool hasHeaderRow = true, string? name = null, ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Sanitize) {
             bool applyDefaults = !_excelDocument.UsesDirectPackageWriter;
-            var table = new ExcelTable(this, AddTableCore(range, hasHeader, name ?? "Table", style, includeAutoFilter, validationMode, ensureRangeCellsExist: true));
-            if (applyDefaults) ApplyNewTableDefaults(range, hasHeader);
+            var table = new ExcelTable(this, AddTableCore(range, hasHeaderRow, name ?? "Table", style, includeAutoFilter, validationMode, ensureRangeCellsExist: true));
+            if (applyDefaults) ApplyNewTableDefaults(range, hasHeaderRow);
             return table;
         }
+        #pragma warning restore RS0026
 
-        private void ApplyNewTableDefaults(string range, bool hasHeader) {
+        private void ApplyNewTableDefaults(string range, bool hasHeaderRow) {
             // Defaults also edit the shared workbook DOM (including print-title names).
             // Use the same write lock as table creation when callers add tables concurrently.
             WriteLock(() => {
-                if (hasHeader) AlignNumericTableHeaders(range);
-                ApplyTablePrintDefaults(hasHeader && ExcelA1.TryParseRange(range, out int headerRow, out _, out _, out _) ? headerRow : 0);
+                if (hasHeaderRow) AlignNumericTableHeaders(range);
+                ApplyTablePrintDefaults(hasHeaderRow && ExcelA1.TryParseRange(range, out int headerRow, out _, out _, out _) ? headerRow : 0);
             });
         }
 
@@ -416,11 +418,11 @@ namespace OfficeIMO.Excel {
         }
 
 
-        internal string AddTableAndGetName(string range, bool hasHeader, string name, ExcelTableStyle style, bool includeAutoFilter, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Sanitize, bool ensureRangeCellsExist = true, IReadOnlyList<string>? headerNames = null, bool deferPartSave = false, bool skipExistingTableScan = false) {
-            return AddTableCore(range, hasHeader, name, style, includeAutoFilter, validationMode, ensureRangeCellsExist, headerNames, deferPartSave, skipExistingTableScan);
+        internal string AddTableAndGetName(string range, bool hasHeaderRow, string name, ExcelTableStyle style, bool includeAutoFilter, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Sanitize, bool ensureRangeCellsExist = true, IReadOnlyList<string>? headerNames = null, bool deferPartSave = false, bool skipExistingTableScan = false) {
+            return AddTableCore(range, hasHeaderRow, name, style, includeAutoFilter, validationMode, ensureRangeCellsExist, headerNames, deferPartSave, skipExistingTableScan);
         }
 
-        private string AddTableCore(string range, bool hasHeader, string name, ExcelTableStyle style, bool includeAutoFilter, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Sanitize, bool ensureRangeCellsExist = true, IReadOnlyList<string>? headerNames = null, bool deferPartSave = false, bool skipExistingTableScan = false) {
+        private string AddTableCore(string range, bool hasHeaderRow, string name, ExcelTableStyle style, bool includeAutoFilter, ExcelTableNameValidationMode validationMode = ExcelTableNameValidationMode.Sanitize, bool ensureRangeCellsExist = true, IReadOnlyList<string>? headerNames = null, bool deferPartSave = false, bool skipExistingTableScan = false) {
             if (string.IsNullOrEmpty(range)) {
                 throw new ArgumentNullException(nameof(range));
             }
@@ -428,7 +430,7 @@ namespace OfficeIMO.Excel {
             string resolvedName = string.Empty;
             WriteLock(() => {
                 IReadOnlyList<string>? pendingHeaders = null;
-                bool pendingTable = hasHeader && TryGetPendingTableHeaders(range, out pendingHeaders);
+                bool pendingTable = hasHeaderRow && TryGetPendingTableHeaders(range, out pendingHeaders);
                 if (_excelDocument.HasPendingDirectCellValues && !pendingTable) {
                     MaterializeDeferredDataSetImportIfNeeded();
                 } else if (pendingTable) {
@@ -436,7 +438,7 @@ namespace OfficeIMO.Excel {
                     headerNames ??= pendingHeaders;
                 }
 
-                if (_excelDocument.ShouldMaterializeDeferredDirectTabularSaveCandidateForTable(this, range, hasHeader)) {
+                if (_excelDocument.ShouldMaterializeDeferredDirectTabularSaveCandidateForTable(this, range, hasHeaderRow)) {
                     _excelDocument.MaterializeDeferredDataSetImport();
                 }
 
@@ -452,12 +454,12 @@ namespace OfficeIMO.Excel {
                 bool canUseDirectCandidateRange = _excelDocument.TryGetDirectTabularSaveCandidateHeaders(
                     this,
                     range,
-                    hasHeader,
+                    hasHeaderRow,
                     out IReadOnlyList<string>? directCandidateHeaders);
                 if (canUseDirectCandidateRange) {
                     ensureRangeCellsExist = false;
                     skipExistingTableScan = true;
-                    if (hasHeader) headerNames ??= directCandidateHeaders;
+                    if (hasHeaderRow) headerNames ??= directCandidateHeaders;
                 }
 
                 bool? indexedOverlap = skipExistingTableScan ? false
@@ -513,7 +515,7 @@ namespace OfficeIMO.Excel {
                 table.SetAttribute("name", name);
                 table.SetAttribute("displayName", name);
                 table.SetAttribute("ref", range);
-                table.SetUInt32Attribute("headerRowCount", hasHeader ? 1U : 0U);
+                table.SetUInt32Attribute("headerRowCount", hasHeaderRow ? 1U : 0U);
                 table.SetBooleanAttribute("totalsRowShown", false);
 
                 OfficeXmlNode tableColumns = table.CreateElement(spreadsheet, "tableColumns");
@@ -532,7 +534,7 @@ namespace OfficeIMO.Excel {
                             if (!string.IsNullOrWhiteSpace(headerValue)) {
                                 baseName = headerValue;
                             }
-                        } else if (hasHeader && startRowIndex > 0) {
+                        } else if (hasHeaderRow && startRowIndex > 0) {
                             var headerCell = GetCell(startRowIndex, startColumnIndex + (int)i);
                             if (headerCell != null) {
                                 headerCellIsSharedString = headerCell.ValueType == ExcelCellValueType.SharedString;
@@ -552,7 +554,7 @@ namespace OfficeIMO.Excel {
                         bool shouldRewriteHeader = headerValueProvided
                             ? !string.Equals(headerValue, candidate, System.StringComparison.Ordinal)
                             : (!headerCellIsSharedString || !string.Equals(headerValue, candidate, System.StringComparison.Ordinal));
-                        if (hasHeader && shouldRewriteHeader) {
+                        if (hasHeaderRow && shouldRewriteHeader) {
                             using var preserveDirectCandidate = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
                             CellValueCore(startRowIndex, startColumnIndex + (int)i, candidate);
                         }
@@ -562,7 +564,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode worksheetFilter = SelectedWorksheetMetadataChildren(worksheet, "autoFilter").FirstOrDefault();
                 bool migrateFilter = worksheetFilter.Attribute("ref") == range;
-                if (includeAutoFilter && hasHeader) {
+                if (includeAutoFilter && hasHeaderRow) {
                     OfficeXmlNode tableFilter = migrateFilter
                         ? worksheetFilter.Clone(preserveMarkup: true)
                         : table.CreateElement(spreadsheet, "autoFilter");
@@ -603,7 +605,7 @@ namespace OfficeIMO.Excel {
                     this,
                     range,
                     resolvedName,
-                    hasHeader,
+                    hasHeaderRow,
                     style,
                     includeAutoFilter,
                     tableColumns.Children(spreadsheet, "tableColumn").ToList().Select(column => Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty)).ToArray());

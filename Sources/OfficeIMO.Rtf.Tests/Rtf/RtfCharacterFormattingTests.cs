@@ -7,6 +7,71 @@ using Xunit;
 namespace OfficeIMO.Tests.Rtf;
 
 public class RtfCharacterFormattingTests {
+    [Fact]
+    public void NamedFrameAndDistributedAlignmentSurviveWordAndRtf() {
+        using var word = WordDocument.Create();
+        var paragraph = word.AddParagraph();
+        paragraph.Alignment = OfficeAlignment.Distribute;
+        paragraph.AddHyperlink("Link", new Uri("https://example.org/")).TargetFrame = "reportPane";
+        var document = word.ToRtf();
+        document.AddStyle(71, "Distributed").ParagraphAlignment = OfficeAlignment.Distribute;
+        var parsed = RtfDocument.Parse(document.ToRtf());
+        Assert.Equal(OfficeAlignment.Distribute, parsed.Styles.Single(s => s.Name == "Distributed").ParagraphAlignment);
+        using var reopened = parsed.ToWord();
+        Assert.Equal("reportPane", Assert.Single(reopened.Hyperlinks).TargetFrame);
+        Assert.Equal(OfficeAlignment.Distribute, reopened.Paragraphs.First().Alignment);
+    }
+
+    [Theory]
+    [InlineData(RtfTextDirection.RightToLeft, OfficeAlignment.Left)]
+    [InlineData(RtfTextDirection.LeftToRight, OfficeAlignment.Right)]
+    public void LogicalEndResolvesAgainstInheritedDirection(RtfTextDirection direction, OfficeAlignment expected) {
+        var document = RtfDocument.Create();
+        document.AddStyle(12, "Direction").ParagraphDirection = direction;
+        var paragraph = document.AddParagraph("Example");
+        paragraph.StyleId = 12;
+        paragraph.Alignment = OfficeAlignment.End;
+        Assert.Equal(expected, RtfDocument.Parse(document.ToRtf()).Paragraphs.Single().Alignment);
+
+        var overridden = document.AddParagraph("Override");
+        overridden.StyleId = 12;
+        overridden.Alignment = OfficeAlignment.End;
+        overridden.Direction = RtfTextDirection.LeftToRight;
+        using var word = document.ToWord();
+        var converted = word.ToRtf();
+        var inherited = converted.Paragraphs[0];
+        Assert.Null(inherited.Direction);
+        Assert.Equal(direction, converted.Styles.Single(s => s.Id == inherited.StyleId && s.Kind == RtfStyleKind.Paragraph).ParagraphDirection);
+        Assert.Equal(RtfTextDirection.LeftToRight, converted.Paragraphs[1].Direction);
+        var parsed = RtfDocument.Parse(converted.ToRtf());
+        Assert.Equal(expected, parsed.Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, parsed.Paragraphs[1].Alignment);
+    }
+
+    [Fact]
+    public void SignedRtfLineMultipleKeepsItsMagnitudeInWord() {
+        var document = RtfDocument.Parse(@"{\rtf1\ansi\sl-360\slmult1 Example\par}");
+        using var word = document.ToWord();
+        Assert.Equal(OfficeLineSpacing.Multiple(1.5), word.Paragraphs.First().LineSpacing);
+    }
+
+    [Fact]
+    public void DecorationAndThemeColorsSurviveRunEdits() {
+        var document = RtfDocument.Create();
+        document.ApplyTheme(OfficeTheme.Classic);
+        var run = document.AddParagraph().AddText("Text").UnderlineStyle(OfficeTextDecorationStyle.Double).Underline()
+            .Strikethrough().StrikethroughStyle(OfficeTextDecorationStyle.Double);
+        run.Color = OfficeColor.Accent2;
+        Assert.Throws<ArgumentOutOfRangeException>(() => run.UnderlineStyle = OfficeTextDecorationStyle.SingleAccounting);
+        var style = document.AddStyle(5, "Underline");
+        Assert.Throws<ArgumentOutOfRangeException>(() => style.UnderlineStyle = (OfficeTextDecorationStyle)100);
+        var parsed = RtfDocument.Parse(document.ToRtf()).Paragraphs.Single().Runs.Single();
+        Assert.Equal(OfficeTextDecorationStyle.Double, parsed.UnderlineStyle);
+        Assert.True(parsed.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, parsed.StrikethroughStyle);
+        Assert.Equal(OfficeColor.Accent2.Resolve(OfficeTheme.Classic), parsed.Color);
+    }
+
     [Theory]
     [InlineData(@"\ul", OfficeTextDecorationStyle.Single)]
     [InlineData(@"\ulw", OfficeTextDecorationStyle.Words)]
@@ -57,7 +122,7 @@ public class RtfCharacterFormattingTests {
     [InlineData(@"\ulthldash", OfficeTextDecorationStyle.DashedLongHeavy)]
     public void Write_Emits_Rich_Underline_Styles(string expectedControl, OfficeTextDecorationStyle style) {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Text").Underline(style);
+        document.AddParagraph().AddText("Text").UnderlineStyle(style);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument result = RtfDocument.Parse(rtf);
@@ -73,7 +138,7 @@ public class RtfCharacterFormattingTests {
         RtfDocument document = RtfDocument.Create();
         int red = document.AddColor(255, 0, 0);
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Styled").Underline(OfficeTextDecorationStyle.Double).UnderlineColor(red);
+        paragraph.AddText("Styled").UnderlineStyle(OfficeTextDecorationStyle.Double).UnderlineColor(red);
         paragraph.AddText(" Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -120,7 +185,7 @@ public class RtfCharacterFormattingTests {
         RtfDocument rtfDocument = RtfDocument.Create();
         int colorId = rtfDocument.AddColor(0x44, 0x72, 0xC4);
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("Styled").Underline(OfficeTextDecorationStyle.DotDotDashHeavy).UnderlineColor(colorId);
+        paragraph.AddText("Styled").UnderlineStyle(OfficeTextDecorationStyle.DotDotDashHeavy).UnderlineColor(colorId);
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();

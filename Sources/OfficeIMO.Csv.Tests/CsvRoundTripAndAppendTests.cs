@@ -23,7 +23,7 @@ public class CsvRoundTripAndAppendTests
         {
             File.WriteAllText(path, "A,B\n1,2" + ending, new UTF8Encoding(false));
             var document = CsvDocument.Parse("A,B\n3,4\n");
-            var options = new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n" };
+            var options = new CsvSaveOptions { Append = true, IncludeHeaderRow = false, NewLine = "\n" };
             if (asynchronous) await document.SaveAsync(path, options);
             else document.Save(path, options);
             Assert.Equal("A,B\n1,2" + (ending.Length == 0 ? "\n" : ending) + "3,4\n", File.ReadAllText(path));
@@ -53,8 +53,8 @@ public class CsvRoundTripAndAppendTests
         try
         {
             File.WriteAllText(path, "A,B\n東京,2", encoding);
-            var options = new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n", Encoding = encoding };
-            var document = CsvDocument.Create().Header("A", "B").AddRow("Łódź", 4);
+            var options = new CsvSaveOptions { Append = true, IncludeHeaderRow = false, NewLine = "\n", Encoding = encoding };
+            var document = CsvDocument.Create().Headers("A", "B").AddRow("Łódź", 4);
             if (asynchronous) await document.SaveAsync(path, options);
             else document.Save(path, options);
             string expected = "A,B\n東京,2\nŁódź,4\n";
@@ -74,7 +74,7 @@ public class CsvRoundTripAndAppendTests
         try
         {
             File.WriteAllText(path, "A,B\n1,2");
-            var options = new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n" };
+            var options = new CsvSaveOptions { Append = true, IncludeHeaderRow = false, NewLine = "\n" };
             if (kind == "objects")
                 CsvDocument.SaveObjects(path, new object[] { new { A = 3, B = 4 } }, options);
             else
@@ -102,8 +102,8 @@ public class CsvRoundTripAndAppendTests
         {
             File.WriteAllText(path, "A,B\n1,2");
             byte[] expected = File.ReadAllBytes(path);
-            var document = CsvDocument.Create().Header("A", "B");
-            var options = new CsvSaveOptions { Append = true, IncludeHeader = false };
+            var document = CsvDocument.Create().Headers("A", "B");
+            var options = new CsvSaveOptions { Append = true, IncludeHeaderRow = false };
             if (asynchronous) await document.SaveAsync(path, options);
             else document.Save(path, options);
             Assert.Equal(expected, File.ReadAllBytes(path));

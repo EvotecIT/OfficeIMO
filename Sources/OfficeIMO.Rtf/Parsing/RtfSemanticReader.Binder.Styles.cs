@@ -227,6 +227,9 @@ internal static partial class RtfSemanticReader {
                         case "qr":
                             paragraphAlignment = OfficeAlignment.Right;
                             break;
+                        case "qd":
+                            paragraphAlignment = OfficeAlignment.Distribute;
+                            break;
                         case "qj":
                             paragraphAlignment = OfficeAlignment.Justify;
                             break;

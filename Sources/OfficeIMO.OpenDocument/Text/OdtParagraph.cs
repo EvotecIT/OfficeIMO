@@ -42,7 +42,7 @@ public sealed class OdtParagraph {
     /// <summary>True when this block is a heading.</summary>
     public bool IsHeading => _element.Name == OdfNamespaces.Text + "h";
 
-    /// <summary>Heading outline level, or null for a normal paragraph.</summary>
+    /// <summary>Heading outline level. Set null to turn the heading into a normal paragraph without replacing its content.</summary>
     public int? HeadingLevel {
         get {
             if (!IsHeading) return null;
@@ -50,11 +50,10 @@ public sealed class OdtParagraph {
                 CultureInfo.InvariantCulture, out int level) ? level : 1;
         }
         set {
-            if (!value.HasValue) throw new ArgumentNullException(nameof(value));
             if (value < 1 || value > 10) throw new ArgumentOutOfRangeException(nameof(value));
             EnsureMaterialized();
-            _element.Name = OdfNamespaces.Text + "h";
-            _element.SetAttributeValue(OdfNamespaces.Text + "outline-level", value.Value);
+            _element.Name = OdfNamespaces.Text + (value.HasValue ? "h" : "p");
+            _element.SetAttributeValue(OdfNamespaces.Text + "outline-level", value);
             Dirty();
         }
     }
@@ -226,7 +225,10 @@ public sealed class OdtParagraph {
     /// <summary>Explicit or inherited horizontal paragraph alignment.</summary>
     public OfficeAlignment? Alignment {
         get => ParseAlignment(ResolveStyleValue(style => style.TextAlign));
-        set => EnsureStyle().TextAlign = FormatAlignment(value);
+        set {
+            string? token = FormatAlignment(value);
+            EnsureStyle().TextAlign = token;
+        }
     }
 
     /// <summary>Effective ODF writing-mode token, such as <c>lr-tb</c> or <c>rl-tb</c>.</summary>
@@ -484,7 +486,8 @@ public sealed class OdtParagraph {
             case OfficeAlignment.Right: return "right";
             case OfficeAlignment.End: return "end";
             case OfficeAlignment.Justify: return "justify";
-            default: return null;
+            case null: return null;
+            default: throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported OpenDocument paragraph alignment.");
         }
     }
 

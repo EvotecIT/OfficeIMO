@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
         /// <param name="dataSet">Source dataset.</param>
         /// <param name="createTables">Create an Excel table over each imported DataTable.</param>
         /// <param name="tableStyle">Excel table style to use when <paramref name="createTables"/> is true.</param>
-        /// <param name="includeHeaders">Write source column names as the first row.</param>
+        /// <param name="includeHeaderRow">Write source column names as the first row.</param>
         /// <param name="includeAutoFilter">Include table AutoFilter dropdowns when creating tables.</param>
         /// <param name="autoFit">Auto-fit imported columns after each sheet is created.</param>
         /// <param name="mode">Optional execution mode override for DataTable writes.</param>
@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
             DataSet dataSet,
             bool createTables = true,
             ExcelTableStyle tableStyle = ExcelTableStyle.TableStyleMedium2,
-            bool includeHeaders = true,
+            bool includeHeaderRow = true,
             bool includeAutoFilter = true,
             bool autoFit = false,
             ExcelExecutionMode? mode = null,
@@ -31,13 +31,13 @@ namespace OfficeIMO.Excel {
                 MaterializeDeferredDataSetImport(cancellationToken);
             }
 
-            if (CanDeferDirectDataSetImport(dataSet, createTables, includeHeaders, autoFit)
-                && TryRegisterDeferredDirectDataSetImport(dataSet, createTables, tableStyle, includeHeaders, includeAutoFilter, autoFit, cancellationToken, out var deferredResults)) {
+            if (CanDeferDirectDataSetImport(dataSet, createTables, includeHeaderRow, autoFit)
+                && TryRegisterDeferredDirectDataSetImport(dataSet, createTables, tableStyle, includeHeaderRow, includeAutoFilter, autoFit, cancellationToken, out var deferredResults)) {
                 return deferredResults;
             }
 
             var results = new List<ExcelDataSetImportResult>();
-            bool canRegisterDirectSaveCandidate = CanRegisterDirectDataSetSaveCandidate(dataSet, createTables, includeHeaders, autoFit);
+            bool canRegisterDirectSaveCandidate = CanRegisterDirectDataSetSaveCandidate(dataSet, createTables, includeHeaderRow, autoFit);
             int tableIndex = 1;
             foreach (DataTable table in dataSet.Tables) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -50,10 +50,10 @@ namespace OfficeIMO.Excel {
                 string? actualTableName = null;
                 string range;
                 if (createTables) {
-                    if (DataTableWritesCells(table, includeHeaders)) {
+                    if (DataTableWritesCells(table, includeHeaderRow)) {
                         range = sheet.InsertDataTableAsTable(
                             table,
-                            includeHeaders: includeHeaders,
+                            includeHeaderRow: includeHeaderRow,
                             tableName: requestedTableName,
                             style: tableStyle,
                             includeAutoFilter: includeAutoFilter,
@@ -64,8 +64,8 @@ namespace OfficeIMO.Excel {
                         range = string.Empty;
                     }
                 } else {
-                    sheet.InsertDataTable(table, includeHeaders: includeHeaders, mode: mode, ct: cancellationToken);
-                    range = BuildImportedRange(table.Rows.Count, table.Columns.Count, includeHeaders);
+                    sheet.InsertDataTable(table, includeHeaderRow: includeHeaderRow, mode: mode, ct: cancellationToken);
+                    range = BuildImportedRange(table.Rows.Count, table.Columns.Count, includeHeaderRow);
                 }
 
                 if (autoFit && table.Columns.Count > 0) {
@@ -77,20 +77,20 @@ namespace OfficeIMO.Excel {
             }
 
             if (canRegisterDirectSaveCandidate) {
-                RegisterDirectDataSetSaveCandidate(dataSet, createTables, tableStyle, includeHeaders, includeAutoFilter, autoFit, results);
+                RegisterDirectDataSetSaveCandidate(dataSet, createTables, tableStyle, includeHeaderRow, includeAutoFilter, autoFit, results);
             }
 
             return results;
         }
 
-        private bool CanRegisterDirectDataSetSaveCandidate(DataSet dataSet, bool createTables, bool includeHeaders, bool autoFit) {
+        private bool CanRegisterDirectDataSetSaveCandidate(DataSet dataSet, bool createTables, bool includeHeaderRow, bool autoFit) {
             return dataSet.Tables.Count > 0
                 && !_packagePropertiesDirty
                 && !HasWorkbookContentOutsideDirectDataSetImport(allowSheets: false);
         }
 
-        private bool CanDeferDirectDataSetImport(DataSet dataSet, bool createTables, bool includeHeaders, bool autoFit) {
-            return CanRegisterDirectDataSetSaveCandidate(dataSet, createTables, includeHeaders, autoFit)
+        private bool CanDeferDirectDataSetImport(DataSet dataSet, bool createTables, bool includeHeaderRow, bool autoFit) {
+            return CanRegisterDirectDataSetSaveCandidate(dataSet, createTables, includeHeaderRow, autoFit)
                 && !_materializingDeferredDataSetImport;
         }
 
@@ -120,16 +120,16 @@ namespace OfficeIMO.Excel {
             .Select(part => part.Root.Attribute("name") ?? part.Root.Attribute("displayName"))
             .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
 
-        private static bool DataTableWritesCells(DataTable table, bool includeHeaders) {
-            return table.Columns.Count > 0 && (includeHeaders || table.Rows.Count > 0);
+        private static bool DataTableWritesCells(DataTable table, bool includeHeaderRow) {
+            return table.Columns.Count > 0 && (includeHeaderRow || table.Rows.Count > 0);
         }
 
-        private static string BuildImportedRange(int rowCount, int columnCount, bool includeHeaders) {
+        private static string BuildImportedRange(int rowCount, int columnCount, bool includeHeaderRow) {
             if (columnCount == 0) {
                 return string.Empty;
             }
 
-            int rows = rowCount + (includeHeaders ? 1 : 0);
+            int rows = rowCount + (includeHeaderRow ? 1 : 0);
             if (rows == 0) {
                 return string.Empty;
             }

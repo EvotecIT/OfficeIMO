@@ -79,7 +79,7 @@ public sealed class ReportRtfTests {
             Assert.True(run.Bold && run.Underline);
             Assert.Equal(OfficeLength.Points(9), run.FontSize);
             Assert.Equal("Arial", Assert.Single(document.Fonts, font => font.Id == run.FontId).Name);
-            Assert.Equal("#FF0000", run.ForegroundColor.ToString());
+            Assert.Equal("#FF0000", run.Color.ToString());
             Assert.Equal("#FFFFCC", run.HighlightColor.ToString());
         });
         var image = Assert.Single(document.Blocks.OfType<RtfImage>());

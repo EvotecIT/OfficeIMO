@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             originalSummary.Cell(2, 1).Value(1);
             originalSummary.AddTable(
                 "A1:A2",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "SummaryTable",
                 style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             originalSummary.Cell(2, 2).Value(1);

@@ -186,7 +186,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
             }
             var document = ExcelCommandTargets.Document(Document);
             var style = NoStyle ? ExcelTableStyle.None : Style;
-            foreach (var result in document.InsertDataSet(dataSet, createTables: !NoTable, tableStyle: style, includeHeaders: !NoHeader, includeAutoFilter: !NoAutoFilter, autoFit: !NoAutoFit)) {
+            foreach (var result in document.InsertDataSet(dataSet, createTables: !NoTable, tableStyle: style, includeHeaderRow: !NoHeader, includeAutoFilter: !NoAutoFilter, autoFit: !NoAutoFit)) {
                 var target = document[result.SheetName];
                 if (plan != null) target.ApplyColumnFormatPlan(plan, headerRow: 1);
                 if (!NoTable && result.TableName != null)
@@ -238,8 +238,8 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
         var resolvedName = ResolveName(table);
         ExcelTable? created = null;
         string range;
-        if (NoTable) { sheet.WriteData(table, StartRow, StartColumn, includeHeaders: !NoHeader); range = ExcelA1.CellReference(StartRow, StartColumn) + ":" + ExcelA1.CellReference(StartRow + Math.Max(1, table.Rows.Count + (NoHeader ? 0 : 1)) - 1, StartColumn + table.Columns.Count - 1); }
-        else { created = ExcelHostHelpers.AddTable(sheet, table, new ExcelTableOptions { AutoFit = false, IncludeHeaders = !NoHeader, Name = resolvedName, Style = NoStyle ? ExcelTableStyle.None : Style, IncludeAutoFilter = !NoAutoFilter }, StartRow, StartColumn); range = created.Range!; }
+        if (NoTable) { sheet.WriteData(table, StartRow, StartColumn, includeHeaderRow: !NoHeader); range = ExcelA1.CellReference(StartRow, StartColumn) + ":" + ExcelA1.CellReference(StartRow + Math.Max(1, table.Rows.Count + (NoHeader ? 0 : 1)) - 1, StartColumn + table.Columns.Count - 1); }
+        else { created = ExcelHostHelpers.AddTable(sheet, table, new ExcelTableOptions { AutoFit = false, IncludeHeaderRow = !NoHeader, Name = resolvedName, Style = NoStyle ? ExcelTableStyle.None : Style, IncludeAutoFilter = !NoAutoFilter }, StartRow, StartColumn); range = created.Range!; }
         if (created != null) ExcelTableStyleOptionService.Apply(
             sheet,
             range,
@@ -260,7 +260,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
             int firstDataRow = StartRow + (NoHeader.IsPresent ? 0 : 1);
             foreach (var rule in formatPlan.Rules) {
                 int column = StartColumn + table.Columns[rule.Header]!.Ordinal;
-                int firstRow = rule.IncludeHeader ? StartRow : firstDataRow;
+                int firstRow = rule.IncludeHeaderRow ? StartRow : firstDataRow;
                 sheet.Range(ExcelA1.CellReference(firstRow, column) + ":" +
                     ExcelA1.CellReference(firstDataRow + table.Rows.Count - 1, column)).NumberFormat(rule.ResolveNumberFormat());
                 if (rule.AutoFit) sheet.AutoFitColumn(column);

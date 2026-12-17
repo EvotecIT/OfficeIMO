@@ -64,8 +64,104 @@ public class WorkbookConversionTests {
             Assert.Equal("Alpha", first);
         }
 
-        var noHeader = new DataConversionOptions { CsvWriter = new CsvSaveOptions { IncludeHeader = false } };
+        var noHeader = new DataConversionOptions { CsvWriter = new CsvSaveOptions { IncludeHeaderRow = false } };
         Assert.Equal("Alpha,1\r\nBeta,2\r\n", Text(Run(book, DataFormat.Xlsx, DataFormat.Csv, noHeader)));
+    }
+
+    [Theory]
+    [InlineData(DataFormat.Tsv, false)]
+    [InlineData(DataFormat.Json, true)]
+    [InlineData(DataFormat.Json, false)]
+    public void SkippedInputRowsAreReportedOnceAndStrictOutputIsNotPublished(DataFormat target, bool infer) {
+        byte[] source = Text("Name,Value\nAlpha,1\nBroken,\"one\"two\nBeta,2\n");
+        var options = new DataConversionOptions {
+            InferTypes = infer,
+            CsvReader = new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict, ParseErrorAction = CsvParseErrorAction.SkipRow }
+        };
+        using var output = new MemoryStream();
+        OfficeConversionReport report = DataConversion.Convert(new MemoryStream(source), DataFormat.Csv, output, target, options);
+        Assert.Contains("Alpha", Text(output.ToArray()));
+        Assert.Contains("Beta", Text(output.ToArray()));
+        Assert.DoesNotContain("Broken", Text(output.ToArray()));
+        OfficeDiagnostic skipped = Assert.Single(report.Diagnostics, item => item.Code == "CSV_RECORD_SKIPPED");
+        Assert.Equal(OfficeConversionLossKind.Omission, skipped.LossKind);
+        Assert.Equal("line 3", skipped.Location);
+
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        byte[] original = Text("original");
+        using var previous = new MemoryStream(original.ToArray());
+        Assert.Throws<OfficeConversionException>(() => DataConversion.Convert(new MemoryStream(source), DataFormat.Csv, previous, target, options));
+        Assert.Equal(original, previous.ToArray());
+        using var forward = new ForwardOnlyStream(new byte[512]);
+        Assert.Throws<OfficeConversionException>(() => DataConversion.Convert(new MemoryStream(source), DataFormat.Csv, forward, target, options));
+        Assert.Equal(0, forward.Position);
+
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+        string destination = Path.ChangeExtension(path, target == DataFormat.Tsv ? ".tsv" : ".json");
+        try {
+            File.WriteAllBytes(path, source);
+            File.WriteAllBytes(destination, original);
+            Assert.Throws<OfficeConversionException>(() => DataConversion.Convert(path, destination, options));
+            Assert.Equal(original, File.ReadAllBytes(destination));
+        } finally {
+            File.Delete(path);
+            File.Delete(destination);
+        }
+    }
+
+    [Fact]
+    public void MaterializedCsvCarriesEverySkippedRecordOnceThroughInference() {
+        var reader = new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict, ParseErrorAction = CsvParseErrorAction.SkipRow };
+        using var csv = CsvDocument.Parse("Id,Name\n1,a\n2,\"b\"x\n3,c\n4,\"d\"x\n", reader);
+        using var output = new MemoryStream();
+        OfficeConversionReport report = csv.SaveAsJson(output, new DataConversionOptions { InferTypes = true });
+        OfficeDiagnostic skipped = Assert.Single(report.Diagnostics, item => item.Code == "CSV_RECORD_SKIPPED");
+        Assert.Equal("line 3; line 5", skipped.Location);
+        byte[] previous = output.ToArray();
+        Assert.Throws<OfficeConversionException>(() => csv.SaveAsJson(output, new DataConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Equal(previous, output.ToArray());
+    }
+
+    [Theory]
+    [InlineData(DataFormat.Json, true)]
+    [InlineData(DataFormat.Xml, false)]
+    [InlineData(DataFormat.Yaml, true)]
+    [InlineData(DataFormat.Toml, false)]
+    public void StructuredOutputRejectsWideSourceTables(DataFormat target, bool infer) {
+        var options = new DataConversionOptions { InferTypes = infer, MaxColumns = 1 };
+        Assert.Throws<InvalidDataException>(() => Run(Text("a,b\n1,2\n"), DataFormat.Csv, target, options));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WorkbookProviderUsesEachSheetsHeaderAndChecksLaterWidths(bool firstHeader) {
+        using var first = new System.Data.DataTable();
+        first.Columns.Add("Header");
+        first.Rows.Add("First");
+        using var empty = first.Clone();
+        using var last = first.Clone();
+        last.Columns.Add("More");
+        last.Rows.Add("Last", "Extra");
+        using var a = first.CreateDataReader();
+        using var b = empty.CreateDataReader();
+        using var c = last.CreateDataReader();
+        using var output = new MemoryStream();
+        ExcelDataFormats.Provider.Write(output, "xlsx", new[] {
+            new OfficeTable("First", a, firstHeader),
+            new OfficeTable("Empty", b, !firstHeader),
+            new OfficeTable("Last", c, !firstHeader)
+        }, default);
+        byte[] workbook = output.ToArray();
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(workbook));
+        Assert.Equal(firstHeader ? "Header" : "First", document["First"].Cell(1, 1).GetValue<string>());
+        Assert.Equal("First", document["First"].Cell(firstHeader ? 2 : 1, 1).GetValue<string>());
+        Assert.Equal(firstHeader ? null : "Header", document["Empty"].Cell(1, 1).GetValue().Value);
+        Assert.Equal(firstHeader ? "Last" : "Header", document["Last"].Cell(1, 1).GetValue<string>());
+        Assert.Equal("Last", document["Last"].Cell(firstHeader ? 1 : 2, 1).GetValue<string>());
+        Assert.Equal("Extra", document["Last"].Cell(firstHeader ? 1 : 2, 2).GetValue<string>());
+        var options = new DataConversionOptions { MaxColumns = 1, InferTypes = firstHeader };
+        Assert.Throws<InvalidDataException>(() => Run(workbook, DataFormat.Xlsx, DataFormat.Json, options));
     }
 
     [Fact]
@@ -108,7 +204,7 @@ public class WorkbookConversionTests {
         }
 
         byte[] ods = Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods);
-        var noHeader = new DataConversionOptions { CsvWriter = new CsvSaveOptions { IncludeHeader = false } };
+        var noHeader = new DataConversionOptions { CsvWriter = new CsvSaveOptions { IncludeHeaderRow = false } };
         Assert.Equal("1,1\r\na,b\r\n", Text(Run(ods, DataFormat.Ods, DataFormat.Csv, noHeader)));
         Assert.Throws<OfficeConversionException>(() => Run(stream.ToArray(), DataFormat.Xlsx, DataFormat.Ods, new DataConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }

@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
             document.InsertDataSet(
                 dataSet,
                 createTables: false,
-                includeHeaders: false,
+                includeHeaderRow: false,
                 includeAutoFilter: false);
             Assert.True(document.HasDeferredDirectDataSetImport);
 
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
             document.InsertDataSet(
                 dataSet,
                 createTables: false,
-                includeHeaders: false,
+                includeHeaderRow: false,
                 includeAutoFilter: false);
 
             byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
@@ -255,12 +255,12 @@ namespace OfficeIMO.Tests {
             document.InsertDataSet(
                 dataSet,
                 createTables: false,
-                includeHeaders: false,
+                includeHeaderRow: false,
                 includeAutoFilter: false);
             var source = new ExcelDirectTabularSource(
                 table.TableName,
                 new EmptyRowMutationSource(rowCount, columnCount),
-                includeHeaders: false,
+                includeHeaderRow: false,
                 preserveMissingValues: true);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(

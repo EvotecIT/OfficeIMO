@@ -408,10 +408,10 @@ public static partial class PowerPointOdpConverterExtensions {
         target.UnderlineStyle = MapOdfUnderline(underline, underlineStyle, underlineType);
         bool hasStrike = strike == true && strikeStyle != OdfTextDecorationStyle.None && strikeType != OdfTextDecorationType.None;
         target.StrikethroughStyle = !hasStrike
-            ? PowerPointStrikeStyle.None
+            ? OfficeTextDecorationStyle.None
             : strikeType == OdfTextDecorationType.Double
-                ? PowerPointStrikeStyle.Double
-                : PowerPointStrikeStyle.Single;
+                ? OfficeTextDecorationStyle.Double
+                : OfficeTextDecorationStyle.Single;
         target.BaselinePercent = position switch {
             OfficeTextBaseline.Superscript => 30D,
             OfficeTextBaseline.Subscript => -25D,

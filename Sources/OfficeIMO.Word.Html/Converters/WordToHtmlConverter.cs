@@ -939,6 +939,9 @@ namespace OfficeIMO.Word.Html {
                         if (IsExportableLink(href, options, "Hyperlink")) {
                             var a = CreateOutputElement(htmlDoc, "a");
                             SetOutputAttribute(htmlDoc, a, "href", href!, "Hyperlink:href");
+                            if (run.Hyperlink.TargetFrame is { Length: > 0 } targetFrame) {
+                                SetOutputAttribute(htmlDoc, a, "target", targetFrame, "Hyperlink:target");
+                            }
                             // A relative link such as #name stays in this page, so it follows a renamed bookmark.
                             if (run.Hyperlink.Uri == null || !run.Hyperlink.Uri.IsAbsoluteUri) MarkBookmarkLink(a);
                             a.AppendChild(node);

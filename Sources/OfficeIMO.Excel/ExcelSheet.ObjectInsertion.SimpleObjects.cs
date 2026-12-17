@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
         private bool TryInsertSimpleObjectRowsAsDeferredDirectSave<
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             if (rows.Count == 0) {
                 return false;
@@ -45,14 +45,14 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            string range = BuildObjectExportRange(startRow, headers.Length, rows.Count, includeHeaders);
-            return TryInsertCellValuesAsDeferredDirectSave(Name, headers, plan.ColumnTypes, values, headers.Length, rows.Count, startRow, includeHeaders, range);
+            string range = BuildObjectExportRange(startRow, headers.Length, rows.Count, includeHeaderRow);
+            return TryInsertCellValuesAsDeferredDirectSave(Name, headers, plan.ColumnTypes, values, headers.Length, rows.Count, startRow, includeHeaderRow, range);
         }
 
         private bool TryInsertSimpleObjectRowsAsCellValues<
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
             IReadOnlyList<T> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             int startRow) {
             if (rows.Count == 0) {
                 return false;
@@ -70,12 +70,12 @@ namespace OfficeIMO.Excel {
 
             string[] headers = plan.Headers;
             SimpleObjectExportValueGetter[] getters = plan.Getters;
-            int headerRows = includeHeaders ? 1 : 0;
+            int headerRows = includeHeaderRow ? 1 : 0;
             int totalCellCount = checked((rows.Count + headerRows) * headers.Length);
             var cells = new (int Row, int Column, object Value)[totalCellCount];
             int cellIndex = 0;
             int row = startRow;
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 for (int c = 0; c < headers.Length; c++) {
                     cells[cellIndex++] = (row, c + 1, headers[c]);
                 }

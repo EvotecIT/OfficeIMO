@@ -310,7 +310,7 @@ public sealed partial class CsvDocument
     /// Reads decoded CSV text and projects records through bounded workers while preserving source order.
     /// </summary>
     /// <remarks>
-    /// Header ordinals are resolved once by <paramref name="factoryBuilder"/>. The returned factory can
+    /// Headers ordinals are resolved once by <paramref name="factoryBuilder"/>. The returned factory can
     /// run concurrently and must not mutate shared state. Eligible text is supplied as span-backed record
     /// batches by the AVX2 producer when available and by the scalar producer on other architectures.
     /// Unsupported records continue correctly on the calling thread. Enumeration owns and disposes the

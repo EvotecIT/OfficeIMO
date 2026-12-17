@@ -64,7 +64,9 @@ internal static partial class PowerPointDrawingColor {
                 "accent3" => OfficeColor.Accent3, "accent4" => OfficeColor.Accent4,
                 "accent5" => OfficeColor.Accent5, "accent6" => OfficeColor.Accent6,
                 "dk1" => OfficeColor.Text, "dk2" => OfficeColor.TextMuted,
-                "lt1" => OfficeColor.Background, _ => null
+                "lt1" => OfficeColor.Background, "lt2" => OfficeColor.Background2,
+                "hlink" => OfficeColor.Hyperlink, "folHlink" => OfficeColor.FollowedHyperlink,
+                _ => null
             };
         }
         return ReadLiteral(FindColorElement(container));

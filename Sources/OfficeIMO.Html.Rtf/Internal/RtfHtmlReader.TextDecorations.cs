@@ -36,7 +36,7 @@ internal static partial class RtfHtmlReader {
             bool? doubleStrike = ResolveDoubleStrike();
             if (doubleStrike.GetValueOrDefault()) {
                 run.Strikethrough = false;
-                run.DoubleStrikethrough = true;
+                run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
             }
         }
 

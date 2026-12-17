@@ -9,14 +9,14 @@ namespace OfficeIMO.TestAssets;
 // Shared by the ordinary CSV tests and the opt-in browser interoperability runner.
 internal static class BrowserCsvVectorContract {
     internal static byte[] Write(JsonElement vector) {
-        var document = CsvDocument.Create().Header(vector.GetProperty("columns").EnumerateArray()
+        var document = CsvDocument.Create().Headers(vector.GetProperty("columns").EnumerateArray()
             .Select(column => column.GetProperty("header").GetString()!).ToArray());
         foreach (JsonElement row in vector.GetProperty("rows").EnumerateArray())
             document.AddRow(row.EnumerateArray().Select(Value).ToArray());
         var options = new CsvSaveOptions {
             Delimiter = vector.TryGetProperty("delimiter", out JsonElement delimiter) ? delimiter.GetString()![0] : ',',
             NewLine = vector.TryGetProperty("lineEnding", out JsonElement lineEnding) ? lineEnding.GetString()! : "\r\n",
-            IncludeHeader = !vector.TryGetProperty("includeHeader", out JsonElement header) || header.GetBoolean(),
+            IncludeHeaderRow = !vector.TryGetProperty("includeHeader", out JsonElement header) || header.GetBoolean(),
             Encoding = new UTF8Encoding(vector.TryGetProperty("bom", out JsonElement bom) && bom.GetBoolean()),
             Culture = CultureInfo.InvariantCulture,
             DateTimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",

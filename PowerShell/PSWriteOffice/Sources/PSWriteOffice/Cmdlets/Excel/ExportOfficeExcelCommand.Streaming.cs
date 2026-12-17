@@ -47,7 +47,7 @@ public sealed partial class ExportOfficeExcelCommand {
             entry => entry.Value is PSObject wrapped ? wrapped.BaseObject : entry.Value,
             StringComparer.OrdinalIgnoreCase);
         var options = new ExcelWriterOptions {
-            Address = Address ?? "A1", Title = Title, CreateTable = !NoTable, IncludeHeaders = !NoHeader,
+            Address = Address ?? "A1", Title = Title, CreateTable = !NoTable, IncludeHeaderRow = !NoHeader,
             TableName = dataSet ? null : TableName ?? inferredTableName,
             TableStyle = NoStyle ? ExcelTableStyle.None : TableStyle,
             IncludeAutoFilter = !NoAutoFilter, AutoFit = !NoAutoFit, BoldHeaders = !NoHeader,

@@ -893,7 +893,7 @@ public enum WordTableOverlap {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordTableWidthUnit {
+internal enum WordTableWidthUnit {
     /// <summary>Represents the Open XML value <c>nil</c>.</summary>
     Nil,
     /// <summary>Represents the Open XML value <c>pct</c>.</summary>

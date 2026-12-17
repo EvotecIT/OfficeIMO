@@ -494,6 +494,7 @@ namespace OfficeIMO.Tests {
                     tags: new[] { "async", "cloud" },
                     iconNameU: "Data"); });
 
+            Assert.Throws<NotSupportedException>(() => source.Save(Path.ChangeExtension(manifestPath, ".vsdx")));
             source.Save(manifestPath);
             VisioStencilCatalog loadedCatalog = VisioStencilCatalog.Load(manifestPath);
 

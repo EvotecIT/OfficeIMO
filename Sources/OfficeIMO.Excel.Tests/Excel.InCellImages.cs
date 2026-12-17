@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:B3").AutoFilter();
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24D));
 
-            sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeader: true);
+            sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeaderRow: true);
 
             ExcelInCellImage image = Assert.Single(sheet.GetInCellImages());
             Assert.Equal("B3", image.CellReference);

@@ -172,7 +172,7 @@ public sealed class MarkdownLoadOptions {
             InputNormalization = CloneInputNormalizationOptions(InputNormalization),
             PreserveTrivia = PreserveTrivia,
             MaxInputBytes = MaxInputBytes,
-            Encoding = Encoding,
+            Encoding = Encoding is { IsReadOnly: false } ? (System.Text.Encoding)Encoding.Clone() : Encoding,
             MaxInputCharacters = MaxInputCharacters,
             MaxNestingDepth = MaxNestingDepth
         };

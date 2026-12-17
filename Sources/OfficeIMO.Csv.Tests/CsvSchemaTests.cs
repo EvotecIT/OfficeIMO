@@ -10,7 +10,7 @@ public class CsvSchemaTests
     public void MissingRequiredColumn_FailsValidation()
     {
         var doc = CsvDocument.Create()
-            .Header("Id", "Name")
+            .Headers("Id", "Name")
             .AddRow(1, "Alice");
 
         doc.EnsureSchema(schema => schema
@@ -55,7 +55,7 @@ public class CsvSchemaTests
     public void InvalidType_FailsValidation()
     {
         var doc = CsvDocument.Create()
-            .Header("Id", "Age")
+            .Headers("Id", "Age")
             .AddRow(1, "abc");
 
         doc.EnsureSchema(schema => schema
@@ -180,7 +180,7 @@ public class CsvSchemaTests
     public void InferSchema_ForTypedRows_IsNotOrderDependent()
     {
         var doc = CsvDocument.Create()
-            .Header("Value")
+            .Headers("Value")
             .AddRow(1234567890123L)
             .AddRow(1);
 
@@ -359,7 +359,7 @@ public class CsvSchemaTests
     public void ToDataTable_WithRequiredSchema_RejectsMissingValues()
     {
         var doc = CsvDocument.Create()
-            .Header("Id")
+            .Headers("Id")
             .AddRow(new object?[] { null });
         doc.EnsureSchema(schema => schema.Column("Id").AsInt32().Required());
 
@@ -372,7 +372,7 @@ public class CsvSchemaTests
     public void ToDataTable_WithRequiredStringSchema_RejectsEmptyValues()
     {
         var doc = CsvDocument.Create()
-            .Header("Name")
+            .Headers("Name")
             .AddRow(string.Empty);
         doc.EnsureSchema(schema => schema.Column("Name").AsString().Required());
 

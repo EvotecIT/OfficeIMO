@@ -360,7 +360,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (text.Strikethrough == true) sheet.Cell(row, column).Strikethrough();
                 if (!string.IsNullOrWhiteSpace(text.FontFamily)) sheet.Cell(row, column).FontFamily(text.FontFamily!);
                 if (text.FontSize is int fontSize && fontSize > 0) sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-                if (text.ForegroundColor != null) sheet.Cell(row, column).FontColor(OfficeColor.Parse(ToHex(text.ForegroundColor), OfficeColorSyntax.Hex));
+                if (text.ForegroundColor != null) sheet.Cell(row, column).Color(OfficeColor.Parse(ToHex(text.ForegroundColor), OfficeColorSyntax.Hex));
             }
 
             switch (format.HorizontalAlignment) {

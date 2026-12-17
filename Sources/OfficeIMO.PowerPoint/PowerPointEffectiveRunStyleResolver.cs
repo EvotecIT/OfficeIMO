@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
             bool? bold,
             bool? italic,
             PowerPointUnderlineStyle? underlineStyle,
-            PowerPointStrikeStyle? strikeStyle,
+            OfficeTextDecorationStyle? strikeStyle,
             OfficeCapitalization? capitalization,
             double? baselinePercent,
             double? fontSizePoints,
@@ -32,7 +32,7 @@ namespace OfficeIMO.PowerPoint {
         internal bool? Bold { get; }
         internal bool? Italic { get; }
         internal PowerPointUnderlineStyle? UnderlineStyle { get; }
-        internal PowerPointStrikeStyle? StrikeStyle { get; }
+        internal OfficeTextDecorationStyle? StrikeStyle { get; }
         internal OfficeCapitalization? Capitalization { get; }
         internal double? BaselinePercent { get; }
         internal double? FontSizePoints { get; }
@@ -444,10 +444,10 @@ namespace OfficeIMO.PowerPoint {
             if (container.Child(Drawing, "defPPr") is { Exists: true } fallback) yield return fallback;
         }
 
-        private static PowerPointStrikeStyle? ToStrikeStyle(string? value) => value switch {
-            "noStrike" => PowerPointStrikeStyle.None,
-            "sngStrike" => PowerPointStrikeStyle.Single,
-            "dblStrike" => PowerPointStrikeStyle.Double,
+        private static OfficeTextDecorationStyle? ToStrikeStyle(string? value) => value switch {
+            "noStrike" => OfficeTextDecorationStyle.None,
+            "sngStrike" => OfficeTextDecorationStyle.Single,
+            "dblStrike" => OfficeTextDecorationStyle.Double,
             _ => null
         };
 

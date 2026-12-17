@@ -83,6 +83,12 @@
 *REMOVED*OfficeIMO.Workflows.PdfPageImageExportRequest.MaximumPages.get -> int
 *REMOVED*OfficeIMO.Workflows.PdfPageImageExportRequest.MaximumPages.set -> void
 *REMOVED*OfficeIMO.Workflows.PdfPageImageFile.Format.get -> OfficeIMO.Drawing.OfficeImageExportFormat
+*REMOVED*OfficeIMO.Workflows.PdfRedactionBatchRecord
+*REMOVED*OfficeIMO.Workflows.PdfRedactionBatchRecord.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.PdfRedactionWorkflowRecord!>!
+*REMOVED*OfficeIMO.Workflows.PdfRedactionBatchRecord.PublishedAtomically.get -> bool
+*REMOVED*OfficeIMO.Workflows.PdfRedactionBatchRecord.Schema.get -> string!
+*REMOVED*OfficeIMO.Workflows.PdfRedactionBatchRecord.Status.get -> OfficeIMO.Workflows.OfficeWorkflowStatus
+*REMOVED*OfficeIMO.Workflows.PdfRedactionBatchRecord.Summary.get -> string!
 *REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumAreas.get -> int
 *REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumAreas.set -> void
 *REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumBatchItems.get -> int

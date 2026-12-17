@@ -591,7 +591,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                int lastDirectRow = sheetModel.Table.RowCount + (sheetModel.IncludeHeaders ? 1 : 0);
+                int lastDirectRow = sheetModel.Table.RowCount + (sheetModel.IncludeHeaderRow ? 1 : 0);
                 if (row > lastDirectRow || column > sheetModel.Table.ColumnCount) {
                     _directDataSetMetadataSourceSheet = sheet;
                     _directDataSetSaveCandidatePreservationDepth++;

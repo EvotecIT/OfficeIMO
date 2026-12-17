@@ -124,7 +124,7 @@ public sealed partial class ExportOfficeExcelCommand {
             reader,
             startRow: dataStartRow,
             startColumn: StartColumn,
-            includeHeaders: !NoHeader.IsPresent,
+            includeHeaderRow: !NoHeader.IsPresent,
             tableName: TableName,
             style: style,
             includeAutoFilter: !NoAutoFilter.IsPresent,
@@ -332,7 +332,7 @@ public sealed partial class ExportOfficeExcelCommand {
 
         if (!NoTable.IsPresent && !appendRawRows)
         {
-            var range = ExcelHostHelpers.AddTable(sheet, table, new OfficeIMO.Excel.ExcelTableOptions { AutoFit = false, IncludeHeaders = includeHeaders, Name = tableName, Style = style, IncludeAutoFilter = !NoAutoFilter.IsPresent }, startRow, StartColumn).Range!;
+            var range = ExcelHostHelpers.AddTable(sheet, table, new OfficeIMO.Excel.ExcelTableOptions { AutoFit = false, IncludeHeaderRow = includeHeaders, Name = tableName, Style = style, IncludeAutoFilter = !NoAutoFilter.IsPresent }, startRow, StartColumn).Range!;
             ApplyTableStyleOptions(sheet, range, style);
             return range;
         }

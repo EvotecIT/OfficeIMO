@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.DateSystem = aboveCaptureLimit ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred;
             document.AddSheet("Data");
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
             using var destination = new SnapshotXlsbStream(() => {
                 Assert.Equal(rows.RowCount * rows.ColumnCount, rows.ValueReads);
                 rows.Values[0][0] = "Mutated after capture";
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
             var rows = new SnapshotXlsbRows(aboveCaptureLimit) { LastValue = Guid.NewGuid() };
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data");
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
             using var destination = new MemoryStream();
             byte[] sentinel = Enumerable.Range(0, 64).Select(index => (byte)index).ToArray();
             destination.Write(sentinel, 0, sentinel.Length);
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data");
             var failedRows = new SnapshotXlsbRows(aboveCaptureLimit);
-            var failedSource = new ExcelDirectTabularSource("Data", failedRows, includeHeaders: true, preserveMissingValues: true);
+            var failedSource = new ExcelDirectTabularSource("Data", failedRows, includeHeaderRow: true, preserveMissingValues: true);
             using var failing = new SnapshotXlsbStream(() => throw new IOException("Synthetic destination failure."));
             Assert.Throws<IOException>(() => XlsbNewPackageWriter.TryWriteDirectTabular(
                 document, failedSource, failing, CancellationToken.None, sharedStrings));
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             rows.Values[0][0] = "Fresh snapshot";
             rows.Values[0][1] = 123.5D;
             using var destination = new SnapshotXlsbStream(() => { });
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
             Assert.True(XlsbNewPackageWriter.TryWriteDirectTabular(
                 document, source, destination, CancellationToken.None, sharedStrings));
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(destination.ToArray());
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
             }
 
             var rows = new SnapshotXlsbRows(aboveCaptureLimit: true) { LastValue = new string('X', 32_768) };
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
             byte[] sentinel = Enumerable.Range(0, 64).Select(index => (byte)index).ToArray();
             destination.Write(sentinel, 0, sentinel.Length);
 
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
             rows.OnValueRead = reads => { if (reads == cancelAfterReads) cancellation.Cancel(); };
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data");
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: true, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: true, preserveMissingValues: true);
             using var destination = new MemoryStream();
             byte[] sentinel = Enumerable.Range(0, 64).Select(index => (byte)index).ToArray();
             destination.Write(sentinel, 0, sentinel.Length);
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
             DateTime expectedDate = (DateTime)rows.Values[0][2]!;
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data");
-            var source = new ExcelDirectTabularSource("Data", rows, includeHeaders: false, preserveMissingValues: true);
+            var source = new ExcelDirectTabularSource("Data", rows, includeHeaderRow: false, preserveMissingValues: true);
             using var destination = new MemoryStream();
             byte[] existingContent = new byte[256 * 1024];
             destination.Write(existingContent, 0, existingContent.Length);

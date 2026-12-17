@@ -667,8 +667,10 @@ public sealed partial class PdfTextSpan {
             top + Math.Max(1D, FontSize) <= clip.Y + clip.Height + tolerance;
     }
 
-    internal bool IsCompletelyWithinPageBoundary(PdfLogicalPage page) {
-        PdfPageBox? boundary = page.Geometry.EffectiveBox;
+    internal bool IsCompletelyWithinPageBoundary(PdfLogicalPage page) =>
+        IsCompletelyWithinBox(page.Geometry.EffectiveBox);
+
+    internal bool IsCompletelyWithinBox(PdfPageBox? boundary) {
         if (boundary == null) return false;
         PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetAxisAlignedBounds(this);
         const double tolerance = 0.05D;

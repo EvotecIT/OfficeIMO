@@ -9,16 +9,16 @@ namespace OfficeIMO.Excel {
         /// <param name="headerName">Header or table column name to match.</param>
         /// <param name="tableName">Optional table name, display name, or range. When omitted, the worksheet header row is scanned.</param>
         /// <param name="headerRow">Worksheet header row to scan when <paramref name="tableName"/> is omitted. Use 0 to scan the first row of the used range.</param>
-        /// <param name="includeHeader">Include the matched header cell in the returned range.</param>
+        /// <param name="includeHeaderRow">Include the matched header cell in the returned range.</param>
         /// <param name="normalizeHeader">Normalize repeated whitespace before comparing headers.</param>
         /// <returns>A single-column A1 range for the matched column.</returns>
         public string GetColumnRangeByHeader(
             string headerName,
             string? tableName = null,
             int headerRow = 0,
-            bool includeHeader = false,
+            bool includeHeaderRow = false,
             bool normalizeHeader = true) {
-            if (TryGetColumnRangeByHeader(headerName, tableName, headerRow, includeHeader, normalizeHeader, out string range)) {
+            if (TryGetColumnRangeByHeader(headerName, tableName, headerRow, includeHeaderRow, normalizeHeader, out string range)) {
                 return range;
             }
 
@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
             string headerName,
             string? tableName,
             int headerRow,
-            bool includeHeader,
+            bool includeHeaderRow,
             bool normalizeHeader,
             out string range) {
             range = string.Empty;
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (!string.IsNullOrWhiteSpace(tableName)) {
-                return TryGetTableColumnRangeByHeader(headerName, tableName!, includeHeader, normalizeHeader, out range);
+                return TryGetTableColumnRangeByHeader(headerName, tableName!, includeHeaderRow, normalizeHeader, out range);
             }
 
             if (!_excelDocument.IsMaterializingDeferredDataSetImport) {
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
                             continue;
                         }
 
-                        int firstRow = includeHeader ? 1 : 2;
+                        int firstRow = includeHeaderRow ? 1 : 2;
                         range = BuildSingleColumnRange(firstRow, index + 1, Math.Max(firstRow, lastRow));
                         return true;
                     }
@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                int startRow = includeHeader ? effectiveHeaderRow : effectiveHeaderRow + 1;
+                int startRow = includeHeaderRow ? effectiveHeaderRow : effectiveHeaderRow + 1;
                 int endRow = Math.Max(startRow, usedEndRow);
                 range = BuildSingleColumnRange(startRow, column, endRow);
                 return true;
@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
         private bool TryGetTableColumnRangeByHeader(
             string headerName,
             string tableName,
-            bool includeHeader,
+            bool includeHeaderRow,
             bool normalizeHeader,
             out string range) {
             range = string.Empty;
@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
                 if (HeadersMatch(Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty), headerName, normalizeHeader)) {
                     int column = startColumn + columnOffset;
-                    int firstRow = includeHeader ? startRow : startRow + (int)headerRowCount;
+                    int firstRow = includeHeaderRow ? startRow : startRow + (int)headerRowCount;
                     int totalsRows = ReadLayoutBoolean(table, "totalsRowShown")
                         ? Math.Max(1, (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 1U)) : 0;
                     int lastRow = Math.Max(firstRow, endRow - totalsRows);

@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             authored.Cell(3, 1).Value(20);
             authored.AddTable(
                 "A1:B3",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "CalculatedData",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = EditSheetPartAndLoad(created, "Data", part =>

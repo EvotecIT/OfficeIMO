@@ -673,8 +673,8 @@ public static partial class MarkdownPdfConverterExtensions {
             string prefix = new string(' ', Math.Max(0, entry.Level - baseLevel) * 2);
             string text = prefix + entry.Text;
             items.Add(string.IsNullOrWhiteSpace(entry.Anchor)
-                ? PdfCore.PdfListItem.Plain(text)
-                : PdfCore.PdfListItem.Rich(new[] { PdfTextRun.LinkToBookmark(text, entry.Anchor, visualTheme.TocLinkColorSnapshot, underline: true, contents: "Table of contents: " + entry.Text) }));
+                ? new PdfCore.PdfListItem(text)
+                : new PdfCore.PdfListItem(new[] { PdfTextRun.LinkToBookmark(text, entry.Anchor, visualTheme.TocLinkColorSnapshot, underline: true, contents: "Table of contents: " + entry.Text) }));
         }
 
         if (toc.Ordered) {

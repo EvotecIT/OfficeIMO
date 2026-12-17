@@ -29,6 +29,7 @@ namespace OfficeIMO.Excel {
         Underline,
         Strike,
         VerticalTextAlignment,
+        ClearFontProperty,
         FontName,
         FontSize,
         FontColor,

@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                 source.Cell(2, 2).Value(100);
                 source.Cell(3, 1).Value("EMEA");
                 source.Cell(3, 2).Value(200);
-                source.AddTable("A1:B3", hasHeader: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:B3", hasHeaderRow: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(4, 2).Formula("SUM(SalesTable[Revenue])");
 
                 ExcelSheet copy = document.DuplicateSheet(source, "Copy");
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet originalSource = original.AddSheet("Source");
                 originalSource.Cell(1, 1).Value("Name");
                 originalSource.Cell(2, 1).Value("Ada");
-                originalSource.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                originalSource.AddTable("A1:A2", hasHeaderRow: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                     GetWorksheetPartByName(package, "Source").Worksheet.Append(
                         new WorksheetExtensionList(new WorksheetExtension { Uri = "{00000000-0000-0000-0000-000000000001}" })));
@@ -155,8 +155,8 @@ namespace OfficeIMO.Tests {
                 source.Cell(1, 5).Value("Revenue");
                 source.Cell(2, 4).Value("EMEA");
                 source.Cell(2, 5).Value(200);
-                source.AddTable("A1:B2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.AddTable("D1:E2", hasHeader: true, name: "Sales2", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:B2", hasHeaderRow: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("D1:E2", hasHeaderRow: true, name: "Sales2", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(4, 1).Formula("SUM(Sales[Revenue])+SUM(Sales2[Revenue])+\"Sales[Revenue]\"");
 
                 document.DuplicateSheet(source, "Copy");
@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
                 source.Cell(2, 2).Value(100);
                 source.Cell(3, 1).Value("EMEA");
                 source.Cell(3, 2).Value(200);
-                source.AddTable("A1:B3", hasHeader: true, name: "SourceSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:B3", hasHeaderRow: true, name: "SourceSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 sourceDocument.Save();
             }
 
@@ -598,12 +598,12 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
                 source.Cell(1, 1).Value("Name");
                 source.Cell(2, 1).Value("Ada");
-                source.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(1, 3).Value("People");
                 source.Cell(1, 4).Value("Amount");
                 source.Cell(2, 3).Value("Ada");
                 source.Cell(2, 4).Value(10);
-                source.AddTable("C1:D2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("C1:D2", hasHeaderRow: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Range("B2").Validation().CustomFormula("COUNTIF(People[Name],B2)>0");
                 source.Cell(3, 1).Formula("ROWS(People)");
                 source.Cell(4, 1).Formula("'People'!A1+ROWS(People)");
@@ -616,7 +616,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Name");
                 existing.Cell(2, 1).Value("Grace");
-                existing.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                existing.AddTable("A1:A2", hasHeaderRow: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
 
@@ -659,7 +659,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
                 source.Cell(1, 1).Value("Value");
                 source.Cell(2, 1).Value(10);
-                source.AddTable("A1:A2", hasHeader: true, name: "SUM", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "SUM", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(4, 1).Formula("SUM(A2:A2)+ROWS(SUM)");
                 sourceDocument.Save();
             }
@@ -668,7 +668,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Value");
                 existing.Cell(2, 1).Value(20);
-                existing.AddTable("A1:A2", hasHeader: true, name: "SUM", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                existing.AddTable("A1:A2", hasHeaderRow: true, name: "SUM", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
 
@@ -701,7 +701,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
                 source.Cell(1, 1).Value("Amount");
                 source.Cell(2, 1).Value(10);
-                source.AddTable("A1:A2", hasHeader: true, name: "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(4, 1).Formula("SUM(Visible[Amount])");
                 sourceDocument.Save();
             }
@@ -712,7 +712,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Amount");
                 existing.Cell(2, 1).Value(20);
-                existing.AddTable("A1:A2", hasHeader: true, name: "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                existing.AddTable("A1:A2", hasHeaderRow: true, name: "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
 
@@ -748,10 +748,10 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
                 source.Cell(1, 1).Value("Amount");
                 source.Cell(2, 1).Value(10);
-                source.AddTable("A1:A2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(4, 1).Value("Amount");
                 source.Cell(5, 1).Value(20);
-                source.AddTable("A4:A5", hasHeader: true, name: "Sales2", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A4:A5", hasHeaderRow: true, name: "Sales2", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Cell(7, 1).Formula("SUM(Sales[Amount])");
                 sourceDocument.Save();
             }
@@ -760,7 +760,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Amount");
                 existing.Cell(2, 1).Value(1);
-                existing.AddTable("A1:A2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                existing.AddTable("A1:A2", hasHeaderRow: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
 
@@ -878,7 +878,7 @@ namespace OfficeIMO.Tests {
                 source.Cell(1, 2).Value("Amount");
                 source.Cell(2, 1).Value("Alpha");
                 source.Cell(2, 2).Value(10);
-                source.AddTable("A1:B2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                source.AddTable("A1:B2", hasHeaderRow: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
 
                 ExcelSheet summary = document.AddSheet("Summary");
                 summary.Cell(1, 1).Formula("SUM(People[Amount])");
@@ -1145,7 +1145,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = sourceDocument.AddSheet("Structured");
                 source.Cell(1, 1).Value("1");
                 source.Cell(2, 1).Value(7);
-                source.AddTable("A1:A2", hasHeader: true, name: "People", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "People", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 source.Cell(4, 1).Formula("SUM(People[1])");
                 sourceDocument.Save();
             }
@@ -1154,7 +1154,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
                 existing.Cell(1, 1).Value("1");
                 existing.Cell(2, 1).Value(3);
-                existing.AddTable("A1:A2", hasHeader: true, name: "People", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                existing.AddTable("A1:A2", hasHeaderRow: true, name: "People", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 existing.Cell(4, 1).Formula("[1]Sheet1!B1");
                 targetDocument.Save();
             }
@@ -1190,7 +1190,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet source = sourceDocument.AddSheet("Query");
                 source.Cell(1, 1).Value("Name");
                 source.Cell(2, 1).Value("Ada");
-                source.AddTable("A1:A2", hasHeader: true, name: "QueryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                source.AddTable("A1:A2", hasHeaderRow: true, name: "QueryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sourceDocument.Save();
             }
 
@@ -1230,7 +1230,7 @@ namespace OfficeIMO.Tests {
                 source.Cell(1, 2).Value("External");
                 source.Cell(2, 1).Value("Ada");
                 source.Cell(2, 2).Value(0);
-                source.AddTable("A1:B2", hasHeader: true, name: "ExternalTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                source.AddTable("A1:B2", hasHeaderRow: true, name: "ExternalTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sourceDocument.Save();
             }
 

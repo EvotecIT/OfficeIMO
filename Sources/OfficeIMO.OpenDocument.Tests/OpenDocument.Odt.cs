@@ -6,6 +6,27 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Tests;
 
 public class OpenDocumentOdtTests {
+    [Fact]
+    public void ClearingHeadingLevelKeepsTextAndRejectedAlignmentKeepsStyle() {
+        var document = OdtDocument.Create();
+        var heading = document.AddHeading("Heading", 2);
+        heading.Alignment = OfficeAlignment.Center;
+        heading.HeadingLevel = null;
+        Assert.Throws<ArgumentOutOfRangeException>(() => heading.Alignment = OfficeAlignment.Distribute);
+        var paragraph = Assert.Single(OdtDocument.Load(new MemoryStream(document.ToBytes())).Paragraphs);
+        Assert.Null(paragraph.HeadingLevel);
+        Assert.Equal("Heading", paragraph.Text);
+        Assert.Equal(OfficeAlignment.Center, paragraph.Alignment);
+
+        var presentation = OdpDocument.Create();
+        var slideText = presentation.AddSlide("Test").AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "Text").Paragraphs.Single();
+        slideText.Alignment = OfficeAlignment.Right;
+        Assert.Throws<ArgumentOutOfRangeException>(() => slideText.Alignment = (OfficeAlignment)123);
+        Assert.Equal(OfficeAlignment.Right, slideText.Alignment);
+        slideText.Alignment = null;
+        Assert.Null(slideText.Alignment);
+    }
+
     [Theory]
     [InlineData("libreoffice-writer-basic.odt")]
     [InlineData("microsoft-word-basic.odt")]

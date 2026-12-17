@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
             int subtotalCode = GetSubtotalFunctionCode(options.Function);
             var results = new List<ExcelSubtotalGroupResult>(groups.Length);
 
-            if (options.IncludeHeader) {
+            if (options.IncludeHeaderRow) {
                 WriteSubtotalHeaderRow(options, currentRow);
                 currentRow++;
             }
@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
         private static void ValidateSubtotalOutputBounds(ExcelSubtotalOptions options, int groupCount) {
             int summaryStartRow = options.SummaryStartRow ?? checked(options.DataEndRow + 2);
             int rowCount = groupCount
-                + (options.IncludeHeader ? 1 : 0)
+                + (options.IncludeHeaderRow ? 1 : 0)
                 + (options.IncludeGrandTotal ? 1 : 0);
             int summaryEndRow = checked(summaryStartRow + rowCount - 1);
             if (summaryEndRow > ExcelA1.MaxRows) {

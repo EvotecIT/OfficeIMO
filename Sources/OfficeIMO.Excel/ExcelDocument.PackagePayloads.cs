@@ -38,8 +38,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds or replaces a <c>vbaProject.bin</c> payload.</summary>
-        public ExcelMacroProject AddVbaProject(byte[] bytes) {
+        public ExcelMacroProject AddVbaProject(byte[] bytes) =>
+            AddVbaProject(bytes, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+
+        /// <summary>Adds or replaces a <c>vbaProject.bin</c> payload.</summary>
+        public ExcelMacroProject AddVbaProject(byte[] bytes, long maxBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             if (bytes == null || bytes.Length == 0) throw new ArgumentException("VBA project bytes cannot be empty.", nameof(bytes));
+            if (bytes.LongLength > maxBytes) throw new InvalidDataException("VBA project exceeds the configured maximum size.");
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 ExcelPartRef workbook = ExcelPartRef.Workbook(this);
                 ExcelPartRef existing = workbook.FirstPartOfKind(ExcelPartKind.VbaProject);
@@ -56,15 +62,26 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds or replaces a VBA project from a file.</summary>
-        public ExcelMacroProject AddVbaProject(string path) {
+        public ExcelMacroProject AddVbaProject(string path) =>
+            AddVbaProject(path, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+
+        /// <summary>Adds or replaces a VBA project from a file.</summary>
+        public ExcelMacroProject AddVbaProject(string path, long maxBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
-            return AddVbaProject(File.ReadAllBytes(path));
+            using var source = File.OpenRead(path);
+            return AddVbaProject(source, maxBytes);
         }
 
         /// <summary>Adds or replaces a VBA project from a readable stream.</summary>
-        public ExcelMacroProject AddVbaProject(Stream stream, long? maxBytes = null) {
-            return AddVbaProject(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+        public ExcelMacroProject AddVbaProject(Stream stream) =>
+            AddVbaProject(stream, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+
+        /// <summary>Adds or replaces a VBA project from a readable stream.</summary>
+        public ExcelMacroProject AddVbaProject(Stream stream, long maxBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+            return AddVbaProject(OfficeStreamReader.ReadAllBytes(stream, maxBytes), maxBytes);
         }
 
         /// <summary>Reads the VBA project within the decoded byte limit, or returns null when none is attached.</summary>

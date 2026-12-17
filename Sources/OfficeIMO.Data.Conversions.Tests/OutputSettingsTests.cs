@@ -63,6 +63,23 @@ public sealed class OutputSettingsTests : IDisposable {
         }
     }
 
+    [Theory]
+    [InlineData("café", "caf?", true)]
+    [InlineData("cafe", "cafe", false)]
+    public void JsonRowsReportOnlyCharactersLostToTheDestinationEncoding(string value, string expected, bool loss) {
+        string input = Write("in.json", "[{\"label\":\"" + value + "\"}]");
+        string output = Path.Combine(_directory, "out.csv");
+        var options = new DataConversionOptions {
+            LossPolicy = OfficeLossPolicy.Report,
+            CsvWriter = new CsvSaveOptions { Encoding = System.Text.Encoding.ASCII }
+        };
+
+        OfficeConversionReport report = DataConversion.Convert(input, output, options);
+
+        Assert.Equal("label\r\n" + expected + "\r\n", File.ReadAllText(output));
+        Assert.Equal(loss, report.Diagnostics.Any(item => item.Code == OfficeDiagnosticCodes.ContentOmitted));
+    }
+
     [Fact]
     public void InvalidSettings_AreRejectedBeforeTheTargetIsTouched() {
         string input = Write("in.json", "[{\"a\":1}]"), output = Path.Combine(_directory, "out.csv");

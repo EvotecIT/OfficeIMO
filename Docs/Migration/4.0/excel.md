@@ -776,11 +776,10 @@ OfficeColor? color = style.FontColor;
 
 ## Cell and range formatting properties
 
-`ExcelCell` and `ExcelRange` expose `NumberFormat`, `Bold`, `Italic`, `Underline`, `UnderlineStyle`, `Strikethrough`, `Baseline`, `FontFamily`, `FontSize`, `FontColor`, `HorizontalAlignment`, `VerticalAlignment`, `WrapText`, `ShrinkToFit`, `TextRotation`, `Indent`, `Locked` and `FormulaHidden` as properties; reading a range returns its first cell. The fluent methods keep these names. `cell.Color(...)` is now `cell.FontColor(...)` and `cell.Underline(style)` is `cell.UnderlineStyle(style)`.
+`ExcelCell` and `ExcelRange` expose `NumberFormat`, `Bold`, `Italic`, `Underline`, `UnderlineStyle`, `Strikethrough`, `Baseline`, `FontFamily`, `FontSize`, `Color`, `HorizontalAlignment`, `VerticalAlignment`, `WrapText`, `ShrinkToFit`, `TextRotation`, `Indent`, `Locked` and `FormulaHidden` as properties; reading a range returns its first cell. The fluent methods keep these names. `cell.Underline(style)` is `cell.UnderlineStyle(style)`.
 
 | Before | After |
 | --- | --- |
-| `cell.Color(...)` | `cell.FontColor(color)` |
 | `cell.Underline(style)` | `cell.UnderlineStyle(style)` |
 
 ```csharp
@@ -790,7 +789,7 @@ sheet.Range("A1:C1").Bold().Color(OfficeColor.Red);
 // After
 var header = sheet.Range("A1:C1");
 header.Bold = true;
-header.FontColor = OfficeColor.Red;
+header.Color = OfficeColor.Red;
 ```
 
 ## Row heights are lengths
@@ -914,3 +913,7 @@ Use `new ExcelStyleDefinition { UnderlineStyle = OfficeTextDecorationStyle.Doubl
 ## Apply a row mutation once
 
 Use `var result = plan.Apply(cancellationToken)` to get diagnostics. A standalone `plan.Apply();` still compiles. Rebuild binaries because the parameter list and return type changed. Use `() => plan.Apply()` for an Action. Plans are single-use.
+
+## Clear cell formatting and create rich text
+
+Use `new ExcelRichTextRun(text)`. Set `Color`, `FontFamily` or `FontSize` to null to clear that local setting. Reading `ExcelCellStyleInfo.FontColor` still gives the resolved style color. For rich text, null removes the local underline override and None disables inherited underline. Column spacers use the report theme when no positive row count is supplied.

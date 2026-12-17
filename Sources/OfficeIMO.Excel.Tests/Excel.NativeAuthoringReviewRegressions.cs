@@ -138,7 +138,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         ExcelSheet sheet = workbook.AddSheet("Data");
         using var rows = Sales();
         sheet.AddTable(rows, new ExcelTableOptions {
-            Name = "Sales", IncludeHeaders = false, AutoFit = false,
+            Name = "Sales", IncludeHeaderRow = false, AutoFit = false,
             UseDefaultHeaderlessColumnNames = positional
         });
         using var appended = new DataTable();
@@ -172,7 +172,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         rows.Columns.Add("Cost", typeof(double));
         rows.Rows[0]["Cost"] = 4d;
         rows.Rows[1]["Cost"] = 8d;
-        ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "Sales", IncludeHeaders = false }, row: 4, column: 3);
+        ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "Sales", IncludeHeaderRow = false }, row: 4, column: 3);
         table.Resize("C4:E6").Totals(new Dictionary<string, ExcelTableTotalsFunction> {
             ["Revenue"] = ExcelTableTotalsFunction.Sum, ["Cost"] = ExcelTableTotalsFunction.Sum
         });

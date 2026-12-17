@@ -971,6 +971,19 @@ Console.WriteLine(recovered.Document.Text);
 
 Check `PageOutcomes` and `Document.TextDecodingDiagnostics` before relying on the result. A partially read page with an unsupported font mapping reports `UnmappableText` and retains the mapping failure. When a page content filter such as FlateDecode reports damaged data, inspection can recover text from leading streams and reports `DamagedContentStream`. In either case, `CompletedAllSelectedPages` is false.
 
+### Extract text inside a crop box
+
+A page crop box changes the displayed region. The original text outside that region stays in the file. To read only complete text spans inside the crop box, apply the filter during extraction.
+
+```csharp
+using var document = PdfDocument.Load("cropped.pdf");
+string text = document.ExtractText(new PdfTextLayoutOptions().CropBoxOnly());
+```
+
+The filter uses the intersection of each page’s CropBox and MediaBox. It omits a whole span when its estimated bounds cross an edge. It does not check whether another object covers the text. The same layout option works with `ExtractStructuredPages`. This leaves the source untouched and provides no redaction.
+
+Use `Pages.SetCropBox` to change the displayed region while preserving selectable text. `Pages.DestructiveCrop` rebuilds the selected pages as images. Extract the text before that operation, or use OCR on the resulting images.
+
 `PdfDocument.ExtractText()` keeps the readable text of a document whose content is only partly damaged. With the default lenient `ParsingMode`, it leaves out a text run whose font codes have no Unicode mapping (the whole run, never replacement characters) and a page content stream that cannot be decoded, and returns what it can read of the rest of the document. A run left out this way still moves the text position by its glyph widths. When a composite font's operand ends partway through a code, its width is unknown, so later runs that continue from it are left out too, even when their codes map; extraction resumes at the next explicit text position, line move or text object. A skipped stream also takes its operators out of the page: when it held the `EMC` that closes an artifact scope opened in an earlier stream, the text after it is read as artifact text and left out as well. These still fail the call: an unmapped code in text that adds to the clipping path (text rendering modes 4 to 7), a page content stream with a CCITTFax or JBIG2 filter, read limits, passwords and permission restrictions. Use `ReadForInspection` with `RecoverDecodableTextForInspection` to see which pages and fonts were affected, or set `ParsingMode = PdfParsingMode.Strict` to make these defects throw.
 
 To include interactive form values in Markdown, enable the widget section. It is separate from `result.Text`, which reads the page content:

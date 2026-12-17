@@ -269,13 +269,13 @@ public sealed partial class CsvDocument
         var canReadW3CFieldsHeader = useHeaderDiscovery &&
             allowPreHeaderCommentSkip &&
             options.HasHeaderRow &&
-            options.Header is null &&
+            options.Headers is null &&
             options.RecognizeW3CFieldsHeader;
 
         var skipPreHeaderComment = allowPreHeaderCommentSkip &&
             useHeaderDiscovery &&
             options.HasHeaderRow &&
-            options.Header is null &&
+            options.Headers is null &&
             options.SkipCommentRowsBeforeHeader;
 
         if (!options.SkipCommentRows && !skipPreHeaderComment)

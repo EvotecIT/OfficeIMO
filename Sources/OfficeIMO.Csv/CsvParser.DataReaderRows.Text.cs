@@ -506,7 +506,7 @@ internal static partial class CsvParser
                 !isW3CFieldsHeader &&
                 (options.SkipCommentRows ||
                     (options.HasHeaderRow &&
-                        options.Header is null &&
+                        options.Headers is null &&
                         options.SkipCommentRowsBeforeHeader &&
                         state.EmittedRecordCount <= GetParserInitialRecordsToSkip(options)));
             if (skipCommentRecord)
@@ -648,7 +648,7 @@ internal static partial class CsvParser
                 !isW3CFieldsHeader &&
                 (options.SkipCommentRows ||
                     (options.HasHeaderRow &&
-                        options.Header is null &&
+                        options.Headers is null &&
                         options.SkipCommentRowsBeforeHeader &&
                         state.EmittedRecordCount <= GetParserInitialRecordsToSkip(options)));
             if (skipCommentRecord)

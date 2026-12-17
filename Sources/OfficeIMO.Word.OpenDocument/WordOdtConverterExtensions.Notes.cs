@@ -298,9 +298,9 @@ public static partial class WordOdtConverterExtensions {
         HasNonDefaultWordNoteStyle(paragraph, kind) ||
         paragraph.Runs.Any(run => run.NonTextBreaks?.Values.Any(kind => kind != WordBreakType.TextWrapping) == true ||
             run.Text.Length > 0 && (
-            run.Bold || run.Italic || run.Underline || run.Strikethrough || run.DoubleStrikethrough ||
+            run.Bold || run.Italic || run.Underline || run.Strikethrough ||
             run.IsHyperlink ||
-            run.FontSize.HasValue || run.FontFamily != null || run.Color?.ToRgbHex() != null ||
+            run.FontSize.HasValue || run.FontFamily != null || run.Color.HasValue ||
             run.Highlight != null || run.BackgroundColor?.ToRgbHex() != null ||
             run.RunShadingPattern.HasValue || run.Baseline != null || run.Capitalization != OfficeCapitalization.None)) ||
         paragraph.Alignment != null || paragraph.IndentStart.HasValue ||

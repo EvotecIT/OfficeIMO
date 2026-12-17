@@ -94,7 +94,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Equal(1, calls);
         Assert.Contains("Credit;-13.50", File.ReadAllText(output));
-        Assert.True(csv.IncludeHeader);
+        Assert.True(csv.IncludeHeaderRow);
         Assert.Equal(CsvFormulaInjectionPolicy.Preserve, csv.FormulaInjectionPolicy);
         Assert.True(result.Review.Ocr.HasAcceptedOcrContent);
     }
@@ -188,7 +188,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         shell.AddCommand("Convert-OfficeDocument").AddParameter("Document", review).AddParameter("To", "Csv").AddParameter("AsString").AddParameter("Options", csv);
         string text = Assert.IsType<string>(Assert.Single(shell.Invoke()).BaseObject);
         Assert.False(shell.HadErrors, Errors(shell));
-        Assert.Contains("Credit;-13.50", text); Assert.True(csv.IncludeHeader);
+        Assert.Contains("Credit;-13.50", text); Assert.True(csv.IncludeHeaderRow);
         shell.Commands.Clear();
         string job = Path.Combine(_root, "recognition.officejob.json");
         shell.AddCommand("Convert-OfficeDocument").AddParameter("Path", Path.Combine(_root, "scan.png")).AddParameter("To", "Text")

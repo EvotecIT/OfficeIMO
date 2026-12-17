@@ -133,18 +133,18 @@ public sealed partial class PdfDocument {
     /// <param name="rows">Plain or rich text label/value rows.</param>
     /// <param name="alignment">Table alignment in the document flow.</param>
     /// <param name="style">Optional table style. The style is cloned before header-row settings are applied.</param>
-    /// <param name="includeHeader">When true, emits a header row before the supplied values.</param>
+    /// <param name="includeHeaderRow">When true, emits a header row before the supplied values.</param>
     /// <param name="keyHeader">Header text for the label column.</param>
     /// <param name="valueHeader">Header text for the value column.</param>
-    public PdfTable AddKeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") =>
-        AddTableBlock(CreateKeyValueTableBlock(rows, alignment, style, includeHeader, keyHeader, valueHeader));
+    public PdfTable AddKeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeaderRow = false, string keyHeader = "Key", string valueHeader = "Value") =>
+        AddTableBlock(CreateKeyValueTableBlock(rows, alignment, style, includeHeaderRow, keyHeader, valueHeader));
 
-    internal PdfDocument KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
+    internal PdfDocument KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeaderRow = false, string keyHeader = "Key", string valueHeader = "Value") { AddKeyValueTable(rows, alignment, style, includeHeaderRow, keyHeader, valueHeader); return this; }
 
-    internal static TableBlock CreateKeyValueTableBlock(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") {
+    internal static TableBlock CreateKeyValueTableBlock(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeaderRow = false, string keyHeader = "Key", string valueHeader = "Value") {
         Guard.NotNull(rows, nameof(rows));
         var tableRows = new System.Collections.Generic.List<PdfTableCell[]>();
-        if (includeHeader) {
+        if (includeHeaderRow) {
             tableRows.Add(new[] {
                 PdfTableCell.TextCell(keyHeader ?? string.Empty),
                 PdfTableCell.TextCell(valueHeader ?? string.Empty)
@@ -160,7 +160,7 @@ public sealed partial class PdfDocument {
         }
 
         PdfTableStyle effectiveStyle = style?.Clone() ?? new PdfTableStyle();
-        effectiveStyle.HeaderRowCount = includeHeader ? 1 : 0;
+        effectiveStyle.HeaderRowCount = includeHeaderRow ? 1 : 0;
         return new TableBlock(tableRows, alignment, effectiveStyle);
     }
 }

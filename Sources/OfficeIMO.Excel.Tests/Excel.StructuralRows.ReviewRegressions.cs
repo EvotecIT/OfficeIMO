@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
                 createdSheet.Range("A1:B4").AutoFilter();
                 createdSheet.AddTable(
                     "D1:E4",
-                    hasHeader: true,
+                    hasHeaderRow: true,
                     name: "SortedData",
                     OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
@@ -362,7 +362,7 @@ namespace OfficeIMO.Tests {
             createdSheet.Cell(1, 1).Value("Value");
             createdSheet.Cell(2, 1).Value(2);
             createdSheet.Cell(3, 1).Value(3);
-            createdSheet.AddTable("A1:A3", hasHeader: true, name: "Results", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            createdSheet.AddTable("A1:A3", hasHeaderRow: true, name: "Results", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
             using (var vendorOnlyDocument = LoadState(ownedQuerySort: false, "A5:A6")) {
                 ExcelRowMutationPlan vendorOnly = vendorOnlyDocument["Data"].PlanInsertRows(5);
@@ -472,7 +472,7 @@ namespace OfficeIMO.Tests {
             createdSheet.SetHyperlink(2, 1, "https://example.org", display: "External");
             createdSheet.AddTable(
                 "A1:A3",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "TotalsData",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 

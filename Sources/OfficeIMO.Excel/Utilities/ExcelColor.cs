@@ -9,9 +9,10 @@ namespace OfficeIMO.Excel {
         internal static OfficeColor? FromSpreadsheetColor(uint? theme, double? tint, string? rgb, string? resolvedArgb) {
             if (theme is uint index && (tint ?? 0D) == 0D) {
                 OfficeColor? role = index switch {
-                    0U => OfficeColor.Background, 1U => OfficeColor.Text, 3U => OfficeColor.TextMuted,
+                    0U => OfficeColor.Background, 1U => OfficeColor.Text, 2U => OfficeColor.Background2, 3U => OfficeColor.TextMuted,
                     4U => OfficeColor.Accent1, 5U => OfficeColor.Accent2, 6U => OfficeColor.Accent3,
-                    7U => OfficeColor.Accent4, 8U => OfficeColor.Accent5, 9U => OfficeColor.Accent6, _ => null
+                    7U => OfficeColor.Accent4, 8U => OfficeColor.Accent5, 9U => OfficeColor.Accent6,
+                    10U => OfficeColor.Hyperlink, 11U => OfficeColor.FollowedHyperlink, _ => null
                 };
                 if (role.HasValue) return role;
             }

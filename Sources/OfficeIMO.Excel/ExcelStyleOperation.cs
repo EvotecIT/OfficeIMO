@@ -64,6 +64,8 @@ namespace OfficeIMO.Excel {
         internal static ExcelStyleOperation VerticalTextAlignment(OfficeTextBaseline alignment) =>
             Get(ExcelStyleOperationKind.VerticalTextAlignment, text: alignment.ToOpenXmlToken(), source: alignment);
 
+        internal static ExcelStyleOperation ClearFontProperty(string name) => Get(ExcelStyleOperationKind.ClearFontProperty, text: name);
+
         internal static ExcelStyleOperation FontName(string fontName) => Get(ExcelStyleOperationKind.FontName, text: fontName);
 
         internal static ExcelStyleOperation FontSize(OfficeLength size) => Get(ExcelStyleOperationKind.FontSize, number: size.ToPoints(), source: size);
@@ -102,6 +104,7 @@ namespace OfficeIMO.Excel {
                 case ExcelStyleOperationKind.VerticalTextAlignment:
                     sheet.CellVerticalTextAlignment(row, column, (OfficeTextBaseline)Source!);
                     break;
+                case ExcelStyleOperationKind.ClearFontProperty: sheet.ClearFontProperty(row, column, Text!); break;
                 case ExcelStyleOperationKind.FontName: sheet.CellFontName(row, column, Text!); break;
                 case ExcelStyleOperationKind.FontSize: sheet.CellFontSize(row, column, (OfficeLength)Source!); break;
                 case ExcelStyleOperationKind.FontColor: sheet.CellFontColor(row, column, (OfficeColor)Source!); break;

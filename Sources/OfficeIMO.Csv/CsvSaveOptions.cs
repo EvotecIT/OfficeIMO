@@ -20,8 +20,13 @@ namespace OfficeIMO.Csv;
 /// the bytes written to a path or stream; a caller-supplied <see cref="TextWriter"/> receives characters, so its output is the
 /// caller's to bound. <see cref="OfficeFileConflictPolicy.Rename"/> is not supported. CSV writing reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</para>
 /// </remarks>
-public sealed class CsvSaveOptions : OfficeOutputOptions
+[PowerForge.Fluent.Fluent]
+public sealed partial class CsvSaveOptions : OfficeOutputOptions
 {
+    private string _newLine = "\r\n";
+    private CsvQuoteMode _quoteMode = CsvQuoteMode.AsNeeded;
+    internal bool HasExplicitNewLine { get; private set; }
+    internal bool HasExplicitQuoteMode { get; private set; }
     private const char DefaultDelimiter = ',';
     internal CsvFormulaInjectionPolicy? ConfiguredFormulaInjectionPolicy { get; private set; }
 
@@ -55,12 +60,16 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     /// Gets or sets the newline sequence written between records. Default is CRLF (<c>"\r\n"</c>), as RFC 4180
     /// specifies, on every platform.
     /// </summary>
-    public string NewLine { get; set; } = "\r\n";
+    public string NewLine
+    {
+        get => _newLine;
+        set { _newLine = value; HasExplicitNewLine = true; }
+    }
 
     /// <summary>
     /// Gets or sets whether to include the header row when writing. Default is <c>true</c>.
     /// </summary>
-    public bool IncludeHeader { get; set; } = true;
+    public bool IncludeHeaderRow { get; set; } = true;
 
     /// <summary>
     /// Gets or sets the text encoding used when writing to files or streams, or <see langword="null"/> (the default) for the
@@ -110,7 +119,11 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     /// <summary>
     /// Gets or sets when fields are quoted. Default quotes only fields that need quoting.
     /// </summary>
-    public CsvQuoteMode QuoteMode { get; set; } = CsvQuoteMode.AsNeeded;
+    public CsvQuoteMode QuoteMode
+    {
+        get => _quoteMode;
+        set { _quoteMode = value; HasExplicitQuoteMode = true; }
+    }
 
     /// <summary>
     /// Gets or sets escape encoding for fields. Default is <see cref="CsvEscapeMode.None"/>.
@@ -202,6 +215,7 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
         if (QuoteFields is null) throw new ArgumentException("QuoteFields cannot be null; clear it instead.", nameof(QuoteFields));
         if (Progress != null) throw new ArgumentException("CSV writing reports no progress, so Progress must stay null.", nameof(Progress));
         _ = OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        if (!Enum.IsDefined(typeof(CsvFormulaInjectionPolicy), FormulaInjectionPolicy)) throw new ArgumentOutOfRangeException(nameof(FormulaInjectionPolicy));
         if (!Enum.IsDefined(typeof(CsvQuoteMode), QuoteMode)) throw new ArgumentOutOfRangeException(nameof(QuoteMode));
         _ = ResolvedQuoteMode;
     }

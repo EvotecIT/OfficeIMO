@@ -57,7 +57,7 @@ public partial class ExcelDocument {
         if (snapshot.ColumnFormat != null) {
             var formats = new ExcelColumnFormatPlan();
             foreach (ExcelColumnFormatRule rule in snapshot.ColumnFormat.Rules)
-                formats.AddFormat(rule.Header, rule.ResolveNumberFormat(), rule.IncludeHeader, rule.AutoFit);
+                formats.AddFormat(rule.Header, rule.ResolveNumberFormat(), rule.IncludeHeaderRow, rule.AutoFit);
             snapshot.ColumnFormat = formats;
         }
         snapshot.DocumentProperties = snapshot.DocumentProperties?.ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
@@ -143,7 +143,7 @@ public partial class ExcelDocument {
         }
 
         internal async Task<ExcelDataSetImportResult> WriteTable<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,
-            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken) {
+            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken, bool? includeHeaderRow = null) {
             if (_disposed) throw new ObjectDisposedException(nameof(ExcelWorkbookWriter));
             if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
                 throw new InvalidOperationException("Complete the current table before writing another table.");
@@ -162,25 +162,31 @@ public partial class ExcelDocument {
                 var names = headers.ToArray();
                 var types = Enumerable.Repeat(typeof(object), names.Length).ToArray();
                 var table = DirectDataSetTableModel.FromRows(names, types, Array.Empty<object?[]>());
-                var styleOptions = PrepareStreamingStyles(_options, names);
+                ExcelWriterOptions sheetOptions = _options;
+                if (includeHeaderRow.HasValue && includeHeaderRow.Value != _options.IncludeHeaderRow) {
+                    if (_format != ExcelFileFormat.Xlsx) throw new InvalidOperationException("Per-sheet headers require an XLSX streaming writer.");
+                    sheetOptions = _options.Clone();
+                    sheetOptions.IncludeHeaderRow = includeHeaderRow.Value;
+                }
+                var styleOptions = PrepareStreamingStyles(sheetOptions, names);
                 var styles = ExcelTabularStylePlan.Create(styleOptions, names.Length, cancellationToken, _theme);
                 _styles ??= styles;
-                var layout = new StreamingWorksheetLayout(_options, names, styles);
-                string? tableName = _options.CreateTable
-                    ? DirectDataSetWorkbookModel.SanitizeTableName(string.IsNullOrWhiteSpace(_options.TableName) ? name : _options.TableName!) : null;
+                var layout = new StreamingWorksheetLayout(sheetOptions, names, styles);
+                string? tableName = sheetOptions.CreateTable
+                    ? DirectDataSetWorkbookModel.SanitizeTableName(string.IsNullOrWhiteSpace(sheetOptions.TableName) ? name : sheetOptions.TableName!) : null;
                 if (tableName != null) {
-                    if (string.IsNullOrWhiteSpace(_options.TableName))
+                    if (string.IsNullOrWhiteSpace(sheetOptions.TableName))
                         tableName = DirectDataSetWorkbookModel.GetUniqueName(tableName, _tableNames, 255);
                     else if (!_tableNames.Add(tableName))
                         throw new ArgumentException("Table names must be unique after sanitizing.", nameof(name));
                 }
                 var sheet = new DirectDataSetSheetModel(_sheets.Count + 1, sheetName, tableName, "", table,
-                    _options.TableStyle, _options.IncludeHeaders, _options.IncludeAutoFilter, _options.CreateTable,
-                    false, false, null, _options.CellValueNumberFormats,
-                    showFirstColumn: _options.ShowFirstColumn, showLastColumn: _options.ShowLastColumn,
-                    showRowStripes: _options.ShowRowStripes, showColumnStripes: _options.ShowColumnStripes,
-                    includeCellReferences: _options.IncludeCellReferences) { StreamingLayout = layout };
-                var model = DirectDataSetWorkbookModel.CreateStreaming(new[] { sheet }, _options, styles);
+                    sheetOptions.TableStyle, sheetOptions.IncludeHeaderRow, sheetOptions.IncludeAutoFilter, sheetOptions.CreateTable,
+                    false, false, null, sheetOptions.CellValueNumberFormats,
+                    showFirstColumn: sheetOptions.ShowFirstColumn, showLastColumn: sheetOptions.ShowLastColumn,
+                    showRowStripes: sheetOptions.ShowRowStripes, showColumnStripes: sheetOptions.ShowColumnStripes,
+                    includeCellReferences: sheetOptions.IncludeCellReferences) { StreamingLayout = layout };
+                var model = DirectDataSetWorkbookModel.CreateStreaming(new[] { sheet }, sheetOptions, styles);
                 if (_archive == null && _format != ExcelFileFormat.Xls) {
                     if (_output.CanSeek) PrepareDestinationStreamForWrite(_output);
                     // XLSB parts keep the reproducible 1980 timestamp; XLSX parts are stamped with the creation time.
@@ -192,14 +198,14 @@ public partial class ExcelDocument {
                     rowCount = await DirectDataSetWorkbookWriter.WriteStreamingWorksheet(_archive!, model, rows, writeRow,
                         layout.AutoFitColumns.Any(enabled => enabled), _theme, cancellationToken).ConfigureAwait(false);
                 } else {
-                    _binary ??= new BinaryStreamingWorkbook(_format, _archive, _options, BinaryStreamingStyles.Get(
+                    _binary ??= new BinaryStreamingWorkbook(_format, _archive, sheetOptions, BinaryStreamingStyles.Get(
                         DirectDataSetWorkbookWriter.CreateNativeStreamingStylesXml(model, _theme),
                         DirectDataSetWorkbookWriter.CreateNativeStreamingTheme(_theme), _theme));
                     rowCount = await _binary.WriteTable(sheetName, names, rows, writeRow, cancellationToken).ConfigureAwait(false);
                 }
                 _sheets.Add(sheet);
                 return new ExcelDataSetImportResult(sheetName, tableName,
-                    layout.Range(names.Length, rowCount, _options.IncludeHeaders), rowCount, names.Length);
+                    layout.Range(names.Length, rowCount, sheetOptions.IncludeHeaderRow), rowCount, names.Length);
             } catch { _failed = true; throw; }
             finally { Volatile.Write(ref _busy, 0); }
         }

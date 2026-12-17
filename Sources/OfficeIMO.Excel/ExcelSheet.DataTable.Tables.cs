@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
             IExcelSheetTabularRowSource source,
             int startRow = 1,
             int startColumn = 1,
-            bool includeHeaders = true,
+            bool includeHeaderRow = true,
             string? tableName = null,
             ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
             bool includeAutoFilter = true,
@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
                 source,
                 startRow,
                 startColumn,
-                includeHeaders,
+                includeHeaderRow,
                 tableName,
                 style,
                 includeAutoFilter,
@@ -31,7 +31,7 @@ namespace OfficeIMO.Excel {
                 fallback,
                 startRow,
                 startColumn,
-                includeHeaders,
+                includeHeaderRow,
                 tableName,
                 style,
                 includeAutoFilter,
@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
             IExcelSheetTabularRowSource source,
             int startRow = 1,
             int startColumn = 1,
-            bool includeHeaders = true,
+            bool includeHeaderRow = true,
             string? tableName = null,
             ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
             bool includeAutoFilter = true,
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfLessThan(startRow, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(startColumn, 1);
 
-            int rowsCount = source.RowCount + (includeHeaders ? 1 : 0);
+            int rowsCount = source.RowCount + (includeHeaderRow ? 1 : 0);
             int columnCount = source.ColumnCount;
             if (columnCount == 0 || rowsCount == 0) {
                 return string.Empty;
@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
             string endRef = ExcelA1.CellReference(startRow + rowsCount - 1, startColumn + columnCount - 1);
             string range = startRef + ":" + endRef;
 
-            if (!TryInsertTabularRowSourceForDeferredMaterialization(source, startRow, startColumn, includeHeaders, ct, preserveMissingValues)) {
+            if (!TryInsertTabularRowSourceForDeferredMaterialization(source, startRow, startColumn, includeHeaderRow, ct, preserveMissingValues)) {
                 return string.Empty;
             }
 
@@ -108,7 +108,7 @@ namespace OfficeIMO.Excel {
 
             AddTableAndGetName(
                 range,
-                includeHeaders,
+                includeHeaderRow,
                 tableName ?? string.Empty,
                 style,
                 includeAutoFilter,
@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
             DataTable table,
             int startRow = 1,
             int startColumn = 1,
-            bool includeHeaders = true,
+            bool includeHeaderRow = true,
             string? tableName = null,
             ExcelTableStyle style = ExcelTableStyle.TableStyleMedium2,
             bool includeAutoFilter = true,
@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel {
             CancellationToken ct = default) {
             ArgumentNullException.ThrowIfNull(table);
 
-            int rowsCount = table.Rows.Count + (includeHeaders ? 1 : 0);
+            int rowsCount = table.Rows.Count + (includeHeaderRow ? 1 : 0);
             if (table.Columns.Count == 0 || rowsCount == 0) {
                 return string.Empty;
             }
@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
                     table,
                     startRow,
                     startColumn,
-                    includeHeaders,
+                    includeHeaderRow,
                     copyDirectSaveTable: true,
                     createTable: true,
                     tableName,
@@ -175,33 +175,33 @@ namespace OfficeIMO.Excel {
                 table,
                 startRow,
                 startColumn,
-                includeHeaders,
+                includeHeaderRow,
                 mode,
                 ct,
                 copyDirectSaveTable: true,
                 registerDirectSaveCandidate: false);
 
-            string[]? headerNames = includeHeaders
+            string[]? headerNames = includeHeaderRow
                 ? table.Columns.Cast<DataColumn>().Select(column => column.ColumnName).ToArray()
                 : null;
 
             // Create the Table with optional AutoFilter and style
-            string actualTableName = AddTableAndGetName(range, includeHeaders, tableName ?? string.Empty, style, includeAutoFilter, ensureRangeCellsExist: false, headerNames: headerNames, deferPartSave: canRegisterDirectSave, skipExistingTableScan: canRegisterDirectSave);
+            string actualTableName = AddTableAndGetName(range, includeHeaderRow, tableName ?? string.Empty, style, includeAutoFilter, ensureRangeCellsExist: false, headerNames: headerNames, deferPartSave: canRegisterDirectSave, skipExistingTableScan: canRegisterDirectSave);
             if (canRegisterDirectSave) {
-                DataTable directSaveTable = includeHeaders
+                DataTable directSaveTable = includeHeaderRow
                     ? table
                     : CreateHeaderlessDirectSaveTable(table, ct);
                 _excelDocument.RegisterDirectTabularSaveCandidate(
                     this,
                     directSaveTable,
-                    includeHeaders,
+                    includeHeaderRow,
                     range,
                     actualTableName,
                     createTable: true,
                     style,
                     includeAutoFilter,
                     autoFit: false,
-                    copyTable: includeHeaders);
+                    copyTable: includeHeaderRow);
             }
 
             return range;
@@ -304,7 +304,7 @@ namespace OfficeIMO.Excel {
 
             EnsureAppendTargetIsEmpty(appendStartRow, appendEndRow, startColumn, endColumn, tableName);
 
-            InsertDataTable(appendTable, appendStartRow, startColumn, includeHeaders: false, mode, cancellationToken);
+            InsertDataTable(appendTable, appendStartRow, startColumn, includeHeaderRow: false, mode, cancellationToken);
 
             string updatedRange = ExcelA1.CellReference(startRow, startColumn) + ":" + ExcelA1.CellReference(appendEndRow, endColumn);
             WriteLock(() => {

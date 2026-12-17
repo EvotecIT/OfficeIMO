@@ -9,7 +9,7 @@ public class CsvTransformTests
     public void AddColumn_Filter_Sort_Works()
     {
         var doc = CsvDocument.Create()
-            .Header("Name", "Age", "City");
+            .Headers("Name", "Age", "City");
 
         doc.AddRow("Przemek", 36, "Mikołów")
            .AddRow("Dominika", 30, "Mikołów")

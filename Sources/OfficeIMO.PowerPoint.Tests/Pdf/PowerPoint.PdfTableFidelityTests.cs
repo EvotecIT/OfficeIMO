@@ -114,6 +114,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         cell.Bold = true;
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(28);
         cell.Color = OfficeColor.Parse("FF0000");
+        cell.Runs[0].BackgroundColor = OfficeColor.Parse("FFFF00");
         cell.AddText(" regular");
         // AddRun copies the template for editing convenience; unspecify the
         // second run to reproduce genuine imported runs with no local style.
@@ -127,6 +128,8 @@ public sealed class PowerPointPdfTableFidelityTests {
         Assert.False(style.HeaderBold);
         Assert.True(item.Block.Cells[0][0].Runs[0].Bold);
         Assert.False(item.Block.Cells[0][0].Runs[1].Bold);
+        Assert.Equal(OfficeColor.Parse("FFFF00"), item.Block.Cells[0][0].Runs[0].BackgroundColor);
+        Assert.Null(item.Block.Cells[0][0].Runs[1].BackgroundColor);
         Assert.NotEqual(28D, (item.Block.Cells[0][0].Runs[1].FontSize?.ToPoints()));
         Assert.NotEqual(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0), item.Block.Cells[0][0].Runs[1].Color);
         conversion.ToBytes();

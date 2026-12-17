@@ -79,6 +79,10 @@ public static class CsvDataConversions {
 
     internal static DataConversionPublishing.ReaderFactory Open(CsvDocument document) {
         if (document == null) throw new ArgumentNullException(nameof(document));
-        return context => new TableEventReader(() => document.CreateDataReader(), context.Options.InferTypes ?? true, positional: false, null, context);
+        return context => {
+            if (document.InMemoryRows != null) context.ReportSkippedRows(document.ParseErrors);
+            return new TableEventReader(() => document.CreateDataReader(cancellationToken: context.CancellationToken),
+                context.Options.InferTypes ?? true, positional: false, null, context);
+        };
     }
 }

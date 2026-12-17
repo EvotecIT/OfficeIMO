@@ -47,7 +47,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             nativeStyles.AddText("Native variants: ");
             PowerPointTextRun decorated = nativeStyles.AddText("wavy double + double strike");
             decorated.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-            decorated.StrikethroughStyle = PowerPointStrikeStyle.Double;
+            decorated.StrikethroughStyle = OfficeTextDecorationStyle.Double;
             decorated.Color = OfficeColor.Parse("7030A0");
             nativeStyles.AddText(" H");
             nativeStyles.AddText("2").Subscript();

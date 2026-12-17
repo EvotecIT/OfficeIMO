@@ -134,7 +134,7 @@ public partial class Excel {
         sheet.Cell(2, 2).Value(1);
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14D));
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(14D));
-        sheet.AddTable("A1:B2", hasHeader: true, name: "Values", style: ExcelTableStyle.TableStyleLight9);
+        sheet.AddTable("A1:B2", hasHeaderRow: true, name: "Values", style: ExcelTableStyle.TableStyleLight9);
         ExcelPdfExportOptions options = CreateDirectionPdfOptions(layout);
         // Flow tables can also have a report-wide grid. Isolate the worksheet
         // table style's own outline in both directions.

@@ -350,7 +350,7 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
         {
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = Delimiter,
-            IncludeHeader = !NoHeader.IsPresent,
+            IncludeHeaderRow = !NoHeader.IsPresent,
             Culture = Culture ?? CultureInfo.InvariantCulture,
             FormulaInjectionPolicy = FormulaInjectionPolicy,
             QuoteMode = UseQuotes,

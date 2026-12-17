@@ -558,7 +558,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(1d);
                 sheet.Cell(3, 1).Value("B");
                 sheet.Cell(3, 2).Value(2d);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -604,7 +604,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).Value(2d);
                 sheet.Cell(4, 1).Value("C");
                 sheet.Cell(4, 2).Value(3d);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -685,7 +685,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(1d);
                 sheet.Cell(3, 1).Value("B");
                 sheet.Cell(3, 2).Value(2d);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -739,7 +739,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(1d);
                 sheet.Cell(3, 1).Value("B");
                 sheet.Cell(3, 2).Value(2d);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -781,7 +781,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(1d);
                 sheet.Cell(3, 1).Value("B");
                 sheet.Cell(3, 2).Value(2d);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -824,7 +824,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 1).Value("B");
                 sheet.Cell(3, 2).Value(2d);
                 sheet.Cell(3, 3).Value("Two");
-                sheet.AddTable("A1:C3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                sheet.AddTable("A1:C3", hasHeaderRow: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();

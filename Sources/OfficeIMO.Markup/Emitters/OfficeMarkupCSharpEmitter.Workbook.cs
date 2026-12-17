@@ -33,7 +33,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
                     break;
                 case OfficeMarkupNamedTableBlock table:
                     var (tableSheetExpression, tableRange) = ResolveWorkbookTarget(GetAttribute(table.Attributes, "sheet"), table.Range);
-                    sb.AppendLine($"{tableSheetExpression}.AddTable({CsString(tableRange)}, hasHeader: {BoolLiteral(table.HasHeader)}, name: {CsString(table.Name)}, style: ExcelTableStyle.TableStyleMedium2);");
+                    sb.AppendLine($"{tableSheetExpression}.AddTable({CsString(tableRange)}, hasHeaderRow: {BoolLiteral(table.HasHeader)}, name: {CsString(table.Name)}, style: ExcelTableStyle.TableStyleMedium2);");
                     break;
                 case OfficeMarkupChartBlock chart:
                     EmitExcelChart(chart, sb, ++chartIndex);
@@ -97,7 +97,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
             }
 
             if (!string.IsNullOrWhiteSpace(fontColor)) {
-                sb.AppendLine($"{subject}.FontColor(OfficeIMO.OfficeColor.Parse({CsString(fontColor!)}));");
+                sb.AppendLine($"{subject}.Color(OfficeIMO.OfficeColor.Parse({CsString(fontColor!)}));");
             }
 
             if (!string.IsNullOrWhiteSpace(bold) && IsTruthy(bold!)) {

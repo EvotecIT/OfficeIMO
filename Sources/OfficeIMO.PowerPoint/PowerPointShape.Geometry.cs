@@ -24,6 +24,7 @@ namespace OfficeIMO.PowerPoint {
         public OfficeLength Width {
             get => OfficeLength.Emus(TransformPoint("ext", create: false).Int64Attribute("cx") ?? 0L);
             set {
+                ArgumentOutOfRangeException.ThrowIfNegative(value.ToEmus(), nameof(value));
                 SetTransformValue("ext", "cx", value.ToEmus());
                 OnGeometryChanged();
             }
@@ -32,6 +33,7 @@ namespace OfficeIMO.PowerPoint {
         public OfficeLength Height {
             get => OfficeLength.Emus(TransformPoint("ext", create: false).Int64Attribute("cy") ?? 0L);
             set {
+                ArgumentOutOfRangeException.ThrowIfNegative(value.ToEmus(), nameof(value));
                 SetTransformValue("ext", "cy", value.ToEmus());
                 OnGeometryChanged();
             }
@@ -76,13 +78,13 @@ namespace OfficeIMO.PowerPoint {
         }
         /// <summary>CenterX of the shape.</summary>
         public OfficeLength CenterX {
-            get => OfficeLength.Emus(Left.ToEmus() + (long)Math.Round(Width.ToEmus() / 2d));
-            set => Left = OfficeLength.Emus((long)Math.Round(value.ToEmus() - Width.ToEmus() / 2d));
+            get => Left + Width * 0.5D;
+            set => Left = value - Width * 0.5D;
         }
         /// <summary>CenterY of the shape.</summary>
         public OfficeLength CenterY {
-            get => OfficeLength.Emus(Top.ToEmus() + (long)Math.Round(Height.ToEmus() / 2d));
-            set => Top = OfficeLength.Emus((long)Math.Round(value.ToEmus() - Height.ToEmus() / 2d));
+            get => Top + Height * 0.5D;
+            set => Top = value - Height * 0.5D;
         }
 
         /// <summary>
@@ -117,14 +119,14 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegative(widthValue, nameof(width));
             ArgumentOutOfRangeException.ThrowIfNegative(heightValue, nameof(height));
 
-            OfficeRect bounds = Bounds;
-            (double anchorX, double anchorY) = ResolveAnchorPoint(bounds, anchor);
-            (double offsetX, double offsetY) = ResolveAnchorOffset(widthValue, heightValue, anchor);
-
-            Width = OfficeLength.Emus(widthValue);
-            Height = OfficeLength.Emus(heightValue);
-            Left = OfficeLength.Emus((long)Math.Round(anchorX - offsetX));
-            Top = OfficeLength.Emus((long)Math.Round(anchorY - offsetY));
+            var current = ResolveAnchorOffset(Width, Height, anchor);
+            var target = ResolveAnchorOffset(width, height, anchor);
+            OfficeLength left = Left + (current.x - target.x);
+            OfficeLength top = Top + (current.y - target.y);
+            Width = width;
+            Height = height;
+            Left = left;
+            Top = top;
             return this;
         }
 
@@ -134,14 +136,11 @@ namespace OfficeIMO.PowerPoint {
 #pragma warning disable RS0026 // Existing uniform and per-axis Scale overloads; only the owner return type changed.
         public PowerPointShape Scale(double scale, PowerPointShapeAnchor anchor = PowerPointShapeAnchor.Center) {
 #pragma warning restore RS0026
-            if (scale < 0) {
+            if (double.IsNaN(scale) || double.IsInfinity(scale) || scale < 0) {
                 throw new ArgumentOutOfRangeException(nameof(scale));
             }
 
-            long newWidth = (long)Math.Round(Width.ToEmus() * scale);
-            long newHeight = (long)Math.Round(Height.ToEmus() * scale);
-            Resize(OfficeLength.Emus(newWidth), OfficeLength.Emus(newHeight), anchor);
-            return this;
+            return Resize(Width * scale, Height * scale, anchor);
         }
 
         /// <summary>
@@ -150,17 +149,14 @@ namespace OfficeIMO.PowerPoint {
 #pragma warning disable RS0026 // Existing uniform and per-axis Scale overloads; only the owner return type changed.
         public PowerPointShape Scale(double scaleX, double scaleY, PowerPointShapeAnchor anchor = PowerPointShapeAnchor.Center) {
 #pragma warning restore RS0026
-            if (scaleX < 0) {
+            if (double.IsNaN(scaleX) || double.IsInfinity(scaleX) || scaleX < 0) {
                 throw new ArgumentOutOfRangeException(nameof(scaleX));
             }
-            if (scaleY < 0) {
+            if (double.IsNaN(scaleY) || double.IsInfinity(scaleY) || scaleY < 0) {
                 throw new ArgumentOutOfRangeException(nameof(scaleY));
             }
 
-            long newWidth = (long)Math.Round(Width.ToEmus() * scaleX);
-            long newHeight = (long)Math.Round(Height.ToEmus() * scaleY);
-            Resize(OfficeLength.Emus(newWidth), OfficeLength.Emus(newHeight), anchor);
-            return this;
+            return Resize(Width * scaleX, Height * scaleY, anchor);
         }
 
         /// <summary>
@@ -250,44 +246,18 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        private static (double x, double y) ResolveAnchorPoint(OfficeRect bounds, PowerPointShapeAnchor anchor) {
-            double left = bounds.Left.ToEmus();
-            double top = bounds.Top.ToEmus();
-            double right = bounds.Right.ToEmus();
-            double bottom = bounds.Bottom.ToEmus();
-            double centerX = bounds.Left.ToEmus() + bounds.Width.ToEmus() / 2d;
-            double centerY = bounds.Top.ToEmus() + bounds.Height.ToEmus() / 2d;
-
-            return anchor switch {
-                PowerPointShapeAnchor.TopLeft => (left, top),
-                PowerPointShapeAnchor.Top => (centerX, top),
-                PowerPointShapeAnchor.TopRight => (right, top),
-                PowerPointShapeAnchor.Left => (left, centerY),
-                PowerPointShapeAnchor.Center => (centerX, centerY),
-                PowerPointShapeAnchor.Right => (right, centerY),
-                PowerPointShapeAnchor.BottomLeft => (left, bottom),
-                PowerPointShapeAnchor.Bottom => (centerX, bottom),
-                PowerPointShapeAnchor.BottomRight => (right, bottom),
-                _ => (left, top)
+        private static (OfficeLength x, OfficeLength y) ResolveAnchorOffset(OfficeLength width, OfficeLength height, PowerPointShapeAnchor anchor) =>
+            anchor switch {
+                PowerPointShapeAnchor.TopLeft => (OfficeLength.Zero, OfficeLength.Zero),
+                PowerPointShapeAnchor.Top => (width * 0.5D, OfficeLength.Zero),
+                PowerPointShapeAnchor.TopRight => (width, OfficeLength.Zero),
+                PowerPointShapeAnchor.Left => (OfficeLength.Zero, height * 0.5D),
+                PowerPointShapeAnchor.Center => (width * 0.5D, height * 0.5D),
+                PowerPointShapeAnchor.Right => (width, height * 0.5D),
+                PowerPointShapeAnchor.BottomLeft => (OfficeLength.Zero, height),
+                PowerPointShapeAnchor.Bottom => (width * 0.5D, height),
+                PowerPointShapeAnchor.BottomRight => (width, height),
+                _ => throw new ArgumentOutOfRangeException(nameof(anchor))
             };
-        }
-
-        private static (double offsetX, double offsetY) ResolveAnchorOffset(long width, long height, PowerPointShapeAnchor anchor) {
-            double w = width;
-            double h = height;
-
-            return anchor switch {
-                PowerPointShapeAnchor.TopLeft => (0d, 0d),
-                PowerPointShapeAnchor.Top => (w / 2d, 0d),
-                PowerPointShapeAnchor.TopRight => (w, 0d),
-                PowerPointShapeAnchor.Left => (0d, h / 2d),
-                PowerPointShapeAnchor.Center => (w / 2d, h / 2d),
-                PowerPointShapeAnchor.Right => (w, h / 2d),
-                PowerPointShapeAnchor.BottomLeft => (0d, h),
-                PowerPointShapeAnchor.Bottom => (w / 2d, h),
-                PowerPointShapeAnchor.BottomRight => (w, h),
-                _ => (0d, 0d)
-            };
-        }
     }
 }

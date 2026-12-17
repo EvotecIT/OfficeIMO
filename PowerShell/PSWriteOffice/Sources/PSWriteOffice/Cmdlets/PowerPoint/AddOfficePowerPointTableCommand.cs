@@ -182,7 +182,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             ApplyStyle(table);
             var native = new PowerPointLayoutNativeTable(table, !NoHeader);
             scope.AddTable(new PowerPointLayoutTable(native.Headers, native.Rows) {
-                IncludeHeaders = !NoHeader, MaxRows = MaxRows, NoSplit = NoSplit, NativeBody = native
+                IncludeHeaderRow = !NoHeader, MaxRows = MaxRows, NoSplit = NoSplit, NativeBody = native
             });
         } catch {
             table.Remove();
@@ -246,7 +246,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
                 row => row.TryGetValue(header, out var value) ? value : null))
             .ToList();
 
-        return slide.AddTable(rows, columns, new PowerPointTableOptions { IncludeHeaders = !NoHeader.IsPresent, Left = _left, Top = Top, Width = _width, Height = Height });
+        return slide.AddTable(rows, columns, new PowerPointTableOptions { IncludeHeaderRow = !NoHeader.IsPresent, Left = _left, Top = Top, Width = _width, Height = Height });
     }
 
     private PowerPointTable CreateStructuredTable(PowerPointSlide slide, OfficeTableSpec spec) {

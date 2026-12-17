@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(5, 1).Value(20);
             sheet.AddTable(
                 "A1:A2",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "Table1",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             sheet.Cell(1, 3).Formula("Table1[Cost '[ old]+Data!A5");

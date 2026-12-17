@@ -1061,7 +1061,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Bold().FillColor(OfficeColor.Parse("DDEBF7"));
             sheet.Cell(1, 2).Bold();
             sheet.Cell(2, 2).NumberFormat("0.000");
-            sheet.Cell(3, 1).Italic().FontSize(OfficeLength.Points(14)).FontColor(OfficeColor.Parse("C00000"));
+            sheet.Cell(3, 1).Italic().FontSize(OfficeLength.Points(14)).Color(OfficeColor.Parse("C00000"));
             sheet.Cell(4, 1).Border(ExcelBorderStyle.Thin).UnderlineStyle(OfficeTextDecorationStyle.Double);
             sheet.Cell(4, 2).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Medium, OfficeColor.Parse("1F4E79"));
             sheet.Cell(5, 5).HorizontalAlignment(ExcelHorizontalAlignment.Center).WrapText();

@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(1, 1).Value("Amount");
                 sheet.Cell(2, 1).Value(10);
                 sheet.Cell(3, 1).Value(20);
-                sheet.AddTable("A1:A3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A1:A3", hasHeaderRow: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
                 sheet.Cell(2, 3).Formula("SUM(Sales[Amount])");
                 document.Save(filePath, new ExcelSaveOptions { SafePreflight = true });
             }
@@ -209,7 +209,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Sales", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
+                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaderRow = true, Name = "Sales", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
 
                 var plan = new ExcelColumnFormatPlan()
                     .Text("Id")
@@ -332,7 +332,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Counts", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
+                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaderRow = true, Name = "Counts", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
 
                 IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(
                     new ExcelColumnFormatPlan().Add("Count", ExcelNumberPreset.Integer));
@@ -361,7 +361,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Rows", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
+                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaderRow = true, Name = "Rows", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
                 sheet.Cell(1, 2).Value("Score");
                 sheet.Cell(2, 2).Value(42);
 
@@ -392,7 +392,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Rows", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
+                sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaderRow = true, Name = "Rows", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
                 Assert.True(sheet.TryGetCellText(2, 1, out _));
 
                 IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(

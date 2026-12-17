@@ -50,7 +50,7 @@ public partial class ExcelDocument {
             Title = options.Title;
             HeaderRow = FirstRow + (Title == null ? 0 : 1);
             if (HeaderRow > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(options.Address), "The title exceeds the worksheet bounds.");
-            DataRow = HeaderRow + (options.IncludeHeaders ? 1 : 0);
+            DataRow = HeaderRow + (options.IncludeHeaderRow ? 1 : 0);
             MaxRows = ExcelA1.MaxRows - DataRow + 1;
             if (MaxRows < 0) throw new ArgumentOutOfRangeException(nameof(options.Address), "The title and header exceed the worksheet bounds.");
             HeaderAttributes = new string?[headers.Count];
@@ -63,11 +63,11 @@ public partial class ExcelDocument {
                     ExcelColumnFormatRule rule = options.ColumnFormat.Rules[index];
                     int column = ResolveStreamingColumn(headers, rule.Header);
                     if (column < 0) continue;
-                    if (rule.IncludeHeader) HeaderAttributes[column] = styles!.Resolve(StreamingFormatName(index) + "_Header")!.Attribute;
+                    if (rule.IncludeHeaderRow) HeaderAttributes[column] = styles!.Resolve(StreamingFormatName(index) + "_Header")!.Attribute;
                     AutoFitColumns[column] |= rule.AutoFit;
                 }
             }
-            int frozenRows = options.FreezeHeader && options.IncludeHeaders ? HeaderRow : 0;
+            int frozenRows = options.FreezeHeader && options.IncludeHeaderRow ? HeaderRow : 0;
             int frozenColumns = options.FreezeFirstColumn ? FirstColumn : 0;
             if (frozenRows >= ExcelA1.MaxRows || frozenColumns >= ExcelA1.MaxColumns)
                 throw new ArgumentOutOfRangeException(nameof(options.Address), "A freeze pane must leave a visible worksheet cell.");
@@ -93,8 +93,8 @@ public partial class ExcelDocument {
         internal string?[] HeaderAttributes { get; }
         internal bool[] AutoFitColumns { get; }
         internal string ViewsXml { get; }
-        internal string Range(int columns, int rows, bool includeHeaders) =>
-            columns <= 0 || (rows == 0 && !includeHeaders) ? string.Empty :
+        internal string Range(int columns, int rows, bool includeHeaderRow) =>
+            columns <= 0 || (rows == 0 && !includeHeaderRow) ? string.Empty :
             ExcelA1.CellReference(HeaderRow, FirstColumn) + ":" +
             ExcelA1.CellReference(Math.Max(HeaderRow, DataRow + rows - 1), FirstColumn + columns - 1);
     }

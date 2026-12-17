@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
                         row = int.TryParse(reader.GetAttribute("r"), out int rowNumber) ? rowNumber : row + 1;
                         column = 0;
                     } else if (reader.Depth == 2 && reader.LocalName == "c") {
-                        bool tableHeader = row == (sheet.StreamingLayout?.HeaderRow ?? 1) && sheet.IncludeHeaders && sheet.HasTable;
+                        bool tableHeader = row == (sheet.StreamingLayout?.HeaderRow ?? 1) && sheet.IncludeHeaderRow && sheet.HasTable;
                         var parts = ExcelSheet.AutoFitCellParts.Read(reader);
                         double width = measurer.MeasureCell(parts, dateSystem, tableHeader, sheet.IncludeAutoFilter);
                         if (sheet.StreamingLayout == null || sheet.StreamingLayout.AutoFitColumns[column])
@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel {
                             break;
                         default:
                             if (column >= widths.Length) return false;
-                            bool tableHeader = row == headerRow && sheet.IncludeHeaders && sheet.HasTable;
+                            bool tableHeader = row == headerRow && sheet.IncludeHeaderRow && sheet.HasTable;
                             double width = measurer.MeasureCell(parts, dateSystem, tableHeader, sheet.IncludeAutoFilter);
                             if (measured == null || measured[column]) widths[column] = Math.Max(widths[column], NormalizeColumnWidth(width));
                             column++;

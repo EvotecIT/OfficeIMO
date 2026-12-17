@@ -3,15 +3,15 @@ namespace OfficeIMO.PowerPoint;
 public partial class PowerPointTableCell {
     /// <summary>Sets <see cref="Bold"/> for the entire cell and returns this instance.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PowerPointTableCell SetBold(bool bold = true) {
-        Bold = bold;
+    internal PowerPointTableCell SetBold(bool value = true) {
+        Bold = value;
         return this;
     }
 
     /// <summary>Sets <see cref="Italic"/> for the entire cell and returns this instance.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PowerPointTableCell SetItalic(bool italic = true) {
-        Italic = italic;
+    internal PowerPointTableCell SetItalic(bool value = true) {
+        Italic = value;
         return this;
     }
 

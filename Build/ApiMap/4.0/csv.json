@@ -88,7 +88,7 @@
         "CsvDocument.WithEncoding",
         "CsvDocument.WithMappingErrorValuePolicy"
       ],
-      "replacement": "Assign the property or call the generated method without the `With` prefix, for example `document.Delimiter = ';'` or `document.Delimiter(';')`. In PowerShell, call them through their class: `[OfficeIMO.Csv.CsvDocumentFluent]::Header($document, [string[]]@('Name', 'Qty'))`.",
+      "replacement": "Assign the property or call the generated method without the `With` prefix, for example `document.Delimiter = ';'` or `document.Delimiter(';')`. In PowerShell, call them through their class: `[OfficeIMO.Csv.CsvDocumentFluent]::Headers($document, [string[]]@('Name', 'Qty'))`.",
       "renames": [
         {
           "old": "WithDelimiter(';')",
@@ -96,7 +96,7 @@
         },
         {
           "old": "WithHeader(\"Name\", \"Qty\")",
-          "new": "Header(\"Name\", \"Qty\")"
+          "new": "Headers(\"Name\", \"Qty\")"
         },
         {
           "old": "WithCulture(culture)",
@@ -159,7 +159,7 @@
       "new": [
         "ExcelCsvExportOptions.CsvSave",
         "ExcelCsvExportOptions.ExcelReader",
-        "ExcelCsvExportOptions.HeaderRow",
+        "ExcelCsvExportOptions.HasHeaderRow",
         "CsvExcelExportOptions.CsvLoad"
       ],
       "replacement": "`ExcelCsvExportOptions` still sets how a worksheet is written as CSV (`ToCsv`, `SaveAsCsv`). `CsvExcelExportOptions` now sets how CSV goes into a workbook, for `ToExcel` and `SaveAsExcel` and for `ImportCsv`: `ExcelCsvImportOptions` is merged into it, and the settings that were nested under its `ImportOptions` sit on `CsvExcelExportOptions` itself. Both derive from `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `OnReport` sit on them directly and apply to the file that is written; `CsvSave` keeps only the CSV format. `CsvExcelExportOptions` has no create or save options: `SaveAsExcel` picks the format from the path extension and writes XLSX to a stream. For a template, theme, password or another format, create the workbook, call `ImportCsv` and save it with `ExcelSaveOptions`. Members are renamed as below.",
@@ -180,7 +180,7 @@
         },
         {
           "old": "IncludeHeaders",
-          "new": "HeaderRow"
+          "new": "IncludeHeaderRow"
         },
         {
           "old": "CreateOptions",
@@ -204,7 +204,7 @@
         },
         {
           "old": "HeadersInFirstRow",
-          "new": "HeaderRow"
+          "new": "HasHeaderRow"
         },
         {
           "old": "FailOnLoss = true",
@@ -455,6 +455,22 @@
           "new": "options.CsvWriter = csv"
         }
       ]
+    },
+    {
+      "id": "csv-headers-and-output",
+      "title": "Read and write column names",
+      "action": "change",
+      "old": [
+        "CsvDocument.Header",
+        "CsvLoadOptions.Header",
+        "CsvDocument.Header(...)"
+      ],
+      "new": [
+        "CsvDocument.Headers",
+        "CsvLoadOptions.Headers",
+        "CsvDocument.Headers(...)"
+      ],
+      "replacement": "Use `document.Headers(\"Name\", \"Value\")` to replace all column names. CSV load, save and Excel bridge options support fluent setters. Converting skipped records reports the omissions. Use Report to accept those losses. MaxColumns also applies to structured output. An invalid formula-handling policy fails validation. Jupyter CSV output honors compression and append settings."
     }
   ]
 }

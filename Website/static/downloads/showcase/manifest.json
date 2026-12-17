@@ -533,16 +533,16 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18363,
-      "sha256": "f65183fe4c2e299b017c66a1647c7cbbf8e61d9025c26e7eb81edc5c7535ed74",
+      "bytes": 18323,
+      "sha256": "7f1a1e4d82353b9578f61cc9853b1e8dad81c5e5c8b23ff7847ba1aec5722618",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
     {
       "id": "source-officeimo-examples-excel-reportworkflow-cs",
       "path": "/downloads/showcase/source/Excel/ReportWorkflow.cs.txt",
-      "bytes": 8476,
-      "sha256": "0aae28cb1119c7884b0e00b9962c21beebdf941f277dd903496d95b7944ef28d",
+      "bytes": 8471,
+      "sha256": "5b1a569811d6ec1328deba5f369207dcd14bd4f407c247a171f6e0310c7c7ac3",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -869,8 +869,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-excel-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
-      "bytes": 8182,
-      "sha256": "bf83c4e4334cad5f180f6cb5fefece19fbffa03602fd1e828a2879f6a4e7c589",
+      "bytes": 8176,
+      "sha256": "b47fc29d8195b89457f578a1ab23ed1355149170aab8f85f80a407434c8da01b",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 3801,
-      "sha256": "a3a1a6edafb3df8520a94381bed6d33992029c3aca1f484d21436270fc63cf37",
+      "bytes": 3781,
+      "sha256": "dae08d3f0f71fc2425e33dceb50d0d462ff75728fb0b036d07d6cb579e687120",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 3885,
-      "sha256": "30b699c287b9a8620bb4de53f0c1898c4e628c2edbd1aa5becd92eeda5e26a37",
+      "bytes": 3865,
+      "sha256": "3350682a1a1525db2f676aa8dc7317091cf4628199cf2d122a35d46f35ced72d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

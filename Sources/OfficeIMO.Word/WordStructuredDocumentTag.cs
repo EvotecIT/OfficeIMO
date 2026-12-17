@@ -117,7 +117,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets whether the content control text is underlined.</summary>
         public bool Underline {
             get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
-            set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+            set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : WordUnderlineStyle.None;
         }
 
         /// <summary>Gets or sets the underline style; <see langword="null"/> removes the direct value.</summary>
@@ -193,20 +193,20 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Sets the content control text to bold and returns the instance for chaining.
         /// </summary>
-        /// <param name="isBold">Whether the text should be bold.</param>
+        /// <param name="value">Whether the text should be bold.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal WordStructuredDocumentTag SetBold(bool isBold = true) {
-            Bold = isBold;
+        internal WordStructuredDocumentTag SetBold(bool value = true) {
+            Bold = value;
             return this;
         }
 
         /// <summary>
         /// Sets the content control text to italic and returns the instance for chaining.
         /// </summary>
-        /// <param name="isItalic">Whether the text should be italic.</param>
+        /// <param name="value">Whether the text should be italic.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal WordStructuredDocumentTag SetItalic(bool isItalic = true) {
-            Italic = isItalic;
+        internal WordStructuredDocumentTag SetItalic(bool value = true) {
+            Italic = value;
             return this;
         }
 

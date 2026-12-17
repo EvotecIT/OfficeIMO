@@ -12,12 +12,12 @@ namespace OfficeIMO.Tests {
                 doc.TableNameComparer = System.StringComparer.Ordinal; // case-sensitive
                 var s = doc.AddSheet("Data");
                 s.Cell(1, 1).Value("A");
-                s.AddTable("A1:A1", hasHeader: true, name: "Table", ExcelTableStyle.TableStyleMedium9);
+                s.AddTable("A1:A1", hasHeaderRow: true, name: "Table", ExcelTableStyle.TableStyleMedium9);
 
                 // Switch to case-insensitive and ensure suffixing now applies for the same base name
                 doc.TableNameComparer = System.StringComparer.OrdinalIgnoreCase; // resets cache
                 s.Cell(2, 1).Value("B");
-                s.AddTable("A3:A3", hasHeader: true, name: "TABLE", ExcelTableStyle.TableStyleMedium9);
+                s.AddTable("A3:A3", hasHeaderRow: true, name: "TABLE", ExcelTableStyle.TableStyleMedium9);
                 doc.Save();
             }
 

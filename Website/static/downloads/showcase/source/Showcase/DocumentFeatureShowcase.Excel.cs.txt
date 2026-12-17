@@ -18,10 +18,10 @@ internal static partial class DocumentFeatureShowcase {
         sheet.Cell(1, 1).Value(title);
         sheet.Cell(1, 1).Bold(true);
         sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(20));
-        sheet.Cell(1, 1).FontColor(OfficeColor.Parse("17365D"));
+        sheet.Cell(1, 1).Color(OfficeColor.Parse("17365D"));
         sheet.Range("A2:F2").Merge();
         sheet.Cell(2, 1).Value(subtitle);
-        sheet.Cell(2, 1).FontColor(OfficeColor.Parse("526179"));
+        sheet.Cell(2, 1).Color(OfficeColor.Parse("526179"));
         for (int column = 1; column <= 6; column++) {
             sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column == 1 ? 24 : 17));
         }
@@ -33,7 +33,7 @@ internal static partial class DocumentFeatureShowcase {
             sheet.Cell(4, column + 1).Value(headers[column]);
             sheet.Cell(4, column + 1).Bold(true);
             sheet.Cell(4, column + 1).FillColor(OfficeColor.Parse("17365D"));
-            sheet.Cell(4, column + 1).FontColor(OfficeColor.Parse("FFFFFF"));
+            sheet.Cell(4, column + 1).Color(OfficeColor.Parse("FFFFFF"));
         }
     }
 
@@ -82,7 +82,7 @@ internal static partial class DocumentFeatureShowcase {
             sheet.Cell(row, 4).Value(20);
             sheet.Cell(row, 5).Value(index % 2 == 0 ? "Main store" : "Annex");
         }
-        sheet.AddTable("A4:E10", hasHeader: true, name: "Inventory", style: ExcelTableStyle.TableStyleMedium2);
+        sheet.AddTable("A4:E10", hasHeaderRow: true, name: "Inventory", style: ExcelTableStyle.TableStyleMedium2);
         sheet.View.Freeze(topRows: 4, leftColumns: 1);
         SaveExcelExample(document, sheet, folder, "A1:F13");
     }
@@ -134,7 +134,7 @@ internal static partial class DocumentFeatureShowcase {
         sheet.Range("C5:C10").Validation().List(new[] { "Low", "Normal", "High" });
         sheet.Range("D5:D10").Validation().List(new[] { "Planned", "In progress", "Complete" });
         sheet.Range("E5:E10").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 20);
-        sheet.AddTable("A4:E10", hasHeader: true, name: "Requests", style: ExcelTableStyle.TableStyleMedium2);
+        sheet.AddTable("A4:E10", hasHeaderRow: true, name: "Requests", style: ExcelTableStyle.TableStyleMedium2);
         SaveExcelExample(document, sheet, folder, "A1:F13");
     }
 }

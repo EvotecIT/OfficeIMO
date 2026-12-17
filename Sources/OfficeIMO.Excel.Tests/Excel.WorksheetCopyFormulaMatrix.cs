@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
                 data.Cell(2, 2).Value(10);
                 data.Cell(3, 1).Value("South");
                 data.Cell(3, 2).Value(20);
-                data.AddTable("A1:B3", hasHeader: true, name: "Sales");
+                data.AddTable("A1:B3", hasHeaderRow: true, name: "Sales");
                 document.Save();
             }
 

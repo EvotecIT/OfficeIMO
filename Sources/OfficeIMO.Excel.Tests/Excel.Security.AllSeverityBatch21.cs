@@ -42,7 +42,7 @@ public class ExcelAllSeverityBatch21Tests {
 
         bool found = sheet.TryGetColumnStyleByHeader(
             "ConvertedHeader",
-            includeHeader: false,
+            includeHeaderRow: false,
             out _,
             out int columnIndex,
             options);

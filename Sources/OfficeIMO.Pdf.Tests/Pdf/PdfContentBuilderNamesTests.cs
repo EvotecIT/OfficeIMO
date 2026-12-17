@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests.Pdf {
             plain.AddNumberedList(new[] { "Collect", "Review" }, startNumber: 3);
             plain.AddTable(new[] { new[] { "Task", "Owner" }, new[] { "Backups", "Platform" } });
             plain.AddTable(regions);
-            plain.AddKeyValueTable(details, includeHeader: true);
+            plain.AddKeyValueTable(details, includeHeaderRow: true);
 
             PdfDocument composed = PdfDocument.Create(pdf => pdf.Content(c => c
                 .Heading("Service review", 2)
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests.Pdf {
                 .NumberedList(new[] { "Collect", "Review" }, startNumber: 3)
                 .Table(new[] { new[] { "Task", "Owner" }, new[] { "Backups", "Platform" } })
                 .Table(regions)
-                .KeyValueTable(details, includeHeader: true)));
+                .KeyValueTable(details, includeHeaderRow: true)));
 
             Assert.Equal(Normalize(plain), Normalize(composed));
         }

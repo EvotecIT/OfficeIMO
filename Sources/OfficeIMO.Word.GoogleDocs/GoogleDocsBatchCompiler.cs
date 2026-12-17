@@ -402,7 +402,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     || run.Strikethrough
                     || run.FontSize.HasValue
                     || !string.IsNullOrWhiteSpace(run.FontFamily)
-                    || !string.IsNullOrWhiteSpace(run.Color?.ToRgbHex()));
+                    || !string.IsNullOrWhiteSpace(run.ResolvedColor?.ToRgbHex()));
         }
 
         private static bool CanMapLineSpacing(WordParagraphInfo paragraph) {
@@ -465,7 +465,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     Strikethrough = run.Strikethrough,
                     FontSize = run.FontSize is OfficeLength fontSize ? checked((int)fontSize.ToPoints()) : null,
                     FontFamily = run.FontFamily,
-                    ForegroundColorHex = run.Color?.ToRgbHex(),
+                    ForegroundColorHex = run.ResolvedColor?.ToRgbHex(),
                     HighlightColor = run.Highlight?.ToString(),
                     VerticalTextAlignment = run.Baseline is OfficeTextBaseline baseline and not OfficeTextBaseline.Normal ? baseline.ToString() : null,
                     CapsStyle = run.Capitalization switch {

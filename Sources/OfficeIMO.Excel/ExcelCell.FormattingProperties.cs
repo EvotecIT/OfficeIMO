@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
             set => SetItalic(value);
         }
 
-        /// <summary>Gets or sets whether the text is underlined; true writes a single underline.</summary>
+        /// <summary>Gets or sets whether the text is underlined; enabling preserves the selected pattern.</summary>
         public bool Underline {
             get { ExcelCellStyleInfo s = GetStyle(); return s.Underline; }
             set => SetUnderline(value);
@@ -47,19 +47,19 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the font family name.</summary>
         public string? FontFamily {
             get { ExcelCellStyleInfo s = GetStyle(); return s.FontFamily; }
-            set => SetFontFamily(value ?? throw new ArgumentNullException(nameof(value)));
+            set => SetFontFamily(value);
         }
 
         /// <summary>Gets or sets the font size.</summary>
         public OfficeLength? FontSize {
             get { ExcelCellStyleInfo s = GetStyle(); return s.FontSize; }
-            set => SetFontSize(value ?? throw new ArgumentNullException(nameof(value)));
+            set => SetFontSize(value);
         }
 
         /// <summary>Gets or sets the font colour.</summary>
-        public OfficeColor? FontColor {
+        public OfficeColor? Color {
             get { ExcelCellStyleInfo s = GetStyle(); return s.FontColor; }
-            set => SetFontColor(value ?? throw new ArgumentNullException(nameof(value)));
+            set => SetColor(value);
         }
 
         /// <summary>Gets or sets the horizontal alignment; null restores General.</summary>
@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
             set => SetItalic(value);
         }
 
-        /// <summary>Gets or sets whether the text is underlined; true writes a single underline. Reading returns the first cell's value; setting applies to every cell.</summary>
+        /// <summary>Gets or sets whether the text is underlined; enabling preserves the selected pattern. Reading returns the first cell's value; setting applies to every cell.</summary>
         public bool Underline {
             get { ExcelCellStyleInfo s = FirstCell.GetStyle(); return s.Underline; }
             set => SetUnderline(value);
@@ -160,19 +160,19 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets the font family name. Reading returns the first cell's value; setting applies to every cell.</summary>
         public string? FontFamily {
             get { ExcelCellStyleInfo s = FirstCell.GetStyle(); return s.FontFamily; }
-            set => SetFontFamily(value ?? throw new ArgumentNullException(nameof(value)));
+            set => SetFontFamily(value);
         }
 
         /// <summary>Gets or sets the font size. Reading returns the first cell's value; setting applies to every cell.</summary>
         public OfficeLength? FontSize {
             get { ExcelCellStyleInfo s = FirstCell.GetStyle(); return s.FontSize; }
-            set => SetFontSize(value ?? throw new ArgumentNullException(nameof(value)));
+            set => SetFontSize(value);
         }
 
         /// <summary>Gets or sets the font colour. Reading returns the first cell's value; setting applies to every cell.</summary>
-        public OfficeColor? FontColor {
+        public OfficeColor? Color {
             get { ExcelCellStyleInfo s = FirstCell.GetStyle(); return s.FontColor; }
-            set => SetColor(value ?? throw new ArgumentNullException(nameof(value)));
+            set => SetColor(value);
         }
 
         /// <summary>Gets or sets the horizontal alignment; null restores General. Reading returns the first cell's value; setting applies to every cell.</summary>

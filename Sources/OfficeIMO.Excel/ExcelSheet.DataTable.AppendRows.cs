@@ -5,9 +5,9 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private bool TryInsertDataTableByAppendingRows(DataTable table, int startRow, int startColumn, bool includeHeaders, CancellationToken ct) {
+        private bool TryInsertDataTableByAppendingRows(DataTable table, int startRow, int startColumn, bool includeHeaderRow, CancellationToken ct) {
             int columnCount = table.Columns.Count;
-            int rowsCount = table.Rows.Count + (includeHeaders ? 1 : 0);
+            int rowsCount = table.Rows.Count + (includeHeaderRow ? 1 : 0);
             if (columnCount == 0 || rowsCount == 0) {
                 return true;
             }
@@ -22,11 +22,11 @@ namespace OfficeIMO.Excel {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }
 
-            Locking.ExecuteWrite(lck, () => applied = TryInsertDataTableByAppendingRowsCore(table, startRow, startColumn, includeHeaders, ct));
+            Locking.ExecuteWrite(lck, () => applied = TryInsertDataTableByAppendingRowsCore(table, startRow, startColumn, includeHeaderRow, ct));
             return applied;
         }
 
-        private bool TryInsertDataTableByAppendingRowsCore(DataTable table, int startRow, int startColumn, bool includeHeaders, CancellationToken ct) {
+        private bool TryInsertDataTableByAppendingRowsCore(DataTable table, int startRow, int startColumn, bool includeHeaderRow, CancellationToken ct) {
             var sheetData = GetOrCreateSheetData();
             if (!TryGetEarlierTabularBounds(sheetData, startRow,
                 out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
@@ -74,14 +74,14 @@ namespace OfficeIMO.Excel {
             }
 
             var columnKinds = BuildDataTableAppendColumnKinds(table);
-            int cellCount = (table.Rows.Count + (includeHeaders ? 1 : 0)) * columnCount;
+            int cellCount = (table.Rows.Count + (includeHeaderRow ? 1 : 0)) * columnCount;
             bool useDirectStringCells = false;
             Dictionary<string, int>? sharedStringIndexes = null;
             int rowIndex = startRow;
             bool canCancel = ct.CanBeCanceled;
-            List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(table.Rows.Count + (includeHeaders ? 1 : 0)) : null;
+            List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(table.Rows.Count + (includeHeaderRow ? 1 : 0)) : null;
 
-            if (includeHeaders) {
+            if (includeHeaderRow) {
                 ExcelGridRow headerRow = CreateDataTableHeaderRow(rowIndex++, columnReferencePrefixes, table, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
                 if (pendingRows != null) {
                     pendingRows.Add(headerRow);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
             }
 
             ClearHeaderCacheForPreparedAppend();
-            int lastRow = startRow + table.Rows.Count + (includeHeaders ? 1 : 0) - 1;
+            int lastRow = startRow + table.Rows.Count + (includeHeaderRow ? 1 : 0) - 1;
             int lastColumn = startColumn + columnCount - 1;
             int dimensionMinRow = minExistingRow == int.MaxValue ? startRow : Math.Min(minExistingRow, startRow);
             int dimensionMinColumn = minExistingColumn == int.MaxValue ? startColumn : Math.Min(minExistingColumn, startColumn);
@@ -123,13 +123,13 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        internal bool TryInsertTabularRowSourceForDeferredMaterialization(IExcelSheetTabularRowSource source, int startRow = 1, int startColumn = 1, bool includeHeaders = true, CancellationToken ct = default, bool preserveMissingValues = true) {
+        internal bool TryInsertTabularRowSourceForDeferredMaterialization(IExcelSheetTabularRowSource source, int startRow = 1, int startColumn = 1, bool includeHeaderRow = true, CancellationToken ct = default, bool preserveMissingValues = true) {
             ArgumentNullException.ThrowIfNull(source);
             ArgumentOutOfRangeException.ThrowIfLessThan(startRow, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(startColumn, 1);
 
             int columnCount = source.ColumnCount;
-            int rowsCount = source.RowCount + (includeHeaders ? 1 : 0);
+            int rowsCount = source.RowCount + (includeHeaderRow ? 1 : 0);
             if (columnCount == 0 || rowsCount == 0) {
                 return true;
             }
@@ -144,11 +144,11 @@ namespace OfficeIMO.Excel {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }
 
-            Locking.ExecuteWrite(lck, () => applied = TryInsertTabularRowSourceByAppendingRowsCore(source, startRow, startColumn, includeHeaders, ct, preserveMissingValues));
+            Locking.ExecuteWrite(lck, () => applied = TryInsertTabularRowSourceByAppendingRowsCore(source, startRow, startColumn, includeHeaderRow, ct, preserveMissingValues));
             return applied;
         }
 
-        private bool TryInsertTabularRowSourceByAppendingRowsCore(IExcelSheetTabularRowSource source, int startRow, int startColumn, bool includeHeaders, CancellationToken ct, bool preserveMissingValues) {
+        private bool TryInsertTabularRowSourceByAppendingRowsCore(IExcelSheetTabularRowSource source, int startRow, int startColumn, bool includeHeaderRow, CancellationToken ct, bool preserveMissingValues) {
             var sheetData = GetOrCreateSheetData();
             if (!TryGetEarlierTabularBounds(sheetData, startRow,
                 out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
@@ -197,12 +197,12 @@ namespace OfficeIMO.Excel {
 
             var columnKinds = BuildTabularAppendColumnKinds(source);
             int rowCount = source.RowCount;
-            int cellCount = (rowCount + (includeHeaders ? 1 : 0)) * columnCount;
+            int cellCount = (rowCount + (includeHeaderRow ? 1 : 0)) * columnCount;
             bool useDirectStringCells = cellCount >= 4096 && columnCount > 1;
             Dictionary<string, int>? sharedStringIndexes = null;
             int rowIndex = startRow;
             bool canCancel = ct.CanBeCanceled;
-            List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(rowCount + (includeHeaders ? 1 : 0)) : null;
+            List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(rowCount + (includeHeaderRow ? 1 : 0)) : null;
             object?[]? flatValues = null;
             bool useFlatValues = source.TryGetFlatValues(out var sourceFlatValues, out int flatColumnCount) && flatColumnCount == columnCount;
             if (useFlatValues) {
@@ -211,7 +211,7 @@ namespace OfficeIMO.Excel {
 
             ExcelGridRow? firstAppendedRow = null;
             try {
-                if (includeHeaders) {
+                if (includeHeaderRow) {
                     ExcelGridRow headerRow = CreateTabularRowSourceHeaderRow(rowIndex++, columnReferencePrefixes, source, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
                     if (pendingRows != null) {
                         pendingRows.Add(headerRow);
@@ -262,7 +262,7 @@ namespace OfficeIMO.Excel {
             }
 
             ClearHeaderCacheForPreparedAppend();
-            int lastRow = startRow + rowCount + (includeHeaders ? 1 : 0) - 1;
+            int lastRow = startRow + rowCount + (includeHeaderRow ? 1 : 0) - 1;
             int lastColumn = startColumn + columnCount - 1;
             int dimensionMinRow = minExistingRow == int.MaxValue ? startRow : Math.Min(minExistingRow, startRow);
             int dimensionMinColumn = minExistingColumn == int.MaxValue ? startColumn : Math.Min(minExistingColumn, startColumn);

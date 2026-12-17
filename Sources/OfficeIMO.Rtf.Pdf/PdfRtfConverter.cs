@@ -350,7 +350,7 @@ internal static class PdfRtfConverter {
             if (source.IsItalic) run.Italic();
             if (source.FontSize > 0D) run.FontSize(OfficeLength.Points(source.FontSize));
             if (source.Color.HasValue && source.Color.Value.A > 0) {
-                run.ForegroundColor(runStyles.GetColorIndex(source.Color.Value));
+                run.Color(runStyles.GetColorIndex(source.Color.Value));
             }
         }
     }

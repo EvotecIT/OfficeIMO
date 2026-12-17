@@ -82,9 +82,9 @@ namespace OfficeIMO.Excel {
                     declaredStyles);
             }
 
-            internal static ExcelTabularRowWriter Create(ExcelTabularRowSink sink, int columnCount, bool includeHeaders,
+            internal static ExcelTabularRowWriter Create(ExcelTabularRowSink sink, int columnCount, bool includeHeaderRow,
                 bool useCellValueNumberFormats, ExcelDateSystem dateSystem, Func<DateTimeOffset, DateTime> dateTimeOffsetWriteStrategy) =>
-                new(TextWriter.Null, includeHeaders ? 2 : 1, false, new string[columnCount], null, null,
+                new(TextWriter.Null, includeHeaderRow ? 2 : 1, false, new string[columnCount], null, null,
                     useCellValueNumberFormats, dateTimeOffsetWriteStrategy, dateSystem, null, null, sink);
 
             internal void BeginRow() {

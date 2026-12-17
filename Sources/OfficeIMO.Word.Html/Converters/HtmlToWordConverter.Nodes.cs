@@ -877,8 +877,8 @@ namespace OfficeIMO.Word.Html {
                                     if (!string.IsNullOrEmpty(title)) {
                                         linkAnchor.Tooltip = title;
                                     }
-                                    if (!string.IsNullOrEmpty(target) && Enum.TryParse<WordHyperlinkTargetFrame>(target, true, out var frame)) {
-                                        linkAnchor.TargetFrame = frame;
+                                    if (!string.IsNullOrEmpty(target)) {
+                                        linkAnchor.TargetFrame = target;
                                     }
                                 }
                                 break;
@@ -925,8 +925,8 @@ namespace OfficeIMO.Word.Html {
                                     if (!string.IsNullOrEmpty(title)) {
                                         link.Tooltip = title;
                                     }
-                                    if (!string.IsNullOrEmpty(target) && Enum.TryParse<WordHyperlinkTargetFrame>(target, true, out var frame)) {
-                                        link.TargetFrame = frame;
+                                    if (!string.IsNullOrEmpty(target)) {
+                                        link.TargetFrame = target;
                                     }
                                 }
                             } catch (Exception) {

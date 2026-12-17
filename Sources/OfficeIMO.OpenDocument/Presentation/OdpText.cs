@@ -100,7 +100,10 @@ public sealed class OdpParagraph {
     /// <summary>Explicit or inherited horizontal paragraph alignment.</summary>
     public OfficeAlignment? Alignment {
         get => ParseAlignment(ResolveReference(style => style.TextAlign));
-        set => EnsureStyle().TextAlign = FormatAlignment(value);
+        set {
+            string? token = FormatAlignment(value);
+            EnsureStyle().TextAlign = token;
+        }
     }
     /// <summary>Explicit or inherited text color.</summary>
     public OfficeColor? Color { get => Resolve(style => style.Color); set => EnsureStyle().Color = value; }
@@ -160,7 +163,8 @@ public sealed class OdpParagraph {
             case OfficeAlignment.Right: return "right";
             case OfficeAlignment.End: return "end";
             case OfficeAlignment.Justify: return "justify";
-            default: return null;
+            case null: return null;
+            default: throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported OpenDocument paragraph alignment.");
         }
     }
     private XElement EnsureMaterialized() {

@@ -2,29 +2,29 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointTextRun {
         /// <summary>Sets <see cref="Bold"/> and returns this run.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTextRun SetBold(bool isBold = true) {
-            Bold = isBold;
+        internal PowerPointTextRun SetBold(bool value = true) {
+            Bold = value;
             return this;
         }
 
         /// <summary>Sets <see cref="Italic"/> and returns this run.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTextRun SetItalic(bool isItalic = true) {
-            Italic = isItalic;
+        internal PowerPointTextRun SetItalic(bool value = true) {
+            Italic = value;
             return this;
         }
 
         /// <summary>Sets <see cref="Underline"/> and returns this run.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTextRun SetUnderline(bool underline = true) {
-            Underline = underline;
+        internal PowerPointTextRun SetUnderline(bool value = true) {
+            Underline = value;
             return this;
         }
 
         /// <summary>Sets <see cref="Strikethrough"/> and returns this run.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointTextRun SetStrikethrough(bool strikethrough = true) {
-            Strikethrough = strikethrough;
+        internal PowerPointTextRun SetStrikethrough(bool value = true) {
+            Strikethrough = value;
             return this;
         }
 

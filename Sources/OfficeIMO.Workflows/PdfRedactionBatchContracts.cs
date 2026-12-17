@@ -82,7 +82,7 @@ public sealed class PdfRedactionBatchRequest {
 }
 
 /// <summary>Privacy-safe persisted batch result without host paths or request identifiers.</summary>
-public sealed class PdfRedactionBatchRecord {
+internal sealed class PdfRedactionBatchRecord {
     internal PdfRedactionBatchRecord(PdfRedactionBatchResult result) {
         Status = result.Status;
         PublishedAtomically = result.PublishedAtomically;

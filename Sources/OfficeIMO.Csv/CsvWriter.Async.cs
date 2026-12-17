@@ -45,14 +45,14 @@ internal static partial class CsvWriter
             if (drainOutput != null) await drainOutput().ConfigureAwait(false);
         }
 
-        if (options.IncludeHeader && document.Header.Count > 0)
+        if (options.IncludeHeaderRow && document.Headers.Count > 0)
         {
             if (delimiter.Length == 1)
-                WriteRecord(recordTarget, document.Header, delimiter[0], options.NewLine,
-                    CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
+                WriteRecord(recordTarget, document.Headers, delimiter[0], options.NewLine,
+                    CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Headers);
             else
-                WriteRecord(recordTarget, document.Header, delimiter, options.NewLine,
-                    CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
+                WriteRecord(recordTarget, document.Headers, delimiter, options.NewLine,
+                    CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Headers);
             await EmitAsync().ConfigureAwait(false);
         }
         long rows = 0;
@@ -64,10 +64,10 @@ internal static partial class CsvWriter
                 AppendRecordDefault(buffer, row.Values, delimiter[0], options.NewLine, options.ValueCulture);
             else if (delimiter.Length == 1)
                 WriteRecord(recordTarget, row.Values, delimiter[0], options.NewLine, options.ValueCulture,
-                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
+                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             else
                 WriteRecord(recordTarget, row.Values, delimiter, options.NewLine, options.ValueCulture,
-                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
+                    options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             await EmitAsync().ConfigureAwait(false);
         }
 

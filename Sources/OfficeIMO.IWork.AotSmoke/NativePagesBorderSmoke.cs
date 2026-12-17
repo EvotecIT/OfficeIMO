@@ -36,7 +36,7 @@ internal static class NativePagesBorderSmoke {
         using var reopened = WordDocument.Load(saved);
         using var native = WordDocument.Load(reference);
         var output = reopened.Tables.Single();
-        Require(output.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))).SequenceEqual(new[] { 560, 540, 560, 560 }),
+        Require(output.RowHeights.Select(height => checked((int)(height?.ToTwips() ?? 0))).SequenceEqual(new[] { 560, 540, 560, 560 }),
             "Pages physical row heights did not account for Word bottom padding.");
         Require(output.LayoutMode == WordTableLayoutMode.Fixed && output.Width == WordTableWidth.Length(OfficeIMO.OfficeLength.Points(432))
             && output.GridColumnWidths.SequenceEqual(Enumerable.Repeat(OfficeIMO.OfficeLength.Points(108), 4)),

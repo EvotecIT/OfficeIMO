@@ -494,7 +494,7 @@ public sealed partial class CsvRowWriter : IDisposable
         }
 
         _columns = columns.ToArray();
-        if (_options.IncludeHeader)
+        if (_options.IncludeHeaderRow)
         {
             WriteHeader();
         }

@@ -111,7 +111,7 @@ public sealed partial class CsvDocument : IDisposable
             document.Encoding = options.Encoding;
         }
 
-        document.SetHeader(columns.ToArray());
+        document.SetHeaders(columns.ToArray());
 
         foreach (var item in list)
         {
@@ -277,7 +277,7 @@ public sealed partial class CsvDocument : IDisposable
     /// <summary>
     /// Gets the document header columns.
     /// </summary>
-    public IReadOnlyList<string> Header => _header;
+    public IReadOnlyList<string> Headers => _header;
 
     /// <summary>
     /// Gets or sets the delimiter used by the document. Setting it replaces a multi-character <see cref="DelimiterText"/>.
@@ -396,7 +396,7 @@ public sealed partial class CsvDocument : IDisposable
     /// </summary>
     /// <exception cref="ArgumentException">No header names are given.</exception>
     [PowerForge.Fluent.FluentMutator]
-    internal CsvDocument SetHeader(params string[] headers)
+    internal CsvDocument SetHeaders(params string[] headers)
     {
         if (headers is null || headers.Length == 0)
         {

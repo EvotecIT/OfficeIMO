@@ -3,7 +3,7 @@ namespace OfficeIMO;
 /// <summary>Shared options for projecting typed rows into an editable native table.</summary>
 public class OfficeTableOptions {
     /// <summary>Includes a first row containing the selected member names. Defaults to true.</summary>
-    public bool IncludeHeaders { get; set; } = true;
+    public bool IncludeHeaderRow { get; set; } = true;
 
     /// <summary>Optional native table name or identity, such as an Excel table name, a PowerPoint graphic-frame name or a Word table title. It is not rendered as visible text.</summary>
     public string? Name { get; set; }

@@ -116,7 +116,7 @@ Describe 'Secondary format native binding and authoring' {
             $run.Italic | Should -BeTrue
             $run.Strikethrough | Should -BeTrue
             $run.UnderlineStyle.ToString() | Should -Be Double
-            $run.ForegroundColor | Should -Not -BeNullOrEmpty
+            $run.Color | Should -Not -BeNullOrEmpty
             $run.Hyperlink.AbsoluteUri | Should -Be 'https://example.invalid/review'
             $path = Join-Path $TestDrive 'styled.rtf'
             Save-OfficeRtf -Document $document -Path $path

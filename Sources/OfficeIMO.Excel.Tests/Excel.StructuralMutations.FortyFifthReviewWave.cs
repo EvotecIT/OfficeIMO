@@ -146,7 +146,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 2).Value(2);
             sheet.AddTable(
                 "A1:B3",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "Results",
                 style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2,
                 includeAutoFilter: false);

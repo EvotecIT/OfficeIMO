@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     var source = new ExcelDirectTabularSource(entry.Name, DirectDataSetTableModel.FromCellValueBuffer(cells),
-                        includeHeaders: false, preserveMissingValues: true, useCellValueNumberFormats: true);
+                        includeHeaderRow: false, preserveMissingValues: true, useCellValueNumberFormats: true);
                     if (!XlsbDirectTabularPlan.CanCapture(source)) return default;
                     var dateSystem = workbook.Date1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred;
                     XlsbSharedStringTable? sharedStrings = options?.XlsbUseSharedStrings == true ? new XlsbSharedStringTable() : null;

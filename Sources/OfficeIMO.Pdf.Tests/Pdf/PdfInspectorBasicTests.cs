@@ -183,6 +183,17 @@ public partial class PdfInspectorTests {
     }
 
     [Fact]
+    public void CropBoxOnlyInfersColumnsRelativeToTheVisibleLeftEdge() {
+        byte[] pdf = PdfPageGeometrySupport.BuildBoundaryIntersectionPdf("[0 0 640 800]", "[300 200 600 700]",
+            "BT /F1 12 Tf 1 0 0 1 304 460 Tm (Left) Tj 1 0 0 1 525 520 Tm (Right) Tj ET");
+        using var document = PdfDocument.Load(pdf);
+
+        string text = document.ExtractText(new PdfTextLayoutOptions().CropBoxOnly());
+
+        Assert.Equal(new[] { "Left", "Right" }, text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
     public void ReadPage_FailsClosedWhenMediaAndCropBoxesDoNotIntersect() {
         byte[] pdf = PdfPageGeometrySupport.BuildBoundaryIntersectionPdf("[0 0 100 100]", "[200 200 300 300]",
             "BT /F1 12 Tf 10 50 Td (Outside the crop) Tj ET");
@@ -192,6 +203,10 @@ public partial class PdfInspectorTests {
         Assert.Throws<InvalidOperationException>(() => page.GetPageSize());
         // The page's text is still content; plain extraction lays it out on the MediaBox.
         Assert.Equal("Outside the crop", page.ExtractText().Trim());
+        using var loaded = PdfDocument.Load(pdf);
+        var options = new PdfTextLayoutOptions { CropBoxOnly = true };
+        Assert.Empty(loaded.ExtractText(options).Trim());
+        Assert.Empty(Assert.Single(loaded.ExtractStructuredPages(options)).Lines);
     }
 
     [Fact]

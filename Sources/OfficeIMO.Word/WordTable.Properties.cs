@@ -270,7 +270,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets first-row positional cell preferences, including absent slots, or applies preferences to each row.</summary>
         /// <remarks>Each item retains its own interpretation. Rows with fewer cells keep their existing shape;
         /// this collection addresses physical cells, not merged logical grid slots.</remarks>
-        public IReadOnlyList<WordTableWidth?> ColumnWidth {
+        public IReadOnlyList<WordTableWidth?> ColumnWidths {
             get => Rows.Count == 0 ? new List<WordTableWidth?>() : Rows[0].Cells.Select(cell => cell.Width).ToList();
             set {
                 ArgumentNullException.ThrowIfNull(value);
@@ -288,7 +288,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets declared row heights, including absent constraints, or applies exact heights in row order.</summary>
         /// <remarks>Null removes a row's height constraint. All values are checked before any row is changed.</remarks>
-        public IReadOnlyList<OfficeLength?> RowHeight {
+        public IReadOnlyList<OfficeLength?> RowHeights {
             get => Rows.Select(row => row.Height).ToList();
             set {
                 ArgumentNullException.ThrowIfNull(value);

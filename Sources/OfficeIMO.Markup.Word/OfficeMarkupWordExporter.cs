@@ -120,8 +120,8 @@ internal sealed class OfficeMarkupWordExporter {
         if (style.Italic != null) paragraph.Italic = style.Italic.Value;
         if (style.UnderlineStyle != null) paragraph.UnderlineStyle = style.UnderlineStyle.Value;
         if (style.StrikethroughStyle != null) {
-            paragraph.Strikethrough = style.StrikethroughStyle is not OfficeTextDecorationStyle.None and not OfficeTextDecorationStyle.Double;
-            paragraph.DoubleStrikethrough = style.StrikethroughStyle == OfficeTextDecorationStyle.Double;
+            paragraph.StrikethroughStyle = style.StrikethroughStyle is OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Double
+                ? style.StrikethroughStyle.Value : OfficeTextDecorationStyle.Single;
         }
         if (style.Baseline != null) paragraph.Baseline = style.Baseline.Value;
         if (style.TextCase is { } textCase && textCase != OfficeTextCase.None) paragraph.TransformTextCase(textCase, CultureInfo.InvariantCulture);

@@ -15,6 +15,10 @@ public enum PdfReadingDirection {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTextLayoutOptions {
+    /// <summary>Keep only text spans whose estimated bounds fit inside the effective CropBox intersected with the MediaBox.</summary>
+    /// <remarks>Off by default. Spans crossing the boundary are omitted as a whole. This extraction filter does not redact the PDF or test occlusion.</remarks>
+    public bool CropBoxOnly { get; set; }
+
     /// <summary>Left page margin in points used when inferring column bounds. Default: 36.</summary>
     public OfficeLength MarginLeft { get; set; } = OfficeIMO.OfficeLength.Points(36);
     /// <summary>Right page margin in points used when inferring column bounds. Default: 36.</summary>

@@ -82,7 +82,7 @@ public class CsvDataReaderWriterRegressionTests
         CsvDocument.WriteDataReader(
             writer,
             reader,
-            new CsvSaveOptions { Delimiter = delimiter, IncludeHeader = false, NewLine = "\n" });
+            new CsvSaveOptions { Delimiter = delimiter, IncludeHeaderRow = false, NewLine = "\n" });
 
         Assert.Equal(expected, writer.ToString());
     }
@@ -324,7 +324,7 @@ public class CsvDataReaderWriterRegressionTests
             Enumerable.Repeat<object?>(DBNull.Value, headers.Length).ToArray()
         };
         var options = new CsvSaveOptions {
-            IncludeHeader = false, NewLine = "\n", DateTimeFormat = dateFormat, NullValue = nullValue,
+            IncludeHeaderRow = false, NewLine = "\n", DateTimeFormat = dateFormat, NullValue = nullValue,
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName)
         };
         using var table = new DataTable();
@@ -484,7 +484,7 @@ public class CsvDataReaderWriterRegressionTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
         CsvDocument.WriteDataReader(writer, reader, new CsvSaveOptions {
-            DelimiterText = "||", IncludeHeader = false, NewLine = "\n",
+            DelimiterText = "||", IncludeHeaderRow = false, NewLine = "\n",
             QuoteMode = CsvQuoteMode.Never, QuoteFields = new[] { "Missing" }
         });
 

@@ -145,7 +145,7 @@ internal static partial class CsvParser
     private static bool NeedsLogicalCommentSkipping(CsvParsingSettings options) =>
         options.SkipCommentRows ||
         (options.HasHeaderRow &&
-            options.Header is null &&
+            options.Headers is null &&
             options.SkipCommentRowsBeforeHeader);
 
     private static void ReadFieldSpansMaterialized<TVisitor>(TextReader reader, CsvParsingSettings options, int recordsToSkip, ref TVisitor fieldVisitor)
@@ -940,7 +940,7 @@ internal static partial class CsvParser
 
         return options.SkipCommentRows ||
             (options.HasHeaderRow &&
-                options.Header is null &&
+                options.Headers is null &&
                 options.SkipCommentRowsBeforeHeader &&
                 emittedRecordCount <= GetParserInitialRecordsToSkip(options));
     }
@@ -951,7 +951,7 @@ internal static partial class CsvParser
     private static bool CanReadW3CFieldsHeader(CsvParsingSettings options, int emittedRecordCount) =>
         emittedRecordCount <= GetParserInitialRecordsToSkip(options) &&
         options.HasHeaderRow &&
-        options.Header is null &&
+        options.Headers is null &&
         options.RecognizeW3CFieldsHeader;
 
     private static int GetParserInitialRecordsToSkip(CsvParsingSettings options)

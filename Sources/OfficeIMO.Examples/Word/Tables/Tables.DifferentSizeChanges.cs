@@ -82,7 +82,7 @@ internal static partial class Tables {
             WordTable wordTable8 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable8.Rows[0].Cells[0].Paragraphs[0].Text = "Col Widths";
             // Setting individual widths often requires careful management
-            wordTable8.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) }; // Example Pct widths
+            wordTable8.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) }; // Example Pct widths
             // Need to ensure table width matches column sum if Fixed/Pct
             wordTable8.Width = WordTableWidth.Percent(55.0); // Sum = 2750 (55%)
                         wordTable8.LayoutMode = WordTableLayoutMode.Fixed;
@@ -92,7 +92,7 @@ internal static partial class Tables {
             document.AddParagraph("Table 10: More Individual Column Widths (Pct)").Style = WordParagraphStyle.Heading1;
             WordTable wordTable9 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable9.Rows[0].Cells[0].Paragraphs[0].Text = "More Cols";
-            wordTable9.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) };
+            wordTable9.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) };
                         wordTable9.Width = WordTableWidth.Percent(55.0); // Ensure table width matches
             wordTable9.LayoutMode = WordTableLayoutMode.Fixed;
             Console.WriteLine($"Table 10 - More Pct Cols: {wordTable9.LayoutMode}");
@@ -102,7 +102,7 @@ internal static partial class Tables {
             document.AddParagraph("Table 11: Set Col Widths, then AutoFit Window").Style = WordParagraphStyle.Heading1;
             WordTable wordTable10 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable10.Rows[0].Cells[0].Paragraphs[0].Text = "Cols then Fit";
-            wordTable10.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) };
+            wordTable10.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(20), WordTableWidth.Percent(10), WordTableWidth.Percent(10), WordTableWidth.Percent(15) };
             Console.WriteLine($"Table 11 - Before AutoFit Window: {wordTable10.LayoutMode}");
             wordTable10.AutoFitToWindow(); // Overrides column settings for 100% width
             Console.WriteLine($"Table 11 - After AutoFit Window: {wordTable10.LayoutMode}");
@@ -113,7 +113,7 @@ internal static partial class Tables {
             WordTable wordTable11 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable11.Rows[0].Cells[0].Paragraphs[0].Text = "Manual Dist";
             // Sum = 2748 (approx 55%), let's aim for 4 columns at ~13.75% = 687.5, use 687
-            wordTable11.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(13.74), WordTableWidth.Percent(13.74), WordTableWidth.Percent(13.74), WordTableWidth.Percent(13.74) }; // Sum = 2748
+            wordTable11.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(13.74), WordTableWidth.Percent(13.74), WordTableWidth.Percent(13.74), WordTableWidth.Percent(13.74) }; // Sum = 2748
             wordTable11.Width = WordTableWidth.Percent(54.96); // Set table width to match sum
                         wordTable11.LayoutMode = WordTableLayoutMode.Fixed;
             Console.WriteLine($"Table 12 - Manual Distribution: {wordTable11.LayoutMode}");
@@ -123,7 +123,7 @@ internal static partial class Tables {
             document.AddParagraph("Table 13: 100% via Equal Column Widths").Style = WordParagraphStyle.Heading1;
             WordTable wordTable12 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
             wordTable12.Rows[0].Cells[0].Paragraphs[0].Text = "100% via Cols";
-            wordTable12.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(25), WordTableWidth.Percent(25), WordTableWidth.Percent(25), WordTableWidth.Percent(25) }; // 4 * 1250 = 5000 (100%)
+            wordTable12.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(25), WordTableWidth.Percent(25), WordTableWidth.Percent(25), WordTableWidth.Percent(25) }; // 4 * 1250 = 5000 (100%)
             wordTable12.Width = WordTableWidth.Percent(100.0); // Set table width to match
                         // Optional: Could set LayoutType = Fixed, but Window behavior is implicit here
             Console.WriteLine($"Table 13 - 100% via Cols: {wordTable12.LayoutMode}");
@@ -194,7 +194,7 @@ internal static partial class Tables {
             wordTable17.Rows[0].Cells[0].Paragraphs[0].Text = "10%";
             wordTable17.Rows[0].Cells[1].Paragraphs[0].Text = "30%";
             wordTable17.Rows[0].Cells[2].Paragraphs[0].Text = "60%";
-            Console.WriteLine($"Table 18 - Column Percentages: {string.Join(", ", wordTable17.ColumnWidth!)}");
+            Console.WriteLine($"Table 18 - Column Percentages: {string.Join(", ", wordTable17.ColumnWidths!)}");
             document.AddParagraph();
 
             document.Save();

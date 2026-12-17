@@ -128,6 +128,31 @@ public sealed partial class RtfDocument {
         return result;
     }
 
+    internal RtfTextDirection? ParagraphDirection(int? styleId) =>
+        GetFormattingStyleChain(styleId ?? 0, RtfStyleKind.Paragraph).Reverse()
+            .Select(style => style.ParagraphDirection).FirstOrDefault(direction => direction.HasValue) ?? Settings.Direction;
+
+    // The stylesheet stores Start and End as physical sides. A derived style or
+    // paragraph can change direction after that side has been chosen.
+    internal (OfficeAlignment Alignment, RtfTextDirection? Direction)? InheritedAlignmentOverride(int styleId, RtfTextDirection? paragraphDirection) {
+        RtfTextDirection? direction = Settings.Direction;
+        RtfTextDirection? alignmentDirection = null;
+        OfficeAlignment? alignment = null;
+        foreach (RtfStyle style in GetFormattingStyleChain(styleId, RtfStyleKind.Paragraph)) {
+            direction = style.ParagraphDirection ?? direction;
+            if (style.ParagraphAlignment.HasValue) {
+                alignment = style.ParagraphAlignment;
+                alignmentDirection = direction;
+            }
+        }
+
+        if (alignment is not (OfficeAlignment.Start or OfficeAlignment.End)) return null;
+        bool wasRtl = alignmentDirection == RtfTextDirection.RightToLeft;
+        bool isRtl = (paragraphDirection ?? direction) == RtfTextDirection.RightToLeft;
+        if (isRtl == wasRtl) return null;
+        return (alignment.Value, paragraphDirection ?? direction);
+    }
+
     private IReadOnlyList<RtfStyle> GetFormattingStyleChain(int? id, RtfStyleKind kind) {
         var chain = new Stack<RtfStyle>();
         var visited = new HashSet<int>();

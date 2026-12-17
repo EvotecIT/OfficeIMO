@@ -41,13 +41,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false, WordHyperlinkTargetFrame._blank)]
-        [InlineData(false, WordHyperlinkTargetFrame._self)]
-        [InlineData(false, WordHyperlinkTargetFrame._parent)]
-        [InlineData(false, WordHyperlinkTargetFrame._top)]
-        [InlineData(true, WordHyperlinkTargetFrame._blank)]
-        [InlineData(true, WordHyperlinkTargetFrame._self)]
-        public void NativeDocHyperlinkMetadataPreservesTooltipAndTarget(bool internalLink, WordHyperlinkTargetFrame frame) {
+        [InlineData(false, "_blank")]
+        [InlineData(false, "_self")]
+        [InlineData(false, "_parent")]
+        [InlineData(false, "_top")]
+        [InlineData(true, "_blank")]
+        [InlineData(true, "_self")]
+        public void NativeDocHyperlinkMetadataPreservesTooltipAndTarget(bool internalLink, string frame) {
             using WordDocument source = WordDocument.Create();
             const string tooltip = "Read \"Guide\" \\l literal — zażółć";
             WordParagraph paragraph = internalLink
@@ -91,9 +91,9 @@ namespace OfficeIMO.Tests {
         public void NativeDocHyperlinkMetadataKeepsAdjacentDifferentLinks(bool differentFrames) {
             using WordDocument source = WordDocument.Create();
             WordParagraph first = source.AddParagraph().AddHyperlink("First", new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = "First tip" }).Paragraph;
-            first.Hyperlink!.TargetFrame = WordHyperlinkTargetFrame._self;
+            first.Hyperlink!.TargetFrame = "_self";
             WordParagraph second = first.AddHyperlink("Second", new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = differentFrames ? "First tip" : "Second tip" }).Paragraph;
-            second.Hyperlink!.TargetFrame = differentFrames ? WordHyperlinkTargetFrame._blank : WordHyperlinkTargetFrame._self;
+            second.Hyperlink!.TargetFrame = differentFrames ? "_blank" : "_self";
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
             WordHyperlink[] links = loaded.Hyperlinks.ToArray();
             Assert.Equal(2, links.Length);
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Second", links[1].Text);
             Assert.Equal("First tip", links[0].Tooltip);
             Assert.Equal(differentFrames ? "First tip" : "Second tip", links[1].Tooltip);
-            Assert.Equal(differentFrames ? WordHyperlinkTargetFrame._blank : WordHyperlinkTargetFrame._self, links[1].TargetFrame);
+            Assert.Equal(differentFrames ? "_blank" : "_self", links[1].TargetFrame);
         }
 
         [Theory]
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
             WordHyperlink link = Assert.Single(loaded.Hyperlinks);
             Assert.Equal("Guide tip", link.Tooltip);
-            Assert.Equal(internalLink ? WordHyperlinkTargetFrame._self : WordHyperlinkTargetFrame._blank, link.TargetFrame);
+            Assert.Equal(internalLink ? "_self" : "_blank", link.TargetFrame);
             Assert.Equal(internalLink ? "Destination" : null, link.Anchor);
             Assert.Equal(internalLink ? null : "https://example.test/guide", link.Uri?.ToString());
         }
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             };
             for (int index = 0; index < paragraphs.Length; index++) {
                 WordParagraph link = paragraphs[index].AddHyperlink("Guide " + index, new Uri("https://example.test/guide"), new WordHyperlinkOptions { Tooltip = "Tip " + index }).Paragraph;
-                link.Hyperlink!.TargetFrame = WordHyperlinkTargetFrame._blank;
+                link.Hyperlink!.TargetFrame = "_blank";
             }
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
             IEnumerable<WordParagraph>[] stories = {
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 WordHyperlink link = Assert.Single(DistinctHyperlinks(stories[index].SelectMany(p => p.GetRuns()).Select(p => p.Hyperlink)));
                 Assert.Equal("Guide " + index, link.Text);
                 Assert.Equal("Tip " + index, link.Tooltip);
-                Assert.Equal(WordHyperlinkTargetFrame._blank, link.TargetFrame);
+                Assert.Equal("_blank", link.TargetFrame);
             }
         }
     }

@@ -1117,7 +1117,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 2).Value("Value");
                     sheet.Cell(2, 1).Value("Alpha");
                     sheet.Cell(2, 2).Value(10);
-                    sheet.AddTable("A1:B2", hasHeader: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                    sheet.AddTable("A1:B2", hasHeaderRow: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     document.Save();
                 }
 
@@ -1471,7 +1471,7 @@ namespace OfficeIMO.Tests {
                 table.Columns.Add("Owner");
                 table.Rows.Add("Closed", "Bob");
 
-                loadedSheet.WriteData(table, row: 1, column: 1, includeHeaders: true, mode: ExcelExecutionMode.Parallel);
+                loadedSheet.WriteData(table, row: 1, column: 1, includeHeaderRow: true, mode: ExcelExecutionMode.Parallel);
 
                 var refreshedMap = loadedSheet.GetHeaderMap();
                 Assert.False(refreshedMap.ContainsKey("OldStatus"));

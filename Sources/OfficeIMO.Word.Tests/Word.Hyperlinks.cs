@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Bold == false);
                 Assert.True(hyperlink.Italic == false);
-                Assert.True(hyperlink.Color == Color.Blue);
+                Assert.Equal(Color.Hyperlink, hyperlink.Color);
 
                 hyperlink.Bold = true;
                 hyperlink.Italic = true;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(hyperlink.Bold);
                 Assert.True(hyperlink.Italic);
                 Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
-                Assert.True(hyperlink.Color == Color.Blue);
+                Assert.Equal(Color.Hyperlink, hyperlink.Color);
 
                 hyperlink.Color = Color.Red;
                 hyperlink.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
@@ -238,7 +238,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Bold == false);
                 Assert.True(hyperlink.Italic == false);
-                Assert.True(hyperlink.Color == Color.Blue);
+                Assert.Equal(Color.Hyperlink, hyperlink.Color);
 
                 hyperlink.Bold = true;
                 hyperlink.Italic = true;
@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(hyperlink.Bold);
                 Assert.True(hyperlink.Italic);
                 Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
-                Assert.True(hyperlink.Color == Color.Blue);
+                Assert.Equal(Color.Hyperlink, hyperlink.Color);
 
                 hyperlink.Color = Color.Red;
                 hyperlink.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
                 hyperlinkWithoutStyle.FontFamily = "Arial";
                 hyperlinkWithoutStyle.Highlight = WordHighlightColor.Cyan;
                 hyperlinkWithoutStyle.Strikethrough = true;
-                hyperlinkWithoutStyle.DoubleStrikethrough = true;
+                hyperlinkWithoutStyle.StrikethroughStyle = OfficeTextDecorationStyle.Double;
                 hyperlinkWithoutStyle.CapsStyle = WordCapsStyle.SmallCaps;
 
                 Assert.True(hyperlinkWithoutStyle.Bold);
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(hyperlinkWithoutStyle.FontFamily == "Arial");
                 Assert.True(hyperlinkWithoutStyle.Highlight == WordHighlightColor.Cyan);
                 Assert.True(hyperlinkWithoutStyle.Strikethrough);
-                Assert.True(hyperlinkWithoutStyle.DoubleStrikethrough);
+                Assert.Equal(OfficeTextDecorationStyle.Double, hyperlinkWithoutStyle.StrikethroughStyle);
                 Assert.True(hyperlinkWithoutStyle.CapsStyle == WordCapsStyle.SmallCaps);
 
                 RunProperties formatting = Assert.IsType<RunProperties>(ReadHyperlinkProperties(hyperlinkWithoutStyleElement));
@@ -308,7 +308,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(formatting.FontSize != null);
                 Assert.True(formatting.RunFonts != null);
                 Assert.True(formatting.Highlight != null);
-                Assert.True(formatting.Strike != null);
+                Assert.Null(formatting.Strike);
                 Assert.True(formatting.DoubleStrike != null);
                 Assert.True(formatting.Caps == null);
                 Assert.True(formatting.SmallCaps != null);

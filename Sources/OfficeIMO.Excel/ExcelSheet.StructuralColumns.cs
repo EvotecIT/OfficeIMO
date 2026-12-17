@@ -340,14 +340,14 @@ namespace OfficeIMO.Excel {
                     var used = new HashSet<string>(existing.Select(item => Utilities.ExcelSanitizer.DecodeXString(item.Attribute("name") ?? string.Empty)), StringComparer.OrdinalIgnoreCase);
                     OfficeXmlNode before = offset < existing.Count ? existing[offset] : columns.LastChild;
                     if (offset >= existing.Count && !before.Is(spreadsheet, "extLst")) before = default;
-                    bool hasHeader = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
+                    bool hasHeaderRow = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
                     for (int index = 0; index < count; index++) {
                         string name = CreateUnusedTableColumnName(used, offset + index + 1);
                         OfficeXmlNode added = columns.CreateElement(spreadsheet, "tableColumn");
                         added.SetUInt32Attribute("id", nextId++);
                         added.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(name));
                         columns.InsertBefore(added, before);
-                        if (hasHeader) pendingHeaders.Add((r1, firstColumn + index, name));
+                        if (hasHeaderRow) pendingHeaders.Add((r1, firstColumn + index, name));
                     }
                     foreach (OfficeXmlNode column in filter.Children(spreadsheet, "filterColumn")) {
                         uint id = ReadLayoutUInt32(column, "colId") ?? uint.MaxValue;

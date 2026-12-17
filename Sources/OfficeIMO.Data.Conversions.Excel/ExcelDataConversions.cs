@@ -249,7 +249,7 @@ public static partial class ExcelDataConversions {
         DataConversionContext context = rows.Context;
         var cells = new ExcelValueReader(rows);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeHeaders = headers }, leaveOpen: true)) {
+        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeHeaderRow = headers }, leaveOpen: true)) {
             do {
                 writer.WriteTable(SheetName(rows.TableName.Length == 0 ? context.Options.Sheet ?? "Data" : rows.TableName, used), cells, context.CancellationToken);
             } while (rows.NextResult());

@@ -14,7 +14,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "TextCase.docx"));
         WordParagraph run = document.AddParagraph("Styled");
         run.Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.WavyDouble)
-            .DoubleStrikethrough().Superscript().Color(OfficeColor.FromRgb(51, 102, 153)).FontFamily("Aptos");
+            .StrikethroughStyle(OfficeTextDecorationStyle.Double).Superscript().Color(OfficeColor.FromRgb(51, 102, 153)).FontFamily("Aptos");
 
         run.TransformTextCase(OfficeTextCase.ToggleCase);
 
@@ -23,7 +23,7 @@ public partial class Word {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
-        Assert.True(actual.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
         Assert.Equal(WordVerticalTextPosition.Superscript, actual.VerticalTextAlignment);
         Assert.Equal("Aptos", actual.FontFamily);
     }

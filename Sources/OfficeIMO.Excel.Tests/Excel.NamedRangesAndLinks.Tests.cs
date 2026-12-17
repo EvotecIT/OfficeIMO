@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
                 // Headers and one data row
                 s.Cell(1, 1).Value("Col1"); s.Cell(1, 2).Value("Col2");
                 s.Cell(2, 1).Value(1); s.Cell(2, 2).Value(2);
-                s.AddTable("A1:B2", hasHeader: true, name: "T", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
+                s.AddTable("A1:B2", hasHeaderRow: true, name: "T", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 // Add a tiny 1x1 PNG as drawing
                 var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");

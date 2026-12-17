@@ -25,7 +25,7 @@ public partial class Excel {
         sheet.Cell(4, 4).Value("Outside table");
         sheet.Cell(5, 2).Value("Platform");
         sheet.Cell(5, 3).Value("Ready");
-        sheet.AddTable("B4:C5", hasHeader: hasHeader, name: "Delivery", style: ExcelTableStyle.TableStyleLight9);
+        sheet.AddTable("B4:C5", hasHeaderRow: hasHeader, name: "Delivery", style: ExcelTableStyle.TableStyleLight9);
         sheet.Range("A1:D5").FontFamily("Helvetica").FontSize(global::OfficeIMO.OfficeLength.Points(9));
         for (int column = 1; column <= 4; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(22));
 
@@ -70,7 +70,7 @@ public partial class Excel {
             sheet.Cell(11, 10).Value("gMSA-de-DE-IPH-SQLDIST1_TR_Distribution");
             sheet.AddTable(
                 "H10:J11",
-                hasHeader: true,
+                hasHeaderRow: true,
                 name: "IdentityData",
                 style: ExcelTableStyle.TableStyleLight9,
                 includeAutoFilter: true);
@@ -115,7 +115,7 @@ public partial class Excel {
             sheet.Cell(2, 2).Value("Ready");
             sheet.Cell(3, 1).Value("Ignored");
             sheet.Cell(3, 2).Value("Outside limit");
-            sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             source.Save();
         }
 
@@ -150,7 +150,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("Name");
         sheet.Cell(2, 1).Value("Platform");
-        sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+        sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
 
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
@@ -183,9 +183,9 @@ public partial class Excel {
                 sheet.Cell(2, column).Value(column);
             }
             sheet.Range("B1").Bold();
-            sheet.Range("C1").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("00FF00"));
-            sheet.Range("D1").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("C00000"));
-            sheet.AddTable("A1:D2", hasHeader: true, name: "Values", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.Range("C1").Bold().Color(global::OfficeIMO.OfficeColor.Parse("00FF00"));
+            sheet.Range("D1").Bold().Color(global::OfficeIMO.OfficeColor.Parse("C00000"));
+            sheet.AddTable("A1:D2", hasHeaderRow: true, name: "Values", style: ExcelTableStyle.TableStyleMedium2);
             source.Save();
         }
         using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, true)) {

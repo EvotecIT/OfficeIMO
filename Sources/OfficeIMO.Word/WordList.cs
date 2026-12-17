@@ -122,7 +122,7 @@ public sealed partial class WordList : WordElement {
     /// <summary>Gets or sets whether the numbering symbols are underlined.</summary>
     public bool Underline {
         get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
-        set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+        set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : WordUnderlineStyle.None;
     }
 
     /// <summary>Gets or sets the underline style; <see langword="null"/> removes the direct value.</summary>
@@ -145,14 +145,29 @@ public sealed partial class WordList : WordElement {
 
     /// <summary>Gets or sets whether the numbering symbols have a strikethrough.</summary>
     public bool Strikethrough {
-        get => HasNumberingRunProperty("strike");
-        set => SetNumberingRunToggle(value, "strike");
+        get => StrikethroughStyle != OfficeTextDecorationStyle.None;
+        set {
+            if (!value || !Strikethrough) StrikethroughStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        }
     }
 
-    /// <summary>Gets or sets whether the numbering symbols have a double strikethrough.</summary>
-    public bool DoubleStrikethrough {
-        get => HasNumberingRunProperty("dstrike");
-        set => SetNumberingRunToggle(value, "dstrike");
+    /// <summary>Gets or sets the single, double or absent strike-through on numbering symbols.</summary>
+    public OfficeTextDecorationStyle StrikethroughStyle {
+        get => HasNumberingRunProperty("dstrike") ? OfficeTextDecorationStyle.Double
+            : HasNumberingRunProperty("strike") ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        set {
+            string? name = value switch {
+                OfficeTextDecorationStyle.None => null,
+                OfficeTextDecorationStyle.Single => "strike",
+                OfficeTextDecorationStyle.Double => "dstrike",
+                _ => throw new ArgumentOutOfRangeException(nameof(value))
+            };
+            EditNumberingRunProperties(properties => {
+                properties.RemoveChildren(WList, "strike");
+                properties.RemoveChildren(WList, "dstrike");
+                if (name != null) AppendNumberingElement(properties, name);
+            }, create: name != null);
+        }
     }
 
     /// <summary>Gets or sets the font family of the numbering symbols.</summary>

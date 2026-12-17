@@ -69,6 +69,7 @@ public sealed partial class PdfLoadOptions {
         ForceSingleColumn = options.ForceSingleColumn,
         ReadingDirection = options.ReadingDirection,
         JoinSoftHyphensAcrossLines = options.JoinSoftHyphensAcrossLines,
+        CropBoxOnly = options.CropBoxOnly,
         IgnoreHeaderHeight = options.IgnoreHeaderHeight,
         IgnoreFooterHeight = options.IgnoreFooterHeight,
         GapSpaceThresholdEm = options.GapSpaceThresholdEm,

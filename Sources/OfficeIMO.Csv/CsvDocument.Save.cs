@@ -120,6 +120,32 @@ public sealed partial class CsvDocument
         return stream.ToArray();
     }
 
+    // A caller with an already projected schema can share path, append, encoding and stream replacement behavior
+    // without materializing another table or converting typed scalar values into strings.
+    internal static OfficeConversionReport WriteProjectedRows(string? path, Stream? stream, CsvSaveOptions options,
+        IReadOnlyList<string> columns, IEnumerable<object?[]> rows, long rowCount, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        options.Validate();
+        long Write(TextWriter writer)
+        {
+            using var csv = new CsvRowWriter(writer, options, leaveOpen: true);
+            csv.WriteRows(columns, rows);
+            if (!options.Append) cancellationToken.ThrowIfCancellationRequested();
+            return rowCount;
+        }
+
+        if (path != null)
+        {
+            return ReportWrite(options, path, tracked: true, () => WritePath(path, options, Write, omitRepeatedHeader: true));
+        }
+
+        ArgumentNullException.ThrowIfNull(stream);
+        if (options.Append || options.RefusesExistingFile)
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
+        return ReportWrite(options, null, tracked: true, () => WriteStream(stream, options, true, Write, cancellationToken));
+    }
+
     /// <summary>Runs one write and reports its rows and the characters an encoding the writer chose could not represent.</summary>
     private static OfficeConversionReport ReportWrite(CsvSaveOptions options, string? path, bool tracked, Func<long> write)
     {
@@ -139,7 +165,7 @@ public sealed partial class CsvDocument
             throw new ArgumentException("MaxOutputBytes applies to path and stream writes; a text writer does not count bytes.", nameof(options));
     }
 
-    private static long WritePath(string path, CsvSaveOptions options, Func<TextWriter, long> write)
+    private static long WritePath(string path, CsvSaveOptions options, Func<TextWriter, long> write, bool omitRepeatedHeader = false)
     {
         string fullPath = Path.GetFullPath(path);
         CsvQuotingTextWriter.ValidateDialect(options);
@@ -157,7 +183,7 @@ public sealed partial class CsvDocument
         OfficeFileCommit.EnsureTargetDirectory(fullPath);
         if (options.Append)
         {
-            using var appendWriter = CsvFile.CreateTextWriter(fullPath, options, append: true, bufferSize: FileBufferSize);
+            using var appendWriter = CsvFile.CreateAppendTextWriter(fullPath, options, FileBufferSize, omitRepeatedHeader);
             return write(appendWriter);
         }
 
@@ -202,7 +228,7 @@ public sealed partial class CsvDocument
             using var stream = new FileStream(fullPath, options.RefusesExistingFile ? FileMode.CreateNew : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read,
                 FileBufferSize, FileOptions.Asynchronous);
             Encoding appendEncoding = CsvFile.OutputEncoding(options);
-            bool needsSeparator = CsvFile.NeedsAppendRecordSeparator(stream, appendEncoding);
+            bool needsSeparator = CsvFile.NeedsAppendRecordSeparator(stream, appendEncoding, out _);
             stream.Position = stream.Length;
             rows = await SaveToStreamAsync(stream, CopySaveOptions(options, CsvCompressionType.None), cancellationToken,
                 needsSeparator ? options.NewLine : null).ConfigureAwait(false);

@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var invoice = document.AddSheet("Invoice");
-                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 invoice.Cell(2, 1).Value("Customer: {{Customer.Name}}");
 
                 var summary = document.AddSheet("Summary");
@@ -203,8 +203,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 sheet.Cell(2, 1).Value("{{Name}}");
                 sheet.Cell(2, 2).Value("{{Amount:currency}}");
                 sheet.Cell(3, 1).Value("Footer");
@@ -735,7 +735,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(4, 2).Value("Amount");
                 sheet.Cell(5, 1).Value("A");
                 sheet.Cell(5, 2).Value(10);
-                sheet.AddTable("A4:B5", hasHeader: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A4:B5", hasHeaderRow: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 document.SetNamedRange("GlobalSales", "'Invoice'!A4:B5", save: false);
                 sheet.SetNamedRange("LocalSales", "A4:B5", save: false);
                 document.Save();
@@ -784,7 +784,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(5, 2).Value("Amount");
                 sheet.Cell(6, 1).Value("A");
                 sheet.Cell(6, 2).Value(10);
-                sheet.AddTable("A5:B6", hasHeader: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                sheet.AddTable("A5:B6", hasHeaderRow: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 document.SetNamedRange("GlobalSales", "'Invoice'!A5:B6", save: false);
                 sheet.SetNamedRange("LocalSales", "A5:B6", save: false);
                 document.Save();
@@ -820,7 +820,7 @@ namespace OfficeIMO.Tests {
 
             using (var seed = ExcelDocument.Create()) {
                 var seedSheet = seed.AddSheet("Region Template");
-                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 seedSheet.Cell(2, 1).Value("Owner");
                 seedSheet.Cell(2, 2).Value("{{Owner}}");
                 seedSheet.Cell(3, 1).Value("Amount");
@@ -841,7 +841,7 @@ namespace OfficeIMO.Tests {
                 seedSheet.Cell(6, 2).Value("Amount");
                 seedSheet.Cell(7, 1).Value("{{Owner}}");
                 seedSheet.Cell(7, 2).Value("{{Amount}}");
-                seedSheet.AddTable("A6:B7", hasHeader: true, name: "RegionTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                seedSheet.AddTable("A6:B7", hasHeaderRow: true, name: "RegionTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 using var document = SdkPackageSnapshot.EditAndLoad(seed, package => {
                     Table sourceTable = Assert.Single(GetWorksheetPartByName(package, "Region Template").TableDefinitionParts).Table!;
                     TableColumn amountColumn = sourceTable.TableColumns!.Elements<TableColumn>().Last();
@@ -1028,7 +1028,7 @@ namespace OfficeIMO.Tests {
                 template.SetHyperlink("B3", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
                 template.Cell("A4").Value("Name");
                 template.Cell("A5").Value("Sample");
-                template.AddTable("A4:A5", hasHeader: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                template.AddTable("A4:A5", hasHeaderRow: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
                 int replacements = document.ApplyTemplateSheets(
                     "Template", new[] { new { Region = "Template" }, new { Region = "North" } }, (model, _) => model.Region);

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Csv;
 
 namespace OfficeIMO.Data.Conversions;
@@ -21,11 +22,15 @@ internal static class CsvTableOutput {
         }
 
         CsvSaveOptions save = context.Options.CreateCsvSave(tsv);
-        if (rows.IsPositional) save.IncludeHeader = false;
+        if (rows.IsPositional) save.IncludeHeaderRow = false;
         IReadOnlyList<OfficeDiagnostic> written = Array.Empty<OfficeDiagnostic>();
 #if NET8_0_OR_GREATER
         if (rows.HasUtf8Cells) {
+            // The input is UTF-8 but the destination may require a lossy transcoding.
+            // Check after disposal so a replacement in the final buffered row is reported.
+            var loss = save.Encoding is null or System.Text.UTF8Encoding ? null : CsvEncodingLoss.Track(save);
             WriteUtf8(rows, output, save);
+            if (loss?.Occurred == true) written = new[] { OfficeOutputBytes.EncodingLoss(save.Encoding!, target) };
         } else {
             written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, context.CancellationToken).Diagnostics;
         }

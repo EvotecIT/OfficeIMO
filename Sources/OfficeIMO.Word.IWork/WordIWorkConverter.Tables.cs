@@ -27,12 +27,12 @@ public static partial class WordIWorkConverter {
         }
         table.Description = source.AltText;
         if (source.DefaultColumnWidthPoints is > 0 || source.ColumnWidthPoints.Count > 0) {
-            var widths = new List<WordTableWidth?>(table.ColumnWidth);
+            var widths = new List<WordTableWidth?>(table.ColumnWidths);
             for (int column = 1; column <= source.ColumnCount; column++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (source.GetColumnWidthPoints(column) is double width) widths[column - 1] = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(width));
             }
-            table.ColumnWidth = widths;
+            table.ColumnWidths = widths;
         }
         int?[] rowHeights = WordTableRowHeights(source, cancellationToken);
         bool hasBorderDeclarations = source.HasBorderDeclarations;

@@ -123,7 +123,7 @@ sheet.Cell("A1")
     .Italic()
     .FontSize(OfficeLength.Points(14))
     .FontFamily("Arial")
-    .FontColor(OfficeColor.Parse("FF0000"));  // Red text
+    .Color(OfficeColor.Parse("FF0000"));  // Red text
 
 workbook.Save();
 ```
@@ -139,7 +139,7 @@ var sheet = workbook.AddSheet("Data");
 
 sheet.Range("A1:B1")
     .FillColor(OfficeColor.Parse("4472C4"))   // Blue background
-    .FontColor(OfficeColor.Parse("FFFFFF"))       // White text
+    .Color(OfficeColor.Parse("FFFFFF"))       // White text
     .Border(ExcelBorderStyle.Thin, OfficeColor.Parse("1F3864"));
 
 workbook.Save();

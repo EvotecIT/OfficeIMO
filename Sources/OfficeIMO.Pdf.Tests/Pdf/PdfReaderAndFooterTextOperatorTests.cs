@@ -79,6 +79,18 @@ public partial class PdfReaderAndFooterRegressionTests {
     }
 
     [Fact]
+    public void CropBoxOnlyFiltersWholeSpansBeforeColumnAndStructuredLayout() {
+        byte[] source = BuildSingleStreamPdf("BT\n/F1 12 Tf\n1 0 0 1 32 400 Tm\n(Outside) Tj\n1 0 0 1 180 400 Tm\n(Body) Tj\n1 0 0 1 298 420 Tm\n(Crossing) Tj\n1 0 0 1 185 600 Tm\n(Above) Tj\nET\n");
+        byte[] cropped = PdfPageEditor.SetCropBox(source, 120, 300, 300, 500);
+        using var stream = new System.IO.MemoryStream(cropped);
+        using var document = PdfDocument.Load(stream);
+        var options = new PdfTextLayoutOptions().CropBoxOnly();
+        Assert.Equal("Body", document.ExtractText(options).Trim());
+        Assert.Equal("Body", Assert.Single(Assert.Single(document.ExtractStructuredPages(options)).Lines));
+        Assert.Contains("Outside", document.ExtractText());
+    }
+
+    [Fact]
     public void PdfReadPage_ExtractStructured_HonorsHeaderFooterIgnoreBands() {
         byte[] bytes = BuildSingleStreamPdf("BT\n/F1 12 Tf\n1 0 0 1 72 760 Tm\n(Header line) Tj\n1 0 0 1 72 400 Tm\n(Body line) Tj\n1 0 0 1 72 30 Tm\n(Footer line) Tj\nET\n");
 

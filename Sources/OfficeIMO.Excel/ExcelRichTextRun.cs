@@ -65,11 +65,10 @@ namespace OfficeIMO.Excel {
         public OfficeTextDecorationStyle? UnderlineStyle {
             get => _underlineStyle;
             set {
+                if (value.HasValue) _ = value.Value.ToOpenXmlToken();
                 _underlineStyle = value;
-                if (value.HasValue) {
-                    _underline = value != OfficeTextDecorationStyle.None;
-                    UnderlineSpecified = true;
-                }
+                _underline = value.HasValue && value != OfficeTextDecorationStyle.None;
+                UnderlineSpecified = value.HasValue;
             }
         }
         /// <summary>Gets or sets the literal or theme-based run text color.</summary>
@@ -105,10 +104,6 @@ namespace OfficeIMO.Excel {
         internal bool UnderlineSpecified { get; private set; }
         internal bool StrikethroughSpecified { get; private set; }
 
-        /// <summary>
-        /// Creates a plain rich text run.
-        /// </summary>
-        public static ExcelRichTextRun Plain(string text) => new ExcelRichTextRun(text);
 
         /// <summary>
         /// Changes the stored run text casing while preserving rich-text formatting.

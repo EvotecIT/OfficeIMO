@@ -321,7 +321,7 @@ public sealed class ExcelXlsbModelFidelityTests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Amount");
             sheet.Cell(2, 1).Value(1);
-            sheet.AddTable("A1:A2", hasHeader: true, name: "Amounts");
+            sheet.AddTable("A1:A2", hasHeaderRow: true, name: "Amounts");
         });
         byte[] xlsb = RewriteBinaryPart(SaveAsXlsb(xlsx, out _, out _), part, (records, output) => {
             foreach (XlsbRecord record in records) {

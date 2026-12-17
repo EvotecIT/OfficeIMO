@@ -13,7 +13,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void WavyUnderlineRejectsExcessiveSegmentsFromNegativeTrackingAndJustification() {
         PdfDocument document = PdfDocument.Create()
             .Paragraph(paragraph => {
-                paragraph.AddText("A A").Underline(OfficeTextDecorationStyle.Wavy).CharacterSpacing(OfficeLength.Points(-100_000));
+                paragraph.AddText("A A").UnderlineStyle(OfficeTextDecorationStyle.Wavy).CharacterSpacing(OfficeLength.Points(-100_000));
                 paragraph.AddText(new string('B', 120));
             }, OfficeAlignment.Justify);
 

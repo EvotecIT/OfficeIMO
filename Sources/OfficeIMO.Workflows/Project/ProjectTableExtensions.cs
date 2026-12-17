@@ -12,7 +12,7 @@ public static class ProjectTableExtensions {
     public static CsvDocument ToCsv(this ProjectDataTable table, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(table);
         cancellationToken.ThrowIfCancellationRequested();
-        var csv = CsvDocument.Create().Header(table.Headers.ToArray());
+        var csv = CsvDocument.Create().Headers(table.Headers.ToArray());
         foreach (var row in table.Rows) { cancellationToken.ThrowIfCancellationRequested(); csv.AddRow(row.Cast<object?>().ToArray()); }
         return csv;
     }
@@ -29,7 +29,7 @@ public static class ProjectTableExtensions {
                 yield return values;
             }
         }
-        return new ProjectDataTable(csv.Header, Rows(), maxRows, maxCells);
+        return new ProjectDataTable(csv.Headers, Rows(), maxRows, maxCells);
     }
 
     /// <summary>Creates a workbook with one sheet per table and a sheet listing what the tables leave out. Cells hold text, so long numbers keep every digit. Dispose it when finished.</summary>

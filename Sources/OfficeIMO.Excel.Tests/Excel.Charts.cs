@@ -1028,7 +1028,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(3, 2).Value(16);
                 sheet.Cell(4, 1).Value("Mar");
                 sheet.Cell(4, 2).Value(13);
-                sheet.AddTable("A1:B4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:B4", hasHeaderRow: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Trend, Range = "A1:B4", Row = 1, Column = 5 });
                 sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.TopItems, Range = "A1:B4", Row = 18, Column = 5, Title = "Top Revenue" });
                 sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Comparison, Range = "A1:B4", Row = 35, Column = 5, Title = "Revenue Variance" });
@@ -1071,7 +1071,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 2).Value(5);
                 sheet.Cell(3, 1).Value("Medium");
                 sheet.Cell(3, 2).Value(3);
-                sheet.AddTable("A1:B3", hasHeader: true, name: "StatusData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4);
+                sheet.AddTable("A1:B3", hasHeaderRow: true, name: "StatusData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4);
 
                 ExcelChartGridLayout layout = sheet.ChartLayout(row: 12, column: 4, width: OfficeLength.Pixels(520), height: OfficeLength.Pixels(300));
                 ExcelChartPlacement statusPlacement = layout.Next();

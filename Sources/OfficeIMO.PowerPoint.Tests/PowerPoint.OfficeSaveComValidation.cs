@@ -84,7 +84,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         line.AddText("underlined").UnderlineStyle = OfficeTextDecorationStyle.Single;
         PowerPointParagraph variants = text.AddParagraph();
         PowerPointTextRun decorated = variants.AddText("double strike");
-        decorated.StrikethroughStyle = PowerPointStrikeStyle.Double;
+        decorated.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         variants.AddText(" H");
         variants.AddText("2").Subscript();
         variants.AddText("O x");

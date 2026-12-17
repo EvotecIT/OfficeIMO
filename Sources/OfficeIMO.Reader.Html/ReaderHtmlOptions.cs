@@ -72,6 +72,6 @@ public sealed class ReaderHtmlOptions {
         ConversionOptions = ConversionOptions?.Clone(),
         HtmlToMarkdownOptions = HtmlToMarkdownOptions?.Clone(),
         ChunkByHeadings = ChunkByHeadings,
-        Encoding = Encoding
+        Encoding = Encoding is { IsReadOnly: false } ? (System.Text.Encoding)Encoding.Clone() : Encoding
     };
 }

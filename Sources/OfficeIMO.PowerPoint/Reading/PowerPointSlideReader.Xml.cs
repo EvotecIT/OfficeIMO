@@ -739,7 +739,7 @@ namespace OfficeIMO.PowerPoint {
             internal PowerPointShapeContent Build() {
                 if (_built != null) return _built;
                 PowerPointTableContent? table = Table == null ? null
-                    : new PowerPointTableContent(Name, Table.ColumnCount, Table.HeaderRow, Table.Rows, TableHasGrid);
+                    : new PowerPointTableContent(Name, Table.ColumnCount, Table.HasHeaderRow, Table.Rows, TableHasGrid);
                 _built = new PowerPointShapeContent(Kind, Id, Name, AltText, Hidden, IsVisible, Depth, PlaceholderType,
                     Kind == PowerPointShapeContentType.TextBox ? Paragraphs! : Array.Empty<PowerPointParagraphContent>(),
                     table, Image);

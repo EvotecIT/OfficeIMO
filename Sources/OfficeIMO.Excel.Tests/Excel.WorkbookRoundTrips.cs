@@ -312,7 +312,7 @@ public sealed class ExcelWorkbookRoundTrips {
         var sheet = doc.AddSheet("Data");
         sheet.Cell(1, 1).Value(header);
         sheet.Cell(2, 1).Value(2);
-        sheet.AddTable("A1:A2", hasHeader: true, name: "Sales");
+        sheet.AddTable("A1:A2", hasHeaderRow: true, name: "Sales");
         using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes(ExcelFileFormat.Xlsb)));
         Assert.Equal(header, Assert.Single(saved.GetTables()).Columns[0].Name);
         Assert.Equal(header, saved.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -326,7 +326,7 @@ public sealed class ExcelWorkbookRoundTrips {
         var sheet = doc.AddSheet("Data");
         sheet.Cell(1, 1).Value(header);
         sheet.Cell(2, 1).Value(2);
-        sheet.AddTable("A1:A2", hasHeader: true, name: "Sales");
+        sheet.AddTable("A1:A2", hasHeaderRow: true, name: "Sales");
         doc.AddSlicer("Sales", header, "Data");
         byte[] bytes = doc.ToBytes();
         using var zip = new ZipArchive(new MemoryStream(bytes));
@@ -342,7 +342,7 @@ public sealed class ExcelWorkbookRoundTrips {
         var sheet = doc.AddSheet("Data");
         sheet.Cell(1, 1).Value("Qty");
         sheet.Cell(2, 1).Value(2);
-        sheet.AddTable("A1:A2", hasHeader: true, name: "Sales");
+        sheet.AddTable("A1:A2", hasHeaderRow: true, name: "Sales");
         sheet.Table("Sales").CalculatedColumn(" Qty ", "=1+2");
         using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes()));
         Assert.Equal("1+2", Assert.Single(saved.GetTables()).Columns[0].CalculatedColumnFormula);

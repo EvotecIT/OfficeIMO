@@ -13,6 +13,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
 
+        public void NamedHyperlinkTargetsSurviveWordConversion() {
+            using var doc = HtmlConversionDocument.Parse("<p><a href=\"https://example.org\" target=\"ReportPane\">Report</a></p>").ToWord();
+            Assert.Equal("ReportPane", Assert.Single(doc.ParagraphsHyperlinks).Hyperlink!.TargetFrame);
+            Assert.Contains("target=\"ReportPane\"", doc.ToHtml());
+        }
+
+        [Fact]
         public void Html_Hyperlinks_Title_And_Target_External() {
 
             string html = "<p><a href=\"https://example.com\" title=\"Example\" target=\"_self\">Example</a></p>";
@@ -30,7 +37,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Example", hyperlink.Tooltip);
 
-            Assert.Equal(WordHyperlinkTargetFrame._self, hyperlink.TargetFrame);
+            Assert.Equal("_self", hyperlink.TargetFrame);
 
         }
 
@@ -60,7 +67,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Back", hyperlink.Tooltip);
 
-            Assert.Equal(WordHyperlinkTargetFrame._blank, hyperlink.TargetFrame);
+            Assert.Equal("_blank", hyperlink.TargetFrame);
 
             Assert.Equal("_top", hyperlink.Anchor);
 

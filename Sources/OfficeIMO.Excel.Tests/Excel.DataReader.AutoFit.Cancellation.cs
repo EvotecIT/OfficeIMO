@@ -55,7 +55,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         cancellation.Cancel();
 
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
-            sheet.InsertDataReader(reader, includeHeaders: false, autoFit: true, cancellationToken: cancellation.Token));
+            sheet.InsertDataReader(reader, includeHeaderRow: false, autoFit: true, cancellationToken: cancellation.Token));
 
         Assert.Equal(cancellation.Token, error.CancellationToken);
         AssertEmptySavedSheet(document);

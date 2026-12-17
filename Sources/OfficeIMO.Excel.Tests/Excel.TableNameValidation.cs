@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 2).Value("Col2");
                 sheet.Cell(2, 1).Value("A");
                 sheet.Cell(2, 2).Value(1);
-                sheet.AddTable("A1:B2", hasHeader: true, name: "My Table", ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:B2", hasHeaderRow: true, name: "My Table", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
                 sheet.Cell(1, 2).Value("Y");
-                sheet.AddTable("A1:B1", hasHeader: true, name: "Table#1!", ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:B1", hasHeaderRow: true, name: "Table#1!", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -46,9 +46,9 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("A");
-                sheet.AddTable("A1:A1", hasHeader: true, name: "Table", ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:A1", hasHeaderRow: true, name: "Table", ExcelTableStyle.TableStyleMedium9);
                 sheet.Cell(2, 1).Value("B");
-                sheet.AddTable("A3:A3", hasHeader: true, name: "Table", ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A3:A3", hasHeaderRow: true, name: "Table", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
-                sheet.AddTable("A1:A1", hasHeader: true, name: "123Report", ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:A1", hasHeaderRow: true, name: "123Report", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
-                sheet.AddTable("A1:A1", hasHeader: true, name: string.Empty, ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:A1", hasHeaderRow: true, name: string.Empty, ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
-                sheet.AddTable("A1:A1", hasHeader: true, name: longName, ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:A1", hasHeaderRow: true, name: longName, ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
-                sheet.AddTable("A1:A1", hasHeader: true, name: unicodeName, ExcelTableStyle.TableStyleMedium9);
+                sheet.AddTable("A1:A1", hasHeaderRow: true, name: unicodeName, ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
             using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
                 Assert.Throws<ArgumentException>(() =>
-                    sheet.AddTable("A1:A1", hasHeader: true, name: "Bad Name!", ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true, validationMode: ExcelTableNameValidationMode.Strict));
+                    sheet.AddTable("A1:A1", hasHeaderRow: true, name: "Bad Name!", ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true, validationMode: ExcelTableNameValidationMode.Strict));
             }
         }
 
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("X");
                 Assert.Throws<ArgumentException>(() =>
-                    sheet.AddTable("A1:A1", hasHeader: true, name: "1Hello", ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true, validationMode: ExcelTableNameValidationMode.Strict));
+                    sheet.AddTable("A1:A1", hasHeaderRow: true, name: "1Hello", ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true, validationMode: ExcelTableNameValidationMode.Strict));
             }
         }
 
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
                     var s = doc.AddSheet($"S{idx}");
                     s.Cell(1, 1).Value("A");
                     s.Cell(1, 2).Value("B");
-                    s.AddTable("A1:B1", hasHeader: true, name: $"T{idx}", ExcelTableStyle.TableStyleMedium9);
+                    s.AddTable("A1:B1", hasHeaderRow: true, name: $"T{idx}", ExcelTableStyle.TableStyleMedium9);
                     doc.Save();
                 }
                 return fp;

@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
                 sheet.WriteData(rows);
                 string range = sheet.UsedRange.Address;
                 Assert.Equal("A1:D3", range);
-                sheet.AddTable(range, hasHeader: true, name: "Sales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
+                sheet.AddTable(range, hasHeaderRow: true, name: "Sales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
 
                 document.Save(memory);
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);

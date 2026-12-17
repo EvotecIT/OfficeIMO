@@ -70,6 +70,11 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        internal void ClearFontProperty(int row, int column, string name) {
+            ExcelStyleOperation operation = ExcelStyleOperation.ClearFontProperty(name);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
+        }
+
         /// <summary>
         /// Applies a font family name to a single cell.
         /// </summary>

@@ -45,11 +45,11 @@ internal static partial class CsvWriter
             rows++;
             if (delimiterText.Length == 1)
             {
-                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
+                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
             else
             {
-                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
+                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
         }
         return rows;
@@ -57,15 +57,15 @@ internal static partial class CsvWriter
 
     private static void WriteHeader(TextWriter writer, CsvDocument document, CsvSaveOptions options, char delimiter, string delimiterText, HashSet<string>? quoteFields)
     {
-        if (!options.IncludeHeader || document.Header.Count == 0) return;
+        if (!options.IncludeHeaderRow || document.Headers.Count == 0) return;
 
         if (delimiterText.Length == 1)
         {
-            WriteRecord(writer, document.Header, delimiter, options.NewLine, CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
+            WriteRecord(writer, document.Headers, delimiter, options.NewLine, CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Headers);
         }
         else
         {
-            WriteRecord(writer, document.Header, delimiterText, options.NewLine, CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
+            WriteRecord(writer, document.Headers, delimiterText, options.NewLine, CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Headers);
         }
     }
 

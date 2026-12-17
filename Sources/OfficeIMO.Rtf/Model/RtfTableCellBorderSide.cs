@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Side of an RTF table cell border.
 /// </summary>
-public enum RtfTableCellBorderSide {
+internal enum RtfTableCellBorderSide {
     /// <summary>Top border.</summary>
     Top,
 

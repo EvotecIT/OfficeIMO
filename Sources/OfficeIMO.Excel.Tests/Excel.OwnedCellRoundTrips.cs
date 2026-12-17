@@ -133,7 +133,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
             .Single(cell => cell.Reference == "A1").Markup.FirstChild;
         value.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
 
-        sheet.Range("A1:A2").SortByColumn(1, hasHeader: false);
+        sheet.Range("A1:A2").SortByColumn(1, hasHeaderRow: false);
 
         using var stream = new MemoryStream();
         document.Save(stream);

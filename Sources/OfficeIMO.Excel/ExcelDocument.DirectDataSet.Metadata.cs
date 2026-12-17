@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
 
             var sheetModel = candidate.Model.Sheets[0];
             if (!sheetModel.HasTable
-                || !sheetModel.IncludeHeaders
+                || !sheetModel.IncludeHeaderRow
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)) {
                 return false;
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
                 mergeCapturedMetadata: true);
         }
 
-        internal bool ShouldMaterializeDeferredDirectTabularSaveCandidateForTable(ExcelSheet sheet, string range, bool includeHeaders) {
+        internal bool ShouldMaterializeDeferredDirectTabularSaveCandidateForTable(ExcelSheet sheet, string range, bool includeHeaderRow) {
             ArgumentNullException.ThrowIfNull(sheet);
             if (!ReferenceEquals(sheet.Document, this)) {
                 return false;
@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel {
             return sheetModel.HasTable
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)
-                || sheetModel.IncludeHeaders != includeHeaders;
+                || sheetModel.IncludeHeaderRow != includeHeaderRow;
         }
 
         private bool TryUpdateDeferredDirectWorksheetMetadata(
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -286,7 +286,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -311,7 +311,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             IReadOnlyList<Dictionary<string, object?>> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -341,7 +341,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -366,7 +366,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string> columnNames,
             IReadOnlyList<Type> columnTypes,
             IReadOnlyList<System.Collections.IDictionary> rows,
-            bool includeHeaders,
+            bool includeHeaderRow,
             string range,
             string? tableName = null,
             bool createTable = false,
@@ -396,7 +396,7 @@ namespace OfficeIMO.Excel {
                     tableModel,
                     createTable,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -542,7 +542,7 @@ namespace OfficeIMO.Excel {
             }
 
             var sheetModel = candidate.Model.Sheets[0];
-            if (!sheetModel.IncludeHeaders
+            if (!sheetModel.IncludeHeaderRow
                 || !sheetModel.Table.HasKnownRowCount
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !TryGetDirectTabularSaveCandidateRange(sheet, out string usedRange)
@@ -575,7 +575,7 @@ namespace OfficeIMO.Excel {
             var sourceModel = candidate?.IsValid == true ? candidate.Model : _materializedDirectDataSetFastSaveModel;
             var sheetModel = sourceModel?.Sheets.FirstOrDefault(item => string.Equals(item.SheetName, sheet.Name, StringComparison.Ordinal));
             if (sheetModel == null
-                || !sheetModel.IncludeHeaders
+                || !sheetModel.IncludeHeaderRow
                 || column <= 0
                 || column > sheetModel.Table.ColumnCount
                 || !sheetModel.Table.HasKnownRowCount
@@ -604,7 +604,7 @@ namespace OfficeIMO.Excel {
         internal bool TryGetDirectTabularSaveCandidateColumnByHeader(
             ExcelSheet sheet,
             string header,
-            bool includeHeader,
+            bool includeHeaderRow,
             ExcelReaderOptions? options,
             out int columnIndex,
             out int startRow,
@@ -612,7 +612,7 @@ namespace OfficeIMO.Excel {
             return TryGetDirectTabularSaveCandidateColumnByHeader(
                 sheet,
                 header,
-                includeHeader,
+                includeHeaderRow,
                 options,
                 out columnIndex,
                 out startRow,
@@ -623,7 +623,7 @@ namespace OfficeIMO.Excel {
         internal bool TryGetDirectTabularSaveCandidateColumnByHeader(
             ExcelSheet sheet,
             string header,
-            bool includeHeader,
+            bool includeHeaderRow,
             ExcelReaderOptions? options,
             out int columnIndex,
             out int startRow,
@@ -645,7 +645,7 @@ namespace OfficeIMO.Excel {
             }
 
             var sheetModel = sourceModel.Sheets.FirstOrDefault(item => string.Equals(item.SheetName, sheet.Name, StringComparison.Ordinal));
-            if (sheetModel == null || !sheetModel.IncludeHeaders) {
+            if (sheetModel == null || !sheetModel.IncludeHeaderRow) {
                 return false;
             }
 
@@ -662,7 +662,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 columnIndex = i + 1;
-                startRow = includeHeader ? 1 : 2;
+                startRow = includeHeaderRow ? 1 : 2;
                 endRow = sheetModel.Table.RowCount + 1;
                 return startRow <= endRow;
             }
@@ -786,7 +786,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!sheetModel.IncludeHeaders || startRow != 1 || startColumn <= 0) {
+                if (!sheetModel.IncludeHeaderRow || startRow != 1 || startColumn <= 0) {
                     return false;
                 }
 

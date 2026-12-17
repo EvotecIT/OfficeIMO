@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
                 var table = document.AddTable(1, 3);
                 table.Alignment = OfficeHorizontalAlignment.Right;
                 table.Width = WordTableWidth.Percent(100);
-                table.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(75)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(100)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(75)) };
+                table.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(75)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(100)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(75)) };
 
                 // add on the left
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "To: ";

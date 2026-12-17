@@ -197,7 +197,7 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<PowerPointTableRowContent> rows, bool hasGrid = true) {
             Name = name;
             ColumnCount = columnCount;
-            HeaderRow = headerRow;
+            HasHeaderRow = headerRow;
             Rows = rows;
             HasGrid = hasGrid;
         }
@@ -212,7 +212,7 @@ namespace OfficeIMO.PowerPoint {
         public int ColumnCount { get; }
 
         /// <summary>Whether first-row (header) styling is enabled.</summary>
-        public bool HeaderRow { get; }
+        public bool HasHeaderRow { get; }
 
         /// <summary>Rows in order.</summary>
         public IReadOnlyList<PowerPointTableRowContent> Rows { get; }

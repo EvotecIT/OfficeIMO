@@ -59,9 +59,5 @@ public sealed class PdfListItem {
         Marker = marker;
     }
 
-    /// <summary>Create a normal unstyled item.</summary>
-    public static PdfListItem Plain(string text, string? bookmarkName = null, string? marker = null) => new PdfListItem(text, bookmarkName, marker);
 
-    /// <summary>Create a rich item from inline text runs.</summary>
-    public static PdfListItem Rich(System.Collections.Generic.IEnumerable<PdfTextRun> runs, string? bookmarkName = null, string? marker = null) => new PdfListItem(runs, bookmarkName, marker);
 }

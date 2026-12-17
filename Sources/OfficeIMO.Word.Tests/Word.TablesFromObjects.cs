@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             var table = source.AddTable(new object[] {
                 new { Name = "North", Value = 42 }, new { Name = "South", Value = 73 }
-            }, new WordTableOptions { Style = WordTableStyle.OfficeIMOModern, IncludeHeaders = includeHeader });
+            }, new WordTableOptions { Style = WordTableStyle.OfficeIMOModern, IncludeHeaderRow = includeHeader });
             Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
             Assert.Equal(includeHeader, table.ConditionalFormattingFirstRow);
             using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions {
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                     new { Name = "Gamma", Value = 3 }
                 };
 
-                var table = document.AddTable(items, new WordTableOptions { Style = WordTableStyle.TableGrid, IncludeHeaders = false });
+                var table = document.AddTable(items, new WordTableOptions { Style = WordTableStyle.TableGrid, IncludeHeaderRow = false });
 
                 Assert.Equal(1, table.RowCount);
                 Assert.Equal("Gamma", table.Rows[0].Cells[0].Paragraphs[0].Text);

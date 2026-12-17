@@ -9,9 +9,10 @@ namespace OfficeIMO.Security.Tests;
 
 public sealed class OfficeXmlPackageSignatureIntegrationTests {
     [Theory]
-    [InlineData(OfficeXmlPackageSignatureFormat.OpenDocument)]
-    [InlineData(OfficeXmlPackageSignatureFormat.Epub)]
-    public void XmlPackageSignatureRoundTripsAndDetectsTampering(OfficeXmlPackageSignatureFormat format) {
+    [InlineData(true)]
+    [InlineData(false)]
+    public void XmlPackageSignatureRoundTripsAndDetectsTampering(bool openDocument) {
+        var format = openDocument ? OfficeXmlPackageSignatureFormat.OpenDocument : OfficeXmlPackageSignatureFormat.Epub;
         string extension = format == OfficeXmlPackageSignatureFormat.OpenDocument ? "odt" : "epub";
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-{Guid.NewGuid():N}.{extension}");
         try {
@@ -41,10 +42,11 @@ public sealed class OfficeXmlPackageSignatureIntegrationTests {
     }
 
     [Theory]
-    [InlineData(OfficeXmlPackageSignatureFormat.OpenDocument)]
-    [InlineData(OfficeXmlPackageSignatureFormat.Epub)]
+    [InlineData(true)]
+    [InlineData(false)]
     public void XmlPackageValidationRejectsManifestOutsideAuthenticatedObject(
-        OfficeXmlPackageSignatureFormat format) {
+        bool openDocument) {
+        var format = openDocument ? OfficeXmlPackageSignatureFormat.OpenDocument : OfficeXmlPackageSignatureFormat.Epub;
         string extension = format == OfficeXmlPackageSignatureFormat.OpenDocument ? "odt" : "epub";
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-{Guid.NewGuid():N}.{extension}");
         try {
@@ -75,9 +77,10 @@ public sealed class OfficeXmlPackageSignatureIntegrationTests {
             : EpubDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options);
 
     [Theory]
-    [InlineData(OfficeXmlPackageSignatureFormat.OpenDocument)]
-    [InlineData(OfficeXmlPackageSignatureFormat.Epub)]
-    public void XmlPackageSigningReturnsProviderFailuresInTheResult(OfficeXmlPackageSignatureFormat format) {
+    [InlineData(true)]
+    [InlineData(false)]
+    public void XmlPackageSigningReturnsProviderFailuresInTheResult(bool openDocument) {
+        var format = openDocument ? OfficeXmlPackageSignatureFormat.OpenDocument : OfficeXmlPackageSignatureFormat.Epub;
         string extension = format == OfficeXmlPackageSignatureFormat.OpenDocument ? "odt" : "epub";
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO-{Guid.NewGuid():N}.{extension}");
         try {

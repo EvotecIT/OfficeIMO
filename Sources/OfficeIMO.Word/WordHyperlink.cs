@@ -5,28 +5,6 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
 
     /// <summary>
-    /// Defines hyperlink target frames.
-    /// </summary>
-    public enum WordHyperlinkTargetFrame {
-        /// <summary>
-        /// opens in the current window
-        /// </summary>
-        _top,
-        /// <summary>
-        /// Opens in the current window
-        /// </summary>
-        _self,
-        /// <summary>
-        /// opens in the parent of the current frame
-        /// </summary>
-        _parent,
-        /// <summary>
-        /// opens in a new web browser window
-        /// </summary>
-        _blank
-    }
-
-    /// <summary>
     /// Represents a hyperlink element within a Word document.
     /// Provides helper methods for modifying hyperlink text,
     /// formatting, and target information.
@@ -166,21 +144,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the target frame for the hyperlink.
+        /// Gets or sets a named target frame or a reserved target such as <c>_blank</c>. Null clears the target.
         /// </summary>
-        public WordHyperlinkTargetFrame? TargetFrame {
-            get {
-                string? target = ElementNode.WAttr("tgtFrame");
-                if (!string.IsNullOrEmpty(target)) {
-                    var targetFrame = (WordHyperlinkTargetFrame)Enum.Parse(typeof(WordHyperlinkTargetFrame), target, true);
-                    return targetFrame;
-                }
-
-                return null;
-            }
-            set {
-                SetValue("tgtFrame", value?.ToString());
-            }
+        public string? TargetFrame {
+            get => ElementNode.WAttr("tgtFrame");
+            set => SetValue("tgtFrame", value);
         }
 
         /// <summary>

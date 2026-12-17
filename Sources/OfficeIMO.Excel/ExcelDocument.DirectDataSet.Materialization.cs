@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
             DataSet dataSet,
             bool createTables,
             ExcelTableStyle tableStyle,
-            bool includeHeaders,
+            bool includeHeaderRow,
             bool includeAutoFilter,
             bool autoFit,
             CancellationToken ct,
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
                     dataSet,
                     createTables,
                     tableStyle,
-                    includeHeaders,
+                    includeHeaderRow,
                     includeAutoFilter,
                     autoFit,
                     EffectiveDateTimeOffsetWriteStrategy,
@@ -270,7 +270,7 @@ namespace OfficeIMO.Excel {
             }
 
             string[]? headers = null;
-            if (sheetModel.IncludeHeaders) {
+            if (sheetModel.IncludeHeaderRow) {
                 headers = new string[sheetModel.Table.ColumnCount];
                 for (int i = 0; i < headers.Length; i++) headers[i] = sheetModel.Table.GetColumnName(i);
             }
@@ -343,7 +343,7 @@ namespace OfficeIMO.Excel {
                     if (hasExistingTablePart) {
                         tableRange = sheet.TryInsertTabularRowSourceForDeferredMaterialization(
                             sheetModel.Table,
-                            includeHeaders: sheetModel.IncludeHeaders,
+                            includeHeaderRow: sheetModel.IncludeHeaderRow,
                             ct: cancellationToken,
                             preserveMissingValues: sheetModel.OmitBlankCells)
                             ? sheetModel.Range
@@ -351,7 +351,7 @@ namespace OfficeIMO.Excel {
                     } else {
                         tableRange = sheet.InsertTabularRowSourceAsTableForDeferredMaterialization(
                             sheetModel.Table,
-                            includeHeaders: sheetModel.IncludeHeaders,
+                            includeHeaderRow: sheetModel.IncludeHeaderRow,
                             tableName: sheetModel.TableName,
                             style: sheetModel.TableStyle,
                             includeAutoFilter: sheetModel.IncludeAutoFilter,
@@ -362,12 +362,12 @@ namespace OfficeIMO.Excel {
                     if (tableRange.Length == 0) {
                         tableRange = sheet.InsertDataTableAsTable(
                             sheetModel.Table.ToDataTable(preserveMissingValues: sheetModel.OmitBlankCells),
-                            includeHeaders: sheetModel.IncludeHeaders,
+                            includeHeaderRow: sheetModel.IncludeHeaderRow,
                             tableName: sheetModel.TableName,
                             style: sheetModel.TableStyle,
                             includeAutoFilter: sheetModel.IncludeAutoFilter,
                             ct: cancellationToken);
-                        if (!sheetModel.IncludeHeaders && tableRange.Length > 0) {
+                        if (!sheetModel.IncludeHeaderRow && tableRange.Length > 0) {
                             sheet.SetTableSchema(tableRange, sheetModel.Table.CreateColumnNameArray());
                         }
                     }
@@ -384,12 +384,12 @@ namespace OfficeIMO.Excel {
                 } else {
                     if (!sheet.TryInsertTabularRowSourceForDeferredMaterialization(
                         sheetModel.Table,
-                        includeHeaders: sheetModel.IncludeHeaders,
+                        includeHeaderRow: sheetModel.IncludeHeaderRow,
                         ct: cancellationToken,
                         preserveMissingValues: sheetModel.OmitBlankCells)) {
                         sheet.InsertDataTable(
                             sheetModel.Table.ToDataTable(preserveMissingValues: sheetModel.OmitBlankCells),
-                            includeHeaders: sheetModel.IncludeHeaders,
+                            includeHeaderRow: sheetModel.IncludeHeaderRow,
                             ct: cancellationToken);
                     }
                 }
@@ -424,7 +424,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            int startRow = sheetModel.IncludeHeaders ? 2 : 1;
+            int startRow = sheetModel.IncludeHeaderRow ? 2 : 1;
             int endRow = startRow + sheetModel.Table.RowCount - 1;
             bool canCancel = cancellationToken.CanBeCanceled;
             for (int i = 0; i < formats.Count && i < sheetModel.Table.ColumnCount; i++) {

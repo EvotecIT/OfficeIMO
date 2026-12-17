@@ -78,7 +78,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Decorated");
         paragraph.UnderlineStyle = OfficeTextDecorationStyle.Double;
-        paragraph.DoubleStrikethrough = true;
+        paragraph.StrikethroughStyle = OfficeTextDecorationStyle.Double;
 
         WordRunInfo authored = Assert.Single(source.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>().Single().Runs);
@@ -86,7 +86,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdtSpan converted = Assert.Single(conversion.Value.Paragraphs.Single().Spans);
 
         Assert.Equal(OfficeTextDecorationStyle.Double, authored.UnderlineStyle);
-        Assert.True(authored.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, authored.StrikethroughStyle);
         Assert.True(converted.Underline);
         Assert.True(converted.Strikethrough);
         Assert.Equal(OfficeTextDecorationStyle.Double, converted.UnderlineStyle);

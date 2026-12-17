@@ -4,14 +4,14 @@ namespace OfficeIMO.Excel {
         /// Applies reusable header-based column number formats to the worksheet.
         /// </summary>
         /// <param name="plan">Column format plan to apply.</param>
-        /// <param name="includeHeader">True to include header cells in every rule unless a rule already includes them.</param>
+        /// <param name="includeHeaderRow">True to include header cells in every rule unless a rule already includes them.</param>
         /// <param name="autoFit">True to auto-fit every resolved formatted column.</param>
         /// <param name="headerRow">Optional one-based row containing the headers used to resolve column names.</param>
         /// <param name="options">Read options used while resolving headers.</param>
         /// <returns>One result per configured rule.</returns>
         public IReadOnlyList<ExcelColumnFormatResult> ApplyColumnFormatPlan(
             ExcelColumnFormatPlan plan,
-            bool includeHeader = false,
+            bool includeHeaderRow = false,
             bool autoFit = false,
             int? headerRow = null,
             ExcelReaderOptions? options = null) {
@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
             var results = new List<ExcelColumnFormatResult>(plan.Rules.Count);
             foreach (ExcelColumnFormatRule rule in plan.Rules) {
                 string numberFormat = rule.ResolveNumberFormat();
-                bool ruleIncludeHeader = includeHeader || rule.IncludeHeader;
+                bool ruleIncludeHeader = includeHeaderRow || rule.IncludeHeaderRow;
                 if (!TryResolveColumnFormatRule(rule, ruleIncludeHeader, headerRow, options, out int columnIndex, out bool directCandidateMatched, out bool directCandidateAvailable)) {
                     results.Add(new ExcelColumnFormatResult(
                         rule.Header,
@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryResolveColumnFormatRule(
             ExcelColumnFormatRule rule,
-            bool includeHeader,
+            bool includeHeaderRow,
             int? headerRow,
             ExcelReaderOptions? options,
             out int columnIndex,
@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
 
             bool allowDirectCandidateLookup = !headerRow.HasValue || headerRow.Value == 1;
             if (allowDirectCandidateLookup
-                && Document.TryGetDirectTabularSaveCandidateColumnByHeader(this, rule.Header, includeHeader, options, out columnIndex, out _, out _, out directCandidateAvailable)) {
+                && Document.TryGetDirectTabularSaveCandidateColumnByHeader(this, rule.Header, includeHeaderRow, options, out columnIndex, out _, out _, out directCandidateAvailable)) {
                 directCandidateMatched = true;
                 return true;
             }
@@ -134,12 +134,12 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private void ApplyColumnNumberFormat(int columnIndex, int? headerRow, bool includeHeader, string numberFormat) {
+        private void ApplyColumnNumberFormat(int columnIndex, int? headerRow, bool includeHeaderRow, string numberFormat) {
             string usedRange = GetUsedRangeA1();
             var (usedStartRow, _, usedEndRow, _) = ExcelA1.ParseRange(usedRange);
             int startRow = headerRow.HasValue
-                ? (includeHeader ? headerRow.Value : headerRow.Value + 1)
-                : (includeHeader ? usedStartRow : usedStartRow + 1);
+                ? (includeHeaderRow ? headerRow.Value : headerRow.Value + 1)
+                : (includeHeaderRow ? usedStartRow : usedStartRow + 1);
             if (startRow > usedEndRow) {
                 return;
             }

@@ -37,7 +37,7 @@ public sealed partial class IWorkNativeEditSession {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was preserved, rewritten and left unassessed.</returns>
     public IWorkNativeSaveReport Save(string path, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "iWork", new[] { ".pages", ".numbers", ".key" });
+        OfficeDestinationFormat.RequireFormat(path, _source.Kind.ToString());
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         RejectDirectoryMember(path);
@@ -75,7 +75,7 @@ public sealed partial class IWorkNativeEditSession {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was preserved, rewritten and left unassessed.</returns>
     public async Task<IWorkNativeSaveReport> SaveAsync(string path, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "iWork", new[] { ".pages", ".numbers", ".key" });
+        OfficeDestinationFormat.RequireFormat(path, _source.Kind.ToString());
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         RejectDirectoryMember(path);

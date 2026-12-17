@@ -1249,7 +1249,7 @@ internal static partial class CsvParser
         {
             CsvParsingSettings options = _options;
             bool beforeHeader = _emittedRecordCount <= GetParserInitialRecordsToSkip(options) &&
-                options.HasHeaderRow && options.Header is null;
+                options.HasHeaderRow && options.Headers is null;
             if (!options.SkipCommentRows && !(beforeHeader && options.SkipCommentRowsBeforeHeader))
             {
                 return false;

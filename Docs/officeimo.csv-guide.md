@@ -30,7 +30,7 @@ using System.Globalization;
 CsvDocument.Create()
     .Delimiter(';')
     .Culture(CultureInfo.InvariantCulture)
-    .Header("Name", "Age", "City")
+    .Headers("Name", "Age", "City")
     .AddRow("Przemek", 36, "Mikolow")
     .AddRow("Dominika", 30, "Mikolow")
     .AddColumn("Bucket", row => row.AsInt32("Age") >= 35 ? "Senior" : "Regular")
@@ -38,7 +38,7 @@ CsvDocument.Create()
     .Filter(row => row.AsString("City") == "Mikolow")
     .Save("people.csv", new CsvSaveOptions {
         Delimiter = ';',
-        IncludeHeader = true,
+        IncludeHeaderRow = true,
         FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
         NewLine = "\n"
     });
@@ -714,7 +714,7 @@ CSV exports often contain blank or repeated header names. By default, blank head
 ```csharp
 var document = CsvDocument.Parse("Name,Name\nAlpha,Beta\n");
 
-Console.WriteLine(string.Join(", ", document.Header));
+Console.WriteLine(string.Join(", ", document.Headers));
 // Name, Name_2
 ```
 
@@ -842,7 +842,7 @@ Append without rewriting the header:
 CsvDocument.Load("next.csv")
     .Save("combined.csv", new CsvSaveOptions {
         Append = true,
-        IncludeHeader = false
+        IncludeHeaderRow = false
     });
 ```
 
@@ -1002,7 +1002,7 @@ var document = CsvDocument.Parse(payload)
 
 string normalized = document.ToCsv(new CsvSaveOptions {
     Delimiter = ',',
-    IncludeHeader = true
+    IncludeHeaderRow = true
 });
 ```
 

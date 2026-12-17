@@ -18,7 +18,7 @@ public class CsvEscapingRegressionTests {
         string[] values = Values().ToArray();
         var options = new CsvSaveOptions {
             DelimiterText = delimiter,
-            IncludeHeader = false,
+            IncludeHeaderRow = false,
             NewLine = "\n",
             QuoteMode = mode,
             // Unquoted output must encode the corpus' tabs and line breaks.
@@ -26,7 +26,7 @@ public class CsvEscapingRegressionTests {
             // Preserved formulas keep text rows on the default writer path.
             FormulaInjectionPolicy = escapeFormulas ? CsvFormulaInjectionPolicy.Escape : CsvFormulaInjectionPolicy.Preserve
         };
-        var document = CsvDocument.Create().Header("Notes");
+        var document = CsvDocument.Create().Headers("Notes");
         using var textOutput = new StringWriter();
         using var objectOutput = new StringWriter();
         using (var textWriter = new CsvRowWriter(textOutput, options, leaveOpen: true))
