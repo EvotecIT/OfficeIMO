@@ -1,0 +1,22 @@
+#nullable enable
+OfficeIMO.Reader.Json.OfficeDocumentReaderBuilderJsonExtensions
+OfficeIMO.Reader.Json.ReaderJsonOptions
+OfficeIMO.Reader.Json.ReaderJsonOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Json.ReaderJsonOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Json.ReaderJsonOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.Json.ReaderJsonOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.Json.ReaderJsonOptions.MaxDepth.get -> int
+OfficeIMO.Reader.Json.ReaderJsonOptions.MaxDepth.set -> void
+OfficeIMO.Reader.Json.ReaderJsonOptions.MaxNodes.get -> int
+OfficeIMO.Reader.Json.ReaderJsonOptions.MaxNodes.set -> void
+OfficeIMO.Reader.Json.ReaderJsonOptions.MaxScalarLength.get -> int
+OfficeIMO.Reader.Json.ReaderJsonOptions.MaxScalarLength.set -> void
+OfficeIMO.Reader.Json.ReaderJsonOptions.ReaderJsonOptions() -> void
+OfficeIMO.Reader.Json.ReaderJsonOptionsFluent
+const OfficeIMO.Reader.Json.OfficeDocumentReaderBuilderJsonExtensions.HandlerId = "officeimo.reader.json" -> string!
+static OfficeIMO.Reader.Json.OfficeDocumentReaderBuilderJsonExtensions.AddJsonHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Json.ReaderJsonOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Json.ReaderJsonOptionsFluent.ChunkRows(this OfficeIMO.Reader.Json.ReaderJsonOptions! readerJsonOptions, int value) -> OfficeIMO.Reader.Json.ReaderJsonOptions!
+static OfficeIMO.Reader.Json.ReaderJsonOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.Json.ReaderJsonOptions! readerJsonOptions, bool value = true) -> OfficeIMO.Reader.Json.ReaderJsonOptions!
+static OfficeIMO.Reader.Json.ReaderJsonOptionsFluent.MaxDepth(this OfficeIMO.Reader.Json.ReaderJsonOptions! readerJsonOptions, int value) -> OfficeIMO.Reader.Json.ReaderJsonOptions!
+static OfficeIMO.Reader.Json.ReaderJsonOptionsFluent.MaxNodes(this OfficeIMO.Reader.Json.ReaderJsonOptions! readerJsonOptions, int value) -> OfficeIMO.Reader.Json.ReaderJsonOptions!
+static OfficeIMO.Reader.Json.ReaderJsonOptionsFluent.MaxScalarLength(this OfficeIMO.Reader.Json.ReaderJsonOptions! readerJsonOptions, int value) -> OfficeIMO.Reader.Json.ReaderJsonOptions!

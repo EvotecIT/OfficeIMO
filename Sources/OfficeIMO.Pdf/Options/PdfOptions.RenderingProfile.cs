@@ -337,7 +337,7 @@ public sealed partial class PdfCreateOptions {
                 .Select(group => group.First())
                 .Select(face => new PdfEmbeddedFontFallbackCandidate(
                     face.ResourceFamilyName,
-                    face.Data,
+                    face.Bytes,
                     face.UnicodeRanges,
                     face.Style,
                     face.FamilyName))
@@ -466,10 +466,10 @@ public sealed partial class PdfCreateOptions {
             OfficeFontStyle.Bold | OfficeFontStyle.Italic);
         return new PdfEmbeddedFontFamily(
             supplied.FamilyName,
-            regular?.Data ?? existing.RegularSnapshot,
-            bold?.Data ?? existing.BoldSnapshot,
-            italic?.Data ?? existing.ItalicSnapshot,
-            boldItalic?.Data ?? existing.BoldItalicSnapshot);
+            regular?.Bytes ?? existing.RegularSnapshot,
+            bold?.Bytes ?? existing.BoldSnapshot,
+            italic?.Bytes ?? existing.ItalicSnapshot,
+            boldItalic?.Bytes ?? existing.BoldItalicSnapshot);
     }
 
     private void ReleaseRenderingProfileFontOwnership(string familyName) {
@@ -976,10 +976,10 @@ public sealed partial class PdfCreateOptions {
                 OfficeFontStyle.Bold | OfficeFontStyle.Italic);
             families.Add(new PdfEmbeddedFontFamily(
                 group.Key,
-                regular.Data,
-                bold?.Data,
-                italic?.Data,
-                boldItalic?.Data));
+                regular.Bytes,
+                bold?.Bytes,
+                italic?.Bytes,
+                boldItalic?.Bytes));
         }
 
         return families.AsReadOnly();
@@ -1012,7 +1012,7 @@ public sealed partial class PdfCreateOptions {
 
                 candidates.Add(new PdfEmbeddedFontFallbackCandidate(
                     face.ResourceFamilyName,
-                    face.Data,
+                    face.Bytes,
                     face.UnicodeRanges,
                     face.Style,
                     string.Equals(

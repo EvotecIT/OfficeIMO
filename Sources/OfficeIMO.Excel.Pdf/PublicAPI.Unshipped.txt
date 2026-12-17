@@ -1,0 +1,94 @@
+#nullable enable
+OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions
+OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail
+OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail.PerCell = 1 -> OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail
+OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail.Summary = 0 -> OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.ChartRendering.get -> OfficeIMO.OfficeChartRenderOptions!
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.ChartRendering.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.Clone() -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.DiagnosticsDetail.get -> OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.DiagnosticsDetail.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.EmptyCellText.get -> string!
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.EmptyCellText.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.ExcelPdfExportOptions() -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.HeaderFooterDateTimeProvider.get -> System.Func<System.DateTime>?
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.HeaderFooterDateTimeProvider.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.HeaderRowCount.get -> int?
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.HeaderRowCount.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.IncludeSheetHeadings.get -> bool
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.IncludeSheetHeadings.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.Margins.get -> OfficeIMO.OfficeInsets?
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.Margins.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.MaxMaterializedWorksheetCells.get -> long
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.MaxMaterializedWorksheetCells.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.MaxRowsPerSheet.get -> int?
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.MaxRowsPerSheet.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.PageSize.get -> OfficeIMO.OfficePageSize?
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.PageSize.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.Sheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.OfficeSheetSelector!>?
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.Sheets.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.WorksheetFeatures.get -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.WorksheetFeatures.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.WorksheetLayout.get -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.WorksheetLayout.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.WorksheetRead.get -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.WorksheetRead.set -> void
+OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.All = OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.SheetVisibility | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PrintAreas | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PageSetup | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PrintTitleRows | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PrintTitleColumns | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PageBreaks | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HeadersAndFooters | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HeaderFooterImages | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.CellStyles | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Hyperlinks | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Images | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Charts | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.MergedCells | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.ColumnWidths | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.RowHeights | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HiddenRowsAndColumns -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.CellStyles = 256 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Charts = 2048 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.ColumnWidths = 8192 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HeaderFooterImages = 128 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HeadersAndFooters = 64 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HiddenRowsAndColumns = 32768 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Hyperlinks = 512 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Images = 1024 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.MergedCells = 4096 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.None = 0 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PageBreaks = 32 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PageSetup = 4 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PrintAreas = 2 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PrintTitleColumns = 16 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.PrintTitleRows = 8 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.RowHeights = 16384 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.SheetVisibility = 1 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode.FlowTable = 1 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode.WorksheetCanvas = 0 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead.Bounded = 1 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead
+OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead.Full = 0 -> OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead
+static OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Excel.ExcelDocument! document, System.IO.Stream! stream, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Excel.ExcelDocument! document, string! path, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Excel.ExcelDocument! document, System.IO.Stream! stream, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Excel.ExcelDocument! document, string! path, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(this OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.Pdf.ExcelPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptions.DefaultMaxMaterializedWorksheetCells.get -> long
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.ChartRendering(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.OfficeChartRenderOptions! value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.ChartRendering(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, System.Action<OfficeIMO.OfficeChartRenderOptions!>! configure) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.Configure(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, System.Action<OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!>! configure) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.DiagnosticsDetail(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.Excel.Pdf.ExcelPdfDiagnosticsDetail value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.EmptyCellText(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, string! value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.FileConflict(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.HeaderRowCount(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, int? value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.IncludeSheetHeadings(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, bool value = true) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.Margins(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.OfficeInsets? value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.MaxMaterializedWorksheetCells(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, long value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, long value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.MaxRowsPerSheet(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, int? value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.PageSize(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.Profile(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.OfficeConversionProfile profile) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.Progress(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.RenderingProfile(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.Sheets(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.OfficeSheetSelector!>? value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.WorksheetFeatures(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.WorksheetLayout(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!
+static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent.WorksheetRead(this OfficeIMO.Excel.Pdf.ExcelPdfExportOptions! excelPdfExportOptions, OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead value) -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions!

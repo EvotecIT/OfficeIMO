@@ -45,12 +45,13 @@ public sealed class ExcelWorkbookWriter : IDisposable {
     }
 
     /// <summary>Writes one worksheet from an asynchronous sequence, awaiting and releasing one row at a time.</summary>
-    public Task<ExcelDataSetImportResult> WriteTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
+#pragma warning disable RS0026 // The schema overload takes required headers and a row callback.
+    public Task<ExcelDataSetImportResult> WriteTableAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
         string name, IAsyncEnumerable<T> rows, CancellationToken cancellationToken = default) {
         try {
             ArgumentNullException.ThrowIfNull(rows);
             var projection = ExcelSheet.CreateStreamingRowProjection<T>();
-            return WriteTable(name, rows, projection.Headers, projection.WriteRow, cancellationToken);
+            return WriteTableAsync(name, rows, projection.Headers, projection.WriteRow, cancellationToken);
         } catch { _workbook.Abort(); throw; }
     }
 
@@ -65,12 +66,9 @@ public sealed class ExcelWorkbookWriter : IDisposable {
     }
 
     /// <summary>Writes an asynchronous single-pass sequence using an explicit schema and a row callback.</summary>
-    public Task<ExcelDataSetImportResult> WriteTable<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,
-        Action<ExcelDocument.ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken = default) =>
-        WriteAsyncTable(name, rows, headers, writeRow, cancellationToken);
-
-    private Task<ExcelDataSetImportResult> WriteAsyncTable<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,
-        Action<ExcelDocument.ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken) {
+    public Task<ExcelDataSetImportResult> WriteTableAsync<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,
+        Action<ExcelDocument.ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         EnsureNoActiveTable();
         return _workbook.WriteTable(name, rows, headers, writeRow, cancellationToken);
     }

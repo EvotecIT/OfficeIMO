@@ -40,6 +40,28 @@ public sealed class PublicTypeNameTests {
         Assert.Equal([typeof(HtmlLimitExceededException), typeof(OfficeLimitExceededException)], limitExceptions);
     }
 
+    [Fact]
+    public void MethodsThatReturnTasksEndInAsync() {
+        string[] offenders = PublicTypes().Where(static type => !typeof(Delegate).IsAssignableFrom(type))
+            .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Where(static method => !method.IsSpecialName && IsAwaitable(method.ReturnType) && !method.Name.EndsWith("Async", StringComparison.Ordinal))
+            .Select(static method => method.DeclaringType!.FullName + "." + method.Name).Distinct().Order(StringComparer.Ordinal).ToArray();
+
+        Assert.True(offenders.Length == 0, "Methods that return a task without the Async suffix:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
+
+        static bool IsAwaitable(Type type) => typeof(Task).IsAssignableFrom(type) || type == typeof(ValueTask)
+            || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>);
+    }
+
+    [Fact]
+    public void BinaryPayloadsAreNotNamedData() {
+        // A live payload has ToBytes and OpenRead; a read-only one has Bytes. TnefAttribute mirrors the fields of a TNEF record.
+        string[] payloads = PublicTypes().Where(static type => type.GetProperty("Data", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)?.PropertyType == typeof(byte[]))
+            .Select(static type => type.FullName!).ToArray();
+
+        Assert.Equal(["OfficeIMO.Email.TnefAttribute"], payloads);
+    }
+
     private static IEnumerable<Type> PublicTypes() =>
         Directory.EnumerateFiles(AppContext.BaseDirectory, "OfficeIMO.*.dll")
             .Where(static path => !Path.GetFileNameWithoutExtension(path).EndsWith(".Tests", StringComparison.Ordinal))

@@ -1,0 +1,40 @@
+#nullable enable
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.AcquireLease() -> OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ArrowCArrayStreamLease!
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ArrowCArrayStreamLease
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ArrowCArrayStreamLease.Address.get -> nint
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ArrowCArrayStreamLease.DangerousGetPointer() -> Apache.Arrow.C.CArrowArrayStream*
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ArrowCArrayStreamLease.Dispose() -> void
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ArrowCArrayStreamLease.ImportArrayStream() -> Apache.Arrow.Ipc.IArrowArrayStream!
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.Dispose() -> void
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.ImportArrayStream() -> Apache.Arrow.Ipc.IArrowArrayStream!
+OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner.IsDisposed.get -> bool
+OfficeIMO.Data.Arrow.ArrowReadOptions
+OfficeIMO.Data.Arrow.ArrowReadOptions.ArrowReadOptions() -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.BatchSize.get -> int
+OfficeIMO.Data.Arrow.ArrowReadOptions.BatchSize.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.ColumnNullability.get -> System.Collections.Generic.IReadOnlyList<bool>?
+OfficeIMO.Data.Arrow.ArrowReadOptions.ColumnNullability.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.ColumnTypes.get -> System.Collections.Generic.IReadOnlyList<System.Type!>?
+OfficeIMO.Data.Arrow.ArrowReadOptions.ColumnTypes.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.ConvertUnsupportedTypesToString.get -> bool
+OfficeIMO.Data.Arrow.ArrowReadOptions.ConvertUnsupportedTypesToString.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.DecimalPrecision.get -> int
+OfficeIMO.Data.Arrow.ArrowReadOptions.DecimalPrecision.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.DecimalScale.get -> int
+OfficeIMO.Data.Arrow.ArrowReadOptions.DecimalScale.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptions.TemporalUnit.get -> Apache.Arrow.Types.TimeUnit
+OfficeIMO.Data.Arrow.ArrowReadOptions.TemporalUnit.set -> void
+OfficeIMO.Data.Arrow.ArrowReadOptionsFluent
+OfficeIMO.Data.Arrow.DbDataReaderArrowExtensions
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.BatchSize(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, int value) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.ColumnNullability(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, System.Collections.Generic.IReadOnlyList<bool>? value) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.ColumnTypes(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, System.Collections.Generic.IReadOnlyList<System.Type!>? value) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.ConvertUnsupportedTypesToString(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, bool value = true) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.DecimalPrecision(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, int value) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.DecimalScale(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, int value) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.ArrowReadOptionsFluent.TemporalUnit(this OfficeIMO.Data.Arrow.ArrowReadOptions! arrowReadOptions, Apache.Arrow.Types.TimeUnit value) -> OfficeIMO.Data.Arrow.ArrowReadOptions!
+static OfficeIMO.Data.Arrow.DbDataReaderArrowExtensions.ExportArrowCStream(this System.Data.Common.DbDataReader! reader, OfficeIMO.Data.Arrow.ArrowReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Arrow.ArrowCArrayStreamOwner!
+static OfficeIMO.Data.Arrow.DbDataReaderArrowExtensions.OpenArrowStream(this System.Data.Common.DbDataReader! reader, OfficeIMO.Data.Arrow.ArrowReadOptions? options = null) -> Apache.Arrow.Ipc.IArrowArrayStream!
+static OfficeIMO.Data.Arrow.DbDataReaderArrowExtensions.ReadArrowBatches(this System.Data.Common.DbDataReader! reader, OfficeIMO.Data.Arrow.ArrowReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<Apache.Arrow.RecordBatch!>!
+static OfficeIMO.Data.Arrow.DbDataReaderArrowExtensions.ReadArrowBatchesAsync(this System.Data.Common.DbDataReader! reader, OfficeIMO.Data.Arrow.ArrowReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Apache.Arrow.RecordBatch!>!

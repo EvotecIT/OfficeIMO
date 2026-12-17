@@ -1,0 +1,211 @@
+#nullable enable
+OfficeIMO.Email.EmailBodyContentSafetyReport
+OfficeIMO.Email.EmailBodyContentSafetyReport.ConcealedFindingCount.get -> int
+OfficeIMO.Email.EmailBodyContentSafetyReport.ConcealedTextOmitted.get -> bool
+OfficeIMO.Email.EmailBodyContentSafetyReport.ConcealedTextRetained.get -> bool
+OfficeIMO.Email.EmailBodyContentSafetyReport.EmailBodyContentSafetyReport() -> void
+OfficeIMO.Email.EmailBodyContentSafetyReport.FindingLimitMayHaveBeenReached.get -> bool
+OfficeIMO.Email.EmailBodyContentSafetyReport.InspectionStatus.get -> string!
+OfficeIMO.Email.EmailBodyContentSafetyReport.InstructionSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailBodyProjection
+OfficeIMO.Email.EmailBodyProjectionOptions
+OfficeIMO.Email.EmailBodyProjectionOptions.BaseUri.get -> System.Uri?
+OfficeIMO.Email.EmailBodyProjectionOptions.BaseUri.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.ConcealedTextPolicy.get -> OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Email.EmailBodyProjectionOptions.ConcealedTextPolicy.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.EmailBodyProjectionOptions() -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.HtmlOptions.get -> OfficeIMO.Html.HtmlLoadOptions?
+OfficeIMO.Email.EmailBodyProjectionOptions.HtmlOptions.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.IncludeResourceReferences.get -> bool
+OfficeIMO.Email.EmailBodyProjectionOptions.IncludeResourceReferences.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.IncludeResources.get -> bool
+OfficeIMO.Email.EmailBodyProjectionOptions.IncludeResources.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.InspectContentSafety.get -> bool
+OfficeIMO.Email.EmailBodyProjectionOptions.InspectContentSafety.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxBodySourceCharacters.get -> int?
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxBodySourceCharacters.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxResourceBytes.get -> long
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxResourceBytes.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxResourceCount.get -> int
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxResourceCount.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxTotalResourceBytes.get -> long
+OfficeIMO.Email.EmailBodyProjectionOptions.MaxTotalResourceBytes.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.RemoteResourcePolicy.get -> OfficeIMO.Email.EmailRemoteResourcePolicy
+OfficeIMO.Email.EmailBodyProjectionOptions.RemoteResourcePolicy.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptions.SelectionPolicy.get -> OfficeIMO.Email.EmailBodySelectionPolicy
+OfficeIMO.Email.EmailBodyProjectionOptions.SelectionPolicy.set -> void
+OfficeIMO.Email.EmailBodyProjectionOptionsFluent
+OfficeIMO.Email.EmailBodyProjectionResult
+OfficeIMO.Email.EmailBodyProjectionResult.ContentSafety.get -> OfficeIMO.Email.EmailBodyContentSafetyReport?
+OfficeIMO.Email.EmailBodyProjectionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.EmailBodyProjectionResult.Document.get -> OfficeIMO.Html.HtmlConversionDocument!
+OfficeIMO.Email.EmailBodyProjectionResult.Html.get -> string!
+OfficeIMO.Email.EmailBodyProjectionResult.ResolveResource(string? reference, System.Uri? resolvedUri = null) -> OfficeIMO.Email.EmailBodyResource?
+OfficeIMO.Email.EmailBodyProjectionResult.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailBodyResource!>!
+OfficeIMO.Email.EmailBodyProjectionResult.SourceKind.get -> OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailBodyProjectionResult.Text.get -> string?
+OfficeIMO.Email.EmailBodyResource
+OfficeIMO.Email.EmailBodyResource.ContentId.get -> string?
+OfficeIMO.Email.EmailBodyResource.ContentLocation.get -> string?
+OfficeIMO.Email.EmailBodyResource.ContentType.get -> string!
+OfficeIMO.Email.EmailBodyResource.CopyTo(System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Email.EmailBodyResource.CopyToAsync(System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Email.EmailBodyResource.FileName.get -> string?
+OfficeIMO.Email.EmailBodyResource.Length.get -> long
+OfficeIMO.Email.EmailBodyResource.OpenReadStream(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.Email.EmailBodyResource.OpenReadStreamAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+OfficeIMO.Email.EmailBodyResource.ReadAllBytes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Email.EmailBodyResource.ReadAllBytesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+OfficeIMO.Email.EmailBodySelectionPolicy
+OfficeIMO.Email.EmailBodySelectionPolicy.PlainTextFirst = 1 -> OfficeIMO.Email.EmailBodySelectionPolicy
+OfficeIMO.Email.EmailBodySelectionPolicy.Richest = 0 -> OfficeIMO.Email.EmailBodySelectionPolicy
+OfficeIMO.Email.EmailBodySelectionPolicy.RtfFirst = 2 -> OfficeIMO.Email.EmailBodySelectionPolicy
+OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailBodySourceKind.Html = 1 -> OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailBodySourceKind.None = 0 -> OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailBodySourceKind.PlainText = 3 -> OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailBodySourceKind.Rtf = 2 -> OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Email.EmailConcealedTextPolicy.ExcludeRemovable = 1 -> OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Email.EmailConcealedTextPolicy.Preserve = 0 -> OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Email.EmailHtmlComposer
+OfficeIMO.Email.EmailHtmlCompositionOptions
+OfficeIMO.Email.EmailHtmlCompositionOptions.Composition.get -> OfficeIMO.Email.EmailCompositionOptions!
+OfficeIMO.Email.EmailHtmlCompositionOptions.Composition.set -> void
+OfficeIMO.Email.EmailHtmlCompositionOptions.EmailHtmlCompositionOptions() -> void
+OfficeIMO.Email.EmailHtmlCompositionOptions.MaxProjectionChars.get -> int
+OfficeIMO.Email.EmailHtmlCompositionOptions.MaxProjectionChars.set -> void
+OfficeIMO.Email.EmailHtmlCompositionOptions.MaxSourceChars.get -> int
+OfficeIMO.Email.EmailHtmlCompositionOptions.MaxSourceChars.set -> void
+OfficeIMO.Email.EmailHtmlCompositionOptionsFluent
+OfficeIMO.Email.EmailHtmlCompositionResult
+OfficeIMO.Email.EmailHtmlCompositionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.EmailHtmlCompositionResult.Document.get -> OfficeIMO.Email.EmailDocument!
+OfficeIMO.Email.EmailHtmlDataInspectionReport
+OfficeIMO.Email.EmailHtmlDataInspectionReport.BlockedElementCount.get -> int
+OfficeIMO.Email.EmailHtmlDataInspectionReport.BodyContentSafety.get -> OfficeIMO.Email.EmailBodyContentSafetyReport?
+OfficeIMO.Email.EmailHtmlDataInspectionReport.EventHandlerAttributeCount.get -> int
+OfficeIMO.Email.EmailHtmlDataInspectionReport.FindingLimitMayHaveBeenReached.get -> bool
+OfficeIMO.Email.EmailHtmlDataInspectionReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlInspectionFinding!>!
+OfficeIMO.Email.EmailHtmlDataInspectionReport.HtmlDiagnosticCode.get -> string?
+OfficeIMO.Email.EmailHtmlDataInspectionReport.HtmlInspectionStatus.get -> string!
+OfficeIMO.Email.EmailHtmlDataInspectionReport.Metadata.get -> OfficeIMO.Email.Data.EmailDataInspectionReport!
+OfficeIMO.Email.EmailHtmlDataInspector
+OfficeIMO.Email.EmailHtmlExportExtensions
+OfficeIMO.Email.EmailHtmlExportOptions
+OfficeIMO.Email.EmailHtmlExportOptions.Clone() -> OfficeIMO.Email.EmailHtmlExportOptions!
+OfficeIMO.Email.EmailHtmlExportOptions.EmailHtmlExportOptions() -> void
+OfficeIMO.Email.EmailHtmlExportOptions.IncludeAttachments.get -> bool
+OfficeIMO.Email.EmailHtmlExportOptions.IncludeAttachments.set -> void
+OfficeIMO.Email.EmailHtmlExportOptionsFluent
+OfficeIMO.Email.EmailHtmlExportReport
+OfficeIMO.Email.EmailHtmlExportReport.AssetsDirectory.get -> string?
+OfficeIMO.Email.EmailHtmlExportReport.Extraction.get -> OfficeIMO.Email.EmailAttachmentExtractionResult?
+OfficeIMO.Email.EmailHtmlImageDocument
+OfficeIMO.Email.EmailHtmlImageDocument.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlImageReference!>!
+OfficeIMO.Email.EmailHtmlImageDocument.SetImageSource(int imageIndex, string! source) -> void
+OfficeIMO.Email.EmailHtmlImageDocument.ToHtml() -> string!
+OfficeIMO.Email.EmailHtmlImageReference
+OfficeIMO.Email.EmailHtmlImageReference.Index.get -> int
+OfficeIMO.Email.EmailHtmlImageReference.Source.get -> string!
+OfficeIMO.Email.EmailHtmlInspectionFinding
+OfficeIMO.Email.EmailHtmlInspectionFinding.IsInstructionLike.get -> bool
+OfficeIMO.Email.EmailHtmlInspectionFinding.Kind.get -> string!
+OfficeIMO.Email.EmailHtmlInspectionFinding.Risk.get -> string!
+OfficeIMO.Email.EmailHtmlShareCopy
+OfficeIMO.Email.EmailHtmlShareCopyResult
+OfficeIMO.Email.EmailHtmlShareCopyResult.BodyDiagnosticCodes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailHtmlShareCopyResult.BodySourceKind.get -> OfficeIMO.Email.EmailBodySourceKind?
+OfficeIMO.Email.EmailHtmlShareCopyResult.BodyWasTruncated.get -> bool
+OfficeIMO.Email.EmailHtmlShareCopyResult.Copy.get -> OfficeIMO.Email.EmailShareCopyResult!
+OfficeIMO.Email.EmailHtmlShareCopyResult.RemovedConcealedFindingCount.get -> int
+OfficeIMO.Email.EmailIndexRegionKind
+OfficeIMO.Email.EmailIndexRegionKind.Quoted = 1 -> OfficeIMO.Email.EmailIndexRegionKind
+OfficeIMO.Email.EmailIndexRegionKind.Signature = 2 -> OfficeIMO.Email.EmailIndexRegionKind
+OfficeIMO.Email.EmailIndexRegionKind.Unclassified = 0 -> OfficeIMO.Email.EmailIndexRegionKind
+OfficeIMO.Email.EmailIndexText
+OfficeIMO.Email.EmailIndexTextOptions
+OfficeIMO.Email.EmailIndexTextOptions.ConcealedTextPolicy.get -> OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Email.EmailIndexTextOptions.ConcealedTextPolicy.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.EmailIndexTextOptions() -> void
+OfficeIMO.Email.EmailIndexTextOptions.ExcludeQuotes.get -> bool
+OfficeIMO.Email.EmailIndexTextOptions.ExcludeQuotes.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.ExcludeSignatures.get -> bool
+OfficeIMO.Email.EmailIndexTextOptions.ExcludeSignatures.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.InspectContentSafety.get -> bool
+OfficeIMO.Email.EmailIndexTextOptions.InspectContentSafety.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.MaxProjectionChars.get -> int
+OfficeIMO.Email.EmailIndexTextOptions.MaxProjectionChars.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.MaxSourceChars.get -> int
+OfficeIMO.Email.EmailIndexTextOptions.MaxSourceChars.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.MaxTextChars.get -> int
+OfficeIMO.Email.EmailIndexTextOptions.MaxTextChars.set -> void
+OfficeIMO.Email.EmailIndexTextOptions.PreferPlainText.get -> bool
+OfficeIMO.Email.EmailIndexTextOptions.PreferPlainText.set -> void
+OfficeIMO.Email.EmailIndexTextOptionsFluent
+OfficeIMO.Email.EmailIndexTextRegion
+OfficeIMO.Email.EmailIndexTextRegion.Kind.get -> OfficeIMO.Email.EmailIndexRegionKind
+OfficeIMO.Email.EmailIndexTextRegion.Length.get -> int
+OfficeIMO.Email.EmailIndexTextRegion.Reason.get -> string!
+OfficeIMO.Email.EmailIndexTextRegion.Start.get -> int
+OfficeIMO.Email.EmailIndexTextResult
+OfficeIMO.Email.EmailIndexTextResult.ContentSafety.get -> OfficeIMO.Email.EmailBodyContentSafetyReport?
+OfficeIMO.Email.EmailIndexTextResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.EmailIndexTextResult.FullText.get -> string!
+OfficeIMO.Email.EmailIndexTextResult.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailIndexTextRegion!>!
+OfficeIMO.Email.EmailIndexTextResult.SelectedText.get -> string!
+OfficeIMO.Email.EmailIndexTextResult.SourceKind.get -> OfficeIMO.Email.EmailBodySourceKind
+OfficeIMO.Email.EmailIndexTextResult.Truncated.get -> bool
+OfficeIMO.Email.EmailRemoteResourcePolicy
+OfficeIMO.Email.EmailRemoteResourcePolicy.AllowByConsumerResolver = 1 -> OfficeIMO.Email.EmailRemoteResourcePolicy
+OfficeIMO.Email.EmailRemoteResourcePolicy.Block = 0 -> OfficeIMO.Email.EmailRemoteResourcePolicy
+OfficeIMO.Email.EmailStoreHtmlBodyTextProjector
+OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.EmailStoreHtmlBodyTextProjector(OfficeIMO.Email.EmailConcealedTextPolicy policy = OfficeIMO.Email.EmailConcealedTextPolicy.Preserve, System.Action<OfficeIMO.Email.EmailBodyContentSafetyReport!>? inspectionObserver = null) -> void
+OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.Identity.get -> string!
+OfficeIMO.Email.EmailStoreHtmlBodyTextProjector.Project(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.Store.EmailStoreContentSearchFields bodyField, int maxCharacters, System.Threading.CancellationToken cancellationToken) -> string!
+static OfficeIMO.Email.EmailBodyProjection.Create(OfficeIMO.Email.EmailDocument! source, OfficeIMO.Email.EmailBodyProjectionOptions? options = null) -> OfficeIMO.Email.EmailBodyProjectionResult!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.BaseUri(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, System.Uri? value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.ConcealedTextPolicy(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, OfficeIMO.Email.EmailConcealedTextPolicy value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.HtmlOptions(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, OfficeIMO.Html.HtmlLoadOptions? value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.HtmlOptions(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, System.Action<OfficeIMO.Html.HtmlLoadOptions!>! configure) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.IncludeResourceReferences(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, bool value = true) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.IncludeResources(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, bool value = true) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.InspectContentSafety(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, bool value = true) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.MaxBodySourceCharacters(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, int? value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.MaxResourceBytes(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, long value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.MaxResourceCount(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, int value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.MaxTotalResourceBytes(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, long value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.RemoteResourcePolicy(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, OfficeIMO.Email.EmailRemoteResourcePolicy value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailBodyProjectionOptionsFluent.SelectionPolicy(this OfficeIMO.Email.EmailBodyProjectionOptions! emailBodyProjectionOptions, OfficeIMO.Email.EmailBodySelectionPolicy value) -> OfficeIMO.Email.EmailBodyProjectionOptions!
+static OfficeIMO.Email.EmailHtmlComposer.Forward(OfficeIMO.Email.EmailDocument! original, OfficeIMO.Email.EmailAddress! from, string! text, OfficeIMO.Email.EmailHtmlCompositionOptions? options = null) -> OfficeIMO.Email.EmailHtmlCompositionResult!
+static OfficeIMO.Email.EmailHtmlComposer.Reply(OfficeIMO.Email.EmailDocument! original, OfficeIMO.Email.EmailAddress! from, string! text, OfficeIMO.Email.EmailHtmlCompositionOptions? options = null) -> OfficeIMO.Email.EmailHtmlCompositionResult!
+static OfficeIMO.Email.EmailHtmlComposer.ReplyAll(OfficeIMO.Email.EmailDocument! original, OfficeIMO.Email.EmailAddress! from, string! text, OfficeIMO.Email.EmailHtmlCompositionOptions? options = null) -> OfficeIMO.Email.EmailHtmlCompositionResult!
+static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.Composition(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, OfficeIMO.Email.EmailCompositionOptions! value) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
+static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.Composition(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, System.Action<OfficeIMO.Email.EmailCompositionOptions!>! configure) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
+static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.MaxProjectionChars(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, int value) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
+static OfficeIMO.Email.EmailHtmlCompositionOptionsFluent.MaxSourceChars(this OfficeIMO.Email.EmailHtmlCompositionOptions! emailHtmlCompositionOptions, int value) -> OfficeIMO.Email.EmailHtmlCompositionOptions!
+static OfficeIMO.Email.EmailHtmlDataInspector.Inspect(OfficeIMO.Email.Data.EmailDataOpenResult! opened, OfficeIMO.Email.Data.EmailDataInspectionOptions? options = null, int maxHtmlCharacters = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlDataInspectionReport!
+static OfficeIMO.Email.EmailHtmlDataInspector.Inspect(string! path, OfficeIMO.Email.Data.EmailDataInspectionOptions? options = null, int maxHtmlCharacters = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlDataInspectionReport!
+static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtml(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlExportReport!
+static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtml(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlExportReport!
+static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtmlAsync(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.EmailHtmlExportReport!>!
+static OfficeIMO.Email.EmailHtmlExportExtensions.SaveAsHtmlAsync(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.EmailHtmlExportReport!>!
+static OfficeIMO.Email.EmailHtmlExportExtensions.ToHtml(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Email.EmailHtmlExportExtensions.ToHtmlAsync(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Email.EmailHtmlExportOptionsFluent.Configure(this OfficeIMO.Email.EmailHtmlExportOptions! emailHtmlExportOptions, System.Action<OfficeIMO.Email.EmailHtmlExportOptions!>! configure) -> OfficeIMO.Email.EmailHtmlExportOptions!
+static OfficeIMO.Email.EmailHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Email.EmailHtmlExportOptions! emailHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Email.EmailHtmlExportOptions!
+static OfficeIMO.Email.EmailHtmlExportOptionsFluent.IncludeAttachments(this OfficeIMO.Email.EmailHtmlExportOptions! emailHtmlExportOptions, bool value = true) -> OfficeIMO.Email.EmailHtmlExportOptions!
+static OfficeIMO.Email.EmailHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Email.EmailHtmlExportOptions! emailHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Email.EmailHtmlExportOptions!
+static OfficeIMO.Email.EmailHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.EmailHtmlExportOptions! emailHtmlExportOptions, long value) -> OfficeIMO.Email.EmailHtmlExportOptions!
+static OfficeIMO.Email.EmailHtmlExportOptionsFluent.Progress(this OfficeIMO.Email.EmailHtmlExportOptions! emailHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.EmailHtmlExportOptions!
+static OfficeIMO.Email.EmailHtmlImageDocument.Parse(string! text, OfficeIMO.Html.HtmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlImageDocument!
+static OfficeIMO.Email.EmailHtmlShareCopy.Create(OfficeIMO.Email.EmailDocument! source, OfficeIMO.Email.EmailShareCopyOptions? options = null, OfficeIMO.Email.EmailIndexTextOptions? bodyOptions = null, OfficeIMO.ContentSafety.OfficeContentCleanupSelection? cleanupSelection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailHtmlShareCopyResult!
+static OfficeIMO.Email.EmailIndexText.Create(OfficeIMO.Email.EmailDocument! source, OfficeIMO.Email.EmailIndexTextOptions? options = null) -> OfficeIMO.Email.EmailIndexTextResult!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.ConcealedTextPolicy(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, OfficeIMO.Email.EmailConcealedTextPolicy value) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.ExcludeQuotes(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, bool value = true) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.ExcludeSignatures(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, bool value = true) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.InspectContentSafety(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, bool value = true) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxProjectionChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxSourceChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.MaxTextChars(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, int value) -> OfficeIMO.Email.EmailIndexTextOptions!
+static OfficeIMO.Email.EmailIndexTextOptionsFluent.PreferPlainText(this OfficeIMO.Email.EmailIndexTextOptions! emailIndexTextOptions, bool value = true) -> OfficeIMO.Email.EmailIndexTextOptions!

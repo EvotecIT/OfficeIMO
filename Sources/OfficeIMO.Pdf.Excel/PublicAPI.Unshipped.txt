@@ -1,0 +1,107 @@
+#nullable enable
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.Boolean = 3 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.Currency = 6 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.DateTime = 4 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.Number = 1 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.Percentage = 2 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.Text = 0 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind.Time = 5 -> OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.AutoFitColumns.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.AutoFitColumns.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.Clone() -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.DateTimeCulture.get -> System.Globalization.CultureInfo?
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.DateTimeCulture.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.EmptyWorkbookSheetName.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.EmptyWorkbookSheetName.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.HeaderRow.get -> OfficeIMO.Pdf.Excel.PdfExcelHeaderRow
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.HeaderRow.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.IncludeAutoFilter.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.IncludeAutoFilter.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.MaxRows.get -> int?
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.MaxRows.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.NumericCulture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.NumericCulture.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.PdfExcelExportOptions() -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.PreserveColumnProportions.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.PreserveColumnProportions.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.ReadOptions.get -> OfficeIMO.Pdf.PdfLoadOptions!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.ReadOptions.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.SheetNamePrefix.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.SheetNamePrefix.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TableContinuation.get -> OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TableContinuation.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TableNamePrefix.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TableNamePrefix.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TableStyle.get -> OfficeIMO.Excel.ExcelTableStyle
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TableStyle.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TypedColumns.get -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelExportOptions.TypedColumns.set -> void
+OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent
+OfficeIMO.Pdf.Excel.PdfExcelHeaderRow
+OfficeIMO.Pdf.Excel.PdfExcelHeaderRow.Detected = 0 -> OfficeIMO.Pdf.Excel.PdfExcelHeaderRow
+OfficeIMO.Pdf.Excel.PdfExcelHeaderRow.FirstRow = 1 -> OfficeIMO.Pdf.Excel.PdfExcelHeaderRow
+OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.AdditionalHeaderRowCount.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.ColumnCount.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.ColumnKinds.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Excel.ExcelPdfTableColumnKind>!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.ColumnProportionsApplied.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.CurrencyAffixPositions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalCurrencyAffixPosition?>!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.CurrencyAffixUsesSpacing.get -> System.Collections.Generic.IReadOnlyList<bool?>!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.CurrencyTokens.get -> System.Collections.Generic.IReadOnlyList<string?>!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.DetectionKind.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.FirstRowUsedAsHeader.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.PageIndex.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.PageNumber.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.Range.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.RowCount.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.SheetName.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.SourcePageNumbers.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.SourceTableCount.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.SuppressedRepeatedHeaderRows.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.TableIndex.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.TableName.get -> string!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.TotalRowCount.get -> int
+OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry.Truncated.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelTableImportReport
+OfficeIMO.Pdf.Excel.PdfExcelTableImportReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Excel.PdfExcelTableImportEntry!>!
+OfficeIMO.Pdf.Excel.PdfExcelTableImportReport.HasOmittedPageContent.get -> bool
+OfficeIMO.Pdf.Excel.PdfExcelTableImportReport.SourceScope.get -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.All = OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.Numbers | OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.Booleans | OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.DatesAndTimes | OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.Percentages -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.Booleans = 2 -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.DatesAndTimes = 4 -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.None = 0 -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.Numbers = 1 -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+OfficeIMO.Pdf.Excel.PdfExcelTypedColumns.Percentages = 8 -> OfficeIMO.Pdf.Excel.PdfExcelTypedColumns
+override OfficeIMO.Pdf.Excel.PdfExcelTableImportReport.HasLoss.get -> bool
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.AutoFitColumns(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, bool value = true) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.Configure(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.Action<OfficeIMO.Pdf.Excel.PdfExcelExportOptions!>! configure) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.DateTimeCulture(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.EmptyWorkbookSheetName(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, string! value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.HeaderRow(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.Pdf.Excel.PdfExcelHeaderRow value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.IncludeAutoFilter(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, bool value = true) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.LossPolicy(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, long value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.MaxRows(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, int? value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.NumericCulture(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.NumericCulture(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.Globalization.CultureInfo! value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.PreserveColumnProportions(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, bool value = true) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.Progress(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.ReadOptions(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.Pdf.PdfLoadOptions! value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.ReadOptions(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.SheetNamePrefix(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, string! value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.TableContinuation(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.Pdf.PdfLogicalTableContinuationOptions! value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.TableContinuation(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, System.Action<OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!>! configure) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.TableNamePrefix(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, string! value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.TableStyle(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.Excel.ExcelTableStyle value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelExportOptionsFluent.TypedColumns(this OfficeIMO.Pdf.Excel.PdfExcelExportOptions! pdfExcelExportOptions, OfficeIMO.Pdf.Excel.PdfExcelTypedColumns value) -> OfficeIMO.Pdf.Excel.PdfExcelExportOptions!
+static OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions.SaveAsExcel(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions.SaveAsExcel(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions.SaveAsExcelAsync(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions.SaveAsExcelAsync(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions.ToExcel(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Pdf.Excel.PdfExcelTableConverterExtensions.ToExcelAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!>!>!

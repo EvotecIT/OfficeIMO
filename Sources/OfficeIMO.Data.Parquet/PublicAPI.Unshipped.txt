@@ -1,0 +1,203 @@
+#nullable enable
+OfficeIMO.Data.Parquet.ParquetColumn<T>
+OfficeIMO.Data.Parquet.ParquetColumn<T>.Count.get -> int
+OfficeIMO.Data.Parquet.ParquetColumn<T>.IsNull(int row) -> bool
+OfficeIMO.Data.Parquet.ParquetColumn<T>.Name.get -> string!
+OfficeIMO.Data.Parquet.ParquetColumn<T>.Validity.get -> System.ReadOnlyMemory<bool>?
+OfficeIMO.Data.Parquet.ParquetColumn<T>.Values.get -> System.ReadOnlyMemory<T?>
+OfficeIMO.Data.Parquet.ParquetColumnReader
+OfficeIMO.Data.Parquet.ParquetColumnReader.Dispose() -> void
+OfficeIMO.Data.Parquet.ParquetColumnReader.GetFieldType(int column) -> System.Type!
+OfficeIMO.Data.Parquet.ParquetColumnReader.ReadColumn<T>(int rowGroup, int column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetColumn<T>!
+OfficeIMO.Data.Parquet.ParquetColumnReader.ReadColumn<T>(int rowGroup, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetColumn<T>!
+OfficeIMO.Data.Parquet.ParquetColumnReader.RowGroupCount.get -> int
+OfficeIMO.Data.Parquet.ParquetColumnReader.RowGroupRowCounts.get -> System.Collections.Generic.IReadOnlyList<long>!
+OfficeIMO.Data.Parquet.ParquetColumnReader.Schema.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>!
+OfficeIMO.Data.Parquet.ParquetColumnWriter
+OfficeIMO.Data.Parquet.ParquetColumnWriter.Complete(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Data.Parquet.ParquetColumnWriter.Dispose() -> void
+OfficeIMO.Data.Parquet.ParquetColumnWriter.NextColumn.get -> int
+OfficeIMO.Data.Parquet.ParquetColumnWriter.RowGroupCount.get -> int
+OfficeIMO.Data.Parquet.ParquetColumnWriter.Schema.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>!
+OfficeIMO.Data.Parquet.ParquetColumnWriter.WriteColumn<T>(OfficeIMO.Data.Parquet.ParquetColumn<T>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Data.Parquet.ParquetColumnWriter.WriteColumn<T>(T[]! values, bool[]? validity = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Data.Parquet.ParquetCompression
+OfficeIMO.Data.Parquet.ParquetCompression.Gzip = 2 -> OfficeIMO.Data.Parquet.ParquetCompression
+OfficeIMO.Data.Parquet.ParquetCompression.Snappy = 1 -> OfficeIMO.Data.Parquet.ParquetCompression
+OfficeIMO.Data.Parquet.ParquetCompression.Uncompressed = 0 -> OfficeIMO.Data.Parquet.ParquetCompression
+OfficeIMO.Data.Parquet.ParquetCompression.Zstandard = 6 -> OfficeIMO.Data.Parquet.ParquetCompression
+OfficeIMO.Data.Parquet.ParquetDecimal
+OfficeIMO.Data.Parquet.ParquetDecimal.ParquetDecimal(System.Numerics.BigInteger unscaledValue, int scale) -> void
+OfficeIMO.Data.Parquet.ParquetDecimal.Scale.get -> int
+OfficeIMO.Data.Parquet.ParquetDecimal.ToString(string? format, System.IFormatProvider? formatProvider) -> string!
+OfficeIMO.Data.Parquet.ParquetDecimal.UnscaledValue.get -> System.Numerics.BigInteger
+OfficeIMO.Data.Parquet.ParquetField
+OfficeIMO.Data.Parquet.ParquetField.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>!
+OfficeIMO.Data.Parquet.ParquetField.IsAdjustedToUtc.get -> bool
+OfficeIMO.Data.Parquet.ParquetField.IsNullable.get -> bool
+OfficeIMO.Data.Parquet.ParquetField.IsRepeated.get -> bool
+OfficeIMO.Data.Parquet.ParquetField.Length.get -> int
+OfficeIMO.Data.Parquet.ParquetField.Name.get -> string!
+OfficeIMO.Data.Parquet.ParquetField.Precision.get -> int
+OfficeIMO.Data.Parquet.ParquetField.Scale.get -> int
+OfficeIMO.Data.Parquet.ParquetField.Type.get -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetFile
+OfficeIMO.Data.Parquet.ParquetReadOptions
+OfficeIMO.Data.Parquet.ParquetReadOptions.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Data.Parquet.ParquetReadOptions.Columns.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxBufferedBytes.get -> long
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxBufferedBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxDecompressedBytes.get -> long
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxDecompressedBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxFooterBytes.get -> int
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxFooterBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxInputBytes.get -> long
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxInputBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxMetadataItems.get -> int
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxMetadataItems.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxPageBytes.get -> int
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxPageBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxRowGroups.get -> int
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxRowGroups.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxRowsPerGroup.get -> int
+OfficeIMO.Data.Parquet.ParquetReadOptions.MaxRowsPerGroup.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.ParquetReadOptions() -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.RowGroups.get -> System.Collections.Generic.IReadOnlyList<int>?
+OfficeIMO.Data.Parquet.ParquetReadOptions.RowGroups.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptions.TemporalAsInteger.get -> bool
+OfficeIMO.Data.Parquet.ParquetReadOptions.TemporalAsInteger.set -> void
+OfficeIMO.Data.Parquet.ParquetReadOptionsFluent
+OfficeIMO.Data.Parquet.ParquetReader
+OfficeIMO.Data.Parquet.ParquetReader.CreatedBy.get -> string?
+OfficeIMO.Data.Parquet.ParquetReader.FileRowCount.get -> long
+OfficeIMO.Data.Parquet.ParquetReader.FileVersion.get -> int
+OfficeIMO.Data.Parquet.ParquetReader.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Data.Parquet.ParquetReader.Read(System.Threading.CancellationToken cancellationToken) -> bool
+OfficeIMO.Data.Parquet.ParquetReader.RowGroupRowCounts.get -> System.Collections.Generic.IReadOnlyList<long>!
+OfficeIMO.Data.Parquet.ParquetReader.Schema.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>!
+OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Binary = 12 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Boolean = 0 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Date = 15 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Decimal = 14 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Double = 10 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.FixedBinary = 13 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Int16 = 2 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Int32 = 3 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Int64 = 4 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Int8 = 1 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.List = 24 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Map = 25 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Single = 9 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.String = 11 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Struct = 23 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.TimeMicros = 17 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.TimeMillis = 16 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.TimeNanos = 18 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.TimestampMicros = 20 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.TimestampMillis = 19 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.TimestampNanos = 21 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.UInt16 = 6 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.UInt32 = 7 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.UInt64 = 8 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.UInt8 = 5 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetType.Uuid = 22 -> OfficeIMO.Data.Parquet.ParquetType
+OfficeIMO.Data.Parquet.ParquetWriteOptions
+OfficeIMO.Data.Parquet.ParquetWriteOptions.Clone() -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+OfficeIMO.Data.Parquet.ParquetWriteOptions.Compression.get -> OfficeIMO.Data.Parquet.ParquetCompression
+OfficeIMO.Data.Parquet.ParquetWriteOptions.Compression.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.DeltaEncoding.get -> bool
+OfficeIMO.Data.Parquet.ParquetWriteOptions.DeltaEncoding.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.DictionaryEncoding.get -> bool
+OfficeIMO.Data.Parquet.ParquetWriteOptions.DictionaryEncoding.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxBufferedBytes.get -> long
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxBufferedBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxFooterBytes.get -> int
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxFooterBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxMetadataItems.get -> int
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxMetadataItems.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxPageBytes.get -> int
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxPageBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxRowGroups.get -> int
+OfficeIMO.Data.Parquet.ParquetWriteOptions.MaxRowGroups.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.ParquetWriteOptions() -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.RowGroupBytes.get -> long
+OfficeIMO.Data.Parquet.ParquetWriteOptions.RowGroupBytes.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptions.RowsPerGroup.get -> int
+OfficeIMO.Data.Parquet.ParquetWriteOptions.RowsPerGroup.set -> void
+OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent
+override OfficeIMO.Data.Parquet.ParquetDecimal.ToString() -> string!
+override OfficeIMO.Data.Parquet.ParquetReader.Close() -> void
+override OfficeIMO.Data.Parquet.ParquetReader.Depth.get -> int
+override OfficeIMO.Data.Parquet.ParquetReader.FieldCount.get -> int
+override OfficeIMO.Data.Parquet.ParquetReader.GetBoolean(int ordinal) -> bool
+override OfficeIMO.Data.Parquet.ParquetReader.GetByte(int ordinal) -> byte
+override OfficeIMO.Data.Parquet.ParquetReader.GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) -> long
+override OfficeIMO.Data.Parquet.ParquetReader.GetChar(int ordinal) -> char
+override OfficeIMO.Data.Parquet.ParquetReader.GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) -> long
+override OfficeIMO.Data.Parquet.ParquetReader.GetDataTypeName(int ordinal) -> string!
+override OfficeIMO.Data.Parquet.ParquetReader.GetDateTime(int ordinal) -> System.DateTime
+override OfficeIMO.Data.Parquet.ParquetReader.GetDecimal(int ordinal) -> decimal
+override OfficeIMO.Data.Parquet.ParquetReader.GetDouble(int ordinal) -> double
+override OfficeIMO.Data.Parquet.ParquetReader.GetEnumerator() -> System.Collections.IEnumerator!
+override OfficeIMO.Data.Parquet.ParquetReader.GetFieldType(int ordinal) -> System.Type!
+override OfficeIMO.Data.Parquet.ParquetReader.GetFloat(int ordinal) -> float
+override OfficeIMO.Data.Parquet.ParquetReader.GetGuid(int ordinal) -> System.Guid
+override OfficeIMO.Data.Parquet.ParquetReader.GetInt16(int ordinal) -> short
+override OfficeIMO.Data.Parquet.ParquetReader.GetInt32(int ordinal) -> int
+override OfficeIMO.Data.Parquet.ParquetReader.GetInt64(int ordinal) -> long
+override OfficeIMO.Data.Parquet.ParquetReader.GetName(int ordinal) -> string!
+override OfficeIMO.Data.Parquet.ParquetReader.GetOrdinal(string! name) -> int
+override OfficeIMO.Data.Parquet.ParquetReader.GetSchemaTable() -> System.Data.DataTable!
+override OfficeIMO.Data.Parquet.ParquetReader.GetString(int ordinal) -> string!
+override OfficeIMO.Data.Parquet.ParquetReader.GetValue(int ordinal) -> object!
+override OfficeIMO.Data.Parquet.ParquetReader.GetValues(object![]! values) -> int
+override OfficeIMO.Data.Parquet.ParquetReader.HasRows.get -> bool
+override OfficeIMO.Data.Parquet.ParquetReader.IsClosed.get -> bool
+override OfficeIMO.Data.Parquet.ParquetReader.IsDBNull(int ordinal) -> bool
+override OfficeIMO.Data.Parquet.ParquetReader.NextResult() -> bool
+override OfficeIMO.Data.Parquet.ParquetReader.Read() -> bool
+override OfficeIMO.Data.Parquet.ParquetReader.ReadAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+override OfficeIMO.Data.Parquet.ParquetReader.RecordsAffected.get -> int
+override OfficeIMO.Data.Parquet.ParquetReader.this[int ordinal].get -> object!
+override OfficeIMO.Data.Parquet.ParquetReader.this[string! name].get -> object!
+static OfficeIMO.Data.Parquet.ParquetField.List(string! name, OfficeIMO.Data.Parquet.ParquetField! element, bool nullable = true) -> OfficeIMO.Data.Parquet.ParquetField!
+static OfficeIMO.Data.Parquet.ParquetField.Map(string! name, OfficeIMO.Data.Parquet.ParquetField! key, OfficeIMO.Data.Parquet.ParquetField! value, bool nullable = true) -> OfficeIMO.Data.Parquet.ParquetField!
+static OfficeIMO.Data.Parquet.ParquetField.Primitive(string! name, OfficeIMO.Data.Parquet.ParquetType type, bool nullable = true, int length = 0, int precision = 0, int scale = 0, bool adjustedToUtc = false) -> OfficeIMO.Data.Parquet.ParquetField!
+static OfficeIMO.Data.Parquet.ParquetField.Struct(string! name, System.Collections.Generic.IEnumerable<OfficeIMO.Data.Parquet.ParquetField!>! fields, bool nullable = true) -> OfficeIMO.Data.Parquet.ParquetField!
+static OfficeIMO.Data.Parquet.ParquetFile.CreateColumns(System.IO.Stream! stream, System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>! schema, OfficeIMO.Data.Parquet.ParquetWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetColumnWriter!
+static OfficeIMO.Data.Parquet.ParquetFile.CreateColumns(string! path, System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>! schema, OfficeIMO.Data.Parquet.ParquetWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetColumnWriter!
+static OfficeIMO.Data.Parquet.ParquetFile.Open(System.IO.Stream! stream, OfficeIMO.Data.Parquet.ParquetReadOptions? options = null, bool leaveOpen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetReader!
+static OfficeIMO.Data.Parquet.ParquetFile.Open(string! path, OfficeIMO.Data.Parquet.ParquetReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetReader!
+static OfficeIMO.Data.Parquet.ParquetFile.OpenColumns(System.IO.Stream! stream, OfficeIMO.Data.Parquet.ParquetReadOptions? options = null, bool leaveOpen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetColumnReader!
+static OfficeIMO.Data.Parquet.ParquetFile.OpenColumns(string! path, OfficeIMO.Data.Parquet.ParquetReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Parquet.ParquetColumnReader!
+static OfficeIMO.Data.Parquet.ParquetFile.Write(System.IO.Stream! stream, System.Data.Common.DbDataReader! source, System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>? schema = null, OfficeIMO.Data.Parquet.ParquetWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Parquet.ParquetFile.Write(string! path, System.Data.Common.DbDataReader! source, System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>? schema = null, OfficeIMO.Data.Parquet.ParquetWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Parquet.ParquetFile.Write<T>(System.IO.Stream! stream, System.Collections.Generic.IEnumerable<T>! source, System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>! schema, System.Func<T, System.Collections.Generic.IReadOnlyList<object?>!>! project, OfficeIMO.Data.Parquet.ParquetWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Parquet.ParquetFile.Write<T>(string! path, System.Collections.Generic.IEnumerable<T>! source, System.Collections.Generic.IReadOnlyList<OfficeIMO.Data.Parquet.ParquetField!>! schema, System.Func<T, System.Collections.Generic.IReadOnlyList<object?>!>! project, OfficeIMO.Data.Parquet.ParquetWriteOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.Columns(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxBufferedBytes(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, long value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxDecompressedBytes(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, long value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxFooterBytes(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, int value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxInputBytes(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, long value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxMetadataItems(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, int value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxPageBytes(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, int value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxRowGroups(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, int value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.MaxRowsPerGroup(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, int value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.RowGroups(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, System.Collections.Generic.IReadOnlyList<int>? value) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetReadOptionsFluent.TemporalAsInteger(this OfficeIMO.Data.Parquet.ParquetReadOptions! parquetReadOptions, bool value = true) -> OfficeIMO.Data.Parquet.ParquetReadOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.Compression(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, OfficeIMO.Data.Parquet.ParquetCompression value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.Configure(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, System.Action<OfficeIMO.Data.Parquet.ParquetWriteOptions!>! configure) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.DeltaEncoding(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, bool value = true) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.DictionaryEncoding(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, bool value = true) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.FileConflict(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.LossPolicy(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.MaxBufferedBytes(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, long value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.MaxFooterBytes(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, int value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.MaxMetadataItems(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, int value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.MaxOutputBytes(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, long value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.MaxPageBytes(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, int value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.MaxRowGroups(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, int value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.Progress(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.RowGroupBytes(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, long value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!
+static OfficeIMO.Data.Parquet.ParquetWriteOptionsFluent.RowsPerGroup(this OfficeIMO.Data.Parquet.ParquetWriteOptions! parquetWriteOptions, int value) -> OfficeIMO.Data.Parquet.ParquetWriteOptions!

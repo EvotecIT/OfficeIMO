@@ -3478,7 +3478,7 @@ public partial class DrawingTests {
         Assert.False(fonts.TryAdd("Broken", new byte[] { 1, 2, 3 }));
         Assert.True(fonts.TryAdd("Scoped Demo", fontData));
         Assert.Single(fonts.Faces);
-        Assert.NotSame(fontData, fonts.Faces[0].Data);
+        Assert.NotSame(fontData, fonts.Faces[0].Bytes);
 
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(16, 16), fonts: fonts);
         Assert.Equal(500D, canvas.MeasureText(char.ConvertFromUtf32(0x1F600), 1000D, "\"Scoped Demo\", sans-serif"));

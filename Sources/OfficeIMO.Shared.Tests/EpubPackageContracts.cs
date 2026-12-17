@@ -44,12 +44,12 @@ public sealed class EpubPackageContractTests {
         Assert.True(protectedEncryption.RequiresDecryption);
 
         EpubResource font = Assert.Single(document.Resources, item => item.Id == "font");
-        Assert.NotNull(font.Data);
+        Assert.NotNull(font.Bytes);
         Assert.True(font.WasDeobfuscated);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, font.Data);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, font.Bytes);
         Assert.Same(fontEncryption, font.Encryption);
         EpubResource protectedResource = Assert.Single(document.Resources, item => item.Id == "protected");
-        Assert.Null(protectedResource.Data);
+        Assert.Null(protectedResource.Bytes);
         Assert.Same(protectedEncryption, protectedResource.Encryption);
 
         Assert.Contains(document.Diagnostics, item =>
@@ -89,7 +89,7 @@ public sealed class EpubPackageContractTests {
         EpubResource font = Assert.Single(document.Resources);
         Assert.Equal(EpubEncryptionKind.AdobeFontObfuscation, font.Encryption!.Kind);
         Assert.True(font.WasDeobfuscated);
-        Assert.Equal(clear, font.Data);
+        Assert.Equal(clear, font.Bytes);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class EpubPackageContractTests {
 
         EpubResource font = Assert.Single(document.Resources);
         Assert.True(font.WasDeobfuscated);
-        Assert.Equal(clear, font.Data);
+        Assert.Equal(clear, font.Bytes);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class EpubPackageContractTests {
             new EpubLoadOptions { IncludeResourceData = true });
 
         EpubResource font = Assert.Single(document.Resources);
-        Assert.Null(font.Data);
+        Assert.Null(font.Bytes);
         Assert.False(font.WasDeobfuscated);
         Assert.Contains(document.Diagnostics, item => item.Code == "epub.encryption.font-key-unavailable");
     }

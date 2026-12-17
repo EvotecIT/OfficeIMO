@@ -1,0 +1,364 @@
+#nullable enable
+OfficeIMO.Latex.LatexArgument
+OfficeIMO.Latex.LatexArgument.Content.get -> string!
+OfficeIMO.Latex.LatexArgument.Content.set -> void
+OfficeIMO.Latex.LatexArgument.ContentSpan.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexArgument.IsModified.get -> bool
+OfficeIMO.Latex.LatexArgument.IsOptional.get -> bool
+OfficeIMO.Latex.LatexArgument.IsSingleToken.get -> bool
+OfficeIMO.Latex.LatexArgument.IsTerminated.get -> bool
+OfficeIMO.Latex.LatexArgument.Syntax.get -> OfficeIMO.Latex.LatexSyntaxNode!
+OfficeIMO.Latex.LatexArgumentFluent
+OfficeIMO.Latex.LatexCitation
+OfficeIMO.Latex.LatexCitation.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexCitation.Keys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Latex.LatexCitation.Prenote.get -> string?
+OfficeIMO.Latex.LatexCommand
+OfficeIMO.Latex.LatexCommand.Arguments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexArgument!>!
+OfficeIMO.Latex.LatexCommand.GetOptionalArgument(int index) -> OfficeIMO.Latex.LatexArgument?
+OfficeIMO.Latex.LatexCommand.GetRequiredArgument(int index) -> OfficeIMO.Latex.LatexArgument?
+OfficeIMO.Latex.LatexCommand.IsModified.get -> bool
+OfficeIMO.Latex.LatexCommand.IsProfileKnown.get -> bool
+OfficeIMO.Latex.LatexCommand.IsStarred.get -> bool
+OfficeIMO.Latex.LatexCommand.Name.get -> string!
+OfficeIMO.Latex.LatexCommand.Syntax.get -> OfficeIMO.Latex.LatexSyntaxNode!
+OfficeIMO.Latex.LatexDiagnostic
+OfficeIMO.Latex.LatexDiagnostic.Code.get -> string!
+OfficeIMO.Latex.LatexDiagnostic.Message.get -> string!
+OfficeIMO.Latex.LatexDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Latex.LatexDiagnostic.Span.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexDocument
+OfficeIMO.Latex.LatexDocument.Body.get -> OfficeIMO.Latex.LatexEnvironment?
+OfficeIMO.Latex.LatexDocument.Citations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexCitation!>!
+OfficeIMO.Latex.LatexDocument.Commands.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexCommand!>!
+OfficeIMO.Latex.LatexDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexDiagnostic!>!
+OfficeIMO.Latex.LatexDocument.Dispose() -> void
+OfficeIMO.Latex.LatexDocument.DocumentClassCommand.get -> OfficeIMO.Latex.LatexCommand?
+OfficeIMO.Latex.LatexDocument.DocumentClassName.get -> string?
+OfficeIMO.Latex.LatexDocument.Environments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexEnvironment!>!
+OfficeIMO.Latex.LatexDocument.ExpandSimpleMacros(string! value) -> OfficeIMO.Latex.LatexMacroExpansionResult!
+OfficeIMO.Latex.LatexDocument.Figures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexFigure!>!
+OfficeIMO.Latex.LatexDocument.FilePath.get -> string?
+OfficeIMO.Latex.LatexDocument.Footnotes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexFootnote!>!
+OfficeIMO.Latex.LatexDocument.HasErrors.get -> bool
+OfficeIMO.Latex.LatexDocument.Headings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexHeading!>!
+OfficeIMO.Latex.LatexDocument.IsModified.get -> bool
+OfficeIMO.Latex.LatexDocument.IsRecognizedProfile.get -> bool
+OfficeIMO.Latex.LatexDocument.Labels.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexLabel!>!
+OfficeIMO.Latex.LatexDocument.Lists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexList!>!
+OfficeIMO.Latex.LatexDocument.MacroDefinitions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexMacroDefinition!>!
+OfficeIMO.Latex.LatexDocument.Math.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexMath!>!
+OfficeIMO.Latex.LatexDocument.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexParagraph!>!
+OfficeIMO.Latex.LatexDocument.Profile.get -> OfficeIMO.Latex.LatexDocumentProfile
+OfficeIMO.Latex.LatexDocument.References.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexReference!>!
+OfficeIMO.Latex.LatexDocument.Save(OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Latex.LatexDocument.Save(System.IO.Stream! stream, OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Latex.LatexDocument.Save(string! path, OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Latex.LatexDocument.SaveAsync(OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Latex.LatexDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Latex.LatexDocument.SaveAsync(string! path, OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Latex.LatexDocument.Source.get -> OfficeIMO.Latex.LatexSourceText!
+OfficeIMO.Latex.LatexDocument.SyntaxTree.get -> OfficeIMO.Latex.LatexSyntaxTree!
+OfficeIMO.Latex.LatexDocument.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexTable!>!
+OfficeIMO.Latex.LatexDocument.Theorems.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexTheorem!>!
+OfficeIMO.Latex.LatexDocument.ToBytes(OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Latex.LatexDocument.ToLatex(OfficeIMO.Latex.LatexSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Latex.LatexDocument.Tokens.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexToken!>!
+OfficeIMO.Latex.LatexDocumentProfile
+OfficeIMO.Latex.LatexDocumentProfile.OfficeIMO = 0 -> OfficeIMO.Latex.LatexDocumentProfile
+OfficeIMO.Latex.LatexDocumentProfile.PreserveOnly = 1 -> OfficeIMO.Latex.LatexDocumentProfile
+OfficeIMO.Latex.LatexEnvironment
+OfficeIMO.Latex.LatexEnvironment.BeginCommand.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexEnvironment.Content.get -> string!
+OfficeIMO.Latex.LatexEnvironment.Content.set -> void
+OfficeIMO.Latex.LatexEnvironment.ContentSpan.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexEnvironment.EndCommand.get -> OfficeIMO.Latex.LatexCommand?
+OfficeIMO.Latex.LatexEnvironment.IsMath.get -> bool
+OfficeIMO.Latex.LatexEnvironment.IsModified.get -> bool
+OfficeIMO.Latex.LatexEnvironment.IsProfileKnown.get -> bool
+OfficeIMO.Latex.LatexEnvironment.IsTerminated.get -> bool
+OfficeIMO.Latex.LatexEnvironment.Name.get -> string!
+OfficeIMO.Latex.LatexEnvironment.Syntax.get -> OfficeIMO.Latex.LatexSyntaxNode!
+OfficeIMO.Latex.LatexEnvironmentFluent
+OfficeIMO.Latex.LatexFigure
+OfficeIMO.Latex.LatexFigure.Caption.get -> string?
+OfficeIMO.Latex.LatexFigure.Caption.set -> void
+OfficeIMO.Latex.LatexFigure.CaptionCommand.get -> OfficeIMO.Latex.LatexCommand?
+OfficeIMO.Latex.LatexFigure.Environment.get -> OfficeIMO.Latex.LatexEnvironment!
+OfficeIMO.Latex.LatexFigure.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexImage!>!
+OfficeIMO.Latex.LatexFigure.Label.get -> string?
+OfficeIMO.Latex.LatexFigure.LabelCommand.get -> OfficeIMO.Latex.LatexCommand?
+OfficeIMO.Latex.LatexFigureFluent
+OfficeIMO.Latex.LatexFootnote
+OfficeIMO.Latex.LatexFootnote.Body.get -> OfficeIMO.Latex.LatexArgument!
+OfficeIMO.Latex.LatexFootnote.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexFootnote.Content.get -> string!
+OfficeIMO.Latex.LatexFootnote.Content.set -> void
+OfficeIMO.Latex.LatexFootnote.Mark.get -> string?
+OfficeIMO.Latex.LatexFootnote.Mark.set -> void
+OfficeIMO.Latex.LatexFootnoteFluent
+OfficeIMO.Latex.LatexHeading
+OfficeIMO.Latex.LatexHeading.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexHeading.IsStarred.get -> bool
+OfficeIMO.Latex.LatexHeading.Level.get -> int
+OfficeIMO.Latex.LatexHeading.ShortTitle.get -> string?
+OfficeIMO.Latex.LatexHeading.ShortTitle.set -> void
+OfficeIMO.Latex.LatexHeading.Title.get -> string!
+OfficeIMO.Latex.LatexHeading.Title.set -> void
+OfficeIMO.Latex.LatexHeadingFluent
+OfficeIMO.Latex.LatexImage
+OfficeIMO.Latex.LatexImage.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexImage.Options.get -> string?
+OfficeIMO.Latex.LatexImage.Target.get -> string!
+OfficeIMO.Latex.LatexImage.Target.set -> void
+OfficeIMO.Latex.LatexImageFluent
+OfficeIMO.Latex.LatexLabel
+OfficeIMO.Latex.LatexLabel.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexLabel.Name.get -> string!
+OfficeIMO.Latex.LatexList
+OfficeIMO.Latex.LatexList.Environment.get -> OfficeIMO.Latex.LatexEnvironment!
+OfficeIMO.Latex.LatexList.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexListItem!>!
+OfficeIMO.Latex.LatexList.Kind.get -> OfficeIMO.Latex.LatexListKind
+OfficeIMO.Latex.LatexListItem
+OfficeIMO.Latex.LatexListItem.Content.get -> string!
+OfficeIMO.Latex.LatexListItem.Content.set -> void
+OfficeIMO.Latex.LatexListItem.ContentSpan.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexListItem.IsModified.get -> bool
+OfficeIMO.Latex.LatexListItem.ItemCommand.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexListItem.Label.get -> string?
+OfficeIMO.Latex.LatexListItem.Label.set -> void
+OfficeIMO.Latex.LatexListItemFluent
+OfficeIMO.Latex.LatexListKind
+OfficeIMO.Latex.LatexListKind.Description = 2 -> OfficeIMO.Latex.LatexListKind
+OfficeIMO.Latex.LatexListKind.Ordered = 1 -> OfficeIMO.Latex.LatexListKind
+OfficeIMO.Latex.LatexListKind.Unordered = 0 -> OfficeIMO.Latex.LatexListKind
+OfficeIMO.Latex.LatexLoadOptions
+OfficeIMO.Latex.LatexLoadOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Latex.LatexLoadOptions.Encoding.set -> void
+OfficeIMO.Latex.LatexLoadOptions.LatexLoadOptions() -> void
+OfficeIMO.Latex.LatexLoadOptions.MacroExpansion.get -> OfficeIMO.Latex.LatexMacroExpansion
+OfficeIMO.Latex.LatexLoadOptions.MacroExpansion.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionDepth.get -> int
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionDepth.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionInputLength.get -> int
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionInputLength.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionLength.get -> int
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionLength.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionTokenCount.get -> int
+OfficeIMO.Latex.LatexLoadOptions.MaxExpansionTokenCount.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Latex.LatexLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxInputCharacters.get -> int?
+OfficeIMO.Latex.LatexLoadOptions.MaxInputCharacters.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxNestingDepth.get -> int
+OfficeIMO.Latex.LatexLoadOptions.MaxNestingDepth.set -> void
+OfficeIMO.Latex.LatexLoadOptions.MaxTokenCount.get -> int
+OfficeIMO.Latex.LatexLoadOptions.MaxTokenCount.set -> void
+OfficeIMO.Latex.LatexLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Latex.LatexLoadOptions.OnReport.set -> void
+OfficeIMO.Latex.LatexLoadOptions.Profile.get -> OfficeIMO.Latex.LatexDocumentProfile
+OfficeIMO.Latex.LatexLoadOptions.Profile.set -> void
+OfficeIMO.Latex.LatexLoadOptions.VerbatimEnvironmentNames.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Latex.LatexLoadOptionsFluent
+OfficeIMO.Latex.LatexMacroDefinition
+OfficeIMO.Latex.LatexMacroDefinition.Body.get -> string!
+OfficeIMO.Latex.LatexMacroDefinition.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexMacroDefinition.DefaultValue.get -> string?
+OfficeIMO.Latex.LatexMacroDefinition.IsSafe.get -> bool
+OfficeIMO.Latex.LatexMacroDefinition.Name.get -> string!
+OfficeIMO.Latex.LatexMacroDefinition.ParameterCount.get -> int
+OfficeIMO.Latex.LatexMacroExpansion
+OfficeIMO.Latex.LatexMacroExpansion.None = 0 -> OfficeIMO.Latex.LatexMacroExpansion
+OfficeIMO.Latex.LatexMacroExpansion.SafeSimpleDefinitions = 1 -> OfficeIMO.Latex.LatexMacroExpansion
+OfficeIMO.Latex.LatexMacroExpansionDiagnostic
+OfficeIMO.Latex.LatexMacroExpansionDiagnostic.Code.get -> string!
+OfficeIMO.Latex.LatexMacroExpansionDiagnostic.Message.get -> string!
+OfficeIMO.Latex.LatexMacroExpansionDiagnostic.Offset.get -> int
+OfficeIMO.Latex.LatexMacroExpansionDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Latex.LatexMacroExpansionResult
+OfficeIMO.Latex.LatexMacroExpansionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexMacroExpansionDiagnostic!>!
+OfficeIMO.Latex.LatexMacroExpansionResult.Value.get -> string!
+OfficeIMO.Latex.LatexMath
+OfficeIMO.Latex.LatexMath.Content.get -> string!
+OfficeIMO.Latex.LatexMath.Content.set -> void
+OfficeIMO.Latex.LatexMath.ContentSpan.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexMath.Delimiter.get -> string!
+OfficeIMO.Latex.LatexMath.Environment.get -> OfficeIMO.Latex.LatexEnvironment?
+OfficeIMO.Latex.LatexMath.IsModified.get -> bool
+OfficeIMO.Latex.LatexMath.IsTerminated.get -> bool
+OfficeIMO.Latex.LatexMath.Kind.get -> OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexMath.Syntax.get -> OfficeIMO.Latex.LatexSyntaxNode!
+OfficeIMO.Latex.LatexMathFluent
+OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexMathKind.DisplayBrackets = 3 -> OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexMathKind.DisplayDollar = 2 -> OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexMathKind.Environment = 4 -> OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexMathKind.InlineDollar = 0 -> OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexMathKind.InlineParentheses = 1 -> OfficeIMO.Latex.LatexMathKind
+OfficeIMO.Latex.LatexParagraph
+OfficeIMO.Latex.LatexParagraph.Content.get -> string!
+OfficeIMO.Latex.LatexParagraph.Content.set -> void
+OfficeIMO.Latex.LatexParagraph.IsModified.get -> bool
+OfficeIMO.Latex.LatexParagraph.Span.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexParagraphFluent
+OfficeIMO.Latex.LatexReference
+OfficeIMO.Latex.LatexReference.Command.get -> OfficeIMO.Latex.LatexCommand!
+OfficeIMO.Latex.LatexReference.Target.get -> string!
+OfficeIMO.Latex.LatexSaveOptions
+OfficeIMO.Latex.LatexSaveOptions.Clone() -> OfficeIMO.Latex.LatexSaveOptions!
+OfficeIMO.Latex.LatexSaveOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Latex.LatexSaveOptions.Encoding.set -> void
+OfficeIMO.Latex.LatexSaveOptions.LatexSaveOptions() -> void
+OfficeIMO.Latex.LatexSaveOptions.Mode.get -> OfficeIMO.Latex.LatexWriterMode
+OfficeIMO.Latex.LatexSaveOptions.Mode.set -> void
+OfficeIMO.Latex.LatexSaveOptions.NewLine.get -> string?
+OfficeIMO.Latex.LatexSaveOptions.NewLine.set -> void
+OfficeIMO.Latex.LatexSaveOptionsFluent
+OfficeIMO.Latex.LatexSimpleMacroExpander
+OfficeIMO.Latex.LatexSourcePosition
+OfficeIMO.Latex.LatexSourcePosition.Column.get -> int
+OfficeIMO.Latex.LatexSourcePosition.Equals(OfficeIMO.Latex.LatexSourcePosition other) -> bool
+OfficeIMO.Latex.LatexSourcePosition.LatexSourcePosition() -> void
+OfficeIMO.Latex.LatexSourcePosition.Line.get -> int
+OfficeIMO.Latex.LatexSourcePosition.Offset.get -> int
+OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexSourceSpan.ContainsOffset(int offset) -> bool
+OfficeIMO.Latex.LatexSourceSpan.End.get -> OfficeIMO.Latex.LatexSourcePosition
+OfficeIMO.Latex.LatexSourceSpan.Equals(OfficeIMO.Latex.LatexSourceSpan other) -> bool
+OfficeIMO.Latex.LatexSourceSpan.LatexSourceSpan() -> void
+OfficeIMO.Latex.LatexSourceSpan.Length.get -> int
+OfficeIMO.Latex.LatexSourceSpan.Slice(string! source) -> string!
+OfficeIMO.Latex.LatexSourceSpan.Start.get -> OfficeIMO.Latex.LatexSourcePosition
+OfficeIMO.Latex.LatexSourceText
+OfficeIMO.Latex.LatexSourceText.CreateSpan(int start, int end) -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexSourceText.GetPosition(int offset) -> OfficeIMO.Latex.LatexSourcePosition
+OfficeIMO.Latex.LatexSourceText.LineCount.get -> int
+OfficeIMO.Latex.LatexSourceText.PreferredLineEnding.get -> string!
+OfficeIMO.Latex.LatexSourceText.Text.get -> string!
+OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Command = 1 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.CommandToken = 2 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Comment = 9 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Document = 0 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Environment = 6 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.GroupDelimiter = 5 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Math = 7 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.MathDelimiter = 8 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.OptionalGroup = 4 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.RequiredGroup = 3 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.SingleTokenArgument = 13 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Text = 11 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Trivia = 10 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxKind.Verbatim = 12 -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxNode
+OfficeIMO.Latex.LatexSyntaxNode.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexSyntaxNode!>!
+OfficeIMO.Latex.LatexSyntaxNode.DescendantsAndSelf() -> System.Collections.Generic.IEnumerable<OfficeIMO.Latex.LatexSyntaxNode!>!
+OfficeIMO.Latex.LatexSyntaxNode.IndexInParent.get -> int
+OfficeIMO.Latex.LatexSyntaxNode.Kind.get -> OfficeIMO.Latex.LatexSyntaxKind
+OfficeIMO.Latex.LatexSyntaxNode.OriginalText.get -> string!
+OfficeIMO.Latex.LatexSyntaxNode.Parent.get -> OfficeIMO.Latex.LatexSyntaxNode?
+OfficeIMO.Latex.LatexSyntaxNode.Span.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexSyntaxNode.Value.get -> string?
+OfficeIMO.Latex.LatexSyntaxTree
+OfficeIMO.Latex.LatexSyntaxTree.IsLossless.get -> bool
+OfficeIMO.Latex.LatexSyntaxTree.Root.get -> OfficeIMO.Latex.LatexSyntaxNode!
+OfficeIMO.Latex.LatexSyntaxTree.Source.get -> OfficeIMO.Latex.LatexSourceText!
+OfficeIMO.Latex.LatexTable
+OfficeIMO.Latex.LatexTable.ColumnSpecification.get -> string!
+OfficeIMO.Latex.LatexTable.Environment.get -> OfficeIMO.Latex.LatexEnvironment!
+OfficeIMO.Latex.LatexTable.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexTableRow!>!
+OfficeIMO.Latex.LatexTableCell
+OfficeIMO.Latex.LatexTableCell.ColumnIndex.get -> int
+OfficeIMO.Latex.LatexTableCell.Content.get -> string!
+OfficeIMO.Latex.LatexTableCell.Content.set -> void
+OfficeIMO.Latex.LatexTableCell.IsModified.get -> bool
+OfficeIMO.Latex.LatexTableCell.RowIndex.get -> int
+OfficeIMO.Latex.LatexTableCell.Span.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexTableCellFluent
+OfficeIMO.Latex.LatexTableRow
+OfficeIMO.Latex.LatexTableRow.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexTableCell!>!
+OfficeIMO.Latex.LatexTableRow.Index.get -> int
+OfficeIMO.Latex.LatexTheorem
+OfficeIMO.Latex.LatexTheorem.Content.get -> string!
+OfficeIMO.Latex.LatexTheorem.Environment.get -> OfficeIMO.Latex.LatexEnvironment!
+OfficeIMO.Latex.LatexTheorem.Kind.get -> string!
+OfficeIMO.Latex.LatexTheorem.Label.get -> string?
+OfficeIMO.Latex.LatexTheorem.LabelCommand.get -> OfficeIMO.Latex.LatexCommand?
+OfficeIMO.Latex.LatexTheorem.Title.get -> string?
+OfficeIMO.Latex.LatexToken
+OfficeIMO.Latex.LatexToken.IsTerminated.get -> bool
+OfficeIMO.Latex.LatexToken.Kind.get -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexToken.Span.get -> OfficeIMO.Latex.LatexSourceSpan
+OfficeIMO.Latex.LatexToken.Text.get -> string!
+OfficeIMO.Latex.LatexToken.Value.get -> string?
+OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.AlignmentTab = 10 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.CloseBrace = 3 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.CloseBracket = 5 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Command = 1 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Comment = 7 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.LineEnding = 9 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.MathShift = 6 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.NonBreakingSpace = 14 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.OpenBrace = 2 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.OpenBracket = 4 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Parameter = 13 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Subscript = 12 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Superscript = 11 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Text = 0 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Verbatim = 15 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexTokenKind.Whitespace = 8 -> OfficeIMO.Latex.LatexTokenKind
+OfficeIMO.Latex.LatexWriterMode
+OfficeIMO.Latex.LatexWriterMode.Canonical = 1 -> OfficeIMO.Latex.LatexWriterMode
+OfficeIMO.Latex.LatexWriterMode.Preserve = 0 -> OfficeIMO.Latex.LatexWriterMode
+override OfficeIMO.Latex.LatexSourcePosition.Equals(object? obj) -> bool
+override OfficeIMO.Latex.LatexSourcePosition.GetHashCode() -> int
+override OfficeIMO.Latex.LatexSourcePosition.ToString() -> string!
+override OfficeIMO.Latex.LatexSourceSpan.Equals(object? obj) -> bool
+override OfficeIMO.Latex.LatexSourceSpan.GetHashCode() -> int
+override OfficeIMO.Latex.LatexSourceSpan.ToString() -> string!
+static OfficeIMO.Latex.LatexArgumentFluent.Content(this OfficeIMO.Latex.LatexArgument! latexArgument, string! value) -> OfficeIMO.Latex.LatexArgument!
+static OfficeIMO.Latex.LatexDocument.Load(System.IO.Stream! stream, OfficeIMO.Latex.LatexLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Latex.LatexDocument!
+static OfficeIMO.Latex.LatexDocument.Load(string! path, OfficeIMO.Latex.LatexLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Latex.LatexDocument!
+static OfficeIMO.Latex.LatexDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Latex.LatexLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Latex.LatexDocument!>!
+static OfficeIMO.Latex.LatexDocument.LoadAsync(string! path, OfficeIMO.Latex.LatexLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Latex.LatexDocument!>!
+static OfficeIMO.Latex.LatexDocument.Parse(string! text, OfficeIMO.Latex.LatexLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Latex.LatexDocument!
+static OfficeIMO.Latex.LatexEnvironmentFluent.Content(this OfficeIMO.Latex.LatexEnvironment! latexEnvironment, string! value) -> OfficeIMO.Latex.LatexEnvironment!
+static OfficeIMO.Latex.LatexFigureFluent.Caption(this OfficeIMO.Latex.LatexFigure! latexFigure, string? value) -> OfficeIMO.Latex.LatexFigure!
+static OfficeIMO.Latex.LatexFigureFluent.Environment(this OfficeIMO.Latex.LatexFigure! latexFigure, System.Action<OfficeIMO.Latex.LatexEnvironment!>! configure) -> OfficeIMO.Latex.LatexFigure!
+static OfficeIMO.Latex.LatexFootnoteFluent.Body(this OfficeIMO.Latex.LatexFootnote! latexFootnote, System.Action<OfficeIMO.Latex.LatexArgument!>! configure) -> OfficeIMO.Latex.LatexFootnote!
+static OfficeIMO.Latex.LatexFootnoteFluent.Content(this OfficeIMO.Latex.LatexFootnote! latexFootnote, string! value) -> OfficeIMO.Latex.LatexFootnote!
+static OfficeIMO.Latex.LatexFootnoteFluent.Mark(this OfficeIMO.Latex.LatexFootnote! latexFootnote, string? value) -> OfficeIMO.Latex.LatexFootnote!
+static OfficeIMO.Latex.LatexHeadingFluent.ShortTitle(this OfficeIMO.Latex.LatexHeading! latexHeading, string? value) -> OfficeIMO.Latex.LatexHeading!
+static OfficeIMO.Latex.LatexHeadingFluent.Title(this OfficeIMO.Latex.LatexHeading! latexHeading, string! value) -> OfficeIMO.Latex.LatexHeading!
+static OfficeIMO.Latex.LatexImageFluent.Target(this OfficeIMO.Latex.LatexImage! latexImage, string! value) -> OfficeIMO.Latex.LatexImage!
+static OfficeIMO.Latex.LatexListItemFluent.Content(this OfficeIMO.Latex.LatexListItem! latexListItem, string! value) -> OfficeIMO.Latex.LatexListItem!
+static OfficeIMO.Latex.LatexListItemFluent.Label(this OfficeIMO.Latex.LatexListItem! latexListItem, string? value) -> OfficeIMO.Latex.LatexListItem!
+static OfficeIMO.Latex.LatexLoadOptions.CreateProfile(OfficeIMO.Latex.LatexDocumentProfile profile) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.Configure(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, System.Action<OfficeIMO.Latex.LatexLoadOptions!>! configure) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.Encoding(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MacroExpansion(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, OfficeIMO.Latex.LatexMacroExpansion value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxExpansionDepth(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxExpansionInputLength(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxExpansionLength(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxExpansionTokenCount(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, long value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxInputCharacters(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int? value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.MaxTokenCount(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, int value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.Profile(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, OfficeIMO.Latex.LatexDocumentProfile value) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.VerbatimEnvironmentName(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, string! item) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexLoadOptionsFluent.VerbatimEnvironmentNames(this OfficeIMO.Latex.LatexLoadOptions! latexLoadOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Latex.LatexLoadOptions!
+static OfficeIMO.Latex.LatexMathFluent.Content(this OfficeIMO.Latex.LatexMath! latexMath, string! value) -> OfficeIMO.Latex.LatexMath!
+static OfficeIMO.Latex.LatexMathFluent.Environment(this OfficeIMO.Latex.LatexMath! latexMath, System.Action<OfficeIMO.Latex.LatexEnvironment!>! configure) -> OfficeIMO.Latex.LatexMath!
+static OfficeIMO.Latex.LatexParagraphFluent.Content(this OfficeIMO.Latex.LatexParagraph! latexParagraph, string! value) -> OfficeIMO.Latex.LatexParagraph!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.Configure(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, System.Action<OfficeIMO.Latex.LatexSaveOptions!>! configure) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.Encoding(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, System.Text.Encoding? value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.FileConflict(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.LossPolicy(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, long value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.Mode(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, OfficeIMO.Latex.LatexWriterMode value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.NewLine(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, string? value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSaveOptionsFluent.Progress(this OfficeIMO.Latex.LatexSaveOptions! latexSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Latex.LatexSaveOptions!
+static OfficeIMO.Latex.LatexSimpleMacroExpander.Expand(string! value, System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.LatexMacroDefinition!>! definitions, int maxDepth = 16, int maxOutputLength = 16777216, int maxInputLength = 67108864, int maxTokenCount = 2000000) -> OfficeIMO.Latex.LatexMacroExpansionResult!
+static OfficeIMO.Latex.LatexTableCellFluent.Content(this OfficeIMO.Latex.LatexTableCell! latexTableCell, string! value) -> OfficeIMO.Latex.LatexTableCell!

@@ -1,0 +1,610 @@
+#nullable enable
+OfficeIMO.Html.Css.HtmlCssAtRule
+OfficeIMO.Html.Css.HtmlCssAtRule.IsStatement.get -> bool
+OfficeIMO.Html.Css.HtmlCssAtRule.Name.get -> string!
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.CascadedValue.get -> string?
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.Decision.get -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.DeclarationOrder.get -> int
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.DeclaredValue.get -> string!
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.GrammarStatus.get -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.HtmlCssCascadeCandidate(string! declaredValue, string? cascadedValue, OfficeIMO.Html.Css.HtmlCssCascadeSourceKind source, OfficeIMO.Html.Css.HtmlCssCascadeDecision decision, bool isEffective, OfficeIMO.Html.Css.HtmlCssPropertyParseStatus grammarStatus, bool isImportant, OfficeIMO.Html.Css.HtmlCssSpecificity specificity, int ruleOrder, int declarationOrder, string? selector = null, string? layerName = null) -> void
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.IsEffective.get -> bool
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.IsImportant.get -> bool
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.LayerName.get -> string?
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.RuleOrder.get -> int
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.Selector.get -> string?
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.Source.get -> OfficeIMO.Html.Css.HtmlCssCascadeSourceKind
+OfficeIMO.Html.Css.HtmlCssCascadeCandidate.Specificity.get -> OfficeIMO.Html.Css.HtmlCssSpecificity
+OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.Inherited = 5 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.InvalidAtComputedValue = 6 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.Overridden = 1 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.Reset = 2 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.RevertedLayer = 3 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.RevertedOrigin = 4 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeDecision.Selected = 0 -> OfficeIMO.Html.Css.HtmlCssCascadeDecision
+OfficeIMO.Html.Css.HtmlCssCascadeSourceKind
+OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.Inherited = 3 -> OfficeIMO.Html.Css.HtmlCssCascadeSourceKind
+OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.InlineStyle = 1 -> OfficeIMO.Html.Css.HtmlCssCascadeSourceKind
+OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint = 2 -> OfficeIMO.Html.Css.HtmlCssCascadeSourceKind
+OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.StyleRule = 0 -> OfficeIMO.Html.Css.HtmlCssCascadeSourceKind
+OfficeIMO.Html.Css.HtmlCssCascadeTrace
+OfficeIMO.Html.Css.HtmlCssCascadeTrace.Candidates.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssCascadeCandidate!>!
+OfficeIMO.Html.Css.HtmlCssCascadeTrace.ComputedValue.get -> string?
+OfficeIMO.Html.Css.HtmlCssCascadeTrace.HtmlCssCascadeTrace(string! propertyName, string? computedValue, bool isInherited, bool isReset, System.Collections.Generic.IEnumerable<OfficeIMO.Html.Css.HtmlCssCascadeCandidate!>! candidates) -> void
+OfficeIMO.Html.Css.HtmlCssCascadeTrace.IsInherited.get -> bool
+OfficeIMO.Html.Css.HtmlCssCascadeTrace.IsReset.get -> bool
+OfficeIMO.Html.Css.HtmlCssCascadeTrace.PropertyName.get -> string!
+OfficeIMO.Html.Css.HtmlCssColorComponent
+OfficeIMO.Html.Css.HtmlCssColorComponent.Kind.get -> OfficeIMO.Html.Css.HtmlCssColorComponentKind
+OfficeIMO.Html.Css.HtmlCssColorComponent.Value.get -> double?
+OfficeIMO.Html.Css.HtmlCssColorComponentKind
+OfficeIMO.Html.Css.HtmlCssColorComponentKind.Angle = 2 -> OfficeIMO.Html.Css.HtmlCssColorComponentKind
+OfficeIMO.Html.Css.HtmlCssColorComponentKind.None = 3 -> OfficeIMO.Html.Css.HtmlCssColorComponentKind
+OfficeIMO.Html.Css.HtmlCssColorComponentKind.Number = 0 -> OfficeIMO.Html.Css.HtmlCssColorComponentKind
+OfficeIMO.Html.Css.HtmlCssColorComponentKind.Percentage = 1 -> OfficeIMO.Html.Css.HtmlCssColorComponentKind
+OfficeIMO.Html.Css.HtmlCssColorFunctionKind
+OfficeIMO.Html.Css.HtmlCssColorFunctionKind.Hsl = 1 -> OfficeIMO.Html.Css.HtmlCssColorFunctionKind
+OfficeIMO.Html.Css.HtmlCssColorFunctionKind.Hwb = 2 -> OfficeIMO.Html.Css.HtmlCssColorFunctionKind
+OfficeIMO.Html.Css.HtmlCssColorFunctionKind.Rgb = 0 -> OfficeIMO.Html.Css.HtmlCssColorFunctionKind
+OfficeIMO.Html.Css.HtmlCssColorFunctionValue
+OfficeIMO.Html.Css.HtmlCssColorFunctionValue.Alpha.get -> OfficeIMO.Html.Css.HtmlCssColorComponent!
+OfficeIMO.Html.Css.HtmlCssColorFunctionValue.Components.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssColorComponent!>!
+OfficeIMO.Html.Css.HtmlCssColorFunctionValue.Kind.get -> OfficeIMO.Html.Css.HtmlCssColorFunctionKind
+OfficeIMO.Html.Css.HtmlCssColorFunctionValue.UsesLegacyCommaSyntax.get -> bool
+OfficeIMO.Html.Css.HtmlCssCombinator
+OfficeIMO.Html.Css.HtmlCssCombinator.Child = 1 -> OfficeIMO.Html.Css.HtmlCssCombinator
+OfficeIMO.Html.Css.HtmlCssCombinator.Descendant = 0 -> OfficeIMO.Html.Css.HtmlCssCombinator
+OfficeIMO.Html.Css.HtmlCssCombinator.NextSibling = 2 -> OfficeIMO.Html.Css.HtmlCssCombinator
+OfficeIMO.Html.Css.HtmlCssCombinator.SubsequentSibling = 3 -> OfficeIMO.Html.Css.HtmlCssCombinator
+OfficeIMO.Html.Css.HtmlCssComponentValue
+OfficeIMO.Html.Css.HtmlCssDeclaration
+OfficeIMO.Html.Css.HtmlCssDeclaration.IsCustomProperty.get -> bool
+OfficeIMO.Html.Css.HtmlCssDeclaration.IsImportant.get -> bool
+OfficeIMO.Html.Css.HtmlCssDeclaration.Name.get -> string!
+OfficeIMO.Html.Css.HtmlCssDeclaration.ValueSpan.get -> OfficeIMO.Html.Css.HtmlCssSourceSpan
+OfficeIMO.Html.Css.HtmlCssDeclaration.ValueText.get -> string!
+OfficeIMO.Html.Css.HtmlCssDeclaration.Values.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssComponentValue!>!
+OfficeIMO.Html.Css.HtmlCssFunctionValue
+OfficeIMO.Html.Css.HtmlCssFunctionValue.IsClosed.get -> bool
+OfficeIMO.Html.Css.HtmlCssFunctionValue.Name.get -> string!
+OfficeIMO.Html.Css.HtmlCssFunctionValue.Values.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssComponentValue!>!
+OfficeIMO.Html.Css.HtmlCssInvalidSyntax
+OfficeIMO.Html.Css.HtmlCssInvalidSyntax.DiagnosticCode.get -> string!
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.CharacterAdvance.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.CharacterAdvance.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerBlockSize.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerBlockSize.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerHeight.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerHeight.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerInlineSize.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerInlineSize.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerWidth.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ContainerWidth.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.DynamicViewportHeight.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.DynamicViewportHeight.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.DynamicViewportWidth.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.DynamicViewportWidth.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.FontSize.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.FontSize.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.HtmlCssLengthResolutionContext() -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.LargeViewportHeight.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.LargeViewportHeight.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.LargeViewportWidth.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.LargeViewportWidth.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.PercentageReference.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.PercentageReference.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.RootFontSize.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.RootFontSize.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.SmallViewportHeight.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.SmallViewportHeight.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.SmallViewportWidth.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.SmallViewportWidth.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.UprightVerticalText.get -> bool
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.UprightVerticalText.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ViewportHeight.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ViewportHeight.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ViewportWidth.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionContext.ViewportWidth.set -> void
+OfficeIMO.Html.Css.HtmlCssLengthResolutionResult
+OfficeIMO.Html.Css.HtmlCssLengthResolutionResult.IsResolved.get -> bool
+OfficeIMO.Html.Css.HtmlCssLengthResolutionResult.Status.get -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionResult.Value.get -> double?
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.IncompatibleType = 7 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.MissingFontSize = 2 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.MissingPercentageReference = 1 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.MissingRootFontSize = 3 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.MissingViewportHeight = 5 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.MissingViewportWidth = 4 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.NonFiniteValue = 6 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus.Resolved = 0 -> OfficeIMO.Html.Css.HtmlCssLengthResolutionStatus
+OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Ch = 32 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cm = 4 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cqb = 28 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cqh = 26 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cqi = 27 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cqmax = 30 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cqmin = 29 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Cqw = 25 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Dvh = 22 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Dvmax = 24 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Dvmin = 23 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Dvw = 21 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Em = 7 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Ex = 31 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.In = 3 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Lvh = 18 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Lvmax = 20 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Lvmin = 19 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Lvw = 17 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Mm = 5 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Pc = 2 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Pt = 1 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Px = 0 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Q = 6 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Rem = 8 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Svh = 14 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Svmax = 16 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Svmin = 15 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Svw = 13 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Vh = 10 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Vmax = 12 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Vmin = 11 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssLengthUnit.Vw = 9 -> OfficeIMO.Html.Css.HtmlCssLengthUnit
+OfficeIMO.Html.Css.HtmlCssMathExpression
+OfficeIMO.Html.Css.HtmlCssMathExpression.CanonicalText.get -> string!
+OfficeIMO.Html.Css.HtmlCssMathExpression.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssMathExpression!>!
+OfficeIMO.Html.Css.HtmlCssMathExpression.IsCalculated.get -> bool
+OfficeIMO.Html.Css.HtmlCssMathExpression.Kind.get -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpression.Type.get -> OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssMathExpression.Unit.get -> OfficeIMO.Html.Css.HtmlCssLengthUnit?
+OfficeIMO.Html.Css.HtmlCssMathExpression.Value.get -> double?
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Add = 1 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Calc = 5 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Clamp = 8 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Divide = 4 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Literal = 0 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Max = 7 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Min = 6 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Multiply = 3 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathExpressionKind.Subtract = 2 -> OfficeIMO.Html.Css.HtmlCssMathExpressionKind
+OfficeIMO.Html.Css.HtmlCssMathOptions
+OfficeIMO.Html.Css.HtmlCssMathOptions.Clone() -> OfficeIMO.Html.Css.HtmlCssMathOptions!
+OfficeIMO.Html.Css.HtmlCssMathOptions.HtmlCssMathOptions() -> void
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxArguments.get -> int
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxArguments.set -> void
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxInputCharacters.get -> int
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxInputCharacters.set -> void
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxNestingDepth.get -> int
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxNestingDepth.set -> void
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxOperations.get -> int
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxOperations.set -> void
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxTokens.get -> int
+OfficeIMO.Html.Css.HtmlCssMathOptions.MaxTokens.set -> void
+OfficeIMO.Html.Css.HtmlCssMathOptionsFluent
+OfficeIMO.Html.Css.HtmlCssMathParseResult
+OfficeIMO.Html.Css.HtmlCssMathParseResult.AuthoredText.get -> string!
+OfficeIMO.Html.Css.HtmlCssMathParseResult.Expression.get -> OfficeIMO.Html.Css.HtmlCssMathExpression?
+OfficeIMO.Html.Css.HtmlCssMathParseResult.IsParsed.get -> bool
+OfficeIMO.Html.Css.HtmlCssMathParseResult.Status.get -> OfficeIMO.Html.Css.HtmlCssMathParseStatus
+OfficeIMO.Html.Css.HtmlCssMathParseStatus
+OfficeIMO.Html.Css.HtmlCssMathParseStatus.IncompatibleTypes = 3 -> OfficeIMO.Html.Css.HtmlCssMathParseStatus
+OfficeIMO.Html.Css.HtmlCssMathParseStatus.InvalidSyntax = 1 -> OfficeIMO.Html.Css.HtmlCssMathParseStatus
+OfficeIMO.Html.Css.HtmlCssMathParseStatus.Parsed = 0 -> OfficeIMO.Html.Css.HtmlCssMathParseStatus
+OfficeIMO.Html.Css.HtmlCssMathParseStatus.UnsupportedValue = 2 -> OfficeIMO.Html.Css.HtmlCssMathParseStatus
+OfficeIMO.Html.Css.HtmlCssMathParser
+OfficeIMO.Html.Css.HtmlCssMathResolver
+OfficeIMO.Html.Css.HtmlCssNamespaceContext
+OfficeIMO.Html.Css.HtmlCssNamespaceContext.DefaultNamespaceUri.get -> string?
+OfficeIMO.Html.Css.HtmlCssNamespaceContext.HtmlCssNamespaceContext(string? defaultNamespaceUri = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? prefixes = null) -> void
+OfficeIMO.Html.Css.HtmlCssNamespaceContext.Prefixes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Html.Css.HtmlCssNamespaceContext.TryGetNamespaceUri(string! prefix, out string! namespaceUri) -> bool
+OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssNumericType.Length = 2 -> OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssNumericType.LengthPercentage = 3 -> OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssNumericType.Number = 0 -> OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssNumericType.Percentage = 1 -> OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssNumericValue
+OfficeIMO.Html.Css.HtmlCssNumericValue.IsCalculated.get -> bool
+OfficeIMO.Html.Css.HtmlCssNumericValue.Type.get -> OfficeIMO.Html.Css.HtmlCssNumericType
+OfficeIMO.Html.Css.HtmlCssNumericValue.Value.get -> double
+OfficeIMO.Html.Css.HtmlCssPropertyCatalog
+OfficeIMO.Html.Css.HtmlCssPropertyDefinition
+OfficeIMO.Html.Css.HtmlCssPropertyDefinition.InitialValue.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyDefinition.IsInherited.get -> bool
+OfficeIMO.Html.Css.HtmlCssPropertyDefinition.Name.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyDefinition.ValueSyntax.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.AuthoredValue.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.Definition.get -> OfficeIMO.Html.Css.HtmlCssPropertyDefinition?
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.IsAccepted.get -> bool
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.IsImportant.get -> bool
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.PropertyName.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.Status.get -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParseResult.Value.get -> OfficeIMO.Html.Css.HtmlCssPropertyValue?
+OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParseStatus.Deferred = 1 -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParseStatus.InvalidSyntax = 4 -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParseStatus.Parsed = 0 -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParseStatus.UnknownProperty = 2 -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParseStatus.UnsupportedValue = 3 -> OfficeIMO.Html.Css.HtmlCssPropertyParseStatus
+OfficeIMO.Html.Css.HtmlCssPropertyParser
+OfficeIMO.Html.Css.HtmlCssPropertyValue
+OfficeIMO.Html.Css.HtmlCssPropertyValue.AuthoredText.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyValue.CanonicalText.get -> string!
+OfficeIMO.Html.Css.HtmlCssPropertyValue.ColorFunction.get -> OfficeIMO.Html.Css.HtmlCssColorFunctionValue?
+OfficeIMO.Html.Css.HtmlCssPropertyValue.CssWideKeyword.get -> OfficeIMO.Html.Css.HtmlCssWideKeyword?
+OfficeIMO.Html.Css.HtmlCssPropertyValue.Kind.get -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValue.MathExpression.get -> OfficeIMO.Html.Css.HtmlCssMathExpression?
+OfficeIMO.Html.Css.HtmlCssPropertyValue.Number.get -> double?
+OfficeIMO.Html.Css.HtmlCssPropertyValue.NumericValue.get -> OfficeIMO.Html.Css.HtmlCssNumericValue?
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.Calculation = 5 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.ColorFunction = 10 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.CssWideKeyword = 0 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.CurrentColor = 9 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.DeferredFunction = 11 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.HexColor = 6 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.Keyword = 1 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.Length = 4 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.NamedColor = 7 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.Number = 2 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.Percentage = 3 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssPropertyValueKind.SystemColor = 8 -> OfficeIMO.Html.Css.HtmlCssPropertyValueKind
+OfficeIMO.Html.Css.HtmlCssQualifiedRule
+OfficeIMO.Html.Css.HtmlCssRule
+OfficeIMO.Html.Css.HtmlCssRule.Block.get -> OfficeIMO.Html.Css.HtmlCssSimpleBlock?
+OfficeIMO.Html.Css.HtmlCssRule.Contents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssSyntaxNode!>!
+OfficeIMO.Html.Css.HtmlCssRule.Declarations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssDeclaration!>!
+OfficeIMO.Html.Css.HtmlCssRule.Prelude.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssComponentValue!>!
+OfficeIMO.Html.Css.HtmlCssRule.PreludeText.get -> string!
+OfficeIMO.Html.Css.HtmlCssRule.Rules.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssRule!>!
+OfficeIMO.Html.Css.HtmlCssSelector
+OfficeIMO.Html.Css.HtmlCssSelector.Combinators.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssCombinator>!
+OfficeIMO.Html.Css.HtmlCssSelector.CompoundCount.get -> int
+OfficeIMO.Html.Css.HtmlCssSelector.Matches(OfficeIMO.Html.Dom.HtmlElement! element, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+OfficeIMO.Html.Css.HtmlCssSelector.Source.get -> string!
+OfficeIMO.Html.Css.HtmlCssSelector.Specificity.get -> OfficeIMO.Html.Css.HtmlCssSelectorSpecificity
+OfficeIMO.Html.Css.HtmlCssSelectorList
+OfficeIMO.Html.Css.HtmlCssSelectorList.Matches(OfficeIMO.Html.Dom.HtmlElement! element, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+OfficeIMO.Html.Css.HtmlCssSelectorList.Selectors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssSelector!>!
+OfficeIMO.Html.Css.HtmlCssSelectorList.Source.get -> string!
+OfficeIMO.Html.Css.HtmlCssSelectorListParseResult
+OfficeIMO.Html.Css.HtmlCssSelectorListParseResult.IsSupported.get -> bool
+OfficeIMO.Html.Css.HtmlCssSelectorListParseResult.Reason.get -> string?
+OfficeIMO.Html.Css.HtmlCssSelectorListParseResult.SelectorList.get -> OfficeIMO.Html.Css.HtmlCssSelectorList?
+OfficeIMO.Html.Css.HtmlCssSelectorListParseResult.Source.get -> string!
+OfficeIMO.Html.Css.HtmlCssSelectorListParseResult.Status.get -> OfficeIMO.Html.Css.HtmlCssSelectorParseStatus
+OfficeIMO.Html.Css.HtmlCssSelectorOptions
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.HtmlCssSelectorOptions() -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxCompounds.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxCompounds.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxInputCharacters.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxInputCharacters.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxNestingDepth.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxNestingDepth.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxSelectors.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxSelectors.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxSimpleSelectors.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxSimpleSelectors.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxTokens.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.MaxTokens.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.Namespaces.get -> OfficeIMO.Html.Css.HtmlCssNamespaceContext?
+OfficeIMO.Html.Css.HtmlCssSelectorOptions.Namespaces.set -> void
+OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent
+OfficeIMO.Html.Css.HtmlCssSelectorParseResult
+OfficeIMO.Html.Css.HtmlCssSelectorParseResult.IsSupported.get -> bool
+OfficeIMO.Html.Css.HtmlCssSelectorParseResult.Reason.get -> string?
+OfficeIMO.Html.Css.HtmlCssSelectorParseResult.Selector.get -> OfficeIMO.Html.Css.HtmlCssSelector?
+OfficeIMO.Html.Css.HtmlCssSelectorParseResult.Source.get -> string!
+OfficeIMO.Html.Css.HtmlCssSelectorParseResult.Status.get -> OfficeIMO.Html.Css.HtmlCssSelectorParseStatus
+OfficeIMO.Html.Css.HtmlCssSelectorParseStatus
+OfficeIMO.Html.Css.HtmlCssSelectorParseStatus.InvalidSyntax = 2 -> OfficeIMO.Html.Css.HtmlCssSelectorParseStatus
+OfficeIMO.Html.Css.HtmlCssSelectorParseStatus.Parsed = 0 -> OfficeIMO.Html.Css.HtmlCssSelectorParseStatus
+OfficeIMO.Html.Css.HtmlCssSelectorParseStatus.Unsupported = 1 -> OfficeIMO.Html.Css.HtmlCssSelectorParseStatus
+OfficeIMO.Html.Css.HtmlCssSelectorParser
+OfficeIMO.Html.Css.HtmlCssSelectorSpecificity
+OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.Classes.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.Equals(OfficeIMO.Html.Css.HtmlCssSelectorSpecificity other) -> bool
+OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.HtmlCssSelectorSpecificity() -> void
+OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.Ids.get -> int
+OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.Types.get -> int
+OfficeIMO.Html.Css.HtmlCssSimpleBlock
+OfficeIMO.Html.Css.HtmlCssSimpleBlock.ClosingKind.get -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssSimpleBlock.IsClosed.get -> bool
+OfficeIMO.Html.Css.HtmlCssSimpleBlock.OpeningKind.get -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssSimpleBlock.Values.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssComponentValue!>!
+OfficeIMO.Html.Css.HtmlCssSourcePosition
+OfficeIMO.Html.Css.HtmlCssSourcePosition.Column.get -> int
+OfficeIMO.Html.Css.HtmlCssSourcePosition.HtmlCssSourcePosition() -> void
+OfficeIMO.Html.Css.HtmlCssSourcePosition.Line.get -> int
+OfficeIMO.Html.Css.HtmlCssSourcePosition.Offset.get -> int
+OfficeIMO.Html.Css.HtmlCssSourceSpan
+OfficeIMO.Html.Css.HtmlCssSourceSpan.End.get -> int
+OfficeIMO.Html.Css.HtmlCssSourceSpan.Equals(OfficeIMO.Html.Css.HtmlCssSourceSpan other) -> bool
+OfficeIMO.Html.Css.HtmlCssSourceSpan.GetText(string! source) -> string!
+OfficeIMO.Html.Css.HtmlCssSourceSpan.HtmlCssSourceSpan() -> void
+OfficeIMO.Html.Css.HtmlCssSourceSpan.HtmlCssSourceSpan(int offset, int length) -> void
+OfficeIMO.Html.Css.HtmlCssSourceSpan.Length.get -> int
+OfficeIMO.Html.Css.HtmlCssSourceSpan.Offset.get -> int
+OfficeIMO.Html.Css.HtmlCssSpecificity
+OfficeIMO.Html.Css.HtmlCssSpecificity.Classes.get -> int
+OfficeIMO.Html.Css.HtmlCssSpecificity.Equals(OfficeIMO.Html.Css.HtmlCssSpecificity other) -> bool
+OfficeIMO.Html.Css.HtmlCssSpecificity.HtmlCssSpecificity() -> void
+OfficeIMO.Html.Css.HtmlCssSpecificity.HtmlCssSpecificity(int ids, int classes, int types) -> void
+OfficeIMO.Html.Css.HtmlCssSpecificity.Ids.get -> int
+OfficeIMO.Html.Css.HtmlCssSpecificity.Types.get -> int
+OfficeIMO.Html.Css.HtmlCssStyleBlock
+OfficeIMO.Html.Css.HtmlCssStyleBlock.Declarations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssDeclaration!>!
+OfficeIMO.Html.Css.HtmlCssStyleSheet
+OfficeIMO.Html.Css.HtmlCssStyleSheet.Rules.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssRule!>!
+OfficeIMO.Html.Css.HtmlCssSyntaxDiagnostic
+OfficeIMO.Html.Css.HtmlCssSyntaxDiagnostic.Code.get -> string!
+OfficeIMO.Html.Css.HtmlCssSyntaxDiagnostic.Message.get -> string!
+OfficeIMO.Html.Css.HtmlCssSyntaxDiagnostic.Span.get -> OfficeIMO.Html.Css.HtmlCssSourceSpan
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument.Contents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssSyntaxNode!>!
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssSyntaxDiagnostic!>!
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument.GetPosition(int offset) -> OfficeIMO.Html.Css.HtmlCssSourcePosition
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument.Source.get -> string!
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument.ToCss() -> string!
+OfficeIMO.Html.Css.HtmlCssSyntaxDocument.Tokens.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssToken>!
+OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.AtRule = 3 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.Declaration = 5 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.Function = 1 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.Invalid = 6 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.QualifiedRule = 4 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.SimpleBlock = 2 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxKind.Token = 0 -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxNode
+OfficeIMO.Html.Css.HtmlCssSyntaxNode.GetText() -> string!
+OfficeIMO.Html.Css.HtmlCssSyntaxNode.Kind.get -> OfficeIMO.Html.Css.HtmlCssSyntaxKind
+OfficeIMO.Html.Css.HtmlCssSyntaxNode.Span.get -> OfficeIMO.Html.Css.HtmlCssSourceSpan
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.Clone() -> OfficeIMO.Html.Css.HtmlCssSyntaxOptions!
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.HtmlCssSyntaxOptions() -> void
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxInputCharacters.get -> int?
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxInputCharacters.set -> void
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxNestingDepth.get -> int?
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxNestingDepth.set -> void
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxSyntaxNodes.get -> int?
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxSyntaxNodes.set -> void
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxTokens.get -> int?
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.MaxTokens.set -> void
+OfficeIMO.Html.Css.HtmlCssSyntaxOptions.Validate() -> void
+OfficeIMO.Html.Css.HtmlCssSyntaxOptionsFluent
+OfficeIMO.Html.Css.HtmlCssSyntaxParser
+OfficeIMO.Html.Css.HtmlCssToken
+OfficeIMO.Html.Css.HtmlCssToken.GetText(string! source) -> string!
+OfficeIMO.Html.Css.HtmlCssToken.HtmlCssToken() -> void
+OfficeIMO.Html.Css.HtmlCssToken.IsIdentifierHash.get -> bool
+OfficeIMO.Html.Css.HtmlCssToken.Kind.get -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssToken.Length.get -> int
+OfficeIMO.Html.Css.HtmlCssToken.Offset.get -> int
+OfficeIMO.Html.Css.HtmlCssToken.Value.get -> string?
+OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.AtKeyword = 2 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.BadString = 5 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.BadUrl = 7 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Cdc = 23 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Cdo = 22 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.CloseBrace = 21 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.CloseBracket = 19 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.CloseParenthesis = 17 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Colon = 13 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Comma = 15 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Comment = 12 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Delimiter = 24 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Dimension = 10 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.EndOfFile = 25 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Function = 1 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Hash = 3 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Identifier = 0 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Number = 8 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.OpenBrace = 20 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.OpenBracket = 18 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.OpenParenthesis = 16 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Percentage = 9 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Semicolon = 14 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.String = 4 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Url = 6 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenKind.Whitespace = 11 -> OfficeIMO.Html.Css.HtmlCssTokenKind
+OfficeIMO.Html.Css.HtmlCssTokenValue
+OfficeIMO.Html.Css.HtmlCssTokenValue.Token.get -> OfficeIMO.Html.Css.HtmlCssToken
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.Clone() -> OfficeIMO.Html.Css.HtmlCssTokenizationOptions!
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.HtmlCssTokenizationOptions() -> void
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.MaxInputCharacters.get -> int?
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.MaxInputCharacters.set -> void
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.MaxTokens.get -> int?
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.MaxTokens.set -> void
+OfficeIMO.Html.Css.HtmlCssTokenizationOptions.Validate() -> void
+OfficeIMO.Html.Css.HtmlCssTokenizationOptionsFluent
+OfficeIMO.Html.Css.HtmlCssWideKeyword
+OfficeIMO.Html.Css.HtmlCssWideKeyword.Inherit = 1 -> OfficeIMO.Html.Css.HtmlCssWideKeyword
+OfficeIMO.Html.Css.HtmlCssWideKeyword.Initial = 0 -> OfficeIMO.Html.Css.HtmlCssWideKeyword
+OfficeIMO.Html.Css.HtmlCssWideKeyword.Revert = 3 -> OfficeIMO.Html.Css.HtmlCssWideKeyword
+OfficeIMO.Html.Css.HtmlCssWideKeyword.RevertLayer = 4 -> OfficeIMO.Html.Css.HtmlCssWideKeyword
+OfficeIMO.Html.Css.HtmlCssWideKeyword.Unset = 2 -> OfficeIMO.Html.Css.HtmlCssWideKeyword
+OfficeIMO.Html.Dom.HtmlAttribute
+OfficeIMO.Html.Dom.HtmlAttribute.HtmlAttribute(string! name, string! value, string? namespaceUri = null) -> void
+OfficeIMO.Html.Dom.HtmlAttribute.LocalName.get -> string!
+OfficeIMO.Html.Dom.HtmlAttribute.Name.get -> string!
+OfficeIMO.Html.Dom.HtmlAttribute.NamespaceUri.get -> string!
+OfficeIMO.Html.Dom.HtmlAttribute.Prefix.get -> string!
+OfficeIMO.Html.Dom.HtmlAttribute.Value.get -> string!
+OfficeIMO.Html.Dom.HtmlDocument
+OfficeIMO.Html.Dom.HtmlDocument.Body.get -> OfficeIMO.Html.Dom.HtmlElement?
+OfficeIMO.Html.Dom.HtmlDocument.Clone() -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Dom.HtmlDocument.CloneAttached(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Dom.HtmlDocument.CreateComment(string! text) -> OfficeIMO.Html.Dom.HtmlNode!
+OfficeIMO.Html.Dom.HtmlDocument.CreateDocumentType(string! name, string! publicIdentifier = "", string! systemIdentifier = "") -> OfficeIMO.Html.Dom.HtmlDocumentType!
+OfficeIMO.Html.Dom.HtmlDocument.CreateElement(string! localName, string! namespaceUri = "http://www.w3.org/1999/xhtml", string? prefix = null) -> OfficeIMO.Html.Dom.HtmlElement!
+OfficeIMO.Html.Dom.HtmlDocument.CreateFragment() -> OfficeIMO.Html.Dom.HtmlDocumentFragment!
+OfficeIMO.Html.Dom.HtmlDocument.CreateTextNode(string! text) -> OfficeIMO.Html.Dom.HtmlNode!
+OfficeIMO.Html.Dom.HtmlDocument.DocumentElement.get -> OfficeIMO.Html.Dom.HtmlElement?
+OfficeIMO.Html.Dom.HtmlDocument.Edit(System.Action<OfficeIMO.Html.Dom.HtmlDocument!>! edit) -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Dom.HtmlDocument.Freeze() -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Dom.HtmlDocument.GetNode(int nodeId) -> OfficeIMO.Html.Dom.HtmlNode?
+OfficeIMO.Html.Dom.HtmlDocument.GetOrCreateTemplateContent(OfficeIMO.Html.Dom.HtmlElement! template) -> OfficeIMO.Html.Dom.HtmlDocumentFragment!
+OfficeIMO.Html.Dom.HtmlDocument.Head.get -> OfficeIMO.Html.Dom.HtmlElement?
+OfficeIMO.Html.Dom.HtmlDocument.ImportNode(OfficeIMO.Html.Dom.HtmlNode! source, bool deep = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Dom.HtmlNode!
+OfficeIMO.Html.Dom.HtmlDocument.IsReadOnly.get -> bool
+OfficeIMO.Html.Dom.HtmlDocument.Mode.get -> OfficeIMO.Html.Dom.HtmlDocumentMode
+OfficeIMO.Html.Dom.HtmlDocument.ProviderId.get -> string!
+OfficeIMO.Html.Dom.HtmlDocument.Revision.get -> long
+OfficeIMO.Html.Dom.HtmlDocument.Services.get -> OfficeIMO.Html.Dom.IHtmlDomServices!
+OfficeIMO.Html.Dom.HtmlDocument.SetSourceIndex(OfficeIMO.Html.Dom.HtmlNode! node, int? sourceIndex) -> void
+OfficeIMO.Html.Dom.HtmlDocument.SnapshotId.get -> System.Guid
+OfficeIMO.Html.Dom.HtmlDocumentFragment
+OfficeIMO.Html.Dom.HtmlDocumentMode
+OfficeIMO.Html.Dom.HtmlDocumentMode.LimitedQuirks = 1 -> OfficeIMO.Html.Dom.HtmlDocumentMode
+OfficeIMO.Html.Dom.HtmlDocumentMode.Quirks = 2 -> OfficeIMO.Html.Dom.HtmlDocumentMode
+OfficeIMO.Html.Dom.HtmlDocumentMode.Standards = 0 -> OfficeIMO.Html.Dom.HtmlDocumentMode
+OfficeIMO.Html.Dom.HtmlDocumentType
+OfficeIMO.Html.Dom.HtmlDocumentType.Name.get -> string!
+OfficeIMO.Html.Dom.HtmlDocumentType.PublicIdentifier.get -> string!
+OfficeIMO.Html.Dom.HtmlDocumentType.SystemIdentifier.get -> string!
+OfficeIMO.Html.Dom.HtmlElement
+OfficeIMO.Html.Dom.HtmlElement.Attributes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Dom.HtmlAttribute!>!
+OfficeIMO.Html.Dom.HtmlElement.ClassList.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Dom.HtmlElement.ClassName.get -> string!
+OfficeIMO.Html.Dom.HtmlElement.Closest(string! selector) -> OfficeIMO.Html.Dom.HtmlElement?
+OfficeIMO.Html.Dom.HtmlElement.FormState.get -> OfficeIMO.Html.Dom.HtmlFormControlState?
+OfficeIMO.Html.Dom.HtmlElement.FormState.set -> void
+OfficeIMO.Html.Dom.HtmlElement.GetAttribute(string! name) -> string?
+OfficeIMO.Html.Dom.HtmlElement.GetAttribute(string! namespaceUri, string! localName) -> string?
+OfficeIMO.Html.Dom.HtmlElement.HasAttribute(string! name) -> bool
+OfficeIMO.Html.Dom.HtmlElement.Id.get -> string!
+OfficeIMO.Html.Dom.HtmlElement.LocalName.get -> string!
+OfficeIMO.Html.Dom.HtmlElement.Matches(string! selector) -> bool
+OfficeIMO.Html.Dom.HtmlElement.NamespaceUri.get -> string!
+OfficeIMO.Html.Dom.HtmlElement.Prefix.get -> string!
+OfficeIMO.Html.Dom.HtmlElement.RemoveAttribute(string! name) -> void
+OfficeIMO.Html.Dom.HtmlElement.RemoveAttribute(string! namespaceUri, string! localName) -> void
+OfficeIMO.Html.Dom.HtmlElement.SetAttribute(OfficeIMO.Html.Dom.HtmlAttribute! replacement) -> void
+OfficeIMO.Html.Dom.HtmlElement.SetAttribute(string! name, string! value, string? namespaceUri = null) -> void
+OfficeIMO.Html.Dom.HtmlElement.TemplateContent.get -> OfficeIMO.Html.Dom.HtmlDocumentFragment?
+OfficeIMO.Html.Dom.HtmlFormControlState
+OfficeIMO.Html.Dom.HtmlFormControlState.HtmlFormControlState(OfficeIMO.Html.Dom.HtmlFormControlStateKind kind, string? value = null, bool isChecked = false, bool isIndeterminate = false, bool isSelected = false) -> void
+OfficeIMO.Html.Dom.HtmlFormControlState.IsChecked.get -> bool
+OfficeIMO.Html.Dom.HtmlFormControlState.IsIndeterminate.get -> bool
+OfficeIMO.Html.Dom.HtmlFormControlState.IsSelected.get -> bool
+OfficeIMO.Html.Dom.HtmlFormControlState.Kind.get -> OfficeIMO.Html.Dom.HtmlFormControlStateKind
+OfficeIMO.Html.Dom.HtmlFormControlState.Value.get -> string?
+OfficeIMO.Html.Dom.HtmlFormControlStateKind
+OfficeIMO.Html.Dom.HtmlFormControlStateKind.Input = 0 -> OfficeIMO.Html.Dom.HtmlFormControlStateKind
+OfficeIMO.Html.Dom.HtmlFormControlStateKind.Option = 3 -> OfficeIMO.Html.Dom.HtmlFormControlStateKind
+OfficeIMO.Html.Dom.HtmlFormControlStateKind.Select = 2 -> OfficeIMO.Html.Dom.HtmlFormControlStateKind
+OfficeIMO.Html.Dom.HtmlFormControlStateKind.TextArea = 1 -> OfficeIMO.Html.Dom.HtmlFormControlStateKind
+OfficeIMO.Html.Dom.HtmlNode
+OfficeIMO.Html.Dom.HtmlNode.AppendChild(OfficeIMO.Html.Dom.HtmlNode! child) -> OfficeIMO.Html.Dom.HtmlNode!
+OfficeIMO.Html.Dom.HtmlNode.ChildNodes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Dom.HtmlNode!>!
+OfficeIMO.Html.Dom.HtmlNode.Children.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Html.Dom.HtmlElement!>!
+OfficeIMO.Html.Dom.HtmlNode.Descendants() -> System.Collections.Generic.IEnumerable<OfficeIMO.Html.Dom.HtmlNode!>!
+OfficeIMO.Html.Dom.HtmlNode.Document.get -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Dom.HtmlNode.FirstChild.get -> OfficeIMO.Html.Dom.HtmlNode?
+OfficeIMO.Html.Dom.HtmlNode.InnerHtml.get -> string!
+OfficeIMO.Html.Dom.HtmlNode.Kind.get -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNode.NextSibling.get -> OfficeIMO.Html.Dom.HtmlNode?
+OfficeIMO.Html.Dom.HtmlNode.NodeId.get -> int
+OfficeIMO.Html.Dom.HtmlNode.OuterHtml.get -> string!
+OfficeIMO.Html.Dom.HtmlNode.Parent.get -> OfficeIMO.Html.Dom.HtmlNode?
+OfficeIMO.Html.Dom.HtmlNode.ParentElement.get -> OfficeIMO.Html.Dom.HtmlElement?
+OfficeIMO.Html.Dom.HtmlNode.PreviousSibling.get -> OfficeIMO.Html.Dom.HtmlNode?
+OfficeIMO.Html.Dom.HtmlNode.QuerySelector(string! selector) -> OfficeIMO.Html.Dom.HtmlElement?
+OfficeIMO.Html.Dom.HtmlNode.QuerySelectorAll(string! selector) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Dom.HtmlElement!>!
+OfficeIMO.Html.Dom.HtmlNode.Remove() -> void
+OfficeIMO.Html.Dom.HtmlNode.SourceIndex.get -> int?
+OfficeIMO.Html.Dom.HtmlNode.TextContent.get -> string!
+OfficeIMO.Html.Dom.HtmlNode.TextContent.set -> void
+OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNodeKind.Comment = 3 -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNodeKind.Document = 0 -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNodeKind.DocumentFragment = 5 -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNodeKind.DocumentType = 4 -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNodeKind.Element = 1 -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlNodeKind.Text = 2 -> OfficeIMO.Html.Dom.HtmlNodeKind
+OfficeIMO.Html.Dom.HtmlParseOptions
+OfficeIMO.Html.Dom.HtmlParseOptions.Clone() -> OfficeIMO.Html.Dom.HtmlParseOptions!
+OfficeIMO.Html.Dom.HtmlParseOptions.HtmlParseOptions() -> void
+OfficeIMO.Html.Dom.HtmlParseOptions.MaxDepth.get -> int?
+OfficeIMO.Html.Dom.HtmlParseOptions.MaxDepth.set -> void
+OfficeIMO.Html.Dom.HtmlParseOptions.MaxInputCharacters.get -> int?
+OfficeIMO.Html.Dom.HtmlParseOptions.MaxInputCharacters.set -> void
+OfficeIMO.Html.Dom.HtmlParseOptions.MaxNodes.get -> int?
+OfficeIMO.Html.Dom.HtmlParseOptions.MaxNodes.set -> void
+OfficeIMO.Html.Dom.HtmlParseOptions.Validate() -> void
+OfficeIMO.Html.Dom.HtmlParseOptionsFluent
+OfficeIMO.Html.Dom.IHtmlDomServices
+OfficeIMO.Html.Dom.IHtmlDomServices.Matches(OfficeIMO.Html.Dom.HtmlElement! element, string! selector) -> bool
+OfficeIMO.Html.Dom.IHtmlDomServices.QuerySelectorAll(OfficeIMO.Html.Dom.HtmlNode! scope, string! selector) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Dom.HtmlElement!>!
+OfficeIMO.Html.Dom.IHtmlDomServices.Serialize(OfficeIMO.Html.Dom.HtmlNode! node, bool childrenOnly = false) -> string!
+OfficeIMO.Html.Dom.IHtmlEncodingProvider
+OfficeIMO.Html.Dom.IHtmlEncodingProvider.ResolveLabel(string! label) -> System.Text.Encoding?
+OfficeIMO.Html.Dom.IHtmlEncodingProvider.ResolveMetaContent(string! content) -> System.Text.Encoding?
+OfficeIMO.Html.Dom.IHtmlParserProvider
+OfficeIMO.Html.Dom.IHtmlParserProvider.Id.get -> string!
+OfficeIMO.Html.Dom.IHtmlParserProvider.ParseDocument(string! source, OfficeIMO.Html.Dom.HtmlParseOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Dom.IHtmlParserProvider.ParseFragment(string! source, OfficeIMO.Html.Dom.HtmlElement! contextElement, OfficeIMO.Html.Dom.HtmlParseOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Dom.HtmlDocumentFragment!
+OfficeIMO.Html.HtmlLimitExceededException
+OfficeIMO.Html.HtmlLimitExceededException.Actual.get -> long?
+OfficeIMO.Html.HtmlLimitExceededException.HtmlLimitExceededException(string! owner, string! limitName, long? limit, long? actual = null, string? message = null, System.Exception? innerException = null) -> void
+OfficeIMO.Html.HtmlLimitExceededException.Limit.get -> long?
+OfficeIMO.Html.HtmlLimitExceededException.LimitName.get -> string!
+OfficeIMO.Html.HtmlLimitExceededException.Owner.get -> string!
+const OfficeIMO.Html.Dom.HtmlElement.HtmlNamespace = "http://www.w3.org/1999/xhtml" -> string!
+override OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.Equals(object? obj) -> bool
+override OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.GetHashCode() -> int
+override OfficeIMO.Html.Css.HtmlCssSelectorSpecificity.ToString() -> string!
+override OfficeIMO.Html.Css.HtmlCssSourcePosition.ToString() -> string!
+override OfficeIMO.Html.Css.HtmlCssSourceSpan.Equals(object? obj) -> bool
+override OfficeIMO.Html.Css.HtmlCssSourceSpan.GetHashCode() -> int
+override OfficeIMO.Html.Css.HtmlCssSourceSpan.ToString() -> string!
+override OfficeIMO.Html.Css.HtmlCssSpecificity.Equals(object? obj) -> bool
+override OfficeIMO.Html.Css.HtmlCssSpecificity.GetHashCode() -> int
+override OfficeIMO.Html.Css.HtmlCssSpecificity.ToString() -> string!
+override OfficeIMO.Html.Css.HtmlCssSyntaxDocument.ToString() -> string!
+override OfficeIMO.Html.Css.HtmlCssSyntaxNode.ToString() -> string!
+override OfficeIMO.Html.Dom.HtmlDocumentType.NodeName.get -> string!
+override OfficeIMO.Html.Dom.HtmlElement.NodeName.get -> string!
+static OfficeIMO.Html.Css.HtmlCssMathOptionsFluent.MaxArguments(this OfficeIMO.Html.Css.HtmlCssMathOptions! htmlCssMathOptions, int value) -> OfficeIMO.Html.Css.HtmlCssMathOptions!
+static OfficeIMO.Html.Css.HtmlCssMathOptionsFluent.MaxInputCharacters(this OfficeIMO.Html.Css.HtmlCssMathOptions! htmlCssMathOptions, int value) -> OfficeIMO.Html.Css.HtmlCssMathOptions!
+static OfficeIMO.Html.Css.HtmlCssMathOptionsFluent.MaxNestingDepth(this OfficeIMO.Html.Css.HtmlCssMathOptions! htmlCssMathOptions, int value) -> OfficeIMO.Html.Css.HtmlCssMathOptions!
+static OfficeIMO.Html.Css.HtmlCssMathOptionsFluent.MaxOperations(this OfficeIMO.Html.Css.HtmlCssMathOptions! htmlCssMathOptions, int value) -> OfficeIMO.Html.Css.HtmlCssMathOptions!
+static OfficeIMO.Html.Css.HtmlCssMathOptionsFluent.MaxTokens(this OfficeIMO.Html.Css.HtmlCssMathOptions! htmlCssMathOptions, int value) -> OfficeIMO.Html.Css.HtmlCssMathOptions!
+static OfficeIMO.Html.Css.HtmlCssMathParser.ParseLengthPercentage(string! source, OfficeIMO.Html.Css.HtmlCssMathOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssMathParseResult!
+static OfficeIMO.Html.Css.HtmlCssMathResolver.ResolveLength(OfficeIMO.Html.Css.HtmlCssMathExpression! expression, OfficeIMO.Html.Css.HtmlCssLengthResolutionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssLengthResolutionResult!
+static OfficeIMO.Html.Css.HtmlCssNamespaceContext.FromStyleSheet(OfficeIMO.Html.Css.HtmlCssStyleSheet! styleSheet) -> OfficeIMO.Html.Css.HtmlCssNamespaceContext!
+static OfficeIMO.Html.Css.HtmlCssPropertyCatalog.All.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Css.HtmlCssPropertyDefinition!>!
+static OfficeIMO.Html.Css.HtmlCssPropertyCatalog.TryGet(string! propertyName, out OfficeIMO.Html.Css.HtmlCssPropertyDefinition? definition) -> bool
+static OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(OfficeIMO.Html.Css.HtmlCssDeclaration! declaration, OfficeIMO.Html.Css.HtmlCssTokenizationOptions? options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssPropertyParseResult!
+static OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(OfficeIMO.Html.Css.HtmlCssDeclaration! declaration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssPropertyParseResult!
+static OfficeIMO.Html.Css.HtmlCssPropertyParser.Parse(string! propertyName, string! value, OfficeIMO.Html.Css.HtmlCssTokenizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssPropertyParseResult!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.MaxCompounds(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, int value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.MaxInputCharacters(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, int value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.MaxNestingDepth(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, int value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.MaxSelectors(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, int value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.MaxSimpleSelectors(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, int value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.MaxTokens(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, int value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorOptionsFluent.Namespaces(this OfficeIMO.Html.Css.HtmlCssSelectorOptions! htmlCssSelectorOptions, OfficeIMO.Html.Css.HtmlCssNamespaceContext? value) -> OfficeIMO.Html.Css.HtmlCssSelectorOptions!
+static OfficeIMO.Html.Css.HtmlCssSelectorParser.Parse(string! selector, OfficeIMO.Html.Css.HtmlCssSelectorOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssSelectorParseResult!
+static OfficeIMO.Html.Css.HtmlCssSelectorParser.ParseList(string! selectorList, OfficeIMO.Html.Css.HtmlCssSelectorOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssSelectorListParseResult!
+static OfficeIMO.Html.Css.HtmlCssSyntaxOptionsFluent.MaxInputCharacters(this OfficeIMO.Html.Css.HtmlCssSyntaxOptions! htmlCssSyntaxOptions, int? value) -> OfficeIMO.Html.Css.HtmlCssSyntaxOptions!
+static OfficeIMO.Html.Css.HtmlCssSyntaxOptionsFluent.MaxNestingDepth(this OfficeIMO.Html.Css.HtmlCssSyntaxOptions! htmlCssSyntaxOptions, int? value) -> OfficeIMO.Html.Css.HtmlCssSyntaxOptions!
+static OfficeIMO.Html.Css.HtmlCssSyntaxOptionsFluent.MaxSyntaxNodes(this OfficeIMO.Html.Css.HtmlCssSyntaxOptions! htmlCssSyntaxOptions, int? value) -> OfficeIMO.Html.Css.HtmlCssSyntaxOptions!
+static OfficeIMO.Html.Css.HtmlCssSyntaxOptionsFluent.MaxTokens(this OfficeIMO.Html.Css.HtmlCssSyntaxOptions! htmlCssSyntaxOptions, int? value) -> OfficeIMO.Html.Css.HtmlCssSyntaxOptions!
+static OfficeIMO.Html.Css.HtmlCssSyntaxParser.ParseStyleBlock(string! source, OfficeIMO.Html.Css.HtmlCssSyntaxOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssStyleBlock!
+static OfficeIMO.Html.Css.HtmlCssSyntaxParser.ParseStyleSheet(string! source, OfficeIMO.Html.Css.HtmlCssSyntaxOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Css.HtmlCssStyleSheet!
+static OfficeIMO.Html.Css.HtmlCssTokenizationOptionsFluent.MaxInputCharacters(this OfficeIMO.Html.Css.HtmlCssTokenizationOptions! htmlCssTokenizationOptions, int? value) -> OfficeIMO.Html.Css.HtmlCssTokenizationOptions!
+static OfficeIMO.Html.Css.HtmlCssTokenizationOptionsFluent.MaxTokens(this OfficeIMO.Html.Css.HtmlCssTokenizationOptions! htmlCssTokenizationOptions, int? value) -> OfficeIMO.Html.Css.HtmlCssTokenizationOptions!
+static OfficeIMO.Html.Dom.HtmlParseOptionsFluent.MaxDepth(this OfficeIMO.Html.Dom.HtmlParseOptions! htmlParseOptions, int? value) -> OfficeIMO.Html.Dom.HtmlParseOptions!
+static OfficeIMO.Html.Dom.HtmlParseOptionsFluent.MaxInputCharacters(this OfficeIMO.Html.Dom.HtmlParseOptions! htmlParseOptions, int? value) -> OfficeIMO.Html.Dom.HtmlParseOptions!
+static OfficeIMO.Html.Dom.HtmlParseOptionsFluent.MaxNodes(this OfficeIMO.Html.Dom.HtmlParseOptions! htmlParseOptions, int? value) -> OfficeIMO.Html.Dom.HtmlParseOptions!
+virtual OfficeIMO.Html.Dom.HtmlNode.NodeName.get -> string!

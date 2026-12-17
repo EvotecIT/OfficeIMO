@@ -1,0 +1,7 @@
+#nullable enable
+OfficeIMO.Drawing.ImageIO.OfficeImageIOCodec
+OfficeIMO.Drawing.ImageIO.OfficeImageIOCodec.GetAvailability() -> OfficeIMO.Drawing.OfficeRasterCodecAvailability!
+OfficeIMO.Drawing.ImageIO.OfficeImageIOCodec.OfficeImageIOCodec(long maxDecodedPixels = 50000000, int maxEncodedBytes = 134217728) -> void
+OfficeIMO.Drawing.ImageIO.OfficeImageIOCodec.TryDecode(byte[]! encodedBytes, string? contentType, out OfficeIMO.Drawing.OfficeRasterImage? image) -> bool
+static OfficeIMO.Drawing.ImageIO.OfficeImageIOCodec.IsSupported.get -> bool
+static OfficeIMO.Drawing.ImageIO.OfficeImageIOCodec.Register() -> void

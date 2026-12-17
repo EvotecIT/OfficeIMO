@@ -13,8 +13,8 @@ public sealed class RtfBinary : RtfNode {
         DeclaredLength = declaredLength ?? Length;
     }
 
-    /// <summary>Binary payload bytes.</summary>
-    public byte[] Data => _data == null ? DecodeRawText(RawText) : (byte[])_data.Clone();
+    /// <summary>A copy of the binary payload.</summary>
+    public byte[] Bytes => _data == null ? DecodeRawText(RawText) : (byte[])_data.Clone();
     /// <summary>Available source bytes without materializing a deferred payload.</summary>
     public int Length => _data?.Length ?? RawText.Length;
     internal int DeclaredLength { get; }

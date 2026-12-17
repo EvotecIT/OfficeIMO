@@ -1,0 +1,770 @@
+#nullable enable
+OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.Arm = 7 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.Arm64 = 10 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.ArmThumb = 8 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.IA64 = 6 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.None = 0 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.PowerPC = 5 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.RiscV = 11 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.Sparc = 9 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveBranchFilter.X86 = 4 -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.ArchiveCodec
+OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.BZip2 = 3 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Bcj2 = 15 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Brotli = 19 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Deflate = 1 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Deflate64 = 2 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.GZip = 9 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Lz4 = 8 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Lzip = 10 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Lzma = 4 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Lzma2 = 5 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Lzx = 13 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.MsZip = 12 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Quantum = 14 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Rar5 = 16 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.RarLegacy = 17 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Stored = 0 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.UnixCompress = 11 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Unknown = 18 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Xz = 6 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Zstandard = 7 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionLevel.Best = 3 -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionLevel.Default = 0 -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionLevel.Fast = 2 -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionLevel.Fastest = 1 -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionLevel.Smallest = 4 -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionOptions
+OfficeIMO.Archives.ArchiveCompressionOptions.ArchiveCompressionOptions() -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.CompressionLevel.get -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveCompressionOptions.CompressionLevel.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.FileName.get -> string?
+OfficeIMO.Archives.ArchiveCompressionOptions.FileName.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.MaxDegreeOfParallelism.get -> int
+OfficeIMO.Archives.ArchiveCompressionOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.ModificationTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveCompressionOptions.ModificationTime.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.PartSize.get -> int?
+OfficeIMO.Archives.ArchiveCompressionOptions.PartSize.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.Progress.get -> System.IProgress<OfficeIMO.Archives.ArchiveProgress!>?
+OfficeIMO.Archives.ArchiveCompressionOptions.Progress.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardDictionary.get -> OfficeIMO.Archives.ZstandardDictionary?
+OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardDictionary.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardSeekTable.get -> bool
+OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardSeekTable.set -> void
+OfficeIMO.Archives.ArchiveCompressionOptionsFluent
+OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Ar = 8 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Cab = 6 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Cpio = 9 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Iso9660 = 10 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Msi = 7 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.None = 0 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Rar5 = 4 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.RarLegacy = 5 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.SevenZip = 3 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Tar = 2 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Zip = 1 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveDecompressionOptions
+OfficeIMO.Archives.ArchiveDecompressionOptions.ArchiveDecompressionOptions() -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxDecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxDecompressionWorkBytes.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxEntryBytes.get -> long
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxEntryBytes.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxExpandedBytes.get -> long
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxInputBytes.get -> long
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxInputBytes.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxWindowBytes.get -> long
+OfficeIMO.Archives.ArchiveDecompressionOptions.MaxWindowBytes.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.Method.get -> OfficeIMO.Archives.ArchiveCompression?
+OfficeIMO.Archives.ArchiveDecompressionOptions.Method.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.OperationBudget.get -> OfficeIMO.Archives.ArchiveOperationBudget?
+OfficeIMO.Archives.ArchiveDecompressionOptions.OperationBudget.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.Progress.get -> System.IProgress<OfficeIMO.Archives.ArchiveProgress!>?
+OfficeIMO.Archives.ArchiveDecompressionOptions.Progress.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptions.ZstandardDictionary.get -> OfficeIMO.Archives.ZstandardDictionary?
+OfficeIMO.Archives.ArchiveDecompressionOptions.ZstandardDictionary.set -> void
+OfficeIMO.Archives.ArchiveDecompressionOptionsFluent
+OfficeIMO.Archives.ArchiveDecompressionResult
+OfficeIMO.Archives.ArchiveDecompressionResult.BlockCount.get -> int
+OfficeIMO.Archives.ArchiveDecompressionResult.Check.get -> OfficeIMO.Archives.XzCheck?
+OfficeIMO.Archives.ArchiveDecompressionResult.FileName.get -> string?
+OfficeIMO.Archives.ArchiveDecompressionResult.Length.get -> long
+OfficeIMO.Archives.ArchiveDecompressionResult.MemberCount.get -> long
+OfficeIMO.Archives.ArchiveDecompressionResult.Method.get -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveDecompressionResult.ModificationTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveDecompressionResult.SkippableFrameCount.get -> long
+OfficeIMO.Archives.ArchiveEditor
+OfficeIMO.Archives.ArchiveEdits
+OfficeIMO.Archives.ArchiveEdits.Add(OfficeIMO.Archives.ArchiveWriteEntry! entry) -> void
+OfficeIMO.Archives.ArchiveEdits.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Archives.ArchiveEdits.Remove(int ordinal) -> void
+OfficeIMO.Archives.ArchiveEdits.Rename(int ordinal, string! path) -> void
+OfficeIMO.Archives.ArchiveEdits.Replace(int ordinal, OfficeIMO.Archives.ArchiveWriteEntry! entry) -> void
+OfficeIMO.Archives.ArchiveEntry
+OfficeIMO.Archives.ArchiveEntry.AuthoredPath.get -> string?
+OfficeIMO.Archives.ArchiveEntry.CabinetName.get -> string?
+OfficeIMO.Archives.ArchiveEntry.CabinetOrdinal.get -> int?
+OfficeIMO.Archives.ArchiveEntry.CanRead.get -> bool
+OfficeIMO.Archives.ArchiveEntry.CompressedLength.get -> long?
+OfficeIMO.Archives.ArchiveEntry.Compression.get -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveEntry.CreationTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.Diagnostic.get -> OfficeIMO.Archives.ArchiveInspectionDiagnostic?
+OfficeIMO.Archives.ArchiveEntry.DictionarySize.get -> long?
+OfficeIMO.Archives.ArchiveEntry.EffectiveTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.ExpirationTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.FolderChecksumFrameCount.get -> int?
+OfficeIMO.Archives.ArchiveEntry.FolderCompressedBytes.get -> long?
+OfficeIMO.Archives.ArchiveEntry.FolderExpandedBytes.get -> long?
+OfficeIMO.Archives.ArchiveEntry.FolderFrameCount.get -> int?
+OfficeIMO.Archives.ArchiveEntry.FolderOrdinal.get -> int?
+OfficeIMO.Archives.ArchiveEntry.IsAssociatedFile.get -> bool
+OfficeIMO.Archives.ArchiveEntry.IsDirectory.get -> bool
+OfficeIMO.Archives.ArchiveEntry.Kind.get -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveEntry.LastAccessTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.LastAttributeChangeTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.LastBackupTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.LastWriteTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveEntry.Length.get -> long
+OfficeIMO.Archives.ArchiveEntry.LinkKind.get -> OfficeIMO.Archives.ArchiveLinkKind?
+OfficeIMO.Archives.ArchiveEntry.LinkTarget.get -> string?
+OfficeIMO.Archives.ArchiveEntry.LinkTargetIsDirectory.get -> bool
+OfficeIMO.Archives.ArchiveEntry.Ordinal.get -> int
+OfficeIMO.Archives.ArchiveEntry.Owner.get -> OfficeIMO.Archives.ArchiveOwner?
+OfficeIMO.Archives.ArchiveEntry.Path.get -> string!
+OfficeIMO.Archives.ArchiveEntry.Rar5SolidGroupOrdinal.get -> int?
+OfficeIMO.Archives.ArchiveEntry.RawCompression.get -> ushort?
+OfficeIMO.Archives.ArchiveEntry.RawFileName.get -> string?
+OfficeIMO.Archives.ArchiveEntry.RawName.get -> string!
+OfficeIMO.Archives.ArchiveEntry.Sequence.get -> int?
+OfficeIMO.Archives.ArchiveEntry.UnixDeviceNumber.get -> ulong?
+OfficeIMO.Archives.ArchiveEntry.UnixLinkCount.get -> uint?
+OfficeIMO.Archives.ArchiveEntry.UnixMode.get -> int?
+OfficeIMO.Archives.ArchiveEntryData
+OfficeIMO.Archives.ArchiveEntryData.Data.get -> System.ReadOnlyMemory<byte>
+OfficeIMO.Archives.ArchiveEntryData.Entry.get -> OfficeIMO.Archives.ArchiveEntry!
+OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveEntryKind.Directory = 1 -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveEntryKind.File = 0 -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveEntryKind.HardLink = 3 -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveEntryKind.Special = 4 -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveEntryKind.SymbolicLink = 2 -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveExtractionConflict
+OfficeIMO.Archives.ArchiveExtractionConflict.Fail = 0 -> OfficeIMO.Archives.ArchiveExtractionConflict
+OfficeIMO.Archives.ArchiveExtractionConflict.Overwrite = 2 -> OfficeIMO.Archives.ArchiveExtractionConflict
+OfficeIMO.Archives.ArchiveExtractionConflict.OverwriteIfNewer = 3 -> OfficeIMO.Archives.ArchiveExtractionConflict
+OfficeIMO.Archives.ArchiveExtractionConflict.Skip = 1 -> OfficeIMO.Archives.ArchiveExtractionConflict
+OfficeIMO.Archives.ArchiveExtractionLink
+OfficeIMO.Archives.ArchiveExtractionLink.Create = 2 -> OfficeIMO.Archives.ArchiveExtractionLink
+OfficeIMO.Archives.ArchiveExtractionLink.Refuse = 0 -> OfficeIMO.Archives.ArchiveExtractionLink
+OfficeIMO.Archives.ArchiveExtractionLink.Skip = 1 -> OfficeIMO.Archives.ArchiveExtractionLink
+OfficeIMO.Archives.ArchiveExtractionOptions
+OfficeIMO.Archives.ArchiveExtractionOptions.AllowedFormats.get -> System.Collections.Generic.IReadOnlyCollection<OfficeIMO.Archives.ArchiveFormat>?
+OfficeIMO.Archives.ArchiveExtractionOptions.AllowedFormats.set -> void
+OfficeIMO.Archives.ArchiveExtractionOptions.ArchiveExtractionOptions() -> void
+OfficeIMO.Archives.ArchiveExtractionOptions.FileConflict.get -> OfficeIMO.Archives.ArchiveExtractionConflict
+OfficeIMO.Archives.ArchiveExtractionOptions.FileConflict.set -> void
+OfficeIMO.Archives.ArchiveExtractionOptions.IncludeFile.get -> System.Func<string!, bool>?
+OfficeIMO.Archives.ArchiveExtractionOptions.IncludeFile.set -> void
+OfficeIMO.Archives.ArchiveExtractionOptions.Links.get -> OfficeIMO.Archives.ArchiveExtractionLink
+OfficeIMO.Archives.ArchiveExtractionOptions.Links.set -> void
+OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions.get -> OfficeIMO.Archives.ArchiveExtractionPermission
+OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions.set -> void
+OfficeIMO.Archives.ArchiveExtractionOptionsFluent
+OfficeIMO.Archives.ArchiveExtractionPermission
+OfficeIMO.Archives.ArchiveExtractionPermission.All = 2 -> OfficeIMO.Archives.ArchiveExtractionPermission
+OfficeIMO.Archives.ArchiveExtractionPermission.Execute = 1 -> OfficeIMO.Archives.ArchiveExtractionPermission
+OfficeIMO.Archives.ArchiveExtractionPermission.None = 0 -> OfficeIMO.Archives.ArchiveExtractionPermission
+OfficeIMO.Archives.ArchiveExtractionResult
+OfficeIMO.Archives.ArchiveExtractionResult.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ExtractedArchiveFile!>!
+OfficeIMO.Archives.ArchiveExtractionResult.Format.get -> OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.ArchiveExtractionResult.Links.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Archives.ArchiveExtractionResult.ResourceUsage.get -> OfficeIMO.Archives.ArchiveResourceUsage!
+OfficeIMO.Archives.ArchiveExtractionResult.SkippedFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Archives.ArchiveExtractionResult.TotalBytes.get -> long
+OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.ArchiveFormat.ArchiveFormat() -> void
+OfficeIMO.Archives.ArchiveFormat.ArchiveFormat(OfficeIMO.Archives.ArchiveContainer container, OfficeIMO.Archives.ArchiveCompression compression) -> void
+OfficeIMO.Archives.ArchiveFormat.Compression.get -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveFormat.Container.get -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveFormat.Equals(OfficeIMO.Archives.ArchiveFormat other) -> bool
+OfficeIMO.Archives.ArchiveInspectionDiagnostic
+OfficeIMO.Archives.ArchiveInspectionDiagnostic.Code.get -> string!
+OfficeIMO.Archives.ArchiveInspectionDiagnostic.Message.get -> string!
+OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveIntegrityChecks.Authentication = 4 -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveIntegrityChecks.Checksum = 2 -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveIntegrityChecks.None = 0 -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveIntegrityChecks.Structure = 1 -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveLinkKind
+OfficeIMO.Archives.ArchiveLinkKind.FileCopy = 4 -> OfficeIMO.Archives.ArchiveLinkKind
+OfficeIMO.Archives.ArchiveLinkKind.HardLink = 3 -> OfficeIMO.Archives.ArchiveLinkKind
+OfficeIMO.Archives.ArchiveLinkKind.SymbolicLink = 0 -> OfficeIMO.Archives.ArchiveLinkKind
+OfficeIMO.Archives.ArchiveLinkKind.WindowsJunction = 2 -> OfficeIMO.Archives.ArchiveLinkKind
+OfficeIMO.Archives.ArchiveLinkKind.WindowsSymbolicLink = 1 -> OfficeIMO.Archives.ArchiveLinkKind
+OfficeIMO.Archives.ArchiveMemberStorage
+OfficeIMO.Archives.ArchiveMemberStorage.Memory = 0 -> OfficeIMO.Archives.ArchiveMemberStorage
+OfficeIMO.Archives.ArchiveMemberStorage.TemporaryFile = 1 -> OfficeIMO.Archives.ArchiveMemberStorage
+OfficeIMO.Archives.ArchiveMemberVerification
+OfficeIMO.Archives.ArchiveMemberVerification.Code.get -> string?
+OfficeIMO.Archives.ArchiveMemberVerification.Entry.get -> OfficeIMO.Archives.ArchiveEntry!
+OfficeIMO.Archives.ArchiveMemberVerification.ErrorOffset.get -> long?
+OfficeIMO.Archives.ArchiveMemberVerification.IntegrityChecks.get -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveMemberVerification.Message.get -> string?
+OfficeIMO.Archives.ArchiveMemberVerification.Status.get -> OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveOperationBudget
+OfficeIMO.Archives.ArchiveOperationBudget.ArchiveOperationBudget(OfficeIMO.Archives.ArchiveOperationLimits? limits = null) -> void
+OfficeIMO.Archives.ArchiveOperationBudget.CreateNested() -> OfficeIMO.Archives.ArchiveOperationBudget!
+OfficeIMO.Archives.ArchiveOperationBudget.Usage.get -> OfficeIMO.Archives.ArchiveResourceUsage!
+OfficeIMO.Archives.ArchiveOperationLimits
+OfficeIMO.Archives.ArchiveOperationLimits.ArchiveOperationLimits() -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxCompressionRatio.get -> double?
+OfficeIMO.Archives.ArchiveOperationLimits.MaxCompressionRatio.set -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxDecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveOperationLimits.MaxDecompressionWorkBytes.set -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxDepth.get -> int
+OfficeIMO.Archives.ArchiveOperationLimits.MaxDepth.set -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxEntryCount.get -> long
+OfficeIMO.Archives.ArchiveOperationLimits.MaxEntryCount.set -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxExpandedBytes.get -> long
+OfficeIMO.Archives.ArchiveOperationLimits.MaxExpandedBytes.set -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxInputBytes.get -> long
+OfficeIMO.Archives.ArchiveOperationLimits.MaxInputBytes.set -> void
+OfficeIMO.Archives.ArchiveOperationLimits.MaxSelectedBytes.get -> long
+OfficeIMO.Archives.ArchiveOperationLimits.MaxSelectedBytes.set -> void
+OfficeIMO.Archives.ArchiveOperationLimitsFluent
+OfficeIMO.Archives.ArchiveOwner
+OfficeIMO.Archives.ArchiveOwner.GroupId.get -> ulong?
+OfficeIMO.Archives.ArchiveOwner.GroupName.get -> string?
+OfficeIMO.Archives.ArchiveOwner.UserId.get -> ulong?
+OfficeIMO.Archives.ArchiveOwner.UserName.get -> string?
+OfficeIMO.Archives.ArchiveProgress
+OfficeIMO.Archives.ArchiveProgress.BytesProcessed.get -> long
+OfficeIMO.Archives.ArchiveProgress.EntriesProcessed.get -> int
+OfficeIMO.Archives.ArchiveProgress.EntryCount.get -> int?
+OfficeIMO.Archives.ArchiveProgress.EntryPath.get -> string?
+OfficeIMO.Archives.ArchiveProgress.TotalBytes.get -> long?
+OfficeIMO.Archives.ArchiveReadBatch
+OfficeIMO.Archives.ArchiveReadBatch.DecodedBytes.get -> long
+OfficeIMO.Archives.ArchiveReadBatch.DecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveReadBatch.Dispose() -> void
+OfficeIMO.Archives.ArchiveReadBatch.Members.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveReadMember!>!
+OfficeIMO.Archives.ArchiveReadBatch.SelectedBytes.get -> long
+OfficeIMO.Archives.ArchiveReadMember
+OfficeIMO.Archives.ArchiveReadMember.Content.get -> System.IO.Stream!
+OfficeIMO.Archives.ArchiveReadMember.Entry.get -> OfficeIMO.Archives.ArchiveEntry!
+OfficeIMO.Archives.ArchiveReadPlan
+OfficeIMO.Archives.ArchiveReadPlan.CabinetFolderCount.get -> int
+OfficeIMO.Archives.ArchiveReadPlan.CabinetFrameCount.get -> long
+OfficeIMO.Archives.ArchiveReadPlan.CompressedPayloadBytes.get -> long
+OfficeIMO.Archives.ArchiveReadPlan.DecodedBytes.get -> long
+OfficeIMO.Archives.ArchiveReadPlan.DecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveReadPlan.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveEntry!>!
+OfficeIMO.Archives.ArchiveReadPlan.SelectedBytes.get -> long
+OfficeIMO.Archives.ArchiveReadPlan.SevenZipFolderCount.get -> int
+OfficeIMO.Archives.ArchiveReader
+OfficeIMO.Archives.ArchiveReader.Comment.get -> string?
+OfficeIMO.Archives.ArchiveReader.CopyTo(int ordinal, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Archives.ArchiveReader.CopyToAsync(int ordinal, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Archives.ArchiveReader.DecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveReader.Dispose() -> void
+OfficeIMO.Archives.ArchiveReader.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveEntry!>!
+OfficeIMO.Archives.ArchiveReader.Format.get -> OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.ArchiveReader.GetPortablePaths(bool normalizeContainedZipPaths = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<string?>!
+OfficeIMO.Archives.ArchiveReader.InputLength.get -> long
+OfficeIMO.Archives.ArchiveReader.OpenRead(int ordinal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.Archives.ArchiveReader.OpenStorageStream(int ordinal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.Archives.ArchiveReader.OperationBudget.get -> OfficeIMO.Archives.ArchiveOperationBudget!
+OfficeIMO.Archives.ArchiveReader.PlanRead(System.Collections.Generic.IReadOnlyList<int>! ordinals, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveReadPlan!
+OfficeIMO.Archives.ArchiveReader.ReadBytes.get -> long
+OfficeIMO.Archives.ArchiveReader.ReadFiles(System.Func<OfficeIMO.Archives.ArchiveEntry!, bool>? include = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveEntryData!>!
+OfficeIMO.Archives.ArchiveReader.ReadMembers(System.Collections.Generic.IReadOnlyList<int>! ordinals, long maxSelectedBytes, OfficeIMO.Archives.ArchiveMemberStorage storage = OfficeIMO.Archives.ArchiveMemberStorage.Memory, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveReadBatch!
+OfficeIMO.Archives.ArchiveReader.ResourceUsage.get -> OfficeIMO.Archives.ArchiveResourceUsage!
+OfficeIMO.Archives.ArchiveReader.StorageStreams.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveStorageStream!>!
+OfficeIMO.Archives.ArchiveReader.Traverse(OfficeIMO.Archives.ArchiveTraversalOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveTraversalResult!
+OfficeIMO.Archives.ArchiveReader.Verify(System.Collections.Generic.IReadOnlyList<int>? ordinals = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveVerificationResult!
+OfficeIMO.Archives.ArchiveReader.VolumeCount.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions
+OfficeIMO.Archives.ArchiveReaderOptions.ArchiveReaderOptions() -> void
+OfficeIMO.Archives.ArchiveReaderOptions.DeferRar5EntrySizeLimitUntilRead.get -> bool
+OfficeIMO.Archives.ArchiveReaderOptions.DeferRar5EntrySizeLimitUntilRead.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.DeferSevenZipEntrySizeLimitUntilRead.get -> bool
+OfficeIMO.Archives.ArchiveReaderOptions.DeferSevenZipEntrySizeLimitUntilRead.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.DeferTarEntrySizeLimitUntilRead.get -> bool
+OfficeIMO.Archives.ArchiveReaderOptions.DeferTarEntrySizeLimitUntilRead.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.DeferZipExpansionLimitsUntilRead.get -> bool
+OfficeIMO.Archives.ArchiveReaderOptions.DeferZipExpansionLimitsUntilRead.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxCabinetCount.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxCabinetCount.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxCompressionRatio.get -> double?
+OfficeIMO.Archives.ArchiveReaderOptions.MaxCompressionRatio.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxDecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxDecompressionWorkBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxDirectoryRecords.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxDirectoryRecords.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxEntryBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxEntryBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxEntryCount.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxEntryCount.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxExpandedBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxInputBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxInputBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxMetadataBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxMetadataBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxPathDepth.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxPathDepth.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxPathLength.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxPathLength.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxSevenZipPrefixBytes.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxSevenZipPrefixBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxStringPoolEntries.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxStringPoolEntries.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxTableRows.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxTableRows.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxTemporaryBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxTemporaryBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxWindowBytes.get -> long
+OfficeIMO.Archives.ArchiveReaderOptions.MaxWindowBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.MaxZipPrefixBytes.get -> int
+OfficeIMO.Archives.ArchiveReaderOptions.MaxZipPrefixBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.OperationBudget.get -> OfficeIMO.Archives.ArchiveOperationBudget?
+OfficeIMO.Archives.ArchiveReaderOptions.OperationBudget.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.Password.get -> string?
+OfficeIMO.Archives.ArchiveReaderOptions.Password.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.Progress.get -> System.IProgress<OfficeIMO.Archives.ArchiveProgress!>?
+OfficeIMO.Archives.ArchiveReaderOptions.Progress.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.SourceName.get -> string?
+OfficeIMO.Archives.ArchiveReaderOptions.SourceName.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.UseTrustedInputLimits() -> void
+OfficeIMO.Archives.ArchiveReaderOptions.ZipLegacyCodePage.get -> int?
+OfficeIMO.Archives.ArchiveReaderOptions.ZipLegacyCodePage.set -> void
+OfficeIMO.Archives.ArchiveReaderOptionsFluent
+OfficeIMO.Archives.ArchiveRecoveredMember
+OfficeIMO.Archives.ArchiveRecoveredMember.IntegrityChecks.get -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveRecoveredMember.Kind.get -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveRecoveredMember.Length.get -> long
+OfficeIMO.Archives.ArchiveRecoveredMember.Offset.get -> long?
+OfficeIMO.Archives.ArchiveRecoveredMember.Path.get -> string!
+OfficeIMO.Archives.ArchiveRecovery
+OfficeIMO.Archives.ArchiveRecoveryResult
+OfficeIMO.Archives.ArchiveRecoveryResult.DecodingError.get -> string?
+OfficeIMO.Archives.ArchiveRecoveryResult.DecodingErrorOffset.get -> long?
+OfficeIMO.Archives.ArchiveRecoveryResult.Members.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveRecoveredMember!>!
+OfficeIMO.Archives.ArchiveRecoveryResult.OutputFormat.get -> OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.ArchiveRecoveryResult.SkippedMembers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveSkippedMember!>!
+OfficeIMO.Archives.ArchiveRecoveryResult.SkippedRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveSkippedRange!>!
+OfficeIMO.Archives.ArchiveRecoveryResult.SourceFormat.get -> OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.ArchiveResourceUsage
+OfficeIMO.Archives.ArchiveResourceUsage.DecompressionWorkBytes.get -> long
+OfficeIMO.Archives.ArchiveResourceUsage.EntryCount.get -> long
+OfficeIMO.Archives.ArchiveResourceUsage.ExpandedBytes.get -> long
+OfficeIMO.Archives.ArchiveResourceUsage.InputBytes.get -> long
+OfficeIMO.Archives.ArchiveResourceUsage.MaxDepth.get -> int
+OfficeIMO.Archives.ArchiveResourceUsage.SelectedBytes.get -> long
+OfficeIMO.Archives.ArchiveSkippedMember
+OfficeIMO.Archives.ArchiveSkippedMember.Code.get -> string?
+OfficeIMO.Archives.ArchiveSkippedMember.ErrorOffset.get -> long?
+OfficeIMO.Archives.ArchiveSkippedMember.Path.get -> string!
+OfficeIMO.Archives.ArchiveSkippedMember.Reason.get -> string!
+OfficeIMO.Archives.ArchiveSkippedRange
+OfficeIMO.Archives.ArchiveSkippedRange.Length.get -> long
+OfficeIMO.Archives.ArchiveSkippedRange.Offset.get -> long
+OfficeIMO.Archives.ArchiveSkippedRange.Reason.get -> string!
+OfficeIMO.Archives.ArchiveStorageStream
+OfficeIMO.Archives.ArchiveStorageStream.DirectoryOrder.get -> int
+OfficeIMO.Archives.ArchiveStorageStream.Length.get -> long
+OfficeIMO.Archives.ArchiveStorageStream.Ordinal.get -> int
+OfficeIMO.Archives.ArchiveStorageStream.RawName.get -> string!
+OfficeIMO.Archives.ArchiveStreamEntry
+OfficeIMO.Archives.ArchiveStreamEntry.Entry.get -> OfficeIMO.Archives.ArchiveEntry!
+OfficeIMO.Archives.ArchiveStreamEntry.OpenRead(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.Archives.ArchiveTimestamp
+OfficeIMO.Archives.ArchiveTraversalOptions
+OfficeIMO.Archives.ArchiveTraversalOptions.ArchiveTraversalOptions() -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.DeterministicOrder.get -> bool
+OfficeIMO.Archives.ArchiveTraversalOptions.DeterministicOrder.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.IncludeDirectories.get -> bool
+OfficeIMO.Archives.ArchiveTraversalOptions.IncludeDirectories.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.IncludeFile.get -> System.Func<string!, bool>?
+OfficeIMO.Archives.ArchiveTraversalOptions.IncludeFile.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxCompressionRatio.get -> double?
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxCompressionRatio.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxEntryBytes.get -> long?
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxEntryBytes.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxExpandedBytes.get -> long?
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxPathDepth.get -> int
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxPathDepth.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxSelectedEntryCount.get -> int
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxSelectedEntryCount.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxWarnings.get -> int
+OfficeIMO.Archives.ArchiveTraversalOptions.MaxWarnings.set -> void
+OfficeIMO.Archives.ArchiveTraversalOptionsFluent
+OfficeIMO.Archives.ArchiveTraversalResult
+OfficeIMO.Archives.ArchiveTraversalResult.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveEntry!>!
+OfficeIMO.Archives.ArchiveTraversalResult.SelectedBytes.get -> long
+OfficeIMO.Archives.ArchiveTraversalResult.VisitedEntryCount.get -> int
+OfficeIMO.Archives.ArchiveTraversalResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveTraversalWarning!>!
+OfficeIMO.Archives.ArchiveTraversalWarning
+OfficeIMO.Archives.ArchiveTraversalWarning.Code.get -> string?
+OfficeIMO.Archives.ArchiveTraversalWarning.EntryPath.get -> string!
+OfficeIMO.Archives.ArchiveTraversalWarning.Message.get -> string!
+OfficeIMO.Archives.ArchiveVerificationResult
+OfficeIMO.Archives.ArchiveVerificationResult.Members.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveMemberVerification!>!
+OfficeIMO.Archives.ArchiveVerificationResult.ResourceUsage.get -> OfficeIMO.Archives.ArchiveResourceUsage!
+OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveVerificationStatus.Invalid = 2 -> OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveVerificationStatus.PasswordRejected = 4 -> OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveVerificationStatus.PasswordRequired = 3 -> OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveVerificationStatus.Unsupported = 1 -> OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveVerificationStatus.Verified = 0 -> OfficeIMO.Archives.ArchiveVerificationStatus
+OfficeIMO.Archives.ArchiveWriteEntry
+OfficeIMO.Archives.ArchiveWriteEntry.Compression.get -> OfficeIMO.Archives.ArchiveCompression?
+OfficeIMO.Archives.ArchiveWriteEntry.IsDirectory.get -> bool
+OfficeIMO.Archives.ArchiveWriteEntry.Kind.get -> OfficeIMO.Archives.ArchiveEntryKind
+OfficeIMO.Archives.ArchiveWriteEntry.LastWriteTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveWriteEntry.LinkTarget.get -> string?
+OfficeIMO.Archives.ArchiveWriteEntry.Path.get -> string!
+OfficeIMO.Archives.ArchiveWriteEntry.UnixMode.get -> int?
+OfficeIMO.Archives.ArchiveWriter
+OfficeIMO.Archives.ArchiveWriter.Add(OfficeIMO.Archives.ArchiveWriteEntry! entry, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Archives.ArchiveWriter.AddAsync(OfficeIMO.Archives.ArchiveWriteEntry! entry, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Archives.ArchiveWriter.Complete(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Archives.ArchiveWriter.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Archives.ArchiveWriter.Dispose() -> void
+OfficeIMO.Archives.ArchiveWriter.DisposeAsync() -> System.Threading.Tasks.ValueTask
+OfficeIMO.Archives.ArchiveWriter.Format.get -> OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.ArchiveWriter.PublishedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Archives.ArchiveWriterOptions
+OfficeIMO.Archives.ArchiveWriterOptions.ArchiveWriterOptions() -> void
+OfficeIMO.Archives.ArchiveWriterOptions.CabCompression.get -> OfficeIMO.Archives.ArchiveCompression?
+OfficeIMO.Archives.ArchiveWriterOptions.CabCompression.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.ClampToTimestamp.get -> bool
+OfficeIMO.Archives.ArchiveWriterOptions.ClampToTimestamp.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.Clone() -> OfficeIMO.Archives.ArchiveWriterOptions!
+OfficeIMO.Archives.ArchiveWriterOptions.CompressionLevel.get -> OfficeIMO.Archives.ArchiveCompressionLevel
+OfficeIMO.Archives.ArchiveWriterOptions.CompressionLevel.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.MaxDegreeOfParallelism.get -> int
+OfficeIMO.Archives.ArchiveWriterOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.MaxPathDepth.get -> int
+OfficeIMO.Archives.ArchiveWriterOptions.MaxPathDepth.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.MaxPathLength.get -> int
+OfficeIMO.Archives.ArchiveWriterOptions.MaxPathLength.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.PartSize.get -> int?
+OfficeIMO.Archives.ArchiveWriterOptions.PartSize.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.Timestamp.get -> System.DateTimeOffset?
+OfficeIMO.Archives.ArchiveWriterOptions.Timestamp.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.VolumeSize.get -> long?
+OfficeIMO.Archives.ArchiveWriterOptions.VolumeSize.set -> void
+OfficeIMO.Archives.ArchiveWriterOptionsFluent
+OfficeIMO.Archives.Compression.Adler32
+OfficeIMO.Archives.Compression.Adler32.Adler32() -> void
+OfficeIMO.Archives.Compression.Adler32.Append(System.ReadOnlySpan<byte> data) -> void
+OfficeIMO.Archives.Compression.Adler32.GetCurrentHash() -> uint
+OfficeIMO.Archives.Compression.Adler32.Reset() -> void
+OfficeIMO.Archives.Compression.Crc32
+OfficeIMO.Archives.Compression.Crc32.Append(System.ReadOnlySpan<byte> data) -> void
+OfficeIMO.Archives.Compression.Crc32.Crc32() -> void
+OfficeIMO.Archives.Compression.Crc32.GetCurrentHash() -> uint
+OfficeIMO.Archives.Compression.Crc32.Reset() -> void
+OfficeIMO.Archives.Compression.Crc32C
+OfficeIMO.Archives.Compression.Crc32C.Append(System.ReadOnlySpan<byte> data) -> void
+OfficeIMO.Archives.Compression.Crc32C.Crc32C() -> void
+OfficeIMO.Archives.Compression.Crc32C.GetCurrentHash() -> uint
+OfficeIMO.Archives.Compression.Crc32C.Reset() -> void
+OfficeIMO.Archives.Compression.Crc64
+OfficeIMO.Archives.Compression.Crc64.Append(System.ReadOnlySpan<byte> data) -> void
+OfficeIMO.Archives.Compression.Crc64.Crc64() -> void
+OfficeIMO.Archives.Compression.Crc64.GetCurrentHash() -> ulong
+OfficeIMO.Archives.Compression.Crc64.Reset() -> void
+OfficeIMO.Archives.Compression.XxHash32
+OfficeIMO.Archives.Compression.XxHash32.Append(System.ReadOnlySpan<byte> data) -> void
+OfficeIMO.Archives.Compression.XxHash32.GetCurrentHash() -> uint
+OfficeIMO.Archives.Compression.XxHash32.Reset() -> void
+OfficeIMO.Archives.Compression.XxHash32.XxHash32(uint seed = 0) -> void
+OfficeIMO.Archives.Compression.XxHash64
+OfficeIMO.Archives.Compression.XxHash64.Append(System.ReadOnlySpan<byte> data) -> void
+OfficeIMO.Archives.Compression.XxHash64.GetCurrentHash() -> ulong
+OfficeIMO.Archives.Compression.XxHash64.Reset() -> void
+OfficeIMO.Archives.Compression.XxHash64.XxHash64(ulong seed = 0) -> void
+OfficeIMO.Archives.CpioArchiveFormat
+OfficeIMO.Archives.CpioArchiveFormat.Crc = 1 -> OfficeIMO.Archives.CpioArchiveFormat
+OfficeIMO.Archives.CpioArchiveFormat.Newc = 0 -> OfficeIMO.Archives.CpioArchiveFormat
+OfficeIMO.Archives.CpioArchiveFormat.Odc = 2 -> OfficeIMO.Archives.CpioArchiveFormat
+OfficeIMO.Archives.CpioArchiveWriterOptions
+OfficeIMO.Archives.CpioArchiveWriterOptions.Clone() -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+OfficeIMO.Archives.CpioArchiveWriterOptions.CpioArchiveWriterOptions() -> void
+OfficeIMO.Archives.CpioArchiveWriterOptions.Format.get -> OfficeIMO.Archives.CpioArchiveFormat
+OfficeIMO.Archives.CpioArchiveWriterOptions.Format.set -> void
+OfficeIMO.Archives.CpioArchiveWriterOptionsFluent
+OfficeIMO.Archives.ExtractedArchiveFile
+OfficeIMO.Archives.ExtractedArchiveFile.Length.get -> long
+OfficeIMO.Archives.ExtractedArchiveFile.RelativePath.get -> string!
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Clone() -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Iso9660ArchiveWriterOptions() -> void
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Joliet.get -> bool
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Joliet.set -> void
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Level.get -> OfficeIMO.Archives.Iso9660InterchangeLevel
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Level.set -> void
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.RockRidge.get -> bool
+OfficeIMO.Archives.Iso9660ArchiveWriterOptions.RockRidge.set -> void
+OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent
+OfficeIMO.Archives.Iso9660InterchangeLevel
+OfficeIMO.Archives.Iso9660InterchangeLevel.Level1 = 0 -> OfficeIMO.Archives.Iso9660InterchangeLevel
+OfficeIMO.Archives.Iso9660InterchangeLevel.Level2 = 1 -> OfficeIMO.Archives.Iso9660InterchangeLevel
+OfficeIMO.Archives.MsiCustomActionEntry
+OfficeIMO.Archives.MsiCustomActionEntry.Action.get -> string!
+OfficeIMO.Archives.MsiCustomActionEntry.ExtendedType.get -> int?
+OfficeIMO.Archives.MsiCustomActionEntry.Source.get -> string?
+OfficeIMO.Archives.MsiCustomActionEntry.Target.get -> string?
+OfficeIMO.Archives.MsiCustomActionEntry.Type.get -> int
+OfficeIMO.Archives.MsiPackageMetadata
+OfficeIMO.Archives.MsiPackageMetadata.AllUsers.get -> string?
+OfficeIMO.Archives.MsiPackageMetadata.CustomActions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.MsiCustomActionEntry!>!
+OfficeIMO.Archives.MsiPackageMetadata.Manufacturer.get -> string?
+OfficeIMO.Archives.MsiPackageMetadata.ProductCode.get -> string?
+OfficeIMO.Archives.MsiPackageMetadata.ProductName.get -> string?
+OfficeIMO.Archives.MsiPackageMetadata.ProductVersion.get -> string?
+OfficeIMO.Archives.MsiPackageMetadata.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Archives.MsiPackageMetadata.Summary.get -> OfficeIMO.Archives.MsiPackageSummary?
+OfficeIMO.Archives.MsiPackageMetadata.UpgradeCode.get -> string?
+OfficeIMO.Archives.MsiPackageSummary
+OfficeIMO.Archives.MsiPackageSummary.Author.get -> string?
+OfficeIMO.Archives.MsiPackageSummary.Comments.get -> string?
+OfficeIMO.Archives.MsiPackageSummary.CreatedUtc.get -> System.DateTime?
+OfficeIMO.Archives.MsiPackageSummary.LastSavedUtc.get -> System.DateTime?
+OfficeIMO.Archives.MsiPackageSummary.RevisionNumber.get -> string?
+OfficeIMO.Archives.MsiPackageSummary.Template.get -> string?
+OfficeIMO.Archives.Rar5CompressionNotSupportedException
+OfficeIMO.Archives.Rar5CompressionNotSupportedException.DictionarySize.get -> long
+OfficeIMO.Archives.Rar5CompressionNotSupportedException.EntryName.get -> string!
+OfficeIMO.Archives.Rar5CompressionNotSupportedException.Method.get -> int
+OfficeIMO.Archives.Rar5EncryptionNotSupportedException
+OfficeIMO.Archives.Rar5EncryptionNotSupportedException.ByteOffset.get -> long
+OfficeIMO.Archives.Rar5EncryptionNotSupportedException.EntryName.get -> string?
+OfficeIMO.Archives.SevenZipArchiveWriterOptions
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.BranchFilter.get -> OfficeIMO.Archives.ArchiveBranchFilter
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.BranchFilter.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Clone() -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.CompressHeader.get -> bool
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.CompressHeader.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Compression.get -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Compression.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.EncryptHeader.get -> bool
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.EncryptHeader.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Password.get -> string?
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Password.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.SevenZipArchiveWriterOptions() -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Solid.get -> bool
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.Solid.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent
+OfficeIMO.Archives.XzCheck
+OfficeIMO.Archives.XzCheck.Crc32 = 1 -> OfficeIMO.Archives.XzCheck
+OfficeIMO.Archives.XzCheck.Crc64 = 4 -> OfficeIMO.Archives.XzCheck
+OfficeIMO.Archives.XzCheck.None = 0 -> OfficeIMO.Archives.XzCheck
+OfficeIMO.Archives.XzCheck.Sha256 = 10 -> OfficeIMO.Archives.XzCheck
+OfficeIMO.Archives.ZipArchiveWriterOptions
+OfficeIMO.Archives.ZipArchiveWriterOptions.Clone() -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+OfficeIMO.Archives.ZipArchiveWriterOptions.Compression.get -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ZipArchiveWriterOptions.Compression.set -> void
+OfficeIMO.Archives.ZipArchiveWriterOptions.DataDescriptors.get -> bool
+OfficeIMO.Archives.ZipArchiveWriterOptions.DataDescriptors.set -> void
+OfficeIMO.Archives.ZipArchiveWriterOptions.Password.get -> string?
+OfficeIMO.Archives.ZipArchiveWriterOptions.Password.set -> void
+OfficeIMO.Archives.ZipArchiveWriterOptions.ZipArchiveWriterOptions() -> void
+OfficeIMO.Archives.ZipArchiveWriterOptionsFluent
+OfficeIMO.Archives.ZstandardDictionary
+OfficeIMO.Archives.ZstandardDictionary.ContentLength.get -> int
+OfficeIMO.Archives.ZstandardDictionary.HasEntropyTables.get -> bool
+OfficeIMO.Archives.ZstandardDictionary.Id.get -> uint
+OfficeIMO.Archives.ZstandardDictionary.ToArray() -> byte[]!
+const OfficeIMO.Archives.ArchiveTimestamp.SourceDateEpochVariable = "SOURCE_DATE_EPOCH" -> string!
+const OfficeIMO.Archives.ArchiveWriterOptions.MinimumVolumeSize = 65536 -> long
+override OfficeIMO.Archives.ArchiveFormat.Equals(object? obj) -> bool
+override OfficeIMO.Archives.ArchiveFormat.GetHashCode() -> int
+override OfficeIMO.Archives.ArchiveFormat.ToString() -> string!
+override OfficeIMO.Archives.ArchiveWriterOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
+override OfficeIMO.Archives.ArchiveWriterOptions.ValidateCore() -> void
+static OfficeIMO.Archives.ArchiveCodec.Compress(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+static OfficeIMO.Archives.ArchiveCodec.CompressAsync(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static OfficeIMO.Archives.ArchiveCodec.CreateCompressionStream(System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, bool leaveOpen = false) -> System.IO.Stream!
+static OfficeIMO.Archives.ArchiveCodec.Decompress(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveDecompressionResult!
+static OfficeIMO.Archives.ArchiveCodec.DecompressAsync(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Archives.ArchiveDecompressionResult!>!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.CompressionLevel(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, OfficeIMO.Archives.ArchiveCompressionLevel value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.FileName(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, string? value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, int value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.ModificationTime(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, System.DateTimeOffset? value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.PartSize(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, int? value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.Progress(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, System.IProgress<OfficeIMO.Archives.ArchiveProgress!>? value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.ZstandardDictionary(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, OfficeIMO.Archives.ZstandardDictionary? value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.ZstandardSeekTable(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, bool value = true) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxDecompressionWorkBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxEntryBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxExpandedBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxInputBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxWindowBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.Method(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, OfficeIMO.Archives.ArchiveCompression? value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.OperationBudget(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, OfficeIMO.Archives.ArchiveOperationBudget? value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.Progress(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, System.IProgress<OfficeIMO.Archives.ArchiveProgress!>? value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.ZstandardDictionary(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, OfficeIMO.Archives.ZstandardDictionary? value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
+static OfficeIMO.Archives.ArchiveEditor.Update(string! path, System.Action<OfficeIMO.Archives.ArchiveEdits!>! configure, OfficeIMO.Archives.ArchiveWriterOptions? options = null, OfficeIMO.Archives.ArchiveReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.AllowedFormats(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, System.Collections.Generic.IReadOnlyCollection<OfficeIMO.Archives.ArchiveFormat>? value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
+static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.Configure(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, System.Action<OfficeIMO.Archives.ArchiveExtractionOptions!>! configure) -> OfficeIMO.Archives.ArchiveExtractionOptions!
+static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.FileConflict(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveExtractionConflict value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
+static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.Links(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveExtractionLink value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
+static OfficeIMO.Archives.ArchiveExtractionOptionsFluent.UnixPermissions(this OfficeIMO.Archives.ArchiveExtractionOptions! archiveExtractionOptions, OfficeIMO.Archives.ArchiveExtractionPermission value) -> OfficeIMO.Archives.ArchiveExtractionOptions!
+static OfficeIMO.Archives.ArchiveFormat.Ar.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.BZip2.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Brotli.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Cab.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Cpio.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.FromFileName(string! fileName) -> OfficeIMO.Archives.ArchiveFormat?
+static OfficeIMO.Archives.ArchiveFormat.GZip.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Iso9660.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Lz4.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Lzip.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.LzmaAlone.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Msi.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Parse(string! name) -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Rar5.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.RarLegacy.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.SevenZip.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Tar.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarBZip2.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarBrotli.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarGZip.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarLz4.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarLzip.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarUnixCompress.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarXz.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.TarZstandard.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.UnixCompress.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Xz.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Zip.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Zstandard.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.operator !=(OfficeIMO.Archives.ArchiveFormat left, OfficeIMO.Archives.ArchiveFormat right) -> bool
+static OfficeIMO.Archives.ArchiveFormat.operator ==(OfficeIMO.Archives.ArchiveFormat left, OfficeIMO.Archives.ArchiveFormat right) -> bool
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxCompressionRatio(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, double? value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxDecompressionWorkBytes(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, long value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxDepth(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, int value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxEntryCount(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, long value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxExpandedBytes(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, long value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxInputBytes(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, long value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveOperationLimitsFluent.MaxSelectedBytes(this OfficeIMO.Archives.ArchiveOperationLimits! archiveOperationLimits, long value) -> OfficeIMO.Archives.ArchiveOperationLimits!
+static OfficeIMO.Archives.ArchiveReader.Detect(System.IO.Stream! source, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveFormat?
+static OfficeIMO.Archives.ArchiveReader.Enumerate(System.IO.Stream! source, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Archives.ArchiveStreamEntry!>!
+static OfficeIMO.Archives.ArchiveReader.Extract(System.Collections.Generic.IReadOnlyList<System.IO.Stream!>! volumes, string! destinationDirectory, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveExtractionResult!
+static OfficeIMO.Archives.ArchiveReader.Extract(System.Collections.Generic.IReadOnlyList<string!>! volumePaths, string! destinationDirectory, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveExtractionResult!
+static OfficeIMO.Archives.ArchiveReader.Extract(System.IO.Stream! source, string! destinationDirectory, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveExtractionResult!
+static OfficeIMO.Archives.ArchiveReader.Extract(string! path, string! destinationDirectory, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveExtractionResult!
+static OfficeIMO.Archives.ArchiveReader.ExtractAsync(System.IO.Stream! source, string! destinationDirectory, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Archives.ArchiveExtractionResult!>!
+static OfficeIMO.Archives.ArchiveReader.Open(System.Collections.Generic.IReadOnlyList<System.IO.Stream!>! volumes, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveReader!
+static OfficeIMO.Archives.ArchiveReader.Open(System.Collections.Generic.IReadOnlyList<string!>! volumePaths, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveReader!
+static OfficeIMO.Archives.ArchiveReader.Open(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveReader!
+static OfficeIMO.Archives.ArchiveReader.Open(string! path, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveReader!
+static OfficeIMO.Archives.ArchiveReader.OpenAsync(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Archives.ArchiveReader!>!
+static OfficeIMO.Archives.ArchiveReader.ReadMsiMetadata(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, bool includeSummary = true, bool includeCustomActions = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.MsiPackageMetadata!
+static OfficeIMO.Archives.ArchiveReader.ReadMsiMetadata(string! path, OfficeIMO.Archives.ArchiveReaderOptions? options = null, bool includeSummary = true, bool includeCustomActions = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.MsiPackageMetadata!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferRar5EntrySizeLimitUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferSevenZipEntrySizeLimitUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferTarEntrySizeLimitUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferZipExpansionLimitsUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxCabinetCount<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxCompressionRatio<TSelf>(this TSelf! archiveReaderOptions, double? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxDecompressionWorkBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxDirectoryRecords<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxEntryBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxEntryCount<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxExpandedBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxInputBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxMetadataBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxPathDepth<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxPathLength<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxSevenZipPrefixBytes<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxStringPoolEntries<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxTableRows<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxTemporaryBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxWindowBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxZipPrefixBytes<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OperationBudget<TSelf>(this TSelf! archiveReaderOptions, OfficeIMO.Archives.ArchiveOperationBudget? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Password<TSelf>(this TSelf! archiveReaderOptions, string? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Progress<TSelf>(this TSelf! archiveReaderOptions, System.IProgress<OfficeIMO.Archives.ArchiveProgress!>? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.SourceName<TSelf>(this TSelf! archiveReaderOptions, string? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.ZipLegacyCodePage<TSelf>(this TSelf! archiveReaderOptions, int? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveRecovery.Recover(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveFormat? format = null, OfficeIMO.Archives.ArchiveExtractionOptions? options = null, OfficeIMO.Archives.ArchiveWriterOptions? writerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveRecoveryResult!
+static OfficeIMO.Archives.ArchiveTimestamp.FromSourceDateEpoch() -> System.DateTimeOffset?
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.Configure(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, System.Action<OfficeIMO.Archives.ArchiveTraversalOptions!>! configure) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.DeterministicOrder(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, bool value = true) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.IncludeDirectories(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, bool value = true) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.MaxCompressionRatio(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, double? value) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.MaxEntryBytes(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, long? value) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.MaxExpandedBytes(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, long? value) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.MaxPathDepth(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, int value) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.MaxSelectedEntryCount(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, int value) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveTraversalOptionsFluent.MaxWarnings(this OfficeIMO.Archives.ArchiveTraversalOptions! archiveTraversalOptions, int value) -> OfficeIMO.Archives.ArchiveTraversalOptions!
+static OfficeIMO.Archives.ArchiveWriteEntry.Directory(string! path, System.DateTimeOffset? lastWriteTime = null, int? unixMode = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
+static OfficeIMO.Archives.ArchiveWriteEntry.File(string! path, System.Func<System.IO.Stream!>! openContent, System.DateTimeOffset? lastWriteTime = null, int? unixMode = null, OfficeIMO.Archives.ArchiveCompression? compression = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
+static OfficeIMO.Archives.ArchiveWriteEntry.File(string! path, byte[]! content, System.DateTimeOffset? lastWriteTime = null, int? unixMode = null, OfficeIMO.Archives.ArchiveCompression? compression = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
+static OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory(string! sourceDirectory, bool preserveFileTimes = false, bool preserveUnixPermissions = false, string? archiveDirectory = null, bool storeSymbolicLinks = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.ArchiveWriteEntry!>!
+static OfficeIMO.Archives.ArchiveWriteEntry.FromFile(string! sourceFile, bool preserveFileTimes = false, bool preserveUnixPermissions = false, string? archivePath = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
+static OfficeIMO.Archives.ArchiveWriteEntry.HardLink(string! path, string! target, System.DateTimeOffset? lastWriteTime = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
+static OfficeIMO.Archives.ArchiveWriteEntry.SymbolicLink(string! path, string! target, System.DateTimeOffset? lastWriteTime = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
+static OfficeIMO.Archives.ArchiveWriter.Create(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveFormat format, OfficeIMO.Archives.ArchiveWriterOptions? options = null, bool leaveOpen = false) -> OfficeIMO.Archives.ArchiveWriter!
+static OfficeIMO.Archives.ArchiveWriter.Create(string! path, OfficeIMO.Archives.ArchiveFormat format, OfficeIMO.Archives.ArchiveWriterOptions? options = null) -> OfficeIMO.Archives.ArchiveWriter!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.CabCompression<TSelf>(this TSelf! archiveWriterOptions, OfficeIMO.Archives.ArchiveCompression? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.ClampToTimestamp<TSelf>(this TSelf! archiveWriterOptions, bool value = true) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.CompressionLevel<TSelf>(this TSelf! archiveWriterOptions, OfficeIMO.Archives.ArchiveCompressionLevel value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.MaxDegreeOfParallelism<TSelf>(this TSelf! archiveWriterOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.MaxPathDepth<TSelf>(this TSelf! archiveWriterOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.MaxPathLength<TSelf>(this TSelf! archiveWriterOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.PartSize<TSelf>(this TSelf! archiveWriterOptions, int? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.Timestamp<TSelf>(this TSelf! archiveWriterOptions, System.DateTimeOffset? value) -> TSelf!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.VolumeSize<TSelf>(this TSelf! archiveWriterOptions, long? value) -> TSelf!
+static OfficeIMO.Archives.Compression.Adler32.Hash(System.ReadOnlySpan<byte> data) -> uint
+static OfficeIMO.Archives.Compression.Crc32.Hash(System.ReadOnlySpan<byte> data) -> uint
+static OfficeIMO.Archives.Compression.Crc32C.Hash(System.ReadOnlySpan<byte> data) -> uint
+static OfficeIMO.Archives.Compression.Crc64.Hash(System.ReadOnlySpan<byte> data) -> ulong
+static OfficeIMO.Archives.Compression.XxHash32.Hash(System.ReadOnlySpan<byte> data, uint seed = 0) -> uint
+static OfficeIMO.Archives.Compression.XxHash64.Hash(System.ReadOnlySpan<byte> data, ulong seed = 0) -> ulong
+static OfficeIMO.Archives.CpioArchiveWriterOptionsFluent.Configure(this OfficeIMO.Archives.CpioArchiveWriterOptions! cpioArchiveWriterOptions, System.Action<OfficeIMO.Archives.CpioArchiveWriterOptions!>! configure) -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+static OfficeIMO.Archives.CpioArchiveWriterOptionsFluent.FileConflict(this OfficeIMO.Archives.CpioArchiveWriterOptions! cpioArchiveWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+static OfficeIMO.Archives.CpioArchiveWriterOptionsFluent.Format(this OfficeIMO.Archives.CpioArchiveWriterOptions! cpioArchiveWriterOptions, OfficeIMO.Archives.CpioArchiveFormat value) -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+static OfficeIMO.Archives.CpioArchiveWriterOptionsFluent.LossPolicy(this OfficeIMO.Archives.CpioArchiveWriterOptions! cpioArchiveWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+static OfficeIMO.Archives.CpioArchiveWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Archives.CpioArchiveWriterOptions! cpioArchiveWriterOptions, long value) -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+static OfficeIMO.Archives.CpioArchiveWriterOptionsFluent.Progress(this OfficeIMO.Archives.CpioArchiveWriterOptions! cpioArchiveWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Archives.CpioArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.Configure(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, System.Action<OfficeIMO.Archives.Iso9660ArchiveWriterOptions!>! configure) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.FileConflict(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.Joliet(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.Level(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, OfficeIMO.Archives.Iso9660InterchangeLevel value) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.LossPolicy(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, long value) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.Progress(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent.RockRidge(this OfficeIMO.Archives.Iso9660ArchiveWriterOptions! iso9660ArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.Iso9660ArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.BranchFilter(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, OfficeIMO.Archives.ArchiveBranchFilter value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.CompressHeader(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Compression(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, OfficeIMO.Archives.ArchiveCompression value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Configure(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, System.Action<OfficeIMO.Archives.SevenZipArchiveWriterOptions!>! configure) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.EncryptHeader(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.FileConflict(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.LossPolicy(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, long value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Password(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, string? value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Progress(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Solid(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Compression(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.Archives.ArchiveCompression value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Configure(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, System.Action<OfficeIMO.Archives.ZipArchiveWriterOptions!>! configure) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.DataDescriptors(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.FileConflict(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.LossPolicy(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, long value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Password(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, string? value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Progress(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
+static OfficeIMO.Archives.ZstandardDictionary.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
+static OfficeIMO.Archives.ZstandardDictionary.LoadRaw(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
+static OfficeIMO.Archives.ZstandardDictionary.Train(System.Collections.Generic.IEnumerable<byte[]!>! samples, int maxSize = 112640, uint? id = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!

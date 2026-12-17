@@ -1,0 +1,53 @@
+#nullable enable
+OfficeIMO.Reader.OfficeDocumentReadResultPdfExtensions
+OfficeIMO.Reader.Pdf.OfficeDocumentReaderBuilderPdfExtensions
+OfficeIMO.Reader.Pdf.PdfDocumentReaderExtensions
+OfficeIMO.Reader.Pdf.ReaderPdfOptions
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.AllowPartialPageResults.get -> bool
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.AllowPartialPageResults.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.ChunkByPage.get -> bool
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.ChunkByPage.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.Clone() -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.IncludeAttachmentContent.get -> bool
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.IncludeAttachmentContent.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.IncludeMixedPageOcrCandidates.get -> bool
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.IncludeMixedPageOcrCandidates.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.IncludeParagraphContinuationMetadata.get -> bool
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.IncludeParagraphContinuationMetadata.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.LoadOptions.get -> OfficeIMO.Pdf.PdfLoadOptions!
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.MarkdownOptions.get -> OfficeIMO.Pdf.PdfLogicalMarkdownOptions?
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.MarkdownOptions.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.MinMixedPageImageAreaRatio.get -> double
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.MinMixedPageImageAreaRatio.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.ParagraphContinuationOptions.get -> OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions?
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.ParagraphContinuationOptions.set -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptions.ReaderPdfOptions() -> void
+OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract.DisplayName.get -> string!
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract.Id.get -> string!
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract.OutputContract.get -> string!
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract.Pipeline.get -> string!
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract.SafetyContract.get -> string!
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContract.UnsupportedScope.get -> string!
+OfficeIMO.Reader.Pdf.ReaderPdfProfileContracts
+const OfficeIMO.Reader.Pdf.OfficeDocumentReaderBuilderPdfExtensions.HandlerId = "officeimo.reader.pdf" -> string!
+static OfficeIMO.Reader.Pdf.OfficeDocumentReaderBuilderPdfExtensions.AddPdfHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Pdf.ReaderPdfOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Pdf.PdfDocumentReaderExtensions.ReadDocument(this OfficeIMO.Pdf.PdfDocumentReadResult! document, string! sourceName = "document.pdf", OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Pdf.ReaderPdfOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.Pdf.PdfDocumentReaderExtensions.ReadDocument(this OfficeIMO.Pdf.PdfInspectionReadResult! inspection, string! sourceName = "document.pdf", OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Pdf.ReaderPdfOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptions.CreateIngestionProfile() -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptions.CreateOfficeIMOProfile() -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.AllowPartialPageResults(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, bool value = true) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.ChunkByPage(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, bool value = true) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.IncludeAttachmentContent(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, bool value = true) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.IncludeMixedPageOcrCandidates(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, bool value = true) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.IncludeParagraphContinuationMetadata(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, bool value = true) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.LoadOptions(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, OfficeIMO.Pdf.PdfLoadOptions! value) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.LoadOptions(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.MarkdownOptions(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, OfficeIMO.Pdf.PdfLogicalMarkdownOptions? value) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.MarkdownOptions(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, System.Action<OfficeIMO.Pdf.PdfLogicalMarkdownOptions!>! configure) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.MinMixedPageImageAreaRatio(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, double value) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.ParagraphContinuationOptions(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions? value) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfOptionsFluent.ParagraphContinuationOptions(this OfficeIMO.Reader.Pdf.ReaderPdfOptions! readerPdfOptions, System.Action<OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions!>! configure) -> OfficeIMO.Reader.Pdf.ReaderPdfOptions!
+static OfficeIMO.Reader.Pdf.ReaderPdfProfileContracts.OfficeIMO.get -> OfficeIMO.Reader.Pdf.ReaderPdfProfileContract!

@@ -1,0 +1,224 @@
+#nullable enable
+OfficeIMO.DocBook.DocBookConversionOptions
+OfficeIMO.DocBook.DocBookConversionOptions.Clone() -> OfficeIMO.DocBook.DocBookConversionOptions!
+OfficeIMO.DocBook.DocBookConversionOptions.DocBookConversionOptions() -> void
+OfficeIMO.DocBook.DocBookConversionOptions.Kind.get -> OfficeIMO.DocBook.DocBookDocumentKind?
+OfficeIMO.DocBook.DocBookConversionOptions.Kind.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxDetailedDiagnosticsPerCode.get -> int
+OfficeIMO.DocBook.DocBookConversionOptions.MaxDetailedDiagnosticsPerCode.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxStructureDepth.get -> int
+OfficeIMO.DocBook.DocBookConversionOptions.MaxStructureDepth.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxStructureNodes.get -> int
+OfficeIMO.DocBook.DocBookConversionOptions.MaxStructureNodes.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTableCells.get -> int
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTableCells.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTableColumns.get -> int
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTableColumns.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTableRows.get -> int
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTableRows.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTotalTextCharacters.get -> long
+OfficeIMO.DocBook.DocBookConversionOptions.MaxTotalTextCharacters.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.Profile.get -> OfficeIMO.DocBook.DocBookProfile?
+OfficeIMO.DocBook.DocBookConversionOptions.Profile.set -> void
+OfficeIMO.DocBook.DocBookConversionOptions.SourcePath.get -> string?
+OfficeIMO.DocBook.DocBookConversionOptions.SourcePath.set -> void
+OfficeIMO.DocBook.DocBookConversionOptionsFluent
+OfficeIMO.DocBook.DocBookConversionReport
+OfficeIMO.DocBook.DocBookConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DocBook.DocBookDiagnostic!>!
+OfficeIMO.DocBook.DocBookCreateOptions
+OfficeIMO.DocBook.DocBookCreateOptions.DocBookCreateOptions() -> void
+OfficeIMO.DocBook.DocBookCreateOptions.Kind.get -> OfficeIMO.DocBook.DocBookDocumentKind
+OfficeIMO.DocBook.DocBookCreateOptions.Kind.set -> void
+OfficeIMO.DocBook.DocBookCreateOptions.Profile.get -> OfficeIMO.DocBook.DocBookProfile
+OfficeIMO.DocBook.DocBookCreateOptions.Profile.set -> void
+OfficeIMO.DocBook.DocBookCreateOptionsFluent
+OfficeIMO.DocBook.DocBookDiagnostic
+OfficeIMO.DocBook.DocBookDiagnostic.Code.get -> string!
+OfficeIMO.DocBook.DocBookDiagnostic.DocBookDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string? path = null) -> void
+OfficeIMO.DocBook.DocBookDiagnostic.DocBookDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string? path, OfficeIMO.OfficeConversionLossKind lossKind) -> void
+OfficeIMO.DocBook.DocBookDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+OfficeIMO.DocBook.DocBookDiagnostic.Message.get -> string!
+OfficeIMO.DocBook.DocBookDiagnostic.Path.get -> string?
+OfficeIMO.DocBook.DocBookDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.DocBook.DocBookDocument
+OfficeIMO.DocBook.DocBookDocument.AddParagraph(string! text) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookDocument.AddSection(string! title) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookDocument.Dispose() -> void
+OfficeIMO.DocBook.DocBookDocument.FilePath.get -> string?
+OfficeIMO.DocBook.DocBookDocument.IsModified.get -> bool
+OfficeIMO.DocBook.DocBookDocument.Kind.get -> OfficeIMO.DocBook.DocBookDocumentKind
+OfficeIMO.DocBook.DocBookDocument.Profile.get -> OfficeIMO.DocBook.DocBookProfile
+OfficeIMO.DocBook.DocBookDocument.Root.get -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookDocument.Save(OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.DocBook.DocBookDocument.Save(System.IO.Stream! stream, OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.DocBook.DocBookDocument.Save(string! path, OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.DocBook.DocBookDocument.SaveAsync(OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.DocBook.DocBookDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.DocBook.DocBookDocument.SaveAsync(string! path, OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.DocBook.DocBookDocument.SchemaProfile.get -> OfficeIMO.DocBook.DocBookSchemaProfile!
+OfficeIMO.DocBook.DocBookDocument.Title.get -> string?
+OfficeIMO.DocBook.DocBookDocument.Title.set -> void
+OfficeIMO.DocBook.DocBookDocument.ToBytes(OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.DocBook.DocBookDocument.ToDocBook(OfficeIMO.DocBook.DocBookSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.DocBook.DocBookDocument.ToOfficeDocumentModel(OfficeIMO.DocBook.DocBookConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentModel!
+OfficeIMO.DocBook.DocBookDocument.Validate(OfficeIMO.DocBook.DocBookValidationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DocBook.DocBookValidationResult!
+OfficeIMO.DocBook.DocBookDocument.Xml.get -> System.Xml.Linq.XDocument!
+OfficeIMO.DocBook.DocBookDocumentFluent
+OfficeIMO.DocBook.DocBookDocumentKind
+OfficeIMO.DocBook.DocBookDocumentKind.Article = 0 -> OfficeIMO.DocBook.DocBookDocumentKind
+OfficeIMO.DocBook.DocBookDocumentKind.Book = 1 -> OfficeIMO.DocBook.DocBookDocumentKind
+OfficeIMO.DocBook.DocBookDocumentModelExtensions
+OfficeIMO.DocBook.DocBookLoadOptions
+OfficeIMO.DocBook.DocBookLoadOptions.DocBookLoadOptions() -> void
+OfficeIMO.DocBook.DocBookLoadOptions.MaxAttributes.get -> int
+OfficeIMO.DocBook.DocBookLoadOptions.MaxAttributes.set -> void
+OfficeIMO.DocBook.DocBookLoadOptions.MaxCharactersFromEntities.get -> long
+OfficeIMO.DocBook.DocBookLoadOptions.MaxCharactersFromEntities.set -> void
+OfficeIMO.DocBook.DocBookLoadOptions.MaxDepth.get -> int
+OfficeIMO.DocBook.DocBookLoadOptions.MaxDepth.set -> void
+OfficeIMO.DocBook.DocBookLoadOptions.MaxElements.get -> int
+OfficeIMO.DocBook.DocBookLoadOptions.MaxElements.set -> void
+OfficeIMO.DocBook.DocBookLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.DocBook.DocBookLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.DocBook.DocBookLoadOptions.MaxXmlCharacters.get -> long
+OfficeIMO.DocBook.DocBookLoadOptions.MaxXmlCharacters.set -> void
+OfficeIMO.DocBook.DocBookLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.DocBook.DocBookLoadOptions.OnReport.set -> void
+OfficeIMO.DocBook.DocBookLoadOptionsFluent
+OfficeIMO.DocBook.DocBookNode
+OfficeIMO.DocBook.DocBookNode.Add(OfficeIMO.DocBook.DocBookNodeKind kind, string? text = null) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddAdmonition(OfficeIMO.DocBook.DocBookNodeKind kind, string! text) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddExtension(System.Xml.Linq.XName! name, string? text = null) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddImage(string! fileReference, string? caption = null) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddImage(string! fileReference, string? caption, string? alternateText) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddIndexTerm(string! primary) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddItemizedList() -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddLink(string! text, string! href) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddListItem(string! text) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddOrderedList() -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddParagraph(string! text) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddProgramListing(string! code, string? language = null) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddSection(string! title) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.AddTable(string? title = null) -> OfficeIMO.DocBook.DocBookNode!
+OfficeIMO.DocBook.DocBookNode.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<System.Xml.Linq.XName!, string!>!
+OfficeIMO.DocBook.DocBookNode.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DocBook.DocBookNode!>!
+OfficeIMO.DocBook.DocBookNode.GetAttribute(System.Xml.Linq.XName! name) -> string?
+OfficeIMO.DocBook.DocBookNode.Kind.get -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNode.Name.get -> string!
+OfficeIMO.DocBook.DocBookNode.Remove() -> void
+OfficeIMO.DocBook.DocBookNode.SetAttribute(System.Xml.Linq.XName! name, string? value) -> void
+OfficeIMO.DocBook.DocBookNode.Text.get -> string!
+OfficeIMO.DocBook.DocBookNode.Text.set -> void
+OfficeIMO.DocBook.DocBookNodeFluent
+OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Author = 4 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Caption = 30 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Caution = 24 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.CrossReference = 20 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Entry = 16 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Figure = 26 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.ImageData = 29 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.ImageObject = 28 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Important = 23 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Index = 31 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.IndexTerm = 32 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Info = 1 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.ItemizedList = 7 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Link = 19 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.ListItem = 10 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.MediaObject = 27 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Note = 21 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.OrderedList = 8 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Paragraph = 6 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.ProgramListing = 17 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Row = 15 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Screen = 18 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Section = 5 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Subtitle = 3 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Table = 11 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.TableBody = 14 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.TableGroup = 12 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.TableHead = 13 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Tip = 22 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Title = 2 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Unknown = 0 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.VariableList = 9 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookNodeKind.Warning = 25 -> OfficeIMO.DocBook.DocBookNodeKind
+OfficeIMO.DocBook.DocBookProfile
+OfficeIMO.DocBook.DocBookProfile.DocBook45 = 0 -> OfficeIMO.DocBook.DocBookProfile
+OfficeIMO.DocBook.DocBookProfile.DocBook52 = 1 -> OfficeIMO.DocBook.DocBookProfile
+OfficeIMO.DocBook.DocBookSaveOptions
+OfficeIMO.DocBook.DocBookSaveOptions.Clone() -> OfficeIMO.DocBook.DocBookSaveOptions!
+OfficeIMO.DocBook.DocBookSaveOptions.DocBookSaveOptions() -> void
+OfficeIMO.DocBook.DocBookSaveOptions.Indent.get -> bool
+OfficeIMO.DocBook.DocBookSaveOptions.Indent.set -> void
+OfficeIMO.DocBook.DocBookSaveOptions.PreserveUnchangedSource.get -> bool
+OfficeIMO.DocBook.DocBookSaveOptions.PreserveUnchangedSource.set -> void
+OfficeIMO.DocBook.DocBookSaveOptionsFluent
+OfficeIMO.DocBook.DocBookSchemaProfile
+OfficeIMO.DocBook.DocBookSchemaProfile.DtdPublicId.get -> string?
+OfficeIMO.DocBook.DocBookSchemaProfile.DtdSystemId.get -> string?
+OfficeIMO.DocBook.DocBookSchemaProfile.NamespaceUri.get -> string!
+OfficeIMO.DocBook.DocBookSchemaProfile.Profile.get -> OfficeIMO.DocBook.DocBookProfile
+OfficeIMO.DocBook.DocBookSchemaProfile.RelaxNgUri.get -> string?
+OfficeIMO.DocBook.DocBookSchemaProfile.SchematronUri.get -> string?
+OfficeIMO.DocBook.DocBookSchemaProfiles
+OfficeIMO.DocBook.DocBookValidationOptions
+OfficeIMO.DocBook.DocBookValidationOptions.DocBookValidationOptions() -> void
+OfficeIMO.DocBook.DocBookValidationOptions.MaxDetailedDiagnosticsPerCode.get -> int
+OfficeIMO.DocBook.DocBookValidationOptions.MaxDetailedDiagnosticsPerCode.set -> void
+OfficeIMO.DocBook.DocBookValidationOptionsFluent
+OfficeIMO.DocBook.DocBookValidationResult
+OfficeIMO.DocBook.DocBookValidationResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DocBook.DocBookDiagnostic!>!
+OfficeIMO.DocBook.DocBookValidationResult.IsOfficialSchemaValidated.get -> bool
+OfficeIMO.DocBook.DocBookValidationResult.IsValid.get -> bool
+OfficeIMO.DocBook.DocBookValidationResult.SchemaProfile.get -> OfficeIMO.DocBook.DocBookSchemaProfile!
+OfficeIMO.DocBook.DocBookValidationResult.Scope.get -> OfficeIMO.DocBook.DocBookValidationScope
+OfficeIMO.DocBook.DocBookValidationScope
+OfficeIMO.DocBook.DocBookValidationScope.OfficeIMOCommonStructure = 0 -> OfficeIMO.DocBook.DocBookValidationScope
+override OfficeIMO.DocBook.DocBookConversionReport.HasLoss.get -> bool
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.Configure(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, System.Action<OfficeIMO.DocBook.DocBookConversionOptions!>! configure) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.FileConflict(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.Kind(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, OfficeIMO.DocBook.DocBookDocumentKind? value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.LossPolicy(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxDetailedDiagnosticsPerCode(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, int value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, long value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxStructureDepth(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, int value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxStructureNodes(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, int value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxTableCells(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, int value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxTableColumns(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, int value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxTableRows(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, int value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.MaxTotalTextCharacters(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, long value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.Profile(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, OfficeIMO.DocBook.DocBookProfile? value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.Progress(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookConversionOptionsFluent.SourcePath(this OfficeIMO.DocBook.DocBookConversionOptions! docBookConversionOptions, string? value) -> OfficeIMO.DocBook.DocBookConversionOptions!
+static OfficeIMO.DocBook.DocBookCreateOptionsFluent.Kind(this OfficeIMO.DocBook.DocBookCreateOptions! docBookCreateOptions, OfficeIMO.DocBook.DocBookDocumentKind value) -> OfficeIMO.DocBook.DocBookCreateOptions!
+static OfficeIMO.DocBook.DocBookCreateOptionsFluent.Profile(this OfficeIMO.DocBook.DocBookCreateOptions! docBookCreateOptions, OfficeIMO.DocBook.DocBookProfile value) -> OfficeIMO.DocBook.DocBookCreateOptions!
+static OfficeIMO.DocBook.DocBookDocument.Create(OfficeIMO.DocBook.DocBookCreateOptions? options = null) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookDocument.Load(System.IO.Stream! stream, OfficeIMO.DocBook.DocBookLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookDocument.Load(string! path, OfficeIMO.DocBook.DocBookLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.DocBook.DocBookLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.DocBook.DocBookDocument!>!
+static OfficeIMO.DocBook.DocBookDocument.LoadAsync(string! path, OfficeIMO.DocBook.DocBookLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.DocBook.DocBookDocument!>!
+static OfficeIMO.DocBook.DocBookDocument.Parse(string! text, OfficeIMO.DocBook.DocBookLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookDocumentFluent.Title(this OfficeIMO.DocBook.DocBookDocument! docBookDocument, string? value) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookDocumentFluent.Xml(this OfficeIMO.DocBook.DocBookDocument! docBookDocument, System.Action<System.Xml.Linq.XDocument!>! configure) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookDocumentModelExtensions.ToDocBook(this OfficeIMO.OfficeDocumentModel! model, OfficeIMO.DocBook.DocBookConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DocBook.DocBookDocument!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.Configure(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, System.Action<OfficeIMO.DocBook.DocBookLoadOptions!>! configure) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.MaxAttributes(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, int value) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.MaxCharactersFromEntities(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, long value) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.MaxDepth(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, int value) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.MaxElements(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, int value) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.MaxInputBytes(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, long value) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookLoadOptionsFluent.MaxXmlCharacters(this OfficeIMO.DocBook.DocBookLoadOptions! docBookLoadOptions, long value) -> OfficeIMO.DocBook.DocBookLoadOptions!
+static OfficeIMO.DocBook.DocBookNodeFluent.Text(this OfficeIMO.DocBook.DocBookNode! docBookNode, string! value) -> OfficeIMO.DocBook.DocBookNode!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.Configure(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, System.Action<OfficeIMO.DocBook.DocBookSaveOptions!>! configure) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.FileConflict(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.Indent(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, bool value = true) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.LossPolicy(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, long value) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.PreserveUnchangedSource(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, bool value = true) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSaveOptionsFluent.Progress(this OfficeIMO.DocBook.DocBookSaveOptions! docBookSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.DocBook.DocBookSaveOptions!
+static OfficeIMO.DocBook.DocBookSchemaProfiles.DocBook45.get -> OfficeIMO.DocBook.DocBookSchemaProfile!
+static OfficeIMO.DocBook.DocBookSchemaProfiles.DocBook52.get -> OfficeIMO.DocBook.DocBookSchemaProfile!
+static OfficeIMO.DocBook.DocBookSchemaProfiles.Get(OfficeIMO.DocBook.DocBookProfile profile) -> OfficeIMO.DocBook.DocBookSchemaProfile!
+static OfficeIMO.DocBook.DocBookValidationOptionsFluent.MaxDetailedDiagnosticsPerCode(this OfficeIMO.DocBook.DocBookValidationOptions! docBookValidationOptions, int value) -> OfficeIMO.DocBook.DocBookValidationOptions!

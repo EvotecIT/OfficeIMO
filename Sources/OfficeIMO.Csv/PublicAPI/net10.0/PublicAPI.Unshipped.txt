@@ -1,0 +1,42 @@
+#nullable enable
+OfficeIMO.Csv.CsvColumnBuilder.AsDateOnly() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.AsTimeOnly() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvRecord
+OfficeIMO.Csv.CsvRecord.CsvRecord() -> void
+OfficeIMO.Csv.CsvRecord.FieldCount.get -> int
+OfficeIMO.Csv.CsvRecord.GetBoolean(int ordinal) -> bool
+OfficeIMO.Csv.CsvRecord.GetDateTime(int ordinal) -> System.DateTime
+OfficeIMO.Csv.CsvRecord.GetDecimal(int ordinal) -> decimal
+OfficeIMO.Csv.CsvRecord.GetDouble(int ordinal) -> double
+OfficeIMO.Csv.CsvRecord.GetGuid(int ordinal) -> System.Guid
+OfficeIMO.Csv.CsvRecord.GetInt32(int ordinal) -> int
+OfficeIMO.Csv.CsvRecord.GetInt64(int ordinal) -> long
+OfficeIMO.Csv.CsvRecord.GetSpan(int ordinal) -> System.ReadOnlySpan<char>
+OfficeIMO.Csv.CsvRecord.GetString(int ordinal) -> string!
+OfficeIMO.Csv.CsvRecord.IsMissing(int ordinal) -> bool
+OfficeIMO.Csv.CsvRecord.IsNull(int ordinal) -> bool
+OfficeIMO.Csv.CsvRecordAccumulator<TAccumulator>
+OfficeIMO.Csv.CsvRecordAccumulatorBuilder<TAccumulator>
+OfficeIMO.Csv.CsvRecordFactory<T>
+OfficeIMO.Csv.CsvRecordFactoryBuilder<T>
+OfficeIMO.Csv.CsvRecordHeader
+OfficeIMO.Csv.CsvRecordHeader.Count.get -> int
+OfficeIMO.Csv.CsvRecordHeader.GetOrdinal(string! name) -> int
+OfficeIMO.Csv.CsvRecordHeader.TryGetOrdinal(string! name, out int ordinal) -> bool
+OfficeIMO.Csv.CsvRecordHeader.this[int ordinal].get -> string!
+OfficeIMO.Csv.CsvRowWriter.WriteUtf8Row(System.Collections.Generic.IReadOnlyList<string!>! columns, System.ReadOnlyMemory<byte>?[]! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteUtf8Row(System.ReadOnlyMemory<byte>?[]! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteUtf8Row<TState>(System.Collections.Generic.IReadOnlyList<string!>! columns, int valueCount, TState state, System.Func<TState, int, System.ReadOnlyMemory<byte>?>! valueAccessor) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteUtf8Row<TState>(int valueCount, TState state, System.Func<TState, int, System.ReadOnlyMemory<byte>?>! valueAccessor) -> void
+override OfficeIMO.Csv.CsvDataReader.GetFieldValue<T>(int ordinal) -> T
+static OfficeIMO.Csv.CsvDocument.AggregateRowsAsParallelAsync<TAccumulator>(System.IO.Stream! stream, System.Func<TAccumulator>! createAccumulator, OfficeIMO.Csv.CsvRecordAccumulatorBuilder<TAccumulator>! accumulatorBuilder, System.Func<TAccumulator, TAccumulator, TAccumulator>! merge, OfficeIMO.Csv.CsvLoadOptions? options = null, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAccumulator>!
+static OfficeIMO.Csv.CsvDocument.AggregateRowsAsParallelAsync<TAccumulator>(string! path, System.Func<TAccumulator>! createAccumulator, OfficeIMO.Csv.CsvRecordAccumulatorBuilder<TAccumulator>! accumulatorBuilder, System.Func<TAccumulator, TAccumulator, TAccumulator>! merge, OfficeIMO.Csv.CsvLoadOptions? options = null, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAccumulator>!
+static OfficeIMO.Csv.CsvDocument.AggregateTextRowsAsParallel<TAccumulator>(string! text, System.Func<TAccumulator>! createAccumulator, OfficeIMO.Csv.CsvRecordAccumulatorBuilder<TAccumulator>! accumulatorBuilder, System.Func<TAccumulator, TAccumulator, TAccumulator>! merge, OfficeIMO.Csv.CsvLoadOptions? options = null, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> TAccumulator
+static OfficeIMO.Csv.CsvDocument.OpenReaderAsync(System.IO.Stream! stream, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Csv.CsvDataReader!>!
+static OfficeIMO.Csv.CsvDocument.OpenReaderAsync(string! path, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Csv.CsvDataReader!>!
+static OfficeIMO.Csv.CsvDocument.ReadTextRowsAsParallel<T>(string! text, OfficeIMO.Csv.CsvRecordFactoryBuilder<T>! factoryBuilder, OfficeIMO.Csv.CsvLoadOptions? options = null, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+virtual OfficeIMO.Csv.CsvDataReader.TryGetUtf8Text(int ordinal, out System.ReadOnlySpan<byte> text) -> bool
+virtual OfficeIMO.Csv.CsvRecordAccumulator<TAccumulator>.Invoke(ref TAccumulator accumulator, OfficeIMO.Csv.CsvRecord record) -> void
+virtual OfficeIMO.Csv.CsvRecordAccumulatorBuilder<TAccumulator>.Invoke(OfficeIMO.Csv.CsvRecordHeader! header) -> OfficeIMO.Csv.CsvRecordAccumulator<TAccumulator>!
+virtual OfficeIMO.Csv.CsvRecordFactory<T>.Invoke(OfficeIMO.Csv.CsvRecord record) -> T
+virtual OfficeIMO.Csv.CsvRecordFactoryBuilder<T>.Invoke(OfficeIMO.Csv.CsvRecordHeader! header) -> OfficeIMO.Csv.CsvRecordFactory<T>!

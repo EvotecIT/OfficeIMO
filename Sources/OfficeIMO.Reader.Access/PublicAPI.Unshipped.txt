@@ -1,0 +1,19 @@
+#nullable enable
+OfficeIMO.Reader.Access.OfficeDocumentReaderBuilderAccessExtensions
+OfficeIMO.Reader.Access.ReaderAccessOptions
+OfficeIMO.Reader.Access.ReaderAccessOptions.MaxCharacters.get -> int
+OfficeIMO.Reader.Access.ReaderAccessOptions.MaxCharacters.set -> void
+OfficeIMO.Reader.Access.ReaderAccessOptions.MaxRows.get -> int
+OfficeIMO.Reader.Access.ReaderAccessOptions.MaxRows.set -> void
+OfficeIMO.Reader.Access.ReaderAccessOptions.ObjectNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+OfficeIMO.Reader.Access.ReaderAccessOptions.ObjectNames.set -> void
+OfficeIMO.Reader.Access.ReaderAccessOptions.ReaderAccessOptions() -> void
+OfficeIMO.Reader.Access.ReaderAccessOptions.TableNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+OfficeIMO.Reader.Access.ReaderAccessOptions.TableNames.set -> void
+OfficeIMO.Reader.Access.ReaderAccessOptionsFluent
+const OfficeIMO.Reader.Access.OfficeDocumentReaderBuilderAccessExtensions.HandlerId = "officeimo.reader.access" -> string!
+static OfficeIMO.Reader.Access.OfficeDocumentReaderBuilderAccessExtensions.AddAccessHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Access.ReaderAccessOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Access.ReaderAccessOptionsFluent.MaxCharacters(this OfficeIMO.Reader.Access.ReaderAccessOptions! readerAccessOptions, int value) -> OfficeIMO.Reader.Access.ReaderAccessOptions!
+static OfficeIMO.Reader.Access.ReaderAccessOptionsFluent.MaxRows(this OfficeIMO.Reader.Access.ReaderAccessOptions! readerAccessOptions, int value) -> OfficeIMO.Reader.Access.ReaderAccessOptions!
+static OfficeIMO.Reader.Access.ReaderAccessOptionsFluent.ObjectNames(this OfficeIMO.Reader.Access.ReaderAccessOptions! readerAccessOptions, System.Collections.Generic.IReadOnlyCollection<string!>! value) -> OfficeIMO.Reader.Access.ReaderAccessOptions!
+static OfficeIMO.Reader.Access.ReaderAccessOptionsFluent.TableNames(this OfficeIMO.Reader.Access.ReaderAccessOptions! readerAccessOptions, System.Collections.Generic.IReadOnlyCollection<string!>! value) -> OfficeIMO.Reader.Access.ReaderAccessOptions!

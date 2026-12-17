@@ -438,3 +438,17 @@ Read `result.Value` after `AppendDocument`. The value is the destination instanc
 | Before | After |
 | --- | --- |
 | `RtfDocumentMergeResult.Document` | `RtfDocumentMergeResult.Value` |
+
+## RTF picture, object and font payloads
+
+Read a payload with `ToBytes()`, which returns a copy, or `OpenRead()`. Changing the returned array no longer changes the document: call `ReplaceImage` on a picture, or `ReplaceData` on an object or embedded font. `ReplaceImage` detects the format unless you pass it. It keeps the desired size and clears the source pixel size of the old image. `Length` gives the size without reading the payload. The read-only `RtfBinary` syntax node has `Bytes`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `image.Data` | `image.ToBytes()` |  |
+| `image.Data = bytes` | `image.ReplaceImage(bytes)` | Pass `image.Format` as the second argument to keep the format without detection. |
+| `rtfObject.Data` | `rtfObject.ToBytes()` |  |
+| `rtfObject.Data = bytes` | `rtfObject.ReplaceData(bytes)` |  |
+| `embedding.Data` | `embedding.ToBytes()` |  |
+| `embedding.Data = bytes` | `embedding.ReplaceData(bytes)` |  |
+| `binary.Data` | `binary.Bytes` |  |

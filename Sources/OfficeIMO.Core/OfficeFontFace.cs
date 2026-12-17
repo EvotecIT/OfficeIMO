@@ -50,12 +50,12 @@ public sealed partial class OfficeFontFace {
     /// Independent copy of the accepted face bytes. This is normalized sfnt data for built-in
     /// TrueType/WOFF 1 faces and provider-selected bytes for other formats.
     /// </summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     /// <summary>Detected source container format.</summary>
     public OfficeFontContainerFormat ContainerFormat { get; }
 
-    /// <summary>Whether <see cref="Data"/> is a static sfnt program safe for direct PDF embedding.</summary>
+    /// <summary>Whether <see cref="Bytes"/> is a static sfnt program safe for direct PDF embedding.</summary>
     public bool CanEmbedAsStaticPdfFont { get; }
 
     /// <summary>

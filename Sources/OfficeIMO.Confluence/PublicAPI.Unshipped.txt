@@ -1,0 +1,297 @@
+#nullable enable
+OfficeIMO.Confluence.ConfluenceApiException
+OfficeIMO.Confluence.ConfluenceApiException.RequestMethod.get -> string!
+OfficeIMO.Confluence.ConfluenceApiException.RequestUri.get -> System.Uri!
+OfficeIMO.Confluence.ConfluenceApiException.ResponseBody.get -> string!
+OfficeIMO.Confluence.ConfluenceApiException.StatusCode.get -> System.Net.HttpStatusCode
+OfficeIMO.Confluence.ConfluenceAttachment
+OfficeIMO.Confluence.ConfluenceAttachment.ConfluenceAttachment() -> void
+OfficeIMO.Confluence.ConfluenceAttachment.DownloadLink.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachment.DownloadLink.set -> void
+OfficeIMO.Confluence.ConfluenceAttachment.FileName.get -> string!
+OfficeIMO.Confluence.ConfluenceAttachment.FileName.set -> void
+OfficeIMO.Confluence.ConfluenceAttachment.FileSize.get -> long
+OfficeIMO.Confluence.ConfluenceAttachment.FileSize.set -> void
+OfficeIMO.Confluence.ConfluenceAttachment.Id.get -> string!
+OfficeIMO.Confluence.ConfluenceAttachment.Id.set -> void
+OfficeIMO.Confluence.ConfluenceAttachment.MediaType.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachment.MediaType.set -> void
+OfficeIMO.Confluence.ConfluenceAttachment.PageId.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachment.PageId.set -> void
+OfficeIMO.Confluence.ConfluenceAttachment.Version.get -> OfficeIMO.Confluence.ConfluencePageVersion!
+OfficeIMO.Confluence.ConfluenceAttachment.Version.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentBatch
+OfficeIMO.Confluence.ConfluenceAttachmentBatch.Attachments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Confluence.ConfluenceAttachment!>!
+OfficeIMO.Confluence.ConfluenceAttachmentBatch.NextCursor.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachmentBatch.NextRelativeUri.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.Comment.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.Comment.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.ConfluenceAttachmentStreamUpload() -> void
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.Content.get -> System.IO.Stream!
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.Content.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.ContentType.get -> string!
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.ContentType.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.FileName.get -> string!
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.FileName.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.MinorEdit.get -> bool
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload.MinorEdit.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentStreamUploadFluent
+OfficeIMO.Confluence.ConfluenceAttachmentUpload
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.Comment.get -> string?
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.Comment.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.ConfluenceAttachmentUpload() -> void
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.Content.get -> byte[]!
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.Content.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.ContentType.get -> string!
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.ContentType.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.FileName.get -> string!
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.FileName.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.MinorEdit.get -> bool
+OfficeIMO.Confluence.ConfluenceAttachmentUpload.MinorEdit.set -> void
+OfficeIMO.Confluence.ConfluenceAttachmentUploadFluent
+OfficeIMO.Confluence.ConfluenceBasicCredentialSource
+OfficeIMO.Confluence.ConfluenceBasicCredentialSource.ApplyAsync(System.Net.Http.HttpRequestMessage! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Confluence.ConfluenceBasicCredentialSource.ConfluenceBasicCredentialSource(string! email, string! apiToken) -> void
+OfficeIMO.Confluence.ConfluenceBearerCredentialSource
+OfficeIMO.Confluence.ConfluenceBearerCredentialSource.ApplyAsync(System.Net.Http.HttpRequestMessage! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Confluence.ConfluenceBearerCredentialSource.ConfluenceBearerCredentialSource(string! accessToken) -> void
+OfficeIMO.Confluence.ConfluenceBodyFormat
+OfficeIMO.Confluence.ConfluenceBodyFormat.AtlasDocFormat = 1 -> OfficeIMO.Confluence.ConfluenceBodyFormat
+OfficeIMO.Confluence.ConfluenceBodyFormat.Storage = 0 -> OfficeIMO.Confluence.ConfluenceBodyFormat
+OfficeIMO.Confluence.ConfluenceClient
+OfficeIMO.Confluence.ConfluenceClient.ConfluenceClient(OfficeIMO.Confluence.ConfluenceSession! session) -> void
+OfficeIMO.Confluence.ConfluenceClient.CreatePageAsync(OfficeIMO.Confluence.ConfluencePageCreateRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Confluence.ConfluencePage!>!
+OfficeIMO.Confluence.ConfluenceClient.DeletePageAsync(string! pageId, bool purge = false, bool draft = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Confluence.ConfluenceClient.Dispose() -> void
+OfficeIMO.Confluence.ConfluenceClient.DownloadAttachmentAsync(string! pageId, string! attachmentId, System.IO.Stream! destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Confluence.ConfluenceClient.DownloadAttachmentAsync(string! pageId, string! attachmentId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+OfficeIMO.Confluence.ConfluenceClient.GetAttachmentsAsync(string! pageId, string? cursor = null, int limit = 50, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Confluence.ConfluenceAttachmentBatch!>!
+OfficeIMO.Confluence.ConfluenceClient.GetPageAsync(string! pageId, OfficeIMO.Confluence.ConfluenceBodyFormat bodyFormat = OfficeIMO.Confluence.ConfluenceBodyFormat.AtlasDocFormat, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Confluence.ConfluencePage!>!
+OfficeIMO.Confluence.ConfluenceClient.GetPagesAsync(OfficeIMO.Confluence.ConfluencePageQuery? query = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Confluence.ConfluencePageBatch!>!
+OfficeIMO.Confluence.ConfluenceClient.Session.get -> OfficeIMO.Confluence.ConfluenceSession!
+OfficeIMO.Confluence.ConfluenceClient.UpdatePageAsync(OfficeIMO.Confluence.ConfluencePageUpdateRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Confluence.ConfluencePage!>!
+OfficeIMO.Confluence.ConfluenceClient.UploadAttachmentAsync(string! pageId, OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload! upload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Confluence.ConfluenceAttachment!>!>!
+OfficeIMO.Confluence.ConfluenceClient.UploadAttachmentAsync(string! pageId, OfficeIMO.Confluence.ConfluenceAttachmentUpload! upload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Confluence.ConfluenceAttachment!>!>!
+OfficeIMO.Confluence.ConfluenceContentConversions
+OfficeIMO.Confluence.ConfluenceDelegateCredentialSource
+OfficeIMO.Confluence.ConfluenceDelegateCredentialSource.ApplyAsync(System.Net.Http.HttpRequestMessage! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Confluence.ConfluenceDelegateCredentialSource.ConfluenceDelegateCredentialSource(System.Func<System.Net.Http.HttpRequestMessage!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! apply) -> void
+OfficeIMO.Confluence.ConfluenceHtmlExportOptions
+OfficeIMO.Confluence.ConfluenceHtmlExportOptions.Clone() -> OfficeIMO.Confluence.ConfluenceHtmlExportOptions!
+OfficeIMO.Confluence.ConfluenceHtmlExportOptions.ConfluenceHtmlExportOptions() -> void
+OfficeIMO.Confluence.ConfluenceHtmlExportOptionsFluent
+OfficeIMO.Confluence.ConfluenceManagedSection
+OfficeIMO.Confluence.ConfluenceManagedSectionResult
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.Changed.get -> bool
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.OriginalBody.get -> string!
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.OriginalSha256.get -> string!
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.SectionId.get -> string!
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.UpdatedBody.get -> string!
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.UpdatedSha256.get -> string!
+OfficeIMO.Confluence.ConfluenceManagedSectionResult.WasCreated.get -> bool
+OfficeIMO.Confluence.ConfluenceMarkdownExportOptions
+OfficeIMO.Confluence.ConfluenceMarkdownExportOptions.Clone() -> OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!
+OfficeIMO.Confluence.ConfluenceMarkdownExportOptions.ConfluenceMarkdownExportOptions() -> void
+OfficeIMO.Confluence.ConfluenceMarkdownExportOptionsFluent
+OfficeIMO.Confluence.ConfluenceMissingSectionBehavior
+OfficeIMO.Confluence.ConfluenceMissingSectionBehavior.Append = 1 -> OfficeIMO.Confluence.ConfluenceMissingSectionBehavior
+OfficeIMO.Confluence.ConfluenceMissingSectionBehavior.Fail = 0 -> OfficeIMO.Confluence.ConfluenceMissingSectionBehavior
+OfficeIMO.Confluence.ConfluencePage
+OfficeIMO.Confluence.ConfluencePage.Body.get -> OfficeIMO.Confluence.ConfluencePageBodies!
+OfficeIMO.Confluence.ConfluencePage.Body.set -> void
+OfficeIMO.Confluence.ConfluencePage.ConfluencePage() -> void
+OfficeIMO.Confluence.ConfluencePage.Id.get -> string!
+OfficeIMO.Confluence.ConfluencePage.Id.set -> void
+OfficeIMO.Confluence.ConfluencePage.ParentId.get -> string?
+OfficeIMO.Confluence.ConfluencePage.ParentId.set -> void
+OfficeIMO.Confluence.ConfluencePage.SpaceId.get -> string!
+OfficeIMO.Confluence.ConfluencePage.SpaceId.set -> void
+OfficeIMO.Confluence.ConfluencePage.Status.get -> string!
+OfficeIMO.Confluence.ConfluencePage.Status.set -> void
+OfficeIMO.Confluence.ConfluencePage.Title.get -> string!
+OfficeIMO.Confluence.ConfluencePage.Title.set -> void
+OfficeIMO.Confluence.ConfluencePage.ToHtml(OfficeIMO.Confluence.ConfluenceHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Confluence.ConfluencePage.ToMarkdown(OfficeIMO.Confluence.ConfluenceMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Confluence.ConfluencePage.Version.get -> OfficeIMO.Confluence.ConfluencePageVersion!
+OfficeIMO.Confluence.ConfluencePage.Version.set -> void
+OfficeIMO.Confluence.ConfluencePageBatch
+OfficeIMO.Confluence.ConfluencePageBatch.NextCursor.get -> string?
+OfficeIMO.Confluence.ConfluencePageBatch.NextRelativeUri.get -> string?
+OfficeIMO.Confluence.ConfluencePageBatch.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Confluence.ConfluencePage!>!
+OfficeIMO.Confluence.ConfluencePageBodies
+OfficeIMO.Confluence.ConfluencePageBodies.AtlasDocFormat.get -> OfficeIMO.Confluence.ConfluencePageBody?
+OfficeIMO.Confluence.ConfluencePageBodies.AtlasDocFormat.set -> void
+OfficeIMO.Confluence.ConfluencePageBodies.ConfluencePageBodies() -> void
+OfficeIMO.Confluence.ConfluencePageBodies.Storage.get -> OfficeIMO.Confluence.ConfluencePageBody?
+OfficeIMO.Confluence.ConfluencePageBodies.Storage.set -> void
+OfficeIMO.Confluence.ConfluencePageBodies.View.get -> OfficeIMO.Confluence.ConfluencePageBody?
+OfficeIMO.Confluence.ConfluencePageBodies.View.set -> void
+OfficeIMO.Confluence.ConfluencePageBody
+OfficeIMO.Confluence.ConfluencePageBody.ConfluencePageBody() -> void
+OfficeIMO.Confluence.ConfluencePageBody.Representation.get -> string?
+OfficeIMO.Confluence.ConfluencePageBody.Representation.set -> void
+OfficeIMO.Confluence.ConfluencePageBody.Value.get -> string?
+OfficeIMO.Confluence.ConfluencePageBody.Value.set -> void
+OfficeIMO.Confluence.ConfluencePageBodyFluent
+OfficeIMO.Confluence.ConfluencePageCreateRequest
+OfficeIMO.Confluence.ConfluencePageCreateRequest.Body.get -> OfficeIMO.Confluence.ConfluencePageBody!
+OfficeIMO.Confluence.ConfluencePageCreateRequest.Body.set -> void
+OfficeIMO.Confluence.ConfluencePageCreateRequest.ConfluencePageCreateRequest() -> void
+OfficeIMO.Confluence.ConfluencePageCreateRequest.ParentId.get -> string?
+OfficeIMO.Confluence.ConfluencePageCreateRequest.ParentId.set -> void
+OfficeIMO.Confluence.ConfluencePageCreateRequest.SpaceId.get -> string!
+OfficeIMO.Confluence.ConfluencePageCreateRequest.SpaceId.set -> void
+OfficeIMO.Confluence.ConfluencePageCreateRequest.Status.get -> string!
+OfficeIMO.Confluence.ConfluencePageCreateRequest.Status.set -> void
+OfficeIMO.Confluence.ConfluencePageCreateRequest.Title.get -> string!
+OfficeIMO.Confluence.ConfluencePageCreateRequest.Title.set -> void
+OfficeIMO.Confluence.ConfluencePageCreateRequestFluent
+OfficeIMO.Confluence.ConfluencePageQuery
+OfficeIMO.Confluence.ConfluencePageQuery.BodyFormat.get -> OfficeIMO.Confluence.ConfluenceBodyFormat
+OfficeIMO.Confluence.ConfluencePageQuery.BodyFormat.set -> void
+OfficeIMO.Confluence.ConfluencePageQuery.ConfluencePageQuery() -> void
+OfficeIMO.Confluence.ConfluencePageQuery.Cursor.get -> string?
+OfficeIMO.Confluence.ConfluencePageQuery.Cursor.set -> void
+OfficeIMO.Confluence.ConfluencePageQuery.Limit.get -> int
+OfficeIMO.Confluence.ConfluencePageQuery.Limit.set -> void
+OfficeIMO.Confluence.ConfluencePageQuery.SpaceId.get -> string?
+OfficeIMO.Confluence.ConfluencePageQuery.SpaceId.set -> void
+OfficeIMO.Confluence.ConfluencePageQuery.Title.get -> string?
+OfficeIMO.Confluence.ConfluencePageQuery.Title.set -> void
+OfficeIMO.Confluence.ConfluencePageQueryFluent
+OfficeIMO.Confluence.ConfluencePageUpdateRequest
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.Body.get -> OfficeIMO.Confluence.ConfluencePageBody!
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.Body.set -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.ConfluencePageUpdateRequest() -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.PageId.get -> string!
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.PageId.set -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.Status.get -> string!
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.Status.set -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.Title.get -> string!
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.Title.set -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.VersionMessage.get -> string?
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.VersionMessage.set -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.VersionNumber.get -> int
+OfficeIMO.Confluence.ConfluencePageUpdateRequest.VersionNumber.set -> void
+OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent
+OfficeIMO.Confluence.ConfluencePageVersion
+OfficeIMO.Confluence.ConfluencePageVersion.ConfluencePageVersion() -> void
+OfficeIMO.Confluence.ConfluencePageVersion.Message.get -> string?
+OfficeIMO.Confluence.ConfluencePageVersion.Message.set -> void
+OfficeIMO.Confluence.ConfluencePageVersion.MinorEdit.get -> bool
+OfficeIMO.Confluence.ConfluencePageVersion.MinorEdit.set -> void
+OfficeIMO.Confluence.ConfluencePageVersion.Number.get -> int
+OfficeIMO.Confluence.ConfluencePageVersion.Number.set -> void
+OfficeIMO.Confluence.ConfluencePageWritePlan
+OfficeIMO.Confluence.ConfluencePageWritePlan.Method.get -> string!
+OfficeIMO.Confluence.ConfluencePageWritePlan.Payload.get -> string!
+OfficeIMO.Confluence.ConfluencePageWritePlan.RelativeUri.get -> string!
+OfficeIMO.Confluence.ConfluenceSession
+OfficeIMO.Confluence.ConfluenceSession.ApiBaseUri.get -> System.Uri!
+OfficeIMO.Confluence.ConfluenceSession.ConfluenceSession(OfficeIMO.Confluence.IConfluenceCredentialSource! credentialSource, OfficeIMO.Confluence.ConfluenceSessionOptions! options) -> void
+OfficeIMO.Confluence.ConfluenceSession.CreateClient() -> OfficeIMO.Confluence.ConfluenceClient!
+OfficeIMO.Confluence.ConfluenceSession.CredentialSource.get -> OfficeIMO.Confluence.IConfluenceCredentialSource!
+OfficeIMO.Confluence.ConfluenceSession.Options.get -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+OfficeIMO.Confluence.ConfluenceSessionOptions
+OfficeIMO.Confluence.ConfluenceSessionOptions.ApplicationName.get -> string!
+OfficeIMO.Confluence.ConfluenceSessionOptions.ApplicationName.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.CloudId.get -> string?
+OfficeIMO.Confluence.ConfluenceSessionOptions.CloudId.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.ConfluenceSessionOptions() -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.HttpClient.get -> System.Net.Http.HttpClient?
+OfficeIMO.Confluence.ConfluenceSessionOptions.HttpClient.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.MaxRetryCount.get -> int
+OfficeIMO.Confluence.ConfluenceSessionOptions.MaxRetryCount.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.RequestTimeout.get -> System.TimeSpan
+OfficeIMO.Confluence.ConfluenceSessionOptions.RequestTimeout.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.RetryBaseDelay.get -> System.TimeSpan
+OfficeIMO.Confluence.ConfluenceSessionOptions.RetryBaseDelay.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.RetryMaxDelay.get -> System.TimeSpan
+OfficeIMO.Confluence.ConfluenceSessionOptions.RetryMaxDelay.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptions.SiteUri.get -> System.Uri?
+OfficeIMO.Confluence.ConfluenceSessionOptions.SiteUri.set -> void
+OfficeIMO.Confluence.ConfluenceSessionOptionsFluent
+OfficeIMO.Confluence.HtmlConfluenceExportOptions
+OfficeIMO.Confluence.HtmlConfluenceExportOptions.Clone() -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+OfficeIMO.Confluence.HtmlConfluenceExportOptions.Format.get -> OfficeIMO.Confluence.ConfluenceBodyFormat
+OfficeIMO.Confluence.HtmlConfluenceExportOptions.Format.set -> void
+OfficeIMO.Confluence.HtmlConfluenceExportOptions.HtmlConfluenceExportOptions() -> void
+OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent
+OfficeIMO.Confluence.IConfluenceCredentialSource
+OfficeIMO.Confluence.IConfluenceCredentialSource.ApplyAsync(System.Net.Http.HttpRequestMessage! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Confluence.MarkdownConfluenceExportOptions
+OfficeIMO.Confluence.MarkdownConfluenceExportOptions.Clone() -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!
+OfficeIMO.Confluence.MarkdownConfluenceExportOptions.Format.get -> OfficeIMO.Confluence.ConfluenceBodyFormat
+OfficeIMO.Confluence.MarkdownConfluenceExportOptions.Format.set -> void
+OfficeIMO.Confluence.MarkdownConfluenceExportOptions.MarkdownConfluenceExportOptions() -> void
+OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent
+static OfficeIMO.Confluence.ConfluenceAttachmentStreamUploadFluent.Comment(this OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload! confluenceAttachmentStreamUpload, string? value) -> OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentStreamUploadFluent.Content(this OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload! confluenceAttachmentStreamUpload, System.IO.Stream! value) -> OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentStreamUploadFluent.ContentType(this OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload! confluenceAttachmentStreamUpload, string! value) -> OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentStreamUploadFluent.FileName(this OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload! confluenceAttachmentStreamUpload, string! value) -> OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentStreamUploadFluent.MinorEdit(this OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload! confluenceAttachmentStreamUpload, bool value = true) -> OfficeIMO.Confluence.ConfluenceAttachmentStreamUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentUploadFluent.Comment(this OfficeIMO.Confluence.ConfluenceAttachmentUpload! confluenceAttachmentUpload, string? value) -> OfficeIMO.Confluence.ConfluenceAttachmentUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentUploadFluent.Content(this OfficeIMO.Confluence.ConfluenceAttachmentUpload! confluenceAttachmentUpload, byte[]! value) -> OfficeIMO.Confluence.ConfluenceAttachmentUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentUploadFluent.ContentType(this OfficeIMO.Confluence.ConfluenceAttachmentUpload! confluenceAttachmentUpload, string! value) -> OfficeIMO.Confluence.ConfluenceAttachmentUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentUploadFluent.FileName(this OfficeIMO.Confluence.ConfluenceAttachmentUpload! confluenceAttachmentUpload, string! value) -> OfficeIMO.Confluence.ConfluenceAttachmentUpload!
+static OfficeIMO.Confluence.ConfluenceAttachmentUploadFluent.MinorEdit(this OfficeIMO.Confluence.ConfluenceAttachmentUpload! confluenceAttachmentUpload, bool value = true) -> OfficeIMO.Confluence.ConfluenceAttachmentUpload!
+static OfficeIMO.Confluence.ConfluenceClient.PlanCreatePage(OfficeIMO.Confluence.ConfluencePageCreateRequest! request) -> OfficeIMO.Confluence.ConfluencePageWritePlan!
+static OfficeIMO.Confluence.ConfluenceClient.PlanDeletePage(string! pageId, bool purge = false, bool draft = false) -> OfficeIMO.Confluence.ConfluencePageWritePlan!
+static OfficeIMO.Confluence.ConfluenceClient.PlanUpdatePage(OfficeIMO.Confluence.ConfluencePageUpdateRequest! request) -> OfficeIMO.Confluence.ConfluencePageWritePlan!
+static OfficeIMO.Confluence.ConfluenceContentConversions.ToConfluence(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Confluence.HtmlConfluenceExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Confluence.ConfluencePageBody!
+static OfficeIMO.Confluence.ConfluenceContentConversions.ToConfluence(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Confluence.MarkdownConfluenceExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Confluence.ConfluencePageBody!
+static OfficeIMO.Confluence.ConfluenceHtmlExportOptionsFluent.Configure(this OfficeIMO.Confluence.ConfluenceHtmlExportOptions! confluenceHtmlExportOptions, System.Action<OfficeIMO.Confluence.ConfluenceHtmlExportOptions!>! configure) -> OfficeIMO.Confluence.ConfluenceHtmlExportOptions!
+static OfficeIMO.Confluence.ConfluenceHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Confluence.ConfluenceHtmlExportOptions! confluenceHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Confluence.ConfluenceHtmlExportOptions!
+static OfficeIMO.Confluence.ConfluenceHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Confluence.ConfluenceHtmlExportOptions! confluenceHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Confluence.ConfluenceHtmlExportOptions!
+static OfficeIMO.Confluence.ConfluenceHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Confluence.ConfluenceHtmlExportOptions! confluenceHtmlExportOptions, long value) -> OfficeIMO.Confluence.ConfluenceHtmlExportOptions!
+static OfficeIMO.Confluence.ConfluenceHtmlExportOptionsFluent.Progress(this OfficeIMO.Confluence.ConfluenceHtmlExportOptions! confluenceHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Confluence.ConfluenceHtmlExportOptions!
+static OfficeIMO.Confluence.ConfluenceManagedSection.Apply(string! existingBody, string! sectionId, string! replacement, OfficeIMO.Confluence.ConfluenceMissingSectionBehavior missingBehavior = OfficeIMO.Confluence.ConfluenceMissingSectionBehavior.Fail) -> OfficeIMO.Confluence.ConfluenceManagedSectionResult!
+static OfficeIMO.Confluence.ConfluenceManagedSection.EndMarker(string! sectionId) -> string!
+static OfficeIMO.Confluence.ConfluenceManagedSection.StartMarker(string! sectionId) -> string!
+static OfficeIMO.Confluence.ConfluenceMarkdownExportOptionsFluent.Configure(this OfficeIMO.Confluence.ConfluenceMarkdownExportOptions! confluenceMarkdownExportOptions, System.Action<OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!>! configure) -> OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!
+static OfficeIMO.Confluence.ConfluenceMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Confluence.ConfluenceMarkdownExportOptions! confluenceMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!
+static OfficeIMO.Confluence.ConfluenceMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Confluence.ConfluenceMarkdownExportOptions! confluenceMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!
+static OfficeIMO.Confluence.ConfluenceMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Confluence.ConfluenceMarkdownExportOptions! confluenceMarkdownExportOptions, long value) -> OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!
+static OfficeIMO.Confluence.ConfluenceMarkdownExportOptionsFluent.Progress(this OfficeIMO.Confluence.ConfluenceMarkdownExportOptions! confluenceMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Confluence.ConfluenceMarkdownExportOptions!
+static OfficeIMO.Confluence.ConfluencePageBodyFluent.Representation(this OfficeIMO.Confluence.ConfluencePageBody! confluencePageBody, string? value) -> OfficeIMO.Confluence.ConfluencePageBody!
+static OfficeIMO.Confluence.ConfluencePageBodyFluent.Value(this OfficeIMO.Confluence.ConfluencePageBody! confluencePageBody, string? value) -> OfficeIMO.Confluence.ConfluencePageBody!
+static OfficeIMO.Confluence.ConfluencePageCreateRequestFluent.Body(this OfficeIMO.Confluence.ConfluencePageCreateRequest! confluencePageCreateRequest, OfficeIMO.Confluence.ConfluencePageBody! value) -> OfficeIMO.Confluence.ConfluencePageCreateRequest!
+static OfficeIMO.Confluence.ConfluencePageCreateRequestFluent.Body(this OfficeIMO.Confluence.ConfluencePageCreateRequest! confluencePageCreateRequest, System.Action<OfficeIMO.Confluence.ConfluencePageBody!>! configure) -> OfficeIMO.Confluence.ConfluencePageCreateRequest!
+static OfficeIMO.Confluence.ConfluencePageCreateRequestFluent.ParentId(this OfficeIMO.Confluence.ConfluencePageCreateRequest! confluencePageCreateRequest, string? value) -> OfficeIMO.Confluence.ConfluencePageCreateRequest!
+static OfficeIMO.Confluence.ConfluencePageCreateRequestFluent.SpaceId(this OfficeIMO.Confluence.ConfluencePageCreateRequest! confluencePageCreateRequest, string! value) -> OfficeIMO.Confluence.ConfluencePageCreateRequest!
+static OfficeIMO.Confluence.ConfluencePageCreateRequestFluent.Status(this OfficeIMO.Confluence.ConfluencePageCreateRequest! confluencePageCreateRequest, string! value) -> OfficeIMO.Confluence.ConfluencePageCreateRequest!
+static OfficeIMO.Confluence.ConfluencePageCreateRequestFluent.Title(this OfficeIMO.Confluence.ConfluencePageCreateRequest! confluencePageCreateRequest, string! value) -> OfficeIMO.Confluence.ConfluencePageCreateRequest!
+static OfficeIMO.Confluence.ConfluencePageQueryFluent.BodyFormat(this OfficeIMO.Confluence.ConfluencePageQuery! confluencePageQuery, OfficeIMO.Confluence.ConfluenceBodyFormat value) -> OfficeIMO.Confluence.ConfluencePageQuery!
+static OfficeIMO.Confluence.ConfluencePageQueryFluent.Cursor(this OfficeIMO.Confluence.ConfluencePageQuery! confluencePageQuery, string? value) -> OfficeIMO.Confluence.ConfluencePageQuery!
+static OfficeIMO.Confluence.ConfluencePageQueryFluent.Limit(this OfficeIMO.Confluence.ConfluencePageQuery! confluencePageQuery, int value) -> OfficeIMO.Confluence.ConfluencePageQuery!
+static OfficeIMO.Confluence.ConfluencePageQueryFluent.SpaceId(this OfficeIMO.Confluence.ConfluencePageQuery! confluencePageQuery, string? value) -> OfficeIMO.Confluence.ConfluencePageQuery!
+static OfficeIMO.Confluence.ConfluencePageQueryFluent.Title(this OfficeIMO.Confluence.ConfluencePageQuery! confluencePageQuery, string? value) -> OfficeIMO.Confluence.ConfluencePageQuery!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.Body(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, OfficeIMO.Confluence.ConfluencePageBody! value) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.Body(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, System.Action<OfficeIMO.Confluence.ConfluencePageBody!>! configure) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.PageId(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, string! value) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.Status(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, string! value) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.Title(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, string! value) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.VersionMessage(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, string? value) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluencePageUpdateRequestFluent.VersionNumber(this OfficeIMO.Confluence.ConfluencePageUpdateRequest! confluencePageUpdateRequest, int value) -> OfficeIMO.Confluence.ConfluencePageUpdateRequest!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.ApplicationName(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, string! value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.CloudId(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, string? value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.HttpClient(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, System.Action<System.Net.Http.HttpClient!>! configure) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.HttpClient(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, System.Net.Http.HttpClient? value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.MaxRetryCount(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, int value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.RequestTimeout(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, System.TimeSpan value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.RetryBaseDelay(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, System.TimeSpan value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.RetryMaxDelay(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, System.TimeSpan value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.ConfluenceSessionOptionsFluent.SiteUri(this OfficeIMO.Confluence.ConfluenceSessionOptions! confluenceSessionOptions, System.Uri? value) -> OfficeIMO.Confluence.ConfluenceSessionOptions!
+static OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent.Configure(this OfficeIMO.Confluence.HtmlConfluenceExportOptions! htmlConfluenceExportOptions, System.Action<OfficeIMO.Confluence.HtmlConfluenceExportOptions!>! configure) -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+static OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent.FileConflict(this OfficeIMO.Confluence.HtmlConfluenceExportOptions! htmlConfluenceExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+static OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent.Format(this OfficeIMO.Confluence.HtmlConfluenceExportOptions! htmlConfluenceExportOptions, OfficeIMO.Confluence.ConfluenceBodyFormat value) -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+static OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent.LossPolicy(this OfficeIMO.Confluence.HtmlConfluenceExportOptions! htmlConfluenceExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+static OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Confluence.HtmlConfluenceExportOptions! htmlConfluenceExportOptions, long value) -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+static OfficeIMO.Confluence.HtmlConfluenceExportOptionsFluent.Progress(this OfficeIMO.Confluence.HtmlConfluenceExportOptions! htmlConfluenceExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Confluence.HtmlConfluenceExportOptions!
+static OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent.Configure(this OfficeIMO.Confluence.MarkdownConfluenceExportOptions! markdownConfluenceExportOptions, System.Action<OfficeIMO.Confluence.MarkdownConfluenceExportOptions!>! configure) -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!
+static OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent.FileConflict(this OfficeIMO.Confluence.MarkdownConfluenceExportOptions! markdownConfluenceExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!
+static OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent.Format(this OfficeIMO.Confluence.MarkdownConfluenceExportOptions! markdownConfluenceExportOptions, OfficeIMO.Confluence.ConfluenceBodyFormat value) -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!
+static OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent.LossPolicy(this OfficeIMO.Confluence.MarkdownConfluenceExportOptions! markdownConfluenceExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!
+static OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Confluence.MarkdownConfluenceExportOptions! markdownConfluenceExportOptions, long value) -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!
+static OfficeIMO.Confluence.MarkdownConfluenceExportOptionsFluent.Progress(this OfficeIMO.Confluence.MarkdownConfluenceExportOptions! markdownConfluenceExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Confluence.MarkdownConfluenceExportOptions!

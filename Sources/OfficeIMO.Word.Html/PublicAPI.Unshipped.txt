@@ -1,0 +1,364 @@
+#nullable enable
+OfficeIMO.Word.Html.HtmlUnsupportedCssException
+OfficeIMO.Word.Html.HtmlUnsupportedCssException.Code.get -> string!
+OfficeIMO.Word.Html.HtmlUnsupportedCssException.CssSource.get -> string!
+OfficeIMO.Word.Html.HtmlUnsupportedCssException.Detail.get -> string?
+OfficeIMO.Word.Html.HtmlUnsupportedCssException.HtmlUnsupportedCssException(string! code, string! message, string! source, string? detail = null) -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions
+OfficeIMO.Word.Html.HtmlWordExportOptions.AllowedImageContentTypes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.AllowedImageHosts.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.AllowedImageUriSchemes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.AllowedStylesheetContentTypes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.AllowedStylesheetHosts.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.AllowedStylesheetUriSchemes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.BasePath.get -> string?
+OfficeIMO.Word.Html.HtmlWordExportOptions.BasePath.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ClassStyles.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Word.WordParagraphStyle>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.Clone() -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+OfficeIMO.Word.Html.HtmlWordExportOptions.ContinueNumbering.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.ContinueNumbering.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.DefaultOrientation.get -> OfficeIMO.OfficePageOrientation?
+OfficeIMO.Word.Html.HtmlWordExportOptions.DefaultOrientation.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.DefaultPageSize.get -> OfficeIMO.Word.WordPaperSize?
+OfficeIMO.Word.Html.HtmlWordExportOptions.DefaultPageSize.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.DefaultParagraphStyleId.get -> string?
+OfficeIMO.Word.Html.HtmlWordExportOptions.DefaultParagraphStyleId.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.FontFamily.get -> string?
+OfficeIMO.Word.Html.HtmlWordExportOptions.FontFamily.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.HtmlCommentAuthor.get -> string!
+OfficeIMO.Word.Html.HtmlWordExportOptions.HtmlCommentAuthor.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.HtmlCommentInitials.get -> string!
+OfficeIMO.Word.Html.HtmlWordExportOptions.HtmlCommentInitials.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.HtmlWordExportOptions() -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.HttpClient.get -> System.Net.Http.HttpClient?
+OfficeIMO.Word.Html.HtmlWordExportOptions.HttpClient.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.HyperlinkUrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy!
+OfficeIMO.Word.Html.HtmlWordExportOptions.HyperlinkUrlPolicy.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.IgnoreCssFormatting.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.IgnoreCssFormatting.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ImageProcessing.get -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
+OfficeIMO.Word.Html.HtmlWordExportOptions.ImageProcessing.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ImportEditableLayoutRegions.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.ImportEditableLayoutRegions.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ImportHtmlComments.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.ImportHtmlComments.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludeAccessibilityDiagnostics.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludeAccessibilityDiagnostics.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludeDocumentStylesheetLinks.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludeDocumentStylesheetLinks.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludeListStyles.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludeListStyles.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludePrivateNetworkAddresses.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.IncludePrivateNetworkAddresses.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.Limits.get -> OfficeIMO.Html.HtmlConversionLimits!
+OfficeIMO.Word.Html.HtmlWordExportOptions.Limits.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.LinkNoteUrls.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.LinkNoteUrls.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxConcurrentResourceLoads.get -> int
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxConcurrentResourceLoads.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxDecodedImagePixels.get -> long?
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxDecodedImagePixels.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxImageBytes.get -> long?
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxImageBytes.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxImageSourceCandidates.get -> int?
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxImageSourceCandidates.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxRemoteImageCandidateProbes.get -> int?
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxRemoteImageCandidateProbes.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxTableCells.get -> long?
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxTableCells.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxTotalImageBytes.get -> long?
+OfficeIMO.Word.Html.HtmlWordExportOptions.MaxTotalImageBytes.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.NoteReferenceType.get -> OfficeIMO.Word.Html.WordHtmlNoteReferenceType
+OfficeIMO.Word.Html.HtmlWordExportOptions.NoteReferenceType.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.PreferDocumentStyles.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.PreferDocumentStyles.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.PreformattedTextAsTable.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.PreformattedTextAsTable.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.QuotePrefix.get -> string!
+OfficeIMO.Word.Html.HtmlWordExportOptions.QuotePrefix.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.QuoteSuffix.get -> string!
+OfficeIMO.Word.Html.HtmlWordExportOptions.QuoteSuffix.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ResourceTimeout.get -> System.TimeSpan?
+OfficeIMO.Word.Html.HtmlWordExportOptions.ResourceTimeout.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ResourceUrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy!
+OfficeIMO.Word.Html.HtmlWordExportOptions.ResourceUrlPolicy.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.SectionTagHandling.get -> OfficeIMO.Word.Html.WordHtmlSectionTagHandling
+OfficeIMO.Word.Html.HtmlWordExportOptions.SectionTagHandling.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.StyleMissingHandler.get -> System.Action<OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs!>?
+OfficeIMO.Word.Html.HtmlWordExportOptions.StyleMissingHandler.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.StylesheetContents.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.StylesheetPaths.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Word.Html.HtmlWordExportOptions.SupportsHeadingNumbering.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.SupportsHeadingNumbering.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.TableCaptionPosition.get -> OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.Html.HtmlWordExportOptions.TableCaptionPosition.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.TextBackgroundMode.get -> OfficeIMO.Word.Html.WordHtmlTextBackgroundMode
+OfficeIMO.Word.Html.HtmlWordExportOptions.TextBackgroundMode.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Word.Html.HtmlWordExportOptions.Theme.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.UnsupportedCssHandling.get -> OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling
+OfficeIMO.Word.Html.HtmlWordExportOptions.UnsupportedCssHandling.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ValidateImageContentTypes.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.ValidateImageContentTypes.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptions.ValidateStylesheetContentTypes.get -> bool
+OfficeIMO.Word.Html.HtmlWordExportOptions.ValidateStylesheetContentTypes.set -> void
+OfficeIMO.Word.Html.HtmlWordExportOptionsFluent
+OfficeIMO.Word.Html.WordContentControlExportPolicy
+OfficeIMO.Word.Html.WordContentControlExportPolicy.FormControls = 0 -> OfficeIMO.Word.Html.WordContentControlExportPolicy
+OfficeIMO.Word.Html.WordContentControlExportPolicy.VisibleContent = 1 -> OfficeIMO.Word.Html.WordContentControlExportPolicy
+OfficeIMO.Word.Html.WordFieldExportPolicy
+OfficeIMO.Word.Html.WordFieldExportPolicy.VisibleResult = 0 -> OfficeIMO.Word.Html.WordFieldExportPolicy
+OfficeIMO.Word.Html.WordFieldExportPolicy.VisibleResultWithReviewMetadata = 1 -> OfficeIMO.Word.Html.WordFieldExportPolicy
+OfficeIMO.Word.Html.WordHtmlConverterExtensions
+OfficeIMO.Word.Html.WordHtmlExportOptions
+OfficeIMO.Word.Html.WordHtmlExportOptions.AdditionalLinkTags.get -> System.Collections.Generic.IList<(string! Rel, string! Href)>!
+OfficeIMO.Word.Html.WordHtmlExportOptions.AdditionalMetaTags.get -> System.Collections.Generic.IList<(string! Name, string! Content)>!
+OfficeIMO.Word.Html.WordHtmlExportOptions.Clone() -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+OfficeIMO.Word.Html.WordHtmlExportOptions.ContentControlPolicy.get -> OfficeIMO.Word.Html.WordContentControlExportPolicy
+OfficeIMO.Word.Html.WordHtmlExportOptions.ContentControlPolicy.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.DocumentOutput.get -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.Word.Html.WordHtmlExportOptions.DocumentOutput.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.ExportProfile.get -> OfficeIMO.Word.Html.WordHtmlExportProfile
+OfficeIMO.Word.Html.WordHtmlExportOptions.ExportProfile.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.FieldPolicy.get -> OfficeIMO.Word.Html.WordFieldExportPolicy
+OfficeIMO.Word.Html.WordHtmlExportOptions.FieldPolicy.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.FontFamily.get -> string?
+OfficeIMO.Word.Html.WordHtmlExportOptions.FontFamily.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.ImageDirectory.get -> string?
+OfficeIMO.Word.Html.WordHtmlExportOptions.ImageDirectory.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.ImageExportMode.get -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.Word.Html.WordHtmlExportOptions.ImageExportMode.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.ImageSourceResolver.get -> System.Func<OfficeIMO.Word.WordImage!, string?>?
+OfficeIMO.Word.Html.WordHtmlExportOptions.ImageSourceResolver.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeComments.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeComments.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeCustomProperties.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeCustomProperties.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeDrawingReviewMetadata.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeDrawingReviewMetadata.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeEndnotes.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeEndnotes.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeFontStyles.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeFontStyles.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeFootnotes.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeFootnotes.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeHeadersAndFooters.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeHeadersAndFooters.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeListDefinitions.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeListDefinitions.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeListStyles.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeListStyles.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeParagraphClasses.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeParagraphClasses.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeParagraphIndentationStyles.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeParagraphIndentationStyles.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeParagraphSpacingStyles.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeParagraphSpacingStyles.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeRunClasses.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeRunClasses.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeRunColorStyles.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeRunColorStyles.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeRunHighlightStyles.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeRunHighlightStyles.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeSectionMetadata.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeSectionMetadata.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeTableColumnGroups.get -> bool
+OfficeIMO.Word.Html.WordHtmlExportOptions.IncludeTableColumnGroups.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxDocumentElements.get -> long
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxDocumentElements.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxEmbeddedImageBytes.get -> long
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxEmbeddedImageBytes.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxEquationNestingDepth.get -> int
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxEquationNestingDepth.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxListNestingDepth.get -> int
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxListNestingDepth.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxOutputCharacters.get -> long
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxOutputCharacters.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxTableNestingDepth.get -> int
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxTableNestingDepth.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxTotalEmbeddedDocumentBytes.get -> long
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxTotalEmbeddedDocumentBytes.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxTotalEmbeddedImageBytes.get -> long
+OfficeIMO.Word.Html.WordHtmlExportOptions.MaxTotalEmbeddedImageBytes.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.Word.Html.WordHtmlExportOptions.Style.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Word.Html.WordHtmlExportOptions.Theme.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.TrackedChangePolicy.get -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
+OfficeIMO.Word.Html.WordHtmlExportOptions.TrackedChangePolicy.set -> void
+OfficeIMO.Word.Html.WordHtmlExportOptions.WordHtmlExportOptions() -> void
+OfficeIMO.Word.Html.WordHtmlExportOptionsFluent
+OfficeIMO.Word.Html.WordHtmlExportProfile
+OfficeIMO.Word.Html.WordHtmlExportProfile.DocumentRoundTrip = 1 -> OfficeIMO.Word.Html.WordHtmlExportProfile
+OfficeIMO.Word.Html.WordHtmlExportProfile.PrintReview = 2 -> OfficeIMO.Word.Html.WordHtmlExportProfile
+OfficeIMO.Word.Html.WordHtmlExportProfile.SemanticDocument = 0 -> OfficeIMO.Word.Html.WordHtmlExportProfile
+OfficeIMO.Word.Html.WordHtmlImageProcessingMode
+OfficeIMO.Word.Html.WordHtmlImageProcessingMode.Embed = 0 -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
+OfficeIMO.Word.Html.WordHtmlImageProcessingMode.EmbedDataUriOnly = 2 -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
+OfficeIMO.Word.Html.WordHtmlImageProcessingMode.LinkExternal = 1 -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
+OfficeIMO.Word.Html.WordHtmlNoteReferenceType
+OfficeIMO.Word.Html.WordHtmlNoteReferenceType.Endnote = 1 -> OfficeIMO.Word.Html.WordHtmlNoteReferenceType
+OfficeIMO.Word.Html.WordHtmlNoteReferenceType.Footnote = 0 -> OfficeIMO.Word.Html.WordHtmlNoteReferenceType
+OfficeIMO.Word.Html.WordHtmlSectionTagHandling
+OfficeIMO.Word.Html.WordHtmlSectionTagHandling.Block = 1 -> OfficeIMO.Word.Html.WordHtmlSectionTagHandling
+OfficeIMO.Word.Html.WordHtmlSectionTagHandling.WordSection = 0 -> OfficeIMO.Word.Html.WordHtmlSectionTagHandling
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.ClassName.get -> string!
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.Paragraph.get -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.Style.get -> OfficeIMO.Word.WordParagraphStyle?
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.Style.set -> void
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.StyleId.get -> string?
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.StyleId.set -> void
+OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs.WordHtmlStyleMissingEventArgs(OfficeIMO.Word.WordParagraph! paragraph, string! className) -> void
+OfficeIMO.Word.Html.WordHtmlTextBackgroundMode
+OfficeIMO.Word.Html.WordHtmlTextBackgroundMode.ExactShading = 0 -> OfficeIMO.Word.Html.WordHtmlTextBackgroundMode
+OfficeIMO.Word.Html.WordHtmlTextBackgroundMode.NearestHighlight = 1 -> OfficeIMO.Word.Html.WordHtmlTextBackgroundMode
+OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling
+OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling.Error = 2 -> OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling
+OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling.Ignore = 0 -> OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling
+OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling.Warn = 1 -> OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling
+OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
+OfficeIMO.Word.Html.WordTrackedChangeExportPolicy.Final = 0 -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
+OfficeIMO.Word.Html.WordTrackedChangeExportPolicy.Markup = 2 -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
+OfficeIMO.Word.Html.WordTrackedChangeExportPolicy.Original = 1 -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
+static OfficeIMO.Word.Html.HtmlWordExportOptions.CreateOfficeIMOProfile() -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptions.CreateTrustedDocumentProfile() -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptions.UntrustedDefaults.get -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedImageContentType(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedImageContentTypes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedImageHost(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedImageHosts(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedImageUriScheme(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedImageUriSchemes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedStylesheetContentType(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedStylesheetContentTypes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedStylesheetHost(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedStylesheetHosts(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedStylesheetUriScheme(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.AllowedStylesheetUriSchemes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.BasePath(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.Configure(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Action<OfficeIMO.Word.Html.HtmlWordExportOptions!>! configure) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ContinueNumbering(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.DefaultOrientation(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.OfficePageOrientation? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.DefaultPageSize(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.WordPaperSize? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.DefaultParagraphStyleId(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.FileConflict(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.FontFamily(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.HtmlCommentAuthor(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.HtmlCommentInitials(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.HttpClient(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Action<System.Net.Http.HttpClient!>! configure) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.HttpClient(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Net.Http.HttpClient? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.HyperlinkUrlPolicy(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.HyperlinkUrlPolicy(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.IgnoreCssFormatting(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ImageProcessing(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.Html.WordHtmlImageProcessingMode value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ImportEditableLayoutRegions(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ImportHtmlComments(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.IncludeAccessibilityDiagnostics(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.IncludeDocumentStylesheetLinks(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.IncludeListStyles(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.IncludePrivateNetworkAddresses(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.Limits(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Html.HtmlConversionLimits! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.Limits(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Action<OfficeIMO.Html.HtmlConversionLimits!>! configure) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.LinkNoteUrls(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxConcurrentResourceLoads(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, int value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxDecodedImagePixels(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, long? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxImageBytes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, long? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxImageSourceCandidates(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, int? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, long value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxRemoteImageCandidateProbes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, int? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxTableCells(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, long? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.MaxTotalImageBytes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, long? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.NoteReferenceType(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.Html.WordHtmlNoteReferenceType value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.PreferDocumentStyles(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.PreformattedTextAsTable(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.Progress(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.QuotePrefix(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.QuoteSuffix(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ResourceTimeout(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.TimeSpan? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ResourceUrlPolicy(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ResourceUrlPolicy(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.SectionTagHandling(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.Html.WordHtmlSectionTagHandling value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.StylesheetContent(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.StylesheetContents(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.StylesheetPath(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, string! item) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.StylesheetPaths(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.SupportsHeadingNumbering(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.TableCaptionPosition(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.WordCaptionPosition value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.TextBackgroundMode(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.Html.WordHtmlTextBackgroundMode value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.Theme(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.UnsupportedCssHandling(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling value) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ValidateImageContentTypes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.HtmlWordExportOptionsFluent.ValidateStylesheetContentTypes(this OfficeIMO.Word.Html.HtmlWordExportOptions! htmlWordExportOptions, bool value = true) -> OfficeIMO.Word.Html.HtmlWordExportOptions!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtml(this OfficeIMO.Word.WordDocument! doc, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtml(this OfficeIMO.Word.WordDocument! doc, string! html, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtml(this OfficeIMO.Word.WordFooter! footer, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, OfficeIMO.Word.WordSection? section = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtml(this OfficeIMO.Word.WordHeader! header, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, OfficeIMO.Word.WordSection? section = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtml(this OfficeIMO.Word.WordTableCell! cell, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtml(this OfficeIMO.Word.WordTableCell! cell, string! html, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtmlAsync(this OfficeIMO.Word.WordDocument! doc, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtmlAsync(this OfficeIMO.Word.WordDocument! doc, string! html, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtmlAsync(this OfficeIMO.Word.WordFooter! footer, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, OfficeIMO.Word.WordSection? section = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtmlAsync(this OfficeIMO.Word.WordHeader! header, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, OfficeIMO.Word.WordSection? section = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtmlAsync(this OfficeIMO.Word.WordTableCell! cell, OfficeIMO.Html.HtmlConversionDocument! htmlDocument, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.AddHtmlAsync(this OfficeIMO.Word.WordTableCell! cell, string! html, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordElement!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Html.WordHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Html.WordHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Html.WordHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Html.WordHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsWord(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsWord(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsWordAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.SaveAsWordAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToHtml(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Html.WordHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Html.WordHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToWord(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToWordAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Word.WordDocument!>!>!
+static OfficeIMO.Word.Html.WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeIMO.OfficeHtmlStyle style = OfficeIMO.OfficeHtmlStyle.Report) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptions.CreatePrintReviewProfile(OfficeIMO.OfficeHtmlStyle style = OfficeIMO.OfficeHtmlStyle.WordLike) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalLinkTag(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, (string! Rel, string! Href) item) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalLinkTags(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Collections.Generic.IEnumerable<(string! Rel, string! Href)>! items) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalMetaTag(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, (string! Name, string! Content) item) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalMetaTags(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Collections.Generic.IEnumerable<(string! Name, string! Content)>! items) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Configure(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Action<OfficeIMO.Word.Html.WordHtmlExportOptions!>! configure) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.ContentControlPolicy(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordContentControlExportPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeHtmlDocumentOptions! value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Action<OfficeIMO.OfficeHtmlDocumentOptions!>! configure) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.ExportProfile(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordHtmlExportProfile value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.FieldPolicy(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordFieldExportPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.FontFamily(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, string? value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.ImageDirectory(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, string? value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.ImageExportMode(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeImageExportMode value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeComments(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeCustomProperties(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeDrawingReviewMetadata(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeEndnotes(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeFontStyles(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeFootnotes(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeHeadersAndFooters(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeListDefinitions(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeListStyles(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeParagraphClasses(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeParagraphIndentationStyles(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeParagraphSpacingStyles(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeRunClasses(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeRunColorStyles(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeRunHighlightStyles(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeSectionMetadata(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.IncludeTableColumnGroups(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, bool value = true) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxDocumentElements(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, long value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxEmbeddedImageBytes(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, long value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxEquationNestingDepth(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, int value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxListNestingDepth(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, int value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, long value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxOutputCharacters(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, long value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxTableNestingDepth(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, int value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxTotalEmbeddedDocumentBytes(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, long value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.MaxTotalEmbeddedImageBytes(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, long value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Progress(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Style(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Theme(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.TrackedChangePolicy(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordTrackedChangeExportPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!

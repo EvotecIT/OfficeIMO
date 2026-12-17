@@ -1,0 +1,20 @@
+#nullable enable
+OfficeIMO.Reader.Dbf.OfficeDocumentReaderBuilderDbfExtensions
+OfficeIMO.Reader.Dbf.ReaderDbfOptions
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.AllowMemoSidecarReads.get -> bool
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.AllowMemoSidecarReads.set -> void
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.ReadOptions.get -> DBAClientX.Dbf.DbfReadOptions!
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.ReadOptions.set -> void
+OfficeIMO.Reader.Dbf.ReaderDbfOptions.ReaderDbfOptions() -> void
+OfficeIMO.Reader.Dbf.ReaderDbfOptionsFluent
+const OfficeIMO.Reader.Dbf.OfficeDocumentReaderBuilderDbfExtensions.HandlerId = "officeimo.reader.dbf" -> string!
+static OfficeIMO.Reader.Dbf.OfficeDocumentReaderBuilderDbfExtensions.AddDbfHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Dbf.ReaderDbfOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Dbf.ReaderDbfOptionsFluent.AllowMemoSidecarReads(this OfficeIMO.Reader.Dbf.ReaderDbfOptions! readerDbfOptions, bool value = true) -> OfficeIMO.Reader.Dbf.ReaderDbfOptions!
+static OfficeIMO.Reader.Dbf.ReaderDbfOptionsFluent.ChunkRows(this OfficeIMO.Reader.Dbf.ReaderDbfOptions! readerDbfOptions, int value) -> OfficeIMO.Reader.Dbf.ReaderDbfOptions!
+static OfficeIMO.Reader.Dbf.ReaderDbfOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.Dbf.ReaderDbfOptions! readerDbfOptions, bool value = true) -> OfficeIMO.Reader.Dbf.ReaderDbfOptions!
+static OfficeIMO.Reader.Dbf.ReaderDbfOptionsFluent.ReadOptions(this OfficeIMO.Reader.Dbf.ReaderDbfOptions! readerDbfOptions, DBAClientX.Dbf.DbfReadOptions! value) -> OfficeIMO.Reader.Dbf.ReaderDbfOptions!
+static OfficeIMO.Reader.Dbf.ReaderDbfOptionsFluent.ReadOptions(this OfficeIMO.Reader.Dbf.ReaderDbfOptions! readerDbfOptions, System.Action<DBAClientX.Dbf.DbfReadOptions!>! configure) -> OfficeIMO.Reader.Dbf.ReaderDbfOptions!

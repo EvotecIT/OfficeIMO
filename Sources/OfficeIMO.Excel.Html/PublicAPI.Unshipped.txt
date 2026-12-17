@@ -1,0 +1,133 @@
+#nullable enable
+OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Clone() -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.DocumentOutput.get -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.DocumentOutput.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.EmptyCellText.get -> string!
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.EmptyCellText.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.ExcelHtmlExportOptions() -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.ExportProfile.get -> OfficeIMO.Excel.Html.ExcelHtmlExportProfile
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.ExportProfile.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.HeaderMode.get -> OfficeIMO.Excel.Html.ExcelHtmlHeaderMode
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.HeaderMode.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Heading.get -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Heading.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeCellPresentation.get -> bool
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeCellPresentation.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeCharts.get -> bool
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeCharts.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeFormulaInventory.get -> bool
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeFormulaInventory.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeObjectMetadata.get -> bool
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludeObjectMetadata.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludePivotInventory.get -> bool
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.IncludePivotInventory.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxCellsPerSheet.get -> int
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxCellsPerSheet.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxColumnsPerSheet.get -> int?
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxColumnsPerSheet.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxMergedRangesPerSheet.get -> int
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxMergedRangesPerSheet.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxRowsPerSheet.get -> int?
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.MaxRowsPerSheet.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.SheetHeadings.get -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.SheetHeadings.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Style.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.Theme.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.VisualOptions.get -> OfficeIMO.Excel.ExcelImageExportOptions!
+OfficeIMO.Excel.Html.ExcelHtmlExportOptions.VisualOptions.set -> void
+OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent
+OfficeIMO.Excel.Html.ExcelHtmlExportProfile
+OfficeIMO.Excel.Html.ExcelHtmlExportProfile.SemanticTables = 0 -> OfficeIMO.Excel.Html.ExcelHtmlExportProfile
+OfficeIMO.Excel.Html.ExcelHtmlExportProfile.VisualReview = 1 -> OfficeIMO.Excel.Html.ExcelHtmlExportProfile
+OfficeIMO.Excel.Html.ExcelHtmlHeaderMode
+OfficeIMO.Excel.Html.ExcelHtmlHeaderMode.FirstRow = 1 -> OfficeIMO.Excel.Html.ExcelHtmlHeaderMode
+OfficeIMO.Excel.Html.ExcelHtmlHeaderMode.None = 0 -> OfficeIMO.Excel.Html.ExcelHtmlHeaderMode
+OfficeIMO.Excel.Html.HtmlExcelConverterExtensions
+OfficeIMO.Excel.Html.HtmlExcelExportOptions
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.Clone() -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.HtmlExcelExportOptions() -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportChartInventory.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportChartInventory.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportComments.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportComments.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportEditableLayoutRegions.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportEditableLayoutRegions.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportFormulas.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportFormulas.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportTypedCellValues.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportTypedCellValues.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportUntrustedFormulas.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.ImportUntrustedFormulas.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.IncludeImages.get -> bool
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.IncludeImages.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.Limits.get -> OfficeIMO.Html.HtmlImportLimits!
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.Limits.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.Mode.get -> OfficeIMO.Html.HtmlImportMode
+OfficeIMO.Excel.Html.HtmlExcelExportOptions.Mode.set -> void
+OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Excel.ExcelDocument! workbook, System.IO.Stream! stream, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Excel.ExcelDocument! workbook, string! path, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Excel.ExcelSheet! sheet, System.IO.Stream! stream, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Excel.ExcelSheet! sheet, string! path, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Excel.ExcelDocument! workbook, System.IO.Stream! stream, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Excel.ExcelDocument! workbook, string! path, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Excel.ExcelSheet! sheet, System.IO.Stream! stream, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Excel.ExcelSheet! sheet, string! path, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.ToHtml(this OfficeIMO.Excel.ExcelDocument! workbook, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.ToHtml(this OfficeIMO.Excel.ExcelSheet! sheet, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.Excel.ExcelDocument! workbook, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.Excel.ExcelSheet! sheet, OfficeIMO.Excel.Html.ExcelHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptions.DefaultMaxCellsPerSheet.get -> int
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptions.DefaultMaxColumnsPerSheet.get -> int
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptions.DefaultMaxMergedRangesPerSheet.get -> int
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptions.DefaultMaxRowsPerSheet.get -> int
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.Configure(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, System.Action<OfficeIMO.Excel.Html.ExcelHtmlExportOptions!>! configure) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeHtmlDocumentOptions! value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, System.Action<OfficeIMO.OfficeHtmlDocumentOptions!>! configure) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.EmptyCellText(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, string! value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.ExportProfile(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.Excel.Html.ExcelHtmlExportProfile value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.HeaderMode(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.Excel.Html.ExcelHtmlHeaderMode value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.Heading(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeHeadingMode value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.IncludeCellPresentation(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, bool value = true) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.IncludeCharts(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, bool value = true) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.IncludeFormulaInventory(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, bool value = true) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.IncludeObjectMetadata(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, bool value = true) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.IncludePivotInventory(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, bool value = true) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.MaxCellsPerSheet(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, int value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.MaxColumnsPerSheet(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, int? value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.MaxMergedRangesPerSheet(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, int value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, long value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.MaxRowsPerSheet(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, int? value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.Progress(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.SheetHeadings(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeHeadingMode value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.Style(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.Theme(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.VisualOptions(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, OfficeIMO.Excel.ExcelImageExportOptions! value) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.ExcelHtmlExportOptionsFluent.VisualOptions(this OfficeIMO.Excel.Html.ExcelHtmlExportOptions! excelHtmlExportOptions, System.Action<OfficeIMO.Excel.ExcelImageExportOptions!>! configure) -> OfficeIMO.Excel.Html.ExcelHtmlExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.SaveAsExcel(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Excel.Html.HtmlExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.SaveAsExcel(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Excel.Html.HtmlExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.SaveAsExcelAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Excel.Html.HtmlExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.SaveAsExcelAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Excel.Html.HtmlExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.ToExcel(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Excel.Html.HtmlExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.ToExcelAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Excel.Html.HtmlExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!>!>!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.Configure(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, System.Action<OfficeIMO.Excel.Html.HtmlExcelExportOptions!>! configure) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.FileConflict(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.ImportChartInventory(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.ImportComments(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.ImportEditableLayoutRegions(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.ImportFormulas(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.ImportTypedCellValues(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.ImportUntrustedFormulas(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.IncludeImages(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.Limits(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, OfficeIMO.Html.HtmlImportLimits! value) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.Limits(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, System.Action<OfficeIMO.Html.HtmlImportLimits!>! configure) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, long value) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.Mode(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, OfficeIMO.Html.HtmlImportMode value) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!
+static OfficeIMO.Excel.Html.HtmlExcelExportOptionsFluent.Progress(this OfficeIMO.Excel.Html.HtmlExcelExportOptions! htmlExcelExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.Html.HtmlExcelExportOptions!

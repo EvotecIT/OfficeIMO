@@ -1,0 +1,38 @@
+#nullable enable
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.Author.get -> string?
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.Author.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.Clone() -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.IncludeCode.get -> bool
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.IncludeCode.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.IncludeExecutionCounts.get -> bool
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.IncludeExecutionCounts.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.IncludeOutputs.get -> bool
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.IncludeOutputs.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.JupyterMarkdownExportOptions() -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.MaxImageBytes.get -> int
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.MaxImageBytes.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.PreserveMarkdownSource.get -> bool
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.PreserveMarkdownSource.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.Title.get -> string?
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions.Title.set -> void
+OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.Author(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, string? value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.Configure(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, System.Action<OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!>! configure) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.IncludeCode(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, bool value = true) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.IncludeExecutionCounts(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, bool value = true) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.IncludeOutputs(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, bool value = true) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.MaxImageBytes(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, int value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, long value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.PreserveMarkdownSource(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, bool value = true) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.Progress(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+static OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptionsFluent.Title(this OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! jupyterMarkdownExportOptions, string? value) -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!

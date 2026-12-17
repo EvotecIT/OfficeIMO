@@ -38,7 +38,7 @@ public sealed class ComicReaderTests {
         Assert.Equal(new[] { "Dawn", "Noon" }, book.TableOfContents.Select(item => item.Label));
         using var hash = SHA256.Create();
         string Digest(EpubResource resource) =>
-            BitConverter.ToString(hash.ComputeHash(resource.Data!)).Replace("-", "").ToLowerInvariant();
+            BitConverter.ToString(hash.ComputeHash(resource.Bytes!)).Replace("-", "").ToLowerInvariant();
         Assert.Equal("386a7a59f848d09b1c14fd860bd44cb0c945b9ef236562343280f4d839263d55",
             Digest(Assert.Single(book.Resources, item => item.Path.EndsWith("/image-1.png", StringComparison.Ordinal))));
         Assert.Equal("80a0f548675ed11a5d81fa5c7a72e65cf69bc7fa579b9f6d4721144983dac727",

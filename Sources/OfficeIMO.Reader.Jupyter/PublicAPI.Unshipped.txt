@@ -1,0 +1,26 @@
+#nullable enable
+OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeCodeCells.get -> bool
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeCodeCells.set -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeOutputs.get -> bool
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeOutputs.set -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCellCharacters.get -> int
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCellCharacters.set -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCells.get -> int
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCells.set -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputCharactersPerCell.get -> int
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputCharactersPerCell.set -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputsPerCell.get -> int
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputsPerCell.set -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.ReaderJupyterOptions() -> void
+OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent
+const OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.HandlerId = "officeimo.reader.notebook" -> string!
+static OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.AddJupyterHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Jupyter.ReaderJupyterOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent.IncludeCodeCells(this OfficeIMO.Reader.Jupyter.ReaderJupyterOptions! readerJupyterOptions, bool value = true) -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!
+static OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent.IncludeOutputs(this OfficeIMO.Reader.Jupyter.ReaderJupyterOptions! readerJupyterOptions, bool value = true) -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!
+static OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent.MaxCellCharacters(this OfficeIMO.Reader.Jupyter.ReaderJupyterOptions! readerJupyterOptions, int value) -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!
+static OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent.MaxCells(this OfficeIMO.Reader.Jupyter.ReaderJupyterOptions! readerJupyterOptions, int value) -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!
+static OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent.MaxOutputCharactersPerCell(this OfficeIMO.Reader.Jupyter.ReaderJupyterOptions! readerJupyterOptions, int value) -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!
+static OfficeIMO.Reader.Jupyter.ReaderJupyterOptionsFluent.MaxOutputsPerCell(this OfficeIMO.Reader.Jupyter.ReaderJupyterOptions! readerJupyterOptions, int value) -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!

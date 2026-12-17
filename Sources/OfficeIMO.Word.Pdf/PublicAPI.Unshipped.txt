@@ -1,0 +1,113 @@
+#nullable enable
+OfficeIMO.Word.Pdf.WordDateTimeFieldMode
+OfficeIMO.Word.Pdf.WordDateTimeFieldMode.Cached = 0 -> OfficeIMO.Word.Pdf.WordDateTimeFieldMode
+OfficeIMO.Word.Pdf.WordDateTimeFieldMode.Refresh = 1 -> OfficeIMO.Word.Pdf.WordDateTimeFieldMode
+OfficeIMO.Word.Pdf.WordPdfConverterExtensions
+OfficeIMO.Word.Pdf.WordPdfExportOptions
+OfficeIMO.Word.Pdf.WordPdfExportOptions.ChartRendering.get -> OfficeIMO.OfficeChartRenderOptions!
+OfficeIMO.Word.Pdf.WordPdfExportOptions.ChartRendering.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Clone() -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+OfficeIMO.Word.Pdf.WordPdfExportOptions.CurrentDateTime.get -> System.DateTime?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.CurrentDateTime.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.DateTimeFields.get -> OfficeIMO.Word.Pdf.WordDateTimeFieldMode
+OfficeIMO.Word.Pdf.WordPdfExportOptions.DateTimeFields.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.DefaultTableBorders.get -> bool
+OfficeIMO.Word.Pdf.WordPdfExportOptions.DefaultTableBorders.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.FallbackOrientation.get -> OfficeIMO.OfficePageOrientation?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.FallbackOrientation.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.FallbackPageSize.get -> OfficeIMO.OfficePageSize?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.FallbackPageSize.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.IncludePageNumbers.get -> bool
+OfficeIMO.Word.Pdf.WordPdfExportOptions.IncludePageNumbers.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Margins.get -> OfficeIMO.OfficeInsets?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Margins.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Markup.get -> OfficeIMO.Word.Pdf.WordPdfMarkupView
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Markup.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxImagesPerParagraph.get -> int
+OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxImagesPerParagraph.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxParagraphs.get -> int
+OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxParagraphs.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Orientation.get -> OfficeIMO.OfficePageOrientation?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.Orientation.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.PageNumberFormat.get -> string?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.PageNumberFormat.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.PageSize.get -> OfficeIMO.OfficePageSize?
+OfficeIMO.Word.Pdf.WordPdfExportOptions.PageSize.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Word.Pdf.WordPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.WordPdfExportOptions() -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent
+OfficeIMO.Word.Pdf.WordPdfMarkupView
+OfficeIMO.Word.Pdf.WordPdfMarkupView.AllMarkup = 0 -> OfficeIMO.Word.Pdf.WordPdfMarkupView
+OfficeIMO.Word.Pdf.WordPdfMarkupView.Final = 2 -> OfficeIMO.Word.Pdf.WordPdfMarkupView
+OfficeIMO.Word.Pdf.WordPdfMarkupView.Inline = 1 -> OfficeIMO.Word.Pdf.WordPdfMarkupView
+OfficeIMO.Word.WordDocumentVisualInfo
+OfficeIMO.Word.WordDocumentVisualInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Word.WordDocumentVisualInfo.Drawing.get -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Word.WordDocumentVisualInfo.Height.get -> double
+OfficeIMO.Word.WordDocumentVisualInfo.PageIndex.get -> int
+OfficeIMO.Word.WordDocumentVisualInfo.TextSpans.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextSpan!>!
+OfficeIMO.Word.WordDocumentVisualInfo.Width.get -> double
+OfficeIMO.Word.WordImageExportExtensions
+OfficeIMO.Word.WordImageExportOptions
+OfficeIMO.Word.WordImageExportOptions.Clone() -> OfficeIMO.Word.WordImageExportOptions!
+OfficeIMO.Word.WordImageExportOptions.LayoutOptions.get -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+OfficeIMO.Word.WordImageExportOptions.LayoutOptions.set -> void
+OfficeIMO.Word.WordImageExportOptions.WordImageExportOptions() -> void
+OfficeIMO.Word.WordImageExportOptionsFluent
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Pdf.WordPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Pdf.WordPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Pdf.WordPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Pdf.WordPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.ToPdf(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Pdf.WordPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Pdf.WordPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.WithPdfLayoutPagination(this OfficeIMO.Word.WordFieldUpdateOptions! options) -> OfficeIMO.Word.WordFieldUpdateOptions!
+static OfficeIMO.Word.Pdf.WordPdfConverterExtensions.WithPdfLayoutPagination(this OfficeIMO.Word.WordFieldUpdateOptions! options, OfficeIMO.Word.Pdf.WordPdfExportOptions! layoutOptions) -> OfficeIMO.Word.WordFieldUpdateOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptions.DefaultMaxImagesPerParagraph.get -> int
+static OfficeIMO.Word.Pdf.WordPdfExportOptions.DefaultMaxParagraphs.get -> int
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.ChartRendering(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeChartRenderOptions! value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.ChartRendering(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, System.Action<OfficeIMO.OfficeChartRenderOptions!>! configure) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Configure(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, System.Action<OfficeIMO.Word.Pdf.WordPdfExportOptions!>! configure) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.CurrentDateTime(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, System.DateTime? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.DateTimeFields(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Word.Pdf.WordDateTimeFieldMode value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.DefaultTableBorders(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, bool value = true) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.FallbackOrientation(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficePageOrientation? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.FallbackPageSize(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.FileConflict(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.IncludePageNumbers(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, bool value = true) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Margins(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeInsets? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Markup(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Word.Pdf.WordPdfMarkupView value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.MaxImagesPerParagraph(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, int value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, long value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.MaxParagraphs(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, int value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Orientation(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficePageOrientation? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.PageNumberFormat(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, string? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.PageSize(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Profile(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeConversionProfile profile) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Progress(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.RenderingProfile(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.WordImageExportExtensions.CreateVisualSnapshot(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions? options = null) -> OfficeIMO.Word.WordDocumentVisualInfo!
+static OfficeIMO.Word.WordImageExportExtensions.CreateVisualSnapshots(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordDocumentVisualInfo!>!
+static OfficeIMO.Word.WordImageExportExtensions.GetEstimatedImagePageCount(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions! options) -> int
+static OfficeIMO.Word.WordImageExportExtensions.GetEstimatedPageCount(this OfficeIMO.Word.WordDocument! document) -> int
+static OfficeIMO.Word.WordImageExportExtensions.GetEstimatedPageCount(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Pdf.WordPdfExportOptions! layoutOptions) -> int
+static OfficeIMO.Word.WordImageExportExtensions.SaveAsImage(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.WordImageExportExtensions.SaveAsImage(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.WordImageExportExtensions.SaveAsImageAsync(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.WordImageExportExtensions.SaveAsImageAsync(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.WordImageExportExtensions.SaveAsImages(this OfficeIMO.Word.WordDocument! document, string! folderPath, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.WordImageExportExtensions.SaveAsImagesAsync(this OfficeIMO.Word.WordDocument! document, string! folderPath, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.WordImageExportExtensions.ToImage(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+static OfficeIMO.Word.WordImageExportExtensions.ToImageAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OfficeImageExportResult!>!>!
+static OfficeIMO.Word.WordImageExportExtensions.ToImages(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Word.WordImageExportExtensions.ToImagesAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Word.WordImageExportOptionsFluent.Configure(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, System.Action<OfficeIMO.Word.WordImageExportOptions!>! configure) -> OfficeIMO.Word.WordImageExportOptions!
+static OfficeIMO.Word.WordImageExportOptionsFluent.FileConflict(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.WordImageExportOptions!
+static OfficeIMO.Word.WordImageExportOptionsFluent.LayoutOptions(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, OfficeIMO.Word.Pdf.WordPdfExportOptions! value) -> OfficeIMO.Word.WordImageExportOptions!
+static OfficeIMO.Word.WordImageExportOptionsFluent.LayoutOptions(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, System.Action<OfficeIMO.Word.Pdf.WordPdfExportOptions!>! configure) -> OfficeIMO.Word.WordImageExportOptions!
+static OfficeIMO.Word.WordImageExportOptionsFluent.LossPolicy(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordImageExportOptions!
+static OfficeIMO.Word.WordImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, long value) -> OfficeIMO.Word.WordImageExportOptions!
+static OfficeIMO.Word.WordImageExportOptionsFluent.Progress(this OfficeIMO.Word.WordImageExportOptions! wordImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.WordImageExportOptions!

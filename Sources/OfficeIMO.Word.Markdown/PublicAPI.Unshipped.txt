@@ -1,0 +1,238 @@
+#nullable enable
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.BaseUri.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.BaseUri.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.BookmarkName.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.BookmarkName.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.Clone() -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ContentControlAlias.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ContentControlAlias.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ContentControlTag.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ContentControlTag.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.CreateReaderOptions() -> OfficeIMO.Markdown.MarkdownLoadOptions!
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.DefaultOrientation.get -> OfficeIMO.OfficePageOrientation?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.DefaultOrientation.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.DefaultPageSize.get -> OfficeIMO.Word.WordPaperSize?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.DefaultPageSize.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.DefaultParagraphStyleId.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.DefaultParagraphStyleId.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.FallbackRemoteImagesToHyperlinks.get -> bool
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.FallbackRemoteImagesToHyperlinks.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.FontFamily.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.FontFamily.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ImageLayout.get -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ImageLayout.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ImageSources.get -> OfficeIMO.OfficeImageSourcePolicy!
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ImageSources.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.IncludeFrontMatter.get -> bool?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.IncludeFrontMatter.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.MarkdownWordExportOptions() -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.MaxNestingDepth.get -> int
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.MaxNestingDepth.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.OnImageLayoutDiagnostic.get -> System.Action<OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic!>?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.OnImageLayoutDiagnostic.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.PreferDocumentStyles.get -> bool
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.PreferDocumentStyles.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.PreferNarrativeSingleLineDefinitions.get -> bool
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.PreferNarrativeSingleLineDefinitions.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ReaderOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions!
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ReaderOptions.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ReplacePlaceholder.get -> bool
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.ReplacePlaceholder.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.TemplatePath.get -> string?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.TemplatePath.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.Theme.get -> OfficeIMO.Markdown.MarkdownVisualTheme?
+OfficeIMO.Word.Markdown.MarkdownWordExportOptions.Theme.set -> void
+OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent
+OfficeIMO.Word.Markdown.WordMarkdownChunk
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Id.get -> string!
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Id.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Location.get -> OfficeIMO.Word.Markdown.WordMarkdownLocation!
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Location.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Markdown.get -> string!
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Markdown.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Text.get -> string!
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Text.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Word.Markdown.WordMarkdownChunk.Warnings.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunk.WordMarkdownChunk() -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions.IncludeFootnotes.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions.IncludeFootnotes.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions.MaxChars.get -> int
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions.MaxChars.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions.WordMarkdownChunkingOptions() -> void
+OfficeIMO.Word.Markdown.WordMarkdownChunkingOptionsFluent
+OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.Clone() -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.CodeFontFamily.get -> string?
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.CodeFontFamily.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.FallbackExternalImagesToLinks.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.FallbackExternalImagesToLinks.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.ImageDirectory.get -> string?
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.ImageDirectory.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.ImageExportMode.get -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.ImageExportMode.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.IncludeHeadersAndFootersAsSemanticBlocks.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.IncludeHeadersAndFootersAsSemanticBlocks.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.IncludeHighlight.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.IncludeHighlight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.IncludeUnderline.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.IncludeUnderline.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.MaxEmbeddedImageBytes.get -> long
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.MaxEmbeddedImageBytes.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.MaxListNestingDepth.get -> int
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.MaxListNestingDepth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.Output.get -> OfficeIMO.Markdown.MarkdownSaveOptions!
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.Output.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.PageBreakMode.get -> OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.PageBreakMode.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.UnsupportedContent.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.VisualFallbackDirectory.get -> string?
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.VisualFallbackDirectory.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.VisualFallbackMode.get -> OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.VisualFallbackMode.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.VisualFallbackPathPrefix.get -> string?
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.VisualFallbackPathPrefix.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptions.WordMarkdownExportOptions() -> void
+OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent
+OfficeIMO.Word.Markdown.WordMarkdownExtractionExtensions
+OfficeIMO.Word.Markdown.WordMarkdownImageFitMode
+OfficeIMO.Word.Markdown.WordMarkdownImageFitMode.ContextContentWidth = 2 -> OfficeIMO.Word.Markdown.WordMarkdownImageFitMode
+OfficeIMO.Word.Markdown.WordMarkdownImageFitMode.None = 0 -> OfficeIMO.Word.Markdown.WordMarkdownImageFitMode
+OfficeIMO.Word.Markdown.WordMarkdownImageFitMode.PageContentWidth = 1 -> OfficeIMO.Word.Markdown.WordMarkdownImageFitMode
+OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence
+OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence.LayoutThenMarkdown = 1 -> OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence
+OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence.MarkdownThenLayout = 0 -> OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Context.get -> string!
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Context.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.ScaledByLayout.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.ScaledByLayout.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Source.get -> string!
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Source.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.WordMarkdownImageLayoutDiagnostic() -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.AllowUpscale.get -> bool
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.AllowUpscale.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.Clone() -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.FitMode.get -> OfficeIMO.Word.Markdown.WordMarkdownImageFitMode
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.FitMode.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.HintPrecedence.get -> OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.HintPrecedence.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.MaxHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.MaxHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.MaxWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.MaxWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.MaxWidthPercentOfContent.get -> double?
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.MaxWidthPercentOfContent.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.WordMarkdownImageLayoutOptions() -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent
+OfficeIMO.Word.Markdown.WordMarkdownLocation
+OfficeIMO.Word.Markdown.WordMarkdownLocation.BlockIndex.get -> int?
+OfficeIMO.Word.Markdown.WordMarkdownLocation.BlockIndex.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownLocation.HeadingPath.get -> string?
+OfficeIMO.Word.Markdown.WordMarkdownLocation.HeadingPath.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownLocation.Path.get -> string?
+OfficeIMO.Word.Markdown.WordMarkdownLocation.Path.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownLocation.WordMarkdownLocation() -> void
+OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode
+OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode.HorizontalRule = 2 -> OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode
+OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode.Html = 1 -> OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode
+OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode.Omit = 3 -> OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode
+OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode.SemanticBlock = 0 -> OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode
+OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode
+OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode.None = 0 -> OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode
+OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode.SvgDataUri = 1 -> OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode
+OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode.SvgFile = 2 -> OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptions.CreateIntelligenceXTranscript(System.Collections.Generic.IReadOnlyList<string!>? allowedImageDirectories = null, OfficeIMO.OfficeLength? visualMaxWidth = null) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.BaseUri(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.BookmarkName(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.Configure(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, System.Action<OfficeIMO.Word.Markdown.MarkdownWordExportOptions!>! configure) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ContentControlAlias(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ContentControlTag(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.DefaultOrientation(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.OfficePageOrientation? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.DefaultPageSize(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.Word.WordPaperSize? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.DefaultParagraphStyleId(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.FallbackRemoteImagesToHyperlinks(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.FileConflict(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.FontFamily(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ImageLayout(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ImageLayout(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, System.Action<OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!>! configure) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ImageSources(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.OfficeImageSourcePolicy! value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ImageSources(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, System.Action<OfficeIMO.OfficeImageSourcePolicy!>! configure) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.IncludeFrontMatter(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, bool? value = true) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.MaxNestingDepth(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, int value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, long value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.PreferDocumentStyles(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.PreferNarrativeSingleLineDefinitions(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.Progress(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ReaderOptions(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions! value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ReaderOptions(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.ReplacePlaceholder(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.TemplatePath(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, string? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.Theme(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, OfficeIMO.Markdown.MarkdownVisualTheme? value) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.MarkdownWordExportOptionsFluent.Theme(this OfficeIMO.Word.Markdown.MarkdownWordExportOptions! markdownWordExportOptions, System.Action<OfficeIMO.Markdown.MarkdownVisualTheme!>! configure) -> OfficeIMO.Word.Markdown.MarkdownWordExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownChunkingOptionsFluent.IncludeFootnotes(this OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions! wordMarkdownChunkingOptions, bool value = true) -> OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownChunkingOptionsFluent.MaxChars(this OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions! wordMarkdownChunkingOptions, int value) -> OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.AddMarkdown(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Markdown.MarkdownDocument! markdown, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.AddMarkdownAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Markdown.MarkdownDocument! markdown, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsWord(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsWord(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsWordAsync(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.SaveAsWordAsync(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.ToWord(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.Markdown.WordMarkdownConverterExtensions.ToWordAsync(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Word.Markdown.MarkdownWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Word.WordDocument!>!>!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.CodeFontFamily(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, string? value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.Configure(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, System.Action<OfficeIMO.Word.Markdown.WordMarkdownExportOptions!>! configure) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.FallbackExternalImagesToLinks(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.ImageDirectory(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, string? value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.ImageExportMode(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.OfficeImageExportMode value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.IncludeHeadersAndFootersAsSemanticBlocks(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.IncludeHighlight(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.IncludeUnderline(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, bool value = true) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.MaxEmbeddedImageBytes(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, long value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.MaxListNestingDepth(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, int value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, long value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.Output(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.Markdown.MarkdownSaveOptions! value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.Output(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, System.Action<OfficeIMO.Markdown.MarkdownSaveOptions!>! configure) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.PageBreakMode(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.Progress(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.UnsupportedContent(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.VisualFallbackDirectory(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, string? value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.VisualFallbackMode(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExportOptionsFluent.VisualFallbackPathPrefix(this OfficeIMO.Word.Markdown.WordMarkdownExportOptions! wordMarkdownExportOptions, string? value) -> OfficeIMO.Word.Markdown.WordMarkdownExportOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownExtractionExtensions.ExtractMarkdownChunks(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Markdown.WordMarkdownExportOptions? markdownOptions = null, OfficeIMO.Word.Markdown.WordMarkdownChunkingOptions? chunking = null, string? sourcePath = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Word.Markdown.WordMarkdownChunk!>!
+static OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent.AllowUpscale(this OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! wordMarkdownImageLayoutOptions, bool value = true) -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent.FitMode(this OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! wordMarkdownImageLayoutOptions, OfficeIMO.Word.Markdown.WordMarkdownImageFitMode value) -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent.HintPrecedence(this OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! wordMarkdownImageLayoutOptions, OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence value) -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent.MaxHeight(this OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! wordMarkdownImageLayoutOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent.MaxWidth(this OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! wordMarkdownImageLayoutOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!
+static OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptionsFluent.MaxWidthPercentOfContent(this OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions! wordMarkdownImageLayoutOptions, double? value) -> OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions!

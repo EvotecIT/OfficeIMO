@@ -153,7 +153,7 @@ public sealed partial class EpubDocument {
             var parts = new List<HtmlContentSafetyPackagePart>(htmlResources.Length);
             foreach (EpubResource resource in htmlResources) {
                 cancellationToken.ThrowIfCancellationRequested();
-                byte[] bytes = resource.Data ?? throw new InvalidDataException(
+                byte[] bytes = resource.Bytes ?? throw new InvalidDataException(
                     "EPUB content document payload was not retained within the configured limits: " + resource.Path);
                 if (resource.Encryption?.RequiresDecryption == true) {
                     throw new InvalidDataException("EPUB content document requires unsupported decryption: " + resource.Path);

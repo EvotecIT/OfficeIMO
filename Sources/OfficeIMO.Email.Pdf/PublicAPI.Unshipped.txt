@@ -1,0 +1,61 @@
+#nullable enable
+OfficeIMO.Email.EmailImageExportExtensions
+OfficeIMO.Email.EmailImageExportOptions
+OfficeIMO.Email.EmailImageExportOptions.Clone() -> OfficeIMO.Email.EmailImageExportOptions!
+OfficeIMO.Email.EmailImageExportOptions.EmailImageExportOptions() -> void
+OfficeIMO.Email.EmailImageExportOptions.IncludeInlineResources.get -> bool
+OfficeIMO.Email.EmailImageExportOptions.IncludeInlineResources.set -> void
+OfficeIMO.Email.EmailImageExportOptions.IncludeMessageHeaders.get -> bool
+OfficeIMO.Email.EmailImageExportOptions.IncludeMessageHeaders.set -> void
+OfficeIMO.Email.EmailImageExportOptions.PreferHtmlBody.get -> bool
+OfficeIMO.Email.EmailImageExportOptions.PreferHtmlBody.set -> void
+OfficeIMO.Email.EmailImageExportOptionsFluent
+OfficeIMO.Email.EmailPdfExportOptions
+OfficeIMO.Email.EmailPdfExportOptions.Clone() -> OfficeIMO.Email.EmailPdfExportOptions!
+OfficeIMO.Email.EmailPdfExportOptions.EmailPdfExportOptions() -> void
+OfficeIMO.Email.EmailPdfExportOptions.HtmlPdfOptions.get -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+OfficeIMO.Email.EmailPdfExportOptions.HtmlPdfOptions.set -> void
+OfficeIMO.Email.EmailPdfExportOptions.IncludeAttachmentList.get -> bool
+OfficeIMO.Email.EmailPdfExportOptions.IncludeAttachmentList.set -> void
+OfficeIMO.Email.EmailPdfExportOptions.IncludeInlineResources.get -> bool
+OfficeIMO.Email.EmailPdfExportOptions.IncludeInlineResources.set -> void
+OfficeIMO.Email.EmailPdfExportOptions.IncludeMessageHeaders.get -> bool
+OfficeIMO.Email.EmailPdfExportOptions.IncludeMessageHeaders.set -> void
+OfficeIMO.Email.EmailPdfExportOptions.PreferHtmlBody.get -> bool
+OfficeIMO.Email.EmailPdfExportOptions.PreferHtmlBody.set -> void
+OfficeIMO.Email.EmailPdfExportOptionsFluent
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsImage(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsImage(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsImageAsync(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsImageAsync(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsImages(this OfficeIMO.Email.EmailDocument! document, string! folderPath, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsImagesAsync(this OfficeIMO.Email.EmailDocument! document, string! folderPath, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdf(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdf(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdfAsync(this OfficeIMO.Email.EmailDocument! document, System.IO.Stream! stream, OfficeIMO.Email.EmailPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdfAsync(this OfficeIMO.Email.EmailDocument! document, string! path, OfficeIMO.Email.EmailPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Email.EmailImageExportExtensions.ToImage(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+static OfficeIMO.Email.EmailImageExportExtensions.ToImageAsync(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OfficeImageExportResult!>!>!
+static OfficeIMO.Email.EmailImageExportExtensions.ToImages(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Email.EmailImageExportExtensions.ToImagesAsync(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Email.EmailImageExportExtensions.ToPdf(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Email.EmailImageExportExtensions.ToPdfAsync(this OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.Configure(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, System.Action<OfficeIMO.Email.EmailImageExportOptions!>! configure) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.FileConflict(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.IncludeInlineResources(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, bool value = true) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.IncludeMessageHeaders(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, bool value = true) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.LossPolicy(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, long value) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.PreferHtmlBody(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, bool value = true) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailImageExportOptionsFluent.Progress(this OfficeIMO.Email.EmailImageExportOptions! emailImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.EmailImageExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.Configure(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, System.Action<OfficeIMO.Email.EmailPdfExportOptions!>! configure) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.FileConflict(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.HtmlPdfOptions(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, OfficeIMO.Html.Pdf.HtmlPdfExportOptions! value) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.HtmlPdfOptions(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, System.Action<OfficeIMO.Html.Pdf.HtmlPdfExportOptions!>! configure) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.IncludeAttachmentList(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, bool value = true) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.IncludeInlineResources(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, bool value = true) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.IncludeMessageHeaders(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, bool value = true) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, long value) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.PreferHtmlBody(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, bool value = true) -> OfficeIMO.Email.EmailPdfExportOptions!
+static OfficeIMO.Email.EmailPdfExportOptionsFluent.Progress(this OfficeIMO.Email.EmailPdfExportOptions! emailPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.EmailPdfExportOptions!

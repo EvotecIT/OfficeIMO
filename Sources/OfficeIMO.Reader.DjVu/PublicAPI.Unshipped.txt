@@ -1,0 +1,37 @@
+#nullable enable
+OfficeIMO.Reader.DjVu.DjVuDocumentReadResultExtensions
+OfficeIMO.Reader.DjVu.OfficeDocumentReaderBuilderDjVuExtensions
+OfficeIMO.Reader.DjVu.ReaderDjVuImageMode
+OfficeIMO.Reader.DjVu.ReaderDjVuImageMode.AllPages = 2 -> OfficeIMO.Reader.DjVu.ReaderDjVuImageMode
+OfficeIMO.Reader.DjVu.ReaderDjVuImageMode.MissingTextPages = 1 -> OfficeIMO.Reader.DjVu.ReaderDjVuImageMode
+OfficeIMO.Reader.DjVu.ReaderDjVuImageMode.None = 0 -> OfficeIMO.Reader.DjVu.ReaderDjVuImageMode
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.Clone() -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.ImageMode.get -> OfficeIMO.Reader.DjVu.ReaderDjVuImageMode
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.ImageMode.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.LoadOptions.get -> OfficeIMO.DjVu.DjVuLoadOptions!
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.LoadOptions.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.MaxPageImageBytes.get -> long
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.MaxPageImageBytes.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.MaxPageImages.get -> int
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.MaxPageImages.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.MaxTotalPageImageBytes.get -> long
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.MaxTotalPageImageBytes.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.PageNumbers.get -> System.Collections.Generic.IReadOnlyList<int>?
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.PageNumbers.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.ReaderDjVuOptions() -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.RenderOptions.get -> OfficeIMO.DjVu.DjVuRenderOptions!
+OfficeIMO.Reader.DjVu.ReaderDjVuOptions.RenderOptions.set -> void
+OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent
+const OfficeIMO.Reader.DjVu.OfficeDocumentReaderBuilderDjVuExtensions.HandlerId = "officeimo.reader.djvu" -> string!
+static OfficeIMO.Reader.DjVu.DjVuDocumentReadResultExtensions.ReadDocument(this OfficeIMO.DjVu.DjVuDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.DjVu.ReaderDjVuOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.DjVu.OfficeDocumentReaderBuilderDjVuExtensions.AddDjVuHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.DjVu.ReaderDjVuOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.ImageMode(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, OfficeIMO.Reader.DjVu.ReaderDjVuImageMode value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.LoadOptions(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, OfficeIMO.DjVu.DjVuLoadOptions! value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.LoadOptions(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, System.Action<OfficeIMO.DjVu.DjVuLoadOptions!>! configure) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.MaxPageImageBytes(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, long value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.MaxPageImages(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, int value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.MaxTotalPageImageBytes(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, long value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.PageNumbers(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, System.Collections.Generic.IReadOnlyList<int>? value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.RenderOptions(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, OfficeIMO.DjVu.DjVuRenderOptions! value) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!
+static OfficeIMO.Reader.DjVu.ReaderDjVuOptionsFluent.RenderOptions(this OfficeIMO.Reader.DjVu.ReaderDjVuOptions! readerDjVuOptions, System.Action<OfficeIMO.DjVu.DjVuRenderOptions!>! configure) -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions!

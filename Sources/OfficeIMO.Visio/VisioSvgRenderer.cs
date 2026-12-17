@@ -94,7 +94,7 @@ namespace OfficeIMO.Visio {
                 css.Append("@font-face{font-family:\"")
                     .Append(EscapeCssString(face.FamilyName))
                     .Append("\";src:url(data:font/ttf;base64,")
-                    .Append(Convert.ToBase64String(face.Data))
+                    .Append(Convert.ToBase64String(face.Bytes))
                     .Append(") format(\"truetype\");font-weight:")
                     .Append((face.Style & OfficeFontStyle.Bold) == OfficeFontStyle.Bold ? "700" : "400")
                     .Append(";font-style:")

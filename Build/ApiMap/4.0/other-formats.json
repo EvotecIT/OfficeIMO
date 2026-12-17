@@ -3546,6 +3546,24 @@
         "BibliographyDocument.SaveAsync"
       ],
       "replacement": "A recognized new path selects the output format. For example, `document.Save(\"refs.json\")` writes CSL JSON. Both BibTeX and BibLaTeX use `.bib`. An explicit conflicting format on a new path raises `NotSupportedException` before writing. After saving a conversion, `Save()` and `SaveAsync()` keep the associated format. Stream and byte output still default to the source format."
+    },
+    {
+      "id": "epub-resource-bytes",
+      "title": "EPUB resource payload",
+      "action": "rename",
+      "old": [
+        "EpubResource.Data"
+      ],
+      "new": [
+        "EpubResource.Bytes"
+      ],
+      "replacement": "Read `resource.Bytes`. It still returns a copy, and is null unless `EpubLoadOptions.IncludeResourceData` is set.",
+      "renames": [
+        {
+          "old": "EpubResource.Data",
+          "new": "EpubResource.Bytes"
+        }
+      ]
     }
   ]
 }

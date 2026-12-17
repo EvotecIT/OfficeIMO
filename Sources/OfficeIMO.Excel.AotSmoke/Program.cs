@@ -16,7 +16,7 @@ try
         {
             using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(format, asyncRows, leaveOpen: true))
             {
-                await writer.WriteTable("Revenue", CreateRowsAsync(), ["Region", "Revenue"],
+                await writer.WriteTableAsync("Revenue", CreateRowsAsync(), ["Region", "Revenue"],
                     static (rowWriter, row) => rowWriter.Write(row.Region).Write(row.Revenue));
             }
             asyncRows.Position = 0;

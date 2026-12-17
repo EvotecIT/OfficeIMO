@@ -1,0 +1,74 @@
+#nullable enable
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic.Code.get -> string!
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic.Feature.get -> string!
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic.LatexSpan.get -> OfficeIMO.Latex.LatexSourceSpan?
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic.MarkdownSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic.Message.get -> string!
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic.Outcome.get -> OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome.Converted = 0 -> OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome.Omitted = 3 -> OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome.Simplified = 1 -> OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome
+OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome.SourceFallback = 2 -> OfficeIMO.Latex.Markdown.LatexMarkdownConversionOutcome
+OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.Clone() -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.IncludePreambleAsFrontMatter.get -> bool
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.IncludePreambleAsFrontMatter.set -> void
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.LatexMarkdownExportOptions() -> void
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.Output.get -> OfficeIMO.Markdown.MarkdownSaveOptions!
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.Output.set -> void
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions.UnsupportedContent.set -> void
+OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent
+OfficeIMO.Latex.Markdown.LatexToMarkdownReport
+OfficeIMO.Latex.Markdown.LatexToMarkdownReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic!>!
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.Clone() -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.DocumentClass.get -> string!
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.DocumentClass.set -> void
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.FirstHeadingIsTitle.get -> bool
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.FirstHeadingIsTitle.set -> void
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.MarkdownLatexExportOptions() -> void
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.Output.get -> OfficeIMO.Latex.LatexSaveOptions!
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.Output.set -> void
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions.UnsupportedContent.set -> void
+OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent
+OfficeIMO.Latex.Markdown.MarkdownToLatexReport
+OfficeIMO.Latex.Markdown.MarkdownToLatexReport.GeneratedSource.get -> string!
+OfficeIMO.Latex.Markdown.MarkdownToLatexReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Latex.Markdown.LatexMarkdownConversionDiagnostic!>!
+override OfficeIMO.Latex.Markdown.LatexToMarkdownReport.HasLoss.get -> bool
+override OfficeIMO.Latex.Markdown.MarkdownToLatexReport.HasLoss.get -> bool
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsLatex(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsLatex(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsLatexAsync(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsLatexAsync(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Latex.LatexDocument! document, System.IO.Stream! stream, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Latex.LatexDocument! document, string! path, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Latex.LatexDocument! document, System.IO.Stream! stream, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Latex.LatexDocument! document, string! path, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.ToLatex(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Latex.LatexDocument!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.ToLatexAsync(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Latex.LatexDocument!>!>!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.Latex.LatexDocument! document, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Latex.Markdown.LatexMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.Latex.LatexDocument! document, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.Configure(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, System.Action<OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!>! configure) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.IncludePreambleAsFrontMatter(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, bool value = true) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, long value) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.Output(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, OfficeIMO.Markdown.MarkdownSaveOptions! value) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.Output(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, System.Action<OfficeIMO.Markdown.MarkdownSaveOptions!>! configure) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.Progress(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.LatexMarkdownExportOptionsFluent.UnsupportedContent(this OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! latexMarkdownExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.Configure(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, System.Action<OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!>! configure) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.DocumentClass(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, string! value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.FileConflict(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.FirstHeadingIsTitle(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, bool value = true) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.LossPolicy(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, long value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.Output(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, OfficeIMO.Latex.LatexSaveOptions! value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.Output(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, System.Action<OfficeIMO.Latex.LatexSaveOptions!>! configure) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.Progress(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!
+static OfficeIMO.Latex.Markdown.MarkdownLatexExportOptionsFluent.UnsupportedContent(this OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions! markdownLatexExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions!

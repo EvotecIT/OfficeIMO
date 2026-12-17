@@ -1,0 +1,415 @@
+#nullable enable
+OfficeIMO.Markup.OfficeMarkupBlock
+OfficeIMO.Markup.OfficeMarkupBlock.OfficeMarkupBlock(OfficeIMO.Markup.OfficeMarkupNodeKind kind) -> void
+OfficeIMO.Markup.OfficeMarkupCSharpEmitter
+OfficeIMO.Markup.OfficeMarkupCSharpEmitter.Emit(OfficeIMO.Markup.OfficeMarkupDocument! document, OfficeIMO.Markup.OfficeMarkupEmitterOptions? options = null) -> string!
+OfficeIMO.Markup.OfficeMarkupCSharpEmitter.OfficeMarkupCSharpEmitter() -> void
+OfficeIMO.Markup.OfficeMarkupCardBlock
+OfficeIMO.Markup.OfficeMarkupCardBlock.Body.get -> string!
+OfficeIMO.Markup.OfficeMarkupCardBlock.OfficeMarkupCardBlock(string! body) -> void
+OfficeIMO.Markup.OfficeMarkupCardBlock.Placement.get -> OfficeIMO.Markup.OfficeMarkupPlacement?
+OfficeIMO.Markup.OfficeMarkupCardBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupCardBlock.Style.get -> string?
+OfficeIMO.Markup.OfficeMarkupCardBlock.Style.set -> void
+OfficeIMO.Markup.OfficeMarkupCardBlock.Title.get -> string?
+OfficeIMO.Markup.OfficeMarkupCardBlock.Title.set -> void
+OfficeIMO.Markup.OfficeMarkupCardBlockFluent
+OfficeIMO.Markup.OfficeMarkupChartBlock
+OfficeIMO.Markup.OfficeMarkupChartBlock.AddDataRow(System.Collections.Generic.IEnumerable<string!>! cells) -> void
+OfficeIMO.Markup.OfficeMarkupChartBlock.ChartTypeText.get -> string!
+OfficeIMO.Markup.OfficeMarkupChartBlock.Data.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Markup.OfficeMarkupChartBlock.OfficeMarkupChartBlock(string! chartTypeText) -> void
+OfficeIMO.Markup.OfficeMarkupChartBlock.Placement.get -> OfficeIMO.Markup.OfficeMarkupPlacement?
+OfficeIMO.Markup.OfficeMarkupChartBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupChartBlock.Sheet.get -> string?
+OfficeIMO.Markup.OfficeMarkupChartBlock.Sheet.set -> void
+OfficeIMO.Markup.OfficeMarkupChartBlock.Source.get -> string?
+OfficeIMO.Markup.OfficeMarkupChartBlock.Source.set -> void
+OfficeIMO.Markup.OfficeMarkupChartBlock.Title.get -> string?
+OfficeIMO.Markup.OfficeMarkupChartBlock.Title.set -> void
+OfficeIMO.Markup.OfficeMarkupChartBlock.Type.get -> OfficeIMO.OfficeChartType?
+OfficeIMO.Markup.OfficeMarkupChartBlockFluent
+OfficeIMO.Markup.OfficeMarkupCodeBlock
+OfficeIMO.Markup.OfficeMarkupCodeBlock.Content.get -> string!
+OfficeIMO.Markup.OfficeMarkupCodeBlock.Language.get -> string!
+OfficeIMO.Markup.OfficeMarkupCodeBlock.OfficeMarkupCodeBlock(string! language, string! content) -> void
+OfficeIMO.Markup.OfficeMarkupColumnBlock
+OfficeIMO.Markup.OfficeMarkupColumnBlock.Blocks.get -> System.Collections.Generic.IList<OfficeIMO.Markup.OfficeMarkupBlock!>!
+OfficeIMO.Markup.OfficeMarkupColumnBlock.Body.get -> string!
+OfficeIMO.Markup.OfficeMarkupColumnBlock.ColumnKind.get -> string!
+OfficeIMO.Markup.OfficeMarkupColumnBlock.OfficeMarkupColumnBlock(string! columnKind, string! body) -> void
+OfficeIMO.Markup.OfficeMarkupColumnBlock.Width.get -> string?
+OfficeIMO.Markup.OfficeMarkupColumnBlock.Width.set -> void
+OfficeIMO.Markup.OfficeMarkupColumnBlockFluent
+OfficeIMO.Markup.OfficeMarkupColumnsBlock
+OfficeIMO.Markup.OfficeMarkupColumnsBlock.Gap.get -> string?
+OfficeIMO.Markup.OfficeMarkupColumnsBlock.Gap.set -> void
+OfficeIMO.Markup.OfficeMarkupColumnsBlock.OfficeMarkupColumnsBlock() -> void
+OfficeIMO.Markup.OfficeMarkupColumnsBlock.Placement.get -> OfficeIMO.Markup.OfficeMarkupPlacement?
+OfficeIMO.Markup.OfficeMarkupColumnsBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupColumnsBlockFluent
+OfficeIMO.Markup.OfficeMarkupConversionException
+OfficeIMO.Markup.OfficeMarkupConversionException.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!
+OfficeIMO.Markup.OfficeMarkupConversionException.OfficeMarkupConversionException(System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>! diagnostics) -> void
+OfficeIMO.Markup.OfficeMarkupConversionReport
+OfficeIMO.Markup.OfficeMarkupConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!
+OfficeIMO.Markup.OfficeMarkupConversionReport.OfficeMarkupConversionReport(System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupDiagnostic!>? diagnostics = null) -> void
+OfficeIMO.Markup.OfficeMarkupConversionReport.RequireSuccess() -> void
+OfficeIMO.Markup.OfficeMarkupConversionReport.Succeeded.get -> bool
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>.OfficeMarkupConversionResult(TDocument! value, OfficeIMO.Markup.OfficeMarkupConversionReport! report) -> void
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>.OfficeMarkupConversionResult(TDocument! value, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupDiagnostic!>? diagnostics = null) -> void
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>.Report.get -> OfficeIMO.Markup.OfficeMarkupConversionReport!
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>.RequireValue() -> TDocument!
+OfficeIMO.Markup.OfficeMarkupConversionResult<TDocument>.Succeeded.get -> bool
+OfficeIMO.Markup.OfficeMarkupDiagnostic
+OfficeIMO.Markup.OfficeMarkupDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+OfficeIMO.Markup.OfficeMarkupDiagnostic.Message.get -> string!
+OfficeIMO.Markup.OfficeMarkupDiagnostic.Node.get -> OfficeIMO.Markup.OfficeMarkupNode?
+OfficeIMO.Markup.OfficeMarkupDiagnostic.OfficeMarkupDiagnostic(OfficeIMO.OfficeDiagnosticSeverity severity, string! message, OfficeIMO.Markup.OfficeMarkupNode? node = null) -> void
+OfficeIMO.Markup.OfficeMarkupDiagnostic.OfficeMarkupDiagnostic(OfficeIMO.OfficeDiagnosticSeverity severity, string! message, OfficeIMO.Markup.OfficeMarkupNode? node, OfficeIMO.OfficeConversionLossKind lossKind) -> void
+OfficeIMO.Markup.OfficeMarkupDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Markup.OfficeMarkupDiagramBlock
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.Content.get -> string!
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.Language.get -> string!
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.OfficeMarkupDiagramBlock(string! language, string! content) -> void
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.Placement.get -> OfficeIMO.Markup.OfficeMarkupPlacement?
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.RenderAsImage.get -> bool
+OfficeIMO.Markup.OfficeMarkupDiagramBlock.RenderAsImage.set -> void
+OfficeIMO.Markup.OfficeMarkupDiagramBlockFluent
+OfficeIMO.Markup.OfficeMarkupDocument
+OfficeIMO.Markup.OfficeMarkupDocument.Blocks.get -> System.Collections.Generic.IList<OfficeIMO.Markup.OfficeMarkupBlock!>!
+OfficeIMO.Markup.OfficeMarkupDocument.DescendantsAndSelf() -> System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>!
+OfficeIMO.Markup.OfficeMarkupDocument.FrontMatter.get -> OfficeIMO.Markdown.FrontMatterBlock?
+OfficeIMO.Markup.OfficeMarkupDocument.FrontMatter.set -> void
+OfficeIMO.Markup.OfficeMarkupDocument.OfficeMarkupDocument(OfficeIMO.Markup.OfficeMarkupProfile profile) -> void
+OfficeIMO.Markup.OfficeMarkupDocument.Profile.get -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupDocument.Profile.set -> void
+OfficeIMO.Markup.OfficeMarkupDocumentFluent
+OfficeIMO.Markup.OfficeMarkupEmitterOptions
+OfficeIMO.Markup.OfficeMarkupEmitterOptions.FilePathVariable.get -> string!
+OfficeIMO.Markup.OfficeMarkupEmitterOptions.FilePathVariable.set -> void
+OfficeIMO.Markup.OfficeMarkupEmitterOptions.IncludeHeader.get -> bool
+OfficeIMO.Markup.OfficeMarkupEmitterOptions.IncludeHeader.set -> void
+OfficeIMO.Markup.OfficeMarkupEmitterOptions.OfficeMarkupEmitterOptions() -> void
+OfficeIMO.Markup.OfficeMarkupEmitterOptionsFluent
+OfficeIMO.Markup.OfficeMarkupExtensionBlock
+OfficeIMO.Markup.OfficeMarkupExtensionBlock.Body.get -> string!
+OfficeIMO.Markup.OfficeMarkupExtensionBlock.Command.get -> string!
+OfficeIMO.Markup.OfficeMarkupExtensionBlock.ExtensionAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Markup.OfficeMarkupExtensionBlock.OfficeMarkupExtensionBlock(string! command, System.Collections.Generic.IDictionary<string!, string!>! attributes, string! body) -> void
+OfficeIMO.Markup.OfficeMarkupFormattingBlock
+OfficeIMO.Markup.OfficeMarkupFormattingBlock.NumberFormat.get -> string?
+OfficeIMO.Markup.OfficeMarkupFormattingBlock.NumberFormat.set -> void
+OfficeIMO.Markup.OfficeMarkupFormattingBlock.OfficeMarkupFormattingBlock(string! target) -> void
+OfficeIMO.Markup.OfficeMarkupFormattingBlock.Style.get -> string?
+OfficeIMO.Markup.OfficeMarkupFormattingBlock.Style.set -> void
+OfficeIMO.Markup.OfficeMarkupFormattingBlock.Target.get -> string!
+OfficeIMO.Markup.OfficeMarkupFormattingBlockFluent
+OfficeIMO.Markup.OfficeMarkupFormulaBlock
+OfficeIMO.Markup.OfficeMarkupFormulaBlock.Cell.get -> string!
+OfficeIMO.Markup.OfficeMarkupFormulaBlock.Expression.get -> string!
+OfficeIMO.Markup.OfficeMarkupFormulaBlock.OfficeMarkupFormulaBlock(string! cell, string! expression) -> void
+OfficeIMO.Markup.OfficeMarkupFormulaBlock.Sheet.get -> string?
+OfficeIMO.Markup.OfficeMarkupFormulaBlock.Sheet.set -> void
+OfficeIMO.Markup.OfficeMarkupFormulaBlockFluent
+OfficeIMO.Markup.OfficeMarkupHeaderFooterBlock
+OfficeIMO.Markup.OfficeMarkupHeaderFooterBlock.HeaderFooterKind.get -> string!
+OfficeIMO.Markup.OfficeMarkupHeaderFooterBlock.OfficeMarkupHeaderFooterBlock(string! kind, string! text) -> void
+OfficeIMO.Markup.OfficeMarkupHeaderFooterBlock.Text.get -> string!
+OfficeIMO.Markup.OfficeMarkupHeadingBlock
+OfficeIMO.Markup.OfficeMarkupHeadingBlock.Level.get -> int
+OfficeIMO.Markup.OfficeMarkupHeadingBlock.OfficeMarkupHeadingBlock(int level, string! text) -> void
+OfficeIMO.Markup.OfficeMarkupHeadingBlock.Text.get -> string!
+OfficeIMO.Markup.OfficeMarkupImageBlock
+OfficeIMO.Markup.OfficeMarkupImageBlock.Alt.get -> string?
+OfficeIMO.Markup.OfficeMarkupImageBlock.Caption.get -> string?
+OfficeIMO.Markup.OfficeMarkupImageBlock.Caption.set -> void
+OfficeIMO.Markup.OfficeMarkupImageBlock.Height.get -> double?
+OfficeIMO.Markup.OfficeMarkupImageBlock.OfficeMarkupImageBlock(string! source, string? alt = null, string? title = null, double? width = null, double? height = null) -> void
+OfficeIMO.Markup.OfficeMarkupImageBlock.Placement.get -> OfficeIMO.Markup.OfficeMarkupPlacement?
+OfficeIMO.Markup.OfficeMarkupImageBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupImageBlock.Source.get -> string!
+OfficeIMO.Markup.OfficeMarkupImageBlock.Title.get -> string?
+OfficeIMO.Markup.OfficeMarkupImageBlock.Width.get -> double?
+OfficeIMO.Markup.OfficeMarkupImageBlockFluent
+OfficeIMO.Markup.OfficeMarkupListBlock
+OfficeIMO.Markup.OfficeMarkupListBlock.Items.get -> System.Collections.Generic.IList<OfficeIMO.Markup.OfficeMarkupListItem!>!
+OfficeIMO.Markup.OfficeMarkupListBlock.OfficeMarkupListBlock(bool ordered, int start = 1) -> void
+OfficeIMO.Markup.OfficeMarkupListBlock.Ordered.get -> bool
+OfficeIMO.Markup.OfficeMarkupListBlock.Start.get -> int
+OfficeIMO.Markup.OfficeMarkupListBlockFluent
+OfficeIMO.Markup.OfficeMarkupListItem
+OfficeIMO.Markup.OfficeMarkupListItem.Blocks.get -> System.Collections.Generic.IList<OfficeIMO.Markup.OfficeMarkupBlock!>!
+OfficeIMO.Markup.OfficeMarkupListItem.IsChecked.get -> bool
+OfficeIMO.Markup.OfficeMarkupListItem.IsTask.get -> bool
+OfficeIMO.Markup.OfficeMarkupListItem.OfficeMarkupListItem(string! text, bool isTask = false, bool isChecked = false) -> void
+OfficeIMO.Markup.OfficeMarkupListItem.Text.get -> string!
+OfficeIMO.Markup.OfficeMarkupListItemFluent
+OfficeIMO.Markup.OfficeMarkupNamedTableBlock
+OfficeIMO.Markup.OfficeMarkupNamedTableBlock.HasHeader.get -> bool
+OfficeIMO.Markup.OfficeMarkupNamedTableBlock.HasHeader.set -> void
+OfficeIMO.Markup.OfficeMarkupNamedTableBlock.Name.get -> string!
+OfficeIMO.Markup.OfficeMarkupNamedTableBlock.OfficeMarkupNamedTableBlock(string! name, string! range) -> void
+OfficeIMO.Markup.OfficeMarkupNamedTableBlock.Range.get -> string!
+OfficeIMO.Markup.OfficeMarkupNamedTableBlockFluent
+OfficeIMO.Markup.OfficeMarkupNode
+OfficeIMO.Markup.OfficeMarkupNode.Attributes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Markup.OfficeMarkupNode.Kind.get -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNode.OfficeMarkupNode(OfficeIMO.Markup.OfficeMarkupNodeKind kind) -> void
+OfficeIMO.Markup.OfficeMarkupNode.SourceText.get -> string?
+OfficeIMO.Markup.OfficeMarkupNode.SourceText.set -> void
+OfficeIMO.Markup.OfficeMarkupNodeFluent
+OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Card = 21 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Chart = 16 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Code = 3 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Column = 20 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Columns = 19 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Diagram = 6 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Extension = 22 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Formatting = 17 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Formula = 14 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.HeaderFooter = 10 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Heading = 0 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Image = 4 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.List = 2 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.NamedTable = 15 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.PageBreak = 8 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Paragraph = 1 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Range = 13 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.RawMarkdown = 23 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Section = 9 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Sheet = 12 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Slide = 7 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.Table = 5 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.TableOfContents = 11 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupNodeKind.TextBox = 18 -> OfficeIMO.Markup.OfficeMarkupNodeKind
+OfficeIMO.Markup.OfficeMarkupPageBreakBlock
+OfficeIMO.Markup.OfficeMarkupPageBreakBlock.OfficeMarkupPageBreakBlock() -> void
+OfficeIMO.Markup.OfficeMarkupParagraphBlock
+OfficeIMO.Markup.OfficeMarkupParagraphBlock.OfficeMarkupParagraphBlock(string! text) -> void
+OfficeIMO.Markup.OfficeMarkupParagraphBlock.Text.get -> string!
+OfficeIMO.Markup.OfficeMarkupParseResult
+OfficeIMO.Markup.OfficeMarkupParseResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!
+OfficeIMO.Markup.OfficeMarkupParseResult.Document.get -> OfficeIMO.Markup.OfficeMarkupDocument!
+OfficeIMO.Markup.OfficeMarkupParseResult.HasErrors.get -> bool
+OfficeIMO.Markup.OfficeMarkupParseResult.OfficeMarkupParseResult(OfficeIMO.Markup.OfficeMarkupDocument! document, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>! diagnostics) -> void
+OfficeIMO.Markup.OfficeMarkupParser
+OfficeIMO.Markup.OfficeMarkupParserOptions
+OfficeIMO.Markup.OfficeMarkupParserOptions.MarkdownOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
+OfficeIMO.Markup.OfficeMarkupParserOptions.MarkdownOptions.set -> void
+OfficeIMO.Markup.OfficeMarkupParserOptions.OfficeMarkupParserOptions() -> void
+OfficeIMO.Markup.OfficeMarkupParserOptions.Profile.get -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupParserOptions.Profile.set -> void
+OfficeIMO.Markup.OfficeMarkupParserOptions.Validate.get -> bool
+OfficeIMO.Markup.OfficeMarkupParserOptions.Validate.set -> void
+OfficeIMO.Markup.OfficeMarkupParserOptionsFluent
+OfficeIMO.Markup.OfficeMarkupPlacement
+OfficeIMO.Markup.OfficeMarkupPlacement.HasValue.get -> bool
+OfficeIMO.Markup.OfficeMarkupPlacement.Height.get -> string?
+OfficeIMO.Markup.OfficeMarkupPlacement.Height.set -> void
+OfficeIMO.Markup.OfficeMarkupPlacement.OfficeMarkupPlacement() -> void
+OfficeIMO.Markup.OfficeMarkupPlacement.Width.get -> string?
+OfficeIMO.Markup.OfficeMarkupPlacement.Width.set -> void
+OfficeIMO.Markup.OfficeMarkupPlacement.X.get -> string?
+OfficeIMO.Markup.OfficeMarkupPlacement.X.set -> void
+OfficeIMO.Markup.OfficeMarkupPlacement.Y.get -> string?
+OfficeIMO.Markup.OfficeMarkupPlacement.Y.set -> void
+OfficeIMO.Markup.OfficeMarkupPlacementFluent
+OfficeIMO.Markup.OfficeMarkupPowerShellEmitter
+OfficeIMO.Markup.OfficeMarkupPowerShellEmitter.Emit(OfficeIMO.Markup.OfficeMarkupDocument! document, OfficeIMO.Markup.OfficeMarkupEmitterOptions? options = null) -> string!
+OfficeIMO.Markup.OfficeMarkupPowerShellEmitter.OfficeMarkupPowerShellEmitter() -> void
+OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupProfile.Common = 0 -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupProfile.Document = 2 -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupProfile.Presentation = 1 -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupProfile.Workbook = 3 -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupRangeBlock
+OfficeIMO.Markup.OfficeMarkupRangeBlock.Address.get -> string!
+OfficeIMO.Markup.OfficeMarkupRangeBlock.OfficeMarkupRangeBlock(string! address) -> void
+OfficeIMO.Markup.OfficeMarkupRangeBlock.Sheet.get -> string?
+OfficeIMO.Markup.OfficeMarkupRangeBlock.Sheet.set -> void
+OfficeIMO.Markup.OfficeMarkupRangeBlock.Values.get -> System.Collections.Generic.IList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Markup.OfficeMarkupRangeBlockFluent
+OfficeIMO.Markup.OfficeMarkupRawMarkdownBlock
+OfficeIMO.Markup.OfficeMarkupRawMarkdownBlock.Markdown.get -> string!
+OfficeIMO.Markup.OfficeMarkupRawMarkdownBlock.OfficeMarkupRawMarkdownBlock(string! markdown) -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Baseline.get -> OfficeIMO.OfficeTextBaseline?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Baseline.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Bold.get -> bool?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Bold.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.BorderColor.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.BorderColor.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.FillColor.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.FillColor.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.FontFamily.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.FontFamily.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.FontSize.get -> int?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.FontSize.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.HasVisualValues.get -> bool
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.HighlightColor.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.HighlightColor.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Italic.get -> bool?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Italic.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Name.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.Name.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.OfficeMarkupResolvedStyle() -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.SmallCaps.get -> bool?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.SmallCaps.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.StrikethroughStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.StrikethroughStyle.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.TextAlign.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.TextAlign.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.TextCase.get -> OfficeIMO.Drawing.OfficeTextCase?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.TextCase.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.TextColor.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.TextColor.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Markup.OfficeMarkupResolvedStyle.UnderlineStyle.set -> void
+OfficeIMO.Markup.OfficeMarkupResolvedTransition
+OfficeIMO.Markup.OfficeMarkupResolvedTransition.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Markup.OfficeMarkupResolvedTransition.Effect.get -> string?
+OfficeIMO.Markup.OfficeMarkupResolvedTransition.HasArguments.get -> bool
+OfficeIMO.Markup.OfficeMarkupResolvedTransition.RawText.get -> string!
+OfficeIMO.Markup.OfficeMarkupResolvedTransition.ResolvedIdentifier.get -> string?
+OfficeIMO.Markup.OfficeMarkupSectionBlock
+OfficeIMO.Markup.OfficeMarkupSectionBlock.Blocks.get -> System.Collections.Generic.IList<OfficeIMO.Markup.OfficeMarkupBlock!>!
+OfficeIMO.Markup.OfficeMarkupSectionBlock.Name.get -> string?
+OfficeIMO.Markup.OfficeMarkupSectionBlock.Name.set -> void
+OfficeIMO.Markup.OfficeMarkupSectionBlock.OfficeMarkupSectionBlock(string? name = null) -> void
+OfficeIMO.Markup.OfficeMarkupSectionBlock.Orientation.get -> string?
+OfficeIMO.Markup.OfficeMarkupSectionBlock.Orientation.set -> void
+OfficeIMO.Markup.OfficeMarkupSectionBlock.PageSize.get -> string?
+OfficeIMO.Markup.OfficeMarkupSectionBlock.PageSize.set -> void
+OfficeIMO.Markup.OfficeMarkupSectionBlockFluent
+OfficeIMO.Markup.OfficeMarkupSheetBlock
+OfficeIMO.Markup.OfficeMarkupSheetBlock.Name.get -> string!
+OfficeIMO.Markup.OfficeMarkupSheetBlock.OfficeMarkupSheetBlock(string! name) -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Background.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Background.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Blocks.get -> System.Collections.Generic.IList<OfficeIMO.Markup.OfficeMarkupBlock!>!
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Columns.get -> int?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Columns.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Layout.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Layout.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Notes.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Notes.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.OfficeMarkupSlideBlock(string? title = null) -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Placement.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.ResolvedTransition.get -> OfficeIMO.Markup.OfficeMarkupResolvedTransition?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Section.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Section.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Title.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Title.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Transition.get -> string?
+OfficeIMO.Markup.OfficeMarkupSlideBlock.Transition.set -> void
+OfficeIMO.Markup.OfficeMarkupSlideBlockFluent
+OfficeIMO.Markup.OfficeMarkupStyleResolver
+OfficeIMO.Markup.OfficeMarkupStyleResolver.Resolve(OfficeIMO.Markup.OfficeMarkupBlock! block) -> OfficeIMO.Markup.OfficeMarkupResolvedStyle?
+OfficeIMO.Markup.OfficeMarkupStyleResolver.Resolve(string? styleName, System.Collections.Generic.IDictionary<string!, string!>? attributes = null) -> OfficeIMO.Markup.OfficeMarkupResolvedStyle?
+OfficeIMO.Markup.OfficeMarkupTableBlock
+OfficeIMO.Markup.OfficeMarkupTableBlock.Headers.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Markup.OfficeMarkupTableBlock.OfficeMarkupTableBlock() -> void
+OfficeIMO.Markup.OfficeMarkupTableBlock.Rows.get -> System.Collections.Generic.IList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Markup.OfficeMarkupTableBlockFluent
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.MaxLevel.get -> int?
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.MaxLevel.set -> void
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.MinLevel.get -> int?
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.MinLevel.set -> void
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.OfficeMarkupTableOfContentsBlock() -> void
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.Title.get -> string?
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock.Title.set -> void
+OfficeIMO.Markup.OfficeMarkupTableOfContentsBlockFluent
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock.OfficeMarkupTextBoxBlock(string! text) -> void
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock.Placement.get -> OfficeIMO.Markup.OfficeMarkupPlacement?
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock.Placement.set -> void
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock.Style.get -> string?
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock.Style.set -> void
+OfficeIMO.Markup.OfficeMarkupTextBoxBlock.Text.get -> string!
+OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent
+OfficeIMO.Markup.OfficeMarkupValidator
+override OfficeIMO.Markup.OfficeMarkupConversionReport.HasLoss.get -> bool
+static OfficeIMO.Markup.OfficeMarkupCardBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupCardBlock! officeMarkupCardBlock, OfficeIMO.Markup.OfficeMarkupPlacement? value) -> OfficeIMO.Markup.OfficeMarkupCardBlock!
+static OfficeIMO.Markup.OfficeMarkupCardBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupCardBlock! officeMarkupCardBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupCardBlock!
+static OfficeIMO.Markup.OfficeMarkupCardBlockFluent.Style(this OfficeIMO.Markup.OfficeMarkupCardBlock! officeMarkupCardBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupCardBlock!
+static OfficeIMO.Markup.OfficeMarkupCardBlockFluent.Title(this OfficeIMO.Markup.OfficeMarkupCardBlock! officeMarkupCardBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupCardBlock!
+static OfficeIMO.Markup.OfficeMarkupChartBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupChartBlock! officeMarkupChartBlock, OfficeIMO.Markup.OfficeMarkupPlacement? value) -> OfficeIMO.Markup.OfficeMarkupChartBlock!
+static OfficeIMO.Markup.OfficeMarkupChartBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupChartBlock! officeMarkupChartBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupChartBlock!
+static OfficeIMO.Markup.OfficeMarkupChartBlockFluent.Sheet(this OfficeIMO.Markup.OfficeMarkupChartBlock! officeMarkupChartBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupChartBlock!
+static OfficeIMO.Markup.OfficeMarkupChartBlockFluent.Source(this OfficeIMO.Markup.OfficeMarkupChartBlock! officeMarkupChartBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupChartBlock!
+static OfficeIMO.Markup.OfficeMarkupChartBlockFluent.Title(this OfficeIMO.Markup.OfficeMarkupChartBlock! officeMarkupChartBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupChartBlock!
+static OfficeIMO.Markup.OfficeMarkupColumnBlockFluent.Block(this OfficeIMO.Markup.OfficeMarkupColumnBlock! officeMarkupColumnBlock, OfficeIMO.Markup.OfficeMarkupBlock! item) -> OfficeIMO.Markup.OfficeMarkupColumnBlock!
+static OfficeIMO.Markup.OfficeMarkupColumnBlockFluent.Blocks(this OfficeIMO.Markup.OfficeMarkupColumnBlock! officeMarkupColumnBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>! items) -> OfficeIMO.Markup.OfficeMarkupColumnBlock!
+static OfficeIMO.Markup.OfficeMarkupColumnBlockFluent.Width(this OfficeIMO.Markup.OfficeMarkupColumnBlock! officeMarkupColumnBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupColumnBlock!
+static OfficeIMO.Markup.OfficeMarkupColumnsBlockFluent.Gap(this OfficeIMO.Markup.OfficeMarkupColumnsBlock! officeMarkupColumnsBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupColumnsBlock!
+static OfficeIMO.Markup.OfficeMarkupColumnsBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupColumnsBlock! officeMarkupColumnsBlock, OfficeIMO.Markup.OfficeMarkupPlacement? value) -> OfficeIMO.Markup.OfficeMarkupColumnsBlock!
+static OfficeIMO.Markup.OfficeMarkupColumnsBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupColumnsBlock! officeMarkupColumnsBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupColumnsBlock!
+static OfficeIMO.Markup.OfficeMarkupDiagramBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupDiagramBlock! officeMarkupDiagramBlock, OfficeIMO.Markup.OfficeMarkupPlacement? value) -> OfficeIMO.Markup.OfficeMarkupDiagramBlock!
+static OfficeIMO.Markup.OfficeMarkupDiagramBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupDiagramBlock! officeMarkupDiagramBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupDiagramBlock!
+static OfficeIMO.Markup.OfficeMarkupDiagramBlockFluent.RenderAsImage(this OfficeIMO.Markup.OfficeMarkupDiagramBlock! officeMarkupDiagramBlock, bool value = true) -> OfficeIMO.Markup.OfficeMarkupDiagramBlock!
+static OfficeIMO.Markup.OfficeMarkupDocumentFluent.Block(this OfficeIMO.Markup.OfficeMarkupDocument! officeMarkupDocument, OfficeIMO.Markup.OfficeMarkupBlock! item) -> OfficeIMO.Markup.OfficeMarkupDocument!
+static OfficeIMO.Markup.OfficeMarkupDocumentFluent.Blocks(this OfficeIMO.Markup.OfficeMarkupDocument! officeMarkupDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>! items) -> OfficeIMO.Markup.OfficeMarkupDocument!
+static OfficeIMO.Markup.OfficeMarkupDocumentFluent.FrontMatter(this OfficeIMO.Markup.OfficeMarkupDocument! officeMarkupDocument, OfficeIMO.Markdown.FrontMatterBlock? value) -> OfficeIMO.Markup.OfficeMarkupDocument!
+static OfficeIMO.Markup.OfficeMarkupDocumentFluent.Profile(this OfficeIMO.Markup.OfficeMarkupDocument! officeMarkupDocument, OfficeIMO.Markup.OfficeMarkupProfile value) -> OfficeIMO.Markup.OfficeMarkupDocument!
+static OfficeIMO.Markup.OfficeMarkupEmitterOptionsFluent.FilePathVariable(this OfficeIMO.Markup.OfficeMarkupEmitterOptions! officeMarkupEmitterOptions, string! value) -> OfficeIMO.Markup.OfficeMarkupEmitterOptions!
+static OfficeIMO.Markup.OfficeMarkupEmitterOptionsFluent.IncludeHeader(this OfficeIMO.Markup.OfficeMarkupEmitterOptions! officeMarkupEmitterOptions, bool value = true) -> OfficeIMO.Markup.OfficeMarkupEmitterOptions!
+static OfficeIMO.Markup.OfficeMarkupFormattingBlockFluent.NumberFormat(this OfficeIMO.Markup.OfficeMarkupFormattingBlock! officeMarkupFormattingBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupFormattingBlock!
+static OfficeIMO.Markup.OfficeMarkupFormattingBlockFluent.Style(this OfficeIMO.Markup.OfficeMarkupFormattingBlock! officeMarkupFormattingBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupFormattingBlock!
+static OfficeIMO.Markup.OfficeMarkupFormulaBlockFluent.Sheet(this OfficeIMO.Markup.OfficeMarkupFormulaBlock! officeMarkupFormulaBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupFormulaBlock!
+static OfficeIMO.Markup.OfficeMarkupImageBlockFluent.Caption(this OfficeIMO.Markup.OfficeMarkupImageBlock! officeMarkupImageBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupImageBlock!
+static OfficeIMO.Markup.OfficeMarkupImageBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupImageBlock! officeMarkupImageBlock, OfficeIMO.Markup.OfficeMarkupPlacement? value) -> OfficeIMO.Markup.OfficeMarkupImageBlock!
+static OfficeIMO.Markup.OfficeMarkupImageBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupImageBlock! officeMarkupImageBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupImageBlock!
+static OfficeIMO.Markup.OfficeMarkupListBlockFluent.Item(this OfficeIMO.Markup.OfficeMarkupListBlock! officeMarkupListBlock, OfficeIMO.Markup.OfficeMarkupListItem! item) -> OfficeIMO.Markup.OfficeMarkupListBlock!
+static OfficeIMO.Markup.OfficeMarkupListBlockFluent.Items(this OfficeIMO.Markup.OfficeMarkupListBlock! officeMarkupListBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupListItem!>! items) -> OfficeIMO.Markup.OfficeMarkupListBlock!
+static OfficeIMO.Markup.OfficeMarkupListItemFluent.Block(this OfficeIMO.Markup.OfficeMarkupListItem! officeMarkupListItem, OfficeIMO.Markup.OfficeMarkupBlock! item) -> OfficeIMO.Markup.OfficeMarkupListItem!
+static OfficeIMO.Markup.OfficeMarkupListItemFluent.Blocks(this OfficeIMO.Markup.OfficeMarkupListItem! officeMarkupListItem, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>! items) -> OfficeIMO.Markup.OfficeMarkupListItem!
+static OfficeIMO.Markup.OfficeMarkupNamedTableBlockFluent.HasHeader(this OfficeIMO.Markup.OfficeMarkupNamedTableBlock! officeMarkupNamedTableBlock, bool value = true) -> OfficeIMO.Markup.OfficeMarkupNamedTableBlock!
+static OfficeIMO.Markup.OfficeMarkupNodeFluent.SourceText<TSelf>(this TSelf! officeMarkupNode, string? value) -> TSelf!
+static OfficeIMO.Markup.OfficeMarkupParser.Parse(string! text, OfficeIMO.Markup.OfficeMarkupParserOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markup.OfficeMarkupParseResult!
+static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.MarkdownOptions(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
+static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.MarkdownOptions(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
+static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.Profile(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, OfficeIMO.Markup.OfficeMarkupProfile value) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
+static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.Validate(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, bool value = true) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
+static OfficeIMO.Markup.OfficeMarkupPlacementFluent.Height(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
+static OfficeIMO.Markup.OfficeMarkupPlacementFluent.Width(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
+static OfficeIMO.Markup.OfficeMarkupPlacementFluent.X(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
+static OfficeIMO.Markup.OfficeMarkupPlacementFluent.Y(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
+static OfficeIMO.Markup.OfficeMarkupRangeBlockFluent.Sheet(this OfficeIMO.Markup.OfficeMarkupRangeBlock! officeMarkupRangeBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupRangeBlock!
+static OfficeIMO.Markup.OfficeMarkupRangeBlockFluent.Value(this OfficeIMO.Markup.OfficeMarkupRangeBlock! officeMarkupRangeBlock, System.Collections.Generic.IReadOnlyList<string!>! item) -> OfficeIMO.Markup.OfficeMarkupRangeBlock!
+static OfficeIMO.Markup.OfficeMarkupRangeBlockFluent.Values(this OfficeIMO.Markup.OfficeMarkupRangeBlock! officeMarkupRangeBlock, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string!>!>! items) -> OfficeIMO.Markup.OfficeMarkupRangeBlock!
+static OfficeIMO.Markup.OfficeMarkupSectionBlockFluent.Block(this OfficeIMO.Markup.OfficeMarkupSectionBlock! officeMarkupSectionBlock, OfficeIMO.Markup.OfficeMarkupBlock! item) -> OfficeIMO.Markup.OfficeMarkupSectionBlock!
+static OfficeIMO.Markup.OfficeMarkupSectionBlockFluent.Blocks(this OfficeIMO.Markup.OfficeMarkupSectionBlock! officeMarkupSectionBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>! items) -> OfficeIMO.Markup.OfficeMarkupSectionBlock!
+static OfficeIMO.Markup.OfficeMarkupSectionBlockFluent.Name(this OfficeIMO.Markup.OfficeMarkupSectionBlock! officeMarkupSectionBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSectionBlock!
+static OfficeIMO.Markup.OfficeMarkupSectionBlockFluent.Orientation(this OfficeIMO.Markup.OfficeMarkupSectionBlock! officeMarkupSectionBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSectionBlock!
+static OfficeIMO.Markup.OfficeMarkupSectionBlockFluent.PageSize(this OfficeIMO.Markup.OfficeMarkupSectionBlock! officeMarkupSectionBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSectionBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Background(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Block(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, OfficeIMO.Markup.OfficeMarkupBlock! item) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Blocks(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>! items) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Columns(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, int? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Layout(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Notes(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Section(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Title(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupSlideBlockFluent.Transition(this OfficeIMO.Markup.OfficeMarkupSlideBlock! officeMarkupSlideBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupSlideBlock!
+static OfficeIMO.Markup.OfficeMarkupStyleResolver.Create(OfficeIMO.Markup.OfficeMarkupDocument! document) -> OfficeIMO.Markup.OfficeMarkupStyleResolver!
+static OfficeIMO.Markup.OfficeMarkupStyleResolver.Create(OfficeIMO.Markup.OfficeMarkupDocument! document, OfficeIMO.OfficeTheme? theme) -> OfficeIMO.Markup.OfficeMarkupStyleResolver!
+static OfficeIMO.Markup.OfficeMarkupTableBlockFluent.Header(this OfficeIMO.Markup.OfficeMarkupTableBlock! officeMarkupTableBlock, string! item) -> OfficeIMO.Markup.OfficeMarkupTableBlock!
+static OfficeIMO.Markup.OfficeMarkupTableBlockFluent.Headers(this OfficeIMO.Markup.OfficeMarkupTableBlock! officeMarkupTableBlock, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markup.OfficeMarkupTableBlock!
+static OfficeIMO.Markup.OfficeMarkupTableBlockFluent.Row(this OfficeIMO.Markup.OfficeMarkupTableBlock! officeMarkupTableBlock, System.Collections.Generic.IReadOnlyList<string!>! item) -> OfficeIMO.Markup.OfficeMarkupTableBlock!
+static OfficeIMO.Markup.OfficeMarkupTableBlockFluent.Rows(this OfficeIMO.Markup.OfficeMarkupTableBlock! officeMarkupTableBlock, System.Collections.Generic.IEnumerable<System.Collections.Generic.IReadOnlyList<string!>!>! items) -> OfficeIMO.Markup.OfficeMarkupTableBlock!
+static OfficeIMO.Markup.OfficeMarkupTableOfContentsBlockFluent.MaxLevel(this OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock! officeMarkupTableOfContentsBlock, int? value) -> OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock!
+static OfficeIMO.Markup.OfficeMarkupTableOfContentsBlockFluent.MinLevel(this OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock! officeMarkupTableOfContentsBlock, int? value) -> OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock!
+static OfficeIMO.Markup.OfficeMarkupTableOfContentsBlockFluent.Title(this OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock! officeMarkupTableOfContentsBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupTableOfContentsBlock!
+static OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupTextBoxBlock! officeMarkupTextBoxBlock, OfficeIMO.Markup.OfficeMarkupPlacement? value) -> OfficeIMO.Markup.OfficeMarkupTextBoxBlock!
+static OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupTextBoxBlock! officeMarkupTextBoxBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupTextBoxBlock!
+static OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent.Style(this OfficeIMO.Markup.OfficeMarkupTextBoxBlock! officeMarkupTextBoxBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupTextBoxBlock!
+static OfficeIMO.Markup.OfficeMarkupValidator.Validate(OfficeIMO.Markup.OfficeMarkupDocument! document) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!

@@ -122,23 +122,31 @@ Run `Test-ApiMap.ps1` after every change. It checks coverage, targets, parameter
 
 ## Shipped public API baselines
 
-Core, Word, Excel, PowerPoint, Access, Pdf, Markdown, Yaml, Toml and the `OfficeIMO` front door use
-`Microsoft.CodeAnalysis.PublicApiAnalyzers` as a private build dependency. The
-compiler checks public declarations and their nullable annotations against each
-package's `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. Normal builds keep
-`TreatWarningsAsErrors` enabled, so unrecorded additions and removals fail.
+Every library package uses `Microsoft.CodeAnalysis.PublicApiAnalyzers` as a private build dependency.
+`PublicApi.targets` selects packable libraries by rule, so a new package is tracked from its first build; tools,
+source generators, tests, benchmarks and projects marked `IsPackable=false` are not. The compiler checks public
+declarations and their nullable annotations against each package's `PublicAPI.Shipped.txt` and
+`PublicAPI.Unshipped.txt`. Normal builds keep `TreatWarningsAsErrors` enabled, so unrecorded additions and removals
+fail, and so does a package without baseline files.
 
-Review an intentional API change with its C# map entry. Record additions and
-removals in the unshipped file; promote accepted declarations to the shipped
-baseline for the release. `New-PublicApiBaseline.ps1` can bootstrap a baseline
-from the compiler's RS0016 SARIF declarations. It does not modify source or
-suppress other diagnostics.
+- `PublicAPI.Shipped.txt` is the API of the last release.
+- `PublicAPI.Unshipped.txt` is what changed since: new declarations, and `*REMOVED*` lines for shipped ones that are
+  gone. A package whose API was never recorded at a release lists all of it here, with an empty shipped file.
+- A declaration that exists only on some frameworks goes in `PublicAPI/<target-framework>/PublicAPI.Unshipped.txt` of
+  each of them, which the build reads next to the shared file. When the released API itself differed by framework,
+  `PublicAPI/<target-framework>/PublicAPI.Shipped.txt` replaces the shared shipped file for that framework.
 
-The common shipped file applies to every target. A deliberate framework-specific
-surface can use `PublicAPI/<target-framework>/PublicAPI.Shipped.txt`; the build
-selects it only for that framework. Run all supported framework builds when
-changing a public declaration. The Windows-only net472 target and the existing
-restore-lock selection remain unchanged.
+Review an intentional API change with its C# map entry, and run all supported framework builds. `net472` builds only
+on Windows. After a release, move the accepted declarations from each unshipped file to the shipped file next to it
+and drop the `*REMOVED*` lines with the declarations they name.
+
+To add the files for a new package, build it once, then again with an error log, and turn the RS0016 results into the unshipped file:
+
+```powershell
+dotnet build Sources/OfficeIMO.Example -c Release -f net10.0 -p:BuildProjectReferences=false -p:TreatWarningsAsErrors=false -p:ErrorLog=api.sarif
+./Build/ApiMap/New-PublicApiBaseline.ps1 -SarifPath Sources/OfficeIMO.Example/api.sarif -OutputPath Sources/OfficeIMO.Example/PublicAPI.Unshipped.txt
+Set-Content Sources/OfficeIMO.Example/PublicAPI.Shipped.txt '#nullable enable'
+```
 
 ## 4.0 fluent ledger
 

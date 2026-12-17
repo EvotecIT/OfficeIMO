@@ -1,0 +1,39 @@
+#nullable enable
+OfficeIMO.Reader.Web.OfficeDocumentReaderWebExtensions
+OfficeIMO.Reader.Web.OfficeDocumentWebReader
+OfficeIMO.Reader.Web.OfficeDocumentWebReader.OfficeDocumentWebReader(OfficeIMO.Reader.OfficeDocumentReader! reader, OfficeIMO.Reader.Web.ReaderWebOptions? options = null) -> void
+OfficeIMO.Reader.Web.OfficeDocumentWebReader.OfficeDocumentWebReader(OfficeIMO.Reader.OfficeDocumentReader! reader, System.Net.Http.HttpClient! httpClient, OfficeIMO.Reader.Web.ReaderWebOptions? options = null) -> void
+OfficeIMO.Reader.Web.OfficeDocumentWebReader.ReadDocumentAsync(System.Uri! uri, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!
+OfficeIMO.Reader.Web.ReaderWebOptions
+OfficeIMO.Reader.Web.ReaderWebOptions.AllowPrivateNetworkAddresses.get -> bool
+OfficeIMO.Reader.Web.ReaderWebOptions.AllowPrivateNetworkAddresses.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.AllowSubdomains.get -> bool
+OfficeIMO.Reader.Web.ReaderWebOptions.AllowSubdomains.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.AllowedHosts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.Web.ReaderWebOptions.AllowedHosts.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.IncludeQueryInMetadata.get -> bool
+OfficeIMO.Reader.Web.ReaderWebOptions.IncludeQueryInMetadata.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.MaxConcurrentRequests.get -> int
+OfficeIMO.Reader.Web.ReaderWebOptions.MaxConcurrentRequests.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.MaxResponseBytes.get -> long
+OfficeIMO.Reader.Web.ReaderWebOptions.MaxResponseBytes.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.ReaderWebOptions() -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.RequestTimeout.get -> System.TimeSpan
+OfficeIMO.Reader.Web.ReaderWebOptions.RequestTimeout.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptions.SourceKeySelector.get -> System.Func<System.Uri!, string!>?
+OfficeIMO.Reader.Web.ReaderWebOptions.SourceKeySelector.set -> void
+OfficeIMO.Reader.Web.ReaderWebOptionsFluent
+OfficeIMO.Reader.Web.ReaderWebPolicyException
+OfficeIMO.Reader.Web.ReaderWebPolicyException.TargetUri.get -> System.Uri!
+static OfficeIMO.Reader.Web.OfficeDocumentReaderWebExtensions.CreateWebReader(this OfficeIMO.Reader.OfficeDocumentReader! reader, OfficeIMO.Reader.Web.ReaderWebOptions? options = null) -> OfficeIMO.Reader.Web.OfficeDocumentWebReader!
+static OfficeIMO.Reader.Web.OfficeDocumentReaderWebExtensions.CreateWebReader(this OfficeIMO.Reader.OfficeDocumentReader! reader, System.Net.Http.HttpClient! httpClient, OfficeIMO.Reader.Web.ReaderWebOptions? options = null) -> OfficeIMO.Reader.Web.OfficeDocumentWebReader!
+static OfficeIMO.Reader.Web.ReaderWebOptions.DefaultMaxResponseBytes.get -> long
+static OfficeIMO.Reader.Web.ReaderWebOptions.MaxAllowedResponseBytes.get -> long
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.AllowPrivateNetworkAddresses(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, bool value = true) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.AllowSubdomains(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, bool value = true) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.AllowedHosts(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.Configure(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, System.Action<OfficeIMO.Reader.Web.ReaderWebOptions!>! configure) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.IncludeQueryInMetadata(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, bool value = true) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.MaxConcurrentRequests(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, int value) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.MaxResponseBytes(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, long value) -> OfficeIMO.Reader.Web.ReaderWebOptions!
+static OfficeIMO.Reader.Web.ReaderWebOptionsFluent.RequestTimeout(this OfficeIMO.Reader.Web.ReaderWebOptions! readerWebOptions, System.TimeSpan value) -> OfficeIMO.Reader.Web.ReaderWebOptions!

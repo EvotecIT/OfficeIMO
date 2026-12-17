@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.PowerPoint.CodeGlyphX.PowerPointBarcodeExtensions
+static OfficeIMO.PowerPoint.CodeGlyphX.PowerPointBarcodeExtensions.AddBarcode(this OfficeIMO.PowerPoint.PowerPointSlide! slide, CodeGlyphX.SymbolFormat format, string! payload, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointImage!
+static OfficeIMO.PowerPoint.CodeGlyphX.PowerPointBarcodeExtensions.AddBarcode(this OfficeIMO.PowerPoint.PowerPointSlide! slide, CodeGlyphX.SymbolFormat format, string! payload, OfficeIMO.OfficeRect box, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointImage!
+static OfficeIMO.PowerPoint.CodeGlyphX.PowerPointBarcodeExtensions.AddQrCode(this OfficeIMO.PowerPoint.PowerPointSlide! slide, string! payload, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointImage!
+static OfficeIMO.PowerPoint.CodeGlyphX.PowerPointBarcodeExtensions.AddQrCode(this OfficeIMO.PowerPoint.PowerPointSlide! slide, string! payload, OfficeIMO.OfficeRect box, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointImage!

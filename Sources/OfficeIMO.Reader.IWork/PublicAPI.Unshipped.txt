@@ -1,0 +1,20 @@
+#nullable enable
+OfficeIMO.Reader.IWork.OfficeDocumentReaderBuilderIWorkExtensions
+OfficeIMO.Reader.IWork.ReaderIWorkOptions
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.IncludeAssetPayloads.get -> bool
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.IncludeAssetPayloads.set -> void
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.LoadOptions.get -> OfficeIMO.IWork.IWorkLoadOptions?
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.LoadOptions.set -> void
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.MaxProjectedTableCells.get -> int
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.MaxProjectedTableCells.set -> void
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.MaxTableColumns.get -> int
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.MaxTableColumns.set -> void
+OfficeIMO.Reader.IWork.ReaderIWorkOptions.ReaderIWorkOptions() -> void
+OfficeIMO.Reader.IWork.ReaderIWorkOptionsFluent
+const OfficeIMO.Reader.IWork.OfficeDocumentReaderBuilderIWorkExtensions.HandlerId = "officeimo.reader.iwork" -> string!
+static OfficeIMO.Reader.IWork.OfficeDocumentReaderBuilderIWorkExtensions.AddIWorkHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.IWork.ReaderIWorkOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.IWork.ReaderIWorkOptionsFluent.IncludeAssetPayloads(this OfficeIMO.Reader.IWork.ReaderIWorkOptions! readerIWorkOptions, bool value = true) -> OfficeIMO.Reader.IWork.ReaderIWorkOptions!
+static OfficeIMO.Reader.IWork.ReaderIWorkOptionsFluent.LoadOptions(this OfficeIMO.Reader.IWork.ReaderIWorkOptions! readerIWorkOptions, OfficeIMO.IWork.IWorkLoadOptions? value) -> OfficeIMO.Reader.IWork.ReaderIWorkOptions!
+static OfficeIMO.Reader.IWork.ReaderIWorkOptionsFluent.LoadOptions(this OfficeIMO.Reader.IWork.ReaderIWorkOptions! readerIWorkOptions, System.Action<OfficeIMO.IWork.IWorkLoadOptions!>! configure) -> OfficeIMO.Reader.IWork.ReaderIWorkOptions!
+static OfficeIMO.Reader.IWork.ReaderIWorkOptionsFluent.MaxProjectedTableCells(this OfficeIMO.Reader.IWork.ReaderIWorkOptions! readerIWorkOptions, int value) -> OfficeIMO.Reader.IWork.ReaderIWorkOptions!
+static OfficeIMO.Reader.IWork.ReaderIWorkOptionsFluent.MaxTableColumns(this OfficeIMO.Reader.IWork.ReaderIWorkOptions! readerIWorkOptions, int value) -> OfficeIMO.Reader.IWork.ReaderIWorkOptions!

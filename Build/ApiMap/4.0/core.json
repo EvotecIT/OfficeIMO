@@ -2528,6 +2528,30 @@
         "OfficeIMO.Diff.OfficeDiffToken"
       ],
       "replacement": "Use `OfficeDiffToken` for text comparison. The search analyzer returns `OfficeIMO.TextAnalysis.OfficeTextToken`."
+    },
+    {
+      "id": "font-face-bytes",
+      "title": "Font face and font request payloads",
+      "action": "rename",
+      "old": [
+        "OfficeFontFace.Data",
+        "OfficeFontProgramLoadRequest.Data"
+      ],
+      "new": [
+        "OfficeFontFace.Bytes",
+        "OfficeFontProgramLoadRequest.Bytes"
+      ],
+      "replacement": "Read-only payloads are named `Bytes` in every format. Both properties still return a copy.",
+      "renames": [
+        {
+          "old": "OfficeFontFace.Data",
+          "new": "OfficeFontFace.Bytes"
+        },
+        {
+          "old": "OfficeFontProgramLoadRequest.Data",
+          "new": "OfficeFontProgramLoadRequest.Bytes"
+        }
+      ]
     }
   ]
 }

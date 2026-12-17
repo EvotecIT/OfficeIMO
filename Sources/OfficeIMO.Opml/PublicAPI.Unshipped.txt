@@ -1,0 +1,193 @@
+#nullable enable
+OfficeIMO.Opml.OpmlConversionOptions
+OfficeIMO.Opml.OpmlConversionOptions.Clone() -> OfficeIMO.Opml.OpmlConversionOptions!
+OfficeIMO.Opml.OpmlConversionOptions.MaxDetailedDiagnosticsPerCode.get -> int
+OfficeIMO.Opml.OpmlConversionOptions.MaxDetailedDiagnosticsPerCode.set -> void
+OfficeIMO.Opml.OpmlConversionOptions.MaxStructureDepth.get -> int
+OfficeIMO.Opml.OpmlConversionOptions.MaxStructureDepth.set -> void
+OfficeIMO.Opml.OpmlConversionOptions.MaxStructureNodes.get -> int
+OfficeIMO.Opml.OpmlConversionOptions.MaxStructureNodes.set -> void
+OfficeIMO.Opml.OpmlConversionOptions.OpmlConversionOptions() -> void
+OfficeIMO.Opml.OpmlConversionOptions.SourcePath.get -> string?
+OfficeIMO.Opml.OpmlConversionOptions.SourcePath.set -> void
+OfficeIMO.Opml.OpmlConversionOptions.Version.get -> OfficeIMO.Opml.OpmlVersion?
+OfficeIMO.Opml.OpmlConversionOptions.Version.set -> void
+OfficeIMO.Opml.OpmlConversionOptionsFluent
+OfficeIMO.Opml.OpmlConversionReport
+OfficeIMO.Opml.OpmlConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Opml.OpmlDiagnostic!>!
+OfficeIMO.Opml.OpmlCreateOptions
+OfficeIMO.Opml.OpmlCreateOptions.OpmlCreateOptions() -> void
+OfficeIMO.Opml.OpmlCreateOptions.Version.get -> OfficeIMO.Opml.OpmlVersion
+OfficeIMO.Opml.OpmlCreateOptions.Version.set -> void
+OfficeIMO.Opml.OpmlCreateOptionsFluent
+OfficeIMO.Opml.OpmlDiagnostic
+OfficeIMO.Opml.OpmlDiagnostic.Code.get -> string!
+OfficeIMO.Opml.OpmlDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+OfficeIMO.Opml.OpmlDiagnostic.Message.get -> string!
+OfficeIMO.Opml.OpmlDiagnostic.OpmlDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string? path = null) -> void
+OfficeIMO.Opml.OpmlDiagnostic.OpmlDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string? path, OfficeIMO.OfficeConversionLossKind lossKind) -> void
+OfficeIMO.Opml.OpmlDiagnostic.Path.get -> string?
+OfficeIMO.Opml.OpmlDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Opml.OpmlDocument
+OfficeIMO.Opml.OpmlDocument.AddOutline(string! text) -> OfficeIMO.Opml.OpmlOutline!
+OfficeIMO.Opml.OpmlDocument.DeclaredVersion.get -> string!
+OfficeIMO.Opml.OpmlDocument.DeclaredVersion.set -> void
+OfficeIMO.Opml.OpmlDocument.Dispose() -> void
+OfficeIMO.Opml.OpmlDocument.FilePath.get -> string?
+OfficeIMO.Opml.OpmlDocument.Head.get -> OfficeIMO.Opml.OpmlHead!
+OfficeIMO.Opml.OpmlDocument.IsModified.get -> bool
+OfficeIMO.Opml.OpmlDocument.Outlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Opml.OpmlOutline!>!
+OfficeIMO.Opml.OpmlDocument.Save(OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Opml.OpmlDocument.Save(System.IO.Stream! stream, OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Opml.OpmlDocument.Save(string! path, OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Opml.OpmlDocument.SaveAsync(OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Opml.OpmlDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Opml.OpmlDocument.SaveAsync(string! path, OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Opml.OpmlDocument.ToBytes(OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Opml.OpmlDocument.ToOfficeDocumentModel(OfficeIMO.Opml.OpmlConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentModel!
+OfficeIMO.Opml.OpmlDocument.ToOpml(OfficeIMO.Opml.OpmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Opml.OpmlDocument.Validate(OfficeIMO.Opml.OpmlValidationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Opml.OpmlValidationResult!
+OfficeIMO.Opml.OpmlDocument.Version.get -> OfficeIMO.Opml.OpmlVersion
+OfficeIMO.Opml.OpmlDocument.Xml.get -> System.Xml.Linq.XDocument!
+OfficeIMO.Opml.OpmlDocumentFluent
+OfficeIMO.Opml.OpmlDocumentModelExtensions
+OfficeIMO.Opml.OpmlHead
+OfficeIMO.Opml.OpmlHead.DateCreated.get -> string?
+OfficeIMO.Opml.OpmlHead.DateCreated.set -> void
+OfficeIMO.Opml.OpmlHead.DateModified.get -> string?
+OfficeIMO.Opml.OpmlHead.DateModified.set -> void
+OfficeIMO.Opml.OpmlHead.Docs.get -> string?
+OfficeIMO.Opml.OpmlHead.Docs.set -> void
+OfficeIMO.Opml.OpmlHead.ExpansionState.get -> string?
+OfficeIMO.Opml.OpmlHead.ExpansionState.set -> void
+OfficeIMO.Opml.OpmlHead.OwnerEmail.get -> string?
+OfficeIMO.Opml.OpmlHead.OwnerEmail.set -> void
+OfficeIMO.Opml.OpmlHead.OwnerName.get -> string?
+OfficeIMO.Opml.OpmlHead.OwnerName.set -> void
+OfficeIMO.Opml.OpmlHead.Title.get -> string?
+OfficeIMO.Opml.OpmlHead.Title.set -> void
+OfficeIMO.Opml.OpmlHeadFluent
+OfficeIMO.Opml.OpmlLoadOptions
+OfficeIMO.Opml.OpmlLoadOptions.MaxAttributes.get -> int
+OfficeIMO.Opml.OpmlLoadOptions.MaxAttributes.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.MaxDepth.get -> int
+OfficeIMO.Opml.OpmlLoadOptions.MaxDepth.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.MaxElements.get -> int
+OfficeIMO.Opml.OpmlLoadOptions.MaxElements.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Opml.OpmlLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.MaxOutlines.get -> int
+OfficeIMO.Opml.OpmlLoadOptions.MaxOutlines.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.MaxXmlCharacters.get -> long
+OfficeIMO.Opml.OpmlLoadOptions.MaxXmlCharacters.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Opml.OpmlLoadOptions.OnReport.set -> void
+OfficeIMO.Opml.OpmlLoadOptions.OpmlLoadOptions() -> void
+OfficeIMO.Opml.OpmlLoadOptionsFluent
+OfficeIMO.Opml.OpmlOutline
+OfficeIMO.Opml.OpmlOutline.AddChild(string! text) -> OfficeIMO.Opml.OpmlOutline!
+OfficeIMO.Opml.OpmlOutline.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<System.Xml.Linq.XName!, string!>!
+OfficeIMO.Opml.OpmlOutline.Category.get -> string?
+OfficeIMO.Opml.OpmlOutline.Category.set -> void
+OfficeIMO.Opml.OpmlOutline.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Opml.OpmlOutline!>!
+OfficeIMO.Opml.OpmlOutline.Created.get -> string?
+OfficeIMO.Opml.OpmlOutline.Created.set -> void
+OfficeIMO.Opml.OpmlOutline.Description.get -> string?
+OfficeIMO.Opml.OpmlOutline.Description.set -> void
+OfficeIMO.Opml.OpmlOutline.GetAttribute(System.Xml.Linq.XName! name) -> string?
+OfficeIMO.Opml.OpmlOutline.HtmlUrl.get -> string?
+OfficeIMO.Opml.OpmlOutline.HtmlUrl.set -> void
+OfficeIMO.Opml.OpmlOutline.Language.get -> string?
+OfficeIMO.Opml.OpmlOutline.Language.set -> void
+OfficeIMO.Opml.OpmlOutline.Remove() -> void
+OfficeIMO.Opml.OpmlOutline.SetAttribute(System.Xml.Linq.XName! name, string? value) -> void
+OfficeIMO.Opml.OpmlOutline.Text.get -> string!
+OfficeIMO.Opml.OpmlOutline.Text.set -> void
+OfficeIMO.Opml.OpmlOutline.Title.get -> string?
+OfficeIMO.Opml.OpmlOutline.Title.set -> void
+OfficeIMO.Opml.OpmlOutline.Type.get -> string?
+OfficeIMO.Opml.OpmlOutline.Type.set -> void
+OfficeIMO.Opml.OpmlOutline.Url.get -> string?
+OfficeIMO.Opml.OpmlOutline.Url.set -> void
+OfficeIMO.Opml.OpmlOutline.Version.get -> string?
+OfficeIMO.Opml.OpmlOutline.Version.set -> void
+OfficeIMO.Opml.OpmlOutline.XmlUrl.get -> string?
+OfficeIMO.Opml.OpmlOutline.XmlUrl.set -> void
+OfficeIMO.Opml.OpmlOutlineFluent
+OfficeIMO.Opml.OpmlSaveOptions
+OfficeIMO.Opml.OpmlSaveOptions.Clone() -> OfficeIMO.Opml.OpmlSaveOptions!
+OfficeIMO.Opml.OpmlSaveOptions.Indent.get -> bool
+OfficeIMO.Opml.OpmlSaveOptions.Indent.set -> void
+OfficeIMO.Opml.OpmlSaveOptions.OpmlSaveOptions() -> void
+OfficeIMO.Opml.OpmlSaveOptions.PreserveUnchangedSource.get -> bool
+OfficeIMO.Opml.OpmlSaveOptions.PreserveUnchangedSource.set -> void
+OfficeIMO.Opml.OpmlSaveOptionsFluent
+OfficeIMO.Opml.OpmlValidationOptions
+OfficeIMO.Opml.OpmlValidationOptions.MaxDetailedDiagnosticsPerCode.get -> int
+OfficeIMO.Opml.OpmlValidationOptions.MaxDetailedDiagnosticsPerCode.set -> void
+OfficeIMO.Opml.OpmlValidationOptions.OpmlValidationOptions() -> void
+OfficeIMO.Opml.OpmlValidationOptions.ValidateWebAddressesAndFlags.get -> bool
+OfficeIMO.Opml.OpmlValidationOptions.ValidateWebAddressesAndFlags.set -> void
+OfficeIMO.Opml.OpmlValidationOptionsFluent
+OfficeIMO.Opml.OpmlValidationResult
+OfficeIMO.Opml.OpmlValidationResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Opml.OpmlDiagnostic!>!
+OfficeIMO.Opml.OpmlValidationResult.IsValid.get -> bool
+OfficeIMO.Opml.OpmlValidationResult.Profile.get -> OfficeIMO.Opml.OpmlVersion
+OfficeIMO.Opml.OpmlVersion
+OfficeIMO.Opml.OpmlVersion.Opml10 = 0 -> OfficeIMO.Opml.OpmlVersion
+OfficeIMO.Opml.OpmlVersion.Opml20 = 1 -> OfficeIMO.Opml.OpmlVersion
+override OfficeIMO.Opml.OpmlConversionReport.HasLoss.get -> bool
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.Configure(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, System.Action<OfficeIMO.Opml.OpmlConversionOptions!>! configure) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.FileConflict(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.LossPolicy(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.MaxDetailedDiagnosticsPerCode(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, int value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, long value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.MaxStructureDepth(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, int value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.MaxStructureNodes(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, int value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.Progress(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.SourcePath(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, string? value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlConversionOptionsFluent.Version(this OfficeIMO.Opml.OpmlConversionOptions! opmlConversionOptions, OfficeIMO.Opml.OpmlVersion? value) -> OfficeIMO.Opml.OpmlConversionOptions!
+static OfficeIMO.Opml.OpmlCreateOptionsFluent.Version(this OfficeIMO.Opml.OpmlCreateOptions! opmlCreateOptions, OfficeIMO.Opml.OpmlVersion value) -> OfficeIMO.Opml.OpmlCreateOptions!
+static OfficeIMO.Opml.OpmlDocument.Create(OfficeIMO.Opml.OpmlCreateOptions? options = null) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlDocument.Load(System.IO.Stream! stream, OfficeIMO.Opml.OpmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlDocument.Load(string! path, OfficeIMO.Opml.OpmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Opml.OpmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Opml.OpmlDocument!>!
+static OfficeIMO.Opml.OpmlDocument.LoadAsync(string! path, OfficeIMO.Opml.OpmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Opml.OpmlDocument!>!
+static OfficeIMO.Opml.OpmlDocument.Parse(string! text, OfficeIMO.Opml.OpmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlDocumentFluent.DeclaredVersion(this OfficeIMO.Opml.OpmlDocument! opmlDocument, string! value) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlDocumentFluent.Head(this OfficeIMO.Opml.OpmlDocument! opmlDocument, System.Action<OfficeIMO.Opml.OpmlHead!>! configure) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlDocumentModelExtensions.ToOpml(this OfficeIMO.OfficeDocumentModel! model, OfficeIMO.Opml.OpmlConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Opml.OpmlDocument!
+static OfficeIMO.Opml.OpmlHeadFluent.DateCreated(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlHeadFluent.DateModified(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlHeadFluent.Docs(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlHeadFluent.ExpansionState(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlHeadFluent.OwnerEmail(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlHeadFluent.OwnerName(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlHeadFluent.Title(this OfficeIMO.Opml.OpmlHead! opmlHead, string? value) -> OfficeIMO.Opml.OpmlHead!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.Configure(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, System.Action<OfficeIMO.Opml.OpmlLoadOptions!>! configure) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.MaxAttributes(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, int value) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.MaxDepth(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, int value) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.MaxElements(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, int value) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, long value) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.MaxOutlines(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, int value) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlLoadOptionsFluent.MaxXmlCharacters(this OfficeIMO.Opml.OpmlLoadOptions! opmlLoadOptions, long value) -> OfficeIMO.Opml.OpmlLoadOptions!
+static OfficeIMO.Opml.OpmlOutlineFluent.Category(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Created(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Description(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.HtmlUrl(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Language(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Text(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string! value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Title(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Type(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Url(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.Version(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlOutlineFluent.XmlUrl(this OfficeIMO.Opml.OpmlOutline! opmlOutline, string? value) -> OfficeIMO.Opml.OpmlOutline!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.Configure(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, System.Action<OfficeIMO.Opml.OpmlSaveOptions!>! configure) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.FileConflict(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.Indent(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, bool value = true) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.LossPolicy(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, long value) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.PreserveUnchangedSource(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, bool value = true) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlSaveOptionsFluent.Progress(this OfficeIMO.Opml.OpmlSaveOptions! opmlSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Opml.OpmlSaveOptions!
+static OfficeIMO.Opml.OpmlValidationOptionsFluent.MaxDetailedDiagnosticsPerCode(this OfficeIMO.Opml.OpmlValidationOptions! opmlValidationOptions, int value) -> OfficeIMO.Opml.OpmlValidationOptions!
+static OfficeIMO.Opml.OpmlValidationOptionsFluent.ValidateWebAddressesAndFlags(this OfficeIMO.Opml.OpmlValidationOptions! opmlValidationOptions, bool value = true) -> OfficeIMO.Opml.OpmlValidationOptions!

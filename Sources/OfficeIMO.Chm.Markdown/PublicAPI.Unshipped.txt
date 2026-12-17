@@ -1,0 +1,25 @@
+#nullable enable
+OfficeIMO.Chm.ChmMarkdownConverterExtensions
+OfficeIMO.Chm.ChmMarkdownExportOptions
+OfficeIMO.Chm.ChmMarkdownExportOptions.ChmMarkdownExportOptions() -> void
+OfficeIMO.Chm.ChmMarkdownExportOptions.Clone() -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+OfficeIMO.Chm.ChmMarkdownExportOptions.ConversionOptions.get -> OfficeIMO.Chm.ChmConversionOptions!
+OfficeIMO.Chm.ChmMarkdownExportOptions.ConversionOptions.set -> void
+OfficeIMO.Chm.ChmMarkdownExportOptions.MarkdownOptions.get -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+OfficeIMO.Chm.ChmMarkdownExportOptions.MarkdownOptions.set -> void
+OfficeIMO.Chm.ChmMarkdownExportOptionsFluent
+static OfficeIMO.Chm.ChmMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Chm.ChmDocument! document, System.IO.Stream! stream, OfficeIMO.Chm.ChmMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Chm.ChmMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Chm.ChmDocument! document, string! path, OfficeIMO.Chm.ChmMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Chm.ChmMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Chm.ChmDocument! document, System.IO.Stream! stream, OfficeIMO.Chm.ChmMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Chm.ChmMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Chm.ChmDocument! document, string! path, OfficeIMO.Chm.ChmMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Chm.ChmMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.Chm.ChmDocument! document, OfficeIMO.Chm.ChmMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Chm.ChmMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.Chm.ChmDocument! document, OfficeIMO.Chm.ChmMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.Configure(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, System.Action<OfficeIMO.Chm.ChmMarkdownExportOptions!>! configure) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.ConversionOptions(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, OfficeIMO.Chm.ChmConversionOptions! value) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.ConversionOptions(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, System.Action<OfficeIMO.Chm.ChmConversionOptions!>! configure) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.MarkdownOptions(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! value) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.MarkdownOptions(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, System.Action<OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!>! configure) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, long value) -> OfficeIMO.Chm.ChmMarkdownExportOptions!
+static OfficeIMO.Chm.ChmMarkdownExportOptionsFluent.Progress(this OfficeIMO.Chm.ChmMarkdownExportOptions! chmMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Chm.ChmMarkdownExportOptions!

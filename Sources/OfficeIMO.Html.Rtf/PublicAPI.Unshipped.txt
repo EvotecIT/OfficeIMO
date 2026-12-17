@@ -1,0 +1,113 @@
+#nullable enable
+OfficeIMO.Html.HtmlRtfConversionDiagnostic
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.Action.get -> OfficeIMO.Rtf.RtfConversionAction
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.Code.get -> string!
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.Detail.get -> string?
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.HtmlRtfConversionDiagnostic(string! code, string! message, OfficeIMO.OfficeDiagnosticSeverity severity = OfficeIMO.OfficeDiagnosticSeverity.Warning, string? source = null, string? detail = null, OfficeIMO.Rtf.RtfConversionAction? action = null) -> void
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.Message.get -> string!
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Html.HtmlRtfConversionDiagnostic.Source.get -> string?
+OfficeIMO.Html.HtmlRtfConverterExtensions
+OfficeIMO.Html.HtmlRtfExportOptions
+OfficeIMO.Html.HtmlRtfExportOptions.BaseUri.get -> System.Uri?
+OfficeIMO.Html.HtmlRtfExportOptions.BaseUri.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.Clone() -> OfficeIMO.Html.HtmlRtfExportOptions!
+OfficeIMO.Html.HtmlRtfExportOptions.HtmlRtfExportOptions() -> void
+OfficeIMO.Html.HtmlRtfExportOptions.IgnoreInsignificantWhitespace.get -> bool
+OfficeIMO.Html.HtmlRtfExportOptions.IgnoreInsignificantWhitespace.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.ImportEditableLayoutRegions.get -> bool
+OfficeIMO.Html.HtmlRtfExportOptions.ImportEditableLayoutRegions.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.MaxHtmlDepth.get -> int?
+OfficeIMO.Html.HtmlRtfExportOptions.MaxHtmlDepth.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.MaxHtmlNodes.get -> int?
+OfficeIMO.Html.HtmlRtfExportOptions.MaxHtmlNodes.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.Output.get -> OfficeIMO.Rtf.RtfSaveOptions!
+OfficeIMO.Html.HtmlRtfExportOptions.Output.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.PreserveUnknownTagsAsText.get -> bool
+OfficeIMO.Html.HtmlRtfExportOptions.PreserveUnknownTagsAsText.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.ResourceUrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy?
+OfficeIMO.Html.HtmlRtfExportOptions.ResourceUrlPolicy.set -> void
+OfficeIMO.Html.HtmlRtfExportOptions.UrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy!
+OfficeIMO.Html.HtmlRtfExportOptions.UrlPolicy.set -> void
+OfficeIMO.Html.HtmlRtfExportOptionsFluent
+OfficeIMO.Html.RtfHtmlExportOptions
+OfficeIMO.Html.RtfHtmlExportOptions.Clone() -> OfficeIMO.Html.RtfHtmlExportOptions!
+OfficeIMO.Html.RtfHtmlExportOptions.DocumentOutput.get -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.Html.RtfHtmlExportOptions.DocumentOutput.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Html.RtfHtmlExportOptions.Encoding.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.ExportProfile.get -> OfficeIMO.Html.RtfHtmlExportProfile
+OfficeIMO.Html.RtfHtmlExportOptions.ExportProfile.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.ImageExportMode.get -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.Html.RtfHtmlExportOptions.ImageExportMode.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.ImageSourceResolver.get -> System.Func<OfficeIMO.Rtf.RtfImage!, string?>?
+OfficeIMO.Html.RtfHtmlExportOptions.ImageSourceResolver.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.IncludeMetadata.get -> bool
+OfficeIMO.Html.RtfHtmlExportOptions.IncludeMetadata.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.IncludeRoundTripMetadata.get -> bool
+OfficeIMO.Html.RtfHtmlExportOptions.IncludeRoundTripMetadata.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.MaxEmbeddedImageBytes.get -> long
+OfficeIMO.Html.RtfHtmlExportOptions.MaxEmbeddedImageBytes.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.PreferEncapsulatedHtml.get -> bool
+OfficeIMO.Html.RtfHtmlExportOptions.PreferEncapsulatedHtml.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.RtfHtmlExportOptions() -> void
+OfficeIMO.Html.RtfHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.Html.RtfHtmlExportOptions.Style.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Html.RtfHtmlExportOptions.Theme.set -> void
+OfficeIMO.Html.RtfHtmlExportOptions.UrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy!
+OfficeIMO.Html.RtfHtmlExportOptions.UrlPolicy.set -> void
+OfficeIMO.Html.RtfHtmlExportOptionsFluent
+OfficeIMO.Html.RtfHtmlExportProfile
+OfficeIMO.Html.RtfHtmlExportProfile.DocumentRoundTrip = 1 -> OfficeIMO.Html.RtfHtmlExportProfile
+OfficeIMO.Html.RtfHtmlExportProfile.PrintReview = 2 -> OfficeIMO.Html.RtfHtmlExportProfile
+OfficeIMO.Html.RtfHtmlExportProfile.SemanticDocument = 0 -> OfficeIMO.Html.RtfHtmlExportProfile
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsHtml(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Html.RtfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsHtml(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Html.RtfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Html.RtfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Html.RtfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsRtf(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Html.HtmlRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsRtf(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Html.HtmlRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Html.HtmlRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Html.HtmlRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.ToHtml(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Html.RtfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.ToHtmlAsync(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Html.RtfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.ToRtf(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Html.HtmlRtfConverterExtensions.ToRtfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Rtf.RtfDocument!>!>!
+static OfficeIMO.Html.HtmlRtfExportOptions.UntrustedDefaults.get -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.BaseUri(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, System.Uri? value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.Configure(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, System.Action<OfficeIMO.Html.HtmlRtfExportOptions!>! configure) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.FileConflict(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.IgnoreInsignificantWhitespace(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, bool value = true) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.ImportEditableLayoutRegions(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, bool value = true) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.LossPolicy(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.MaxHtmlDepth(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, int? value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.MaxHtmlNodes(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, int? value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, long value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.Output(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, OfficeIMO.Rtf.RtfSaveOptions! value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.Output(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, System.Action<OfficeIMO.Rtf.RtfSaveOptions!>! configure) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.PreserveUnknownTagsAsText(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, bool value = true) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.Progress(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.ResourceUrlPolicy(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, OfficeIMO.Html.HtmlUrlPolicy? value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.ResourceUrlPolicy(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.UrlPolicy(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.HtmlRtfExportOptionsFluent.UrlPolicy(this OfficeIMO.Html.HtmlRtfExportOptions! htmlRtfExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Html.HtmlRtfExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptions.CreateRoundTripProfile() -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.Configure(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, System.Action<OfficeIMO.Html.RtfHtmlExportOptions!>! configure) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.OfficeHtmlDocumentOptions! value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, System.Action<OfficeIMO.OfficeHtmlDocumentOptions!>! configure) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.Encoding(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, System.Text.Encoding? value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.ExportProfile(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.Html.RtfHtmlExportProfile value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.ImageExportMode(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.OfficeImageExportMode value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.IncludeMetadata(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.IncludeRoundTripMetadata(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.MaxEmbeddedImageBytes(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, long value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, long value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.PreferEncapsulatedHtml(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.Progress(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.Style(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.Theme(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.UrlPolicy(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.Html.RtfHtmlExportOptions!
+static OfficeIMO.Html.RtfHtmlExportOptionsFluent.UrlPolicy(this OfficeIMO.Html.RtfHtmlExportOptions! rtfHtmlExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Html.RtfHtmlExportOptions!

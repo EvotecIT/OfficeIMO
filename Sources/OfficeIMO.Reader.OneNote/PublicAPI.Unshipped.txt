@@ -1,0 +1,23 @@
+#nullable enable
+OfficeIMO.Reader.OneNote.OfficeDocumentReaderBuilderOneNoteExtensions
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.AllowTableOfContentsSiblingFileReads.get -> bool
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.AllowTableOfContentsSiblingFileReads.set -> void
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.IncludeAssetPayloads.get -> bool
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.IncludeAssetPayloads.set -> void
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.IncludeConflictPages.get -> bool
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.IncludeConflictPages.set -> void
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.IncludeVersionHistory.get -> bool
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.IncludeVersionHistory.set -> void
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.LoadOptions.get -> OfficeIMO.OneNote.OneNoteLoadOptions!
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.LoadOptions.set -> void
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptions.ReaderOneNoteOptions() -> void
+OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent
+const OfficeIMO.Reader.OneNote.OfficeDocumentReaderBuilderOneNoteExtensions.HandlerId = "officeimo.reader.onenote" -> string!
+static OfficeIMO.Reader.OneNote.OfficeDocumentReaderBuilderOneNoteExtensions.AddOneNoteHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.OneNote.ReaderOneNoteOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent.AllowTableOfContentsSiblingFileReads(this OfficeIMO.Reader.OneNote.ReaderOneNoteOptions! readerOneNoteOptions, bool value = true) -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!
+static OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent.IncludeAssetPayloads(this OfficeIMO.Reader.OneNote.ReaderOneNoteOptions! readerOneNoteOptions, bool value = true) -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!
+static OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent.IncludeConflictPages(this OfficeIMO.Reader.OneNote.ReaderOneNoteOptions! readerOneNoteOptions, bool value = true) -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!
+static OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent.IncludeVersionHistory(this OfficeIMO.Reader.OneNote.ReaderOneNoteOptions! readerOneNoteOptions, bool value = true) -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!
+static OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent.LoadOptions(this OfficeIMO.Reader.OneNote.ReaderOneNoteOptions! readerOneNoteOptions, OfficeIMO.OneNote.OneNoteLoadOptions! value) -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!
+static OfficeIMO.Reader.OneNote.ReaderOneNoteOptionsFluent.LoadOptions(this OfficeIMO.Reader.OneNote.ReaderOneNoteOptions! readerOneNoteOptions, System.Action<OfficeIMO.OneNote.OneNoteLoadOptions!>! configure) -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!

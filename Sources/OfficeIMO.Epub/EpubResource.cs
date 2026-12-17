@@ -31,11 +31,11 @@ public sealed class EpubResource {
     /// <summary>Encryption declaration for this resource, when present.</summary>
     public EpubEncryptionInfo? Encryption { get; internal set; }
 
-    /// <summary>Whether recognized EPUB font obfuscation was removed from <see cref="Data"/>.</summary>
+    /// <summary>Whether recognized EPUB font obfuscation was removed from <see cref="Bytes"/>.</summary>
     public bool WasDeobfuscated { get; internal set; }
 
-    /// <summary>Optional bounded resource payload requested by the caller.</summary>
-    public byte[]? Data {
+    /// <summary>A copy of the resource payload, or null when the caller did not request it.</summary>
+    public byte[]? Bytes {
         get => _data == null ? null : (byte[])_data.Clone();
         internal set => _data = value == null ? null : (byte[])value.Clone();
     }

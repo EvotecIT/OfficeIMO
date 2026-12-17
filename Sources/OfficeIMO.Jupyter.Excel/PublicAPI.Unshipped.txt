@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.Jupyter.Excel.JupyterExcelExtensions
+static OfficeIMO.Jupyter.Excel.JupyterExcelExtensions.SaveAsCsv(this OfficeIMO.Jupyter.JupyterOutput! output, System.IO.Stream! stream, OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Excel.JupyterExcelExtensions.SaveAsCsv(this OfficeIMO.Jupyter.JupyterOutput! output, string! path, OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Excel.JupyterExcelExtensions.SaveAsExcel(this OfficeIMO.Jupyter.JupyterOutput! output, System.IO.Stream! stream, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Excel.JupyterExcelExtensions.SaveAsExcel(this OfficeIMO.Jupyter.JupyterOutput! output, string! path, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!

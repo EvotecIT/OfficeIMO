@@ -1,0 +1,149 @@
+#nullable enable
+OfficeIMO.Mhtml.MhtmlCreateOptions
+OfficeIMO.Mhtml.MhtmlCreateOptions.ContentLocation.get -> string?
+OfficeIMO.Mhtml.MhtmlCreateOptions.ContentLocation.set -> void
+OfficeIMO.Mhtml.MhtmlCreateOptions.HtmlOptions.get -> OfficeIMO.Html.HtmlLoadOptions?
+OfficeIMO.Mhtml.MhtmlCreateOptions.HtmlOptions.set -> void
+OfficeIMO.Mhtml.MhtmlCreateOptions.MhtmlCreateOptions() -> void
+OfficeIMO.Mhtml.MhtmlCreateOptions.Resources.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Mhtml.MhtmlResource!>?
+OfficeIMO.Mhtml.MhtmlCreateOptions.Resources.set -> void
+OfficeIMO.Mhtml.MhtmlCreateOptions.RootContentId.get -> string?
+OfficeIMO.Mhtml.MhtmlCreateOptions.RootContentId.set -> void
+OfficeIMO.Mhtml.MhtmlCreateOptions.Subject.get -> string?
+OfficeIMO.Mhtml.MhtmlCreateOptions.Subject.set -> void
+OfficeIMO.Mhtml.MhtmlCreateOptionsFluent
+OfficeIMO.Mhtml.MhtmlDiagnosticCodes
+OfficeIMO.Mhtml.MhtmlDocument
+OfficeIMO.Mhtml.MhtmlDocument.BaseUri.get -> System.Uri!
+OfficeIMO.Mhtml.MhtmlDocument.ConfigureRenderOptions(OfficeIMO.Html.HtmlRenderOptions! options) -> void
+OfficeIMO.Mhtml.MhtmlDocument.ConfigureRenderOptions(OfficeIMO.Html.HtmlRenderOptions! options, OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy? remoteResourcePolicy) -> void
+OfficeIMO.Mhtml.MhtmlDocument.ContentLocation.get -> string?
+OfficeIMO.Mhtml.MhtmlDocument.CreateEmbeddedImageDocumentResult(OfficeIMO.Html.HtmlRenderOptions? resourceLimits = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Mhtml.MhtmlImageEmbeddingResult!
+OfficeIMO.Mhtml.MhtmlDocument.CreateResourceResolver() -> OfficeIMO.Html.HtmlRenderResourceResolver!
+OfficeIMO.Mhtml.MhtmlDocument.Dispose() -> void
+OfficeIMO.Mhtml.MhtmlDocument.FilePath.get -> string?
+OfficeIMO.Mhtml.MhtmlDocument.Html.get -> string!
+OfficeIMO.Mhtml.MhtmlDocument.HtmlDocument.get -> OfficeIMO.Html.HtmlConversionDocument!
+OfficeIMO.Mhtml.MhtmlDocument.MimeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Mhtml.MhtmlDocument.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Mhtml.MhtmlResource!>!
+OfficeIMO.Mhtml.MhtmlDocument.RootContentId.get -> string?
+OfficeIMO.Mhtml.MhtmlDocument.Save(OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Mhtml.MhtmlDocument.Save(System.IO.Stream! stream, OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Mhtml.MhtmlDocument.Save(string! path, OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Mhtml.MhtmlDocument.SaveAsync(OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Mhtml.MhtmlDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Mhtml.MhtmlDocument.SaveAsync(string! path, OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Mhtml.MhtmlDocument.Subject.get -> string?
+OfficeIMO.Mhtml.MhtmlDocument.ToBytes(OfficeIMO.Mhtml.MhtmlSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Mhtml.MhtmlImageEmbeddingResult
+OfficeIMO.Mhtml.MhtmlImageEmbeddingResult.EmbeddedResourceBytes.get -> long
+OfficeIMO.Mhtml.MhtmlImageEmbeddingResult.EmbeddedResourceCount.get -> int
+OfficeIMO.Mhtml.MhtmlLoadOptions
+OfficeIMO.Mhtml.MhtmlLoadOptions.Clone() -> OfficeIMO.Mhtml.MhtmlLoadOptions!
+OfficeIMO.Mhtml.MhtmlLoadOptions.HtmlOptions.get -> OfficeIMO.Html.HtmlLoadOptions!
+OfficeIMO.Mhtml.MhtmlLoadOptions.HtmlOptions.set -> void
+OfficeIMO.Mhtml.MhtmlLoadOptions.MhtmlLoadOptions() -> void
+OfficeIMO.Mhtml.MhtmlLoadOptions.MimeOptions.get -> OfficeIMO.Email.EmailLoadOptions!
+OfficeIMO.Mhtml.MhtmlLoadOptions.MimeOptions.set -> void
+OfficeIMO.Mhtml.MhtmlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Mhtml.MhtmlLoadOptions.OnReport.set -> void
+OfficeIMO.Mhtml.MhtmlLoadOptionsFluent
+OfficeIMO.Mhtml.MhtmlRemoteResourceFetcher
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.AllowRemoteResources.get -> bool
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.AllowRemoteResources.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.AllowSameOrigin.get -> bool
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.AllowSameOrigin.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.AllowedOrigins.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxRedirects.get -> int
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxRedirects.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxResourceBytes.get -> long
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxResourceBytes.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxResourceCount.get -> int
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxResourceCount.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxResourceRequests.get -> int
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxResourceRequests.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxTotalResourceBytes.get -> long
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MaxTotalResourceBytes.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.MhtmlRemoteResourcePolicy() -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.ResourceFetcher.get -> OfficeIMO.Mhtml.MhtmlRemoteResourceFetcher?
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.ResourceFetcher.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.ResourceTimeout.get -> System.TimeSpan
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.ResourceTimeout.set -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent
+OfficeIMO.Mhtml.MhtmlRemoteResourceRequest
+OfficeIMO.Mhtml.MhtmlRemoteResourceRequest.Kind.get -> OfficeIMO.Html.HtmlResourceKind
+OfficeIMO.Mhtml.MhtmlRemoteResourceRequest.RedirectNumber.get -> int
+OfficeIMO.Mhtml.MhtmlRemoteResourceRequest.Source.get -> string!
+OfficeIMO.Mhtml.MhtmlRemoteResourceRequest.Uri.get -> System.Uri!
+OfficeIMO.Mhtml.MhtmlRemoteResourceResponse
+OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.Bytes.get -> byte[]?
+OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.ContentType.get -> string!
+OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.MhtmlRemoteResourceResponse(byte[]! bytes, string! contentType) -> void
+OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.RedirectLocation.get -> System.Uri?
+OfficeIMO.Mhtml.MhtmlResource
+OfficeIMO.Mhtml.MhtmlResource.Content.get -> byte[]!
+OfficeIMO.Mhtml.MhtmlResource.ContentId.get -> string?
+OfficeIMO.Mhtml.MhtmlResource.ContentLocation.get -> string?
+OfficeIMO.Mhtml.MhtmlResource.ContentType.get -> string!
+OfficeIMO.Mhtml.MhtmlResource.FileName.get -> string?
+OfficeIMO.Mhtml.MhtmlResource.Length.get -> long
+OfficeIMO.Mhtml.MhtmlResource.MhtmlResource(byte[]! content, string? contentType = null, string? contentId = null, string? contentLocation = null, string? fileName = null) -> void
+OfficeIMO.Mhtml.MhtmlResource.OpenRead() -> System.IO.Stream!
+OfficeIMO.Mhtml.MhtmlSaveOptions
+OfficeIMO.Mhtml.MhtmlSaveOptions.Base64LineLength.get -> int
+OfficeIMO.Mhtml.MhtmlSaveOptions.Base64LineLength.set -> void
+OfficeIMO.Mhtml.MhtmlSaveOptions.Clone() -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+OfficeIMO.Mhtml.MhtmlSaveOptions.MhtmlSaveOptions() -> void
+OfficeIMO.Mhtml.MhtmlSaveOptions.PreserveRawSource.get -> bool
+OfficeIMO.Mhtml.MhtmlSaveOptions.PreserveRawSource.set -> void
+OfficeIMO.Mhtml.MhtmlSaveOptions.SignatureMutationPolicy.get -> OfficeIMO.OfficeSignatureMutationPolicy
+OfficeIMO.Mhtml.MhtmlSaveOptions.SignatureMutationPolicy.set -> void
+OfficeIMO.Mhtml.MhtmlSaveOptionsFluent
+const OfficeIMO.Mhtml.MhtmlDiagnosticCodes.DuplicateContentId = "MHTML_RESOURCE_CONTENT_ID_DUPLICATE" -> string!
+const OfficeIMO.Mhtml.MhtmlDiagnosticCodes.DuplicateContentLocation = "MHTML_RESOURCE_CONTENT_LOCATION_DUPLICATE" -> string!
+const OfficeIMO.Mhtml.MhtmlDiagnosticCodes.DuplicateResourceIdentity = "MHTML_RESOURCE_IDENTITY_DUPLICATE" -> string!
+const OfficeIMO.Mhtml.MhtmlDiagnosticCodes.InvalidContentLocation = "MHTML_RESOURCE_CONTENT_LOCATION_INVALID" -> string!
+static OfficeIMO.Mhtml.MhtmlCreateOptionsFluent.ContentLocation(this OfficeIMO.Mhtml.MhtmlCreateOptions! mhtmlCreateOptions, string? value) -> OfficeIMO.Mhtml.MhtmlCreateOptions!
+static OfficeIMO.Mhtml.MhtmlCreateOptionsFluent.HtmlOptions(this OfficeIMO.Mhtml.MhtmlCreateOptions! mhtmlCreateOptions, OfficeIMO.Html.HtmlLoadOptions? value) -> OfficeIMO.Mhtml.MhtmlCreateOptions!
+static OfficeIMO.Mhtml.MhtmlCreateOptionsFluent.HtmlOptions(this OfficeIMO.Mhtml.MhtmlCreateOptions! mhtmlCreateOptions, System.Action<OfficeIMO.Html.HtmlLoadOptions!>! configure) -> OfficeIMO.Mhtml.MhtmlCreateOptions!
+static OfficeIMO.Mhtml.MhtmlCreateOptionsFluent.Resources(this OfficeIMO.Mhtml.MhtmlCreateOptions! mhtmlCreateOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Mhtml.MhtmlResource!>? value) -> OfficeIMO.Mhtml.MhtmlCreateOptions!
+static OfficeIMO.Mhtml.MhtmlCreateOptionsFluent.RootContentId(this OfficeIMO.Mhtml.MhtmlCreateOptions! mhtmlCreateOptions, string? value) -> OfficeIMO.Mhtml.MhtmlCreateOptions!
+static OfficeIMO.Mhtml.MhtmlCreateOptionsFluent.Subject(this OfficeIMO.Mhtml.MhtmlCreateOptions! mhtmlCreateOptions, string? value) -> OfficeIMO.Mhtml.MhtmlCreateOptions!
+static OfficeIMO.Mhtml.MhtmlDocument.Create(string! html, OfficeIMO.Mhtml.MhtmlCreateOptions? options = null) -> OfficeIMO.Mhtml.MhtmlDocument!
+static OfficeIMO.Mhtml.MhtmlDocument.InspectContentSafety(byte[]! archiveBytes, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Email.EmailLoadOptions? mimeOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Mhtml.MhtmlDocument.InspectContentSafety(string! filePath, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Email.EmailLoadOptions? mimeOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Mhtml.MhtmlDocument.Load(System.IO.Stream! stream, OfficeIMO.Mhtml.MhtmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Mhtml.MhtmlDocument!
+static OfficeIMO.Mhtml.MhtmlDocument.Load(string! path, OfficeIMO.Mhtml.MhtmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Mhtml.MhtmlDocument!
+static OfficeIMO.Mhtml.MhtmlDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Mhtml.MhtmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Mhtml.MhtmlDocument!>!
+static OfficeIMO.Mhtml.MhtmlDocument.LoadAsync(string! path, OfficeIMO.Mhtml.MhtmlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Mhtml.MhtmlDocument!>!
+static OfficeIMO.Mhtml.MhtmlDocument.RemoveSelectedContent(byte[]! archiveBytes, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Email.EmailLoadOptions? mimeOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
+static OfficeIMO.Mhtml.MhtmlDocument.RemoveSelectedContent(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Email.EmailLoadOptions? mimeOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
+static OfficeIMO.Mhtml.MhtmlLoadOptionsFluent.Configure(this OfficeIMO.Mhtml.MhtmlLoadOptions! mhtmlLoadOptions, System.Action<OfficeIMO.Mhtml.MhtmlLoadOptions!>! configure) -> OfficeIMO.Mhtml.MhtmlLoadOptions!
+static OfficeIMO.Mhtml.MhtmlLoadOptionsFluent.HtmlOptions(this OfficeIMO.Mhtml.MhtmlLoadOptions! mhtmlLoadOptions, OfficeIMO.Html.HtmlLoadOptions! value) -> OfficeIMO.Mhtml.MhtmlLoadOptions!
+static OfficeIMO.Mhtml.MhtmlLoadOptionsFluent.HtmlOptions(this OfficeIMO.Mhtml.MhtmlLoadOptions! mhtmlLoadOptions, System.Action<OfficeIMO.Html.HtmlLoadOptions!>! configure) -> OfficeIMO.Mhtml.MhtmlLoadOptions!
+static OfficeIMO.Mhtml.MhtmlLoadOptionsFluent.MimeOptions(this OfficeIMO.Mhtml.MhtmlLoadOptions! mhtmlLoadOptions, OfficeIMO.Email.EmailLoadOptions! value) -> OfficeIMO.Mhtml.MhtmlLoadOptions!
+static OfficeIMO.Mhtml.MhtmlLoadOptionsFluent.MimeOptions(this OfficeIMO.Mhtml.MhtmlLoadOptions! mhtmlLoadOptions, System.Action<OfficeIMO.Email.EmailLoadOptions!>! configure) -> OfficeIMO.Mhtml.MhtmlLoadOptions!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.CreateEmbeddedOnlyProfile() -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy.CreateSameOriginProfile(int maxRedirects = 3) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.AllowRemoteResources(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, bool value = true) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.AllowSameOrigin(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, bool value = true) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.AllowedOrigin(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, string! item) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.AllowedOrigins(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.Configure(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, System.Action<OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!>! configure) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.MaxRedirects(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, int value) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.MaxResourceBytes(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, long value) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.MaxResourceCount(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, int value) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.MaxResourceRequests(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, int value) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.MaxTotalResourceBytes(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, long value) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourcePolicyFluent.ResourceTimeout(this OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy! mhtmlRemoteResourcePolicy, System.TimeSpan value) -> OfficeIMO.Mhtml.MhtmlRemoteResourcePolicy!
+static OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.Redirect(System.Uri! location) -> OfficeIMO.Mhtml.MhtmlRemoteResourceResponse!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.Base64LineLength(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, int value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.Configure(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, System.Action<OfficeIMO.Mhtml.MhtmlSaveOptions!>! configure) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.FileConflict(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.LossPolicy(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, long value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.PreserveRawSource(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, bool value = true) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.Progress(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
+virtual OfficeIMO.Mhtml.MhtmlRemoteResourceFetcher.Invoke(OfficeIMO.Mhtml.MhtmlRemoteResourceRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.Mhtml.MhtmlRemoteResourceResponse?>!

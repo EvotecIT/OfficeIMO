@@ -1288,6 +1288,58 @@
           "new": "RtfDocumentMergeResult.Value"
         }
       ]
+    },
+    {
+      "id": "rtf-payload-bytes",
+      "title": "RTF picture, object and font payloads",
+      "action": "change",
+      "old": [
+        "RtfImage.Data",
+        "RtfObject.Data",
+        "RtfFontEmbedding.Data",
+        "RtfBinary.Data"
+      ],
+      "new": [
+        "RtfImage.ToBytes()",
+        "RtfImage.ReplaceImage(byte[], OfficeImageFormat?)",
+        "RtfObject.ToBytes()",
+        "RtfObject.ReplaceData(byte[])",
+        "RtfFontEmbedding.ToBytes()",
+        "RtfFontEmbedding.ReplaceData(byte[])",
+        "RtfBinary.Bytes"
+      ],
+      "replacement": "Read a payload with `ToBytes()`, which returns a copy, or `OpenRead()`. Changing the returned array no longer changes the document: call `ReplaceImage` on a picture, or `ReplaceData` on an object or embedded font. `ReplaceImage` detects the format unless you pass it. It keeps the desired size and clears the source pixel size of the old image. `Length` gives the size without reading the payload. The read-only `RtfBinary` syntax node has `Bytes`.",
+      "renames": [
+        {
+          "old": "image.Data",
+          "new": "image.ToBytes()"
+        },
+        {
+          "old": "image.Data = bytes",
+          "new": "image.ReplaceImage(bytes)",
+          "note": "Pass `image.Format` as the second argument to keep the format without detection."
+        },
+        {
+          "old": "rtfObject.Data",
+          "new": "rtfObject.ToBytes()"
+        },
+        {
+          "old": "rtfObject.Data = bytes",
+          "new": "rtfObject.ReplaceData(bytes)"
+        },
+        {
+          "old": "embedding.Data",
+          "new": "embedding.ToBytes()"
+        },
+        {
+          "old": "embedding.Data = bytes",
+          "new": "embedding.ReplaceData(bytes)"
+        },
+        {
+          "old": "binary.Data",
+          "new": "binary.Bytes"
+        }
+      ]
     }
   ]
 }

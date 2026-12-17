@@ -39,8 +39,8 @@ public sealed class MobiReaderTests {
         var destination = book.Chapters.Single(chapter => chapter.Path == ending.Target);
         Assert.Contains("id=\"" + ending.Fragment + "\"", destination.Html);
         Assert.Contains("Signal received.", destination.Text);
-        Assert.Contains(book.Resources, item => item.Properties == "cover-image" && item.Data?.Length > 0);
-        Assert.Contains(book.Resources, item => item.Id == "image-3" && item.Data?.Length > 0);
+        Assert.Contains(book.Resources, item => item.Properties == "cover-image" && item.Bytes?.Length > 0);
+        Assert.Contains(book.Resources, item => item.Id == "image-3" && item.Bytes?.Length > 0);
     }
 
     [Theory]
@@ -425,8 +425,8 @@ public sealed class MobiReaderTests {
         artifact.Position = 0;
         EpubDocument book = EpubDocument.Load(artifact, new EpubLoadOptions { IncludeResourceData = true });
 
-        Assert.Contains(book.Resources, item => item.Id == "image-3" && item.Data?.Length > 0);
-        Assert.Contains(book.Resources, item => item.Properties == "cover-image" && item.Data?.Length > 0);
+        Assert.Contains(book.Resources, item => item.Id == "image-3" && item.Bytes?.Length > 0);
+        Assert.Contains(book.Resources, item => item.Properties == "cover-image" && item.Bytes?.Length > 0);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "MOBI_RESOURCE_RANGE_INFERRED");
         Assert.DoesNotContain(imported.Report.Diagnostics, item => item.Code == "MOBI_IMAGE_UNAVAILABLE");
     }

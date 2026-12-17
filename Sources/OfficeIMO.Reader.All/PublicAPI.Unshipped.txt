@@ -1,0 +1,143 @@
+#nullable enable
+OfficeIMO.Reader.All.OfficeDocumentReaderBuilderAllExtensions
+OfficeIMO.Reader.All.ReaderAllOptions
+OfficeIMO.Reader.All.ReaderAllOptions.Access.get -> OfficeIMO.Reader.Access.ReaderAccessOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Access.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Archives.get -> OfficeIMO.Reader.Archives.ReaderArchiveOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Archives.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.AsciiDoc.get -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.AsciiDoc.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Chm.get -> OfficeIMO.Reader.Chm.ReaderChmOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Chm.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Csv.get -> OfficeIMO.Reader.Csv.ReaderCsvOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Csv.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Dbf.get -> OfficeIMO.Reader.Dbf.ReaderDbfOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Dbf.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.DjVu.get -> OfficeIMO.Reader.DjVu.ReaderDjVuOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.DjVu.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.DocBook.get -> OfficeIMO.Reader.DocBook.ReaderDocBookOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.DocBook.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Email.get -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Email.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Epub.get -> OfficeIMO.Reader.Epub.ReaderEpubOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Epub.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Excel.get -> OfficeIMO.Reader.Excel.ReaderExcelOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Excel.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Html.get -> OfficeIMO.Reader.Html.ReaderHtmlOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Html.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.IWork.get -> OfficeIMO.Reader.IWork.ReaderIWorkOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.IWork.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Image.get -> OfficeIMO.Reader.Image.ReaderImageOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Image.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.IncludeLegacySpreadsheet.get -> bool
+OfficeIMO.Reader.All.ReaderAllOptions.IncludeLegacySpreadsheet.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.IncludeLegacyWord.get -> bool
+OfficeIMO.Reader.All.ReaderAllOptions.IncludeLegacyWord.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.IncludeProject.get -> bool
+OfficeIMO.Reader.All.ReaderAllOptions.IncludeProject.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Json.get -> OfficeIMO.Reader.Json.ReaderJsonOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Json.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Jupyter.get -> OfficeIMO.Reader.Jupyter.ReaderJupyterOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Jupyter.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Latex.get -> OfficeIMO.Reader.Latex.ReaderLatexOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Latex.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Markdown.get -> OfficeIMO.Reader.Markdown.ReaderMarkdownOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Markdown.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.OneNote.get -> OfficeIMO.Reader.OneNote.ReaderOneNoteOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.OneNote.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.OpenDocument.get -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.OpenDocument.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Opml.get -> OfficeIMO.Reader.Opml.ReaderOpmlOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Opml.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Pdf.get -> OfficeIMO.Reader.Pdf.ReaderPdfOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Pdf.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.PowerPoint.get -> OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.PowerPoint.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Publisher.get -> OfficeIMO.Reader.Publisher.ReaderPublisherOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Publisher.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.ReaderAllOptions() -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Rtf.get -> OfficeIMO.Reader.Rtf.ReaderRtfOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Rtf.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Subtitles.get -> OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Subtitles.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Toml.get -> OfficeIMO.Reader.Toml.ReaderTomlOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Toml.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Visio.get -> OfficeIMO.Reader.Visio.ReaderVisioOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Visio.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Word.get -> OfficeIMO.Reader.Word.ReaderWordOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Word.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Xml.get -> OfficeIMO.Reader.Xml.ReaderXmlOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Xml.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Xps.get -> OfficeIMO.Reader.Xps.ReaderXpsOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Xps.set -> void
+OfficeIMO.Reader.All.ReaderAllOptions.Yaml.get -> OfficeIMO.Reader.Yaml.ReaderYamlOptions?
+OfficeIMO.Reader.All.ReaderAllOptions.Yaml.set -> void
+OfficeIMO.Reader.All.ReaderAllOptionsFluent
+static OfficeIMO.Reader.All.OfficeDocumentReaderBuilderAllExtensions.AddAllOfficeIMOHandlers(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.All.ReaderAllOptions? options = null) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Access(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Access.ReaderAccessOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Access(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Access.ReaderAccessOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Archives(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Archives.ReaderArchiveOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Archives(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Archives.ReaderArchiveOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.AsciiDoc(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.AsciiDoc(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Chm(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Chm.ReaderChmOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Chm(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Chm.ReaderChmOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Csv(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Csv.ReaderCsvOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Csv(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Csv.ReaderCsvOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Dbf(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Dbf.ReaderDbfOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Dbf(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Dbf.ReaderDbfOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.DjVu(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.DjVu.ReaderDjVuOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.DjVu(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.DjVu.ReaderDjVuOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.DocBook(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.DocBook.ReaderDocBookOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.DocBook(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.DocBook.ReaderDocBookOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Email(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Email.ReaderEmailHandlersOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Email(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Epub(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Epub.ReaderEpubOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Epub(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Epub.ReaderEpubOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Excel(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Excel.ReaderExcelOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Excel(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Excel.ReaderExcelOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Html(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Html.ReaderHtmlOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Html(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Html.ReaderHtmlOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.IWork(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.IWork.ReaderIWorkOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.IWork(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.IWork.ReaderIWorkOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Image(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Image.ReaderImageOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Image(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Image.ReaderImageOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.IncludeLegacySpreadsheet(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, bool value = true) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.IncludeLegacyWord(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, bool value = true) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.IncludeProject(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, bool value = true) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Json(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Json.ReaderJsonOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Json(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Json.ReaderJsonOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Jupyter(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Jupyter.ReaderJupyterOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Jupyter(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Jupyter.ReaderJupyterOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Latex(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Latex.ReaderLatexOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Latex(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Latex.ReaderLatexOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Markdown(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Markdown.ReaderMarkdownOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Markdown(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Markdown.ReaderMarkdownOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.OneNote(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.OneNote.ReaderOneNoteOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.OneNote(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.OneNote.ReaderOneNoteOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.OpenDocument(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.OpenDocument(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Opml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Opml.ReaderOpmlOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Opml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Opml.ReaderOpmlOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Pdf(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Pdf.ReaderPdfOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Pdf(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Pdf.ReaderPdfOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.PowerPoint(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.PowerPoint(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Publisher(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Publisher.ReaderPublisherOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Publisher(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Publisher.ReaderPublisherOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Rtf(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Rtf.ReaderRtfOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Rtf(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Rtf.ReaderRtfOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Subtitles(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Subtitles(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Toml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Toml.ReaderTomlOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Toml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Toml.ReaderTomlOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Visio(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Visio.ReaderVisioOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Visio(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Visio.ReaderVisioOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Word(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Word.ReaderWordOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Word(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Word.ReaderWordOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Xml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Xml.ReaderXmlOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Xml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Xml.ReaderXmlOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Xps(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Xps.ReaderXpsOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Xps(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Xps.ReaderXpsOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Yaml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, OfficeIMO.Reader.Yaml.ReaderYamlOptions? value) -> OfficeIMO.Reader.All.ReaderAllOptions!
+static OfficeIMO.Reader.All.ReaderAllOptionsFluent.Yaml(this OfficeIMO.Reader.All.ReaderAllOptions! readerAllOptions, System.Action<OfficeIMO.Reader.Yaml.ReaderYamlOptions!>! configure) -> OfficeIMO.Reader.All.ReaderAllOptions!

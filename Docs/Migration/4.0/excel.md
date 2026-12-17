@@ -925,3 +925,15 @@ Use `var result = plan.Apply(cancellationToken)` to get diagnostics. A standalon
 ## Clear cell formatting and create rich text
 
 Use `new ExcelRichTextRun(text)`. Set `Color`, `FontFamily` or `FontSize` to null to clear that local setting. Reading `ExcelCellStyleInfo.FontColor` still gives the resolved style color. For rich text, null removes the local underline override and None disables inherited underline. Column spacers use the report theme when no positive row count is supplied.
+
+## Asynchronous rows use `WriteTableAsync`
+
+Writing an `IAsyncEnumerable<T>` returns a task, so the method is now `WriteTableAsync`. The arguments are the same. `WriteTable` writes an `IEnumerable<T>`, `DataTable` or `IDataReader` and returns the result directly.
+
+```csharp
+// Before
+await writer.WriteTable("Events", GetEventsAsync());
+
+// After
+await writer.WriteTableAsync("Events", GetEventsAsync());
+```

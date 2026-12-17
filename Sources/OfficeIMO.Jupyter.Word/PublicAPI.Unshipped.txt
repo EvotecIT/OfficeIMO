@@ -1,0 +1,32 @@
+#nullable enable
+OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.Author.get -> string?
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.Author.set -> void
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.Clone() -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.IncludeCode.get -> bool
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.IncludeCode.set -> void
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.IncludeExecutionCounts.get -> bool
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.IncludeExecutionCounts.set -> void
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.IncludeOutputs.get -> bool
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.IncludeOutputs.set -> void
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.JupyterWordExportOptions() -> void
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.Title.get -> string?
+OfficeIMO.Jupyter.Word.JupyterWordExportOptions.Title.set -> void
+OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent
+static OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.SaveAsWord(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Word.JupyterWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.SaveAsWord(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Word.JupyterWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.SaveAsWordAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Word.JupyterWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.SaveAsWordAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Word.JupyterWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.ToWord(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Word.JupyterWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.ToWordAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Word.JupyterWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Word.WordDocument!>!>!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.Author(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, string? value) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.Configure(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, System.Action<OfficeIMO.Jupyter.Word.JupyterWordExportOptions!>! configure) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.FileConflict(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.IncludeCode(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, bool value = true) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.IncludeExecutionCounts(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, bool value = true) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.IncludeOutputs(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, bool value = true) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, long value) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.Progress(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!
+static OfficeIMO.Jupyter.Word.JupyterWordExportOptionsFluent.Title(this OfficeIMO.Jupyter.Word.JupyterWordExportOptions! jupyterWordExportOptions, string? value) -> OfficeIMO.Jupyter.Word.JupyterWordExportOptions!

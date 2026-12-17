@@ -1,0 +1,48 @@
+#nullable enable
+OfficeIMO.Reader.OpenDocument.OdfDocumentReaderExtensions
+OfficeIMO.Reader.OpenDocument.OfficeDocumentReaderBuilderOpenDocumentExtensions
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.A1Range.get -> string?
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.A1Range.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.HasHeaderRow.get -> bool
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.HasHeaderRow.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.IncludeSpeakerNotes.get -> bool
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.IncludeSpeakerNotes.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxDrawingPages.get -> int
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxDrawingPages.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxExtractedCharacters.get -> long
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxExtractedCharacters.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxImageAssets.get -> int
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxImageAssets.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxImageBytes.get -> long
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxImageBytes.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxLinkCharacters.get -> long
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxLinkCharacters.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxLinks.get -> int
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxLinks.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxRichBlocks.get -> int
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxRichBlocks.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxTotalImageBytes.get -> long
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxTotalImageBytes.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxXmlCharacters.get -> long?
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.MaxXmlCharacters.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.ReaderOpenDocumentOptions() -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.SheetName.get -> string?
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions.SheetName.set -> void
+OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent
+const OfficeIMO.Reader.OpenDocument.OfficeDocumentReaderBuilderOpenDocumentExtensions.HandlerId = "officeimo.reader.opendocument" -> string!
+static OfficeIMO.Reader.OpenDocument.OdfDocumentReaderExtensions.ReadDocument(this OfficeIMO.OpenDocument.OdfDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.OpenDocument.OfficeDocumentReaderBuilderOpenDocumentExtensions.AddOpenDocumentHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.A1Range(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, string? value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.HasHeaderRow(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, bool value = true) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.IncludeSpeakerNotes(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, bool value = true) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxDrawingPages(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, int value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxExtractedCharacters(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, long value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxImageAssets(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, int value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxImageBytes(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, long value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxLinkCharacters(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, long value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxLinks(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, int value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxRichBlocks(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, int value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxTotalImageBytes(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, long value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.MaxXmlCharacters(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, long? value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!
+static OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptionsFluent.SheetName(this OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions! readerOpenDocumentOptions, string? value) -> OfficeIMO.Reader.OpenDocument.ReaderOpenDocumentOptions!

@@ -1,0 +1,892 @@
+#nullable enable
+OfficeIMO.GoogleWorkspace.DelegateGoogleWorkspaceCredentialSource
+OfficeIMO.GoogleWorkspace.DelegateGoogleWorkspaceCredentialSource.AcquireAccessTokenAsync(System.Collections.Generic.IEnumerable<string!>! scopes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!>!
+OfficeIMO.GoogleWorkspace.DelegateGoogleWorkspaceCredentialSource.DelegateGoogleWorkspaceCredentialSource(System.Func<System.Collections.Generic.IReadOnlyList<string!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!>!>! acquireAccessToken) -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats.ExportFormats.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats.ExportFormats.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats.GoogleDriveAboutFormats() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats.ImportFormats.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats.ImportFormats.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.ChangeType.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.ChangeType.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.DriveId.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.DriveId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.File.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.File.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.FileId.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.FileId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.GoogleDriveChange() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.Removed.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange.Removed.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.Changes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.Changes.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.GoogleDriveChangeList() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.NewStartPageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.NewStartPageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.NextPageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList.NextPageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.DriveId.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.DriveId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.Fields.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.Fields.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.GoogleDriveChangeListOptions() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.IncludeCorpusRemovals.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.IncludeCorpusRemovals.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.IncludeItemsFromAllDrives.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.IncludeItemsFromAllDrives.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.IncludeRemoved.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.IncludeRemoved.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.PageSize.get -> int
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions.PageSize.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.Error.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.Error.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.FileId.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.FileId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.GoogleDriveCleanupEntry() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.Status.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry.Status.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupReport
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupEntry!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupReport.GoogleDriveCleanupReport() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupReport.HasFailures.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus.Deleted = 1 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus.Failed = 2 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus.Pending = 0 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupStatus
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.CopyFileAsync(string! fileId, string? name = null, string? parentId = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.CreateCommentAsync(string! fileId, string! content, string? anchor = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.CreateFolderAsync(string! name, string? parentId = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.CreatePermissionAsync(string! fileId, OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! options, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.CreateReplyAsync(string! fileId, string! commentId, string! content, string? action = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DeleteCommentAsync(string! fileId, string! commentId, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DeleteFileAsync(string! fileId, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DeletePermissionAsync(string! fileId, string! permissionId, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DeleteReplyAsync(string! fileId, string! commentId, string! replyId, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.Dispose() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DownloadAsync(string! fileId, System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>? progress = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, long? maxResponseBytes = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DownloadToFileAsync(string! fileId, string! destinationPath, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint? checkpoint = null, System.Func<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? checkpointSink = null, int chunkSize = 8388608, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ExportAsync(string! fileId, string! mimeType, System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>? progress = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, long? maxResponseBytes = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.GetFileAsync(string! fileId, string? fields = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.GetFormatsAsync(OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveAboutFormats!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.GetSharedDriveAsync(string! driveId, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.GetStartPageTokenAsync(string? driveId = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.GoogleDriveClient(OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions? options = null) -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ListChangesAsync(string! pageToken, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions? options = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeList!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ListCommentsAsync(string! fileId, string? pageToken = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ListFilesAsync(OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions? options = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ListPermissionsAsync(string! fileId, string? pageToken = null, int? pageSize = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ListRevisionsAsync(string! fileId, string? pageToken = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.MoveFileAsync(string! fileId, string! folderId, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.ResolveFolderAsync(string! folderId, string? expectedDriveId = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.UploadMultipartAsync(byte[]! content, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! options, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.UploadResumableAsync(byte[]! content, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! options, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.UploadResumableFileAsync(string! path, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! options, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint? checkpoint = null, System.Func<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? checkpointSink = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadResult!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.UploadResumableStreamAsync(System.IO.Stream! content, long length, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! options, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint? checkpoint = null, System.Func<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? checkpointSink = null, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadResult!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.GoogleDriveClientOptions() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.MaxDownloadBytes.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.MaxDownloadBytes.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.ReadScopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.ReadScopes.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.SupportsAllDrives.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.SupportsAllDrives.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.WriteScopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.WriteScopes.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptionsFluent
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Anchor.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Anchor.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Content.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Content.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.CreatedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.CreatedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Deleted.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Deleted.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.GoogleDriveComment() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Id.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Id.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.ModifiedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.ModifiedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Replies.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Replies.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Resolved.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment.Resolved.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList.Comments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveComment!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList.Comments.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList.GoogleDriveCommentList() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList.NextPageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCommentList.NextPageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.ChunkSize.get -> int
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.ConfirmedBytes.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.DestinationIdentity.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.ExpectedVersion.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.FileId.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.PrefixFingerprint.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.TotalBytes.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.Value.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpointPersistenceException
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpointPersistenceException.Checkpoint.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Capabilities.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Capabilities.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.CreatedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.CreatedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.DriveId.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.DriveId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.GoogleDriveFile() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Id.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Id.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.MimeType.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.MimeType.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.ModifiedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.ModifiedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Name.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Name.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Parents.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Parents.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Size.get -> long?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Size.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Trashed.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Trashed.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Version.get -> long?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.Version.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.WebContentLink.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.WebContentLink.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.WebViewLink.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile.WebViewLink.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanComment.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanComment.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanDelete.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanDelete.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanDownload.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanDownload.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanEdit.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanEdit.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanMoveItemOutOfDrive.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanMoveItemOutOfDrive.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanMoveItemWithinDrive.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanMoveItemWithinDrive.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanShare.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.CanShare.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileCapabilities.GoogleDriveFileCapabilities() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.Files.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.GoogleDriveFileList() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.IncompleteSearch.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.IncompleteSearch.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.NextPageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFileList.NextPageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.DriveId.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.DriveId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.Fields.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.Fields.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.GoogleDriveListOptions() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.IncludeItemsFromAllDrives.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.IncludeItemsFromAllDrives.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.OrderBy.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.OrderBy.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.PageSize.get -> int
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.PageSize.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.PageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.PageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.Query.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.Query.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.Spaces.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions.Spaces.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.CreateOrUpdate = 3 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.Delete = 9 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.Download = 1 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.Export = 2 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.ManageComments = 6 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.ManagePermissions = 4 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.ReadChanges = 8 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.ReadComments = 5 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.ReadMetadata = 0 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation.ReadRevisions = 7 -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.AllowFileDiscovery.get -> bool?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.AllowFileDiscovery.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.DisplayName.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.DisplayName.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Domain.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Domain.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.EmailAddress.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.EmailAddress.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.GoogleDrivePermission() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Id.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Id.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Role.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Role.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Type.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission.Type.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.AllowFileDiscovery.get -> bool?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.AllowFileDiscovery.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.Domain.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.Domain.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.EmailAddress.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.EmailAddress.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.EmailMessage.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.EmailMessage.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.GoogleDrivePermissionCreateOptions() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.Role.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.Role.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.SendNotificationEmail.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.SendNotificationEmail.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.Type.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions.Type.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList.GoogleDrivePermissionList() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList.NextPageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList.NextPageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList.Permissions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermission!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionList.Permissions.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Action.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Action.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Content.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Content.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.CreatedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.CreatedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Deleted.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Deleted.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.GoogleDriveReply() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Id.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveReply.Id.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.ConfirmedBytes.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.MetadataFingerprint.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.SourceFingerprint.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.TotalBytes.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.Value.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadResult
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadResult.Checkpoint.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadResult.File.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.GoogleDriveRevision() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.Id.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.Id.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.KeepForever.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.KeepForever.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.ModifiedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.ModifiedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.Published.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.Published.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.Size.get -> long?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision.Size.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList.GoogleDriveRevisionList() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList.NextPageToken.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList.NextPageToken.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList.Revisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevision!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveRevisionList.Revisions.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveStartPageToken
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveStartPageToken.GoogleDriveStartPageToken() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveStartPageToken.Value.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveStartPageToken.Value.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease.CleanupAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupReport!>!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease.CleanupReport.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveCleanupReport!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease.File.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveFile!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease.PublicUri.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress.BytesTransferred.get -> long
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress.GoogleDriveTransferProgress(long bytesTransferred, long? totalBytes) -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress.Percentage.get -> double?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress.TotalBytes.get -> long?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ContentType.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ContentType.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ConvertToGoogleMimeType.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ConvertToGoogleMimeType.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.GoogleDriveUploadOptions() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.Name.get -> string!
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.Name.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ParentId.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ParentId.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.Progress.get -> System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>?
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.Progress.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ResumableChunkSize.get -> int
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions.ResumableChunkSize.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Capabilities.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities?
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Capabilities.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.CreatedTime.get -> System.DateTimeOffset?
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.CreatedTime.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.GoogleSharedDrive() -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Hidden.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Hidden.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Id.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Id.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Name.get -> string?
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDrive.Name.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.CanAddChildren.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.CanAddChildren.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.CanManageMembers.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.CanManageMembers.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.CanRename.get -> bool
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.CanRename.set -> void
+OfficeIMO.GoogleWorkspace.Drive.GoogleSharedDriveCapabilities.GoogleSharedDriveCapabilities() -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.DriveId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.DriveId.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.ExistingFileId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.ExistingFileId.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.FolderId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.FolderId.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.GoogleDriveFileLocation() -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.SharedDriveAware.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation.SharedDriveAware.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.FileId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.FileId.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.GoogleDriveFileReference() -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.Location.get -> OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.Location.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.MimeType.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.MimeType.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.Name.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.Name.set -> void
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.WebViewLink.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleDriveFileReference.WebViewLink.set -> void
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.AcquireAccessTokenAsync(System.Collections.Generic.IEnumerable<string!>! scopes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!>!
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.ClientEmail.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.Dispose() -> void
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.GoogleServiceAccountCredentialSource(string! clientEmail, string! privateKeyPem, string? tokenEndpoint = null, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions = null) -> void
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.RefreshSkew.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.SubjectUser.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.TokenEndpoint.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.TokenLifetime.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.UseDomainWideDelegation.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.AccessToken.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.Account.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.CredentialBinding.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.ExpiresAt.get -> System.DateTimeOffset
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.GoogleWorkspaceAccessToken(string! accessToken, System.DateTimeOffset expiresAt, System.Collections.Generic.IReadOnlyList<string!>? scopes = null) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.GoogleWorkspaceAccessToken(string! accessToken, System.DateTimeOffset expiresAt, System.Collections.Generic.IReadOnlyList<string!>? scopes, string? account) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.IsExpired(System.DateTimeOffset now) -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAmbiguousMutationException
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceAmbiguousMutationException.Receipt.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiErrorFormatter
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiException
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiException.Method.get -> System.Net.Http.HttpMethod!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiException.RequestUri.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiException.ResponseBody.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiException.ResponseStatusCode.get -> System.Net.HttpStatusCode
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiException.ServiceName.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceCheckpointFormat
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceConflictException
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceConflictException.ActualVersion.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceConflictException.ExpectedVersion.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceConflictException.GoogleWorkspaceConflictException(string! message, string! targetId, string? expectedVersion, string? actualVersion, OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceConflictException.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceConflictException.TargetId.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding.Account.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding.GoogleWorkspaceCredentialBinding(string! account, System.Collections.Generic.IReadOnlyList<string!>! scopes) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBindingResolver
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision.AcceptSpecifiedLoss = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision.RejectPotentialLoss = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Action.get -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Code.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Count.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.FailureKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Feature.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.GoogleWorkspaceDiagnosticEntry(OfficeIMO.OfficeDiagnosticSeverity severity, string! feature, string! message, string! path = "", OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind? failureKind = null, string? code = null, OfficeIMO.GoogleWorkspace.TranslationAction action = OfficeIMO.GoogleWorkspace.TranslationAction.None, int count = 1, string? targetId = null) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Message.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Path.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry.TargetId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticsExtensions
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind.Conflict = 2 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind.LossyAction = 3 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind.RemoteChange = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind.SourceChange = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportCanceledException
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportCanceledException.FailureKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportCanceledException.GoogleWorkspaceExportCanceledException(string! message, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.OperationCanceledException! innerException) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportCanceledException.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException.FailureKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException.GoogleWorkspaceExportException(string! message, OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind failureKind, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.Exception! innerException) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureDiagnostics
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind.AmbiguousMutation = 5 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind.ApiRequest = 2 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind.Canceled = 4 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind.DomainWideDelegation = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind.RequestTimeout = 3 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind.TokenAcquisition = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy.AcceptedDiagnosticCodes.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy.GoogleWorkspaceFidelityPolicy() -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy.PreflightMode.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy.PreflightMode.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicyFluent
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode.DriveExport = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode.Native = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind.Action = 4 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind.Create = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind.Delete = 3 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind.Unspecified = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind.Update = 2 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.AdapterExpectedRevision.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.MaxRetryCount.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.MaxRetryElapsedTime.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.Method.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.MutationKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.PotentialDataLoss.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.RateLimitPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.RequestId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.RequestSafety.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.RequiredScopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.RevisionPreconditionKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.Service.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext.Target.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.AcceptedLoss.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.Account.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.DataLossDecision.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.ExpectedRevision.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.GoogleWorkspaceOperationPolicy(string! account, System.Collections.Generic.IEnumerable<string!>! scopes, string! target, string! expectedRevision, int maxRetryCount, System.TimeSpan maxRetryElapsedTime, OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy rateLimitPolicy, OfficeIMO.GoogleWorkspace.GoogleWorkspaceDataLossDecision dataLossDecision, string? acceptedLoss = null) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.MaxRetryCount.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.MaxRetryElapsedTime.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.RateLimitPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.Target.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.CompletedAt.get -> System.DateTimeOffset
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.EnforcedRevision.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.GoogleWorkspaceOperationReceipt(OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy! policy, string! service, string! method, string! target, string? requestId, int retryCount, bool succeeded, string! outcome) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.IsOutcomeAmbiguous.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.Method.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.MutationKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceMutationKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.Outcome.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.Policy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.RequestId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.RetryCount.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.RevisionPreconditionKind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.Service.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.Succeeded.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt.Target.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflight
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightException
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightException.BlockingNotices.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.TranslationNotice!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightException.GoogleWorkspacePreflightException(string! message, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.TranslationNotice!>! blockingNotices) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightException.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode.FailOnErrors = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode.FailOnWarnings = 2 -> OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode.ReportOnly = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy.FailFast = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy.HonorRetryAfter = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceReceiptPersistenceException
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceReceiptPersistenceException.Receipt.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceReceiptPersistenceException.RemoteOperationSucceeded.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceReceiptPersistenceException.RemoteOutcomeAmbiguous.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety.Idempotent = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety.NonIdempotent = 2 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety.Safe = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.Delay.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.DelayStrategy.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.GoogleWorkspaceRetryEvent(string! method, string! uri, int retryAttempt, int maxRetryCount, string! trigger, System.TimeSpan delay, string! delayStrategy) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.MaxRetryCount.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.Method.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.RetryAttempt.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.Trigger.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent.Uri.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.BaseDelay.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.GoogleWorkspaceRetryOptions(int maxRetryCount, System.TimeSpan baseDelay, System.TimeSpan maxDelay, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions = null) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.MaxDelay.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.MaxElapsedTime.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.MaxRetryCount.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.RateLimitPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.SessionOptions.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition.AdapterExpectedRevision.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition.Kind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind.HttpEntityTag = 2 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind.PayloadRevision = 3 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind.ResourceAbsentCreate = 1 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind.ResumableSessionState = 5 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind.Unavailable = 4 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind.Unspecified = 0 -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPreconditionKind
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession.AcquireAccessTokenAsync(System.Collections.Generic.IEnumerable<string!>! scopes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!>!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession.CredentialSource.get -> OfficeIMO.GoogleWorkspace.IGoogleWorkspaceCredentialSource!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession.GoogleWorkspaceSession(OfficeIMO.GoogleWorkspace.IGoogleWorkspaceCredentialSource! credentialSource, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? options = null) -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession.Options.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession.ResolveLocationDefaults(OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation? location) -> OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.ApplicationName.get -> string!
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.ApplicationName.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.DefaultDriveId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.DefaultDriveId.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.DefaultFolderId.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.DefaultFolderId.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.DiagnosticSink.get -> System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry!>?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.DiagnosticSink.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.ExpectedAccount.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.ExpectedAccount.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.GoogleWorkspaceSessionOptions() -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.HttpClient.get -> System.Net.Http.HttpClient?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.HttpClient.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.MaxRetryCount.get -> int
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.MaxRetryCount.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.MaxRetryElapsedTime.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.MaxRetryElapsedTime.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.OperationPolicyProvider.get -> System.Func<OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationContext!, OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy!>?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.OperationPolicyProvider.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.OperationReceiptSink.get -> System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationReceipt!>?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.OperationReceiptSink.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.QuotaProject.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.QuotaProject.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.QuotaUser.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.QuotaUser.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RateLimitPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RateLimitPolicy.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RequestIdFactory.get -> System.Func<string!>?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RequestIdFactory.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RequestTimeout.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RequestTimeout.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RetryBaseDelay.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RetryBaseDelay.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RetryMaxDelay.get -> System.TimeSpan
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.RetryMaxDelay.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.SubjectUser.get -> string?
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.SubjectUser.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.UseDomainWideDelegation.get -> bool
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions.UseDomainWideDelegation.set -> void
+OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent
+OfficeIMO.GoogleWorkspace.IGoogleWorkspaceCredentialSource
+OfficeIMO.GoogleWorkspace.IGoogleWorkspaceCredentialSource.AcquireAccessTokenAsync(System.Collections.Generic.IEnumerable<string!>! scopes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!>!
+OfficeIMO.GoogleWorkspace.StaticAccessTokenCredentialSource
+OfficeIMO.GoogleWorkspace.StaticAccessTokenCredentialSource.AcquireAccessTokenAsync(System.Collections.Generic.IEnumerable<string!>! scopes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!>!
+OfficeIMO.GoogleWorkspace.StaticAccessTokenCredentialSource.StaticAccessTokenCredentialSource(string! accessToken, System.DateTimeOffset? expiresAt = null, System.Collections.Generic.IReadOnlyList<string!>? scopes = null) -> void
+OfficeIMO.GoogleWorkspace.StaticAccessTokenCredentialSource.StaticAccessTokenCredentialSource(string! accessToken, System.DateTimeOffset? expiresAt, System.Collections.Generic.IReadOnlyList<string!>? scopes, string? account) -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.ContinueOnSourceFailure.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.ContinueOnSourceFailure.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.GoogleWorkspaceChangeReadOptions() -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.IncludeCorpusRemovals.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.IncludeCorpusRemovals.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.IncludeRemoved.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.IncludeRemoved.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.MaxChangesPerSource.get -> int
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.MaxChangesPerSource.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.MaxPagesPerSource.get -> int
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.MaxPagesPerSource.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.MaxTotalChanges.get -> int
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.MaxTotalChanges.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.PageSize.get -> int
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.PageSize.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions.SharedDriveIds.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult.Changes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceTrackedChange!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult.HasFailures.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult.NextCheckpoint.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult.Sources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus.Completed = 0 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus.Failed = 2 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus.Initialized = 1 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSource
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSource.DriveId.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSource.Key.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSource.Kind.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceKind.SharedDrive = 1 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceKind.User = 0 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult.ChangeCount.get -> int
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult.Exception.get -> System.Exception?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult.NextToken.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult.Source.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSource!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSourceResult.Status.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeTracker
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeTracker.Dispose() -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeTracker.GoogleWorkspaceChangeTracker(OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions? options = null) -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeTracker.InitializeAsync(System.Collections.Generic.IEnumerable<string!>? sharedDriveIds = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeTracker.ReadAsync(OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint! checkpoint, OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadResult!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.ApprovedLossyItemIds.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.ContinueOnError.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.ContinueOnError.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.DryRun.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.DryRun.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.GoogleWorkspaceSyncApplyOptions() -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.ReturnPartialResultOnCancellation.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions.ReturnPartialResultOnCancellation.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptionsFluent
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult.HasConflicts.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult.HasFailures.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult.IsPartial.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemResult!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult.NeedsApproval.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult.WasCanceled.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.Applied = 1 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.ApprovalRequired = 4 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.Canceled = 6 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.Conflict = 3 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.Failed = 5 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.Planned = 0 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus.Skipped = 2 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint.Clone() -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint.GoogleWorkspaceSyncCheckpoint() -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint.Identities.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint.SharedDriveChangeTokens.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint.UserChangeToken.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncCheckpoint.UserChangeToken.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncDecisionReceipt
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncDecisionReceipt.CompletedAt.get -> System.DateTimeOffset
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncDecisionReceipt.Policy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncDecisionReceipt.Status.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncDecisionReceipt.Target.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncExecutor
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.DriveVersion.get -> long?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.DriveVersion.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.GoogleFileId.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.GoogleFileId.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.GoogleWorkspaceSyncIdentity() -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.MimeType.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.MimeType.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.RevisionId.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.RevisionId.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.SourceId.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncIdentity.SourceId.set -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.ExpectedRevision.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.GoogleFileId.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.GoogleWorkspaceSyncItem(string! id, OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind kind, string! path, string! message, string! targetResource, string! expectedRevision, string? sourceId = null, string? googleFileId = null) -> void
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.Id.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.Kind.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.Message.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.Path.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.RequiresApproval.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.SourceId.get -> string?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem.TargetResource.get -> string!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind.Conflict = 2 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind.LossyAction = 3 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind.RemoteChange = 1 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind.SourceChange = 0 -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemKind
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemResult
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemResult.DecisionReceipt.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncDecisionReceipt!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemResult.Exception.get -> System.Exception?
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemResult.Item.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItemResult.Status.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyStatus
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncOperation
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.CanApply.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.HasConflicts.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.HasLossyActions.get -> bool
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem!>!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.Policy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceTrackedChange
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceTrackedChange.Change.get -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChange!
+OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceTrackedChange.Source.get -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeSource!
+OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationAction.Fail = 5 -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationAction.Flatten = 3 -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationAction.None = 0 -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationAction.Preserve = 1 -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationAction.Rasterize = 4 -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationAction.Skip = 2 -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationNotice
+OfficeIMO.GoogleWorkspace.TranslationNotice.Action.get -> OfficeIMO.GoogleWorkspace.TranslationAction
+OfficeIMO.GoogleWorkspace.TranslationNotice.Code.get -> string!
+OfficeIMO.GoogleWorkspace.TranslationNotice.Count.get -> int
+OfficeIMO.GoogleWorkspace.TranslationNotice.Feature.get -> string!
+OfficeIMO.GoogleWorkspace.TranslationNotice.Message.get -> string!
+OfficeIMO.GoogleWorkspace.TranslationNotice.Path.get -> string!
+OfficeIMO.GoogleWorkspace.TranslationNotice.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.GoogleWorkspace.TranslationNotice.TargetId.get -> string?
+OfficeIMO.GoogleWorkspace.TranslationNotice.TranslationNotice(string! path, string! feature, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, string! code, OfficeIMO.GoogleWorkspace.TranslationAction action, int count, string? targetId) -> void
+OfficeIMO.GoogleWorkspace.TranslationReport
+OfficeIMO.GoogleWorkspace.TranslationReport.Add(OfficeIMO.OfficeDiagnosticSeverity severity, string! feature, string! message, string! path = "", string? code = null, OfficeIMO.GoogleWorkspace.TranslationAction action = OfficeIMO.GoogleWorkspace.TranslationAction.None, int count = 1, string? targetId = null) -> void
+OfficeIMO.GoogleWorkspace.TranslationReport.AddUnique(OfficeIMO.OfficeDiagnosticSeverity severity, string! feature, string! message, string! path = "", string? code = null, OfficeIMO.GoogleWorkspace.TranslationAction action = OfficeIMO.GoogleWorkspace.TranslationAction.None, int count = 1, string? targetId = null) -> void
+OfficeIMO.GoogleWorkspace.TranslationReport.CreateReadOnlySnapshot() -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.GoogleWorkspace.TranslationReport.HasErrors.get -> bool
+OfficeIMO.GoogleWorkspace.TranslationReport.HasWarnings.get -> bool
+OfficeIMO.GoogleWorkspace.TranslationReport.Notices.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.TranslationNotice!>!
+OfficeIMO.GoogleWorkspace.TranslationReport.TranslationReport() -> void
+OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode.Flatten = 1 -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode.Rasterize = 2 -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode.Skip = 0 -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.DefaultFileFields = "id,name,mimeType,driveId,parents,webViewLink,webContentLink,modifiedTime,createdTime,version,size,trashed,capabilities(canDownload,canEdit,canMoveItemWithinDrive,canMoveItemOutOfDrive,canDelete,canShare,canComment)" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.Document = "application/vnd.google-apps.document" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.Folder = "application/vnd.google-apps.folder" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.MicrosoftExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.MicrosoftPowerPoint = "application/vnd.openxmlformats-officedocument.presentationml.presentation" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.MicrosoftWord = "application/vnd.openxmlformats-officedocument.wordprocessingml.document" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.Presentation = "application/vnd.google-apps.presentation" -> string!
+const OfficeIMO.GoogleWorkspace.Drive.GoogleDriveMimeTypes.Spreadsheet = "application/vnd.google-apps.spreadsheet" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.AmbiguousMutation = "WORKSPACE.MUTATION.OUTCOME_AMBIGUOUS" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.ApiRetry = "WORKSPACE.API.RETRY" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.AuthenticationFailed = "WORKSPACE.AUTH.FAILED" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.RequestCanceled = "WORKSPACE.REQUEST.CANCELED" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.RequestFailed = "WORKSPACE.REQUEST.FAILED" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.RequestTimedOut = "WORKSPACE.REQUEST.TIMED_OUT" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.ResourceAbsentForCreateRevision = "resource-absent-for-create" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceReceiptPersistenceException.ExceptionDataKey = "OfficeIMO.GoogleWorkspace.ReceiptPersistenceFailure" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.Documents = "https://www.googleapis.com/auth/documents" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.DocumentsReadonly = "https://www.googleapis.com/auth/documents.readonly" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.Drive = "https://www.googleapis.com/auth/drive" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.DriveFile = "https://www.googleapis.com/auth/drive.file" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.DriveMetadata = "https://www.googleapis.com/auth/drive.metadata" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.DriveMetadataReadonly = "https://www.googleapis.com/auth/drive.metadata.readonly" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.DriveReadonly = "https://www.googleapis.com/auth/drive.readonly" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.Presentations = "https://www.googleapis.com/auth/presentations" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.PresentationsReadonly = "https://www.googleapis.com/auth/presentations.readonly" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.Spreadsheets = "https://www.googleapis.com/auth/spreadsheets" -> string!
+const OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.SpreadsheetsReadonly = "https://www.googleapis.com/auth/spreadsheets.readonly" -> string!
+override OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.ToString() -> string!
+override OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.ToString() -> string!
+override OfficeIMO.GoogleWorkspace.TranslationReport.HasLoss.get -> bool
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent.DriveId(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions! googleDriveChangeListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent.Fields(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions! googleDriveChangeListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent.IncludeCorpusRemovals(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions! googleDriveChangeListOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent.IncludeItemsFromAllDrives(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions! googleDriveChangeListOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent.IncludeRemoved(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions! googleDriveChangeListOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptionsFluent.PageSize(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions! googleDriveChangeListOptions, int value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveChangeListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient.GetRequiredScopes(OfficeIMO.GoogleWorkspace.Drive.GoogleDriveOperation operation) -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.DefaultMaxDownloadBytes.get -> long
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.ForFileAuthoring() -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions.ForFileAuthoring(bool supportsAllDrives) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptionsFluent.MaxDownloadBytes(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions! googleDriveClientOptions, long value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptionsFluent.ReadScopes(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions! googleDriveClientOptions, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptionsFluent.SupportsAllDrives(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions! googleDriveClientOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptionsFluent.WriteScopes(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions! googleDriveClientOptions, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClientOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint.Parse(string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveDownloadCheckpoint!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.DriveId(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.Fields(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.IncludeItemsFromAllDrives(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.OrderBy(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.PageSize(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, int value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.PageToken(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.Query(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptionsFluent.Spaces(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions! googleDriveListOptions, string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveListOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.AllowFileDiscovery(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, bool? value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.Domain(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.EmailAddress(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.EmailMessage(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.Role(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.SendNotificationEmail(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptionsFluent.Type(this OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions! googleDrivePermissionCreateOptions, string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDrivePermissionCreateOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint.Parse(string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveResumableUploadCheckpoint!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease.CreatePublicReadLeaseAsync(OfficeIMO.GoogleWorkspace.Drive.GoogleDriveClient! client, byte[]! content, OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! options, OfficeIMO.GoogleWorkspace.TranslationReport? report = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTemporaryContentLease!>!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent.ContentType(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! googleDriveUploadOptions, string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent.ConvertToGoogleMimeType(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! googleDriveUploadOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent.Name(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! googleDriveUploadOptions, string! value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent.ParentId(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! googleDriveUploadOptions, string? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent.Progress(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! googleDriveUploadOptions, System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>? value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions!
+static OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptionsFluent.ResumableChunkSize(this OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions! googleDriveUploadOptions, int value) -> OfficeIMO.GoogleWorkspace.Drive.GoogleDriveUploadOptions!
+static OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.FromFile(string! serviceAccountJsonPath, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions = null) -> OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource!
+static OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource.FromJson(string! serviceAccountJson, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions = null) -> OfficeIMO.GoogleWorkspace.GoogleServiceAccountCredentialSource!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken.FromVerifiedCredential(string! accessToken, System.DateTimeOffset expiresAt, OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding! credentialBinding) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceAccessToken!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceApiErrorFormatter.Format(string! responseBody) -> string?
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceCheckpointFormat.Format(System.FormattableString! value) -> string!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticCodes.Resolve(string? code, string? feature) -> string!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticsExtensions.ToDiagnosticEntries(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException! exception) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticsExtensions.ToDiagnosticEntries(this OfficeIMO.GoogleWorkspace.TranslationReport! report) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiagnosticEntry!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureDiagnostics.CreateAmbiguousMutationFailure(string! operationName, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions, OfficeIMO.GoogleWorkspace.TranslationReport! report, OfficeIMO.GoogleWorkspace.GoogleWorkspaceAmbiguousMutationException! exception) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureDiagnostics.CreateApiFailure(string! operationName, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.Exception! exception) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureDiagnostics.CreateCanceledFailure(string! operationName, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.OperationCanceledException! exception) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportCanceledException!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureDiagnostics.CreateRequestTimeoutFailure(string! operationName, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions? sessionOptions, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.Threading.Tasks.TaskCanceledException! exception) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFailureDiagnostics.CreateTokenAcquisitionFailure(string! operationName, System.Collections.Generic.IReadOnlyList<string!>! scopes, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.GoogleWorkspace.TranslationReport! report, System.Exception! exception) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceExportException!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicyFluent.AcceptedDiagnosticCode(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! googleWorkspaceFidelityPolicy, string! item) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicyFluent.AcceptedDiagnosticCodes(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! googleWorkspaceFidelityPolicy, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicyFluent.PreflightMode(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! googleWorkspaceFidelityPolicy, OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflightMode value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy.ExplicitlyUnversionedRevision(string! reason) -> string!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspacePreflight.Validate(OfficeIMO.GoogleWorkspace.TranslationReport! report, OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! policy) -> void
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions.FromSessionOptions(OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! options) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryPolicy.SendAsync(System.Net.Http.HttpClient! client, System.Func<System.Net.Http.HttpRequestMessage!>! requestFactory, OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions! retryOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety requestSafety, System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent!>? onRetry = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryPolicy.SendAsync(System.Net.Http.HttpClient! client, System.Func<System.Net.Http.HttpRequestMessage!>! requestFactory, OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryOptions! retryOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceRequestSafety requestSafety, System.TimeSpan requestTimeout, System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceRetryEvent!>? onRetry = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition.HttpEntityTag.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition.PayloadRevision(string! expectedRevision) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition.ResumableSessionState(string! expectedState) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition.Unavailable.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceRevisionPrecondition!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.DocsAuthoring.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.SheetsAuthoring.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.SlidesAuthoring.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceScopeCatalog.WorkspaceAuthoring.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.ApplicationName(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string! value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.Configure(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!>! configure) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.DefaultDriveId(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.DefaultFolderId(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.ExpectedAccount(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.HttpClient(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.Action<System.Net.Http.HttpClient!>! configure) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.HttpClient(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.Net.Http.HttpClient? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.MaxRetryCount(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, int value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.MaxRetryElapsedTime(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.TimeSpan value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.QuotaProject(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.QuotaUser(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.RateLimitPolicy(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceRateLimitPolicy value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.RequestTimeout(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.TimeSpan value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.RetryBaseDelay(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.TimeSpan value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.RetryMaxDelay(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, System.TimeSpan value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.SubjectUser(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, string? value) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptionsFluent.UseDomainWideDelegation(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions! googleWorkspaceSessionOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceSessionOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.ContinueOnSourceFailure(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.IncludeCorpusRemovals(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.IncludeRemoved(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.MaxChangesPerSource(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, int value) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.MaxPagesPerSource(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, int value) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.MaxTotalChanges(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, int value) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.PageSize(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, int value) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.SharedDriveId(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, string! item) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptionsFluent.SharedDriveIds(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions! googleWorkspaceChangeReadOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceChangeReadOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptionsFluent.ApprovedLossyItemId(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions! googleWorkspaceSyncApplyOptions, string! item) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptionsFluent.ApprovedLossyItemIds(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions! googleWorkspaceSyncApplyOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptionsFluent.ContinueOnError(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions! googleWorkspaceSyncApplyOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptionsFluent.DryRun(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions! googleWorkspaceSyncApplyOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptionsFluent.ReturnPartialResultOnCancellation(this OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions! googleWorkspaceSyncApplyOptions, bool value = true) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncExecutor.ApplyAsync(OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan! plan, OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncOperation! operation, OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncApplyResult!>!
+static OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan.Create(System.Collections.Generic.IEnumerable<OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem!>! items, OfficeIMO.GoogleWorkspace.GoogleWorkspaceOperationPolicy! policy, OfficeIMO.GoogleWorkspace.TranslationReport? report = null) -> OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncPlan!
+virtual OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBindingResolver.Invoke(string! accessToken, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.GoogleWorkspace.GoogleWorkspaceCredentialBinding!>!
+virtual OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncOperation.Invoke(OfficeIMO.GoogleWorkspace.Sync.GoogleWorkspaceSyncItem! item, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

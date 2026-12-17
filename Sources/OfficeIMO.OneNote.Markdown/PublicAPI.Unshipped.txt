@@ -1,0 +1,59 @@
+#nullable enable
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownConversionReport
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.Markdown.OneNoteMarkdownDiagnostic!>!
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownDiagnostic
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownDiagnostic.Code.get -> string!
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownDiagnostic.Message.get -> string!
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownDiagnostic.Source.get -> string!
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.AssetUriResolver.get -> System.Func<OfficeIMO.OneNote.OneNoteBinaryElement!, string?>?
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.AssetUriResolver.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.Clone() -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.HeadingLevel.get -> int
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.HeadingLevel.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.ImageExportMode.get -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.ImageExportMode.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.IncludeConflictPages.get -> bool
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.IncludeConflictPages.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.IncludeVersionHistory.get -> bool
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.IncludeVersionHistory.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.LinkPagesWithinExport.get -> bool
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.LinkPagesWithinExport.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.MaxContentDepth.get -> int
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.MaxContentDepth.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.MaxPageRelationshipDepth.get -> int
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.MaxPageRelationshipDepth.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.MaxSectionGroupDepth.get -> int
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.MaxSectionGroupDepth.set -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions.OneNoteMarkdownExportOptions() -> void
+OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent
+OfficeIMO.OneNote.Markdown.OneNoteTextProjection
+override OfficeIMO.OneNote.Markdown.OneNoteMarkdownConversionReport.HasLoss.get -> bool
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.OneNote.OneNoteNotebook! notebook, System.IO.Stream! stream, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.OneNote.OneNoteNotebook! notebook, string! path, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.OneNote.OneNoteSection! section, System.IO.Stream! stream, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.OneNote.OneNoteSection! section, string! path, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.OneNote.OneNoteNotebook! notebook, System.IO.Stream! stream, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.OneNote.OneNoteNotebook! notebook, string! path, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.OneNote.OneNoteSection! section, System.IO.Stream! stream, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.OneNote.OneNoteSection! section, string! path, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.OneNote.OneNoteNotebook! notebook, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.OneNote.OneNoteSection! section, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.OneNote.OneNoteNotebook! notebook, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.OneNote.OneNoteSection! section, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.Configure(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, System.Action<OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!>! configure) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.HeadingLevel(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, int value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.ImageExportMode(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, OfficeIMO.OfficeImageExportMode value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.IncludeConflictPages(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, bool value = true) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.IncludeVersionHistory(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, bool value = true) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.LinkPagesWithinExport(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, bool value = true) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.MaxContentDepth(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, int value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, long value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.MaxPageRelationshipDepth(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, int value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.MaxSectionGroupDepth(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, int value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptionsFluent.Progress(this OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! oneNoteMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+static OfficeIMO.OneNote.Markdown.OneNoteTextProjection.Normalize(string? value) -> string!

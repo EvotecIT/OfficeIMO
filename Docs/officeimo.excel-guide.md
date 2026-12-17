@@ -139,7 +139,7 @@ using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", th
 record LogEvent(DateTime Time, string Level, string Message);
 ```
 
-`WriteTable` also takes an `IAsyncEnumerable<T>`, a `DataTable` or an `IDataReader`. The file is published when the writer is disposed.
+`WriteTable` also takes a `DataTable` or an `IDataReader`, and `WriteTableAsync` takes an `IAsyncEnumerable<T>`. The file is published when the writer is disposed.
 
 The same writer supports binary formats with an explicit format argument. A typed callback writes scalar values directly to native records:
 
@@ -437,8 +437,8 @@ ExcelDataSetImportResult written = writer.WriteTable("Events", events);
 Console.WriteLine($"{written.RowCount} rows written to {written.SheetName}!{written.Range}");
 ```
 
-`WriteTable` also accepts an `IAsyncEnumerable<T>` (await the returned task),
-`DataTable`, or forward-only `IDataReader`. Each call returns the final sheet and table names, occupied range, row count and column count. Readers remain caller-owned. An
+`WriteTable` also accepts a `DataTable` or forward-only `IDataReader`, and
+`WriteTableAsync` writes an `IAsyncEnumerable<T>`. Each call returns the final sheet and table names, occupied range, row count and column count. Readers remain caller-owned. An
 explicit header list and row callback supports schemas without reflection. Each
 call creates another worksheet; each source is consumed once. Dispose completes
 the package. File destinations are replaced atomically after successful output;
@@ -2539,13 +2539,13 @@ using (var writer = ExcelDocument.CreateWriter("large-export.xlsx",
 }
 ```
 
-`WriteTable` accepts `IEnumerable<T>`, `IAsyncEnumerable<T>`, `DataTable`, or an
-open `IDataReader`. The caller retains ownership of a supplied reader. Use an
+`WriteTable` accepts `IEnumerable<T>`, `DataTable`, or an open `IDataReader`;
+`WriteTableAsync` accepts `IAsyncEnumerable<T>`. The caller retains ownership of a supplied reader. Use an
 explicit schema and callback to select columns or avoid property reflection:
 
 ```csharp
 using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
-    await writer.WriteTable("Events", GetRowsAsync(cancellationToken),
+    await writer.WriteTableAsync("Events", GetRowsAsync(cancellationToken),
         new[] { "Id", "Name", "Created", "Active" },
         static (row, item) => row.Write(item.Id).Write(item.Name)
             .Write(item.Created).Write(item.Active), cancellationToken);

@@ -1,0 +1,22 @@
+#nullable enable
+OfficeIMO.Reader.Opml.OfficeDocumentReaderBuilderOpmlExtensions
+OfficeIMO.Reader.Opml.ReaderOpmlOptions
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.ConversionOptions.get -> OfficeIMO.Opml.OpmlConversionOptions!
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.ConversionOptions.set -> void
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.IncludeDiagnostics.get -> bool
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.IncludeDiagnostics.set -> void
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.LoadOptions.get -> OfficeIMO.Opml.OpmlLoadOptions!
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.ReaderOpmlOptions() -> void
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.ValidationOptions.get -> OfficeIMO.Opml.OpmlValidationOptions!
+OfficeIMO.Reader.Opml.ReaderOpmlOptions.ValidationOptions.set -> void
+OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent
+const OfficeIMO.Reader.Opml.OfficeDocumentReaderBuilderOpmlExtensions.HandlerId = "officeimo.reader.opml" -> string!
+static OfficeIMO.Reader.Opml.OfficeDocumentReaderBuilderOpmlExtensions.AddOpmlHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Opml.ReaderOpmlOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.ConversionOptions(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, OfficeIMO.Opml.OpmlConversionOptions! value) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.ConversionOptions(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, System.Action<OfficeIMO.Opml.OpmlConversionOptions!>! configure) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.IncludeDiagnostics(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, bool value = true) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, OfficeIMO.Opml.OpmlLoadOptions! value) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, System.Action<OfficeIMO.Opml.OpmlLoadOptions!>! configure) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.ValidationOptions(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, OfficeIMO.Opml.OpmlValidationOptions! value) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!
+static OfficeIMO.Reader.Opml.ReaderOpmlOptionsFluent.ValidationOptions(this OfficeIMO.Reader.Opml.ReaderOpmlOptions! readerOpmlOptions, System.Action<OfficeIMO.Opml.OpmlValidationOptions!>! configure) -> OfficeIMO.Reader.Opml.ReaderOpmlOptions!

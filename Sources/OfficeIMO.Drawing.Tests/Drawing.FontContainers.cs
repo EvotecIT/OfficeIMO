@@ -131,7 +131,7 @@ public sealed class DrawingFontContainerTests {
         Assert.NotEqual(0U, ReadUInt32(openType, FindTableOffset(openType, "head") + 8));
         var fonts = new OfficeFontFaceCollection().Add("WOFF Demo", woff);
         Assert.Single(fonts.Faces);
-        Assert.Equal(OfficeFontContainerFormat.OpenType, OfficeFontContainerDecoder.Detect(fonts.Faces[0].Data));
+        Assert.Equal(OfficeFontContainerFormat.OpenType, OfficeFontContainerDecoder.Detect(fonts.Faces[0].Bytes));
     }
 
     [Fact]

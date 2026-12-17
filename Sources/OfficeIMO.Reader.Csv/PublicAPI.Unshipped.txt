@@ -1,0 +1,19 @@
+#nullable enable
+OfficeIMO.Reader.Csv.OfficeDocumentReaderBuilderCsvExtensions
+OfficeIMO.Reader.Csv.ReaderCsvOptions
+OfficeIMO.Reader.Csv.ReaderCsvOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Csv.ReaderCsvOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Csv.ReaderCsvOptions.HasHeaderRow.get -> bool
+OfficeIMO.Reader.Csv.ReaderCsvOptions.HasHeaderRow.set -> void
+OfficeIMO.Reader.Csv.ReaderCsvOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.Csv.ReaderCsvOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.Csv.ReaderCsvOptions.MaxColumns.get -> int
+OfficeIMO.Reader.Csv.ReaderCsvOptions.MaxColumns.set -> void
+OfficeIMO.Reader.Csv.ReaderCsvOptions.ReaderCsvOptions() -> void
+OfficeIMO.Reader.Csv.ReaderCsvOptionsFluent
+const OfficeIMO.Reader.Csv.OfficeDocumentReaderBuilderCsvExtensions.HandlerId = "officeimo.reader.csv" -> string!
+static OfficeIMO.Reader.Csv.OfficeDocumentReaderBuilderCsvExtensions.AddCsvHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Csv.ReaderCsvOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Csv.ReaderCsvOptionsFluent.ChunkRows(this OfficeIMO.Reader.Csv.ReaderCsvOptions! readerCsvOptions, int value) -> OfficeIMO.Reader.Csv.ReaderCsvOptions!
+static OfficeIMO.Reader.Csv.ReaderCsvOptionsFluent.HasHeaderRow(this OfficeIMO.Reader.Csv.ReaderCsvOptions! readerCsvOptions, bool value = true) -> OfficeIMO.Reader.Csv.ReaderCsvOptions!
+static OfficeIMO.Reader.Csv.ReaderCsvOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.Csv.ReaderCsvOptions! readerCsvOptions, bool value = true) -> OfficeIMO.Reader.Csv.ReaderCsvOptions!
+static OfficeIMO.Reader.Csv.ReaderCsvOptionsFluent.MaxColumns(this OfficeIMO.Reader.Csv.ReaderCsvOptions! readerCsvOptions, int value) -> OfficeIMO.Reader.Csv.ReaderCsvOptions!

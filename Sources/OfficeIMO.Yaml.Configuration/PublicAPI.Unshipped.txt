@@ -1,0 +1,24 @@
+#nullable enable
+Microsoft.Extensions.Configuration.YamlConfigurationExtensions
+OfficeIMO.Yaml.Configuration.YamlConfigurationProvider
+OfficeIMO.Yaml.Configuration.YamlConfigurationProvider.YamlConfigurationProvider(OfficeIMO.Yaml.Configuration.YamlConfigurationSource! source) -> void
+OfficeIMO.Yaml.Configuration.YamlConfigurationSource
+OfficeIMO.Yaml.Configuration.YamlConfigurationSource.LoadOptions.get -> OfficeIMO.Yaml.YamlLoadOptions?
+OfficeIMO.Yaml.Configuration.YamlConfigurationSource.LoadOptions.set -> void
+OfficeIMO.Yaml.Configuration.YamlConfigurationSource.YamlConfigurationSource() -> void
+OfficeIMO.Yaml.Configuration.YamlStreamConfigurationProvider
+OfficeIMO.Yaml.Configuration.YamlStreamConfigurationProvider.YamlStreamConfigurationProvider(OfficeIMO.Yaml.Configuration.YamlStreamConfigurationSource! source) -> void
+OfficeIMO.Yaml.Configuration.YamlStreamConfigurationSource
+OfficeIMO.Yaml.Configuration.YamlStreamConfigurationSource.LoadOptions.get -> OfficeIMO.Yaml.YamlLoadOptions?
+OfficeIMO.Yaml.Configuration.YamlStreamConfigurationSource.LoadOptions.set -> void
+OfficeIMO.Yaml.Configuration.YamlStreamConfigurationSource.YamlStreamConfigurationSource() -> void
+override OfficeIMO.Yaml.Configuration.YamlConfigurationProvider.Load(System.IO.Stream! stream) -> void
+override OfficeIMO.Yaml.Configuration.YamlConfigurationSource.Build(Microsoft.Extensions.Configuration.IConfigurationBuilder! builder) -> Microsoft.Extensions.Configuration.IConfigurationProvider!
+override OfficeIMO.Yaml.Configuration.YamlStreamConfigurationProvider.Load(System.IO.Stream! stream) -> void
+override OfficeIMO.Yaml.Configuration.YamlStreamConfigurationSource.Build(Microsoft.Extensions.Configuration.IConfigurationBuilder! builder) -> Microsoft.Extensions.Configuration.IConfigurationProvider!
+static Microsoft.Extensions.Configuration.YamlConfigurationExtensions.AddYamlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, Microsoft.Extensions.FileProviders.IFileProvider? provider, string! path, bool optional, bool reloadOnChange) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.YamlConfigurationExtensions.AddYamlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, System.Action<OfficeIMO.Yaml.Configuration.YamlConfigurationSource!>? configureSource) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.YamlConfigurationExtensions.AddYamlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, string! path) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.YamlConfigurationExtensions.AddYamlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, string! path, bool optional) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.YamlConfigurationExtensions.AddYamlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, string! path, bool optional, bool reloadOnChange) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.YamlConfigurationExtensions.AddYamlStream(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, System.IO.Stream! stream) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!

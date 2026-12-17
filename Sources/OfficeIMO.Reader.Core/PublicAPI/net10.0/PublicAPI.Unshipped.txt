@@ -1,0 +1,4 @@
+#nullable enable
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateAsync(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateAsync(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateAsync(string! path, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Reader.ReaderChunk!>!

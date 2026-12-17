@@ -153,7 +153,7 @@ public partial class Excel {
                     .Write(TimeSpan.FromHours(30)).Write(index + 0.25m).Write((object)offset);
             }
             var result = asynchronous
-                ? await writer.WriteTable("Events", AsyncRows(), headers, WriteRow)
+                ? await writer.WriteTableAsync("Events", AsyncRows(), headers, WriteRow)
                 : writer.WriteTable("Events", rows, headers, WriteRow);
             Assert.Equal(("Events", (string?)null, "A1:H" + (rowCount + 1), rowCount, 8),
                 (result.SheetName, result.TableName, result.Range, result.RowCount, result.ColumnCount));

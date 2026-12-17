@@ -38,9 +38,9 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderText rawText = Assert.Single(raw.Pages[0].Visuals.OfType<HtmlRenderText>());
         HtmlRenderText pdfText = Assert.Single(converted.RenderResult!.Document.Pages[0].Visuals.OfType<HtmlRenderText>());
 
-        Assert.Contains(raw.Fonts.Faces, face => face.Data.SequenceEqual(data));
-        Assert.Contains(raw.Pages[0].CreateDrawing().Fonts.Faces, face => face.Data.SequenceEqual(data));
-        Assert.Contains(converted.RenderResult.Document.Fonts.Faces, face => face.Data.SequenceEqual(data));
+        Assert.Contains(raw.Fonts.Faces, face => face.Bytes.SequenceEqual(data));
+        Assert.Contains(raw.Pages[0].CreateDrawing().Fonts.Faces, face => face.Bytes.SequenceEqual(data));
+        Assert.Contains(converted.RenderResult.Document.Fonts.Faces, face => face.Bytes.SequenceEqual(data));
         Assert.Equal(rawText.TextAdvanceWidth, pdfText.TextAdvanceWidth);
         Assert.Equal(rawText.Y, pdfText.Y, 6);
         Assert.Equal("AA", PdfCore.PdfReadDocument.Open(converted.Value.ToBytes()).ExtractText().Trim());
@@ -61,7 +61,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlConversionDocument.Parse("<p style='margin:0;font:20px Arial'>A</p>"), options);
 
         OfficeFontFace face = Assert.Single(rendered.Pages[0].CreateDrawing().Fonts.Faces);
-        Assert.Equal(supplied, face.Data);
+        Assert.Equal(supplied, face.Bytes);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == "InstalledFontResolved");
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.FontMetricsEstimated);
     }
@@ -154,12 +154,12 @@ public sealed partial class HtmlRenderingTests {
         OfficeFontFace secondFace = Assert.Single(second.RenderResult!.Document.Fonts.Faces);
         Assert.Equal("First Alias", firstFace.FamilyName);
         Assert.Equal("Second Alias", secondFace.FamilyName);
-        Assert.Equal(expected, firstFace.Data);
-        Assert.Equal(expected, secondFace.Data);
+        Assert.Equal(expected, firstFace.Bytes);
+        Assert.Equal(expected, secondFace.Bytes);
         Assert.Same(firstFace.Program, secondFace.Program);
-        byte[] faceCopy = firstFace.Data;
+        byte[] faceCopy = firstFace.Bytes;
         Array.Clear(faceCopy, 0, faceCopy.Length);
-        Assert.Equal(expected, secondFace.Data);
+        Assert.Equal(expected, secondFace.Bytes);
         Assert.Equal("A", PdfCore.PdfReadDocument.Open(first.Value.ToBytes()).ExtractText().Trim());
         Assert.Equal("B", PdfCore.PdfReadDocument.Open(second.Value.ToBytes()).ExtractText().Trim());
     }

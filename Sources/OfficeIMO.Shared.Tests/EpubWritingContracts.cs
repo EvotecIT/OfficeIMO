@@ -23,7 +23,7 @@ public sealed class EpubWritingContracts {
         Assert.Equal("Hello, world! Zażółć", reopened.Chapters[1].Text);
         Assert.True(reopened.ReadSummary.IsComplete);
         Assert.Equal(2, reopened.TableOfContents.Count);
-        Assert.Contains(reopened.Resources, resource => resource.Id == "style" && resource.Data!.Length > 0);
+        Assert.Contains(reopened.Resources, resource => resource.Id == "style" && resource.Bytes!.Length > 0);
         Assert.False(result.Report.HasLoss);
         Assert.Equal(result.Bytes, book.Write().Bytes);
         AssertStoredLeadingMimetype(result.Bytes);
@@ -151,7 +151,7 @@ public sealed class EpubWritingContracts {
         Assert.Equal(new byte[] { 0x8c, 0xad, 0x2e, 0xf8, 0x7b, 0xca, 0x21, 0x58, 0x2e, 0x31, 0xf6, 0x1c, 0x4c, 0x0a, 0xa3, 0x5e, 0x06, 0x61, 0x3c, 0xec },
             ReadEntry(rekeyed, fontPath).Take(20));
         var read = new EpubLoadOptions { IncludeResourceData = true };
-        Assert.Equal(clear, EpubDocument.Load(new MemoryStream(rekeyed), read).Resources.Single(item => item.Id == "font").Data);
+        Assert.Equal(clear, EpubDocument.Load(new MemoryStream(rekeyed), read).Resources.Single(item => item.Id == "font").Bytes);
 
         var reopened = EpubPublication.Load(new MemoryStream(rekeyed));
         byte[] replacement = { 17, 47, 201 };
@@ -160,7 +160,7 @@ public sealed class EpubWritingContracts {
         Assert.NotEqual(replacement, ReadEntry(edited, fontPath));
         EpubResource font = EpubDocument.Load(new MemoryStream(edited), read).Resources.Single(item => item.Id == "font");
         Assert.True(font.WasDeobfuscated);
-        Assert.Equal(replacement, font.Data);
+        Assert.Equal(replacement, font.Bytes);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class EpubWritingContracts {
         EpubResource editedFont = EpubDocument.Load(new MemoryStream(edited),
             new EpubLoadOptions { IncludeResourceData = true }).Resources.Single(resource => resource.Id == "font");
         Assert.Equal(EpubEncryptionKind.AdobeFontObfuscation, editedFont.Encryption!.Kind);
-        Assert.Equal(replacement, editedFont.Data);
+        Assert.Equal(replacement, editedFont.Bytes);
     }
 
     [Fact]

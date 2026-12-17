@@ -1,0 +1,129 @@
+#nullable enable
+OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.BaseUri.get -> System.Uri?
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.BaseUri.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.BodyContentsOnly.get -> bool
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.BodyContentsOnly.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.Clone() -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.DocumentTransforms.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownDocumentTransform!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ElementBlockConverters.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ElementFilters.get -> System.Collections.Generic.IList<System.Func<OfficeIMO.Html.Dom.HtmlElement!, bool>!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.EscapeMarkdownLineStarts.get -> bool
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.EscapeMarkdownLineStarts.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ExcludeSelectors.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.HtmlMarkdownExportOptions() -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ImageDirectory.get -> string?
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ImageDirectory.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ImageExportMode.get -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ImageExportMode.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ImageFileNameGenerator.get -> System.Func<int, string!, string!>?
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ImageFileNameGenerator.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.InlineElementConverters.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ListingCardMetadataMode.get -> OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ListingCardMetadataMode.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.MaxDefinitionListEntryExpansions.get -> int
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.MaxDefinitionListEntryExpansions.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.MaxInputCharacters.get -> int?
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.MaxInputCharacters.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.MaxTableExpandedColumns.get -> int
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.MaxTableExpandedColumns.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.Output.get -> OfficeIMO.Markdown.MarkdownSaveOptions!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.Output.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.PassThroughTags.get -> System.Collections.Generic.ISet<string!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.RemoveScriptsAndStyles.get -> bool
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.RemoveScriptsAndStyles.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ResourceUrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy?
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.ResourceUrlPolicy.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.SmartHref.get -> bool
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.SmartHref.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.TagAliases.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.UnknownBlockHandling.get -> OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.UnknownBlockHandling.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.UnknownInlineHandling.get -> OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.UnknownInlineHandling.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.UrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.UrlPolicy.set -> void
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.VisualElementRoundTripHints.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.MarkdownVisualElementRoundTripHint!>!
+OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.ConvertChildNodesToBlocks() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.ConvertChildNodesToInlineSequence() -> OfficeIMO.Markdown.InlineSequence!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.ConvertNodesToBlocks(System.Collections.Generic.IEnumerable<OfficeIMO.Html.Dom.HtmlNode?>! nodes) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.ConvertNodesToInlineSequence(System.Collections.Generic.IEnumerable<OfficeIMO.Html.Dom.HtmlNode?>! nodes) -> OfficeIMO.Markdown.InlineSequence!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.Element.get -> OfficeIMO.Html.Dom.HtmlElement!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.NormalizeBlockText(string? value) -> string!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext.Options.get -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.Id.get -> string!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.MarkdownHtmlBlockConverter(string! id, string! name, System.Func<OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>?>! convert) -> void
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.Name.get -> string!
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.TryConvert(OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext! context) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>?
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.ConvertChildNodesToInlineSequence() -> OfficeIMO.Markdown.InlineSequence!
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.ConvertNodesToInlineSequence(System.Collections.Generic.IEnumerable<OfficeIMO.Html.Dom.HtmlNode?>? nodes) -> OfficeIMO.Markdown.InlineSequence!
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.Element.get -> OfficeIMO.Html.Dom.HtmlElement!
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.NormalizeInlineText(string? value) -> string!
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.Options.get -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter.Convert(OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext! context) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownInline!>?
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter.Id.get -> string!
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter.MarkdownHtmlInlineConverter(string! id, string! name, System.Func<OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownInline!>?>! converter) -> void
+OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter.Name.get -> string!
+OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode
+OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode.Preserve = 0 -> OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode
+OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode.SuppressInRepeatedCards = 1 -> OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode
+OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling.Bypass = 2 -> OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling.Drop = 1 -> OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling.Preserve = 0 -> OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling.Raise = 3 -> OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling
+static OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.CreateCommonMarkProfile() -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.CreateGitHubFlavoredMarkdownProfile() -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.CreateOfficeIMOProfile() -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.CreatePortableProfile() -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.BaseUri(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Uri? value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.BodyContentsOnly(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, bool value = true) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.Configure(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Action<OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!>! configure) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.DocumentTransform(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.IMarkdownDocumentTransform! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.DocumentTransforms(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownDocumentTransform!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ElementBlockConverter(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ElementBlockConverters(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ElementFilter(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Func<OfficeIMO.Html.Dom.HtmlElement!, bool>! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ElementFilters(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<System.Func<OfficeIMO.Html.Dom.HtmlElement!, bool>!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.EscapeMarkdownLineStarts(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, bool value = true) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ExcludeSelector(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, string! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ExcludeSelectors(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ImageDirectory(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, string? value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ImageExportMode(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.OfficeImageExportMode value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.InlineElementConverter(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.InlineElementConverters(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.Html.MarkdownHtmlInlineConverter!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ListingCardMetadataMode(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.Html.MarkdownHtmlListingCardMetadataMode value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.MaxDefinitionListEntryExpansions(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, int value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.MaxInputCharacters(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, int? value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, long value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.MaxTableExpandedColumns(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, int value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.Output(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.MarkdownSaveOptions! value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.Output(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Action<OfficeIMO.Markdown.MarkdownSaveOptions!>! configure) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.PassThroughTag(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, string! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.PassThroughTags(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.Progress(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.RemoveScriptsAndStyles(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, bool value = true) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ResourceUrlPolicy(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Html.HtmlUrlPolicy? value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.ResourceUrlPolicy(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.SmartHref(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, bool value = true) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.UnknownBlockHandling(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.UnknownInlineHandling(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.Html.MarkdownHtmlUnknownTagHandling value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.UrlPolicy(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.UrlPolicy(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.VisualElementRoundTripHint(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, OfficeIMO.Markdown.MarkdownVisualElementRoundTripHint! item) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+static OfficeIMO.Markdown.Html.HtmlMarkdownExportOptionsFluent.VisualElementRoundTripHints(this OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! htmlMarkdownExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownVisualElementRoundTripHint!>! items) -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!

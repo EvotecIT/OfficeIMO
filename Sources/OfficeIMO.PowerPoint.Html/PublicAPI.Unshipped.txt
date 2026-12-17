@@ -1,0 +1,115 @@
+#nullable enable
+OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.Clone() -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.HtmlPowerPointExportOptions() -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.HyperlinkUrlPolicy.get -> OfficeIMO.Html.HtmlUrlPolicy!
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.HyperlinkUrlPolicy.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportChartInventory.get -> bool
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportChartInventory.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportEditableLayoutRegions.get -> bool
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportEditableLayoutRegions.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportNotes.get -> bool
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportNotes.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportTables.get -> bool
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.ImportTables.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.IncludeImages.get -> bool
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.IncludeImages.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.Limits.get -> OfficeIMO.Html.HtmlImportLimits!
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.Limits.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.Mode.get -> OfficeIMO.Html.HtmlImportMode
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions.Mode.set -> void
+OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent
+OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Clone() -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.DocumentOutput.get -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.DocumentOutput.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.ExportProfile.get -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.ExportProfile.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Fonts.get -> OfficeIMO.Drawing.OfficeFontFaceCollection?
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Fonts.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Heading.get -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Heading.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeAdvancedEffects.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeAdvancedEffects.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeExtractionProof.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeExtractionProof.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeHiddenShapes.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeHiddenShapes.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeHiddenSlides.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeHiddenSlides.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeMasterInventory.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeMasterInventory.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeMedia.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeMedia.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeNotes.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeNotes.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeRenderDiagnostics.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeRenderDiagnostics.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeSmartArt.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeSmartArt.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeTables.get -> bool
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.IncludeTables.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.PowerPointHtmlExportOptions() -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.SlideHeadings.get -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.SlideHeadings.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Style.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions.Theme.set -> void
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile.SemanticSlides = 0 -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile
+OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile.VisualReview = 1 -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointConverterExtensions.ToPowerPointAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.PowerPoint.PowerPointDocument!>!>!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.Configure(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, System.Action<OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!>! configure) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.FileConflict(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.HyperlinkUrlPolicy(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.HyperlinkUrlPolicy(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.ImportChartInventory(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.ImportEditableLayoutRegions(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.ImportNotes(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.ImportTables(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.IncludeImages(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.Limits(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, OfficeIMO.Html.HtmlImportLimits! value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.Limits(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, System.Action<OfficeIMO.Html.HtmlImportLimits!>! configure) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.LossPolicy(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.MaxOutputBytes(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, long value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.Mode(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, OfficeIMO.Html.HtmlImportMode value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions! htmlPowerPointExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, System.IO.Stream! stream, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, string! path, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, System.IO.Stream! stream, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, string! path, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.ToHtml(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Configure(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, System.Action<OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!>! configure) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeHtmlDocumentOptions! value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, System.Action<OfficeIMO.OfficeHtmlDocumentOptions!>! configure) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.ExportProfile(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.PowerPoint.Html.PowerPointHtmlExportProfile value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.FileConflict(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Fonts(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.Drawing.OfficeFontFaceCollection? value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Fonts(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Heading(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeHeadingMode value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeAdvancedEffects(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeExtractionProof(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeHiddenShapes(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeHiddenSlides(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeMasterInventory(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeMedia(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeNotes(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeRenderDiagnostics(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeSmartArt(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.IncludeTables(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, bool value = true) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, long value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.SlideHeadings(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeHeadingMode value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Style(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!
+static OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptionsFluent.Theme(this OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions! powerPointHtmlExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions!

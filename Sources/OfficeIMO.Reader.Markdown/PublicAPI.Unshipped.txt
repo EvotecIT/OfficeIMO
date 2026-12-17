@@ -1,0 +1,15 @@
+#nullable enable
+OfficeIMO.Reader.Markdown.OfficeDocumentReaderBuilderMarkdownExtensions
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptions
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.ChunkByHeadings.get -> bool
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.ChunkByHeadings.set -> void
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.LoadOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptions.ReaderMarkdownOptions() -> void
+OfficeIMO.Reader.Markdown.ReaderMarkdownOptionsFluent
+const OfficeIMO.Reader.Markdown.OfficeDocumentReaderBuilderMarkdownExtensions.HandlerId = "officeimo.reader.markdown" -> string!
+static OfficeIMO.Reader.Markdown.OfficeDocumentReaderBuilderMarkdownExtensions.AddMarkdownHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Markdown.ReaderMarkdownOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Markdown.OfficeDocumentReaderBuilderMarkdownExtensions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Reader.Markdown.ReaderMarkdownOptionsFluent.ChunkByHeadings(this OfficeIMO.Reader.Markdown.ReaderMarkdownOptions! readerMarkdownOptions, bool value = true) -> OfficeIMO.Reader.Markdown.ReaderMarkdownOptions!
+static OfficeIMO.Reader.Markdown.ReaderMarkdownOptionsFluent.LoadOptions(this OfficeIMO.Reader.Markdown.ReaderMarkdownOptions! readerMarkdownOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Reader.Markdown.ReaderMarkdownOptions!
+static OfficeIMO.Reader.Markdown.ReaderMarkdownOptionsFluent.LoadOptions(this OfficeIMO.Reader.Markdown.ReaderMarkdownOptions! readerMarkdownOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Reader.Markdown.ReaderMarkdownOptions!

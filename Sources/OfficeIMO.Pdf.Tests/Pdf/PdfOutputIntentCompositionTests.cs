@@ -84,7 +84,7 @@ public sealed class PdfOutputIntentCompositionTests {
         page.AddText("Opacity proof", 6, 68, 116, 22, new OfficeFontInfo("Ancestor Font", 14));
         var parent = new OfficeDrawing(128, 96).AddDrawing(page, 0, 0);
         OfficeRasterImage withoutAncestor = OfficeDrawingRasterRenderer.Render(parent);
-        parent.Fonts.Add("Ancestor Font", page.Fonts.Faces[0].Data);
+        parent.Fonts.Add("Ancestor Font", page.Fonts.Faces[0].Bytes);
         OfficeRasterImage expected = OfficeDrawingRasterRenderer.Render(parent);
         Assert.False(withoutAncestor.GetPixels().SequenceEqual(expected.GetPixels()));
 

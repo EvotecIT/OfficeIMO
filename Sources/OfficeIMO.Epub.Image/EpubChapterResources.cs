@@ -12,7 +12,7 @@ internal sealed class EpubChapterResources {
             cancellationToken.ThrowIfCancellationRequested();
             if (resource.IsRemote || _resources.ContainsKey(resource.Path)) continue;
             _resources.Add(resource.Path, new Lazy<HtmlResolvedResource?>(() =>
-                resource.Data is { Length: > 0 } bytes
+                resource.Bytes is { Length: > 0 } bytes
                     ? HtmlResolvedResource.FromOwnedBytes(bytes, resource.MediaType ?? "application/octet-stream")
                     : null));
         }

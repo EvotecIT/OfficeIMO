@@ -1,0 +1,212 @@
+#nullable enable
+OfficeIMO.Html.Pdf.HtmlImageExportExtensions
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityIssue
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityIssue.Code.get -> string!
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityIssue.Message.get -> string!
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityIssue.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidationResult
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidationResult.IsValid.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidationResult.Issues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Pdf.HtmlPdfAccessibilityIssue!>!
+OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidator
+OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions
+OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.AutoFitWidePrintContent.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.AutoFitWidePrintContent.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.Clone() -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.HtmlPdfExportOptions() -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.HtmlPdfExportOptions(OfficeIMO.Html.HtmlRenderOptions! renderOptions) -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.InteractiveFormControls.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.InteractiveFormControls.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.MathMlSourceModificationDate.get -> System.DateTimeOffset?
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.MathMlSourceModificationDate.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.MaxOutlinedTextCharactersPerRun.get -> int
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.MaxOutlinedTextCharactersPerRun.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.MaxOutlinedTextPathCommands.get -> int
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.MaxOutlinedTextPathCommands.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.PrintLayoutWidthCssPixels.get -> double?
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.PrintLayoutWidthCssPixels.set -> void
+OfficeIMO.Html.Pdf.HtmlPdfExportOptions.ResourcePolicySummary.get -> OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary!
+OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent
+OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult
+OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult.RenderResult.get -> OfficeIMO.Html.HtmlRenderResult!
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowDataUris.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowDocumentFontEmbedding.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowEmbeddedPackageResources.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowLocalFileAccess.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowRemoteResourceResolution.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowSystemFontEmbedding.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.AllowedUrlSchemes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.HasResourceResolver.get -> bool
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.MaxConcurrentResourceLoads.get -> int
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.MaxResourceBytes.get -> long
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.MaxResourceCount.get -> int
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.MaxResourceRequests.get -> int
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.MaxStylesheetImportDepth.get -> int
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.MaxTotalResourceBytes.get -> long
+OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.ResourceTimeout.get -> System.TimeSpan
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.CreateDrawingFonts() -> OfficeIMO.Drawing.OfficeFontFaceCollection!
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.CreateHtmlOptions(OfficeIMO.Drawing.IOfficeTextShapingProvider? textShapingProvider = null) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.CreatePdfOptions(OfficeIMO.Drawing.IOfficeTextShapingProvider? textShapingProvider = null) -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.Fingerprint.get -> string!
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.FontFamilySubstitutions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFontFamilySubstitution!>!
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.FontPack.get -> OfficeIMO.Drawing.OfficeFontFallbackPack!
+OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.Id.get -> string!
+OfficeIMO.Html.Pdf.HtmlRenderResultArchiveExtensions
+OfficeIMO.Html.Pdf.HtmlRenderResultImageExtensions
+OfficeIMO.Html.Pdf.HtmlSiteBundlePdfExtensions
+OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Clone() -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.DocumentOutput.get -> OfficeIMO.OfficeHtmlDocumentOptions!
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.DocumentOutput.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.ImageExportMode.get -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.ImageExportMode.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeFormWidgets.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeFormWidgets.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeInlineEmphasis.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeInlineEmphasis.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeInvisibleTextInAppearanceOverlay.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeInvisibleTextInAppearanceOverlay.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeLinkAnnotations.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeLinkAnnotations.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeMetadata.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeMetadata.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeOutlines.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludeOutlines.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludePageContainers.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.IncludePageContainers.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.MaxAnnotationMatchWork.get -> long
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.MaxAnnotationMatchWork.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.MaxEmbeddedImageBytes.get -> long?
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.MaxEmbeddedImageBytes.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.MaxOutputCharacters.get -> int?
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.MaxOutputCharacters.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.PageSelector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.PageSelector.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.PdfHtmlExportOptions() -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Profile.get -> OfficeIMO.Html.Pdf.PdfHtmlProfile
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Profile.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.ReadOptions.get -> OfficeIMO.Pdf.PdfLoadOptions!
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.ReadOptions.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.SharedPageReadingOrder.get -> bool
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.SharedPageReadingOrder.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Style.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Style.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Html.Pdf.PdfHtmlExportOptions.Theme.set -> void
+OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent
+OfficeIMO.Html.Pdf.PdfHtmlProfile
+OfficeIMO.Html.Pdf.PdfHtmlProfile.PositionedReview = 1 -> OfficeIMO.Html.Pdf.PdfHtmlProfile
+OfficeIMO.Html.Pdf.PdfHtmlProfile.Semantic = 0 -> OfficeIMO.Html.Pdf.PdfHtmlProfile
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.DiagnosticGuarantees.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.DisplayName.get -> string!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.FidelityContract.get -> string!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.Id.get -> string!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.IntendedUse.get -> string!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.OutputArtifacts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.Pipeline.get -> string!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.PreservedSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.Profile.get -> OfficeIMO.Html.Pdf.PdfHtmlProfile
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.RendererBoundaries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.ReviewSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.SharedProfile.get -> OfficeIMO.Html.HtmlConversionProfile
+OfficeIMO.Html.Pdf.PdfHtmlProfileContract.UnsupportedScope.get -> string!
+OfficeIMO.Html.Pdf.PdfHtmlProfileContracts
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.ColorGlyphApproximated = "HtmlPdfColorGlyphApproximated" -> string!
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.FontOutlineBudgetApproximated = "HtmlPdfFontOutlineBudgetApproximated" -> string!
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.FontProgramOutlined = "HtmlPdfFontProgramOutlined" -> string!
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.ImagePayloadOmitted = "HtmlPdfImagePayloadOmitted" -> string!
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.ImageStaticFrameSelected = "HtmlPdfImageStaticFrameSelected" -> string!
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.RenderedFontFamilyLimitExceeded = "HtmlPdfRenderedFontFamilyLimitExceeded" -> string!
+const OfficeIMO.Html.Pdf.HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted = "HtmlPdfUnavailablePrivateUseGlyphOmitted" -> string!
+const OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.ArabicFallbackFontFamily = "Noto Sans Arabic" -> string!
+const OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.DefaultFontFamily = "Carlito" -> string!
+const OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.DefaultLayoutFontFamilies = "Carlito, 'OfficeIMO Japanese Common', 'Noto Sans Arabic', 'Noto Sans Symbols 2'" -> string!
+const OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.JapaneseFallbackFontFamily = "OfficeIMO Japanese Common" -> string!
+const OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.SymbolFallbackFontFamily = "Noto Sans Symbols 2" -> string!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.RenderImages(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.RenderImagesAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.SaveAsImage(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.SaveAsImage(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.SaveAsImageAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.SaveAsImageAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.SaveAsImages(this OfficeIMO.Html.HtmlConversionDocument! document, string! folderPath, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.SaveAsImagesAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! folderPath, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImage(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImageAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OfficeImageExportResult!>!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImages(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImagesAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToSvg(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToSvgAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidator.Validate(OfficeIMO.Html.HtmlConversionDocument! sourceDocument, byte[]! pdfBytes) -> OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidationResult!
+static OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidator.Validate(OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult! rendered, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidationResult!
+static OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidator.Validate(byte[]! pdfBytes) -> OfficeIMO.Html.Pdf.HtmlPdfAccessibilityValidationResult!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.RenderPdf(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.RenderPdfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult!>!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Html.Pdf.HtmlPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Html.Pdf.HtmlPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, System.IO.Stream! stream, OfficeIMO.Html.Pdf.HtmlPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, string! path, OfficeIMO.Html.Pdf.HtmlPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdf(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.Pdf.HtmlPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.Pdf.HtmlPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptions.ForImageExport(OfficeIMO.Html.HtmlRenderOptions? source) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.AutoFitWidePrintContent(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.Configure(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, System.Action<OfficeIMO.Html.Pdf.HtmlPdfExportOptions!>! configure) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflict(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.InteractiveFormControls(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.MathMlSourceModificationDate(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, System.DateTimeOffset? value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.MaxOutlinedTextCharactersPerRun(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, int value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.MaxOutlinedTextPathCommands(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, int value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, long value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.PrintLayoutWidthCssPixels(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, double? value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.Progress(this OfficeIMO.Html.Pdf.HtmlPdfExportOptions! htmlPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+static OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.From(OfficeIMO.Html.Pdf.HtmlPdfExportOptions! options) -> OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary!
+static OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile.Create(string! id, System.Func<string!, byte[]!>! readAsset) -> OfficeIMO.Html.Pdf.HtmlPortableBrowserFontProfile!
+static OfficeIMO.Html.Pdf.HtmlRenderResultArchiveExtensions.ExportArchive(this OfficeIMO.Html.HtmlRenderResult! result, OfficeIMO.Html.HtmlRenderArchiveOptions? archiveOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlRenderArchiveResult!
+static OfficeIMO.Html.Pdf.HtmlRenderResultImageExtensions.ToImage(this OfficeIMO.Html.HtmlRenderResult! result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+static OfficeIMO.Html.Pdf.HtmlRenderResultImageExtensions.ToImages(this OfficeIMO.Html.HtmlRenderResult! result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Html.Pdf.HtmlSiteBundlePdfExtensions.RenderPdf(this OfficeIMO.Html.HtmlSiteBundle! bundle, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult!
+static OfficeIMO.Html.Pdf.HtmlSiteBundlePdfExtensions.RenderPdfAsync(this OfficeIMO.Html.HtmlSiteBundle! bundle, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.Pdf.HtmlPdfRenderRequestResult!>!
+static OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.ToHtml(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Html.Pdf.PdfHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptions.CreatePositionedReviewProfile(OfficeIMO.OfficeHtmlStyle style = OfficeIMO.OfficeHtmlStyle.Report) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.Configure(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, System.Action<OfficeIMO.Html.Pdf.PdfHtmlExportOptions!>! configure) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficeHtmlDocumentOptions! value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, System.Action<OfficeIMO.OfficeHtmlDocumentOptions!>! configure) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.ImageExportMode(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficeImageExportMode value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludeFormWidgets(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludeInlineEmphasis(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludeInvisibleTextInAppearanceOverlay(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludeLinkAnnotations(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludeMetadata(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludeOutlines(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.IncludePageContainers(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.MaxAnnotationMatchWork(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, long value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.MaxEmbeddedImageBytes(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, long? value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, long value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.MaxOutputCharacters(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, int? value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.PageSelector(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.Profile(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.Html.Pdf.PdfHtmlProfile value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.Progress(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.ReadOptions(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.Pdf.PdfLoadOptions! value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.ReadOptions(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.SharedPageReadingOrder(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, bool value = true) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.Style(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlExportOptionsFluent.Theme(this OfficeIMO.Html.Pdf.PdfHtmlExportOptions! pdfHtmlExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Html.Pdf.PdfHtmlExportOptions!
+static OfficeIMO.Html.Pdf.PdfHtmlProfileContracts.All.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Pdf.PdfHtmlProfileContract!>!
+static OfficeIMO.Html.Pdf.PdfHtmlProfileContracts.Get(OfficeIMO.Html.Pdf.PdfHtmlProfile profile) -> OfficeIMO.Html.Pdf.PdfHtmlProfileContract!

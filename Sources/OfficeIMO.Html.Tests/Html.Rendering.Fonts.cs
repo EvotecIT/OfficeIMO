@@ -388,7 +388,7 @@ public sealed partial class HtmlRenderingTests {
 
         OfficeFontFace face = Assert.Single(rendered.Fonts.Faces);
         Assert.Equal("WoffDemo", face.FamilyName);
-        Assert.Equal(OfficeFontContainerFormat.OpenType, OfficeFontContainerDecoder.Detect(face.Data));
+        Assert.Equal(OfficeFontContainerFormat.OpenType, OfficeFontContainerDecoder.Detect(face.Bytes));
         Assert.True(rendered.Fonts.TryMeasureText(marker, 12D, "WoffDemo", OfficeFontStyle.Regular, out double width));
         Assert.True(width > 0D);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceContentTypeRejected);

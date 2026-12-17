@@ -1,0 +1,42 @@
+#nullable enable
+OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.Clone() -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.DrawingOptions.get -> OfficeIMO.Visio.VisioDrawingOptions!
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.DrawingOptions.set -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.Mode.get -> OfficeIMO.Visio.Pdf.VisioPdfProjectionMode
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.Mode.set -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.ProjectionOptions.get -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.ProjectionOptions.set -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.SourceName.get -> string?
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.SourceName.set -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.VisioOptions.get -> OfficeIMO.Visio.VisioDocumentProjectionOptions!
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.VisioOptions.set -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptions.VisioPdfExportOptions() -> void
+OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent
+OfficeIMO.Visio.Pdf.VisioPdfProjectionMode
+OfficeIMO.Visio.Pdf.VisioPdfProjectionMode.DiagramPages = 1 -> OfficeIMO.Visio.Pdf.VisioPdfProjectionMode
+OfficeIMO.Visio.Pdf.VisioPdfProjectionMode.SemanticReport = 0 -> OfficeIMO.Visio.Pdf.VisioPdfProjectionMode
+static OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Visio.VisioDocument! document, System.IO.Stream! stream, OfficeIMO.Visio.Pdf.VisioPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Visio.VisioDocument! document, string! path, OfficeIMO.Visio.Pdf.VisioPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Visio.VisioDocument! document, System.IO.Stream! stream, OfficeIMO.Visio.Pdf.VisioPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Visio.VisioDocument! document, string! path, OfficeIMO.Visio.Pdf.VisioPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(this OfficeIMO.Visio.VisioDocument! document, OfficeIMO.Visio.Pdf.VisioPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Visio.VisioDocument! document, OfficeIMO.Visio.Pdf.VisioPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.Configure(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, System.Action<OfficeIMO.Visio.Pdf.VisioPdfExportOptions!>! configure) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.DrawingOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.Visio.VisioDrawingOptions! value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.DrawingOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, System.Action<OfficeIMO.Visio.VisioDrawingOptions!>! configure) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.FileConflict(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, long value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.Mode(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.Visio.Pdf.VisioPdfProjectionMode value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.Progress(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.ProjectionOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.Pdf.ReaderPdfExportOptions! value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.ProjectionOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, System.Action<OfficeIMO.Pdf.ReaderPdfExportOptions!>! configure) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.SourceName(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, string? value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.VisioOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, OfficeIMO.Visio.VisioDocumentProjectionOptions! value) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!
+static OfficeIMO.Visio.Pdf.VisioPdfExportOptionsFluent.VisioOptions(this OfficeIMO.Visio.Pdf.VisioPdfExportOptions! visioPdfExportOptions, System.Action<OfficeIMO.Visio.VisioDocumentProjectionOptions!>! configure) -> OfficeIMO.Visio.Pdf.VisioPdfExportOptions!

@@ -1,0 +1,53 @@
+#nullable enable
+OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.Deepnote = 6 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.JupytextPercent = 1 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.MySTMarkdown = 3 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.PolyglotDib = 0 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.PowerShellScript = 8 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.Quarto = 2 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.RMarkdown = 4 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.RNotebookHtml = 5 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportFormat.Zeppelin = 7 -> OfficeIMO.Jupyter.Import.JupyterImportFormat
+OfficeIMO.Jupyter.Import.JupyterImportOptions
+OfficeIMO.Jupyter.Import.JupyterImportOptions.DeepnoteNotebookId.get -> string?
+OfficeIMO.Jupyter.Import.JupyterImportOptions.DeepnoteNotebookId.set -> void
+OfficeIMO.Jupyter.Import.JupyterImportOptions.JupyterImportOptions() -> void
+OfficeIMO.Jupyter.Import.JupyterImportOptions.Limits.get -> OfficeIMO.Jupyter.JupyterLoadOptions!
+OfficeIMO.Jupyter.Import.JupyterImportOptions.Limits.set -> void
+OfficeIMO.Jupyter.Import.JupyterImportOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Jupyter.Import.JupyterImportOptions.OnReport.set -> void
+OfficeIMO.Jupyter.Import.JupyterImportOptions.PairedNotebook.get -> OfficeIMO.Jupyter.JupyterDocument?
+OfficeIMO.Jupyter.Import.JupyterImportOptions.PairedNotebook.set -> void
+OfficeIMO.Jupyter.Import.JupyterImportOptions.ScriptLanguage.get -> string?
+OfficeIMO.Jupyter.Import.JupyterImportOptions.ScriptLanguage.set -> void
+OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent
+OfficeIMO.Jupyter.Import.JupyterImporter
+OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions
+OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions.Clone() -> OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!
+OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions.JupyterPowerShellExportOptions() -> void
+OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptionsFluent
+OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions
+static OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent.Configure(this OfficeIMO.Jupyter.Import.JupyterImportOptions! jupyterImportOptions, System.Action<OfficeIMO.Jupyter.Import.JupyterImportOptions!>! configure) -> OfficeIMO.Jupyter.Import.JupyterImportOptions!
+static OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent.DeepnoteNotebookId(this OfficeIMO.Jupyter.Import.JupyterImportOptions! jupyterImportOptions, string? value) -> OfficeIMO.Jupyter.Import.JupyterImportOptions!
+static OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent.Limits(this OfficeIMO.Jupyter.Import.JupyterImportOptions! jupyterImportOptions, OfficeIMO.Jupyter.JupyterLoadOptions! value) -> OfficeIMO.Jupyter.Import.JupyterImportOptions!
+static OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent.Limits(this OfficeIMO.Jupyter.Import.JupyterImportOptions! jupyterImportOptions, System.Action<OfficeIMO.Jupyter.JupyterLoadOptions!>! configure) -> OfficeIMO.Jupyter.Import.JupyterImportOptions!
+static OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent.PairedNotebook(this OfficeIMO.Jupyter.Import.JupyterImportOptions! jupyterImportOptions, OfficeIMO.Jupyter.JupyterDocument? value) -> OfficeIMO.Jupyter.Import.JupyterImportOptions!
+static OfficeIMO.Jupyter.Import.JupyterImportOptionsFluent.ScriptLanguage(this OfficeIMO.Jupyter.Import.JupyterImportOptions! jupyterImportOptions, string? value) -> OfficeIMO.Jupyter.Import.JupyterImportOptions!
+static OfficeIMO.Jupyter.Import.JupyterImporter.Load(System.IO.Stream! stream, OfficeIMO.Jupyter.Import.JupyterImportFormat format, OfficeIMO.Jupyter.Import.JupyterImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.Import.JupyterImporter.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Jupyter.Import.JupyterImportFormat format, OfficeIMO.Jupyter.Import.JupyterImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.Import.JupyterImporter.Load(string! path, OfficeIMO.Jupyter.Import.JupyterImportFormat format, OfficeIMO.Jupyter.Import.JupyterImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.Import.JupyterImporter.LoadAsync(System.IO.Stream! stream, OfficeIMO.Jupyter.Import.JupyterImportFormat format, OfficeIMO.Jupyter.Import.JupyterImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Jupyter.JupyterDocument!>!
+static OfficeIMO.Jupyter.Import.JupyterImporter.LoadAsync(string! path, OfficeIMO.Jupyter.Import.JupyterImportFormat format, OfficeIMO.Jupyter.Import.JupyterImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Jupyter.JupyterDocument!>!
+static OfficeIMO.Jupyter.Import.JupyterImporter.TryGetFormatFromPath(string! path, out OfficeIMO.Jupyter.Import.JupyterImportFormat format) -> bool
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptionsFluent.Configure(this OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions! jupyterPowerShellExportOptions, System.Action<OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!>! configure) -> OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptionsFluent.FileConflict(this OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions! jupyterPowerShellExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions! jupyterPowerShellExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions! jupyterPowerShellExportOptions, long value) -> OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptionsFluent.Progress(this OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions! jupyterPowerShellExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions.SaveAsPowerShell(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions.SaveAsPowerShell(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions.SaveAsPowerShellAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions.SaveAsPowerShellAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions.ToPowerShell(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Jupyter.Import.JupyterPowerShellExtensions.ToPowerShellAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Import.JupyterPowerShellExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!

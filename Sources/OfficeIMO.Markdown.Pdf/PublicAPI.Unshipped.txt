@@ -1,0 +1,268 @@
+#nullable enable
+OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.BaseDirectory.get -> string?
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.BaseDirectory.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.Clone() -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.CreateOutlineFromHeadings.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.CreateOutlineFromHeadings.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.DefaultImageHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.DefaultImageHeight.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.DefaultImageWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.DefaultImageWidth.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.FrontMatterRenderMode.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.FrontMatterRenderMode.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.IncludeImages.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.IncludeImages.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MarkdownPdfExportOptions() -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MaxDataUriImageBytes.get -> int
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MaxDataUriImageBytes.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MaxRemoteImageBytes.get -> int
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MaxRemoteImageBytes.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MetadataFromFrontMatter.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.MetadataFromFrontMatter.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.RemoteImageResolver.get -> System.Func<System.Uri!, byte[]?>?
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.RemoteImageResolver.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.RestrictLocalImagesToBaseDirectory.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.RestrictLocalImagesToBaseDirectory.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.Style.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.Style.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.Theme.get -> OfficeIMO.Markdown.MarkdownVisualTheme?
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.Theme.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.ThemeFromFrontMatter.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.ThemeFromFrontMatter.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.TitleFromFirstHeading.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions.TitleFromFirstHeading.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning.Code.get -> string!
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning.MarkdownPdfExportWarning(string! code, string! source, string! message) -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning.Message.get -> string!
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning.Source.get -> string!
+OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning.ToConversionWarning() -> OfficeIMO.Pdf.PdfConversionWarning!
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.CaptionAlignment.get -> OfficeIMO.OfficeAlignment
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.CaptionAlignment.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.CaptionColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.CaptionColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.CaptionFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.CaptionFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.Clone() -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.DrawingStyle.get -> OfficeIMO.Pdf.PdfDrawingStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.DrawingStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.ImageStyle.get -> OfficeIMO.Pdf.PdfImageStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.ImageStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.MarkdownPdfFigureStyle() -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.PdfPanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.PdfPanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.PlaceholderColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.PlaceholderColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent
+OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode
+OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode.DocumentHeader = 1 -> OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode
+OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode.Hidden = 0 -> OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode
+OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode.Table = 2 -> OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.AddBackgroundShape(OfficeIMO.Pdf.PdfPageBackgroundShape! shape) -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.BackgroundColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.BackgroundColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.BackgroundShapes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageBackgroundShape!>?
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.BackgroundShapes.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.ClearBackgroundShapes() -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.Clone() -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.MarkdownPdfPageDecoration() -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.PageBorder.get -> OfficeIMO.Pdf.PdfPageBorder?
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.PageBorder.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.RespectExistingPdfOptions.get -> bool
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.RespectExistingPdfOptions.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecorationFluent
+OfficeIMO.Markdown.Pdf.MarkdownPdfSemanticBlocks
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CalloutPanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CalloutPanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistCheckedFillColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistCheckedFillColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistCheckedIconColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistCheckedIconColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistCheckedTextColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistCheckedTextColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistTableStyle.get -> OfficeIMO.Pdf.PdfTableStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistTableStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistUncheckedFillColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistUncheckedFillColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistUncheckedIconColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistUncheckedIconColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistUncheckedTextColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.ChecklistUncheckedTextColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.Clone() -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockLabelColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockLabelColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockLabelFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockLabelFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockPanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockPanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockTextColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.CodeBlockTextColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DefinitionListTableStyle.get -> OfficeIMO.Pdf.PdfTableStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DefinitionListTableStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DetailsPanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DetailsPanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderMetadataColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderMetadataColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderMetadataFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderMetadataFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderRuleColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderRuleColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderSubtitleColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderSubtitleColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderSubtitleFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderSubtitleFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderTitleColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderTitleColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderTitleFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentHeaderTitleFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentTheme.get -> OfficeIMO.Pdf.PdfTheme?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.DocumentTheme.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.FigureStyle.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.FigureStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.FrontMatterTableStyle.get -> OfficeIMO.Pdf.PdfTableStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.FrontMatterTableStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.LinkColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.LinkColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.MarkdownPdfStyle() -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.Name.get -> string!
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.Name.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.PageDecoration.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.PageDecoration.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.QuotePanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.QuotePanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockLabelColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockLabelColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockLabelFontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockLabelFontSize.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockPanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockPanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockTextColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.SemanticBlockTextColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TableStyle.get -> OfficeIMO.Pdf.PdfTableStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TableStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocLinkColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocLinkColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocPanelStyle.get -> OfficeIMO.Pdf.PdfPanelStyle?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocPanelStyle.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocTextColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocTextColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocTitleColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.TocTitleColor.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.UnderlineLinks.get -> bool?
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyle.UnderlineLinks.set -> void
+OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent
+override OfficeIMO.Markdown.Pdf.MarkdownPdfExportWarning.ToString() -> string!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.ToPdf(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.BaseDirectory(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, string? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Configure(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, System.Action<OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.CreateOutlineFromHeadings(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.DefaultImageHeight(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.DefaultImageWidth(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.FileConflict(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.FrontMatterRenderMode(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.IncludeImages(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.MaxDataUriImageBytes(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, int value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, long value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.MaxRemoteImageBytes(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, int value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.MetadataFromFrontMatter(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Profile(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.OfficeConversionProfile profile) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Progress(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.RestrictLocalImagesToBaseDirectory(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Style(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.Markdown.Pdf.MarkdownPdfStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Style(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, System.Action<OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Theme(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, OfficeIMO.Markdown.MarkdownVisualTheme? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.Theme(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, System.Action<OfficeIMO.Markdown.MarkdownVisualTheme!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.ThemeFromFrontMatter(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptionsFluent.TitleFromFirstHeading(this OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! markdownPdfExportOptions, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.CaptionAlignment(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.CaptionColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.CaptionFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.DrawingStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.Pdf.PdfDrawingStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.DrawingStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, System.Action<OfficeIMO.Pdf.PdfDrawingStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.ImageStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.Pdf.PdfImageStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.ImageStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, System.Action<OfficeIMO.Pdf.PdfImageStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.PdfPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.PdfPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyleFluent.PlaceholderColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle! markdownPdfFigureStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.Report() -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration.TechnicalDocument() -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecorationFluent.BackgroundColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration! markdownPdfPageDecoration, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecorationFluent.BackgroundShapes(this OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration! markdownPdfPageDecoration, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageBackgroundShape!>? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecorationFluent.PageBorder(this OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration! markdownPdfPageDecoration, OfficeIMO.Pdf.PdfPageBorder? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecorationFluent.PageBorder(this OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration! markdownPdfPageDecoration, System.Action<OfficeIMO.Pdf.PdfPageBorder!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecorationFluent.RespectExistingPdfOptions(this OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration! markdownPdfPageDecoration, bool value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfSemanticBlocks.ConfigureReaderOptions(OfficeIMO.Markdown.MarkdownLoadOptions! options) -> void
+static OfficeIMO.Markdown.Pdf.MarkdownPdfSemanticBlocks.CreateReaderOptions(OfficeIMO.Markdown.MarkdownProfile profile = OfficeIMO.Markdown.MarkdownProfile.OfficeIMO) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CalloutPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CalloutPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistCheckedFillColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistCheckedIconColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistCheckedTextColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistTableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfTableStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistTableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfTableStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistUncheckedFillColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistUncheckedIconColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.ChecklistUncheckedTextColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CodeBlockFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CodeBlockLabelColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CodeBlockLabelFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CodeBlockPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CodeBlockPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.CodeBlockTextColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DefinitionListTableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfTableStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DefinitionListTableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfTableStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DetailsPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DetailsPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderMetadataColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderMetadataFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderRuleColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderSubtitleColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderSubtitleFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderTitleColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentHeaderTitleFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentTheme(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfTheme? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.DocumentTheme(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfTheme!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.FigureStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.FigureStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.FrontMatterTableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfTableStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.FrontMatterTableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfTableStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.LinkColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.Name(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, string! value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.PageDecoration(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.PageDecoration(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Markdown.Pdf.MarkdownPdfPageDecoration!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.QuotePanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.QuotePanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.SemanticBlockFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.SemanticBlockLabelColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.SemanticBlockLabelFontSize(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.SemanticBlockPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.SemanticBlockPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.SemanticBlockTextColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfTableStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TableStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfTableStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TocLinkColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TocPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.Pdf.PdfPanelStyle? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TocPanelStyle(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, System.Action<OfficeIMO.Pdf.PdfPanelStyle!>! configure) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TocTextColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.TocTitleColor(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!
+static OfficeIMO.Markdown.Pdf.MarkdownPdfStyleFluent.UnderlineLinks(this OfficeIMO.Markdown.Pdf.MarkdownPdfStyle! markdownPdfStyle, bool? value = true) -> OfficeIMO.Markdown.Pdf.MarkdownPdfStyle!

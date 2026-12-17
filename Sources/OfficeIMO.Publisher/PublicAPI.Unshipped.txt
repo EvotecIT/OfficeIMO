@@ -1,0 +1,282 @@
+#nullable enable
+OfficeIMO.Publisher.PublisherCreateOptions
+OfficeIMO.Publisher.PublisherCreateOptions.Fonts.get -> OfficeIMO.Drawing.OfficeFontFaceCollection?
+OfficeIMO.Publisher.PublisherCreateOptions.Fonts.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherCreateOptions.Height.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.ImageCodec.get -> OfficeIMO.Drawing.IOfficeRasterImageCodec?
+OfficeIMO.Publisher.PublisherCreateOptions.ImageCodec.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits!
+OfficeIMO.Publisher.PublisherCreateOptions.Limits.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.MaxImageBytes.get -> int
+OfficeIMO.Publisher.PublisherCreateOptions.MaxImageBytes.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.MaxImageProcessingPixels.get -> long
+OfficeIMO.Publisher.PublisherCreateOptions.MaxImageProcessingPixels.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.MaxNestingDepth.get -> int
+OfficeIMO.Publisher.PublisherCreateOptions.MaxNestingDepth.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.MaxPages.get -> int
+OfficeIMO.Publisher.PublisherCreateOptions.MaxPages.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.MaxRasterPixels.get -> long
+OfficeIMO.Publisher.PublisherCreateOptions.MaxRasterPixels.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.MaxTotalImageBytes.get -> int
+OfficeIMO.Publisher.PublisherCreateOptions.MaxTotalImageBytes.set -> void
+OfficeIMO.Publisher.PublisherCreateOptions.PublisherCreateOptions() -> void
+OfficeIMO.Publisher.PublisherCreateOptions.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherCreateOptions.Width.set -> void
+OfficeIMO.Publisher.PublisherCreateOptionsFluent
+OfficeIMO.Publisher.PublisherDocument
+OfficeIMO.Publisher.PublisherDocument.AddImage(uint pageId, byte[]! bytes, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherPicture!
+OfficeIMO.Publisher.PublisherDocument.AddImage(uint pageId, int imageId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherPicture!
+OfficeIMO.Publisher.PublisherDocument.AddLinkedTextFrame(uint previousFrameId, uint pageId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherTextFrame!
+OfficeIMO.Publisher.PublisherDocument.AddMasterPage(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherPage!
+OfficeIMO.Publisher.PublisherDocument.AddMasterPagePair(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> (OfficeIMO.Publisher.PublisherPage! Left, OfficeIMO.Publisher.PublisherPage! Right)
+OfficeIMO.Publisher.PublisherDocument.AddPage(uint? masterPageId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherPage!
+OfficeIMO.Publisher.PublisherDocument.AddShape(uint pageId, OfficeIMO.Drawing.OfficeShape! shape, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherShape!
+OfficeIMO.Publisher.PublisherDocument.AddTable(uint pageId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! columnWidths, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! rowHeights, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherTable!
+OfficeIMO.Publisher.PublisherDocument.AddTextFrame(uint pageId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRichTextParagraph!>! paragraphs, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherTextFrame!
+OfficeIMO.Publisher.PublisherDocument.Dispose() -> void
+OfficeIMO.Publisher.PublisherDocument.FilePath.get -> string?
+OfficeIMO.Publisher.PublisherDocument.HasNativeSource.get -> bool
+OfficeIMO.Publisher.PublisherDocument.ImageAssets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherImage!>!
+OfficeIMO.Publisher.PublisherDocument.MasterPages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherPage!>!
+OfficeIMO.Publisher.PublisherDocument.MergeTableCells(uint tableId, int row, int column, int rowSpan, int columnSpan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherPage!>!
+OfficeIMO.Publisher.PublisherDocument.ReadReport.get -> OfficeIMO.Publisher.PublisherReadReport!
+OfficeIMO.Publisher.PublisherDocument.ReplacePictureImage(uint pictureId, byte[]! bytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.ReplaceStoryParagraphs(uint storyId, System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRichTextParagraph!>! paragraphs, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.ReplaceTableCellParagraphs(uint tableId, int rowIndex, int columnIndex, System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRichTextParagraph!>! paragraphs, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.Save(OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherSaveReport!
+OfficeIMO.Publisher.PublisherDocument.Save(System.IO.Stream! stream, OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherSaveReport!
+OfficeIMO.Publisher.PublisherDocument.Save(string! path, OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherSaveReport!
+OfficeIMO.Publisher.PublisherDocument.SaveAsync(OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Publisher.PublisherSaveReport!>!
+OfficeIMO.Publisher.PublisherDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Publisher.PublisherSaveReport!>!
+OfficeIMO.Publisher.PublisherDocument.SaveAsync(string! path, OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Publisher.PublisherSaveReport!>!
+OfficeIMO.Publisher.PublisherDocument.SetPageMaster(uint pageId, uint? masterPageId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetPageObjectOrder(uint pageId, System.Collections.Generic.IReadOnlyList<uint>! objectIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetPictureBounds(uint pictureId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetPictureCrop(uint pictureId, OfficeIMO.OfficeImageSourceCrop crop, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetShapeBounds(uint shapeId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetShapePaint(uint shapeId, OfficeIMO.OfficeColor? fillColor, OfficeIMO.OfficeColor? strokeColor, OfficeIMO.OfficeLength? strokeWidth = null, double fillOpacity = 1, double strokeOpacity = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetStoryAutomaticHyphenation(uint storyId, bool enabled, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetTableBorderStyle(uint tableId, int firstRow, int firstColumn, int lastRow, int lastColumn, OfficeIMO.OfficeBorderSide? side, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetTableBounds(uint tableId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetTableCellFillColor(uint tableId, int rowIndex, int columnIndex, OfficeIMO.OfficeColor? color, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetTextFrameBounds(uint frameId, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SetTextFrameLayout(uint frameId, int columnCount, OfficeIMO.OfficeLength columnSpacing, OfficeIMO.Drawing.OfficeTextPadding padding, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Publisher.PublisherDocument.SourceReadReport.get -> OfficeIMO.Publisher.PublisherReadReport!
+OfficeIMO.Publisher.PublisherDocument.TextStories.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherTextStory!>!
+OfficeIMO.Publisher.PublisherDocument.ToBytes(OfficeIMO.Publisher.PublisherSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Publisher.PublisherDocumentImageConversionExtensions
+OfficeIMO.Publisher.PublisherImage
+OfficeIMO.Publisher.PublisherImage.ContentType.get -> string!
+OfficeIMO.Publisher.PublisherImage.Id.get -> int
+OfficeIMO.Publisher.PublisherImage.Length.get -> long
+OfficeIMO.Publisher.PublisherImage.ToBytes() -> byte[]!
+OfficeIMO.Publisher.PublisherImageExportOptions
+OfficeIMO.Publisher.PublisherImageExportOptions.Clone() -> OfficeIMO.Publisher.PublisherImageExportOptions!
+OfficeIMO.Publisher.PublisherImageExportOptions.PublisherImageExportOptions() -> void
+OfficeIMO.Publisher.PublisherImageExportOptionsFluent
+OfficeIMO.Publisher.PublisherLoadOptions
+OfficeIMO.Publisher.PublisherLoadOptions.Clone() -> OfficeIMO.Publisher.PublisherLoadOptions!
+OfficeIMO.Publisher.PublisherLoadOptions.Fonts.get -> OfficeIMO.Drawing.OfficeFontFaceCollection?
+OfficeIMO.Publisher.PublisherLoadOptions.Fonts.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.ImageCodec.get -> OfficeIMO.Drawing.IOfficeRasterImageCodec?
+OfficeIMO.Publisher.PublisherLoadOptions.ImageCodec.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits!
+OfficeIMO.Publisher.PublisherLoadOptions.Limits.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxImageBytes.get -> int
+OfficeIMO.Publisher.PublisherLoadOptions.MaxImageBytes.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxImageProcessingPixels.get -> long
+OfficeIMO.Publisher.PublisherLoadOptions.MaxImageProcessingPixels.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Publisher.PublisherLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxNestingDepth.get -> int
+OfficeIMO.Publisher.PublisherLoadOptions.MaxNestingDepth.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxPages.get -> int
+OfficeIMO.Publisher.PublisherLoadOptions.MaxPages.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxRasterPixels.get -> long
+OfficeIMO.Publisher.PublisherLoadOptions.MaxRasterPixels.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.MaxTotalImageBytes.get -> int
+OfficeIMO.Publisher.PublisherLoadOptions.MaxTotalImageBytes.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Publisher.PublisherLoadOptions.OnReport.set -> void
+OfficeIMO.Publisher.PublisherLoadOptions.PublisherLoadOptions() -> void
+OfficeIMO.Publisher.PublisherLoadOptionsFluent
+OfficeIMO.Publisher.PublisherMasterPageSide
+OfficeIMO.Publisher.PublisherMasterPageSide.Left = 1 -> OfficeIMO.Publisher.PublisherMasterPageSide
+OfficeIMO.Publisher.PublisherMasterPageSide.Right = 2 -> OfficeIMO.Publisher.PublisherMasterPageSide
+OfficeIMO.Publisher.PublisherMasterPageSide.Single = 0 -> OfficeIMO.Publisher.PublisherMasterPageSide
+OfficeIMO.Publisher.PublisherPage
+OfficeIMO.Publisher.PublisherPage.CreateDrawing() -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Publisher.PublisherPage.HasNativeOrigin.get -> bool
+OfficeIMO.Publisher.PublisherPage.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherPage.Id.get -> uint
+OfficeIMO.Publisher.PublisherPage.MasterPageId.get -> uint?
+OfficeIMO.Publisher.PublisherPage.MasterSide.get -> OfficeIMO.Publisher.PublisherMasterPageSide?
+OfficeIMO.Publisher.PublisherPage.Name.get -> string!
+OfficeIMO.Publisher.PublisherPage.ObjectIds.get -> System.Collections.Generic.IReadOnlyList<uint>!
+OfficeIMO.Publisher.PublisherPage.Pictures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherPicture!>!
+OfficeIMO.Publisher.PublisherPage.Shapes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherShape!>!
+OfficeIMO.Publisher.PublisherPage.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherTable!>!
+OfficeIMO.Publisher.PublisherPage.TextFrames.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherTextFrame!>!
+OfficeIMO.Publisher.PublisherPage.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherPicture
+OfficeIMO.Publisher.PublisherPicture.CanEdit.get -> bool
+OfficeIMO.Publisher.PublisherPicture.Crop.get -> OfficeIMO.OfficeImageSourceCrop
+OfficeIMO.Publisher.PublisherPicture.EditLimitation.get -> string?
+OfficeIMO.Publisher.PublisherPicture.HasPlacement.get -> bool
+OfficeIMO.Publisher.PublisherPicture.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherPicture.Id.get -> uint
+OfficeIMO.Publisher.PublisherPicture.ImageId.get -> int?
+OfficeIMO.Publisher.PublisherPicture.PageId.get -> uint
+OfficeIMO.Publisher.PublisherPicture.PageTransform.get -> OfficeIMO.Drawing.OfficeTransform
+OfficeIMO.Publisher.PublisherPicture.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherPicture.X.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherPicture.Y.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherReadReport
+OfficeIMO.Publisher.PublisherReadReport.CurrentObjectCount.get -> int
+OfficeIMO.Publisher.PublisherReadReport.ImageCount.get -> int
+OfficeIMO.Publisher.PublisherReadReport.InspectedRecordCount.get -> int
+OfficeIMO.Publisher.PublisherReadReport.ProjectedObjectCount.get -> int
+OfficeIMO.Publisher.PublisherReadReport.SourceObjectCount.get -> int
+OfficeIMO.Publisher.PublisherReadReport.TextStoryCount.get -> int
+OfficeIMO.Publisher.PublisherSaveOptions
+OfficeIMO.Publisher.PublisherSaveOptions.Clone() -> OfficeIMO.Publisher.PublisherSaveOptions!
+OfficeIMO.Publisher.PublisherSaveOptions.PublisherSaveOptions() -> void
+OfficeIMO.Publisher.PublisherSaveOptionsFluent
+OfficeIMO.Publisher.PublisherSaveReport
+OfficeIMO.Publisher.PublisherSaveReport.HasErrors.get -> bool
+OfficeIMO.Publisher.PublisherSaveReport.IsExactSourceCopy.get -> bool
+OfficeIMO.Publisher.PublisherSaveReport.OutputByteCount.get -> long
+OfficeIMO.Publisher.PublisherSaveReport.SourceReadReport.get -> OfficeIMO.Publisher.PublisherReadReport!
+OfficeIMO.Publisher.PublisherShape
+OfficeIMO.Publisher.PublisherShape.CanEdit.get -> bool
+OfficeIMO.Publisher.PublisherShape.CreateShape() -> OfficeIMO.Drawing.OfficeShape!
+OfficeIMO.Publisher.PublisherShape.EditLimitation.get -> string?
+OfficeIMO.Publisher.PublisherShape.HasPlacement.get -> bool
+OfficeIMO.Publisher.PublisherShape.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherShape.Id.get -> uint
+OfficeIMO.Publisher.PublisherShape.PageId.get -> uint
+OfficeIMO.Publisher.PublisherShape.PageTransform.get -> OfficeIMO.Drawing.OfficeTransform
+OfficeIMO.Publisher.PublisherShape.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherShape.X.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherShape.Y.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTable
+OfficeIMO.Publisher.PublisherTable.BorderSegments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherTableBorderSegment>!
+OfficeIMO.Publisher.PublisherTable.BoundsEditLimitation.get -> string?
+OfficeIMO.Publisher.PublisherTable.CanEditBounds.get -> bool
+OfficeIMO.Publisher.PublisherTable.CanEditCellText.get -> bool
+OfficeIMO.Publisher.PublisherTable.CellTextEditLimitation.get -> string?
+OfficeIMO.Publisher.PublisherTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Publisher.PublisherTableCell!>!
+OfficeIMO.Publisher.PublisherTable.ColumnCount.get -> int
+OfficeIMO.Publisher.PublisherTable.ColumnWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.Publisher.PublisherTable.HasPlacement.get -> bool
+OfficeIMO.Publisher.PublisherTable.HasTextMapping.get -> bool
+OfficeIMO.Publisher.PublisherTable.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTable.Id.get -> uint
+OfficeIMO.Publisher.PublisherTable.PageId.get -> uint
+OfficeIMO.Publisher.PublisherTable.PageTransform.get -> OfficeIMO.Drawing.OfficeTransform
+OfficeIMO.Publisher.PublisherTable.RowCount.get -> int
+OfficeIMO.Publisher.PublisherTable.RowHeights.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.Publisher.PublisherTable.StoryId.get -> uint?
+OfficeIMO.Publisher.PublisherTable.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTable.X.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTable.Y.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTableBorderSegment
+OfficeIMO.Publisher.PublisherTableBorderSegment.Equals(OfficeIMO.Publisher.PublisherTableBorderSegment other) -> bool
+OfficeIMO.Publisher.PublisherTableBorderSegment.FirstColumn.get -> int
+OfficeIMO.Publisher.PublisherTableBorderSegment.FirstRow.get -> int
+OfficeIMO.Publisher.PublisherTableBorderSegment.LastColumn.get -> int
+OfficeIMO.Publisher.PublisherTableBorderSegment.LastRow.get -> int
+OfficeIMO.Publisher.PublisherTableBorderSegment.PublisherTableBorderSegment() -> void
+OfficeIMO.Publisher.PublisherTableBorderSegment.Side.get -> OfficeIMO.OfficeBorderSide
+OfficeIMO.Publisher.PublisherTableCell
+OfficeIMO.Publisher.PublisherTableCell.ColumnIndex.get -> int
+OfficeIMO.Publisher.PublisherTableCell.ColumnSpan.get -> int
+OfficeIMO.Publisher.PublisherTableCell.FillColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Publisher.PublisherTableCell.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTableCell.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRichTextParagraph!>!
+OfficeIMO.Publisher.PublisherTableCell.RowIndex.get -> int
+OfficeIMO.Publisher.PublisherTableCell.RowSpan.get -> int
+OfficeIMO.Publisher.PublisherTableCell.Text.get -> string!
+OfficeIMO.Publisher.PublisherTableCell.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTableCell.X.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTableCell.Y.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTextFrame
+OfficeIMO.Publisher.PublisherTextFrame.CanEditLayout.get -> bool
+OfficeIMO.Publisher.PublisherTextFrame.ColumnCount.get -> int
+OfficeIMO.Publisher.PublisherTextFrame.ColumnSpacing.get -> double
+OfficeIMO.Publisher.PublisherTextFrame.HasOverflow.get -> bool
+OfficeIMO.Publisher.PublisherTextFrame.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTextFrame.Id.get -> uint
+OfficeIMO.Publisher.PublisherTextFrame.LayoutEditLimitation.get -> string?
+OfficeIMO.Publisher.PublisherTextFrame.NextFrameId.get -> uint?
+OfficeIMO.Publisher.PublisherTextFrame.Order.get -> uint
+OfficeIMO.Publisher.PublisherTextFrame.Padding.get -> OfficeIMO.Drawing.OfficeTextPadding
+OfficeIMO.Publisher.PublisherTextFrame.PageId.get -> uint
+OfficeIMO.Publisher.PublisherTextFrame.PageTransform.get -> OfficeIMO.Drawing.OfficeTransform
+OfficeIMO.Publisher.PublisherTextFrame.PreviousFrameId.get -> uint?
+OfficeIMO.Publisher.PublisherTextFrame.StoryId.get -> uint
+OfficeIMO.Publisher.PublisherTextFrame.TextLength.get -> int?
+OfficeIMO.Publisher.PublisherTextFrame.TextStart.get -> int?
+OfficeIMO.Publisher.PublisherTextFrame.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+OfficeIMO.Publisher.PublisherTextFrame.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTextFrame.WrapObjectIds.get -> System.Collections.Generic.IReadOnlyList<uint>!
+OfficeIMO.Publisher.PublisherTextFrame.X.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTextFrame.Y.get -> OfficeIMO.OfficeLength
+OfficeIMO.Publisher.PublisherTextStory
+OfficeIMO.Publisher.PublisherTextStory.AutomaticHyphenation.get -> bool?
+OfficeIMO.Publisher.PublisherTextStory.Id.get -> uint
+OfficeIMO.Publisher.PublisherTextStory.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeRichTextParagraph!>!
+OfficeIMO.Publisher.PublisherTextStory.Text.get -> string!
+override OfficeIMO.Publisher.PublisherReadReport.HasLoss.get -> bool
+override OfficeIMO.Publisher.PublisherTableBorderSegment.Equals(object? obj) -> bool
+override OfficeIMO.Publisher.PublisherTableBorderSegment.GetHashCode() -> int
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.Fonts(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, OfficeIMO.Drawing.OfficeFontFaceCollection? value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.Fonts(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.Height(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.ImageCodec(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.Limits(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, OfficeIMO.Legacy.LegacyImportLimits! value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.Limits(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, System.Action<OfficeIMO.Legacy.LegacyImportLimits!>! configure) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.MaxImageBytes(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, int value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.MaxImageProcessingPixels(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, long value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.MaxNestingDepth(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, int value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.MaxPages(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, int value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.MaxRasterPixels(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, long value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.MaxTotalImageBytes(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, int value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherCreateOptionsFluent.Width(this OfficeIMO.Publisher.PublisherCreateOptions! publisherCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Publisher.PublisherCreateOptions!
+static OfficeIMO.Publisher.PublisherDocument.Create(OfficeIMO.Publisher.PublisherCreateOptions? options = null) -> OfficeIMO.Publisher.PublisherDocument!
+static OfficeIMO.Publisher.PublisherDocument.Load(System.IO.Stream! stream, OfficeIMO.Publisher.PublisherLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherDocument!
+static OfficeIMO.Publisher.PublisherDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Publisher.PublisherLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherDocument!
+static OfficeIMO.Publisher.PublisherDocument.Load(string! path, OfficeIMO.Publisher.PublisherLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Publisher.PublisherDocument!
+static OfficeIMO.Publisher.PublisherDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Publisher.PublisherLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Publisher.PublisherDocument!>!
+static OfficeIMO.Publisher.PublisherDocument.LoadAsync(string! path, OfficeIMO.Publisher.PublisherLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Publisher.PublisherDocument!>!
+static OfficeIMO.Publisher.PublisherDocumentImageConversionExtensions.SaveAsImages(this OfficeIMO.Publisher.PublisherDocument! document, string! folderPath, OfficeIMO.Publisher.PublisherImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Publisher.PublisherDocumentImageConversionExtensions.SaveAsImagesAsync(this OfficeIMO.Publisher.PublisherDocument! document, string! folderPath, OfficeIMO.Publisher.PublisherImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Publisher.PublisherDocumentImageConversionExtensions.ToImages(this OfficeIMO.Publisher.PublisherDocument! document, OfficeIMO.Publisher.PublisherImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Publisher.PublisherDocumentImageConversionExtensions.ToImagesAsync(this OfficeIMO.Publisher.PublisherDocument! document, OfficeIMO.Publisher.PublisherImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Publisher.PublisherImageExportOptionsFluent.Configure(this OfficeIMO.Publisher.PublisherImageExportOptions! publisherImageExportOptions, System.Action<OfficeIMO.Publisher.PublisherImageExportOptions!>! configure) -> OfficeIMO.Publisher.PublisherImageExportOptions!
+static OfficeIMO.Publisher.PublisherImageExportOptionsFluent.FileConflict(this OfficeIMO.Publisher.PublisherImageExportOptions! publisherImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Publisher.PublisherImageExportOptions!
+static OfficeIMO.Publisher.PublisherImageExportOptionsFluent.LossPolicy(this OfficeIMO.Publisher.PublisherImageExportOptions! publisherImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Publisher.PublisherImageExportOptions!
+static OfficeIMO.Publisher.PublisherImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Publisher.PublisherImageExportOptions! publisherImageExportOptions, long value) -> OfficeIMO.Publisher.PublisherImageExportOptions!
+static OfficeIMO.Publisher.PublisherImageExportOptionsFluent.Progress(this OfficeIMO.Publisher.PublisherImageExportOptions! publisherImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Publisher.PublisherImageExportOptions!
+static OfficeIMO.Publisher.PublisherLoadOptions.UntrustedDefaults.get -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.Configure(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, System.Action<OfficeIMO.Publisher.PublisherLoadOptions!>! configure) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.Fonts(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, OfficeIMO.Drawing.OfficeFontFaceCollection? value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.Fonts(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.ImageCodec(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.Limits(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, OfficeIMO.Legacy.LegacyImportLimits! value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.Limits(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, System.Action<OfficeIMO.Legacy.LegacyImportLimits!>! configure) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxImageBytes(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, int value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxImageProcessingPixels(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, long value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, long value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, int value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxPages(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, int value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxRasterPixels(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, long value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherLoadOptionsFluent.MaxTotalImageBytes(this OfficeIMO.Publisher.PublisherLoadOptions! publisherLoadOptions, int value) -> OfficeIMO.Publisher.PublisherLoadOptions!
+static OfficeIMO.Publisher.PublisherSaveOptions.DefaultMaxPublisherOutputBytes.get -> long
+static OfficeIMO.Publisher.PublisherSaveOptionsFluent.Configure(this OfficeIMO.Publisher.PublisherSaveOptions! publisherSaveOptions, System.Action<OfficeIMO.Publisher.PublisherSaveOptions!>! configure) -> OfficeIMO.Publisher.PublisherSaveOptions!
+static OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflict(this OfficeIMO.Publisher.PublisherSaveOptions! publisherSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Publisher.PublisherSaveOptions!
+static OfficeIMO.Publisher.PublisherSaveOptionsFluent.LossPolicy(this OfficeIMO.Publisher.PublisherSaveOptions! publisherSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Publisher.PublisherSaveOptions!
+static OfficeIMO.Publisher.PublisherSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Publisher.PublisherSaveOptions! publisherSaveOptions, long value) -> OfficeIMO.Publisher.PublisherSaveOptions!
+static OfficeIMO.Publisher.PublisherSaveOptionsFluent.Progress(this OfficeIMO.Publisher.PublisherSaveOptions! publisherSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Publisher.PublisherSaveOptions!

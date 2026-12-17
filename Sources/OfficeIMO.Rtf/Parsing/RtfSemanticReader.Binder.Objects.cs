@@ -88,7 +88,7 @@ internal static partial class RtfSemanticReader {
                 switch (node) {
                     case RtfBinary binary:
                         _limits.AddObjectBytes(ref objectBytes, binary.Length, binary.Position);
-                        data.AddRange(binary.Data);
+                        data.AddRange(binary.Bytes);
                         break;
                     case RtfText text:
                         long decodedObjectBytes = objectBytes;

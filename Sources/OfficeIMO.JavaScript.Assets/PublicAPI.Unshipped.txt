@@ -1,0 +1,31 @@
+#nullable enable
+OfficeIMO.JavaScript.Assets.JavaScriptAsset
+OfficeIMO.JavaScript.Assets.JavaScriptAsset.Content.get -> string!
+OfficeIMO.JavaScript.Assets.JavaScriptAsset.ContentHash.get -> string!
+OfficeIMO.JavaScript.Assets.JavaScriptAsset.FileName.get -> string!
+OfficeIMO.JavaScript.Assets.JavaScriptAsset.HashedFileName.get -> string!
+OfficeIMO.JavaScript.Assets.JavaScriptAsset.Minified.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+OfficeIMO.JavaScript.Assets.JavaScriptAssets
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.CanopyXAdapterModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.CanopyXAdapterScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.CanopyXModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.CanopyXScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.ChartForgeXAdapterModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.ChartForgeXAdapterScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.ChartForgeXModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.ChartForgeXScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.CsvModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.CsvScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.DataTablesAdapterModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.DataTablesAdapterScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.DataTablesModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.DataTablesScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.ExecutionModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.ExecutionScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.Module.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.PdfModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.PdfScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.Script.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.TabularImportModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.XlsxModule.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!
+static OfficeIMO.JavaScript.Assets.JavaScriptAssets.XlsxScript.get -> OfficeIMO.JavaScript.Assets.JavaScriptAsset!

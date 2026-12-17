@@ -1,0 +1,30 @@
+#nullable enable
+OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.Clone() -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeCode.get -> bool
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeCode.set -> void
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeExecutionCounts.get -> bool
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeExecutionCounts.set -> void
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeOutputs.get -> bool
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeOutputs.set -> void
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.JupyterPdfExportOptions() -> void
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.MarkdownOptions.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.MarkdownOptions.set -> void
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent
+static OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.ToPdf(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.Configure(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, System.Action<OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!>! configure) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.FileConflict(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeCode(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeExecutionCounts(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeOutputs(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.MarkdownOptions(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.MarkdownOptions(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, System.Action<OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!>! configure) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, long value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.Progress(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!

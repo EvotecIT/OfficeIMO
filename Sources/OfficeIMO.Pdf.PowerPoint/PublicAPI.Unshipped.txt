@@ -1,0 +1,143 @@
+#nullable enable
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.EditablePages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry!>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.HasNonEditablePageContent.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.HasOmittedPageContent.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.Mode.get -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.SourceScope.get -> OfficeIMO.Pdf.PdfTableExtractionScopeReport?
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.TableEntries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry!>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.VisualPages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry!>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.Warnings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionWarning!>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.HasOmittedContent.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.ImageCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.OmittedImageCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.OmittedTableCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.OmittedTextCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.OmittedVectorCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.PageNumber.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.ShapeCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.SlideIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.TableCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointEditablePageEntry.TextBoxCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.AlignNumericColumns.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.AlignNumericColumns.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.BandedRows.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.BandedRows.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.Clone() -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.EmptyPresentationMessage.get -> string!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.EmptyPresentationMessage.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.EmptyPresentationTitle.get -> string!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.EmptyPresentationTitle.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.IncludeColumnHeaderRows.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.IncludeColumnHeaderRows.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.IncludeSourceTitles.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.IncludeSourceTitles.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxColumnsPerSlide.get -> int?
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxColumnsPerSlide.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxEditableObjectsPerPage.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxEditableObjectsPerPage.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxPages.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxPages.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxRows.get -> int?
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxRows.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxRowsPerSlide.get -> int?
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.MaxRowsPerSlide.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.Mode.get -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.Mode.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.PageImages.get -> OfficeIMO.Pdf.PdfImageExportOptions!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.PageImages.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.PdfPowerPointExportOptions() -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.ReadOptions.get -> OfficeIMO.Pdf.PdfLoadOptions!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.ReadOptions.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableContinuation.get -> OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableContinuation.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableHeight.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableHeight.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableLeft.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableLeft.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableStyle.get -> OfficeIMO.PowerPoint.PowerPointTableStylePreset
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableStyle.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableTop.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableTop.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableWidth.get -> long
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.TableWidth.set -> void
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.AdditionalHeaderRowCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.ColumnCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.ColumnStartIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.DetectionKind.get -> string!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.HeaderRowIncluded.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.PageIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.PageNumber.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.RowCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.RowStartIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SegmentCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SegmentIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SlideIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SourceColumnCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SourcePageNumbers.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SourceTableCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.SuppressedRepeatedHeaderRows.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.TableIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.TotalRowCount.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointTableImportEntry.Truncated.get -> bool
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.CapabilityDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRenderCapabilityDiagnostic!>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.PageNumber.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.PixelHeight.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.PixelWidth.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.SlideIndex.get -> int
+OfficeIMO.Pdf.PowerPoint.PdfPowerPointVisualPageEntry.Succeeded.get -> bool
+OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode.Auto = 4 -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode.EditableContent = 3 -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode.EditableTables = 1 -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode.HybridVisualAndEditableTables = 2 -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode.VisualPages = 0 -> OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode
+const OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.DefaultPageImageScale = 1.5 -> double
+override OfficeIMO.Pdf.PowerPoint.PdfPowerPointConversionReport.HasLoss.get -> bool
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointConverterExtensions.ToPowerPointAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.PowerPoint.PowerPointDocument!>!>!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.CreateEditableContent() -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.CreateEditableTables() -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.CreateHybrid() -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.CreateVisualPages() -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.DefaultMaxEditableObjectsPerPage.get -> int
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions.DefaultMaxPages.get -> int
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.AlignNumericColumns(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, bool value = true) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.BandedRows(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, bool value = true) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.Configure(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.Action<OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!>! configure) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.EmptyPresentationMessage(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, string! value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.EmptyPresentationTitle(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, string! value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.IncludeColumnHeaderRows(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, bool value = true) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.IncludeSourceTitles(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, bool value = true) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.MaxColumnsPerSlide(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, int? value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.MaxEditableObjectsPerPage(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, int value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.MaxPages(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, int value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.MaxRows(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, int? value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.MaxRowsPerSlide(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, int? value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.Mode(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportMode value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.PageImages(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.Pdf.PdfImageExportOptions! value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.PageImages(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.Action<OfficeIMO.Pdf.PdfImageExportOptions!>! configure) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.Progress(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.ReadOptions(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.Pdf.PdfLoadOptions! value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.ReadOptions(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableContinuation(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.Pdf.PdfLogicalTableContinuationOptions! value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableContinuation(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, System.Action<OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!>! configure) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableHeight(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableLeft(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableStyle(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, OfficeIMO.PowerPoint.PowerPointTableStylePreset value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableTop(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!
+static OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptionsFluent.TableWidth(this OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions! pdfPowerPointExportOptions, long value) -> OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions!

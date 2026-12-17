@@ -1,0 +1,492 @@
+#nullable enable
+OfficeIMO.Csv.CsvColumnBuilder
+OfficeIMO.Csv.CsvColumnBuilder.AsBoolean() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.AsDateTime() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.AsInt32() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.AsString() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.AsType(System.Type! type) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.Column(string! name) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.ConvertUsing(System.Func<object?, System.Globalization.CultureInfo!, object?>! converter) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.ConvertUsing(System.Func<object?, object?>! converter) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.Default(object? value) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.Done() -> OfficeIMO.Csv.CsvSchemaBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.Optional() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.Required() -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnBuilder.Validate(System.Func<object?, bool>! predicate, string! message) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvColumnCountMismatchPolicy
+OfficeIMO.Csv.CsvColumnCountMismatchPolicy.PadMissingFieldsAndIgnoreExtraFields = 1 -> OfficeIMO.Csv.CsvColumnCountMismatchPolicy
+OfficeIMO.Csv.CsvColumnCountMismatchPolicy.Strict = 0 -> OfficeIMO.Csv.CsvColumnCountMismatchPolicy
+OfficeIMO.Csv.CsvColumnRule
+OfficeIMO.Csv.CsvColumnRule.Message.get -> string!
+OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvCompressionType.Auto = 1 -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvCompressionType.Brotli = 4 -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvCompressionType.Deflate = 3 -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvCompressionType.GZip = 2 -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvCompressionType.None = 0 -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvCompressionType.ZLib = 5 -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvDataReader
+OfficeIMO.Csv.CsvDataReader.ParseErrors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvParseError!>!
+OfficeIMO.Csv.CsvDataReaderParallelOptions
+OfficeIMO.Csv.CsvDataReaderParallelOptions.BatchSize.get -> int?
+OfficeIMO.Csv.CsvDataReaderParallelOptions.BatchSize.set -> void
+OfficeIMO.Csv.CsvDataReaderParallelOptions.CsvDataReaderParallelOptions() -> void
+OfficeIMO.Csv.CsvDataReaderParallelOptions.MaxDegreeOfParallelism.get -> int?
+OfficeIMO.Csv.CsvDataReaderParallelOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Csv.CsvDataReaderParallelOptionsFluent
+OfficeIMO.Csv.CsvDataTableOptions
+OfficeIMO.Csv.CsvDataTableOptions.CsvDataTableOptions() -> void
+OfficeIMO.Csv.CsvDataTableOptions.InferSchema.get -> bool
+OfficeIMO.Csv.CsvDataTableOptions.InferSchema.set -> void
+OfficeIMO.Csv.CsvDataTableOptions.Schema.get -> OfficeIMO.Csv.CsvSchema?
+OfficeIMO.Csv.CsvDataTableOptions.Schema.set -> void
+OfficeIMO.Csv.CsvDataTableOptions.SchemaSampleRows.get -> int
+OfficeIMO.Csv.CsvDataTableOptions.SchemaSampleRows.set -> void
+OfficeIMO.Csv.CsvDataTableOptions.TableName.get -> string?
+OfficeIMO.Csv.CsvDataTableOptions.TableName.set -> void
+OfficeIMO.Csv.CsvDataTableOptionsFluent
+OfficeIMO.Csv.CsvDocument
+OfficeIMO.Csv.CsvDocument.AddColumn(string! name, System.Func<OfficeIMO.Csv.CsvRow!, object?>! valueFactory) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.AddRow(OfficeIMO.Csv.CsvRow! row) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.AddRow(params object?[]! values) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.AsEnumerable() -> System.Collections.Generic.IEnumerable<OfficeIMO.Csv.CsvRow!>!
+OfficeIMO.Csv.CsvDocument.CreateDataReader(OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDataReader!
+OfficeIMO.Csv.CsvDocument.Culture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Csv.CsvDocument.Culture.set -> void
+OfficeIMO.Csv.CsvDocument.DateTimeFormats.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Csv.CsvDocument.Delimiter.get -> char
+OfficeIMO.Csv.CsvDocument.Delimiter.set -> void
+OfficeIMO.Csv.CsvDocument.DelimiterText.get -> string!
+OfficeIMO.Csv.CsvDocument.DelimiterText.set -> void
+OfficeIMO.Csv.CsvDocument.Dispose() -> void
+OfficeIMO.Csv.CsvDocument.Encoding.get -> System.Text.Encoding!
+OfficeIMO.Csv.CsvDocument.Encoding.set -> void
+OfficeIMO.Csv.CsvDocument.EnsureInferredSchema(int sampleSize = 1000) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.EnsureSchema(System.Action<OfficeIMO.Csv.CsvSchemaBuilder!>! buildAction) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.FilePath.get -> string?
+OfficeIMO.Csv.CsvDocument.Filter(System.Func<OfficeIMO.Csv.CsvRow!, bool>! predicate) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.Headers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Csv.CsvDocument.InferSchema(int sampleSize = 1000) -> OfficeIMO.Csv.CsvSchema!
+OfficeIMO.Csv.CsvDocument.MappingErrorValuePolicy.get -> OfficeIMO.Data.DataMappingErrorValuePolicy
+OfficeIMO.Csv.CsvDocument.MappingErrorValuePolicy.set -> void
+OfficeIMO.Csv.CsvDocument.ParseErrors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvParseError!>!
+OfficeIMO.Csv.CsvDocument.RemoveColumn(string! name) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.Save(OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Csv.CsvDocument.Save(System.IO.Stream! stream, OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Csv.CsvDocument.Save(string! path, OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Csv.CsvDocument.SaveAsync(OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Csv.CsvDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Csv.CsvDocument.SaveAsync(string! path, OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Csv.CsvDocument.SortBy(string! columnName, bool descending = false, System.Collections.Generic.IComparer<object?>? comparer = null) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.SortBy<TKey>(System.Func<OfficeIMO.Csv.CsvRow!, TKey>! keySelector, bool descending = false, System.Collections.Generic.IComparer<TKey>? comparer = null) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.ToBytes(OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Csv.CsvDocument.ToCsv(OfficeIMO.Csv.CsvSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Csv.CsvDocument.ToDataTable(OfficeIMO.Csv.CsvDataTableOptions? options = null) -> System.Data.DataTable!
+OfficeIMO.Csv.CsvDocument.Transform(System.Func<OfficeIMO.Csv.CsvDocument!, OfficeIMO.Csv.CsvDocument!>! transformer) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocument.Validate() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvValidationError>!
+OfficeIMO.Csv.CsvDocument.ValidateOrThrow() -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvDocumentFluent
+OfficeIMO.Csv.CsvDuplicateHeaderBehavior
+OfficeIMO.Csv.CsvDuplicateHeaderBehavior.Preserve = 0 -> OfficeIMO.Csv.CsvDuplicateHeaderBehavior
+OfficeIMO.Csv.CsvDuplicateHeaderBehavior.Rename = 1 -> OfficeIMO.Csv.CsvDuplicateHeaderBehavior
+OfficeIMO.Csv.CsvDuplicateHeaderBehavior.Throw = 2 -> OfficeIMO.Csv.CsvDuplicateHeaderBehavior
+OfficeIMO.Csv.CsvEscapeMode
+OfficeIMO.Csv.CsvEscapeMode.Backslash = 1 -> OfficeIMO.Csv.CsvEscapeMode
+OfficeIMO.Csv.CsvEscapeMode.None = 0 -> OfficeIMO.Csv.CsvEscapeMode
+OfficeIMO.Csv.CsvException
+OfficeIMO.Csv.CsvException.CsvException(string! message, System.Exception? innerException = null) -> void
+OfficeIMO.Csv.CsvFormulaInjectionPolicy
+OfficeIMO.Csv.CsvFormulaInjectionPolicy.Escape = 1 -> OfficeIMO.Csv.CsvFormulaInjectionPolicy
+OfficeIMO.Csv.CsvFormulaInjectionPolicy.Preserve = 0 -> OfficeIMO.Csv.CsvFormulaInjectionPolicy
+OfficeIMO.Csv.CsvLoadOptions
+OfficeIMO.Csv.CsvLoadOptions.AllowEmptyLines.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.AllowEmptyLines.set -> void
+OfficeIMO.Csv.CsvLoadOptions.Clone() -> OfficeIMO.Csv.CsvLoadOptions!
+OfficeIMO.Csv.CsvLoadOptions.ColumnCountMismatchPolicy.get -> OfficeIMO.Csv.CsvColumnCountMismatchPolicy
+OfficeIMO.Csv.CsvLoadOptions.ColumnCountMismatchPolicy.set -> void
+OfficeIMO.Csv.CsvLoadOptions.CommentCharacter.get -> char
+OfficeIMO.Csv.CsvLoadOptions.CommentCharacter.set -> void
+OfficeIMO.Csv.CsvLoadOptions.CompressionType.get -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvLoadOptions.CompressionType.set -> void
+OfficeIMO.Csv.CsvLoadOptions.CsvLoadOptions() -> void
+OfficeIMO.Csv.CsvLoadOptions.Culture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Csv.CsvLoadOptions.Culture.set -> void
+OfficeIMO.Csv.CsvLoadOptions.DateTimeFormats.get -> string![]?
+OfficeIMO.Csv.CsvLoadOptions.DateTimeFormats.set -> void
+OfficeIMO.Csv.CsvLoadOptions.Delimiter.get -> char
+OfficeIMO.Csv.CsvLoadOptions.Delimiter.set -> void
+OfficeIMO.Csv.CsvLoadOptions.DelimiterCandidates.get -> char[]?
+OfficeIMO.Csv.CsvLoadOptions.DelimiterCandidates.set -> void
+OfficeIMO.Csv.CsvLoadOptions.DelimiterText.get -> string?
+OfficeIMO.Csv.CsvLoadOptions.DelimiterText.set -> void
+OfficeIMO.Csv.CsvLoadOptions.DetectDelimiter.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.DetectDelimiter.set -> void
+OfficeIMO.Csv.CsvLoadOptions.DetectEncodingFromByteOrderMarks.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.DetectEncodingFromByteOrderMarks.set -> void
+OfficeIMO.Csv.CsvLoadOptions.DuplicateHeaderBehavior.get -> OfficeIMO.Csv.CsvDuplicateHeaderBehavior
+OfficeIMO.Csv.CsvLoadOptions.DuplicateHeaderBehavior.set -> void
+OfficeIMO.Csv.CsvLoadOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Csv.CsvLoadOptions.Encoding.set -> void
+OfficeIMO.Csv.CsvLoadOptions.EscapeCharacter.get -> char?
+OfficeIMO.Csv.CsvLoadOptions.EscapeCharacter.set -> void
+OfficeIMO.Csv.CsvLoadOptions.EscapeMode.get -> OfficeIMO.Csv.CsvEscapeMode
+OfficeIMO.Csv.CsvLoadOptions.EscapeMode.set -> void
+OfficeIMO.Csv.CsvLoadOptions.GenerateMissingHeaderNames.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.GenerateMissingHeaderNames.set -> void
+OfficeIMO.Csv.CsvLoadOptions.HasHeaderRow.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.HasHeaderRow.set -> void
+OfficeIMO.Csv.CsvLoadOptions.Headers.get -> string![]?
+OfficeIMO.Csv.CsvLoadOptions.Headers.set -> void
+OfficeIMO.Csv.CsvLoadOptions.InferSchema.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.InferSchema.set -> void
+OfficeIMO.Csv.CsvLoadOptions.InternStrings.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.InternStrings.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MappingErrorValuePolicy.get -> OfficeIMO.Data.DataMappingErrorValuePolicy
+OfficeIMO.Csv.CsvLoadOptions.MappingErrorValuePolicy.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MaxCommentContinuationLines.get -> int
+OfficeIMO.Csv.CsvLoadOptions.MaxCommentContinuationLines.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MaxDecompressedBytes.get -> long?
+OfficeIMO.Csv.CsvLoadOptions.MaxDecompressedBytes.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MaxFieldLength.get -> int?
+OfficeIMO.Csv.CsvLoadOptions.MaxFieldLength.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Csv.CsvLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MaxParseErrors.get -> int
+OfficeIMO.Csv.CsvLoadOptions.MaxParseErrors.set -> void
+OfficeIMO.Csv.CsvLoadOptions.MaxQuotedFieldLength.get -> int?
+OfficeIMO.Csv.CsvLoadOptions.MaxQuotedFieldLength.set -> void
+OfficeIMO.Csv.CsvLoadOptions.NormalizeQuotes.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.NormalizeQuotes.set -> void
+OfficeIMO.Csv.CsvLoadOptions.NullValue.get -> string?
+OfficeIMO.Csv.CsvLoadOptions.NullValue.set -> void
+OfficeIMO.Csv.CsvLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Csv.CsvLoadOptions.OnReport.set -> void
+OfficeIMO.Csv.CsvLoadOptions.ParallelProcessing.get -> OfficeIMO.Csv.CsvDataReaderParallelOptions?
+OfficeIMO.Csv.CsvLoadOptions.ParallelProcessing.set -> void
+OfficeIMO.Csv.CsvLoadOptions.ParseErrorAction.get -> OfficeIMO.Csv.CsvParseErrorAction
+OfficeIMO.Csv.CsvLoadOptions.ParseErrorAction.set -> void
+OfficeIMO.Csv.CsvLoadOptions.Progress.get -> System.IProgress<OfficeIMO.Csv.CsvProgress>?
+OfficeIMO.Csv.CsvLoadOptions.Progress.set -> void
+OfficeIMO.Csv.CsvLoadOptions.ProgressReportInterval.get -> int
+OfficeIMO.Csv.CsvLoadOptions.ProgressReportInterval.set -> void
+OfficeIMO.Csv.CsvLoadOptions.QuoteCharacter.get -> char
+OfficeIMO.Csv.CsvLoadOptions.QuoteCharacter.set -> void
+OfficeIMO.Csv.CsvLoadOptions.QuoteParsingMode.get -> OfficeIMO.Csv.CsvQuoteParsingMode
+OfficeIMO.Csv.CsvLoadOptions.QuoteParsingMode.set -> void
+OfficeIMO.Csv.CsvLoadOptions.RecognizeW3CFieldsHeader.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.RecognizeW3CFieldsHeader.set -> void
+OfficeIMO.Csv.CsvLoadOptions.Schema.get -> OfficeIMO.Csv.CsvSchema?
+OfficeIMO.Csv.CsvLoadOptions.Schema.set -> void
+OfficeIMO.Csv.CsvLoadOptions.SchemaSampleRows.get -> int
+OfficeIMO.Csv.CsvLoadOptions.SchemaSampleRows.set -> void
+OfficeIMO.Csv.CsvLoadOptions.SkipCommentRows.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.SkipCommentRows.set -> void
+OfficeIMO.Csv.CsvLoadOptions.SkipCommentRowsBeforeHeader.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.SkipCommentRowsBeforeHeader.set -> void
+OfficeIMO.Csv.CsvLoadOptions.SkipInitialRecords.get -> int
+OfficeIMO.Csv.CsvLoadOptions.SkipInitialRecords.set -> void
+OfficeIMO.Csv.CsvLoadOptions.StaticColumns.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>?
+OfficeIMO.Csv.CsvLoadOptions.StaticColumns.set -> void
+OfficeIMO.Csv.CsvLoadOptions.TrimWhitespace.get -> bool
+OfficeIMO.Csv.CsvLoadOptions.TrimWhitespace.set -> void
+OfficeIMO.Csv.CsvLoadOptionsFluent
+OfficeIMO.Csv.CsvMappingExtensions
+OfficeIMO.Csv.CsvParseError
+OfficeIMO.Csv.CsvParseError.CsvParseError(int lineNumber, string! message, System.Exception! exception) -> void
+OfficeIMO.Csv.CsvParseError.Exception.get -> System.Exception!
+OfficeIMO.Csv.CsvParseError.LineNumber.get -> int
+OfficeIMO.Csv.CsvParseError.Message.get -> string!
+OfficeIMO.Csv.CsvParseErrorAction
+OfficeIMO.Csv.CsvParseErrorAction.SkipRow = 1 -> OfficeIMO.Csv.CsvParseErrorAction
+OfficeIMO.Csv.CsvParseErrorAction.Throw = 0 -> OfficeIMO.Csv.CsvParseErrorAction
+OfficeIMO.Csv.CsvParseException
+OfficeIMO.Csv.CsvParseException.CsvParseException(string! message, int? lineNumber = null, System.Exception? innerException = null) -> void
+OfficeIMO.Csv.CsvParseException.LineNumber.get -> int?
+OfficeIMO.Csv.CsvProfile
+OfficeIMO.Csv.CsvProfile.Compatibility = 1 -> OfficeIMO.Csv.CsvProfile
+OfficeIMO.Csv.CsvProfile.Spreadsheet = 2 -> OfficeIMO.Csv.CsvProfile
+OfficeIMO.Csv.CsvProfile.Strict = 0 -> OfficeIMO.Csv.CsvProfile
+OfficeIMO.Csv.CsvProfile.Tsv = 3 -> OfficeIMO.Csv.CsvProfile
+OfficeIMO.Csv.CsvProfiles
+OfficeIMO.Csv.CsvProgress
+OfficeIMO.Csv.CsvProgress.CsvProgress() -> void
+OfficeIMO.Csv.CsvProgress.CsvProgress(long recordsRead, int lineNumber) -> void
+OfficeIMO.Csv.CsvProgress.LineNumber.get -> int
+OfficeIMO.Csv.CsvProgress.RecordsRead.get -> long
+OfficeIMO.Csv.CsvQuoteMode
+OfficeIMO.Csv.CsvQuoteMode.Always = 1 -> OfficeIMO.Csv.CsvQuoteMode
+OfficeIMO.Csv.CsvQuoteMode.AsNeeded = 0 -> OfficeIMO.Csv.CsvQuoteMode
+OfficeIMO.Csv.CsvQuoteMode.Never = 2 -> OfficeIMO.Csv.CsvQuoteMode
+OfficeIMO.Csv.CsvQuoteParsingMode
+OfficeIMO.Csv.CsvQuoteParsingMode.Lenient = 0 -> OfficeIMO.Csv.CsvQuoteParsingMode
+OfficeIMO.Csv.CsvQuoteParsingMode.None = 2 -> OfficeIMO.Csv.CsvQuoteParsingMode
+OfficeIMO.Csv.CsvQuoteParsingMode.Strict = 1 -> OfficeIMO.Csv.CsvQuoteParsingMode
+OfficeIMO.Csv.CsvRow
+OfficeIMO.Csv.CsvRow.FieldCount.get -> int
+OfficeIMO.Csv.CsvRow.Get<T>(int index) -> T?
+OfficeIMO.Csv.CsvRow.Get<T>(string! columnName) -> T?
+OfficeIMO.Csv.CsvRow.this[int index].get -> object?
+OfficeIMO.Csv.CsvRow.this[int index].set -> void
+OfficeIMO.Csv.CsvRow.this[string! columnName].get -> object?
+OfficeIMO.Csv.CsvRow.this[string! columnName].set -> void
+OfficeIMO.Csv.CsvRowExtensions
+OfficeIMO.Csv.CsvRowWriter
+OfficeIMO.Csv.CsvRowWriter.CsvRowWriter(System.IO.TextWriter! writer, OfficeIMO.Csv.CsvSaveOptions? options = null, bool leaveOpen = false) -> void
+OfficeIMO.Csv.CsvRowWriter.Dispose() -> void
+OfficeIMO.Csv.CsvRowWriter.HasRows.get -> bool
+OfficeIMO.Csv.CsvRowWriter.WriteDataReader(System.Data.IDataReader! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteDataTable(System.Data.DataTable! table, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteObject(object? item) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteRow(System.Collections.Generic.IReadOnlyList<string!>! columns, System.Collections.Generic.IReadOnlyList<object?>! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteRow(System.Collections.Generic.IReadOnlyList<string!>! columns, object?[]! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteRow(object?[]! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteRow<TState>(System.Collections.Generic.IReadOnlyList<string!>! columns, int valueCount, TState state, System.Func<TState, int, object?>! valueAccessor) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteRow<TState>(int valueCount, TState state, System.Func<TState, int, object?>! valueAccessor) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteRows(System.Collections.Generic.IReadOnlyList<string!>! columns, System.Collections.Generic.IEnumerable<object?[]?>! rows) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteTextRow(System.Collections.Generic.IReadOnlyList<string!>! columns, string?[]! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteTextRow(string?[]! values) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteTextRow<TState>(System.Collections.Generic.IReadOnlyList<string!>! columns, int valueCount, TState state, System.Func<TState, int, string?>! valueAccessor) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteTextRow<TState>(int valueCount, TState state, System.Func<TState, int, string?>! valueAccessor) -> void
+OfficeIMO.Csv.CsvRowWriter.WriteTextRows(System.Collections.Generic.IReadOnlyList<string!>! columns, System.Collections.Generic.IEnumerable<string?[]?>! rows) -> void
+OfficeIMO.Csv.CsvSaveOptions
+OfficeIMO.Csv.CsvSaveOptions.Append.get -> bool
+OfficeIMO.Csv.CsvSaveOptions.Append.set -> void
+OfficeIMO.Csv.CsvSaveOptions.Clone() -> OfficeIMO.Csv.CsvSaveOptions!
+OfficeIMO.Csv.CsvSaveOptions.CompressionLevel.get -> System.IO.Compression.CompressionLevel
+OfficeIMO.Csv.CsvSaveOptions.CompressionLevel.set -> void
+OfficeIMO.Csv.CsvSaveOptions.CompressionType.get -> OfficeIMO.Csv.CsvCompressionType
+OfficeIMO.Csv.CsvSaveOptions.CompressionType.set -> void
+OfficeIMO.Csv.CsvSaveOptions.ConvertToUtc.get -> bool
+OfficeIMO.Csv.CsvSaveOptions.ConvertToUtc.set -> void
+OfficeIMO.Csv.CsvSaveOptions.CsvSaveOptions() -> void
+OfficeIMO.Csv.CsvSaveOptions.DateTimeFormat.get -> string?
+OfficeIMO.Csv.CsvSaveOptions.DateTimeFormat.set -> void
+OfficeIMO.Csv.CsvSaveOptions.Delimiter.get -> char?
+OfficeIMO.Csv.CsvSaveOptions.Delimiter.set -> void
+OfficeIMO.Csv.CsvSaveOptions.DelimiterText.get -> string?
+OfficeIMO.Csv.CsvSaveOptions.DelimiterText.set -> void
+OfficeIMO.Csv.CsvSaveOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Csv.CsvSaveOptions.Encoding.set -> void
+OfficeIMO.Csv.CsvSaveOptions.EscapeCharacter.get -> char?
+OfficeIMO.Csv.CsvSaveOptions.EscapeCharacter.set -> void
+OfficeIMO.Csv.CsvSaveOptions.EscapeMode.get -> OfficeIMO.Csv.CsvEscapeMode
+OfficeIMO.Csv.CsvSaveOptions.EscapeMode.set -> void
+OfficeIMO.Csv.CsvSaveOptions.FormulaInjectionPolicy.get -> OfficeIMO.Csv.CsvFormulaInjectionPolicy
+OfficeIMO.Csv.CsvSaveOptions.FormulaInjectionPolicy.set -> void
+OfficeIMO.Csv.CsvSaveOptions.IncludeHeaderRow.get -> bool
+OfficeIMO.Csv.CsvSaveOptions.IncludeHeaderRow.set -> void
+OfficeIMO.Csv.CsvSaveOptions.NewLine.get -> string!
+OfficeIMO.Csv.CsvSaveOptions.NewLine.set -> void
+OfficeIMO.Csv.CsvSaveOptions.NullValue.get -> string?
+OfficeIMO.Csv.CsvSaveOptions.NullValue.set -> void
+OfficeIMO.Csv.CsvSaveOptions.ParallelProcessing.get -> OfficeIMO.Csv.CsvWriteParallelOptions?
+OfficeIMO.Csv.CsvSaveOptions.ParallelProcessing.set -> void
+OfficeIMO.Csv.CsvSaveOptions.QuoteCharacter.get -> char
+OfficeIMO.Csv.CsvSaveOptions.QuoteCharacter.set -> void
+OfficeIMO.Csv.CsvSaveOptions.QuoteFields.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Csv.CsvSaveOptions.QuoteFields.set -> void
+OfficeIMO.Csv.CsvSaveOptions.QuoteMode.get -> OfficeIMO.Csv.CsvQuoteMode
+OfficeIMO.Csv.CsvSaveOptions.QuoteMode.set -> void
+OfficeIMO.Csv.CsvSaveOptions.RequoteRecord(string! record) -> string!
+OfficeIMO.Csv.CsvSaveOptions.WriteUnquotedFieldsLiterally.get -> bool
+OfficeIMO.Csv.CsvSaveOptions.WriteUnquotedFieldsLiterally.set -> void
+OfficeIMO.Csv.CsvSaveOptionsFluent
+OfficeIMO.Csv.CsvSchema
+OfficeIMO.Csv.CsvSchema.Columns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvSchemaColumn!>!
+OfficeIMO.Csv.CsvSchemaBuilder
+OfficeIMO.Csv.CsvSchemaBuilder.Build() -> OfficeIMO.Csv.CsvSchema!
+OfficeIMO.Csv.CsvSchemaBuilder.Column(string! name) -> OfficeIMO.Csv.CsvColumnBuilder!
+OfficeIMO.Csv.CsvSchemaBuilder.CsvSchemaBuilder() -> void
+OfficeIMO.Csv.CsvSchemaColumn
+OfficeIMO.Csv.CsvSchemaColumn.Converter.get -> System.Func<object?, System.Globalization.CultureInfo!, object?>?
+OfficeIMO.Csv.CsvSchemaColumn.DataType.get -> System.Type?
+OfficeIMO.Csv.CsvSchemaColumn.DefaultValue.get -> object?
+OfficeIMO.Csv.CsvSchemaColumn.IsRequired.get -> bool
+OfficeIMO.Csv.CsvSchemaColumn.Name.get -> string!
+OfficeIMO.Csv.CsvSchemaColumn.Validators.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvColumnRule!>!
+OfficeIMO.Csv.CsvValidationError
+OfficeIMO.Csv.CsvValidationError.ColumnName.get -> string!
+OfficeIMO.Csv.CsvValidationError.ColumnName.init -> void
+OfficeIMO.Csv.CsvValidationError.CsvValidationError() -> void
+OfficeIMO.Csv.CsvValidationError.CsvValidationError(int RowIndex, string! ColumnName, string! Message) -> void
+OfficeIMO.Csv.CsvValidationError.Deconstruct(out int RowIndex, out string! ColumnName, out string! Message) -> void
+OfficeIMO.Csv.CsvValidationError.Equals(OfficeIMO.Csv.CsvValidationError other) -> bool
+OfficeIMO.Csv.CsvValidationError.Message.get -> string!
+OfficeIMO.Csv.CsvValidationError.Message.init -> void
+OfficeIMO.Csv.CsvValidationError.RowIndex.get -> int
+OfficeIMO.Csv.CsvValidationError.RowIndex.init -> void
+OfficeIMO.Csv.CsvValidationException
+OfficeIMO.Csv.CsvValidationException.CsvValidationException(string! message, System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvValidationError>! errors) -> void
+OfficeIMO.Csv.CsvValidationException.Errors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Csv.CsvValidationError>!
+OfficeIMO.Csv.CsvWriteParallelOptions
+OfficeIMO.Csv.CsvWriteParallelOptions.BatchSize.get -> int
+OfficeIMO.Csv.CsvWriteParallelOptions.BatchSize.set -> void
+OfficeIMO.Csv.CsvWriteParallelOptions.CsvWriteParallelOptions() -> void
+OfficeIMO.Csv.CsvWriteParallelOptions.MaxBufferedCellsPerBatch.get -> int
+OfficeIMO.Csv.CsvWriteParallelOptions.MaxBufferedCellsPerBatch.set -> void
+OfficeIMO.Csv.CsvWriteParallelOptions.MaxDegreeOfParallelism.get -> int?
+OfficeIMO.Csv.CsvWriteParallelOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Csv.CsvWriteParallelOptionsFluent
+override OfficeIMO.Csv.CsvDataReader.Close() -> void
+override OfficeIMO.Csv.CsvDataReader.Depth.get -> int
+override OfficeIMO.Csv.CsvDataReader.FieldCount.get -> int
+override OfficeIMO.Csv.CsvDataReader.GetBoolean(int ordinal) -> bool
+override OfficeIMO.Csv.CsvDataReader.GetByte(int ordinal) -> byte
+override OfficeIMO.Csv.CsvDataReader.GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) -> long
+override OfficeIMO.Csv.CsvDataReader.GetChar(int ordinal) -> char
+override OfficeIMO.Csv.CsvDataReader.GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) -> long
+override OfficeIMO.Csv.CsvDataReader.GetDataTypeName(int ordinal) -> string!
+override OfficeIMO.Csv.CsvDataReader.GetDateTime(int ordinal) -> System.DateTime
+override OfficeIMO.Csv.CsvDataReader.GetDecimal(int ordinal) -> decimal
+override OfficeIMO.Csv.CsvDataReader.GetDouble(int ordinal) -> double
+override OfficeIMO.Csv.CsvDataReader.GetEnumerator() -> System.Collections.IEnumerator!
+override OfficeIMO.Csv.CsvDataReader.GetFieldType(int ordinal) -> System.Type!
+override OfficeIMO.Csv.CsvDataReader.GetFloat(int ordinal) -> float
+override OfficeIMO.Csv.CsvDataReader.GetGuid(int ordinal) -> System.Guid
+override OfficeIMO.Csv.CsvDataReader.GetInt16(int ordinal) -> short
+override OfficeIMO.Csv.CsvDataReader.GetInt32(int ordinal) -> int
+override OfficeIMO.Csv.CsvDataReader.GetInt64(int ordinal) -> long
+override OfficeIMO.Csv.CsvDataReader.GetName(int ordinal) -> string!
+override OfficeIMO.Csv.CsvDataReader.GetOrdinal(string! name) -> int
+override OfficeIMO.Csv.CsvDataReader.GetSchemaTable() -> System.Data.DataTable!
+override OfficeIMO.Csv.CsvDataReader.GetString(int ordinal) -> string!
+override OfficeIMO.Csv.CsvDataReader.GetValue(int ordinal) -> object!
+override OfficeIMO.Csv.CsvDataReader.GetValues(object![]! values) -> int
+override OfficeIMO.Csv.CsvDataReader.HasRows.get -> bool
+override OfficeIMO.Csv.CsvDataReader.IsClosed.get -> bool
+override OfficeIMO.Csv.CsvDataReader.IsDBNull(int ordinal) -> bool
+override OfficeIMO.Csv.CsvDataReader.NextResult() -> bool
+override OfficeIMO.Csv.CsvDataReader.NextResultAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+override OfficeIMO.Csv.CsvDataReader.Read() -> bool
+override OfficeIMO.Csv.CsvDataReader.ReadAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+override OfficeIMO.Csv.CsvDataReader.RecordsAffected.get -> int
+override OfficeIMO.Csv.CsvDataReader.this[int ordinal].get -> object!
+override OfficeIMO.Csv.CsvDataReader.this[string! name].get -> object!
+override OfficeIMO.Csv.CsvDocument.ToString() -> string!
+override OfficeIMO.Csv.CsvValidationError.GetHashCode() -> int
+static OfficeIMO.Csv.CsvDataReaderParallelOptionsFluent.BatchSize(this OfficeIMO.Csv.CsvDataReaderParallelOptions! csvDataReaderParallelOptions, int? value) -> OfficeIMO.Csv.CsvDataReaderParallelOptions!
+static OfficeIMO.Csv.CsvDataReaderParallelOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Csv.CsvDataReaderParallelOptions! csvDataReaderParallelOptions, int? value) -> OfficeIMO.Csv.CsvDataReaderParallelOptions!
+static OfficeIMO.Csv.CsvDataTableOptionsFluent.InferSchema(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, bool value = true) -> OfficeIMO.Csv.CsvDataTableOptions!
+static OfficeIMO.Csv.CsvDataTableOptionsFluent.Schema(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, OfficeIMO.Csv.CsvSchema? value) -> OfficeIMO.Csv.CsvDataTableOptions!
+static OfficeIMO.Csv.CsvDataTableOptionsFluent.SchemaSampleRows(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, int value) -> OfficeIMO.Csv.CsvDataTableOptions!
+static OfficeIMO.Csv.CsvDataTableOptionsFluent.TableName(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, string? value) -> OfficeIMO.Csv.CsvDataTableOptions!
+static OfficeIMO.Csv.CsvDocument.Create() -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.Create(string! path) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.FromObjects(System.Collections.Generic.IEnumerable<object?>! items, OfficeIMO.Csv.CsvSaveOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.Load(System.IO.Stream! stream, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.Load(string! path, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Csv.CsvDocument!>!
+static OfficeIMO.Csv.CsvDocument.LoadAsync(string! path, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Csv.CsvDocument!>!
+static OfficeIMO.Csv.CsvDocument.OpenReader(System.IO.Stream! stream, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDataReader!
+static OfficeIMO.Csv.CsvDocument.OpenReader(System.IO.TextReader! reader, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDataReader!
+static OfficeIMO.Csv.CsvDocument.OpenReader(string! path, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDataReader!
+static OfficeIMO.Csv.CsvDocument.Parse(string! text, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.Culture(this OfficeIMO.Csv.CsvDocument! csvDocument, System.Globalization.CultureInfo! culture) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.DateTimeFormats(this OfficeIMO.Csv.CsvDocument! csvDocument, params string![]! formats) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.Delimiter(this OfficeIMO.Csv.CsvDocument! csvDocument, char value) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.DelimiterText(this OfficeIMO.Csv.CsvDocument! csvDocument, string! value) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.Encoding(this OfficeIMO.Csv.CsvDocument! csvDocument, System.Text.Encoding! value) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.Headers(this OfficeIMO.Csv.CsvDocument! csvDocument, params string![]! headers) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocumentFluent.MappingErrorValuePolicy(this OfficeIMO.Csv.CsvDocument! csvDocument, OfficeIMO.Data.DataMappingErrorValuePolicy value) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvLoadOptions.DefaultMaxCommentContinuationLines.get -> int
+static OfficeIMO.Csv.CsvLoadOptions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Csv.CsvLoadOptionsFluent.AllowEmptyLines(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.ColumnCountMismatchPolicy(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvColumnCountMismatchPolicy value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.CommentCharacter(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, char value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.CompressionType(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvCompressionType value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Configure(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.Action<OfficeIMO.Csv.CsvLoadOptions!>! configure) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Culture(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Culture(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.Globalization.CultureInfo! value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.DateTimeFormats(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, string![]? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Delimiter(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, char value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.DelimiterCandidates(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, char[]? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.DelimiterText(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, string? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.DetectDelimiter(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.DetectEncodingFromByteOrderMarks(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.DuplicateHeaderBehavior(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvDuplicateHeaderBehavior value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Encoding(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.EscapeCharacter(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, char? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.EscapeMode(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvEscapeMode value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.GenerateMissingHeaderNames(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.HasHeaderRow(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Headers(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, string![]? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.InferSchema(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.InternStrings(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MappingErrorValuePolicy(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Data.DataMappingErrorValuePolicy value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxCommentContinuationLines(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxDecompressedBytes(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, long? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxFieldLength(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, long value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxParseErrors(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.MaxQuotedFieldLength(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.NormalizeQuotes(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.NullValue(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, string? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.ParallelProcessing(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvDataReaderParallelOptions? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.ParallelProcessing(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.Action<OfficeIMO.Csv.CsvDataReaderParallelOptions!>! configure) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.ParseErrorAction(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvParseErrorAction value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Progress(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.IProgress<OfficeIMO.Csv.CsvProgress>? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.ProgressReportInterval(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.QuoteCharacter(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, char value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.QuoteParsingMode(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvQuoteParsingMode value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.RecognizeW3CFieldsHeader(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.Schema(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, OfficeIMO.Csv.CsvSchema? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.SchemaSampleRows(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.SkipCommentRows(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.SkipCommentRowsBeforeHeader(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.SkipInitialRecords(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, int value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.StaticColumns(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, System.Collections.Generic.IReadOnlyDictionary<string!, object?>? value) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvLoadOptionsFluent.TrimWhitespace(this OfficeIMO.Csv.CsvLoadOptions! csvLoadOptions, bool value = true) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvMappingExtensions.RowsAs<T>(this OfficeIMO.Csv.CsvDocument! document, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+static OfficeIMO.Csv.CsvMappingExtensions.RowsAs<T>(this OfficeIMO.Csv.CsvDocument! document, System.Action<OfficeIMO.Data.RowMapper<T>!>! configure, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+static OfficeIMO.Csv.CsvMappingExtensions.RowsAs<T>(this OfficeIMO.Csv.CsvDocument! document, System.Func<System.Data.IDataRecord!, T>! factory, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+static OfficeIMO.Csv.CsvMappingExtensions.RowsAsParallel<T>(this OfficeIMO.Csv.CsvDocument! document, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+static OfficeIMO.Csv.CsvMappingExtensions.RowsAsParallel<T>(this OfficeIMO.Csv.CsvDocument! document, System.Action<OfficeIMO.Data.RowMapper<T>!>! configure, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+static OfficeIMO.Csv.CsvMappingExtensions.RowsAsParallel<T>(this OfficeIMO.Csv.CsvDocument! document, System.Func<System.Data.IDataRecord!, T>! factory, OfficeIMO.Data.ParallelRowMappingOptions? parallelOptions = null, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<T>!
+static OfficeIMO.Csv.CsvProfiles.CreateLoadOptions(OfficeIMO.Csv.CsvProfile profile) -> OfficeIMO.Csv.CsvLoadOptions!
+static OfficeIMO.Csv.CsvProfiles.CreateSaveOptions(OfficeIMO.Csv.CsvProfile profile) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvRowExtensions.AsBoolean(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> bool
+static OfficeIMO.Csv.CsvRowExtensions.AsDateTime(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> System.DateTime
+static OfficeIMO.Csv.CsvRowExtensions.AsInt32(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> int
+static OfficeIMO.Csv.CsvRowExtensions.AsString(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> string?
+static OfficeIMO.Csv.CsvRowWriter.CreateFile(string! path, OfficeIMO.Csv.CsvSaveOptions? options = null, bool append = false, int bufferSize = 262144) -> OfficeIMO.Csv.CsvRowWriter!
+static OfficeIMO.Csv.CsvRowWriter.CreateStream(System.IO.Stream! destination, OfficeIMO.Csv.CsvSaveOptions? options = null, bool leaveOpen = false, int bufferSize = 262144) -> OfficeIMO.Csv.CsvRowWriter!
+static OfficeIMO.Csv.CsvRowWriter.ResolveCompression(OfficeIMO.Csv.CsvCompressionType compressionType, string! path) -> OfficeIMO.Csv.CsvCompressionType
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Append(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.CompressionLevel(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.IO.Compression.CompressionLevel value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.CompressionType(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvCompressionType value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Configure(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Action<OfficeIMO.Csv.CsvSaveOptions!>! configure) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.ConvertToUtc(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.DateTimeFormat(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Delimiter(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, char? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.DelimiterText(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Encoding(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Text.Encoding? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.EscapeCharacter(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, char? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.EscapeMode(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvEscapeMode value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.FileConflict(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.FormulaInjectionPolicy(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvFormulaInjectionPolicy value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.IncludeHeaderRow(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.LossPolicy(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, long value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.NewLine(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string! value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.NullValue(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.ParallelProcessing(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvWriteParallelOptions? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.ParallelProcessing(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Action<OfficeIMO.Csv.CsvWriteParallelOptions!>! configure) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Progress(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteCharacter(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, char value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteField(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string! item) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteFields(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteMode(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvQuoteMode value) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.WriteUnquotedFieldsLiterally(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
+static OfficeIMO.Csv.CsvValidationError.operator !=(OfficeIMO.Csv.CsvValidationError left, OfficeIMO.Csv.CsvValidationError right) -> bool
+static OfficeIMO.Csv.CsvValidationError.operator ==(OfficeIMO.Csv.CsvValidationError left, OfficeIMO.Csv.CsvValidationError right) -> bool
+static OfficeIMO.Csv.CsvWriteParallelOptionsFluent.BatchSize(this OfficeIMO.Csv.CsvWriteParallelOptions! csvWriteParallelOptions, int value) -> OfficeIMO.Csv.CsvWriteParallelOptions!
+static OfficeIMO.Csv.CsvWriteParallelOptionsFluent.MaxBufferedCellsPerBatch(this OfficeIMO.Csv.CsvWriteParallelOptions! csvWriteParallelOptions, int value) -> OfficeIMO.Csv.CsvWriteParallelOptions!
+static OfficeIMO.Csv.CsvWriteParallelOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Csv.CsvWriteParallelOptions! csvWriteParallelOptions, int? value) -> OfficeIMO.Csv.CsvWriteParallelOptions!
+virtual OfficeIMO.Csv.CsvDataReader.Delimiter.get -> char
+virtual OfficeIMO.Csv.CsvDataReader.DelimiterText.get -> string!
+virtual OfficeIMO.Csv.CsvDataReader.PhysicalEndLineNumber.get -> int?
+virtual OfficeIMO.Csv.CsvDataReader.PhysicalLineNumber.get -> int?
+virtual OfficeIMO.Csv.CsvDataReader.RecordNumber.get -> long
+~override OfficeIMO.Csv.CsvValidationError.Equals(object obj) -> bool
+~override OfficeIMO.Csv.CsvValidationError.ToString() -> string

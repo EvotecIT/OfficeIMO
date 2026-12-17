@@ -1,0 +1,21 @@
+#nullable enable
+OfficeIMO.Reader.Latex.OfficeDocumentReaderBuilderLatexExtensions
+OfficeIMO.Reader.Latex.ReaderLatexOptions
+OfficeIMO.Reader.Latex.ReaderLatexOptions.ChunkByBlock.get -> bool
+OfficeIMO.Reader.Latex.ReaderLatexOptions.ChunkByBlock.set -> void
+OfficeIMO.Reader.Latex.ReaderLatexOptions.IncludeDiagnostics.get -> bool
+OfficeIMO.Reader.Latex.ReaderLatexOptions.IncludeDiagnostics.set -> void
+OfficeIMO.Reader.Latex.ReaderLatexOptions.LoadOptions.get -> OfficeIMO.Latex.LatexLoadOptions!
+OfficeIMO.Reader.Latex.ReaderLatexOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Latex.ReaderLatexOptions.MarkdownOptions.get -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+OfficeIMO.Reader.Latex.ReaderLatexOptions.MarkdownOptions.set -> void
+OfficeIMO.Reader.Latex.ReaderLatexOptions.ReaderLatexOptions() -> void
+OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent
+const OfficeIMO.Reader.Latex.OfficeDocumentReaderBuilderLatexExtensions.HandlerId = "officeimo.reader.latex" -> string!
+static OfficeIMO.Reader.Latex.OfficeDocumentReaderBuilderLatexExtensions.AddLatexHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Latex.ReaderLatexOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent.ChunkByBlock(this OfficeIMO.Reader.Latex.ReaderLatexOptions! readerLatexOptions, bool value = true) -> OfficeIMO.Reader.Latex.ReaderLatexOptions!
+static OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent.IncludeDiagnostics(this OfficeIMO.Reader.Latex.ReaderLatexOptions! readerLatexOptions, bool value = true) -> OfficeIMO.Reader.Latex.ReaderLatexOptions!
+static OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent.LoadOptions(this OfficeIMO.Reader.Latex.ReaderLatexOptions! readerLatexOptions, OfficeIMO.Latex.LatexLoadOptions! value) -> OfficeIMO.Reader.Latex.ReaderLatexOptions!
+static OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent.LoadOptions(this OfficeIMO.Reader.Latex.ReaderLatexOptions! readerLatexOptions, System.Action<OfficeIMO.Latex.LatexLoadOptions!>! configure) -> OfficeIMO.Reader.Latex.ReaderLatexOptions!
+static OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent.MarkdownOptions(this OfficeIMO.Reader.Latex.ReaderLatexOptions! readerLatexOptions, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! value) -> OfficeIMO.Reader.Latex.ReaderLatexOptions!
+static OfficeIMO.Reader.Latex.ReaderLatexOptionsFluent.MarkdownOptions(this OfficeIMO.Reader.Latex.ReaderLatexOptions! readerLatexOptions, System.Action<OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!>! configure) -> OfficeIMO.Reader.Latex.ReaderLatexOptions!

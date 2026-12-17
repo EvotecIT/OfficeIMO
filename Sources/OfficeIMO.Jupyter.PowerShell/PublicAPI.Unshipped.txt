@@ -1,0 +1,72 @@
+#nullable enable
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult.CellId.get -> string!
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult.CellIndex.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult.CellNumber.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult.ExecutionCount.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult.OutputTruncated.get -> bool
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult.Status.get -> OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus.Failed = 1 -> OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus.SessionEnded = 3 -> OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus.Succeeded = 0 -> OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus
+OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus.TimedOut = 2 -> OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionStatus
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent.CellId.get -> string!
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent.CellIndex.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent.CellNumber.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent.ExecutionCount.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent.Output.get -> OfficeIMO.Jupyter.JupyterOutput!
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.CellIndices.get -> System.Collections.Generic.IReadOnlyCollection<int>?
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.CellIndices.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.CellTimeout.get -> System.TimeSpan?
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.CellTimeout.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.ContinueOnError.get -> bool
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.ContinueOnError.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.IncludeUnspecifiedLanguage.get -> bool
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.IncludeUnspecifiedLanguage.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.JupyterExecutionOptions() -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.OutputCharactersLimit.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.OutputCharactersLimit.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.OutputReceived.get -> System.Action<OfficeIMO.Jupyter.PowerShell.JupyterExecutionEvent!>?
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.OutputReceived.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.OutputRecordsLimit.get -> int
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions.OutputRecordsLimit.set -> void
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Jupyter.PowerShell.JupyterCellExecutionResult!>!
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport.Notebook.get -> OfficeIMO.Jupyter.JupyterDocument!
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport.SkippedCellIndices.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport.Succeeded.get -> bool
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation.Process = 0 -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation.Runspace = 1 -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession.Dispose() -> void
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession.ExecuteAsync(OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport!>!
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession.IsUsable.get -> bool
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession.PowerShellVersion.get -> string!
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.ExecutablePath.get -> string?
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.ExecutablePath.set -> void
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.Isolation.get -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.Isolation.set -> void
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.PowerShellJupyterSessionOptions() -> void
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.StartupTimeout.get -> System.TimeSpan
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.StartupTimeout.set -> void
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.WorkingDirectory.get -> string?
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions.WorkingDirectory.set -> void
+OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptionsFluent
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.CellIndices(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, System.Collections.Generic.IReadOnlyCollection<int>? value) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.CellTimeout(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, System.TimeSpan? value) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.Configure(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, System.Action<OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!>! configure) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.ContinueOnError(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, bool value = true) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.IncludeUnspecifiedLanguage(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, bool value = true) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.OutputCharactersLimit(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, int value) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptionsFluent.OutputRecordsLimit(this OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions! jupyterExecutionOptions, int value) -> OfficeIMO.Jupyter.PowerShell.JupyterExecutionOptions!
+static OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession.StartAsync(OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession!>!
+static OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptionsFluent.ExecutablePath(this OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions! powerShellJupyterSessionOptions, string? value) -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions!
+static OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptionsFluent.Isolation(this OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions! powerShellJupyterSessionOptions, OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation value) -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions!
+static OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptionsFluent.StartupTimeout(this OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions! powerShellJupyterSessionOptions, System.TimeSpan value) -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions!
+static OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptionsFluent.WorkingDirectory(this OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions! powerShellJupyterSessionOptions, string? value) -> OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions!

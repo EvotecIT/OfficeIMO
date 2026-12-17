@@ -1,6 +1,24 @@
 <Project>
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'OfficeIMO.Core' Or '$(MSBuildProjectName)' == 'OfficeIMO.Word' Or '$(MSBuildProjectName)' == 'OfficeIMO.Excel' Or '$(MSBuildProjectName)' == 'OfficeIMO.PowerPoint' Or '$(MSBuildProjectName)' == 'OfficeIMO.Pdf' Or '$(MSBuildProjectName)' == 'OfficeIMO.Pdf.Testing' Or '$(MSBuildProjectName)' == 'OfficeIMO.Markdown' Or '$(MSBuildProjectName)' == 'OfficeIMO.Printing' Or '$(MSBuildProjectName)' == 'OfficeIMO.Project' Or '$(MSBuildProjectName)' == 'OfficeIMO.Yaml' Or '$(MSBuildProjectName)' == 'OfficeIMO.Toml' Or '$(MSBuildProjectName)' == 'OfficeIMO.Workflows' Or '$(MSBuildProjectName)' == 'OfficeIMO' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Crystal' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Rdl' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Csv' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Excel' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Html' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Pdf' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Rtf' Or '$(MSBuildProjectName)' == 'OfficeIMO.Reporting.Word'">
+  <!-- Every library that ships as a package records its public API; a new package is tracked from its first
+       build. Tools, source generators, tests, benchmarks and projects marked IsPackable=false are not. -->
+  <PropertyGroup Condition="
+      '$(OfficeIMOTrackPublicApi)' == ''
+      And '$(MSBuildProjectExtension)' == '.csproj'
+      And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO'))
+      And '$(OutputType)' == 'Library'
+      And '$(IsPackable)' != 'false'
+      And '$(PackAsTool)' != 'true'
+      And '$(IsRoslynComponent)' != 'true'
+      And '$(IsTestProject)' != 'true'
+      And !$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Tests'))
+      And !$([System.String]::Copy('$(MSBuildProjectName)').Contains('.Benchmarks'))">
     <OfficeIMOTrackPublicApi>true</OfficeIMOTrackPublicApi>
+  </PropertyGroup>
+  <!-- RS0026 and RS0027 keep new overloads with optional parameters from breaking released callers. They start to apply
+       once a package has a released API, that is when its shipped file holds more than the header. -->
+  <PropertyGroup Condition="'$(OfficeIMOTrackPublicApi)' == 'true' And Exists('$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt')">
+    <_OfficeIMOReleasedApi>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt').Replace('#nullable enable', '').Trim())</_OfficeIMOReleasedApi>
+    <NoWarn Condition="'$(_OfficeIMOReleasedApi)' == ''">$(NoWarn);RS0026;RS0027</NoWarn>
   </PropertyGroup>
   <ItemGroup Condition="'$(OfficeIMOTrackPublicApi)' == 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.0.0" PrivateAssets="all" />

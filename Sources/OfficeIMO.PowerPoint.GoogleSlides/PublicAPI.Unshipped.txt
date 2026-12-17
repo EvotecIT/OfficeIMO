@@ -1,0 +1,200 @@
+#nullable enable
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.DriveVersion.get -> long?
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.DriveVersion.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.GooglePresentationReference() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.ModifiedTime.get -> System.DateTimeOffset?
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.ModifiedTime.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.PresentationId.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.PresentationId.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.Report.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.RevisionId.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference.RevisionId.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch.HeightPoints.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch.Plan.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch.Slides.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch.Title.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch.WidthPoints.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode.PreferNativeAndReport = 0 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode.RasterizeComplexSlides = 1 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffItem
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffItem.GoogleSlidesDiffItem(OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind kind, string! path, string! message) -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffItem.Kind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffItem.Message.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffItem.Path.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan.CanApply.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan.HasConflicts.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan.HasLossyActions.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffItem!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan.Remote.get -> OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlanner
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.GoogleSlidesElement(string! objectId, double left, double top, double width, double height) -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.HeightPoints.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.HorizontalFlip.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.LeftPoints.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.ObjectId.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.RotationDegrees.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.TopPoints.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.VerticalFlip.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement.WidthPoints.get -> double
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesExporter
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesExporter.BuildBatch(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesExporter.BuildPlan(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesExporter.ExportAsync(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesExporter.GoogleSlidesExporter() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport.Export.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport.Feature.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport.GoogleSlidesFeatureSupport(string! feature, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel export, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel import, string! notes) -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport.Import.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport.Notes.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportCatalog
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel.DriveFallback = 3 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel.Native = 0 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel.Partial = 2 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel.Rasterized = 1 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel.Unsupported = 4 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportLevel
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImage
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImage.Bytes.get -> byte[]!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImage.ContentType.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImage.FileName.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.GoogleSlidesImportOptions() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.LoadOptions.get -> OfficeIMO.PowerPoint.PowerPointLoadOptions!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.LoadOptions.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.MaxImageBytes.get -> long
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.MaxImageBytes.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.Mode.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.Mode.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.Progress.get -> System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions.Progress.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptionsFluent
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult.Document.get -> OfficeIMO.PowerPoint.PowerPointDocument!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult.GoogleSlidesImportResult(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference! source, OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult.Source.get -> OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImporter
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImporter.GoogleSlidesImporter() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImporter.ImportAsync(string! presentationId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions.ConflictMode.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions.ConflictMode.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions.ExpectedRevisionId.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions.ExpectedRevisionId.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions.GoogleSlidesReplaceOptions() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptionsFluent
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode.OverwriteLatest = 1 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode.RequireRevision = 0 -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Clone() -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.ComplexSlides.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.ComplexSlides.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.FidelityPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.FidelityPolicy.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.GoogleSlidesSaveOptions() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Location.get -> OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Location.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Replace.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Replace.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.TemplatePresentationId.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.TemplatePresentationId.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Title.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions.Title.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShape
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShape.ShapeType.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShape.Style.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.FillColorHex.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.FillTransparencyPercent.get -> int?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.GoogleSlidesShapeStyle() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.OutlineColorHex.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.OutlineWidthPoints.get -> double?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.BackgroundColorHex.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.Elements.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesElement!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.Index.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.IsRasterized.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.IsSkipped.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.ObjectId.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide.SpeakerNotes.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.ContentHashes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.DriveVersion.get -> long?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.DriveVersion.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.GoogleSlidesSyncCheckpoint() -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.HashFormatVersion.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.HashFormatVersion.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.RevisionId.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint.RevisionId.set -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTable
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTable.Cells.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.BaselineOffset.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Bold.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.FontFamily.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.FontSize.get -> int?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.ForegroundColorHex.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.GoogleSlidesTextBox(string! id, double left, double top, double width, double height, string! text) -> void
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Hyperlink.get -> string?
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Italic.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.ShapeType.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.SmallCaps.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Strikethrough.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Style.get -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Text.get -> string!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTextBox.Underline.get -> bool
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.NativeImageCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.NativeShapeCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.NativeTableCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.NativeTextBoxCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.RasterizedSlideCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.SlideCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.SpeakerNotesCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan.UnsupportedElementCount.get -> int
+OfficeIMO.PowerPoint.GoogleSlides.IGoogleSlidesExporter
+OfficeIMO.PowerPoint.GoogleSlides.IGoogleSlidesExporter.BuildBatch(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch!
+OfficeIMO.PowerPoint.GoogleSlides.IGoogleSlidesExporter.BuildPlan(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan!
+OfficeIMO.PowerPoint.GoogleSlides.IGoogleSlidesExporter.ExportAsync(OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference!>!
+OfficeIMO.PowerPoint.GoogleSlides.IGoogleSlidesImporter
+OfficeIMO.PowerPoint.GoogleSlides.IGoogleSlidesImporter.ImportAsync(string! presentationId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult!>!
+OfficeIMO.PowerPoint.GoogleSlides.PowerPointGoogleSlidesExtensions
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlanner.BuildAsync(OfficeIMO.PowerPoint.PowerPointDocument! source, string! presentationId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint? checkpoint = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlan!>!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesDiffPlanner.CreateCheckpoint(OfficeIMO.PowerPoint.PowerPointDocument! presentation, string? revisionId = null, long? driveVersion = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSyncCheckpoint!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupportCatalog.Features.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesFeatureSupport!>!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptionsFluent.LoadOptions(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions! googleSlidesImportOptions, OfficeIMO.PowerPoint.PowerPointLoadOptions! value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptionsFluent.LoadOptions(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions! googleSlidesImportOptions, System.Action<OfficeIMO.PowerPoint.PowerPointLoadOptions!>! configure) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptionsFluent.MaxImageBytes(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions! googleSlidesImportOptions, long value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptionsFluent.Mode(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions! googleSlidesImportOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptionsFluent.Progress(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions! googleSlidesImportOptions, System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>? value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptionsFluent.ConflictMode(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions! googleSlidesReplaceOptions, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesRevisionConflictMode value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptionsFluent.ExpectedRevisionId(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions! googleSlidesReplaceOptions, string? value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.ComplexSlides(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesComplexSlideMode value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Configure(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, System.Action<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!>! configure) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.FidelityPolicy(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.FidelityPolicy(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!>! configure) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.FileConflict(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Location(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation! value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Location(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!>! configure) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.LossPolicy(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, long value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Progress(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Replace(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions! value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Replace(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, System.Action<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesReplaceOptions!>! configure) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.TemplatePresentationId(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, string? value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptionsFluent.Title(this OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions! googleSlidesSaveOptions, string? value) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions!
+static OfficeIMO.PowerPoint.GoogleSlides.PowerPointGoogleSlidesExtensions.BuildGoogleSlidesBatch(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesBatch!
+static OfficeIMO.PowerPoint.GoogleSlides.PowerPointGoogleSlidesExtensions.BuildGoogleSlidesPlan(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null) -> OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesTranslationPlan!
+static OfficeIMO.PowerPoint.GoogleSlides.PowerPointGoogleSlidesExtensions.ExportToGoogleSlidesAsync(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GooglePresentationReference!>!
+static OfficeIMO.PowerPoint.GoogleSlides.PowerPointGoogleSlidesExtensions.ImportGoogleSlidesAsync(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, string! presentationId, OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesImportResult!>!

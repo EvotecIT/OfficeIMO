@@ -1,0 +1,62 @@
+#nullable enable
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.Clone() -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.IncludeHeadersAndFooters.get -> bool
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.IncludeHeadersAndFooters.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.IncludeImages.get -> bool
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.IncludeImages.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableCells.get -> long
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableCells.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableColumns.get -> int
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableColumns.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableDepth.get -> int
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableDepth.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableRows.get -> int
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableRows.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableTextCharacters.get -> long
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTableTextCharacters.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTotalImageBytes.get -> long
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.MaxTotalImageBytes.set -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptions.OdtWordExportOptions() -> void
+OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent
+OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions.Clone() -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions.IncludeHeadersAndFooters.get -> bool
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions.IncludeHeadersAndFooters.set -> void
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions.IncludeImages.get -> bool
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions.IncludeImages.set -> void
+OfficeIMO.Word.OpenDocument.WordOdtExportOptions.WordOdtExportOptions() -> void
+OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.Configure(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, System.Action<OfficeIMO.Word.OpenDocument.OdtWordExportOptions!>! configure) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.FileConflict(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.IncludeHeadersAndFooters(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, bool value = true) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.IncludeImages(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, bool value = true) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.LossPolicy(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, long value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxTableCells(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, long value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxTableColumns(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, int value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxTableDepth(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, int value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxTableRows(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, int value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxTableTextCharacters(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, long value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.MaxTotalImageBytes(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, long value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.OdtWordExportOptionsFluent.Progress(this OfficeIMO.Word.OpenDocument.OdtWordExportOptions! odtWordExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.OpenDocument.OdtWordExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsOdt(this OfficeIMO.Word.WordDocument! source, System.IO.Stream! stream, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsOdt(this OfficeIMO.Word.WordDocument! source, string! path, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsOdtAsync(this OfficeIMO.Word.WordDocument! source, System.IO.Stream! stream, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsOdtAsync(this OfficeIMO.Word.WordDocument! source, string! path, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsWord(this OfficeIMO.OpenDocument.OdtDocument! source, System.IO.Stream! stream, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsWord(this OfficeIMO.OpenDocument.OdtDocument! source, string! path, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsWordAsync(this OfficeIMO.OpenDocument.OdtDocument! source, System.IO.Stream! stream, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.SaveAsWordAsync(this OfficeIMO.OpenDocument.OdtDocument! source, string! path, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.ToOdt(this OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdtDocument!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.ToOdtAsync(this OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.OpenDocument.WordOdtExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OpenDocument.OdtDocument!>!>!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.ToWord(this OfficeIMO.OpenDocument.OdtDocument! source, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.OpenDocument.WordOdtConverterExtensions.ToWordAsync(this OfficeIMO.OpenDocument.OdtDocument! source, OfficeIMO.Word.OpenDocument.OdtWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Word.WordDocument!>!>!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.Configure(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, System.Action<OfficeIMO.Word.OpenDocument.WordOdtExportOptions!>! configure) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.FileConflict(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.IncludeHeadersAndFooters(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, bool value = true) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.IncludeImages(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, bool value = true) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.LossPolicy(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, long value) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!
+static OfficeIMO.Word.OpenDocument.WordOdtExportOptionsFluent.Progress(this OfficeIMO.Word.OpenDocument.WordOdtExportOptions! wordOdtExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.OpenDocument.WordOdtExportOptions!

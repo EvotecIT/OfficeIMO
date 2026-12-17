@@ -1,0 +1,18 @@
+#nullable enable
+OfficeIMO.Html.Providers.AngleSharpDomServices
+OfficeIMO.Html.Providers.AngleSharpDomServices.AngleSharpDomServices() -> void
+OfficeIMO.Html.Providers.AngleSharpDomServices.Matches(OfficeIMO.Html.Dom.HtmlElement! element, string! selector) -> bool
+OfficeIMO.Html.Providers.AngleSharpDomServices.QuerySelectorAll(OfficeIMO.Html.Dom.HtmlNode! scope, string! selector) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.Dom.HtmlElement!>!
+OfficeIMO.Html.Providers.AngleSharpDomServices.Serialize(OfficeIMO.Html.Dom.HtmlNode! node, bool childrenOnly = false) -> string!
+OfficeIMO.Html.Providers.AngleSharpEncodingProvider
+OfficeIMO.Html.Providers.AngleSharpEncodingProvider.AngleSharpEncodingProvider() -> void
+OfficeIMO.Html.Providers.AngleSharpEncodingProvider.ResolveLabel(string! label) -> System.Text.Encoding?
+OfficeIMO.Html.Providers.AngleSharpEncodingProvider.ResolveMetaContent(string! content) -> System.Text.Encoding?
+OfficeIMO.Html.Providers.AngleSharpHtmlParser
+OfficeIMO.Html.Providers.AngleSharpHtmlParser.AngleSharpHtmlParser() -> void
+OfficeIMO.Html.Providers.AngleSharpHtmlParser.Id.get -> string!
+OfficeIMO.Html.Providers.AngleSharpHtmlParser.ParseDocument(string! source, OfficeIMO.Html.Dom.HtmlParseOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Dom.HtmlDocument!
+OfficeIMO.Html.Providers.AngleSharpHtmlParser.ParseFragment(string! source, OfficeIMO.Html.Dom.HtmlElement! contextElement, OfficeIMO.Html.Dom.HtmlParseOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.Dom.HtmlDocumentFragment!
+static OfficeIMO.Html.Providers.AngleSharpDomServices.Instance.get -> OfficeIMO.Html.Providers.AngleSharpDomServices!
+static OfficeIMO.Html.Providers.AngleSharpEncodingProvider.Instance.get -> OfficeIMO.Html.Providers.AngleSharpEncodingProvider!
+static OfficeIMO.Html.Providers.AngleSharpHtmlParser.Instance.get -> OfficeIMO.Html.Providers.AngleSharpHtmlParser!

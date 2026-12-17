@@ -1,0 +1,904 @@
+#nullable enable
+OfficeIMO.Excel.GoogleSheets.ExcelGoogleSheetsExtensions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.AnchorColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.AnchorColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.AnchorRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.AnchorRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.ChartType.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.ChartType.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.DataRowCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.DataRowCount.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.DataSheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.DataSheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.DataStartRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.DataStartRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.GoogleSheetsAddChartRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.SeriesCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.SeriesCount.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.Title.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest.Title.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.ConditionType.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.ConditionType.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.Format.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.Format.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.GoogleSheetsAddConditionalFormatRuleRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.Index.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.Index.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest.Values.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.DimensionKind.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.DimensionKind.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.EndIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.EndIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.GoogleSheetsAddDimensionGroupRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.StartIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest.StartIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.Criteria.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.Criteria.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.EndColumnIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.EndColumnIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.EndRowIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.EndRowIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.GoogleSheetsAddFilterViewRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.StartColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.StartColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.StartRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.StartRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.Title.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest.Title.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.GoogleSheetsAddNamedRangeRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.Name.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.Name.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.SheetName.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.SourceName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest.SourceName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.Columns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.Columns.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.DestinationColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.DestinationColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.DestinationRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.DestinationRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.GoogleSheetsAddPivotTableRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.Rows.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.SourceA1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.SourceA1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.SourceSheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.SourceSheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.ValueLayout.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.ValueLayout.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.Values.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest.Values.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.Description.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.Description.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.DomainUsersCanEdit.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.DomainUsersCanEdit.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.EditorEmailAddresses.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.EditorEmailAddresses.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.GoogleSheetsAddProtectedRangeRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.UnprotectedA1Ranges.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.UnprotectedA1Ranges.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.WarningOnly.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest.WarningOnly.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.ColumnCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.ColumnCount.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.FrozenColumnCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.FrozenColumnCount.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.FrozenRowCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.FrozenRowCount.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.GoogleSheetsAddSheetRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.Hidden.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.Hidden.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.HideGridlines.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.HideGridlines.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.RightToLeft.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.RightToLeft.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.RowCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.RowCount.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.SheetIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.SheetIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.TabColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest.TabColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.Columns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.Columns.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.EndColumnIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.EndColumnIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.EndRowIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.EndRowIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.FirstBandColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.FirstBandColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.FooterColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.FooterColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.GoogleSheetsAddTableRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.HasHeaderRow.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.HasHeaderRow.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.HeaderColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.HeaderColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.SecondBandColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.SecondBandColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.StartColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.StartColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.StartRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.StartRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.StyleName.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.StyleName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.TableName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.TableName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.TotalsRowShown.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest.TotalsRowShown.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch.GoogleSheetsBatch(string! title, OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan! plan, OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch.Plan.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch.Requests.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsRequest!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch.Title.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition.GoogleSheetsBooleanCondition() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition.Type.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition.Type.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition.Values.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanConditionFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide.ColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide.ColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide.GoogleSheetsBorderSide() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide.Style.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide.Style.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSideFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Bottom.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Bottom.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.GoogleSheetsCellBorders() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Left.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Left.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Right.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Right.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Top.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders.Top.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.ColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.ColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Comment.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Comment.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.DataValidationRule.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.DataValidationRule.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.GoogleSheetsCellData() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Hyperlink.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Hyperlink.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.NumberFormatHint.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.NumberFormatHint.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.RowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.RowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Style.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Style.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.TextFormatRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.TextFormatRuns.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Value.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData.Value.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Bold.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Bold.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Borders.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Borders.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FillColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FillColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FontColorArgb.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FontColorArgb.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FontName.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FontName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FontSize.get -> double?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.FontSize.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.GoogleSheetsCellStyle() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.HorizontalAlignment.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.HorizontalAlignment.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.IsDateLike.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.IsDateLike.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Italic.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Italic.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.NumberFormatCode.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.NumberFormatCode.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.NumberFormatId.get -> uint
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.NumberFormatId.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.SourceStyleIndex.get -> uint
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.SourceStyleIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Strikethrough.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Strikethrough.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.StrikethroughSpecified.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.StrikethroughSpecified.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.TextIndent.get -> uint?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.TextIndent.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.TextRotation.get -> int?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.TextRotation.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Underline.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.Underline.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.VerticalAlignment.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.VerticalAlignment.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.WrapText.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle.WrapText.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.Kind.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.Value.get -> object?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind.Blank = 0 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind.Boolean = 3 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind.DateTime = 4 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind.Formula = 5 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind.Number = 2 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind.String = 1 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValueKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment.Author.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment.Author.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment.GoogleSheetsComment() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment.Text.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment.Text.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCommentFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest.GoogleSheetsCreateDeveloperMetadataRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest.Key.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest.Key.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest.Value.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest.Value.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.ConditionType.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.ConditionType.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.GoogleSheetsDataValidationRule() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.ShowCustomUi.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.ShowCustomUi.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.Strict.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.Strict.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule.Values.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRuleFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequest.GoogleSheetsDeleteDeveloperMetadataRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequest.Key.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequest.Key.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffItem
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffItem.GoogleSheetsDiffItem(OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind kind, string! path, string! message) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffItem.Kind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffItem.Message.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffItem.Path.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan.CanApply.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan.HasConflicts.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan.HasLossyActions.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffItem!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan.Remote.get -> OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlanner
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind.Columns = 1 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind.Rows = 0 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.GoogleSheetsExecutionOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.MaxStructuralRequestsPerBatch.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.MaxStructuralRequestsPerBatch.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.MaxValueRangesPerRequest.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.MaxValueRangesPerRequest.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.Progress.get -> System.IProgress<OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress!>?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.Progress.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.UseValuesBatchUpdate.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions.UseValuesBatchUpdate.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress.Completed.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress.GoogleSheetsExportProgress(string! stage, int completed, int total) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress.Stage.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress.Total.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExporter
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExporter.BuildBatch(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExporter.BuildPlan(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExporter.ExportAsync(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsExporter.GoogleSheetsExporter() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport.Export.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport.Feature.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport.GoogleSheetsFeatureSupport(string! feature, OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel export, OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel import, string! notes) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport.Import.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport.Notes.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportCatalog
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel.Flattened = 1 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel.Native = 0 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel.Partial = 2 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel.Unsupported = 3 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportLevel
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.ColumnId.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.ColumnId.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.Condition.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.Condition.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.GoogleSheetsFilterColumnCriteria() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.HiddenValues.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria.HiddenValues.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteriaFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaCatalog
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions.FunctionMappings.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions.GoogleSheetsFormulaOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions.TreatUnknownFunctionsAsUnsupported.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions.TreatUnknownFunctionsAsUnsupported.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions.UnsupportedFormulaMode.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions.UnsupportedFormulaMode.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaTranslation
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaTranslation.Formula.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaTranslation.Functions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaTranslation.IsSupported.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaTranslation.UnsupportedFunctions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink.GoogleSheetsHyperlink() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink.IsExternal.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink.IsExternal.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink.Target.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink.Target.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlinkFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.GoogleSheetsIdentityOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SchemaKey.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SchemaKey.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SchemaValue.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SchemaValue.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SourceKey.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SourceKey.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SourceValue.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.SourceValue.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.WriteDeveloperMetadata.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions.WriteDeveloperMetadata.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Fields.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Fields.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.GoogleSheetsImportOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.LoadOptions.get -> OfficeIMO.Excel.ExcelLoadOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.LoadOptions.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxCells.get -> long
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxCells.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxDimensionGroupMembers.get -> long
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxDimensionGroupMembers.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxInputBytes.get -> long
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxInputBytes.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxSheets.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.MaxSheets.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Mode.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Mode.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Progress.get -> System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Progress.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Ranges.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.Ranges.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult.Document.get -> OfficeIMO.Excel.ExcelDocument!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult.GoogleSheetsImportResult(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference! source, OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult.Source.get -> OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImporter
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImporter.GoogleSheetsImporter() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsImporter.ImportAsync(string! spreadsheetId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.EndColumnIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.EndColumnIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.EndRowIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.EndRowIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.GoogleSheetsMergeCellsRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.StartColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.StartColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.StartRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest.StartRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.GoogleSheetsPivotGroup() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.ShowTotals.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.ShowTotals.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.SortOrder.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.SortOrder.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.SourceColumnOffset.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup.SourceColumnOffset.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroupFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.GoogleSheetsPivotValue() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.Name.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.Name.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.SourceColumnOffset.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.SourceColumnOffset.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.SummarizeFunction.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue.SummarizeFunction.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValueFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.DomainUsersCanEdit.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.DomainUsersCanEdit.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.EditorEmailAddresses.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.GoogleSheetsProtectionOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.UnprotectedRangesBySheet.get -> System.Collections.Generic.IDictionary<string!, System.Collections.Generic.IList<string!>!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.WarningOnly.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions.WarningOnly.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval.Hour = 2 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval.Minute = 1 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval.OnChange = 0 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode.Overwrite = 1 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode.RequireMatchingDriveVersion = 0 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions.ConflictMode.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions.ConflictMode.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions.ExpectedDriveVersion.get -> long?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions.ExpectedDriveVersion.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions.GoogleSheetsReplaceOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRequest.GoogleSheetsRequest(string! kind) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsRequest.Kind.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Clone() -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Execution.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Execution.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.FidelityPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.FidelityPolicy.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Formulas.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Formulas.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.GoogleSheetsSaveOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Identity.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Identity.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Location.get -> OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Location.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Protection.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Protection.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Replace.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Replace.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Spreadsheet.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Spreadsheet.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Title.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.Title.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.UnsupportedFeatures.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions.UnsupportedFeatures.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.Criteria.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.Criteria.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.EndColumnIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.EndColumnIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.EndRowIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.EndRowIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.GoogleSheetsSetBasicFilterRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.StartColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.StartColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.StartRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest.StartRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.A1Range.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.A1Range.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.EndColumnIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.EndColumnIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.EndRowIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.EndRowIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.GoogleSheetsSetDataValidationRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.Rule.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.Rule.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.StartColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.StartColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.StartRowIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest.StartRowIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.GoogleSheetsSpreadsheetOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.Locale.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.Locale.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.RecalculationInterval.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.RecalculationInterval.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.TimeZone.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions.TimeZone.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint.ContentHashes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint.DriveVersion.get -> long?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint.DriveVersion.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint.GoogleSheetsSyncCheckpoint() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint.HashFormatVersion.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint.HashFormatVersion.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.ColumnIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.ColumnIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.ColumnType.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.ColumnType.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.DataValidationRule.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.DataValidationRule.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.GoogleSheetsTableColumn() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.Name.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.Name.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.TotalsRowFunction.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn.TotalsRowFunction.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun.Format.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun.Format.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun.GoogleSheetsTextFormatRun() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun.StartIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun.StartIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRunFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.ChartCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.FormulaCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.GoogleSheetsTranslationPlan(OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.HasFormulaTranslationRisk.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.HasPrintLayoutRisk.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.HeaderFooterImageSheetCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.HeaderFooterSheetCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.NamedRangeCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.PivotTableCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.SheetCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.TableCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan.UnsupportedFormulaCount.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.Charts.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.Charts.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.GoogleSheetsUnsupportedFeatureOptions() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.PivotTables.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.PivotTables.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.PrintLayout.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions.PrintLayout.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptionsFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode.Error = 0 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode.PreserveWithWarning = 1 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode.UseCachedValue = 2 -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!>!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest.GoogleSheetsUpdateCellsRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.DimensionKind.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.DimensionKind.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.EndIndexExclusive.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.EndIndexExclusive.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.GoogleSheetsUpdateDimensionPropertiesRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.Hidden.get -> bool
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.Hidden.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.OutlineLevel.get -> byte?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.OutlineLevel.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.PixelSize.get -> int?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.PixelSize.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.SheetName.get -> string!
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.SheetName.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.StartIndex.get -> int
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest.StartIndex.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.GoogleSheetsUpdateSpreadsheetPropertiesRequest() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.Locale.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.Locale.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.RecalculationInterval.get -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.RecalculationInterval.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.TimeZone.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest.TimeZone.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequestFluent
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.DriveVersion.get -> long?
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.DriveVersion.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.GoogleSpreadsheetReference() -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.ModifiedTime.get -> System.DateTimeOffset?
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.ModifiedTime.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.Report.set -> void
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.SpreadsheetId.get -> string?
+OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference.SpreadsheetId.set -> void
+OfficeIMO.Excel.GoogleSheets.IGoogleSheetsExporter
+OfficeIMO.Excel.GoogleSheets.IGoogleSheetsExporter.BuildBatch(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch!
+OfficeIMO.Excel.GoogleSheets.IGoogleSheetsExporter.BuildPlan(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan!
+OfficeIMO.Excel.GoogleSheets.IGoogleSheetsExporter.ExportAsync(OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference!>!
+OfficeIMO.Excel.GoogleSheets.IGoogleSheetsImporter
+OfficeIMO.Excel.GoogleSheets.IGoogleSheetsImporter.ImportAsync(string! spreadsheetId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult!>!
+static OfficeIMO.Excel.GoogleSheets.ExcelGoogleSheetsExtensions.BuildGoogleSheetsBatch(this OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch!
+static OfficeIMO.Excel.GoogleSheets.ExcelGoogleSheetsExtensions.BuildGoogleSheetsPlan(this OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan!
+static OfficeIMO.Excel.GoogleSheets.ExcelGoogleSheetsExtensions.ExportToGoogleSheetsAsync(this OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSpreadsheetReference!>!
+static OfficeIMO.Excel.GoogleSheets.ExcelGoogleSheetsExtensions.ImportGoogleSheetAsync(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, string! spreadsheetId, OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportResult!>!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.AnchorColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.AnchorRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.ChartType(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.DataRowCount(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.DataSheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.DataStartRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.SeriesCount(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequestFluent.Title(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest! googleSheetsAddChartRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddChartRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.ConditionType(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.Format(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.Format(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.Index(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequestFluent.Values(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest! googleSheetsAddConditionalFormatRuleRequest, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddConditionalFormatRuleRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequestFluent.DimensionKind(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest! googleSheetsAddDimensionGroupRequest, OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequestFluent.EndIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest! googleSheetsAddDimensionGroupRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest! googleSheetsAddDimensionGroupRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequestFluent.StartIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest! googleSheetsAddDimensionGroupRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddDimensionGroupRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.Criteria(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.EndColumnIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.EndRowIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.StartColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.StartRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequestFluent.Title(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest! googleSheetsAddFilterViewRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddFilterViewRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest! googleSheetsAddNamedRangeRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequestFluent.Name(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest! googleSheetsAddNamedRangeRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest! googleSheetsAddNamedRangeRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequestFluent.SourceName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest! googleSheetsAddNamedRangeRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddNamedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.Columns(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.DestinationColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.DestinationRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.Rows(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.SourceA1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.SourceSheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.ValueLayout(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequestFluent.Values(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest! googleSheetsAddPivotTableRequest, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddPivotTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent.Description(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest! googleSheetsAddProtectedRangeRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent.DomainUsersCanEdit(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest! googleSheetsAddProtectedRangeRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent.EditorEmailAddresses(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest! googleSheetsAddProtectedRangeRequest, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest! googleSheetsAddProtectedRangeRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent.UnprotectedA1Ranges(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest! googleSheetsAddProtectedRangeRequest, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequestFluent.WarningOnly(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest! googleSheetsAddProtectedRangeRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddProtectedRangeRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.ColumnCount(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.FrozenColumnCount(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.FrozenRowCount(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.Hidden(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.HideGridlines(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.RightToLeft(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.RowCount(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.SheetIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequestFluent.TabColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest! googleSheetsAddSheetRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddSheetRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.Columns(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.EndColumnIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.EndRowIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.FirstBandColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.FooterColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.HasHeaderRow(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.HeaderColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.SecondBandColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.StartColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.StartRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.StyleName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.TableName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequestFluent.TotalsRowShown(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest! googleSheetsAddTableRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsAddTableRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanConditionFluent.Type(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition! googleSheetsBooleanCondition, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanConditionFluent.Values(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition! googleSheetsBooleanCondition, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSideFluent.ColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide! googleSheetsBorderSide, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSideFluent.Style(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide! googleSheetsBorderSide, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Bottom(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Bottom(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Left(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Left(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Right(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Right(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Top(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBordersFluent.Top(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders! googleSheetsCellBorders, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsBorderSide!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.ColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Comment(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Comment(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.DataValidationRule(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.DataValidationRule(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Hyperlink(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Hyperlink(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.NumberFormatHint(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.RowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Style(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Style(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.TextFormatRuns(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellDataFluent.Value(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData! googleSheetsCellData, OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellData!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.Bold(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.Borders(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.Borders(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellBorders!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.DateLike(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.FillColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.FontColorArgb(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.FontName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.FontSize(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, double? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.HorizontalAlignment(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.Italic(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.NumberFormatCode(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.NumberFormatId(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, uint value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.SourceStyleIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, uint value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.Strikethrough(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.StrikethroughSpecified(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.TextIndent(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, uint? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.TextRotation(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, int? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.Underline(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.VerticalAlignment(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyleFluent.WrapText(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! googleSheetsCellStyle, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.Blank() -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.Boolean(bool value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.DateTime(System.DateTime value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.Formula(string! formula) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.Number(double value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue.String(string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCommentFluent.Author(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment! googleSheetsComment, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCommentFluent.Text(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment! googleSheetsComment, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsComment!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequestFluent.Key(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest! googleSheetsCreateDeveloperMetadataRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequestFluent.Value(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest! googleSheetsCreateDeveloperMetadataRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsCreateDeveloperMetadataRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRuleFluent.ConditionType(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule! googleSheetsDataValidationRule, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRuleFluent.ShowCustomUi(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule! googleSheetsDataValidationRule, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRuleFluent.Strict(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule! googleSheetsDataValidationRule, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRuleFluent.Values(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule! googleSheetsDataValidationRule, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequestFluent.Key(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequest! googleSheetsDeleteDeveloperMetadataRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsDeleteDeveloperMetadataRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlanner.BuildAsync(OfficeIMO.Excel.ExcelDocument! source, string! spreadsheetId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint? checkpoint = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlan!>!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsDiffPlanner.CreateCheckpoint(OfficeIMO.Excel.ExcelDocument! document, long? driveVersion = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSyncCheckpoint!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptionsFluent.MaxStructuralRequestsPerBatch(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions! googleSheetsExecutionOptions, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptionsFluent.MaxValueRangesPerRequest(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions! googleSheetsExecutionOptions, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptionsFluent.Progress(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions! googleSheetsExecutionOptions, System.IProgress<OfficeIMO.Excel.GoogleSheets.GoogleSheetsExportProgress!>? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptionsFluent.UseValuesBatchUpdate(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions! googleSheetsExecutionOptions, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupportCatalog.Features.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsFeatureSupport!>!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteriaFluent.ColumnId(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria! googleSheetsFilterColumnCriteria, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteriaFluent.Condition(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria! googleSheetsFilterColumnCriteria, OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteriaFluent.Condition(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria! googleSheetsFilterColumnCriteria, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsBooleanCondition!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteriaFluent.HiddenValues(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria! googleSheetsFilterColumnCriteria, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaCatalog.Translate(string! formula, OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions? options = null) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaTranslation!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptionsFluent.TreatUnknownFunctionsAsUnsupported(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions! googleSheetsFormulaOptions, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptionsFluent.UnsupportedFormulaMode(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions! googleSheetsFormulaOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFormulaMode value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlinkFluent.External(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink! googleSheetsHyperlink, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlinkFluent.Target(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink! googleSheetsHyperlink, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsHyperlink!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptionsFluent.SchemaKey(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions! googleSheetsIdentityOptions, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptionsFluent.SchemaValue(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions! googleSheetsIdentityOptions, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptionsFluent.SourceKey(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions! googleSheetsIdentityOptions, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptionsFluent.SourceValue(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions! googleSheetsIdentityOptions, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptionsFluent.WriteDeveloperMetadata(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions! googleSheetsIdentityOptions, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.Fields(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.LoadOptions(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, OfficeIMO.Excel.ExcelLoadOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.LoadOptions(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, System.Action<OfficeIMO.Excel.ExcelLoadOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.MaxCells(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, long value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.MaxDimensionGroupMembers(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, long value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, long value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.MaxSheets(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.Mode(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.Progress(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptionsFluent.Ranges(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions! googleSheetsImportOptions, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsImportOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest! googleSheetsMergeCellsRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent.EndColumnIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest! googleSheetsMergeCellsRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent.EndRowIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest! googleSheetsMergeCellsRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest! googleSheetsMergeCellsRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent.StartColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest! googleSheetsMergeCellsRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequestFluent.StartRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest! googleSheetsMergeCellsRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsMergeCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroupFluent.ShowTotals(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup! googleSheetsPivotGroup, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroupFluent.SortOrder(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup! googleSheetsPivotGroup, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroupFluent.SourceColumnOffset(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup! googleSheetsPivotGroup, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotGroup!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValueFluent.Name(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue! googleSheetsPivotValue, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValueFluent.SourceColumnOffset(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue! googleSheetsPivotValue, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValueFluent.SummarizeFunction(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue! googleSheetsPivotValue, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsPivotValue!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptionsFluent.DomainUsersCanEdit(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions! googleSheetsProtectionOptions, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptionsFluent.EditorEmailAddress(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions! googleSheetsProtectionOptions, string! item) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptionsFluent.EditorEmailAddresses(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions! googleSheetsProtectionOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptionsFluent.WarningOnly(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions! googleSheetsProtectionOptions, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptionsFluent.ConflictMode(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions! googleSheetsReplaceOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceConflictMode value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptionsFluent.ExpectedDriveVersion(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions! googleSheetsReplaceOptions, long? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Configure(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Execution(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Execution(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsExecutionOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.FidelityPolicy(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.FidelityPolicy(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.FileConflict(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Formulas(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Formulas(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsFormulaOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Identity(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Identity(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsIdentityOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Location(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Location(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.LossPolicy(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, long value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Progress(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Protection(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Protection(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsProtectionOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Replace(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Replace(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsReplaceOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Spreadsheet(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Spreadsheet(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.Title(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.UnsupportedFeatures(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptionsFluent.UnsupportedFeatures(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions! googleSheetsSaveOptions, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.Criteria(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.GoogleSheets.GoogleSheetsFilterColumnCriteria!>! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.EndColumnIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.EndRowIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.StartColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequestFluent.StartRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest! googleSheetsSetBasicFilterRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetBasicFilterRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.A1Range(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.EndColumnIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.EndRowIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.Rule(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.Rule(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.StartColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequestFluent.StartRowIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest! googleSheetsSetDataValidationRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSetDataValidationRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptionsFluent.Locale(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions! googleSheetsSpreadsheetOptions, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptionsFluent.RecalculationInterval(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions! googleSheetsSpreadsheetOptions, OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptionsFluent.TimeZone(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions! googleSheetsSpreadsheetOptions, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsSpreadsheetOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent.ColumnIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn! googleSheetsTableColumn, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent.ColumnType(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn! googleSheetsTableColumn, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent.DataValidationRule(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn! googleSheetsTableColumn, OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent.DataValidationRule(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn! googleSheetsTableColumn, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsDataValidationRule!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent.Name(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn! googleSheetsTableColumn, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumnFluent.TotalsRowFunction(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn! googleSheetsTableColumn, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTableColumn!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRunFluent.Format(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun! googleSheetsTextFormatRun, OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRunFluent.Format(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun! googleSheetsTextFormatRun, System.Action<OfficeIMO.Excel.GoogleSheets.GoogleSheetsCellStyle!>! configure) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRunFluent.StartIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun! googleSheetsTextFormatRun, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsTextFormatRun!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptionsFluent.Charts(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions! googleSheetsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptionsFluent.PivotTables(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions! googleSheetsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptionsFluent.PrintLayout(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions! googleSheetsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUnsupportedFeatureOptions!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest! googleSheetsUpdateCellsRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateCellsRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.DimensionKind(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, OfficeIMO.Excel.GoogleSheets.GoogleSheetsDimensionKind value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.EndIndexExclusive(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.Hidden(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, bool value = true) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.OutlineLevel(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, byte? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.PixelSize(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, int? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.SheetName(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, string! value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequestFluent.StartIndex(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest! googleSheetsUpdateDimensionPropertiesRequest, int value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateDimensionPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequestFluent.Locale(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest! googleSheetsUpdateSpreadsheetPropertiesRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequestFluent.RecalculationInterval(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest! googleSheetsUpdateSpreadsheetPropertiesRequest, OfficeIMO.Excel.GoogleSheets.GoogleSheetsRecalculationInterval value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest!
+static OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequestFluent.TimeZone(this OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest! googleSheetsUpdateSpreadsheetPropertiesRequest, string? value) -> OfficeIMO.Excel.GoogleSheets.GoogleSheetsUpdateSpreadsheetPropertiesRequest!

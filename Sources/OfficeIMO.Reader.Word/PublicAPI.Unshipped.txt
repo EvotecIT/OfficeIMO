@@ -1,0 +1,26 @@
+#nullable enable
+OfficeIMO.Reader.Word.OfficeDocumentReaderBuilderWordExtensions
+OfficeIMO.Reader.Word.ReaderWordOptions
+OfficeIMO.Reader.Word.ReaderWordOptions.IncludeFootnotes.get -> bool
+OfficeIMO.Reader.Word.ReaderWordOptions.IncludeFootnotes.set -> void
+OfficeIMO.Reader.Word.ReaderWordOptions.IncludePageLocations.get -> bool
+OfficeIMO.Reader.Word.ReaderWordOptions.IncludePageLocations.set -> void
+OfficeIMO.Reader.Word.ReaderWordOptions.LegacyImport.get -> OfficeIMO.Word.Legacy.WordProcessorImportOptions?
+OfficeIMO.Reader.Word.ReaderWordOptions.LegacyImport.set -> void
+OfficeIMO.Reader.Word.ReaderWordOptions.PageLocationOptions.get -> OfficeIMO.Word.WordImageExportOptions?
+OfficeIMO.Reader.Word.ReaderWordOptions.PageLocationOptions.set -> void
+OfficeIMO.Reader.Word.ReaderWordOptions.ReaderWordOptions() -> void
+OfficeIMO.Reader.Word.ReaderWordOptionsFluent
+OfficeIMO.Reader.Word.WordDocumentReaderExtensions
+const OfficeIMO.Reader.Word.OfficeDocumentReaderBuilderWordExtensions.HandlerId = "officeimo.reader.word" -> string!
+const OfficeIMO.Reader.Word.OfficeDocumentReaderBuilderWordExtensions.LegacyHandlerId = "officeimo.reader.word.legacy" -> string!
+static OfficeIMO.Reader.Word.OfficeDocumentReaderBuilderWordExtensions.AddLegacyWordHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Word.ReaderWordOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Word.OfficeDocumentReaderBuilderWordExtensions.AddWordAndLegacyHandlers(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Word.ReaderWordOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Word.OfficeDocumentReaderBuilderWordExtensions.AddWordHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Word.ReaderWordOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Word.ReaderWordOptionsFluent.IncludeFootnotes(this OfficeIMO.Reader.Word.ReaderWordOptions! readerWordOptions, bool value = true) -> OfficeIMO.Reader.Word.ReaderWordOptions!
+static OfficeIMO.Reader.Word.ReaderWordOptionsFluent.IncludePageLocations(this OfficeIMO.Reader.Word.ReaderWordOptions! readerWordOptions, bool value = true) -> OfficeIMO.Reader.Word.ReaderWordOptions!
+static OfficeIMO.Reader.Word.ReaderWordOptionsFluent.LegacyImport(this OfficeIMO.Reader.Word.ReaderWordOptions! readerWordOptions, OfficeIMO.Word.Legacy.WordProcessorImportOptions? value) -> OfficeIMO.Reader.Word.ReaderWordOptions!
+static OfficeIMO.Reader.Word.ReaderWordOptionsFluent.LegacyImport(this OfficeIMO.Reader.Word.ReaderWordOptions! readerWordOptions, System.Action<OfficeIMO.Word.Legacy.WordProcessorImportOptions!>! configure) -> OfficeIMO.Reader.Word.ReaderWordOptions!
+static OfficeIMO.Reader.Word.ReaderWordOptionsFluent.PageLocationOptions(this OfficeIMO.Reader.Word.ReaderWordOptions! readerWordOptions, OfficeIMO.Word.WordImageExportOptions? value) -> OfficeIMO.Reader.Word.ReaderWordOptions!
+static OfficeIMO.Reader.Word.ReaderWordOptionsFluent.PageLocationOptions(this OfficeIMO.Reader.Word.ReaderWordOptions! readerWordOptions, System.Action<OfficeIMO.Word.WordImageExportOptions!>! configure) -> OfficeIMO.Reader.Word.ReaderWordOptions!
+static OfficeIMO.Reader.Word.WordDocumentReaderExtensions.ReadDocument(this OfficeIMO.Word.WordDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Word.ReaderWordOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!

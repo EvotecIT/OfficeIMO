@@ -1,0 +1,34 @@
+#nullable enable
+OfficeIMO.Reader.Rtf.OfficeDocumentReaderBuilderRtfExtensions
+OfficeIMO.Reader.Rtf.ReaderRtfOptions
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.ChunkByBlock.get -> bool
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.ChunkByBlock.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.Clone() -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeDiagnostics.get -> bool
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeDiagnostics.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeHeadersAndFooters.get -> bool
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeHeadersAndFooters.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeImagePlaceholders.get -> bool
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeImagePlaceholders.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeNotes.get -> bool
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludeNotes.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludePageLocations.get -> bool
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.IncludePageLocations.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.LoadOptions.get -> OfficeIMO.Rtf.RtfLoadOptions?
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptions.ReaderRtfOptions() -> void
+OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent
+OfficeIMO.Reader.Rtf.RtfDocumentReaderExtensions
+const OfficeIMO.Reader.Rtf.OfficeDocumentReaderBuilderRtfExtensions.HandlerId = "officeimo.reader.rtf" -> string!
+static OfficeIMO.Reader.Rtf.OfficeDocumentReaderBuilderRtfExtensions.AddRtfHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Rtf.ReaderRtfOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptions.CreateOfficeIMOProfile() -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptions.CreateTrustedProfile() -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.ChunkByBlock(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, bool value = true) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.IncludeDiagnostics(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, bool value = true) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.IncludeHeadersAndFooters(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, bool value = true) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.IncludeImagePlaceholders(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, bool value = true) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.IncludeNotes(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, bool value = true) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.IncludePageLocations(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, bool value = true) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.LoadOptions(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, OfficeIMO.Rtf.RtfLoadOptions? value) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.ReaderRtfOptionsFluent.LoadOptions(this OfficeIMO.Reader.Rtf.ReaderRtfOptions! readerRtfOptions, System.Action<OfficeIMO.Rtf.RtfLoadOptions!>! configure) -> OfficeIMO.Reader.Rtf.ReaderRtfOptions!
+static OfficeIMO.Reader.Rtf.RtfDocumentReaderExtensions.ReadDocument(this OfficeIMO.Rtf.RtfDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Rtf.ReaderRtfOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!

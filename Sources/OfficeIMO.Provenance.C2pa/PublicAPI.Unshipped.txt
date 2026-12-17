@@ -1,0 +1,20 @@
+#nullable enable
+OfficeIMO.Provenance.C2pa.C2paToolAvailability
+OfficeIMO.Provenance.C2pa.C2paToolAvailability.Available.get -> bool
+OfficeIMO.Provenance.C2pa.C2paToolAvailability.Diagnostic.get -> string!
+OfficeIMO.Provenance.C2pa.C2paToolAvailability.ExecutablePath.get -> string!
+OfficeIMO.Provenance.C2pa.C2paToolAvailability.Version.get -> string?
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.C2paToolProvenanceSigner(string! executablePath, string! signerPath) -> void
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.ExecutablePath.get -> string!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.Name.get -> string!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.Sign(OfficeIMO.Provenance.OfficeProvenanceSigningRequest! request, OfficeIMO.Provenance.OfficeProvenanceSigningOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceSigningResult!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.SignerPath.get -> string?
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.UsesBuiltInTestCredentials.get -> bool
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.C2paToolProvenanceVerifier(string! executablePath) -> void
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.CheckAvailability(System.TimeSpan? timeout = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.C2pa.C2paToolAvailability!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.ExecutablePath.get -> string!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.Name.get -> string!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.Verify(string! filePath, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
+static OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.CreateWithBuiltInTestCredentials(string! executablePath) -> OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner!

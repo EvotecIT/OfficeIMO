@@ -129,7 +129,7 @@ public sealed class OfficeDrawingPortableTests {
     public void RegisteredFacesAndLatinPairPositionsSurviveActualServiceCharts() {
         OfficeFontFaceCollection fonts = Fonts();
         foreach (OfficeFontFace face in fonts.Faces)
-            FontRegistry.Register(Family, face.Data, face.Descriptor.Weight, face.Descriptor.Slant == OfficeFontSlant.Italic);
+            FontRegistry.Register(Family, face.Bytes, face.Descriptor.Weight, face.Descriptor.Slant == OfficeFontSlant.Italic);
         string? evidence = Environment.GetEnvironmentVariable("OFFICEIMO_PORTABLE_DRAWING_EVIDENCE");
         if (evidence != null) Directory.CreateDirectory(evidence);
         foreach (ThemeMode mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
@@ -168,7 +168,7 @@ public sealed class OfficeDrawingPortableTests {
             var manifest = fonts.Faces.Select(face => new { family = face.FamilyName, slot = Slot(face.Style),
                 path = Path.Combine(AppContext.BaseDirectory, "Fonts", "OfficeIMOBaselineSans-" + FaceFile(face.Style) + ".ttf"),
                 source = "Sources/OfficeIMO.TestAssets/Fonts/OfficeIMOBaselineSans-" + FaceFile(face.Style) + ".ttf",
-                sha256 = Convert.ToHexString(SHA256.HashData(face.Data)).ToLowerInvariant(), license = "SIL OFL 1.1", notice = "Sources/OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt" });
+                sha256 = Convert.ToHexString(SHA256.HashData(face.Bytes)).ToLowerInvariant(), license = "SIL OFL 1.1", notice = "Sources/OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt" });
             File.WriteAllText(Path.Combine(evidence, "font-manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
         }
     }

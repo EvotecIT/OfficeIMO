@@ -23,8 +23,8 @@ internal static partial class EpubReaderAdapter {
                 Extension = string.IsNullOrWhiteSpace(extension) ? null : extension,
                 FileName = OfficeDocumentAssetNaming.BuildFileName(id, extension),
                 Length = resource.LengthBytes,
-                PayloadHash = resource.Data == null ? null : ComputeEpubPayloadHash(resource.Data),
-                PayloadBytes = resource.Data,
+                PayloadHash = resource.Bytes == null ? null : ComputeEpubPayloadHash(resource.Bytes),
+                PayloadBytes = resource.Bytes,
                 SourceObjectId = resource.Id,
                 Location = new ReaderLocation {
                     Path = resourceLocation,

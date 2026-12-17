@@ -1,0 +1,26 @@
+#nullable enable
+OfficeIMO.Reader.Toml.OfficeDocumentReaderBuilderTomlExtensions
+OfficeIMO.Reader.Toml.ReaderTomlOptions
+OfficeIMO.Reader.Toml.ReaderTomlOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Toml.ReaderTomlOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.Toml.ReaderTomlOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptions.LoadOptions.get -> OfficeIMO.Toml.TomlLoadOptions?
+OfficeIMO.Reader.Toml.ReaderTomlOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptions.MaxDepth.get -> int?
+OfficeIMO.Reader.Toml.ReaderTomlOptions.MaxDepth.set -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptions.MaxNodes.get -> int?
+OfficeIMO.Reader.Toml.ReaderTomlOptions.MaxNodes.set -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptions.MaxScalarLength.get -> int?
+OfficeIMO.Reader.Toml.ReaderTomlOptions.MaxScalarLength.set -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptions.ReaderTomlOptions() -> void
+OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent
+const OfficeIMO.Reader.Toml.OfficeDocumentReaderBuilderTomlExtensions.HandlerId = "officeimo.reader.toml" -> string!
+static OfficeIMO.Reader.Toml.OfficeDocumentReaderBuilderTomlExtensions.AddTomlHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Toml.ReaderTomlOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.ChunkRows(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, int value) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, bool value = true) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, OfficeIMO.Toml.TomlLoadOptions? value) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, System.Action<OfficeIMO.Toml.TomlLoadOptions!>! configure) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.MaxDepth(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, int? value) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.MaxNodes(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, int? value) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!
+static OfficeIMO.Reader.Toml.ReaderTomlOptionsFluent.MaxScalarLength(this OfficeIMO.Reader.Toml.ReaderTomlOptions! readerTomlOptions, int? value) -> OfficeIMO.Reader.Toml.ReaderTomlOptions!

@@ -215,7 +215,7 @@ public class StreamingAutoFitTests {
             AutoFit = true, SharedStrings = false, IncludeHeaderRow = headers, CreateTable = headers,
             IncludeCellReferences = false, RequireStreaming = true
         }, leaveOpen: true)) {
-            var result = await writer.WriteTable("Async", Rows(), new[] { "Number", "Text" }, (row, value) => row.Write(value[0]).Write(value[1]));
+            var result = await writer.WriteTableAsync("Async", Rows(), new[] { "Number", "Text" }, (row, value) => row.Write(value[0]).Write(value[1]));
             Assert.Equal(100, result.RowCount);
             Assert.Equal(headers ? "A1:B101" : "A1:B100", result.Range);
         }

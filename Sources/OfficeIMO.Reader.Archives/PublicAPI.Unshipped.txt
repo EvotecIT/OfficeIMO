@@ -1,0 +1,38 @@
+#nullable enable
+OfficeIMO.Reader.Archives.OfficeDocumentReaderBuilderArchiveExtensions
+OfficeIMO.Reader.Archives.ReaderArchiveOptions
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxEntryCount.get -> int
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxEntryCount.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxInputBytes.get -> long
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxInputBytes.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxNestedArchiveBytes.get -> long?
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxNestedArchiveBytes.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxNestedDepth.get -> int
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.MaxNestedDepth.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.OperationBudget.get -> OfficeIMO.Archives.ArchiveOperationBudget?
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.OperationBudget.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.Password.get -> string?
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.Password.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadInstallerPackages.get -> bool
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadInstallerPackages.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadNestedArchives.get -> bool
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReadNestedArchives.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ReaderArchiveOptions() -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.Traversal.get -> OfficeIMO.Archives.ArchiveTraversalOptions?
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.Traversal.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ZipLegacyCodePage.get -> int?
+OfficeIMO.Reader.Archives.ReaderArchiveOptions.ZipLegacyCodePage.set -> void
+OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent
+const OfficeIMO.Reader.Archives.OfficeDocumentReaderBuilderArchiveExtensions.HandlerId = "officeimo.reader.archives" -> string!
+static OfficeIMO.Reader.Archives.OfficeDocumentReaderBuilderArchiveExtensions.AddArchiveHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Archives.ReaderArchiveOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.MaxEntryCount(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, int value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.MaxInputBytes(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, long value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.MaxNestedArchiveBytes(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, long? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.MaxNestedDepth(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, int value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.OperationBudget(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, OfficeIMO.Archives.ArchiveOperationBudget? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.Password(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, string? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.ReadInstallerPackages(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, bool value = true) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.ReadNestedArchives(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, bool value = true) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.Traversal(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, OfficeIMO.Archives.ArchiveTraversalOptions? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.Traversal(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, System.Action<OfficeIMO.Archives.ArchiveTraversalOptions!>! configure) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!
+static OfficeIMO.Reader.Archives.ReaderArchiveOptionsFluent.ZipLegacyCodePage(this OfficeIMO.Reader.Archives.ReaderArchiveOptions! readerArchiveOptions, int? value) -> OfficeIMO.Reader.Archives.ReaderArchiveOptions!

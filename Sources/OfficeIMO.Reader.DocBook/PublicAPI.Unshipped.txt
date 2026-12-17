@@ -1,0 +1,18 @@
+#nullable enable
+OfficeIMO.Reader.DocBook.OfficeDocumentReaderBuilderDocBookExtensions
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.ConversionOptions.get -> OfficeIMO.DocBook.DocBookConversionOptions!
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.ConversionOptions.set -> void
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.IncludeDiagnostics.get -> bool
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.IncludeDiagnostics.set -> void
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.LoadOptions.get -> OfficeIMO.DocBook.DocBookLoadOptions!
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.LoadOptions.set -> void
+OfficeIMO.Reader.DocBook.ReaderDocBookOptions.ReaderDocBookOptions() -> void
+OfficeIMO.Reader.DocBook.ReaderDocBookOptionsFluent
+const OfficeIMO.Reader.DocBook.OfficeDocumentReaderBuilderDocBookExtensions.HandlerId = "officeimo.reader.docbook" -> string!
+static OfficeIMO.Reader.DocBook.OfficeDocumentReaderBuilderDocBookExtensions.AddDocBookHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.DocBook.ReaderDocBookOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.DocBook.ReaderDocBookOptionsFluent.ConversionOptions(this OfficeIMO.Reader.DocBook.ReaderDocBookOptions! readerDocBookOptions, OfficeIMO.DocBook.DocBookConversionOptions! value) -> OfficeIMO.Reader.DocBook.ReaderDocBookOptions!
+static OfficeIMO.Reader.DocBook.ReaderDocBookOptionsFluent.ConversionOptions(this OfficeIMO.Reader.DocBook.ReaderDocBookOptions! readerDocBookOptions, System.Action<OfficeIMO.DocBook.DocBookConversionOptions!>! configure) -> OfficeIMO.Reader.DocBook.ReaderDocBookOptions!
+static OfficeIMO.Reader.DocBook.ReaderDocBookOptionsFluent.IncludeDiagnostics(this OfficeIMO.Reader.DocBook.ReaderDocBookOptions! readerDocBookOptions, bool value = true) -> OfficeIMO.Reader.DocBook.ReaderDocBookOptions!
+static OfficeIMO.Reader.DocBook.ReaderDocBookOptionsFluent.LoadOptions(this OfficeIMO.Reader.DocBook.ReaderDocBookOptions! readerDocBookOptions, OfficeIMO.DocBook.DocBookLoadOptions! value) -> OfficeIMO.Reader.DocBook.ReaderDocBookOptions!
+static OfficeIMO.Reader.DocBook.ReaderDocBookOptionsFluent.LoadOptions(this OfficeIMO.Reader.DocBook.ReaderDocBookOptions! readerDocBookOptions, System.Action<OfficeIMO.DocBook.DocBookLoadOptions!>! configure) -> OfficeIMO.Reader.DocBook.ReaderDocBookOptions!

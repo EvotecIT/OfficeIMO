@@ -22,8 +22,22 @@ public sealed partial class RtfObject : IRtfInline, IRtfBlock {
     /// <summary>Object name text from <c>\objname</c> when present.</summary>
     public string? Name { get; set; }
 
-    /// <summary>Raw bytes from the <c>\objdata</c> destination.</summary>
-    public byte[] Data {
+    /// <summary>Returns a copy of the raw bytes from the <c>\objdata</c> destination.</summary>
+    public byte[] ToBytes() => (byte[])Data.Clone();
+
+    /// <summary>Opens a read-only stream over the raw bytes from the <c>\objdata</c> destination.</summary>
+    public Stream OpenRead() => new MemoryStream(Data, writable: false);
+
+    /// <summary>Replaces the raw object payload with a copy of the given bytes.</summary>
+    /// <param name="data">The new payload. An empty array removes it.</param>
+    /// <returns>The same object.</returns>
+    public RtfObject ReplaceData(byte[] data) {
+        ArgumentNullException.ThrowIfNull(data);
+        Data = (byte[])data.Clone();
+        return this;
+    }
+
+    internal byte[] Data {
         get { if (_data == null) { _data = _deferredPayload!.ReadBytes(); _deferredPayload = null; } return _data; }
         set { _data = value; _deferredPayload = null; }
     }

@@ -47,7 +47,7 @@ public sealed record PdfPageScene(
 
     private static long EstimateDrawingBytes(OfficeDrawing drawing) {
         long bytes = (long)drawing.Elements.Count * 256L +
-            drawing.Fonts.Faces.Sum(static face => face.Data.LongLength);
+            drawing.Fonts.Faces.Sum(static face => face.Bytes.LongLength);
         foreach (OfficeDrawingElement element in drawing.Elements) {
             bytes += element switch {
                 OfficeDrawingImage image => EstimateImageBytes(image),

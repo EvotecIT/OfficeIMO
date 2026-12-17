@@ -1,0 +1,129 @@
+#nullable enable
+OfficeIMO.Invoicing.KSeF.KsefApiException
+OfficeIMO.Invoicing.KSeF.KsefApiException.RetryAfter.get -> System.TimeSpan?
+OfficeIMO.Invoicing.KSeF.KsefApiException.StatusCode.get -> System.Net.HttpStatusCode
+OfficeIMO.Invoicing.KSeF.KsefAuthentication
+OfficeIMO.Invoicing.KSeF.KsefAuthentication.Dispose() -> void
+OfficeIMO.Invoicing.KSeF.KsefAuthentication.ReferenceNumber.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefAuthentication.ValidUntil.get -> System.DateTimeOffset
+OfficeIMO.Invoicing.KSeF.KsefClient
+OfficeIMO.Invoicing.KSeF.KsefClient.BeginTokenAuthenticationAsync(OfficeIMO.Invoicing.KSeF.KsefContext! context, OfficeIMO.Invoicing.KSeF.KsefSecret! ksefToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefAuthentication!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.CheckEncryptionKeyAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.CloseOnlineSessionAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, OfficeIMO.Invoicing.KSeF.KsefOnlineSession! session, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Invoicing.KSeF.KsefClient.Dispose() -> void
+OfficeIMO.Invoicing.KSeF.KsefClient.Environment.get -> OfficeIMO.Invoicing.KSeF.KsefEnvironment
+OfficeIMO.Invoicing.KSeF.KsefClient.GetAuthenticationStatusAsync(OfficeIMO.Invoicing.KSeF.KsefAuthentication! authentication, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefStatus!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.GetInvoiceReceiptAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, OfficeIMO.Invoicing.KSeF.KsefSubmission! submission, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefReceipt!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.GetInvoiceStatusAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, OfficeIMO.Invoicing.KSeF.KsefSubmission! submission, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.GetSessionInvoicesAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, string! sessionReference, int pageSize = 100, string? continuationToken = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefInvoicePage!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.GetSessionStatusAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, string! sessionReference, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefStatus!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.KsefClient(OfficeIMO.Invoicing.KSeF.KsefEnvironment environment = OfficeIMO.Invoicing.KSeF.KsefEnvironment.Test, System.Net.Http.HttpMessageHandler? handler = null, System.Func<System.DateTimeOffset>? utcNow = null, System.TimeSpan? requestTimeout = null) -> void
+OfficeIMO.Invoicing.KSeF.KsefClient.OpenOnlineSessionAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefOnlineSession!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.RedeemAsync(OfficeIMO.Invoicing.KSeF.KsefAuthentication! authentication, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefCredentials!>!
+OfficeIMO.Invoicing.KSeF.KsefClient.RefreshAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Invoicing.KSeF.KsefClient.ResumeSubmission(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, string! sessionReference, string! invoiceReference, string! invoiceHash) -> OfficeIMO.Invoicing.KSeF.KsefSubmission!
+OfficeIMO.Invoicing.KSeF.KsefClient.SubmitAsync(OfficeIMO.Invoicing.KSeF.KsefCredentials! credentials, OfficeIMO.Invoicing.KSeF.KsefOnlineSession! session, byte[]! fa3Xml, OfficeIMO.Invoicing.Validation.Fa3SchemaValidator! validator, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Invoicing.KSeF.KsefSubmission!>!
+OfficeIMO.Invoicing.KSeF.KsefContext
+OfficeIMO.Invoicing.KSeF.KsefContext.Kind.get -> OfficeIMO.Invoicing.KSeF.KsefContextKind
+OfficeIMO.Invoicing.KSeF.KsefContext.KsefContext(OfficeIMO.Invoicing.KSeF.KsefContextKind kind, string! value) -> void
+OfficeIMO.Invoicing.KSeF.KsefContext.Value.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefContextKind
+OfficeIMO.Invoicing.KSeF.KsefContextKind.InternalId = 1 -> OfficeIMO.Invoicing.KSeF.KsefContextKind
+OfficeIMO.Invoicing.KSeF.KsefContextKind.Nip = 0 -> OfficeIMO.Invoicing.KSeF.KsefContextKind
+OfficeIMO.Invoicing.KSeF.KsefContextKind.NipVatUe = 2 -> OfficeIMO.Invoicing.KSeF.KsefContextKind
+OfficeIMO.Invoicing.KSeF.KsefContextKind.PeppolId = 3 -> OfficeIMO.Invoicing.KSeF.KsefContextKind
+OfficeIMO.Invoicing.KSeF.KsefCredentials
+OfficeIMO.Invoicing.KSeF.KsefCredentials.AccessValidUntil.get -> System.DateTimeOffset
+OfficeIMO.Invoicing.KSeF.KsefCredentials.Context.get -> OfficeIMO.Invoicing.KSeF.KsefContext!
+OfficeIMO.Invoicing.KSeF.KsefCredentials.Dispose() -> void
+OfficeIMO.Invoicing.KSeF.KsefCredentials.RefreshValidUntil.get -> System.DateTimeOffset
+OfficeIMO.Invoicing.KSeF.KsefEnvironment
+OfficeIMO.Invoicing.KSeF.KsefEnvironment.Demo = 1 -> OfficeIMO.Invoicing.KSeF.KsefEnvironment
+OfficeIMO.Invoicing.KSeF.KsefEnvironment.Production = 2 -> OfficeIMO.Invoicing.KSeF.KsefEnvironment
+OfficeIMO.Invoicing.KSeF.KsefEnvironment.Test = 0 -> OfficeIMO.Invoicing.KSeF.KsefEnvironment
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.<Clone>$() -> OfficeIMO.Invoicing.KSeF.KsefInvoicePage!
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.ContinuationToken.get -> string?
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.ContinuationToken.init -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.Deconstruct(out System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.KSeF.KsefSessionInvoice!>! Invoices, out string? ContinuationToken) -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.Equals(OfficeIMO.Invoicing.KSeF.KsefInvoicePage? other) -> bool
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.Invoices.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.KSeF.KsefSessionInvoice!>!
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.Invoices.init -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoicePage.KsefInvoicePage(System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.KSeF.KsefSessionInvoice!>! Invoices, string? ContinuationToken) -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.<Clone>$() -> OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus!
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.Deconstruct(out OfficeIMO.Invoicing.KSeF.KsefStatus! Status, out string? KsefNumber, out System.DateTimeOffset InvoicingDate) -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.Equals(OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus? other) -> bool
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.InvoicingDate.get -> System.DateTimeOffset
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.InvoicingDate.init -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.IsAccepted.get -> bool
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.KsefInvoiceStatus(OfficeIMO.Invoicing.KSeF.KsefStatus! Status, string? KsefNumber, System.DateTimeOffset InvoicingDate) -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.KsefNumber.get -> string?
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.KsefNumber.init -> void
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.Status.get -> OfficeIMO.Invoicing.KSeF.KsefStatus!
+OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.Status.init -> void
+OfficeIMO.Invoicing.KSeF.KsefMutationAmbiguousException
+OfficeIMO.Invoicing.KSeF.KsefMutationAmbiguousException.InvoiceHash.get -> string?
+OfficeIMO.Invoicing.KSeF.KsefMutationAmbiguousException.Operation.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefMutationAmbiguousException.ReferenceNumber.get -> string?
+OfficeIMO.Invoicing.KSeF.KsefOnlineSession
+OfficeIMO.Invoicing.KSeF.KsefOnlineSession.Dispose() -> void
+OfficeIMO.Invoicing.KSeF.KsefOnlineSession.ReferenceNumber.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefOnlineSession.ValidUntil.get -> System.DateTimeOffset
+OfficeIMO.Invoicing.KSeF.KsefReceipt
+OfficeIMO.Invoicing.KSeF.KsefReceipt.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceDiagnostic!>!
+OfficeIMO.Invoicing.KSeF.KsefReceipt.IsBound.get -> bool
+OfficeIMO.Invoicing.KSeF.KsefReceipt.RetrievedThroughAuthenticatedApi.get -> bool
+OfficeIMO.Invoicing.KSeF.KsefReceipt.SchemaStatus.get -> OfficeIMO.Invoicing.Validation.InvoiceValidationStatus
+OfficeIMO.Invoicing.KSeF.KsefReceipt.Sha256.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefReceipt.ToBytes() -> byte[]!
+OfficeIMO.Invoicing.KSeF.KsefSecret
+OfficeIMO.Invoicing.KSeF.KsefSecret.Dispose() -> void
+OfficeIMO.Invoicing.KSeF.KsefSecret.KsefSecret(string! value) -> void
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.<Clone>$() -> OfficeIMO.Invoicing.KSeF.KsefSessionInvoice!
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Deconstruct(out OfficeIMO.Invoicing.KSeF.KsefSubmission! Submission, out OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus! Status) -> void
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Equals(OfficeIMO.Invoicing.KSeF.KsefSessionInvoice? other) -> bool
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.KsefSessionInvoice(OfficeIMO.Invoicing.KSeF.KsefSubmission! Submission, OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus! Status) -> void
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Status.get -> OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus!
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Status.init -> void
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Submission.get -> OfficeIMO.Invoicing.KSeF.KsefSubmission!
+OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Submission.init -> void
+OfficeIMO.Invoicing.KSeF.KsefStatus
+OfficeIMO.Invoicing.KSeF.KsefStatus.<Clone>$() -> OfficeIMO.Invoicing.KSeF.KsefStatus!
+OfficeIMO.Invoicing.KSeF.KsefStatus.Code.get -> int
+OfficeIMO.Invoicing.KSeF.KsefStatus.Code.init -> void
+OfficeIMO.Invoicing.KSeF.KsefStatus.Deconstruct(out int Code, out string! Description) -> void
+OfficeIMO.Invoicing.KSeF.KsefStatus.Description.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefStatus.Description.init -> void
+OfficeIMO.Invoicing.KSeF.KsefStatus.Equals(OfficeIMO.Invoicing.KSeF.KsefStatus? other) -> bool
+OfficeIMO.Invoicing.KSeF.KsefStatus.IsPending.get -> bool
+OfficeIMO.Invoicing.KSeF.KsefStatus.IsSuccessful.get -> bool
+OfficeIMO.Invoicing.KSeF.KsefStatus.KsefStatus(int Code, string! Description) -> void
+OfficeIMO.Invoicing.KSeF.KsefSubmission
+OfficeIMO.Invoicing.KSeF.KsefSubmission.Context.get -> OfficeIMO.Invoicing.KSeF.KsefContext!
+OfficeIMO.Invoicing.KSeF.KsefSubmission.InvoiceHash.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefSubmission.ReferenceNumber.get -> string!
+OfficeIMO.Invoicing.KSeF.KsefSubmission.SessionReference.get -> string!
+override OfficeIMO.Invoicing.KSeF.KsefInvoicePage.Equals(object? obj) -> bool
+override OfficeIMO.Invoicing.KSeF.KsefInvoicePage.GetHashCode() -> int
+override OfficeIMO.Invoicing.KSeF.KsefInvoicePage.ToString() -> string!
+override OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.Equals(object? obj) -> bool
+override OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.GetHashCode() -> int
+override OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.ToString() -> string!
+override OfficeIMO.Invoicing.KSeF.KsefSecret.ToString() -> string!
+override OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.Equals(object? obj) -> bool
+override OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.GetHashCode() -> int
+override OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.ToString() -> string!
+override OfficeIMO.Invoicing.KSeF.KsefStatus.Equals(object? obj) -> bool
+override OfficeIMO.Invoicing.KSeF.KsefStatus.GetHashCode() -> int
+override OfficeIMO.Invoicing.KSeF.KsefStatus.ToString() -> string!
+static OfficeIMO.Invoicing.KSeF.KsefInvoicePage.operator !=(OfficeIMO.Invoicing.KSeF.KsefInvoicePage? left, OfficeIMO.Invoicing.KSeF.KsefInvoicePage? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefInvoicePage.operator ==(OfficeIMO.Invoicing.KSeF.KsefInvoicePage? left, OfficeIMO.Invoicing.KSeF.KsefInvoicePage? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.operator !=(OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus? left, OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus.operator ==(OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus? left, OfficeIMO.Invoicing.KSeF.KsefInvoiceStatus? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefReceipt.Inspect(byte[]! xml, OfficeIMO.Invoicing.KSeF.KsefContext! context, string! sessionReference, string! ksefNumber, string! invoiceHash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Invoicing.KSeF.KsefReceipt!
+static OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.operator !=(OfficeIMO.Invoicing.KSeF.KsefSessionInvoice? left, OfficeIMO.Invoicing.KSeF.KsefSessionInvoice? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefSessionInvoice.operator ==(OfficeIMO.Invoicing.KSeF.KsefSessionInvoice? left, OfficeIMO.Invoicing.KSeF.KsefSessionInvoice? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefStatus.operator !=(OfficeIMO.Invoicing.KSeF.KsefStatus? left, OfficeIMO.Invoicing.KSeF.KsefStatus? right) -> bool
+static OfficeIMO.Invoicing.KSeF.KsefStatus.operator ==(OfficeIMO.Invoicing.KSeF.KsefStatus? left, OfficeIMO.Invoicing.KSeF.KsefStatus? right) -> bool

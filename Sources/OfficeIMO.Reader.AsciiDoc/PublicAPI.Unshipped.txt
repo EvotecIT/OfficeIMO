@@ -1,0 +1,27 @@
+#nullable enable
+OfficeIMO.Reader.AsciiDoc.OfficeDocumentReaderBuilderAsciiDocExtensions
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.ChunkByBlock.get -> bool
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.ChunkByBlock.set -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.IncludeAttributes.get -> bool
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.IncludeAttributes.set -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.IncludeComments.get -> bool
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.IncludeComments.set -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.IncludeDiagnostics.get -> bool
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.IncludeDiagnostics.set -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.LoadOptions.get -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.LoadOptions.set -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.MarkdownOptions.get -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.MarkdownOptions.set -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions.ReaderAsciiDocOptions() -> void
+OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent
+const OfficeIMO.Reader.AsciiDoc.OfficeDocumentReaderBuilderAsciiDocExtensions.HandlerId = "officeimo.reader.asciidoc" -> string!
+static OfficeIMO.Reader.AsciiDoc.OfficeDocumentReaderBuilderAsciiDocExtensions.AddAsciiDocHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.ChunkByBlock(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, bool value = true) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.IncludeAttributes(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, bool value = true) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.IncludeComments(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, bool value = true) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.IncludeDiagnostics(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, bool value = true) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.LoadOptions(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, OfficeIMO.AsciiDoc.AsciiDocLoadOptions! value) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.LoadOptions(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, System.Action<OfficeIMO.AsciiDoc.AsciiDocLoadOptions!>! configure) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.MarkdownOptions(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! value) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!
+static OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptionsFluent.MarkdownOptions(this OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions! readerAsciiDocOptions, System.Action<OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!>! configure) -> OfficeIMO.Reader.AsciiDoc.ReaderAsciiDocOptions!

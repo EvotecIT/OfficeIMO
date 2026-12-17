@@ -1,0 +1,94 @@
+#nullable enable
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic.Code.get -> string!
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic.Feature.get -> string!
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic.Message.get -> string!
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic.Outcome.get -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic.SourceSpan.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome.Converted = 0 -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome.Omitted = 3 -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome.Simplified = 1 -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome.SourceFallback = 2 -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.AsciiDocMarkdownExportOptions() -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.Clone() -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.ExpandDocumentAttributes.get -> bool
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.ExpandDocumentAttributes.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.IncludeDocumentAttributesAsFrontMatter.get -> bool
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.IncludeDocumentAttributesAsFrontMatter.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.MaxBlockNestingDepth.get -> int
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.MaxBlockNestingDepth.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.Output.get -> OfficeIMO.Markdown.MarkdownSaveOptions!
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.Output.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.PreserveCommentsAsSource.get -> bool
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.PreserveCommentsAsSource.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.References.get -> OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog?
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.References.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.UndefinedAttributeBehavior.get -> OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.UndefinedAttributeBehavior.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions.UnsupportedContent.set -> void
+OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent
+OfficeIMO.AsciiDoc.Markdown.AsciiDocToMarkdownReport
+OfficeIMO.AsciiDoc.Markdown.AsciiDocToMarkdownReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionDiagnostic!>!
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic.Code.get -> string!
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic.Feature.get -> string!
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic.Message.get -> string!
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic.Outcome.get -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConversionOutcome
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic.SourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.Clone() -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.FirstLevelOneHeadingIsDocumentTitle.get -> bool
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.FirstLevelOneHeadingIsDocumentTitle.set -> void
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.MarkdownAsciiDocExportOptions() -> void
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.Output.get -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.Output.set -> void
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions.UnsupportedContent.set -> void
+OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent
+OfficeIMO.AsciiDoc.Markdown.MarkdownToAsciiDocReport
+OfficeIMO.AsciiDoc.Markdown.MarkdownToAsciiDocReport.GeneratedSource.get -> string!
+OfficeIMO.AsciiDoc.Markdown.MarkdownToAsciiDocReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocConversionDiagnostic!>!
+override OfficeIMO.AsciiDoc.Markdown.AsciiDocToMarkdownReport.HasLoss.get -> bool
+override OfficeIMO.AsciiDoc.Markdown.MarkdownToAsciiDocReport.HasLoss.get -> bool
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsAsciiDoc(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsAsciiDoc(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsAsciiDocAsync(this OfficeIMO.Markdown.MarkdownDocument! document, System.IO.Stream! stream, OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsAsciiDocAsync(this OfficeIMO.Markdown.MarkdownDocument! document, string! path, OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.AsciiDoc.AsciiDocDocument! document, System.IO.Stream! stream, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.AsciiDoc.AsciiDocDocument! document, string! path, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.AsciiDoc.AsciiDocDocument! document, System.IO.Stream! stream, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.AsciiDoc.AsciiDocDocument! document, string! path, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.ToAsciiDoc(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.ToAsciiDocAsync(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.AsciiDoc.AsciiDocDocument!>!>!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.AsciiDoc.AsciiDocBlock! block, OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes! attributes, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.AsciiDoc.AsciiDocDocument! document, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.AsciiDoc.AsciiDocDocument! document, OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.Configure(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, System.Action<OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!>! configure) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.ExpandDocumentAttributes(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, bool value = true) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.IncludeDocumentAttributesAsFrontMatter(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, bool value = true) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.MaxBlockNestingDepth(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, int value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, long value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.Output(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, OfficeIMO.Markdown.MarkdownSaveOptions! value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.Output(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, System.Action<OfficeIMO.Markdown.MarkdownSaveOptions!>! configure) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.PreserveCommentsAsSource(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, bool value = true) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.Progress(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.References(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog? value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.UndefinedAttributeBehavior(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptionsFluent.UnsupportedContent(this OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions! asciiDocMarkdownExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.Configure(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, System.Action<OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!>! configure) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.FileConflict(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.FirstLevelOneHeadingIsDocumentTitle(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, bool value = true) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.LossPolicy(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.MaxOutputBytes(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, long value) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.Output(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, OfficeIMO.AsciiDoc.AsciiDocSaveOptions! value) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.Output(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, System.Action<OfficeIMO.AsciiDoc.AsciiDocSaveOptions!>! configure) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.Progress(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!
+static OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptionsFluent.UnsupportedContent(this OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions! markdownAsciiDocExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions!

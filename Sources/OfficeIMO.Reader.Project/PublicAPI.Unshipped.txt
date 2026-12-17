@@ -1,0 +1,4 @@
+#nullable enable
+OfficeIMO.Reader.Project.OfficeDocumentReaderBuilderProjectExtensions
+const OfficeIMO.Reader.Project.OfficeDocumentReaderBuilderProjectExtensions.HandlerId = "officeimo.reader.project" -> string!
+static OfficeIMO.Reader.Project.OfficeDocumentReaderBuilderProjectExtensions.AddProjectHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!

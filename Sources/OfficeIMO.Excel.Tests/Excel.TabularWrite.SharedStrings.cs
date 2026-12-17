@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             ExcelDataSetImportResult result;
             using (var workbookWriter = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
                 result = asynchronous
-                    ? await workbookWriter.WriteTable("Data", AsyncRows(), ["Text", "Id", "When"], WriteRow)
+                    ? await workbookWriter.WriteTableAsync("Data", AsyncRows(), ["Text", "Id", "When"], WriteRow)
                     : workbookWriter.WriteTable("Data", Rows(), ["Text", "Id", "When"], WriteRow);
             }
             output.Position = 0;

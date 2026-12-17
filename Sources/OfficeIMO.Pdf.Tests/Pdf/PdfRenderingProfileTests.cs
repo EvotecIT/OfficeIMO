@@ -472,7 +472,7 @@ public sealed class PdfRenderingProfileTests {
         PdfTextFallbackSegment segment = Assert.Single(plan.Segments);
         Assert.Equal("Scoped", segment.FontName);
         Assert.Equal(
-            fonts.Faces[1].Data,
+            fonts.Faces[1].Bytes,
             planner.Candidates[segment.FontIndex].DataSnapshot);
     }
 
@@ -526,7 +526,7 @@ public sealed class PdfRenderingProfileTests {
         PdfEmbeddedFontFallbackCandidate candidate = Assert.Single(
             Assert.IsType<PdfEmbeddedFontFallbackSet>(fallbacks).Candidates);
 
-        Assert.Equal(second.Faces[0].Data, candidate.DataSnapshot);
+        Assert.Equal(second.Faces[0].Bytes, candidate.DataSnapshot);
         Assert.False(Assert.IsType<PdfEmbeddedFontFallbackSet>(fallbacks)
             .PlanText("A").IsFullyCovered);
     }
@@ -672,7 +672,7 @@ public sealed class PdfRenderingProfileTests {
         Assert.True(planner.PlanText("AC").IsFullyCovered);
         Assert.False(planner.PlanText("B").IsFullyCovered);
         Assert.Equal(
-            second.Faces[0].Data,
+            second.Faces[0].Bytes,
             Assert.Single(planner.Candidates, candidate => candidate.FontName == "Scoped")
                 .DataSnapshot);
     }
@@ -1411,7 +1411,7 @@ public sealed class PdfRenderingProfileTests {
 
         Assert.True(options.HasNamedFontFamily("Shared"));
         Assert.True(options.NamedFontFamilies["Shared"].Regular
-            .SequenceEqual(fonts.Faces[0].Data));
+            .SequenceEqual(fonts.Faces[0].Bytes));
         PdfEmbeddedFontFallbackCandidate preserved = Assert.Single(
             options.EmbeddedFontFallbacks!.Candidates,
             candidate => candidate.FontName != "Shared");

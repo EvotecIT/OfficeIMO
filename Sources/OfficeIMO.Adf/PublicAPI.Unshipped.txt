@@ -1,0 +1,238 @@
+#nullable enable
+OfficeIMO.Adf.AdfConversionDiagnostic
+OfficeIMO.Adf.AdfConversionDiagnostic.AdfConversionDiagnostic(string! code, string! path, string! message, OfficeIMO.OfficeDiagnosticSeverity severity) -> void
+OfficeIMO.Adf.AdfConversionDiagnostic.AdfConversionDiagnostic(string! code, string! path, string! message, OfficeIMO.OfficeDiagnosticSeverity severity, OfficeIMO.OfficeConversionLossKind lossKind) -> void
+OfficeIMO.Adf.AdfConversionDiagnostic.Code.get -> string!
+OfficeIMO.Adf.AdfConversionDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+OfficeIMO.Adf.AdfConversionDiagnostic.Message.get -> string!
+OfficeIMO.Adf.AdfConversionDiagnostic.Path.get -> string!
+OfficeIMO.Adf.AdfConversionDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Adf.AdfConversionExtensions
+OfficeIMO.Adf.AdfConversionReport
+OfficeIMO.Adf.AdfConversionReport.AdfConversionReport(System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfConversionDiagnostic!>! diagnostics) -> void
+OfficeIMO.Adf.AdfConversionReport.HasErrors.get -> bool
+OfficeIMO.Adf.AdfConversionReport.IsLossless.get -> bool
+OfficeIMO.Adf.AdfConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Adf.AdfConversionDiagnostic!>!
+OfficeIMO.Adf.AdfDestinationPolicy
+OfficeIMO.Adf.AdfDestinationPolicy.AdfDestinationPolicy(string! name, System.Collections.Generic.IEnumerable<string!>? allowedNodeTypes = null, System.Collections.Generic.IEnumerable<string!>? allowedMarkTypes = null) -> void
+OfficeIMO.Adf.AdfDestinationPolicy.AllowedMarkTypes.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Adf.AdfDestinationPolicy.AllowedNodeTypes.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Adf.AdfDestinationPolicy.Name.get -> string!
+OfficeIMO.Adf.AdfDocument
+OfficeIMO.Adf.AdfDocument.Content.get -> System.Collections.Generic.IList<OfficeIMO.Adf.AdfNode!>!
+OfficeIMO.Adf.AdfDocument.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfDocument.ToHtml(OfficeIMO.Adf.AdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Adf.AdfDocument.ToJson(OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Adf.AdfDocument.ToMarkdown(OfficeIMO.Adf.AdfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+OfficeIMO.Adf.AdfDocument.Type.get -> string!
+OfficeIMO.Adf.AdfDocument.Type.set -> void
+OfficeIMO.Adf.AdfDocument.Validate(OfficeIMO.Adf.AdfProcessingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfValidationResult!
+OfficeIMO.Adf.AdfDocument.Version.get -> int
+OfficeIMO.Adf.AdfDocument.Version.set -> void
+OfficeIMO.Adf.AdfDocumentFluent
+OfficeIMO.Adf.AdfHtmlExportOptions
+OfficeIMO.Adf.AdfHtmlExportOptions.AdfHtmlExportOptions() -> void
+OfficeIMO.Adf.AdfHtmlExportOptions.Clone() -> OfficeIMO.Adf.AdfHtmlExportOptions!
+OfficeIMO.Adf.AdfHtmlExportOptions.ExtensionResolver.get -> System.Func<OfficeIMO.Adf.AdfNode!, OfficeIMO.Markdown.MarkdownDocument?>?
+OfficeIMO.Adf.AdfHtmlExportOptions.ExtensionResolver.set -> void
+OfficeIMO.Adf.AdfHtmlExportOptions.Html.get -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+OfficeIMO.Adf.AdfHtmlExportOptions.Html.set -> void
+OfficeIMO.Adf.AdfHtmlExportOptions.Limits.get -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.AdfHtmlExportOptions.Limits.set -> void
+OfficeIMO.Adf.AdfHtmlExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Adf.AdfHtmlExportOptions.UnsupportedContent.set -> void
+OfficeIMO.Adf.AdfHtmlExportOptionsFluent
+OfficeIMO.Adf.AdfLoadOptions
+OfficeIMO.Adf.AdfLoadOptions.AdfLoadOptions() -> void
+OfficeIMO.Adf.AdfLoadOptions.Clone() -> OfficeIMO.Adf.AdfLoadOptions!
+OfficeIMO.Adf.AdfLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Adf.AdfLoadOptions.OnReport.set -> void
+OfficeIMO.Adf.AdfLoadOptionsFluent
+OfficeIMO.Adf.AdfMark
+OfficeIMO.Adf.AdfMark.AdfMark(string! type) -> void
+OfficeIMO.Adf.AdfMark.Attributes.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfMark.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfMark.GetStringAttribute(string! name) -> string?
+OfficeIMO.Adf.AdfMark.IncludeEmptyAttributes.get -> bool
+OfficeIMO.Adf.AdfMark.IncludeEmptyAttributes.set -> void
+OfficeIMO.Adf.AdfMark.SetAttribute<T>(string! name, T value) -> OfficeIMO.Adf.AdfMark!
+OfficeIMO.Adf.AdfMark.SetAttribute<T>(string! name, T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>! typeInfo) -> OfficeIMO.Adf.AdfMark!
+OfficeIMO.Adf.AdfMark.Type.get -> string!
+OfficeIMO.Adf.AdfMark.Type.set -> void
+OfficeIMO.Adf.AdfMarkFluent
+OfficeIMO.Adf.AdfMarkdownExportOptions
+OfficeIMO.Adf.AdfMarkdownExportOptions.AdfMarkdownExportOptions() -> void
+OfficeIMO.Adf.AdfMarkdownExportOptions.Clone() -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+OfficeIMO.Adf.AdfMarkdownExportOptions.ExtensionResolver.get -> System.Func<OfficeIMO.Adf.AdfNode!, OfficeIMO.Markdown.MarkdownDocument?>?
+OfficeIMO.Adf.AdfMarkdownExportOptions.ExtensionResolver.set -> void
+OfficeIMO.Adf.AdfMarkdownExportOptions.Limits.get -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.AdfMarkdownExportOptions.Limits.set -> void
+OfficeIMO.Adf.AdfMarkdownExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Adf.AdfMarkdownExportOptions.UnsupportedContent.set -> void
+OfficeIMO.Adf.AdfMarkdownExportOptionsFluent
+OfficeIMO.Adf.AdfNode
+OfficeIMO.Adf.AdfNode.AdfNode(string! type) -> void
+OfficeIMO.Adf.AdfNode.Attributes.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfNode.Content.get -> System.Collections.Generic.IList<OfficeIMO.Adf.AdfNode!>!
+OfficeIMO.Adf.AdfNode.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfNode.GetInt32Attribute(string! name) -> int?
+OfficeIMO.Adf.AdfNode.GetStringAttribute(string! name) -> string?
+OfficeIMO.Adf.AdfNode.IncludeEmptyAttributes.get -> bool
+OfficeIMO.Adf.AdfNode.IncludeEmptyAttributes.set -> void
+OfficeIMO.Adf.AdfNode.IncludeEmptyContent.get -> bool
+OfficeIMO.Adf.AdfNode.IncludeEmptyContent.set -> void
+OfficeIMO.Adf.AdfNode.IncludeEmptyMarks.get -> bool
+OfficeIMO.Adf.AdfNode.IncludeEmptyMarks.set -> void
+OfficeIMO.Adf.AdfNode.Marks.get -> System.Collections.Generic.IList<OfficeIMO.Adf.AdfMark!>!
+OfficeIMO.Adf.AdfNode.SetAttribute<T>(string! name, T value) -> OfficeIMO.Adf.AdfNode!
+OfficeIMO.Adf.AdfNode.SetAttribute<T>(string! name, T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>! typeInfo) -> OfficeIMO.Adf.AdfNode!
+OfficeIMO.Adf.AdfNode.Text.get -> string?
+OfficeIMO.Adf.AdfNode.Text.set -> void
+OfficeIMO.Adf.AdfNode.Type.get -> string!
+OfficeIMO.Adf.AdfNode.Type.set -> void
+OfficeIMO.Adf.AdfNodeFluent
+OfficeIMO.Adf.AdfProcessingOptions
+OfficeIMO.Adf.AdfProcessingOptions.AdfProcessingOptions() -> void
+OfficeIMO.Adf.AdfProcessingOptions.Clone() -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.AdfProcessingOptions.MaxDepth.get -> int
+OfficeIMO.Adf.AdfProcessingOptions.MaxDepth.set -> void
+OfficeIMO.Adf.AdfProcessingOptions.MaxInputBytes.get -> long
+OfficeIMO.Adf.AdfProcessingOptions.MaxInputBytes.set -> void
+OfficeIMO.Adf.AdfProcessingOptions.MaxNodes.get -> int
+OfficeIMO.Adf.AdfProcessingOptions.MaxNodes.set -> void
+OfficeIMO.Adf.AdfProcessingOptions.MaxOutputBytes.get -> int
+OfficeIMO.Adf.AdfProcessingOptions.MaxOutputBytes.set -> void
+OfficeIMO.Adf.AdfProcessingOptions.MaxOutputCharacters.get -> int
+OfficeIMO.Adf.AdfProcessingOptions.MaxOutputCharacters.set -> void
+OfficeIMO.Adf.AdfProcessingOptions.MaxTextCharacters.get -> int
+OfficeIMO.Adf.AdfProcessingOptions.MaxTextCharacters.set -> void
+OfficeIMO.Adf.AdfProcessingOptionsFluent
+OfficeIMO.Adf.AdfSaveOptions
+OfficeIMO.Adf.AdfSaveOptions.AdfSaveOptions() -> void
+OfficeIMO.Adf.AdfSaveOptions.Clone() -> OfficeIMO.Adf.AdfSaveOptions!
+OfficeIMO.Adf.AdfSaveOptions.Indented.get -> bool
+OfficeIMO.Adf.AdfSaveOptions.Indented.set -> void
+OfficeIMO.Adf.AdfSaveOptions.Limits.get -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.AdfSaveOptions.Limits.set -> void
+OfficeIMO.Adf.AdfSaveOptionsFluent
+OfficeIMO.Adf.AdfValidationIssue
+OfficeIMO.Adf.AdfValidationIssue.Code.get -> string!
+OfficeIMO.Adf.AdfValidationIssue.Message.get -> string!
+OfficeIMO.Adf.AdfValidationIssue.Path.get -> string!
+OfficeIMO.Adf.AdfValidationIssue.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Adf.AdfValidationOptions
+OfficeIMO.Adf.AdfValidationOptions.AdfValidationOptions() -> void
+OfficeIMO.Adf.AdfValidationOptions.Clone() -> OfficeIMO.Adf.AdfValidationOptions!
+OfficeIMO.Adf.AdfValidationOptions.DestinationPolicy.get -> OfficeIMO.Adf.AdfDestinationPolicy?
+OfficeIMO.Adf.AdfValidationOptions.DestinationPolicy.set -> void
+OfficeIMO.Adf.AdfValidationOptions.MaxSchemaEvaluations.get -> long
+OfficeIMO.Adf.AdfValidationOptions.MaxSchemaEvaluations.set -> void
+OfficeIMO.Adf.AdfValidationOptions.Profile.get -> OfficeIMO.Adf.AdfValidationProfile
+OfficeIMO.Adf.AdfValidationOptions.Profile.set -> void
+OfficeIMO.Adf.AdfValidationOptionsFluent
+OfficeIMO.Adf.AdfValidationProfile
+OfficeIMO.Adf.AdfValidationProfile.ForwardCompatible = 0 -> OfficeIMO.Adf.AdfValidationProfile
+OfficeIMO.Adf.AdfValidationProfile.FullSchema = 1 -> OfficeIMO.Adf.AdfValidationProfile
+OfficeIMO.Adf.AdfValidationResult
+OfficeIMO.Adf.AdfValidationResult.IsValid.get -> bool
+OfficeIMO.Adf.AdfValidationResult.Issues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Adf.AdfValidationIssue!>!
+OfficeIMO.Adf.HtmlAdfExportOptions
+OfficeIMO.Adf.HtmlAdfExportOptions.Clone() -> OfficeIMO.Adf.HtmlAdfExportOptions!
+OfficeIMO.Adf.HtmlAdfExportOptions.DestinationValidation.get -> OfficeIMO.Adf.AdfValidationOptions?
+OfficeIMO.Adf.HtmlAdfExportOptions.DestinationValidation.set -> void
+OfficeIMO.Adf.HtmlAdfExportOptions.HtmlAdfExportOptions() -> void
+OfficeIMO.Adf.HtmlAdfExportOptions.Limits.get -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.HtmlAdfExportOptions.Limits.set -> void
+OfficeIMO.Adf.HtmlAdfExportOptions.LocalIdFactory.get -> System.Func<string!, string!>?
+OfficeIMO.Adf.HtmlAdfExportOptions.LocalIdFactory.set -> void
+OfficeIMO.Adf.HtmlAdfExportOptions.Markdown.get -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!
+OfficeIMO.Adf.HtmlAdfExportOptions.Markdown.set -> void
+OfficeIMO.Adf.HtmlAdfExportOptionsFluent
+OfficeIMO.Adf.MarkdownAdfExportOptions
+OfficeIMO.Adf.MarkdownAdfExportOptions.Clone() -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+OfficeIMO.Adf.MarkdownAdfExportOptions.DestinationValidation.get -> OfficeIMO.Adf.AdfValidationOptions?
+OfficeIMO.Adf.MarkdownAdfExportOptions.DestinationValidation.set -> void
+OfficeIMO.Adf.MarkdownAdfExportOptions.Limits.get -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.MarkdownAdfExportOptions.Limits.set -> void
+OfficeIMO.Adf.MarkdownAdfExportOptions.LocalIdFactory.get -> System.Func<string!, string!>?
+OfficeIMO.Adf.MarkdownAdfExportOptions.LocalIdFactory.set -> void
+OfficeIMO.Adf.MarkdownAdfExportOptions.MarkdownAdfExportOptions() -> void
+OfficeIMO.Adf.MarkdownAdfExportOptionsFluent
+override OfficeIMO.Adf.AdfConversionReport.HasLoss.get -> bool
+static OfficeIMO.Adf.AdfConversionExtensions.ToAdf(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Adf.HtmlAdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfConversionExtensions.ToAdf(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Adf.MarkdownAdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfConversionReport.Empty.get -> OfficeIMO.Adf.AdfConversionReport!
+static OfficeIMO.Adf.AdfDocument.Create(System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>? content = null) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.Parse(string! text, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocumentFluent.Content(this OfficeIMO.Adf.AdfDocument! adfDocument, OfficeIMO.Adf.AdfNode! item) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocumentFluent.Content(this OfficeIMO.Adf.AdfDocument! adfDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>! items) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocumentFluent.Type(this OfficeIMO.Adf.AdfDocument! adfDocument, string! value) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocumentFluent.Version(this OfficeIMO.Adf.AdfDocument! adfDocument, int value) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Configure(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, System.Action<OfficeIMO.Adf.AdfHtmlExportOptions!>! configure) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Html(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlExportOptions! value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Html(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownHtmlExportOptions!>! configure) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Limits(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, OfficeIMO.Adf.AdfProcessingOptions! value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Limits(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, System.Action<OfficeIMO.Adf.AdfProcessingOptions!>! configure) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, long value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Progress(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.UnsupportedContent(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Adf.AdfHtmlExportOptions!
+static OfficeIMO.Adf.AdfLoadOptionsFluent.Configure(this OfficeIMO.Adf.AdfLoadOptions! adfLoadOptions, System.Action<OfficeIMO.Adf.AdfLoadOptions!>! configure) -> OfficeIMO.Adf.AdfLoadOptions!
+static OfficeIMO.Adf.AdfMarkFluent.IncludeEmptyAttributes(this OfficeIMO.Adf.AdfMark! adfMark, bool value = true) -> OfficeIMO.Adf.AdfMark!
+static OfficeIMO.Adf.AdfMarkFluent.Type(this OfficeIMO.Adf.AdfMark! adfMark, string! value) -> OfficeIMO.Adf.AdfMark!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.Configure(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, System.Action<OfficeIMO.Adf.AdfMarkdownExportOptions!>! configure) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.Limits(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, OfficeIMO.Adf.AdfProcessingOptions! value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.Limits(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, System.Action<OfficeIMO.Adf.AdfProcessingOptions!>! configure) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, long value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.Progress(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.UnsupportedContent(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
+static OfficeIMO.Adf.AdfNode.TextNode(string! text, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfMark!>? marks = null) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.Content(this OfficeIMO.Adf.AdfNode! adfNode, OfficeIMO.Adf.AdfNode! item) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.Content(this OfficeIMO.Adf.AdfNode! adfNode, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>! items) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.IncludeEmptyAttributes(this OfficeIMO.Adf.AdfNode! adfNode, bool value = true) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.IncludeEmptyContent(this OfficeIMO.Adf.AdfNode! adfNode, bool value = true) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.IncludeEmptyMarks(this OfficeIMO.Adf.AdfNode! adfNode, bool value = true) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.Mark(this OfficeIMO.Adf.AdfNode! adfNode, OfficeIMO.Adf.AdfMark! item) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.Marks(this OfficeIMO.Adf.AdfNode! adfNode, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfMark!>! items) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.Text(this OfficeIMO.Adf.AdfNode! adfNode, string? value) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfNodeFluent.Type(this OfficeIMO.Adf.AdfNode! adfNode, string! value) -> OfficeIMO.Adf.AdfNode!
+static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxDepth<TSelf>(this TSelf! adfProcessingOptions, int value) -> TSelf!
+static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxInputBytes<TSelf>(this TSelf! adfProcessingOptions, long value) -> TSelf!
+static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxNodes<TSelf>(this TSelf! adfProcessingOptions, int value) -> TSelf!
+static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxOutputBytes<TSelf>(this TSelf! adfProcessingOptions, int value) -> TSelf!
+static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxOutputCharacters<TSelf>(this TSelf! adfProcessingOptions, int value) -> TSelf!
+static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxTextCharacters<TSelf>(this TSelf! adfProcessingOptions, int value) -> TSelf!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.Configure(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, System.Action<OfficeIMO.Adf.AdfSaveOptions!>! configure) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.FileConflict(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.Indented(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, bool value = true) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.Limits(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, OfficeIMO.Adf.AdfProcessingOptions! value) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.Limits(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, System.Action<OfficeIMO.Adf.AdfProcessingOptions!>! configure) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.LossPolicy(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, long value) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfSaveOptionsFluent.Progress(this OfficeIMO.Adf.AdfSaveOptions! adfSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.AdfSaveOptions!
+static OfficeIMO.Adf.AdfValidationOptionsFluent.DestinationPolicy(this OfficeIMO.Adf.AdfValidationOptions! adfValidationOptions, OfficeIMO.Adf.AdfDestinationPolicy? value) -> OfficeIMO.Adf.AdfValidationOptions!
+static OfficeIMO.Adf.AdfValidationOptionsFluent.MaxSchemaEvaluations(this OfficeIMO.Adf.AdfValidationOptions! adfValidationOptions, long value) -> OfficeIMO.Adf.AdfValidationOptions!
+static OfficeIMO.Adf.AdfValidationOptionsFluent.Profile(this OfficeIMO.Adf.AdfValidationOptions! adfValidationOptions, OfficeIMO.Adf.AdfValidationProfile value) -> OfficeIMO.Adf.AdfValidationOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.Configure(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, System.Action<OfficeIMO.Adf.HtmlAdfExportOptions!>! configure) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.DestinationValidation(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, OfficeIMO.Adf.AdfValidationOptions? value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.DestinationValidation(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, System.Action<OfficeIMO.Adf.AdfValidationOptions!>! configure) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.FileConflict(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.Limits(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, OfficeIMO.Adf.AdfProcessingOptions! value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.Limits(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, System.Action<OfficeIMO.Adf.AdfProcessingOptions!>! configure) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.LossPolicy(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.Markdown(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions! value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.Markdown(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, System.Action<OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!>! configure) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, long value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.HtmlAdfExportOptionsFluent.Progress(this OfficeIMO.Adf.HtmlAdfExportOptions! htmlAdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.HtmlAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Configure(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, System.Action<OfficeIMO.Adf.MarkdownAdfExportOptions!>! configure) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.DestinationValidation(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, OfficeIMO.Adf.AdfValidationOptions? value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.DestinationValidation(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, System.Action<OfficeIMO.Adf.AdfValidationOptions!>! configure) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.FileConflict(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Limits(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, OfficeIMO.Adf.AdfProcessingOptions! value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Limits(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, System.Action<OfficeIMO.Adf.AdfProcessingOptions!>! configure) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.LossPolicy(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, long value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Progress(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!

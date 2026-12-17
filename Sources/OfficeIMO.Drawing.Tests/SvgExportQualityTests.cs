@@ -171,9 +171,9 @@ public sealed class SvgExportQualityTests {
 
         string markup = OfficeDrawingSvgExporter.ToSvg(drawing);
         Assert.Contains("<text", markup);
-        Assert.Contains("data:font/ttf;base64," + Convert.ToBase64String(drawing.Fonts.Faces[0].Data), markup);
+        Assert.Contains("data:font/ttf;base64," + Convert.ToBase64String(drawing.Fonts.Faces[0].Bytes), markup);
         Assert.DoesNotContain("UnusedFont", markup);
-        Assert.DoesNotContain("data:font/ttf;base64," + Convert.ToBase64String(drawing.Fonts.Faces[1].Data), markup);
+        Assert.DoesNotContain("data:font/ttf;base64," + Convert.ToBase64String(drawing.Fonts.Faces[1].Bytes), markup);
     }
 
     [Theory]

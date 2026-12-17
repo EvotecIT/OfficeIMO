@@ -1,0 +1,25 @@
+#nullable enable
+OfficeIMO.Reader.Html.OfficeDocumentReaderBuilderHtmlExtensions
+OfficeIMO.Reader.Html.ReaderHtmlOptions
+OfficeIMO.Reader.Html.ReaderHtmlOptions.ChunkByHeadings.get -> bool
+OfficeIMO.Reader.Html.ReaderHtmlOptions.ChunkByHeadings.set -> void
+OfficeIMO.Reader.Html.ReaderHtmlOptions.Clone() -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+OfficeIMO.Reader.Html.ReaderHtmlOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Reader.Html.ReaderHtmlOptions.Encoding.set -> void
+OfficeIMO.Reader.Html.ReaderHtmlOptions.HtmlToMarkdownOptions.get -> OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions?
+OfficeIMO.Reader.Html.ReaderHtmlOptions.HtmlToMarkdownOptions.set -> void
+OfficeIMO.Reader.Html.ReaderHtmlOptions.LoadOptions.get -> OfficeIMO.Html.HtmlLoadOptions?
+OfficeIMO.Reader.Html.ReaderHtmlOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Html.ReaderHtmlOptions.ReaderHtmlOptions() -> void
+OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent
+const OfficeIMO.Reader.Html.OfficeDocumentReaderBuilderHtmlExtensions.HandlerId = "officeimo.reader.html" -> string!
+static OfficeIMO.Reader.Html.OfficeDocumentReaderBuilderHtmlExtensions.AddHtmlHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Html.ReaderHtmlOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Html.ReaderHtmlOptions.CreateOfficeIMOProfile() -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptions.CreatePortableProfile() -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptions.CreateUntrustedHtmlProfile(int maxInputCharacters) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent.ChunkByHeadings(this OfficeIMO.Reader.Html.ReaderHtmlOptions! readerHtmlOptions, bool value = true) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent.Encoding(this OfficeIMO.Reader.Html.ReaderHtmlOptions! readerHtmlOptions, System.Text.Encoding? value) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent.HtmlToMarkdownOptions(this OfficeIMO.Reader.Html.ReaderHtmlOptions! readerHtmlOptions, OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? value) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent.HtmlToMarkdownOptions(this OfficeIMO.Reader.Html.ReaderHtmlOptions! readerHtmlOptions, System.Action<OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions!>! configure) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Html.ReaderHtmlOptions! readerHtmlOptions, OfficeIMO.Html.HtmlLoadOptions? value) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+static OfficeIMO.Reader.Html.ReaderHtmlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Html.ReaderHtmlOptions! readerHtmlOptions, System.Action<OfficeIMO.Html.HtmlLoadOptions!>! configure) -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
