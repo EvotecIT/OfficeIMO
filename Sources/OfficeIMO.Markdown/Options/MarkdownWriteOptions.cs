@@ -40,8 +40,8 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     public static MarkdownSaveOptions CreateCommonMarkProfile() {
         var options = CreatePortableProfile();
         options.NewLine = "\n";
-        options.FrontMatterRendering = MarkdownFrontMatterRenderingMode.Omit;
-        options.AbbreviationDefinitionRendering = MarkdownAbbreviationDefinitionRenderingMode.Omit;
+        options.FrontMatterRendering = MarkdownMetadataRenderingMode.Omit;
+        options.AbbreviationDefinitionRendering = MarkdownMetadataRenderingMode.Omit;
         MarkdownBlockRenderBuiltInExtensions.AddCommonMarkTableMarkdownFallback(options);
         MarkdownBlockRenderBuiltInExtensions.AddCommonMarkTaskListMarkdownFallback(options);
         MarkdownBlockRenderBuiltInExtensions.AddCommonMarkDefinitionListMarkdownFallback(options);
@@ -61,7 +61,7 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     public static MarkdownSaveOptions CreateGitHubFlavoredMarkdownProfile() {
         var options = new MarkdownSaveOptions {
             ImageRenderingMode = MarkdownImageRenderingMode.PortableMarkdown,
-            AbbreviationDefinitionRendering = MarkdownAbbreviationDefinitionRenderingMode.Omit,
+            AbbreviationDefinitionRendering = MarkdownMetadataRenderingMode.Omit,
             NewLine = "\n",
             UnorderedListMarker = '-'
         };
@@ -106,12 +106,12 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     /// <summary>
     /// Controls how YAML front matter is emitted by <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?, CancellationToken)"/>.
     /// </summary>
-    public MarkdownFrontMatterRenderingMode FrontMatterRendering { get; set; } = MarkdownFrontMatterRenderingMode.Preserve;
+    public MarkdownMetadataRenderingMode FrontMatterRendering { get; set; } = MarkdownMetadataRenderingMode.Preserve;
 
     /// <summary>
     /// Controls how parse-owned abbreviation definitions are emitted by <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?, CancellationToken)"/>.
     /// </summary>
-    public MarkdownAbbreviationDefinitionRenderingMode AbbreviationDefinitionRendering { get; set; } = MarkdownAbbreviationDefinitionRenderingMode.Preserve;
+    public MarkdownMetadataRenderingMode AbbreviationDefinitionRendering { get; set; } = MarkdownMetadataRenderingMode.Preserve;
 
     /// <summary>
     /// Optional line break to use in rendered Markdown. When unset, the platform default is used.
@@ -183,6 +183,12 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
         if (NewLine != null && NewLine.Length == 0) throw new ArgumentException("NewLine cannot be empty.", nameof(NewLine));
         if (UnorderedListMarker != '-' && UnorderedListMarker != '*' && UnorderedListMarker != '+') {
             throw new ArgumentException("UnorderedListMarker must be '-', '*', or '+'.", nameof(UnorderedListMarker));
+        }
+        if (FrontMatterRendering is not (MarkdownMetadataRenderingMode.Preserve or MarkdownMetadataRenderingMode.Omit)) {
+            throw new ArgumentOutOfRangeException(nameof(FrontMatterRendering), FrontMatterRendering, "Unknown front matter rendering mode.");
+        }
+        if (AbbreviationDefinitionRendering is not (MarkdownMetadataRenderingMode.Preserve or MarkdownMetadataRenderingMode.Omit)) {
+            throw new ArgumentOutOfRangeException(nameof(AbbreviationDefinitionRendering), AbbreviationDefinitionRendering, "Unknown abbreviation definition rendering mode.");
         }
         RejectCulture("Markdown");
         if (Progress != null) throw new ArgumentException("Markdown output reports no progress, so Progress must stay null.", nameof(Progress));

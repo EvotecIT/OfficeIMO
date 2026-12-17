@@ -909,6 +909,20 @@
           "new": "MhtmlDocument.Create(html, new MhtmlCreateOptions { Resources = resources, ContentLocation = contentLocation })"
         }
       ]
+    },
+    {
+      "id": "pst-verification-clone",
+      "title": "Keep PST verification settings independent",
+      "action": "behavior",
+      "old": [
+        "EmailStorePstConversionOptions.Clone()",
+        "EmailStoreSession.ExportToPst"
+      ],
+      "new": [
+        "EmailStorePstConversionOptions.Clone()",
+        "EmailStoreSession.ExportToPst"
+      ],
+      "replacement": "Each clone now owns its verification settings, including the digest key. Set changes on the instance passed to the export. Resume checks now distinguish whether embedded messages participate in verification. If you used `IncludeEmbeddedMessageContent = false`, finish existing jobs with the original version or start a fresh export with a new checkpoint. The default policy keeps its previous fingerprint."
     }
   ]
 }

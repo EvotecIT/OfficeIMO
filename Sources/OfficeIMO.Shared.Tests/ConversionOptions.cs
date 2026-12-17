@@ -127,7 +127,7 @@ public class ConversionOptionsTests {
         options.HtmlCommentInitials = "HR";
         options.UnsupportedCssHandling = WordHtmlUnsupportedCssHandling.Error;
         options.PreformattedTextAsTable = true;
-        options.TableCaptionPosition = WordHtmlTableCaptionPosition.Below;
+        options.TableCaptionPosition = WordCaptionPosition.Below;
         options.SectionTagHandling = WordHtmlSectionTagHandling.Block;
         options.ClassStyles["lead"] = WordParagraphStyle.Heading2;
         options.StylesheetPaths.Add("site.css");

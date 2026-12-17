@@ -1,0 +1,22 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Use consistent embedded file and VBA operations, export single slides with save reports, and simplify PDF tables, result values, captions and Markdown settings. Cloned PST conversions now keep independent verification settings. Resume checks detect changes in embedded message verification. OpenDocument rejects new destinations for a different document kind before writing. Bibliographies preserve the converted file format on subsequent saves.",
+  "breaking": [
+    "email/pst-verification-clone",
+    "other-formats/bibliography-save-format",
+    "excel/excel-embedded-payloads",
+    "html/caption-position",
+    "markdown/metadata-rendering",
+    "pdf/pdf-key-value-rows",
+    "pdf/rich-table-cells",
+    "pdf/byte-result-values",
+    "powerpoint/powerpoint-embedded-payloads",
+    "powerpoint/export-slide-save",
+    "rtf-asciidoc-latex/merge-result-value",
+    "word/repeating-section-items"
+  ]
+}

@@ -232,9 +232,9 @@ public class RtfPdfImportTests {
     public void PdfToRtf_ReportsDetectedTablesThatCannotBeReconstructed() {
         byte[] pdf = PdfCore.PdfDocument.Create()
             .KeyValueTable(new[] {
-                PdfCore.PdfKeyValueRow.Text("InvoiceId", "INV-001"),
-                PdfCore.PdfKeyValueRow.Text("Customer", "Evotec"),
-                PdfCore.PdfKeyValueRow.Text("Due", "2026-06-30")
+                new PdfCore.PdfKeyValueRow("InvoiceId", "INV-001"),
+                new PdfCore.PdfKeyValueRow("Customer", "Evotec"),
+                new PdfCore.PdfKeyValueRow("Due", "2026-06-30")
             })
             .ToBytes();
         PdfCore.PdfDocumentReadResult logical = LoadSemanticPdf(pdf);
@@ -274,9 +274,9 @@ public class RtfPdfImportTests {
     [Fact]
     public async Task PdfToRtf_StrictLossRejectionLeavesCallerStreamUntouched() {
         using PdfCore.PdfDocument source = PdfCore.PdfDocument.Create().KeyValueTable(new[] {
-            PdfCore.PdfKeyValueRow.Text("Invoice", "INV-001"),
-            PdfCore.PdfKeyValueRow.Text("Customer", "Evotec"),
-            PdfCore.PdfKeyValueRow.Text("Due", "2026-06-30")
+            new PdfCore.PdfKeyValueRow("Invoice", "INV-001"),
+            new PdfCore.PdfKeyValueRow("Customer", "Evotec"),
+            new PdfCore.PdfKeyValueRow("Due", "2026-06-30")
         });
         using var output = new MemoryStream(new byte[] { 1, 2, 3 }, writable: true);
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>

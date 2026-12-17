@@ -67,6 +67,24 @@ public sealed partial class BibliographyDocument {
 
     /// <summary>Gets the file this bibliography was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; private set; }
+    private BibliographyFormat? _savedFormat;
+
+    private BibliographySaveOptions OptionsForPath(string path, BibliographySaveOptions? options) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
+        var settings = BibliographySaveOptions.Snapshot(options);
+        bool associated = FilePath != null && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(path, FilePath);
+        var current = associated ? _savedFormat ?? SourceFormat : SourceFormat;
+        if (BibliographyFormatDetector.TryDetectPath(path, out var detected)) {
+            bool Matches(BibliographyFormat format) =>
+                detected == format || (detected == BibliographyFormat.BibLatex && format == BibliographyFormat.BibTex);
+            if (settings.Format is { } requested && !Matches(requested) && !(associated && requested == current))
+                throw new NotSupportedException($"Cannot save {requested} to a '{Path.GetExtension(path)}' destination.");
+            if (!associated && !Matches(current)) current = detected;
+        }
+        settings.Format ??= current;
+        return settings;
+    }
 
     /// <summary>Saves the bibliography back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
@@ -81,15 +99,14 @@ public sealed partial class BibliographyDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>Values that were approximated or omitted.</returns>
     public BibliographyConversionReport Save(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
-        options = BibliographySaveOptions.Snapshot(options);
+        options = OptionsForPath(path, options);
         BibliographyWriteResult written = Write(options, cancellationToken);
         byte[] bytes = written.Bytes;
         BibliographyConversionReport report = written.Report;
         OfficeOutputBytes.ToPath(path, bytes, options, cancellationToken, requireAtomicReplacement: true);
         FilePath = Path.GetFullPath(path);
+        _savedFormat = written.Format;
         return (BibliographyConversionReport)report.WithOutputPath(FilePath);
     }
 
@@ -122,15 +139,14 @@ public sealed partial class BibliographyDocument {
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>Values that were approximated or omitted.</returns>
     public async Task<BibliographyConversionReport> SaveAsync(string path, BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) {
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "bibliography", new[] { ".bib", ".ris", ".nbib", ".medline", ".json", ".xml", ".txt" }, FilePath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
-        options = BibliographySaveOptions.Snapshot(options);
+        options = OptionsForPath(path, options);
         BibliographyWriteResult written = Write(options, cancellationToken);
         byte[] bytes = written.Bytes;
         BibliographyConversionReport report = written.Report;
         await OfficeOutputBytes.ToPathAsync(path, bytes, options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = Path.GetFullPath(path);
+        _savedFormat = written.Format;
         return (BibliographyConversionReport)report.WithOutputPath(FilePath);
     }
 

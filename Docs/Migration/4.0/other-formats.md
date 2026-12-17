@@ -796,7 +796,7 @@ using OdpDocument deck = OdpDocument.Load("deck.odp");
 
 ## Create OpenDocument files from the typed document
 
-Pick the typed document instead of passing a kind: `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. This replaces the `OdfCreateOptions` overloads described earlier for 4.0.
+Choose the factory that matches the document kind, such as `OdtDocument.Create()`, `OdsDocument.Create()`, `OdpDocument.Create()` and `OdgDocument.Create()`, each with an optional path used by `Save()`. `OdfDocument.Load` still opens any kind. Choose a destination that matches the body. For example, a text document accepts `.odt`, `.ott` or `.fodt`. A new spreadsheet destination requires a spreadsheet document. Changing the extension alone cannot convert the content. Saving back to the original loaded path remains supported.
 
 ```csharp
 // Before
@@ -1283,3 +1283,7 @@ Import `OfficeIMO.OneNote` and set `Mode` to `OneNoteProjectionMode.VisualPages`
 ## Configure the Confluence site before opening a session
 
 A new options object has no site URI. Set `SiteUri` to an absolute HTTPS URI before creating the session. Handle null when inspecting incomplete settings.
+
+## Save a bibliography in the destination format
+
+A recognized new path selects the output format. For example, `document.Save("refs.json")` writes CSL JSON. Both BibTeX and BibLaTeX use `.bib`. An explicit conflicting format on a new path raises `NotSupportedException` before writing. After saving a conversion, `Save()` and `SaveAsync()` keep the associated format. Stream and byte output still default to the source format.

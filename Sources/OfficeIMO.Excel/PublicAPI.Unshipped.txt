@@ -330,6 +330,9 @@
 *REMOVED*OfficeIMO.Excel.ExcelDataValidationInspectionInfo.Type.get -> string?
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ActiveWorksheet.get -> OfficeIMO.Excel.ExcelSheet?
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ActiveWorksheetIndex.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddMacro(System.IO.Stream! stream, long? maxBytes = null) -> OfficeIMO.Excel.ExcelMacroProject!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddMacro(byte[]! data) -> OfficeIMO.Excel.ExcelMacroProject!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddMacro(string! filePath) -> OfficeIMO.Excel.ExcelMacroProject!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddPivotSlicer(string! pivotTableName, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName = "") -> OfficeIMO.Excel.ExcelSheet!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
@@ -346,9 +349,16 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.CustomProperties.get -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ExcelDocument() -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ExportSpreadsheetXml(OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<byte[]!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ExtractEmbeddedPayload(string! id, long? maxBytes = null) -> byte[]!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ExtractMacros(long? maxBytes = null) -> byte[]!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.GetAllNamedRanges(OfficeIMO.Excel.ExcelSheet? scope = null) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.GetEmbeddedPayloads(bool includeSha256 = false) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.HasMacros.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelWorkbookInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.InspectVbaProject(bool includeSha256 = false) -> OfficeIMO.OfficeVbaProjectInfo?
+*REMOVED*OfficeIMO.Excel.ExcelDocument.InspectVbaProject(bool includeSha256, long maxBytes) -> OfficeIMO.OfficeVbaProjectInfo?
 *REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsChartSheet!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsCompoundFeatureRecord!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic!>!
@@ -361,6 +371,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Properties.get -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.RecalculateSupportedFormulas() -> int
 *REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveCustomDocumentProperty(string! name) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveMacros() -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveWorksheet(string! sheetName) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ReorderWorksheet(OfficeIMO.Excel.ExcelSheet! sheet, int targetIndex) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ReorderWorksheet(string! sheetName, int targetIndex) -> void
@@ -377,6 +388,8 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SaveAsync(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SaveCopy(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SaveCopyAsync(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.SaveEmbeddedPayload(string! id, string! filePath, long? maxBytes = null) -> void
+*REMOVED*OfficeIMO.Excel.ExcelDocument.SaveMacros(string! path, long? maxBytes = null) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SetCustomDocumentProperty(string! name, OfficeIMO.Excel.ExcelCustomProperty! property) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SetCustomDocumentProperty(string! name, object? value) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ToBytes(OfficeIMO.Excel.ExcelSaveOptions? options = null) -> byte[]!
@@ -1698,15 +1711,22 @@ OfficeIMO.Excel.ExcelDocument.AddSheet(string! name = "") -> OfficeIMO.Excel.Exc
 OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
+OfficeIMO.Excel.ExcelDocument.AddVbaProject(System.IO.Stream! stream, long? maxBytes = null) -> OfficeIMO.Excel.ExcelMacroProject!
+OfficeIMO.Excel.ExcelDocument.AddVbaProject(byte[]! bytes) -> OfficeIMO.Excel.ExcelMacroProject!
+OfficeIMO.Excel.ExcelDocument.AddVbaProject(string! path) -> OfficeIMO.Excel.ExcelMacroProject!
 OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
 OfficeIMO.Excel.ExcelDocument.CompareSheets(OfficeIMO.Excel.ExcelSheet! leftSheet, OfficeIMO.Excel.ExcelSheet! rightSheet, OfficeIMO.Excel.ExcelRangeCompareOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRangeDifference!>!
 OfficeIMO.Excel.ExcelDocument.CreateDataReader(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookDataReader!
 OfficeIMO.Excel.ExcelDocument.CustomProperties.get -> OfficeIMO.OfficeCustomPropertyCollection!
 OfficeIMO.Excel.ExcelDocument.DuplicateSheet(OfficeIMO.Excel.ExcelSheet! sourceSheet, string! newSheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode = OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.ExternalLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLink!>!
+OfficeIMO.Excel.ExcelDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 OfficeIMO.Excel.ExcelDocument.GetNamedRanges(OfficeIMO.Excel.ExcelSheet? scope = null, bool includeBuiltIn = true, bool includeHidden = true) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelNamedRangeInfo!>!
+OfficeIMO.Excel.ExcelDocument.GetVbaProjectBytes(long maxBytes = 67108864) -> byte[]?
+OfficeIMO.Excel.ExcelDocument.HasVbaProject.get -> bool
 OfficeIMO.Excel.ExcelDocument.ImportSheet(OfficeIMO.Excel.ExcelSheet! sourceSheet, string! newSheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode = OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize, OfficeIMO.Excel.ExcelSheetImportOptions? options = null) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookInfo!
+OfficeIMO.Excel.ExcelDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 67108864) -> OfficeIMO.OfficeVbaProjectInfo?
 OfficeIMO.Excel.ExcelDocument.LegacyXlsChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsChartSheet!>!
 OfficeIMO.Excel.ExcelDocument.LegacyXlsCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecord!>!
 OfficeIMO.Excel.ExcelDocument.LegacyXlsImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsImportDiagnostic!>!
@@ -1719,6 +1739,7 @@ OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maxBytes, Sys
 OfficeIMO.Excel.ExcelDocument.Parts.get -> OfficeIMO.Excel.ExcelPackageParts!
 OfficeIMO.Excel.ExcelDocument.Properties.get -> OfficeIMO.OfficeDocumentProperties!
 OfficeIMO.Excel.ExcelDocument.RemoveSheet(string! name) -> bool
+OfficeIMO.Excel.ExcelDocument.RemoveVbaProject() -> bool
 OfficeIMO.Excel.ExcelDocument.ReplaceAll(string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
 OfficeIMO.Excel.ExcelDocument.Save(OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Excel.ExcelDocument.Save(System.IO.Stream! stream, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!

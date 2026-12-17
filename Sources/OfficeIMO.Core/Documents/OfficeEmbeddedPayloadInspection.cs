@@ -15,6 +15,7 @@ public sealed class OfficeEmbeddedPayloadInspection : IDisposable {
 
     internal OfficeEmbeddedPayloadInspection(IEnumerable<OfficeEmbeddedPayloadSource> sources,
         OfficeEmbeddedPayloadInspectionOptions? options, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         _options = (options ?? new OfficeEmbeddedPayloadInspectionOptions()).Snapshot();
         var admitted = new List<OfficeEmbeddedPayloadSource>();
         foreach (OfficeEmbeddedPayloadSource source in sources) {

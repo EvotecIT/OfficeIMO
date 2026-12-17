@@ -6,6 +6,27 @@ namespace OfficeIMO.Email.Store.Tests;
 
 public sealed class PstMigrationCompletionTests {
     [Fact]
+    public void ClonedVerificationPolicyKeepsAnIndependentResumeFingerprint() {
+        var policy = new EmailSemanticComparisonOptions { DigestKey = new byte[16], MaxDifferences = 17 };
+        var original = new EmailStorePstConversionOptions { VerificationOptions = policy };
+        var copy = original.Clone();
+        var cloned = Assert.IsType<EmailSemanticComparisonOptions>(copy.VerificationOptions);
+        const string destination = "example.pst";
+        string before = original.GetMigrationFingerprint(destination);
+        Assert.Equal(before, copy.GetMigrationFingerprint(destination));
+        cloned.IncludeAttachmentContent = false;
+        Assert.True(policy.IncludeAttachmentContent);
+        Assert.Equal(before, original.GetMigrationFingerprint(destination));
+        Assert.NotEqual(before, copy.GetMigrationFingerprint(destination));
+        cloned.IncludeAttachmentContent = true;
+        policy.IncludeEmbeddedMessageContent = false;
+        Assert.NotEqual(before, original.GetMigrationFingerprint(destination));
+        policy.DigestKey = null;
+        Assert.True(cloned.UsesKeyedDigest);
+        Assert.Equal(before, copy.GetMigrationFingerprint(destination));
+    }
+
+    [Fact]
     public void Strict_migration_distinguishes_item_budget_from_exhaustion_and_preserves_native_folder_identity() {
         using var sandbox = new MigrationSandbox();
         string source = sandbox.PathFor("source.pst");

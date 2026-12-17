@@ -542,7 +542,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableCaptionBelow_ExportsCaptionElementWithoutDuplicateParagraph() {
             const string sourceHtml = "<table><caption>Totals</caption><tr><td>42</td></tr></table>";
             var options = new HtmlWordExportOptions {
-                TableCaptionPosition = WordHtmlTableCaptionPosition.Below
+                TableCaptionPosition = WordCaptionPosition.Below
             };
 
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(sourceHtml).ToWord(options);

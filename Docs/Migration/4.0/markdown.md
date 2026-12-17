@@ -387,3 +387,7 @@ Replace renderer parsing helpers with `IntelligenceXVisualFenceOptions.Parse(inf
 ## Visit a sequence of nodes
 
 Use `visitor.VisitMany(nodes)` for a collection. Rename overrides and base calls too. Keep `Visit(node)` for a single node.
+
+## Choose which Markdown metadata to emit
+
+Use `MarkdownMetadataRenderingMode.Preserve` or `.Omit` for both `MarkdownSaveOptions.FrontMatterRendering` and `AbbreviationDefinitionRendering`. The settings remain independent and default to preserving both. Invalid values now fail validation even when the document lacks the corresponding metadata.

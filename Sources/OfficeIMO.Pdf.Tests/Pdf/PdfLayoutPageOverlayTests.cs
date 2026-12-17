@@ -54,7 +54,7 @@ public class PdfLayoutPageOverlayTests {
                 return null;
             }
         };
-        var cell = new PdfTableCell(new[] {
+        var cell = PdfTableCell.RichTextCell(new[] {
             PdfTextRun.Create("Alpha"),
             PdfTextRun.Create(" ").WithLayoutAnchor("space"),
             PdfTextRun.Create("Beta")

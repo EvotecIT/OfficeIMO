@@ -173,10 +173,12 @@ using WordDocument document = WordDocument.Load("automation.docm");
 
 OfficeVbaProjectInfo? vba = document.InspectVbaProject(includeSha256: true);
 IReadOnlyList<OfficeEmbeddedPayloadInfo> payloads =
-    document.GetEmbeddedPayloads(includeSha256: true);
+    document.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true });
 
 if (payloads.Count > 0) {
-    document.SaveEmbeddedPayload(payloads[0].Id, "payload.bin", maxBytes: 16 * 1024 * 1024);
+    using Stream payload = document.OpenEmbeddedPayload(payloads[0].Id, maxBytes: 16 * 1024 * 1024);
+    using Stream output = File.Create("payload.bin");
+    payload.CopyTo(output);
 }
 ```
 

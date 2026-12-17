@@ -11,7 +11,7 @@ Creates native HTML-to-Word options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlWordOptions [-Font <string>] [-BasePath <string>] [-StylesheetPath <string[]>] [-StylesheetContent <string[]>] [-IncludeListStyles] [-ContinueNumbering] [-SupportsHeadingNumbering] [-PreformattedTextAsTable] [-TableCaptionPosition <WordHtmlTableCaptionPosition>] [-SectionTagHandling <WordHtmlSectionTagHandling>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [-IgnoreCssFormatting] [<CommonParameters>]
+New-OfficeHtmlWordOptions [-Font <string>] [-BasePath <string>] [-StylesheetPath <string[]>] [-StylesheetContent <string[]>] [-IncludeListStyles] [-ContinueNumbering] [-SupportsHeadingNumbering] [-PreformattedTextAsTable] [-TableCaptionPosition <WordCaptionPosition>] [-SectionTagHandling <WordHtmlSectionTagHandling>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [-IgnoreCssFormatting] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -233,7 +233,7 @@ Accept wildcard characters: False
 Position of an imported table caption.
 
 ```yaml
-Type: WordHtmlTableCaptionPosition
+Type: WordCaptionPosition
 Parameter Sets: Default
 Aliases: None
 Possible values: Above, Below

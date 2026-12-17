@@ -17,7 +17,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var report = new PdfConversionReport();
         var box = new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(8), background: global::OfficeIMO.OfficeColor.Black,
             borderColor: border ? global::OfficeIMO.OfficeColor.Black : null, borderWidth: global::OfficeIMO.OfficeLength.Points(2));
-        var cell = new PdfTableCell(new[] { PdfTextRun.Inline(box) });
+        var cell = PdfTableCell.RichTextCell(new[] { PdfTextRun.Inline(box) });
         PdfTableStyle style = CreateTableStyle(18);
         style.ClipTextToCellBounds = true;
         byte[] bytes = RenderPaintTable(frame, CreateOptions(report), cell, style);
@@ -159,7 +159,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
                 new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0) })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             PdfTableStyle style = CreateTableStyle(18);
             style.ClipTextToCellBounds = true;
-            return RenderPaintTable(frame, options, new PdfTableCell(runs).WithNoWrap(), style);
+            return RenderPaintTable(frame, options, PdfTableCell.RichTextCell(runs).WithNoWrap(), style);
         }
         Assert.Equal(Render(false), Render(true));
         Assert.True(report.HasLoss);

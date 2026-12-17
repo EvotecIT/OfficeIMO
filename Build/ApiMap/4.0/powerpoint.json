@@ -8,6 +8,19 @@
   ],
   "entries": [
     {
+      "id": "powerpoint-embedded-payloads",
+      "title": "PowerPoint embedded payloads use the shared inspection API",
+      "action": "merge",
+      "old": [
+        "PowerPointDocument.GetEmbeddedPayloads(bool includeSha256)",
+        "PowerPointDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions, CancellationToken)"
+      ],
+      "new": [
+        "PowerPointDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken)"
+      ],
+      "replacement": "Call `GetEmbeddedPayloads()` for bounded metadata. Length can be unknown until read. To get lengths and digests, call `GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true })`."
+    },
+    {
       "id": "powerpoint-set-methods",
       "title": "PowerPoint `Set...` methods",
       "action": "rename",
@@ -1357,6 +1370,20 @@
         "PptWritePreflightReport.HasLoss"
       ],
       "replacement": "Use `preflight.HasLoss` and inspect `preflight.Findings` for the omitted content."
+    },
+    {
+      "id": "export-slide-save",
+      "title": "Save a single slide with a report",
+      "action": "change",
+      "old": [
+        "PowerPointDocument.ExportSlide(int, string) (void)",
+        "PowerPointDocument.ExportSlide(int, Stream) (void)"
+      ],
+      "new": [
+        "PowerPointDocument.ExportSlide",
+        "PowerPointDocument.ExportSlideAsync"
+      ],
+      "replacement": "Use `var report = deck.ExportSlide(0, path: file, options: settings, cancellationToken: token)` or `await deck.ExportSlideAsync(0, stream: output)`. Replace named arguments `filePath` and `destination` with `path` and `stream`. Recompile positional calls and wrap void delegates in lambdas. The path extension selects the output format. Streams stay open."
     }
   ]
 }

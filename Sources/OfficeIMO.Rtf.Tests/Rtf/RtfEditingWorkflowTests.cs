@@ -176,6 +176,7 @@ public class RtfEditingWorkflowTests {
         RtfParagraph imported = Assert.IsType<RtfParagraph>(destination.Blocks[1]);
         RtfRun importedRun = Assert.Single(imported.Runs);
 
+        Assert.Same(destination, result.Value);
         Assert.Equal(1, result.AppendedBlockCount);
         Assert.Equal("Imported", imported.ToPlainText());
         Assert.NotNull(imported.StyleId);

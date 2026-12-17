@@ -9044,7 +9044,7 @@
             },
             {
               "name": "TableCaptionPosition",
-              "type": "WordHtmlTableCaptionPosition",
+              "type": "WordCaptionPosition",
               "mandatory": false,
               "pipeline": "none"
             },

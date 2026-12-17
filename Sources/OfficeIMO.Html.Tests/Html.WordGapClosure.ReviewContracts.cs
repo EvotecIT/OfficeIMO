@@ -280,7 +280,7 @@ public partial class HtmlWordGapClosure {
     public void WordTableCell_AddHtml_BelowTableCaptionReusesTheTrailingParagraph() {
         using WordDocument document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        var options = new HtmlWordExportOptions { TableCaptionPosition = WordHtmlTableCaptionPosition.Below };
+        var options = new HtmlWordExportOptions { TableCaptionPosition = WordCaptionPosition.Below };
 
         cell.AddHtml(
             HtmlConversionDocument.Parse(

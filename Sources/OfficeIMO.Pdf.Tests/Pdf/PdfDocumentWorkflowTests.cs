@@ -40,7 +40,7 @@ public class PdfDocumentWorkflowTests {
                 PdfKeyValueRow.Rich(
                     new[] { PdfTextRun.Create("Invoice").Bold() },
                     new[] { PdfTextRun.Create("FV/2026/001"), PdfTextRun.Create(" paid").Bold() }),
-                PdfKeyValueRow.Text("Customer", "Evotec")
+                new PdfKeyValueRow("Customer", "Evotec")
             }, style: style, includeHeader: true, keyHeader: "Field", valueHeader: "Value")
             .ToBytes();
 
@@ -1390,8 +1390,8 @@ public class PdfDocumentWorkflowTests {
 
         Assert.True(bytesResult.Succeeded);
         Assert.Equal(invalidPdf.LongLength, bytesResult.Length);
-        Assert.Equal(invalidPdf, bytesResult.Bytes);
-        Assert.Equal(invalidPdf, bytesResult.RequireBytes());
+        Assert.Equal(invalidPdf, bytesResult.Value);
+        Assert.Equal(invalidPdf, bytesResult.RequireValue());
         Assert.Empty(bytesResult.Diagnostics);
         Assert.Empty(bytesResult.TextEncodingDiagnostics);
         Assert.Empty(bytesResult.Warnings);
@@ -1450,9 +1450,9 @@ public class PdfDocumentWorkflowTests {
         PdfBytesResult bytesResult = document.SerializeWithEvidence();
         Assert.False(bytesResult.Succeeded);
         Assert.Equal(0, bytesResult.Length);
-        Assert.Empty(bytesResult.Bytes);
+        Assert.Empty(bytesResult.Value);
         Assert.NotEmpty(bytesResult.Diagnostics);
-        Assert.Throws<InvalidOperationException>(() => bytesResult.RequireBytes());
+        Assert.Throws<InvalidOperationException>(() => bytesResult.RequireValue());
 
         PdfSaveResult result = document.TrySaveWithEvidence(stream);
 

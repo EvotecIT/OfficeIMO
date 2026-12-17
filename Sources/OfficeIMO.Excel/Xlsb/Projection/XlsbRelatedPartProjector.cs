@@ -101,7 +101,7 @@ internal sealed class XlsbRelatedPartProjector {
         }
         if (_workbook.VbaProjectPartName == null) return;
         string sourceName = _workbook.VbaProjectPartName;
-        _document.AddMacro(_workbook.RelatedParts[sourceName].Bytes);
+        _document.AddVbaProject(_workbook.RelatedParts[sourceName].Bytes);
         const string vba = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
         ExcelPartRef part = ExcelPartRef.Workbook(_document).Parts.First(pair => pair.Part.RelationshipType == vba).Part;
         _copied.Add(sourceName, part);

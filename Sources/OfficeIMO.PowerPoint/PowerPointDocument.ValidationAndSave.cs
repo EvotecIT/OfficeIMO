@@ -183,36 +183,53 @@ namespace OfficeIMO.PowerPoint {
             return LegacyPptWriter.WriteDocument(this, options);
         }
 
-        /// <summary>
-        ///     Exports a single slide as a standalone one-slide PowerPoint presentation.
-        /// </summary>
-        /// <param name="slideIndex">Zero-based index of the slide to export.</param>
-        /// <param name="filePath">Destination .pptx path.</param>
-        public void ExportSlide(int slideIndex, string filePath) {
+#pragma warning disable RS0026 // A path or stream is required to select the destination.
+        /// <summary>Exports the slide at the zero-based index as a standalone presentation and reports the save outcome.</summary>
+        public OfficeConversionReport ExportSlide(int slideIndex, string path, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ThrowIfDisposed();
-            ArgumentNullException.ThrowIfNull(filePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-
-            ValidateSlideIndex(slideIndex);
-            using var stream = new MemoryStream();
-            ExportSlide(slideIndex, stream);
-            OfficeFileCommit.WriteAllBytes(filePath, stream.ToArray());
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using PowerPointDocument exported = PrepareSlideExport(slideIndex, cancellationToken);
+            return exported.Save(path, options, cancellationToken);
         }
 
-        /// <summary>
-        ///     Exports a single slide as a standalone one-slide PowerPoint presentation.
-        /// </summary>
-        /// <param name="slideIndex">Zero-based index of the slide to export.</param>
-        /// <param name="destination">Writable destination stream.</param>
-        public void ExportSlide(int slideIndex, Stream destination) {
+        /// <summary>Exports the slide at the zero-based index as a standalone presentation and reports the save outcome.</summary>
+        public OfficeConversionReport ExportSlide(int slideIndex, Stream stream, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ThrowIfDisposed();
-            ArgumentNullException.ThrowIfNull(destination);
-            if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
+            ArgumentNullException.ThrowIfNull(stream);
+            if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
+            using PowerPointDocument exported = PrepareSlideExport(slideIndex, cancellationToken);
+            return exported.Save(stream, options, cancellationToken);
+        }
 
+        /// <summary>Exports the slide at the zero-based index as a standalone presentation and reports the save outcome.</summary>
+        public async Task<OfficeConversionReport> ExportSlideAsync(int slideIndex, string path, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ThrowIfDisposed();
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using PowerPointDocument exported = PrepareSlideExport(slideIndex, cancellationToken);
+            return await exported.SaveAsync(path, options, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Exports the slide at the zero-based index as a standalone presentation and reports the save outcome.</summary>
+        public async Task<OfficeConversionReport> ExportSlideAsync(int slideIndex, Stream stream, PowerPointSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(stream);
+            if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
+            using PowerPointDocument exported = PrepareSlideExport(slideIndex, cancellationToken);
+            return await exported.SaveAsync(stream, options, cancellationToken).ConfigureAwait(false);
+        }
+
+#pragma warning restore RS0026
+        private PowerPointDocument PrepareSlideExport(int slideIndex, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateSlideIndex(slideIndex);
-            using PowerPointDocument exported = Create();
-            exported.ImportSlideForExport(this, slideIndex);
-            exported.Save(destination);
+            PowerPointDocument exported = Create();
+            try {
+                exported.ImportSlideForExport(this, slideIndex);
+                return exported;
+            } catch {
+                exported.Dispose();
+                throw;
+            }
         }
 
         /// <summary>

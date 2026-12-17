@@ -36,7 +36,7 @@ public class PowerPointEmbeddedPayloadBenchmarks {
     [Benchmark]
     public IReadOnlyList<OfficeEmbeddedPayloadInfo> HashEmbeddedPayloads() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        return document.GetEmbeddedPayloads(includeSha256: true);
+        return document.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true });
     }
 
     [Benchmark]

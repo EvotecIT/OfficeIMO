@@ -63,7 +63,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     public void RasterInlineOmittedBeforeRowPaintStillReportsOnlyNonzeroAlpha(bool visible) {
         var report = new PdfConversionReport();
         byte[] png = PdfPngTestImages.CreateRgbaPng(255, 0, 0, visible ? (byte)128 : (byte)0);
-        var cell = new PdfTableCell(new[] { PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40))) });
+        var cell = PdfTableCell.RichTextCell(new[] { PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40))) });
         byte[] bytes = RenderPaintTable("flow", CreateOptions(report), cell, CreateTableStyle(18));
         Assert.NotEmpty(bytes);
         Assert.Equal(visible, report.Warnings.Any(warning => warning.Code == "table-cell-inline-paint-omitted"));

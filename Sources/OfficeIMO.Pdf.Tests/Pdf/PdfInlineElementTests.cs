@@ -11,7 +11,7 @@ public class PdfInlineElementTests {
     [InlineData(true)]
     public void TableRowShrinkingReservesFixedInlineWidth(bool canvas) {
         global::OfficeIMO.OfficeColor fill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .5D, .8D);
-        PdfTableCell cell = new PdfTableCell(new[] {
+        PdfTableCell cell = PdfTableCell.RichTextCell(new[] {
             PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), background: fill)),
             PdfTextRun.Create("ABCDE")
         }).WithNoWrap();

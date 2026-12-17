@@ -154,7 +154,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         else document.Save(output, ExcelFileFormat.Xlsb, options);
         using var loaded = encryptedOutput ? ExcelDocument.LoadEncrypted(output, "test-password") : ExcelDocument.Load(output);
         Assert.Equal(4, OfficeIMO.Excel.OpenXml.ExcelPartRef.ChartsheetParts(loaded).Count());
-        Assert.Equal(document.ExtractMacros(), loaded.ExtractMacros());
+        Assert.Equal(document.GetVbaProjectBytes(), loaded.GetVbaProjectBytes());
         var cell = loaded.Sheets[0].TryGetExistingCell(200, 4)!;
         Assert.Equal("1+2", cell.CellFormula?.Text);
         if (mode == "clear") Assert.Equal(string.Empty, loaded.Sheets[0].GetCellText(cell));

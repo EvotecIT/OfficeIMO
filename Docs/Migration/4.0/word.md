@@ -832,7 +832,7 @@ var box = document.GetContentControl<WordCheckBox>("Agree", WordContentControlFo
 
 ## Word macros are handled as one VBA project
 
-`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.
+`GetVbaProjectBytes` returns null when there is no project. Both inspection and reading default to 64 MiB. Omit the limit to use that default or supply a positive limit. Zero is rejected. `GetVbaProject()` (or the result of `AddVbaProject`) returns a `WordVbaProject` with `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. `RemoveMacro(name)` becomes `document.GetVbaProject()?.RemoveModule(name)`, which returns false when the module is not there and still rejects host document and designer modules; `RemoveVbaProject()` removes the whole project.
 
 ```csharp
 // Before
@@ -1091,3 +1091,7 @@ Use `WordHorizontalPlacement.Inside` or `.Outside` for text boxes and floating t
 ## Insert an empty list item
 
 Use `list.AddItem(wordParagraph: paragraph, level: level)` to insert the first item after a paragraph. Later anchored additions follow the last list item. Use `list.AddItem()` for an empty item or supply text as the first argument. Replace method groups bound to the paragraph overload with lambdas.
+
+## Read repeating section values
+
+Replace `section.ExtractValue()` with `section.TextItems` to read text in document order. Assigning an empty sequence leaves one editable blank item.

@@ -172,7 +172,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         const int letters = 20;
         var text = new string('W', letters);
         var cell = (explicitFontSize
-            ? new PdfTableCell(new[] { new PdfTextRun(text, fontSize: global::OfficeIMO.OfficeLength.Points(14)) })
+            ? PdfTableCell.RichTextCell(new[] { new PdfTextRun(text, fontSize: global::OfficeIMO.OfficeLength.Points(14)) })
             : new PdfTableCell(text)).WithNoWrap().WithShrinkTextToFit();
         using PdfPigDocument pdf = PdfPigDocument.Open(RenderTable(frame, report, cell, 18));
         var painted = pdf.GetPage(1).Letters;

@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests.Pdf {
         public void ContentBuilder_WritesTheSameDocumentAsTheModelOperations() {
             var regions = new[] { new Region("North", 12), new Region("West", 9) };
             var details = new[] {
-                new KeyValuePair<string, string?>("Owner", "Operations"),
-                new KeyValuePair<string, string?>("Due", "12 Nov")
+                new PdfKeyValueRow("Owner", "Operations"),
+                new PdfKeyValueRow("Due", "12 Nov")
             };
 
             PdfDocument plain = PdfDocument.Create();

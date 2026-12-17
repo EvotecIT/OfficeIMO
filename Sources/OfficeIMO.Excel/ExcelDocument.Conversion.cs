@@ -146,8 +146,8 @@ namespace OfficeIMO.Excel {
                             fallbackBytes,
                             cancellationToken: cancellationToken).ConfigureAwait(false);
                     } else {
-                        if (document.HasMacros && !destinationDescriptor.IsMacroEnabled && allowsLoss) {
-                            document.RemoveMacros();
+                        if (document.HasVbaProject && !destinationDescriptor.IsMacroEnabled && allowsLoss) {
+                            document.RemoveVbaProject();
                         }
                         ExcelSaveOptions conversionSaveOptions = (options.SaveOptions ?? new ExcelSaveOptions()).WithLossPolicy(
                             allowsLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block);
@@ -368,7 +368,7 @@ namespace OfficeIMO.Excel {
                     CreateXlsbSourceLocation(record.PartName, record.Offset)));
             }
 
-            if (document.HasMacros && !destinationFormat.IsMacroEnabled) {
+            if (document.HasVbaProject && !destinationFormat.IsMacroEnabled) {
                 OfficeCompatibilityState macroState = GetExcelGenericLossState(
                     compatibilityMode,
                     preserveLossySource);
@@ -458,7 +458,7 @@ namespace OfficeIMO.Excel {
                 AddExcelSourceCarrierDiagnostic(
                     diagnostics,
                     embedded: true,
-                    document.HasMacros,
+                    document.HasVbaProject,
                     visualFallback: false);
             }
 

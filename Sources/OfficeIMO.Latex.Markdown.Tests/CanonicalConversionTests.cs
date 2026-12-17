@@ -21,7 +21,7 @@ public sealed class CanonicalConversionTests {
 
         LatexDocument latex = LatexDocument.Parse("\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n");
         using var output = new MemoryStream();
-        var omit = new LatexMarkdownExportOptions { Output = { FrontMatterRendering = MarkdownFrontMatterRenderingMode.Omit } };
+        var omit = new LatexMarkdownExportOptions { Output = { FrontMatterRendering = MarkdownMetadataRenderingMode.Omit } };
         OfficeConversionReport omitted = asynchronous ? await latex.SaveAsMarkdownAsync(output, omit) : latex.SaveAsMarkdown(output, omit);
         Assert.Contains(omitted.Diagnostics, finding => finding.Location == "FrontMatter");
     }

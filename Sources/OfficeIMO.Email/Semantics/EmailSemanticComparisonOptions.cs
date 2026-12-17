@@ -41,6 +41,12 @@ public sealed class EmailSemanticComparisonOptions {
 
     internal byte[]? CopyDigestKey() => _digestKey == null ? null : (byte[])_digestKey.Clone();
 
+    internal EmailSemanticComparisonOptions Copy() {
+        var copy = (EmailSemanticComparisonOptions)MemberwiseClone();
+        copy._digestKey = CopyDigestKey();
+        return copy;
+    }
+
     internal EmailSemanticComparisonOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalAttachmentBytes);

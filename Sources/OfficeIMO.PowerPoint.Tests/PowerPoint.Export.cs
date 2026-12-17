@@ -20,7 +20,9 @@ namespace OfficeIMO.Tests {
                     second.AddSmartArt().NodeTexts[0] = "Preview boundary";
                     presentation.Save();
 
-                    presentation.ExportSlide(1, exportedPath);
+                    OfficeConversionReport report = presentation.ExportSlide(1, path: exportedPath);
+                    Assert.Equal(1, report.ItemsWritten);
+                    Assert.Equal(exportedPath, report.OutputPath);
                 }
 
                 using PowerPointDocument exported = PowerPointDocument.Load(exportedPath);
@@ -35,6 +37,35 @@ namespace OfficeIMO.Tests {
                 if (File.Exists(exportedPath)) {
                     File.Delete(exportedPath);
                 }
+            }
+        }
+
+        [Fact]
+        public async Task SlideExportRespectsLimitsAndCancellationBeforeWriting() {
+            using var source = PowerPointDocument.Create();
+            source.AddSlide().AddTitle("First");
+            source.AddSlide().AddTitle("Selected");
+            using var stream = new MemoryStream();
+            var options = new PowerPointSaveOptions { MaxOutputBytes = 1 };
+            Assert.Throws<OfficeLimitExceededException>(() => source.ExportSlide(1, stream: stream, options: options));
+            Assert.Equal(0, stream.Length);
+
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
+            try {
+                using var stop = new CancellationTokenSource();
+                stop.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                    source.ExportSlideAsync(1, path: path, cancellationToken: stop.Token));
+                Assert.False(File.Exists(path));
+                var report = await source.ExportSlideAsync(1, stream: stream);
+                Assert.Equal(1, report.ItemsWritten);
+                Assert.True(stream.CanWrite);
+                stream.Position = 0;
+                using var reopened = PowerPointDocument.Load(stream);
+                Assert.Contains(Assert.Single(reopened.Slides).TextBoxes, box => box.Text == "Selected");
+                Assert.Equal(2, source.Slides.Count);
+            } finally {
+                File.Delete(path);
             }
         }
 

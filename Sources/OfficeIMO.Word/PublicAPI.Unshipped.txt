@@ -921,6 +921,7 @@
 *REMOVED*OfficeIMO.Word.WordRange.AddComment(string! author, string! initials, string! text) -> OfficeIMO.Word.WordComment!
 *REMOVED*OfficeIMO.Word.WordRange.AddHyperLink(System.Uri! uri) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordRange.AddHyperLink(string! anchor) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*OfficeIMO.Word.WordRepeatingSection.ExtractValue() -> System.Collections.Generic.IReadOnlyList<string!>!
 *REMOVED*OfficeIMO.Word.WordReviewInfo
 *REMOVED*OfficeIMO.Word.WordReviewInfo.CommentCount.get -> int
 *REMOVED*OfficeIMO.Word.WordReviewInfo.Comments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentInfo!>!
@@ -1873,11 +1874,11 @@ OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> 
 OfficeIMO.Word.WordDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
 OfficeIMO.Word.WordDocument.GetVbaProject() -> OfficeIMO.Word.WordVbaProject?
-OfficeIMO.Word.WordDocument.GetVbaProjectBytes(long maxBytes = 0) -> byte[]?
+OfficeIMO.Word.WordDocument.GetVbaProjectBytes(long maxBytes = 67108864) -> byte[]?
 OfficeIMO.Word.WordDocument.HasVbaProject.get -> bool
 OfficeIMO.Word.WordDocument.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
 OfficeIMO.Word.WordDocument.InspectReview(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordRevisionOperationReport!>? actions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordReviewReport!
-OfficeIMO.Word.WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 0) -> OfficeIMO.OfficeVbaProjectInfo?
+OfficeIMO.Word.WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 67108864) -> OfficeIMO.OfficeVbaProjectInfo?
 OfficeIMO.Word.WordDocument.LegacyDocCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocCompoundFeature!>!
 OfficeIMO.Word.WordDocument.LegacyDocImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocImportDiagnostic!>!
 OfficeIMO.Word.WordDocument.LegacyDocPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocPreservedFeature!>!

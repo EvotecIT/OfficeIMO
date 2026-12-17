@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Html;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
 
@@ -9,9 +10,9 @@ namespace OfficeIMO.Tests;
 
 public class HtmlTableTextInheritance {
     [Theory]
-    [InlineData(WordHtmlTableCaptionPosition.Above)]
-    [InlineData(WordHtmlTableCaptionPosition.Below)]
-    public void WordTableTextInheritsContainerGroupRowAndCellStyles(WordHtmlTableCaptionPosition captionPosition) {
+    [InlineData(WordCaptionPosition.Above)]
+    [InlineData(WordCaptionPosition.Below)]
+    public void WordTableTextInheritsContainerGroupRowAndCellStyles(WordCaptionPosition captionPosition) {
         const string html = """
             <body style="background-color: #f2f5f7"><div style="color: #123456; font-family: Arial">
               <table style="font-size: 18px">

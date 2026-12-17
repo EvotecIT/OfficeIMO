@@ -226,7 +226,7 @@ public class WorkbookConversionTests {
                 Assert.Contains("spreadsheetml.sheet.main+xml", reader.ReadToEnd());
             }
             using ExcelDocument reopened = ExcelDocument.Load(xlsx);
-            Assert.False(reopened.HasMacros);
+            Assert.False(reopened.HasVbaProject);
         } finally {
             Directory.Delete(directory, recursive: true);
         }

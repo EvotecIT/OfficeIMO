@@ -144,7 +144,7 @@ Columns:
 | Editing restrictions | Yes | Yes | Yes | Yes | Read only, comments, tracked changes and forms, with or without a password, plus read-only recommended and final. Passwords are stored as SHA-512 with 100,000 iterations, and older SHA-1 hashes are verified. The restriction keeps its type when the password changes. `AddEditableRegion` opens a range to everyone or a named editor; `EditableRegions` lists and removes them. |
 | Password to open | Yes | Yes | Yes | Yes | Load and save with a password. |
 | Package signatures | Yes | Yes | n/a | Partial | `SignPackage`, `InspectSignatures`, `ValidateSignatures` with RSA certificates. Saving after an edit removes or invalidates signatures according to the chosen policy. |
-| Macros | Yes | Yes | Yes | Yes | `.docm` round trips; `AddMacro`, `RemoveMacro`, `ExtractMacros`, `ReadVbaProject`, `SetVbaProject` and VBA signing. Saving as `.docx` removes macros. Macros are never executed. |
+| Macros | Yes | Yes | Yes | Yes | `.docm` round trips; `AddVbaProject`, `RemoveVbaProject`, `GetVbaProjectBytes`, `ReadVbaProject`, `SetVbaProject` and VBA signing. Saving as `.docx` removes macros. Macros are never executed. |
 
 ## Whole-document operations
 

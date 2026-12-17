@@ -98,7 +98,7 @@ namespace OfficeIMO.Security.Tests {
                 project.AddDocumentModule("OwnedWorkbook", "", new Guid("00020819-0000-0000-C000-000000000046"));
                 byte[] bytes = project.Write().GetBytes();
                 using (ExcelDocument excel = ExcelDocument.Create(path)) {
-                    excel.AddSheet("Data"); excel.AddMacro(bytes);
+                    excel.AddSheet("Data"); excel.AddVbaProject(bytes);
                     excel.VbaProject(OfficeVbaProject.Load(bytes)); excel.Save();
                 }
                 using SpreadsheetDocument package = SpreadsheetDocument.Open(path, false);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Security.Tests {
                     ExcelDocument document = ExcelDocument.Create();
                     document.AddSheet("Data");
                     document.VbaProject(project);
-                    extract = () => document.ExtractMacros();
+                    extract = () => document.GetVbaProjectBytes()!;
                     save = stream => document.Save(stream);
                     return document;
                 }
@@ -136,7 +136,7 @@ namespace OfficeIMO.Security.Tests {
         private static byte[] ReadSavedProject(string host, Stream saved) {
             switch (host) {
                 case "word": { using WordDocument document = WordDocument.Load(saved); return document.GetVbaProjectBytes()!; }
-                case "excel": { using ExcelDocument document = ExcelDocument.Load(saved); return document.ExtractMacros(); }
+                case "excel": { using ExcelDocument document = ExcelDocument.Load(saved); return document.GetVbaProjectBytes()!; }
                 default: { using PowerPointDocument document = PowerPointDocument.Load(saved); return document.GetVbaProjectBytes()!; }
             }
         }

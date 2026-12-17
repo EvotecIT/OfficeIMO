@@ -69,13 +69,13 @@ public static class ExcelDataFormats {
                 return loaded.Diagnostics.Concat(saved.Diagnostics).ToList();
             }
 
-            if (!workbook.HasMacros) {
+            if (!workbook.HasVbaProject) {
                 SaveAsWorkbook(workbook, output);
                 return loaded.Diagnostics;
             }
 
             // Like Excel's Save As .xlsx, the VBA project is dropped and reported rather than refusing the conversion.
-            workbook.RemoveMacros();
+            workbook.RemoveVbaProject();
             SaveAsWorkbook(workbook, output);
             return new List<OfficeDiagnostic>(loaded.Diagnostics) {
                 new OfficeDiagnostic("excel-vba-project-removed", OfficeDiagnosticSeverity.Warning,

@@ -188,7 +188,7 @@ public class PdfDocumentDeferredTableTests {
             .TableDeferred(
                 () => new[] {
                     new[] { new PdfTableCell("Header") },
-                    new[] { new PdfTableCell(new[] { PdfTextRun.Create("Rich body").Bold() }) },
+                    new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Rich body").Bold() }) },
                     new[] { new PdfTableCell("Last body") }
                 },
                 batchSize: 1)

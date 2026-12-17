@@ -190,10 +190,10 @@ public partial class MarkdownDocument : IDisposable {
 
     internal OfficeConversionReport AssessNativeSave(MarkdownSaveOptions? options) {
         var diagnostics = new List<OfficeDiagnostic>();
-        if (options?.FrontMatterRendering == MarkdownFrontMatterRenderingMode.Omit && HasDocumentHeader)
+        if (options?.FrontMatterRendering == MarkdownMetadataRenderingMode.Omit && HasDocumentHeader)
             diagnostics.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
                 "Native save would omit document front matter.", "FrontMatter", "Markdown", OfficeConversionLossKind.Omission));
-        if (options?.AbbreviationDefinitionRendering == MarkdownAbbreviationDefinitionRenderingMode.Omit && ParseOwnedAbbreviationDefinitions?.Count > 0)
+        if (options?.AbbreviationDefinitionRendering == MarkdownMetadataRenderingMode.Omit && ParseOwnedAbbreviationDefinitions?.Count > 0)
             diagnostics.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
                 "Native save would omit abbreviation definitions.", "Abbreviations", "Markdown", OfficeConversionLossKind.Omission));
         return new OfficeConversionReport("Markdown", "Markdown", diagnostics: diagnostics);

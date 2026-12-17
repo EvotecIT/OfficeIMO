@@ -1,5 +1,3 @@
-using System.Buffers;
-using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -243,42 +241,5 @@ public sealed partial class PowerPointDocument {
         cancellationToken.ThrowIfCancellationRequested();
         if (ReadablePackage is { } package) return package.OpenPartContentStream(part, cancellationToken);
         return PowerPointPartRef.Package(this, part).OpenRead();
-    }
-
-    private OfficeEmbeddedPayloadInfo ReadPackagePayloadInfo(OfficeEmbeddedPayloadInfo info, bool includeSha256) {
-        SemaphoreSlim gate = PayloadReadGate;
-        gate.Wait();
-        try { return ReadPackagePayloadDetails(info, includeSha256); }
-        finally { gate.Release(); }
-    }
-
-    private OfficeEmbeddedPayloadInfo ReadPackagePayloadDetails(OfficeEmbeddedPayloadInfo info, bool includeSha256) {
-        long length;
-        string? hash = null;
-        if (!includeSha256 && ReadablePackage is { } package && package.TryGetBinaryLength(info.PartUri, out length)) {
-            return new OfficeEmbeddedPayloadInfo(info.Id, info.Kind, info.OwnerPartUri, info.RelationshipId, info.PartUri,
-                info.ContentType, info.SuggestedFileName, length, hash);
-        }
-
-        using Stream stream = OpenPackagePayloadStream(info.PartUri, default);
-        return ReadPayloadContent(info, stream, includeSha256);
-    }
-
-    private static OfficeEmbeddedPayloadInfo ReadPayloadContent(OfficeEmbeddedPayloadInfo info, Stream stream, bool includeSha256) {
-        using IncrementalHash? sha = includeSha256 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
-        long length = 0;
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
-        try {
-            int read;
-            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
-                length = checked(length + read);
-                sha?.AppendData(buffer, 0, read);
-            }
-        } finally {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
-        string? hash = sha == null ? null : BitConverter.ToString(sha.GetHashAndReset()).Replace("-", string.Empty).ToLowerInvariant();
-        return new OfficeEmbeddedPayloadInfo(info.Id, info.Kind, info.OwnerPartUri, info.RelationshipId, info.PartUri,
-            info.ContentType, info.SuggestedFileName, length, hash);
     }
 }

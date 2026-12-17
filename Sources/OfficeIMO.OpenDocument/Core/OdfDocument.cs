@@ -9,7 +9,7 @@ public abstract partial class OdfDocument {
 
     internal static OdfDocument CreateAt(string path, OdfDocumentKind kind) {
         EnsurePath(path);
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, null);
+        RequireDestination(path, kind, null);
         return CreateForPackage(OdfPackage.Create(kind), Path.GetFullPath(path));
     }
 
@@ -98,9 +98,25 @@ public abstract partial class OdfDocument {
             ? Save(stream, options, cancellationToken)
             : Save(_sourcePath ?? throw new InvalidOperationException("The document has no associated file. Pass a path or a stream."), options, cancellationToken);
 
-    private static readonly string[] OdfExtensions = {
-        ".odt", ".ott", ".fodt", ".ods", ".ots", ".fods", ".odp", ".otp", ".fodp", ".odg", ".otg", ".fodg", ".odf", ".odc", ".odb"
+    private static readonly Dictionary<OdfDocumentKind, string[]> ExtensionsByKind = new() {
+        [OdfDocumentKind.Text] = new[] { ".odt", ".ott", ".fodt" },
+        [OdfDocumentKind.Spreadsheet] = new[] { ".ods", ".ots", ".fods" },
+        [OdfDocumentKind.Presentation] = new[] { ".odp", ".otp", ".fodp" },
+        [OdfDocumentKind.Graphics] = new[] { ".odg", ".otg", ".fodg" }
     };
+
+    private static void RequireDestination(string path, OdfDocumentKind kind, string? associatedPath) {
+        string[] allowed = ExtensionsByKind[kind];
+        string extension = Path.GetExtension(path);
+        if (allowed.Contains(extension, StringComparer.OrdinalIgnoreCase)) return;
+        // Flat files and templates may be absent from the conversion catalog.
+        if (ExtensionsByKind.Values.Any(group => group.Contains(extension, StringComparer.OrdinalIgnoreCase)) ||
+            extension.ToLowerInvariant() is ".odf" or ".odc" or ".odb") {
+            if (associatedPath != null && OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(path, associatedPath)) return;
+            throw new NotSupportedException($"OpenDocument {kind} cannot write '{extension}' files. Use {string.Join(", ", allowed)}.");
+        }
+        OfficeDestinationFormat.RequireExtension(path, "OpenDocument " + kind, allowed, associatedPath);
+    }
 
     /// <summary>Saves the document to a file, which becomes the associated file.</summary>
     /// <param name="path">Destination path.</param>
@@ -109,7 +125,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public OdfSaveReport Save(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        RequireDestination(path, Kind, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output, path);
@@ -142,7 +158,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public OdfSaveReport SaveCopy(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        RequireDestination(path, Kind, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, path);
@@ -166,7 +182,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public async Task<OdfSaveReport> SaveAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        RequireDestination(path, Kind, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output, path);
@@ -200,7 +216,7 @@ public abstract partial class OdfDocument {
     /// <returns>The package entries written, copied and removed.</returns>
     public async Task<OdfSaveReport> SaveCopyAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
+        RequireDestination(path, Kind, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
         byte[] bytes = Render(options, out OdfSaveReport report, path);

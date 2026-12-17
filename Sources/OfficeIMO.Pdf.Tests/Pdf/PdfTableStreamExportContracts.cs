@@ -630,9 +630,9 @@ public class PdfTableStreamExportContracts {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
             .KeyValueTable(new[] {
-                PdfKeyValueRow.Text("InvoiceId", "INV-001"),
-                PdfKeyValueRow.Text("Customer", "Evotec"),
-                PdfKeyValueRow.Text("Due", "2026-06-30")
+                new PdfKeyValueRow("InvoiceId", "INV-001"),
+                new PdfKeyValueRow("Customer", "Evotec"),
+                new PdfKeyValueRow("Due", "2026-06-30")
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
                 CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),

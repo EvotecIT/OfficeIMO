@@ -53,7 +53,7 @@ public enum BibliographyWriterMode {
 /// reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 public sealed class BibliographySaveOptions : OfficeOutputOptions {
-    /// <summary>Destination format. Null means the document source format.</summary>
+    /// <summary>Destination format. Null keeps the associated file format, infers a new path’s recognized format, or uses the source format for streams and other destinations.</summary>
     public BibliographyFormat? Format { get; set; }
     /// <summary>Preserve or canonical mode.</summary>
     public BibliographyWriterMode Mode { get; set; } = BibliographyWriterMode.Preserve;

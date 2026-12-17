@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Excel`, `OfficeIMO.Markup.Excel`. [All 4.0 changes](README.md)
 
+## Excel embedded payloads use the shared inspection API
+
+Call `GetEmbeddedPayloads()` for bounded metadata. Length can be unknown until read. To get lengths and digests, call `GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true })`. Open a detached stream with `using Stream payload = workbook.OpenEmbeddedPayload(id, maxBytes)` and copy it to your destination.
+
 ## Excel `Set...` methods
 
 Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. `cell.Value(...)` also takes nullable values such as `int?` and `DateTime?`, which replaces the generic `SetValue<T>`; null clears the value. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.
@@ -477,13 +481,17 @@ using var workbook = ExcelDocument.Load("archive.xml");
 workbook.Save("copy.xml", new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 ```
 
-## `ExcelDocument.SaveMacros` takes `path` and an optional size limit
+## Excel uses the shared VBA project API
 
-`SaveMacros(string path, long? maxBytes = null)` has the same shape as Word. Only callers that pass the file argument by name need a change.
+Use `HasVbaProject` and `AddVbaProject`. For named arguments, use `path` or `bytes`. Read with `GetVbaProjectBytes()`, which returns null when the project is absent. Inspection and reading default to 64 MiB and require a positive byte limit. `RemoveVbaProject()` reports whether a project was removed.
 
-| Before | After |
-| --- | --- |
-| `SaveMacros(filePath:` | `SaveMacros(path:` |
+```csharp
+// Before
+workbook.SaveMacros(path);
+
+// After
+if (workbook.GetVbaProjectBytes() is { } bytes) File.WriteAllBytes(path, bytes);
+```
 
 ## `ExcelCreateOptions.Overwrite` is `FileConflict`
 

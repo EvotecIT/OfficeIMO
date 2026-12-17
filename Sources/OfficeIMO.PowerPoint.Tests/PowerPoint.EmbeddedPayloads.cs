@@ -18,7 +18,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
     public void InventoryDescribesThePayloadAndIgnoresAnOrphanMentionedInAnExtension() {
         byte[] package = CreateFixture(128);
         using var presentation = PowerPointDocument.Load(new MemoryStream(package, writable: false));
-        OfficeEmbeddedPayloadInfo actual = Assert.Single(presentation.GetEmbeddedPayloads(includeSha256: true));
+        OfficeEmbeddedPayloadInfo actual = Assert.Single(presentation.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
         Assert.Equal(OfficeEmbeddedPayloadKind.EmbeddedPackage, actual.Kind);
         Assert.Equal(PayloadIdentity, actual.Id);
         Assert.Equal(PackagePart, actual.PartUri);
@@ -29,7 +29,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
 
         presentation.Slides[0].AddTextBox("Pending slide edit");
         OfficeEmbeddedPayloadInfo metadata = Assert.Single(presentation.GetEmbeddedPayloads());
-        Assert.Equal(actual.Length, metadata.Length);
+        Assert.False(metadata.HasKnownLength);
         Assert.Null(metadata.Sha256);
     }
 
@@ -215,7 +215,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(CreateInterleavedFixture(), writable: false));
         OfficeEmbeddedPayloadInfo info = Assert.Single(presentation.GetEmbeddedPayloads());
         Assert.Equal(PayloadIdentity, info.Id);
-        Assert.Equal(256, info.Length);
+        Assert.False(info.HasKnownLength);
         using OfficeEmbeddedPayloadInspection inspection = presentation.InspectEmbeddedPayloads();
         Assert.Equal(PayloadIdentity, Assert.Single(inspection.Payloads).Id);
         Assert.Equal(0, inspection.ReadBytes);
@@ -346,12 +346,12 @@ public sealed class PowerPointEmbeddedPayloadTests {
         SetDeclaredPayloadSize(fixture, 1);
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         OfficeEmbeddedPayloadInfo metadata = Assert.Single(presentation.GetEmbeddedPayloads());
-        Assert.Equal(1, metadata.Length);
+        Assert.False(metadata.HasKnownLength);
 #if NETFRAMEWORK
-        Assert.Throws<InvalidDataException>(() => presentation.GetEmbeddedPayloads(includeSha256: true));
+        Assert.Throws<InvalidDataException>(() => presentation.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
         Assert.Throws<InvalidDataException>(() => presentation.OpenEmbeddedPayload(PayloadIdentity, 1));
 #else
-        OfficeEmbeddedPayloadInfo hashed = Assert.Single(presentation.GetEmbeddedPayloads(includeSha256: true));
+        OfficeEmbeddedPayloadInfo hashed = Assert.Single(presentation.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
         using Stream payload = presentation.OpenEmbeddedPayload(PayloadIdentity, 1);
         Assert.Equal(1, hashed.Length);
         Assert.Equal(Hash(new byte[] { 29 }), hashed.Sha256);

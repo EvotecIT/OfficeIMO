@@ -428,7 +428,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Specifies where table captions should be inserted relative to the table.
         /// </summary>
-        public WordHtmlTableCaptionPosition TableCaptionPosition { get; set; } = WordHtmlTableCaptionPosition.Above;
+        public WordCaptionPosition TableCaptionPosition { get; set; } = WordCaptionPosition.Above;
 
         /// <summary>
         /// Controls how the <c>&lt;section&gt;</c> tag is mapped into Word.
@@ -514,7 +514,7 @@ namespace OfficeIMO.Word.Html {
             if (!Enum.IsDefined(typeof(WordHtmlNoteReferenceType), NoteReferenceType)) throw new ArgumentOutOfRangeException(nameof(NoteReferenceType));
             if (!Enum.IsDefined(typeof(WordHtmlTextBackgroundMode), TextBackgroundMode)) throw new ArgumentOutOfRangeException(nameof(TextBackgroundMode));
             if (!Enum.IsDefined(typeof(WordHtmlUnsupportedCssHandling), UnsupportedCssHandling)) throw new ArgumentOutOfRangeException(nameof(UnsupportedCssHandling));
-            if (!Enum.IsDefined(typeof(WordHtmlTableCaptionPosition), TableCaptionPosition)) throw new ArgumentOutOfRangeException(nameof(TableCaptionPosition));
+            if (!Enum.IsDefined(typeof(WordCaptionPosition), TableCaptionPosition)) throw new ArgumentOutOfRangeException(nameof(TableCaptionPosition));
             if (!Enum.IsDefined(typeof(WordHtmlSectionTagHandling), SectionTagHandling)) throw new ArgumentOutOfRangeException(nameof(SectionTagHandling));
             if (MaxConcurrentResourceLoads < 1) throw new ArgumentOutOfRangeException(nameof(MaxConcurrentResourceLoads), "The resource load limit must be positive.");
             Limits.Validate();
@@ -540,21 +540,6 @@ namespace OfficeIMO.Word.Html {
                 destination.Add(item);
             }
         }
-    }
-
-    /// <summary>
-    /// Determines the position of a table caption relative to the table.
-    /// </summary>
-    public enum WordHtmlTableCaptionPosition {
-        /// <summary>
-        /// Caption is placed before the table.
-        /// </summary>
-        Above,
-
-        /// <summary>
-        /// Caption is placed after the table.
-        /// </summary>
-        Below
     }
 
     /// <summary>

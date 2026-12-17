@@ -1042,6 +1042,19 @@
         "MarkdownVisitor.VisitMany"
       ],
       "replacement": "Use `visitor.VisitMany(nodes)` for a collection. Rename overrides and base calls too. Keep `Visit(node)` for a single node."
+    },
+    {
+      "id": "metadata-rendering",
+      "title": "Choose which Markdown metadata to emit",
+      "action": "merge",
+      "old": [
+        "MarkdownFrontMatterRenderingMode",
+        "MarkdownAbbreviationDefinitionRenderingMode"
+      ],
+      "new": [
+        "MarkdownMetadataRenderingMode"
+      ],
+      "replacement": "Use `MarkdownMetadataRenderingMode.Preserve` or `.Omit` for both `MarkdownSaveOptions.FrontMatterRendering` and `AbbreviationDefinitionRendering`. The settings remain independent and default to preserving both. Invalid values now fail validation even when the document lacks the corresponding metadata."
     }
   ]
 }

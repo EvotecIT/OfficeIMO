@@ -146806,13 +146806,13 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <maml:description>
             <maml:para>Position of an imported table caption.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordHtmlTableCaptionPosition</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordCaptionPosition</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Above</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Below</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordHtmlTableCaptionPosition</maml:name>
+            <maml:name>WordCaptionPosition</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -146973,13 +146973,13 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <maml:description>
           <maml:para>Position of an imported table caption.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordHtmlTableCaptionPosition</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">WordCaptionPosition</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Above</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Below</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordHtmlTableCaptionPosition</maml:name>
+          <maml:name>WordCaptionPosition</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
             "A workbook containing VBA cannot be saved to a macro-free .xlsx or .xltx destination. Use .xlsm/.xltm or remove the VBA project first.");
 
         private void ChangeOpenSpreadsheetDocumentType(ExcelDocumentType documentType) {
-            ExcelDocumentType target = KeepVbaDocumentType(documentType, HasMacros);
+            ExcelDocumentType target = KeepVbaDocumentType(documentType, HasVbaProject);
             if (ReadOpenDocumentType() == target) return;
             ChangeSpreadsheetDocumentType(target);
             MarkPackageDirty();

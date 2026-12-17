@@ -1270,6 +1270,24 @@
         "CharacterBackgroundColorIndex"
       ],
       "replacement": "Replace `SetBackgroundColor(index)` with `BackgroundColorIndex(index)` on paragraphs, rows and cells. Replace `SetCharacterBackgroundColor(index)` with `CharacterBackgroundColorIndex(index)` on runs. Both take a one-based color table index. For an `OfficeColor`, use `BackgroundColor(color)` or `CharacterBackgroundColor(color)`. Passing null clears the color without a cast."
+    },
+    {
+      "id": "merge-result-value",
+      "title": "Read the destination of an RTF append",
+      "action": "rename",
+      "old": [
+        "RtfDocumentMergeResult.Document"
+      ],
+      "new": [
+        "RtfDocumentMergeResult.Value"
+      ],
+      "replacement": "Read `result.Value` after `AppendDocument`. The value is the destination instance. `AppendedBlockCount` still reports how many blocks were imported. Update serialized property mappings that used Document.",
+      "renames": [
+        {
+          "old": "RtfDocumentMergeResult.Document",
+          "new": "RtfDocumentMergeResult.Value"
+        }
+      ]
     }
   ]
 }

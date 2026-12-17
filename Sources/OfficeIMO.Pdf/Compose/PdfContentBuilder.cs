@@ -59,9 +59,7 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds a deferred explicit-cell table whose rows are materialized in bounded batches.</summary>
     /// <remarks>Minimum first-page and final-page body row groups can enlarge a batch so its pagination constraints remain intact.</remarks>
     public PdfContentBuilder DeferredTable(System.Func<System.Collections.Generic.IEnumerable<PdfTableCell[]>> rowFactory, int batchSize = 256, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null) { _doc.AddDeferredTable(rowFactory, batchSize, alignment, style); return this; }
-    /// <summary>Adds a two-column key/value table.</summary>
-    public PdfContentBuilder KeyValueTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string?>> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
-    /// <summary>Adds a two-column key/value table with rich row values.</summary>
+    /// <summary>Adds a two-column key/value table with plain or rich row values.</summary>
     public PdfContentBuilder KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment alignment = OfficeAlignment.Start, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, alignment, style, includeHeader, keyHeader, valueHeader); return this; }
     /// <summary>Adds page-canvas drawing commands to the current flow.</summary>
     public PdfContentBuilder Canvas(System.Action<PdfPageCanvas> build) { _doc.Canvas(build); return this; }

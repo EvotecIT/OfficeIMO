@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
             bool currentlyMacroEnabled = current == ExcelDocumentType.MacroEnabledWorkbook
                 || current == ExcelDocumentType.MacroEnabledTemplate
                 || current == ExcelDocumentType.AddIn;
-            if (macroFreeTarget && HasMacros && currentlyMacroEnabled) {
+            if (macroFreeTarget && HasVbaProject && currentlyMacroEnabled) {
                 throw new InvalidOperationException(
                     "A workbook containing VBA cannot be saved to a macro-free .xlsx or .xltx destination. Use .xlsm/.xltm or remove the VBA project first.");
             }

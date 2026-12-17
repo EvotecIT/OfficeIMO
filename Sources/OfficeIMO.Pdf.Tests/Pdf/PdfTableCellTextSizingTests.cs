@@ -9,7 +9,7 @@ public sealed class PdfTableCellTextSizingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ShrinkingReservesFixedInlineWidthInFlowAndCanvasTables(bool canvas) {
-        PdfTableCell cell = new PdfTableCell(new[] {
+        PdfTableCell cell = PdfTableCell.RichTextCell(new[] {
             PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), background: global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .5D, .8D))),
             PdfTextRun.Create("ABCDE")
         }).WithNoWrap().WithShrinkTextToFit();
@@ -40,7 +40,7 @@ public sealed class PdfTableCellTextSizingTests {
     [InlineData(true)]
     public void DefaultCellShrinkMinimumAppliesToEveryExplicitRun(bool paragraphs) {
         var runs = new[] { new PdfTextRun("A", fontSize: global::OfficeIMO.OfficeLength.Points(30)), new PdfTextRun("B", fontSize: global::OfficeIMO.OfficeLength.Points(12)) };
-        var cell = paragraphs ? new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs) }) : new PdfTableCell(runs);
+        var cell = paragraphs ? new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs) }) : PdfTableCell.RichTextCell(runs);
         cell = cell.WithShrinkTextToFit();
         var style = new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12), HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
@@ -61,7 +61,7 @@ public sealed class PdfTableCellTextSizingTests {
     public void CellTextShrinkingIsIndependentInFlowAndCanvasTables(bool canvas, bool explicitSize) {
         double targetSize = explicitSize ? 20 : 12;
         var target = explicitSize
-            ? new PdfTableCell(new[] { new PdfTextRun("ShrinkTarget", fontSize: global::OfficeIMO.OfficeLength.Points(targetSize)) })
+            ? PdfTableCell.RichTextCell(new[] { new PdfTextRun("ShrinkTarget", fontSize: global::OfficeIMO.OfficeLength.Points(targetSize)) })
             : new PdfTableCell("ShrinkTarget");
         var rows = new[] { new[] {
             target.WithShrinkTextToFit().WithNoWrap().WithNamedDestination("Target"),

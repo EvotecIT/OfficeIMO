@@ -11,7 +11,7 @@ public class PdfImportedSpacerWrappingTests {
     [InlineData(3D, 43D)]
     public void ImportedCellSpacerDoesNotWidenRemainingChunkBudget(double spacerWidth, double firstTextX) {
         const string text = "a-a-a-a-a-a-a-a-a-a-a-a";
-        var cell = new PdfTableCell(new[] {
+        var cell = PdfTableCell.RichTextCell(new[] {
             PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(spacerWidth), global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D)) { IsTextSpacer = true }),
             PdfTextRun.Create(text, fontSize: global::OfficeIMO.OfficeLength.Points(1D), standardFont: PdfStandardFont.Helvetica)
         });

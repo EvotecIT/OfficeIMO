@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Html {
             int cols = DetermineTableColumnCount(tableElem, rows, options);
             ValidateTableLimit(options, rows, cols);
             WordParagraph? captionParagraph = null;
-            if (caption != null && options.TableCaptionPosition == WordHtmlTableCaptionPosition.Above) {
+            if (caption != null && options.TableCaptionPosition == WordCaptionPosition.Above) {
                 captionParagraph = cell != null ? AddParagraphInScope(section, cell, headerFooter)
                     : currentParagraph != null ? currentParagraph.AddParagraphAfterSelf()
                     : headerFooter != null ? headerFooter.AddParagraph("")
@@ -195,7 +195,7 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
-            if (caption != null && options.TableCaptionPosition == WordHtmlTableCaptionPosition.Below) {
+            if (caption != null && options.TableCaptionPosition == WordCaptionPosition.Below) {
                 WordParagraph captionParagraphBelow;
                 if (cell != null) {
                     OfficeXmlNode trailingParagraph = wordTable.Node().NextSiblingNamed(WordXml.W, "p");
