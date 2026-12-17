@@ -1,10 +1,29 @@
 using OfficeIMO.PowerPoint;
+using A = DocumentFormat.OpenXml.Drawing;
 using Xunit;
 
 namespace OfficeIMO.Tests;
 
 public sealed class PowerPointLayoutCardTests {
     private static readonly string[] Titles = { "Discover", "Stabilize", "Measure", "Deliver", "Review", "Improve" };
+
+    [Fact]
+    public void CardBulletsKeepExplicitThemeRolesAcrossSave() {
+        using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "card-layout"));
+        options.ApplyTheme = false;
+        document.Compose(new PowerPointDeckPlan().AddContent("Options", new[] {
+            new PowerPointLayoutCard("Review", items: new[] { "Evidence" }, color: OfficeColor.Hyperlink),
+            new PowerPointLayoutCard("Plan", items: new[] { "Delivery" }, color: OfficeColor.Accent5)
+        }, PowerPointLayout.Cards), options);
+        using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
+        var slots = saved.Slides.SelectMany(slide => slide.TextBoxes)
+            .SelectMany(box => box.Paragraphs)
+            .SelectMany(paragraph => paragraph.ReadFixtureParagraph().Descendants<A.BulletColor>())
+            .Select(bullet => bullet.GetFirstChild<A.SchemeColor>()?.GetAttribute("val", "").Value).ToArray();
+        Assert.Contains("hlink", slots);
+        Assert.Contains("accent5", slots);
+    }
 
     [Fact]
     public void SavedCardHeadingsShareABaselineDespiteDifferentBodyLengths() {

@@ -77,12 +77,12 @@ namespace OfficeIMO.Tests {
 
             sheet.Cell(1, 1).Value("Vertical270 DrawingML text");
             sheet.Range("A1:F1").Merge();
-            sheet.Range("A1:F1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1:F1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.Cell(7, 2).Value("Vertical270 shape text routes through shared rotated text layout.");
             sheet.Range("B7:E7").Merge();
-            sheet.Range("B7:E7").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).FontColor(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Range("B7:E7").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
             sheet.Cell(7, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 6; column++) {

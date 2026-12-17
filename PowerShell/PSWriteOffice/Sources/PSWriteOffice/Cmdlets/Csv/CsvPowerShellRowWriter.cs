@@ -18,7 +18,7 @@ internal sealed class CsvPowerShellRowWriter
 
     public void WriteDocumentRows(CsvDocument document, bool asHashtable, PSCmdlet cmdlet)
     {
-        var header = document.Header;
+        var header = document.Headers;
         foreach (var row in document.AsEnumerable())
         {
             if (asHashtable)

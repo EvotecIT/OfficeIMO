@@ -12,7 +12,7 @@ public class RtfTextCaseTests {
         run.Bold = true;
         run.Italic = true;
         run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-        run.DoubleStrikethrough = true;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.VerticalPosition = RtfVerticalPosition.Superscript;
         run.TransformTextCase(OfficeTextCase.ToggleCase);
 
@@ -21,7 +21,7 @@ public class RtfTextCaseTests {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
-        Assert.True(actual.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
         Assert.Equal(RtfVerticalPosition.Superscript, actual.VerticalPosition);
     }
 }

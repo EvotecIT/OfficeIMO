@@ -114,7 +114,7 @@ using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .Delimiter(',')
-    .Header("Name", "Age", "City")
+    .Headers("Name", "Age", "City")
     .AddRow("Alice", "30", "New York")
     .AddRow("Bob", "25", "London")
     .AddRow("Carol", "35", "Tokyo");

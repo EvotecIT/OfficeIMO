@@ -97,7 +97,7 @@ public sealed class ExportOfficeWordCommand : OfficeCmdlet {
             if (Title != null) {
                 document.AddParagraph(Title).Style = WordParagraphStyle.Title;
             }
-            WordTable table = document.AddTable(rows, new WordTableOptions { Style = Style, IncludeHeaders = !NoHeader });
+            WordTable table = document.AddTable(rows, new WordTableOptions { Style = Style, IncludeHeaderRow = !NoHeader });
             table.AutoFitToContents();
             var section = document.Sections[0];
             if (Orientation.HasValue) {

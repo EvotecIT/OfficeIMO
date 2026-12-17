@@ -17,7 +17,7 @@ public sealed class ExcelFormattingAuthoringTests {
         sheet.Cell(1, 1).Value("Status");
         sheet.Cell(2, 1).Value("Ready");
         sheet.Cell(3, 1).Value("Pending");
-        sheet.ColumnStyleByHeader("Status").Bold().Italic().Underline(OfficeTextDecorationStyle.DoubleAccounting)
+        sheet.ColumnStyleByHeader("Status").Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting)
             .Strikethrough().WrapText().FontFamily("Aptos").FontSize(OfficeLength.Points(14))
             .Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2).NumberFormat("@").HorizontalAlignment(ExcelHorizontalAlignment.Right)
             .VerticalAlignment(ExcelVerticalAlignment.Center).Baseline(OfficeTextBaseline.Superscript)
@@ -55,9 +55,9 @@ public sealed class ExcelFormattingAuthoringTests {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(success: translucent, accent4: OfficeColor.Parse("#ABCDEF")));
         using var document = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         ExcelSheet sheet = document.AddSheet("Colors");
-        sheet.Cell(1, 1).Value("Text").FontColor(OfficeColor.Accent1).FillColor(OfficeColor.Accent2)
+        sheet.Cell(1, 1).Value("Text").Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2)
             .Border(ExcelBorderStyle.Thin, OfficeColor.Accent3).DiagonalBorder(ExcelBorderStyle.Dotted, OfficeColor.Accent4);
-        sheet.Range("B1:B2").FontColor(translucent).FillColor(OfficeColor.Success)
+        sheet.Range("B1:B2").Color(translucent).FillColor(OfficeColor.Success)
             .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent5)
             .GradientFill(OfficeColor.Accent6, translucent);
         sheet.RowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });

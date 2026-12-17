@@ -27,10 +27,20 @@ public static partial class WordRtfConverterExtensions {
         string? lineRule = spacing.WAttr("lineRule");
         destination.LineSpacingTwips = ToRtfLineSpacingValue(source.NativeLineSpacingValue, lineRule);
         destination.LineSpacingMultiple = ToRtfLineSpacingMultiple(source.NativeLineSpacingValue, lineRule);
-        destination.Direction = source.RightToLeft ? RtfTextDirection.RightToLeft : null;
+        destination.Direction = ReadParagraphDirection(properties);
     }
 
-    private static void ApplyParagraphLayout(WordParagraph destination, RtfParagraph source) {
+    private static RtfTextDirection? ReadParagraphDirection(OfficeXmlNode properties) =>
+        ReadToggle(properties.ModelChild("bidi")) switch {
+            true => RtfTextDirection.RightToLeft,
+            false => RtfTextDirection.LeftToRight,
+            null => null
+        };
+
+    private static void WriteParagraphDirection(OfficeXmlNode properties, RtfTextDirection? direction) =>
+        SetParagraphToggle(properties, "bidi", direction.HasValue ? direction.Value == RtfTextDirection.RightToLeft : null);
+
+    private static void ApplyParagraphLayout(WordParagraph destination, RtfParagraph source, RtfTextDirection? direction) {
         OfficeXmlNode flow = GetOrAddParagraphProperties(destination);
         SetParagraphToggle(flow, "pageBreakBefore", source.DirectPageBreakBefore.HasValue ? source.PageBreakBefore : null);
         SetParagraphToggle(flow, "keepNext", source.DirectKeepWithNext.HasValue ? source.KeepWithNext : null);
@@ -66,9 +76,7 @@ public static partial class WordRtfConverterExtensions {
             SetParagraphToggle(GetOrAddParagraphProperties(destination), "snapToGrid", source.SnapToLineGrid.Value);
         }
 
-        if (source.Direction.HasValue) {
-            destination.RightToLeft = source.Direction.Value == RtfTextDirection.RightToLeft;
-        }
+        WriteParagraphDirection(flow, direction);
 
         if (source.SpaceBeforeTwips.HasValue) {
             destination.SpacingBefore= ((source.SpaceBeforeTwips.Value) is { } wordLength4961 ? global::OfficeIMO.OfficeLength.Points((wordLength4961) / 20D) : (global::OfficeIMO.OfficeLength?)null);
@@ -89,7 +97,7 @@ public static partial class WordRtfConverterExtensions {
             }
         }
 
-        int? lineSpacing = ToWordLineSpacingValue(source.LineSpacingTwips, source.LineSpacingMultiple);
+        int? lineSpacing = ToWordLineSpacingValue(source.LineSpacingTwips);
         if (lineSpacing.HasValue) destination.NativeLineSpacingValue = lineSpacing.Value;
         string? lineSpacingRule = ToWordLineSpacingRule(source.LineSpacingTwips, source.LineSpacingMultiple);
         if (lineSpacingRule != null && WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(lineSpacingRule, out WordLineSpacingRule rule)) {

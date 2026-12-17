@@ -165,6 +165,6 @@ public static partial class HtmlExcelConverterExtensions {
         if (run.Baseline.HasValue) cell.Baseline(run.Baseline.Value);
         if (!string.IsNullOrWhiteSpace(run.FontFamily)) cell.FontFamily(run.FontFamily!);
         if (run.FontSize.HasValue) cell.FontSize(run.FontSize.Value);
-        if (run.Color.HasValue) cell.FontColor(run.Color.Value);
+        if (run.Color.HasValue) cell.Color(run.Color.Value);
     }
 }

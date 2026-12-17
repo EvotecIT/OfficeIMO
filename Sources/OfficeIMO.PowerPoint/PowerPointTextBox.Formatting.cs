@@ -3,15 +3,15 @@ namespace OfficeIMO.PowerPoint;
 public partial class PowerPointTextBox {
     /// <summary>Sets <see cref="Bold"/> for the entire text box and returns this instance.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PowerPointTextBox SetBold(bool bold = true) {
-        Bold = bold;
+    internal PowerPointTextBox SetBold(bool value = true) {
+        Bold = value;
         return this;
     }
 
     /// <summary>Sets <see cref="Italic"/> for the entire text box and returns this instance.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PowerPointTextBox SetItalic(bool italic = true) {
-        Italic = italic;
+    internal PowerPointTextBox SetItalic(bool value = true) {
+        Italic = value;
         return this;
     }
 

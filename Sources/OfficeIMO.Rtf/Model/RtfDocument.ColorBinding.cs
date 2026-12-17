@@ -23,6 +23,8 @@ public sealed partial class RtfDocument {
 
     /// <summary>The one-based index of a plain table entry with this colour, adding one when the table has none.</summary>
     internal int ColorIndexFor(OfficeColor color) {
+        // The RTF palette stores RGB. Resolve authored roles once, when they enter that palette.
+        if (color.IsThemeRole) color = color.Resolve(_colorTheme);
         int index = _colors.FindIndex(item => !item.IsAutomatic && item.ThemeColor == null && item.Tint == null && item.Shade == null &&
             item.Red == color.R && item.Green == color.G && item.Blue == color.B);
         if (index >= 0) return index + 1;

@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel {
             bool useCellValueNumberFormats = false) {
             SheetName = sheetName ?? throw new ArgumentNullException(nameof(sheetName));
             Rows = rows ?? throw new ArgumentNullException(nameof(rows));
-            IncludeHeaders = includeHeaders;
+            IncludeHeaderRow = includeHeaders;
             PreserveMissingValues = preserveMissingValues;
             UseCellValueNumberFormats = useCellValueNumberFormats;
         }
@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel {
 
         internal IExcelSheetTabularRowSource Rows { get; }
 
-        internal bool IncludeHeaders { get; }
+        internal bool IncludeHeaderRow { get; }
 
         internal bool UseCellValueNumberFormats { get; }
 

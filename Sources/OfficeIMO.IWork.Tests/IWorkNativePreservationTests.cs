@@ -122,6 +122,22 @@ public sealed class IWorkNativePreservationTests {
         } finally { Directory.Delete(directory, true); }
     }
 
+    [Fact]
+    public void NativeKeynoteSaveRejectsOtherIWorkKindsBeforeReplacingTheFile() {
+        var session = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key")).BeginEdit();
+        string directory = TemporaryFolder();
+        try {
+            foreach (string extension in new[] { ".pages", ".numbers" }) {
+                string target = Path.Combine(directory, "existing" + extension);
+                File.WriteAllText(target, "untouched");
+                Assert.Throws<NotSupportedException>(() => session.Save(target, AcceptCaches()));
+                Assert.Equal("untouched", File.ReadAllText(target));
+            }
+        } finally {
+            Directory.Delete(directory, true);
+        }
+    }
+
     [Theory]
     [InlineData("package")]
     [InlineData("archive")]

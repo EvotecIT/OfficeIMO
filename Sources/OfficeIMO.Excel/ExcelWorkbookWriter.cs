@@ -90,16 +90,21 @@ public sealed class ExcelWorkbookWriter : IDisposable {
     }
 
     /// <summary>Writes a forward-only reader in one pass. The caller retains ownership of the reader.</summary>
-    public ExcelDataSetImportResult WriteTable(string name, IDataReader reader, CancellationToken cancellationToken = default) {
+    public ExcelDataSetImportResult WriteTable(string name, IDataReader reader, CancellationToken cancellationToken = default) =>
+        WriteReaderTable(name, reader, null, cancellationToken);
+
+    internal ExcelDataSetImportResult WriteReaderTable(string name, IDataReader reader, bool? includeHeaders, CancellationToken cancellationToken) {
         try {
             ArgumentNullException.ThrowIfNull(reader);
             string[] headers = ExcelSheet.BuildReaderHeaders(reader);
-            return WriteTable(name, ReadRows(reader), headers, (writer, row) => {
+            EnsureNoActiveTable();
+            var rows = new ExcelDocument.SynchronousRows<IDataRecord>(ReadRows(reader));
+            return _workbook.WriteTable(name, rows, headers, (writer, row) => {
                 for (int column = 0; column < headers.Length; column++) {
                     if (row.IsDBNull(column)) writer.WriteBlank();
                     else writer.Write(row.GetValue(column));
                 }
-            }, cancellationToken);
+            }, cancellationToken, includeHeaders).GetAwaiter().GetResult();
         } catch { _workbook.Abort(); throw; }
     }
 

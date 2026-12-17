@@ -86,7 +86,8 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
 
     /// <summary>
     /// CSV and TSV parsing settings, used as given for both. Null uses the strict profile with a header row for CSV and
-    /// the TSV profile (<c>CsvProfile.Tsv</c>) for TSV.
+    /// the TSV profile (<c>CsvProfile.Tsv</c>) for TSV. With <c>ParseErrorAction.SkipRow</c>, skipped records are
+    /// reported as omissions. <see cref="OfficeLossPolicy.Fail"/> rejects the conversion before publication.
     /// </summary>
     public OfficeIMO.Csv.CsvLoadOptions? CsvReader { get; set; }
 

@@ -24,10 +24,10 @@ public class CsvObjectMappingMemberShapesTests {
     [Fact]
     public void ObjectWritersSkipIndexersAndUseTheMostDerivedHiddenProperty() {
         CsvDocument indexed = CsvDocument.FromObjects(new object?[] { new IndexedRow { Name = "a", Count = 1 } });
-        Assert.Equal(new[] { "Name", "Count" }, indexed.Header);
+        Assert.Equal(new[] { "Name", "Count" }, indexed.Headers);
 
         CsvDocument hidden = CsvDocument.FromObjects(new object?[] { new HiddenDerivedRow { Value = "text", Name = "n" } });
-        Assert.Equal(1, hidden.Header.Count(header => header == "Value"));
+        Assert.Equal(1, hidden.Headers.Count(header => header == "Value"));
         Assert.Equal("text", hidden.AsEnumerable().Single().AsString("Value"));
 
         using var writer = new StringWriter();

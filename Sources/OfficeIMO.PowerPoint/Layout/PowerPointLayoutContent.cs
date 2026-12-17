@@ -86,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Column headings.</summary>
         public IReadOnlyList<string> Headers { get; private set; }
         /// <summary>Whether to render the column headings on each physical slide.</summary>
-        public bool IncludeHeaders {
+        public bool IncludeHeaderRow {
             get => _includeHeaders;
             set => _includeHeaders = !value && Rows.Count == 0
                 ? throw new ArgumentException("A table without headings requires at least one data row.", nameof(value))
@@ -118,7 +118,7 @@ namespace OfficeIMO.PowerPoint {
         internal bool Dense { get; set; }
 
         internal PowerPointLayoutTable WithRows(IReadOnlyList<IReadOnlyList<string>> rows) =>
-            new(Headers, rows) { IncludeHeaders = IncludeHeaders, MaxRows = MaxRows, NoSplit = NoSplit, Caption = Caption, Dense = Dense,
+            new(Headers, rows) { IncludeHeaderRow = IncludeHeaderRow, MaxRows = MaxRows, NoSplit = NoSplit, Caption = Caption, Dense = Dense,
                 NativeBody = NativeBody?.Slice(Rows, rows) };
     }
 

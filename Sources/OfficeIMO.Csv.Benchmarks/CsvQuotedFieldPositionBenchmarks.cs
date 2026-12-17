@@ -115,7 +115,7 @@ public class CsvQuotedFieldPositionBenchmarks {
                 Delimiter = Delimiter.ToString(), HasHeaderRecord = true
             });
         if (!reader.Read() || !reader.ReadHeader() || reader.HeaderRecord?.Length != Columns)
-            throw new InvalidDataException("Header differs.");
+            throw new InvalidDataException("Headers differ.");
         var observation = new CsvObservationAccumulator();
         int row = 0;
         while (reader.Read()) {

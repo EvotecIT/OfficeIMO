@@ -11,7 +11,11 @@ public sealed class EmailStoreReaderOptions {
     internal static EmailStoreReaderOptions Defaults { get; } = new EmailStoreReaderOptions();
 
     /// <summary>Creates an independent copy.</summary>
-    public EmailStoreReaderOptions Clone() => (EmailStoreReaderOptions)MemberwiseClone();
+    public EmailStoreReaderOptions Clone() {
+        var copy = (EmailStoreReaderOptions)MemberwiseClone();
+        if (PstPasswordEncoding is { IsReadOnly: false }) copy.PstPasswordEncoding = (System.Text.Encoding)PstPasswordEncoding.Clone();
+        return copy;
+    }
 
     /// <summary>
     /// Copies these options with different source-length, archive and (optionally) XML character bounds and every

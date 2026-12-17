@@ -148,7 +148,7 @@ public class CsvIncrementalAsyncReaderTests
         using var reader = await CsvDocument.OpenReaderAsync(input,
             options: new CsvLoadOptions
         {
-            Header = new[] { "Id", "Notes" }, SkipInitialRecords = 1,
+            Headers = new[] { "Id", "Notes" }, SkipInitialRecords = 1,
             StaticColumns = new Dictionary<string, object?> { ["Source"] = "fixture" }
         });
         Assert.Equal(3, reader.FieldCount);
@@ -406,7 +406,7 @@ public class CsvIncrementalAsyncReaderTests
         string name = new string('x', 70_000);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(name + "|7\n"), 4096);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvLoadOptions { DetectDelimiter = true, Delimiter = '|', Header = new[] { "Name", "Value" } });
+            options: new CsvLoadOptions { DetectDelimiter = true, Delimiter = '|', Headers = new[] { "Name", "Value" } });
         Assert.True(await reader.ReadAsync());
         Assert.Equal(name, reader.GetString(0));
         Assert.Equal("7", reader.GetString(1));

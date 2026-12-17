@@ -12,22 +12,22 @@ public class CsvLoadFeatureParityTests
         const string text = "Ada;12,50\n";
         var loadOptions = new CsvLoadOptions {
             Delimiter = ';',
-            Header = new[] { "Name", "Amount" },
+            Headers = new[] { "Name", "Amount" },
             Culture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL"),
             Encoding = System.Text.Encoding.Unicode,
             MaxInputBytes = 128
         };
         var readerOptions = new CsvLoadOptions {
             Delimiter = ';',
-            Header = new[] { "Name", "Amount" },
+            Headers = new[] { "Name", "Amount" },
             Culture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL"),
             Encoding = System.Text.Encoding.Unicode,
             MaxInputBytes = 128
         };
         var loadSnapshot = loadOptions.Clone();
         var readerSnapshot = readerOptions.Clone();
-        loadOptions.Header![0] = "Changed";
-        readerOptions.Header![0] = "Changed";
+        loadOptions.Headers![0] = "Changed";
+        readerOptions.Headers![0] = "Changed";
         byte[] bytes = System.Text.Encoding.Unicode.GetBytes(text);
         using var loadedSource = new MemoryStream(bytes);
         using var readerSource = new MemoryStream(bytes);
@@ -36,7 +36,7 @@ public class CsvLoadFeatureParityTests
         using CsvDataReader reader = CsvDocument.OpenReader(readerSource, readerSnapshot);
 
         foreach (CsvDocument document in new[] { loaded, parsed }) {
-            Assert.Equal(new[] { "Name", "Amount" }, document.Header);
+            Assert.Equal(new[] { "Name", "Amount" }, document.Headers);
             CsvRow row = Assert.Single(document.AsEnumerable());
             Assert.Equal("Ada", row.AsString("Name"));
             Assert.Equal(12.50m, row.Get<decimal>("Amount"));
@@ -60,7 +60,7 @@ public class CsvLoadFeatureParityTests
                 }
             });
 
-        Assert.Equal(new[] { "Name", "Value", "SourceFile", "BatchId" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value", "SourceFile", "BatchId" }, parsed.Headers);
         var row = parsed.AsEnumerable().First();
         Assert.Equal("input.csv", row.AsString("SourceFile"));
         Assert.Equal(42, row.Get<int>("BatchId"));
@@ -80,7 +80,7 @@ public class CsvLoadFeatureParityTests
 
         var row = Assert.Single(parsed.AsEnumerable());
 
-        Assert.Equal(new[] { "Name", "Value", "SourceFile" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value", "SourceFile" }, parsed.Headers);
         Assert.Equal("stream.csv", row.AsString("SourceFile"));
     }
 
@@ -163,7 +163,7 @@ public class CsvLoadFeatureParityTests
     public void Save_Uses_Null_Token_And_DateTime_Format()
     {
         var document = CsvDocument.Create()
-            .Header("Name", "Created", "Value")
+            .Headers("Name", "Created", "Value")
             .AddRow("Alpha", new DateTime(2026, 7, 7, 13, 45, 0, DateTimeKind.Utc), null);
 
         var text = document.ToCsv(new CsvSaveOptions {
@@ -333,7 +333,7 @@ public class CsvLoadFeatureParityTests
 
         var rows = parsed.AsEnumerable().ToArray();
 
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("one||two", rows[0].AsString("Value"));
         Assert.Equal("Beta", rows[1].AsString("Name"));
     }
@@ -346,7 +346,7 @@ public class CsvLoadFeatureParityTests
             new CsvLoadOptions { DelimiterText = "||" });
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
     }
 
@@ -358,7 +358,7 @@ public class CsvLoadFeatureParityTests
             new CsvLoadOptions { DelimiterText = "\t" });
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -501,7 +501,7 @@ public class CsvLoadFeatureParityTests
     public void Save_Writes_MultiCharacter_Delimiter()
     {
         var document = CsvDocument.Create()
-            .Header("Name", "Value")
+            .Headers("Name", "Value")
             .AddRow("Alpha", "one||two");
 
         var text = document.ToCsv(new CsvSaveOptions { DelimiterText = "||", NewLine = "\n" });
@@ -513,7 +513,7 @@ public class CsvLoadFeatureParityTests
     public void Save_Writes_SingleCharacter_DelimiterText()
     {
         var document = CsvDocument.Create()
-            .Header("Name", "Value")
+            .Headers("Name", "Value")
             .AddRow("Alpha", "1");
 
         var text = document.ToCsv(new CsvSaveOptions { DelimiterText = "\t", NewLine = "\n" });
@@ -567,7 +567,7 @@ public class CsvLoadFeatureParityTests
         try
         {
             File.WriteAllText(path, "existing");
-            var document = CsvDocument.Create().Header("Name").AddRow("Alpha");
+            var document = CsvDocument.Create().Headers("Name").AddRow("Alpha");
 
             Assert.Throws<IOException>(() => document.Save(path, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         }
@@ -588,9 +588,9 @@ public class CsvLoadFeatureParityTests
         {
             File.WriteAllText(path, "Name\nAlpha\n");
             CsvDocument.Create()
-                .Header("Name")
+                .Headers("Name")
                 .AddRow("Beta")
-                .Save(path, new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n" });
+                .Save(path, new CsvSaveOptions { Append = true, IncludeHeaderRow = false, NewLine = "\n" });
 
             Assert.Equal("Name\nAlpha\nBeta\n", File.ReadAllText(path));
         }

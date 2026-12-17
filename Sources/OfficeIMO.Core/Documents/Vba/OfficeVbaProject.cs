@@ -241,7 +241,8 @@ public sealed partial class OfficeVbaProject {
         }
     }
 
-    private static void ValidateLimits(long project, int expanded) {
-        if (project <= 0 || expanded <= 0) throw new ArgumentOutOfRangeException(nameof(project), "VBA byte limits must be positive.");
+    internal static void ValidateLimits(long project, int expanded) {
+        if (project <= 0) throw new ArgumentOutOfRangeException(nameof(OfficeVbaReadOptions.MaxProjectBytes));
+        if (expanded <= 0) throw new ArgumentOutOfRangeException(nameof(OfficeVbaReadOptions.MaxExpandedBytes));
     }
 }

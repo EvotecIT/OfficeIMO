@@ -3,7 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace OfficeIMO.Security;
 
 /// <summary>Supported ZIP-container XML signature profiles.</summary>
-public enum OfficeXmlPackageSignatureFormat {
+internal enum OfficeXmlPackageSignatureFormat {
     /// <summary>ODF META-INF/documentsignatures.xml.</summary>
     OpenDocument,
     /// <summary>EPUB OCF META-INF/signatures.xml.</summary>

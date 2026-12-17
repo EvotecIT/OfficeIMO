@@ -269,7 +269,7 @@ namespace OfficeIMO.PowerPoint {
 #pragma warning restore RS0026, RS0027
             PowerPointTableOptions? options = null) {
             ValidateTableOptions(options);
-            PowerPointTable table = AddTableFromColumns(data, columns, options?.IncludeHeaders ?? true,
+            PowerPointTable table = AddTableFromColumns(data, columns, options?.IncludeHeaderRow ?? true,
                 options?.Left, options?.Top, options?.Width, options?.Height);
             ApplyTableOptions(table, options);
             ApplyTableAlignments(table, options);

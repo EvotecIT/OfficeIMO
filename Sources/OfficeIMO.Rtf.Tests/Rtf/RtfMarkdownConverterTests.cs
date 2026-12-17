@@ -158,7 +158,7 @@ public class RtfMarkdownConverterTests {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("link").Bold().Hyperlink(new Uri("https://evotec.xyz"));
         paragraph.AddText(" ");
-        paragraph.AddText("underlined").Bold().Underline(OfficeTextDecorationStyle.Single);
+        paragraph.AddText("underlined").Bold().UnderlineStyle(OfficeTextDecorationStyle.Single);
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -172,7 +172,7 @@ public class RtfMarkdownConverterTests {
     [Fact]
     public void RtfDocumentToMarkdownPreservesUnderlineWithVerticalPosition() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("raised").Underline(OfficeTextDecorationStyle.Single).VerticalPosition = RtfVerticalPosition.Superscript;
+        document.AddParagraph().AddText("raised").UnderlineStyle(OfficeTextDecorationStyle.Single).VerticalPosition = RtfVerticalPosition.Superscript;
 
         string markdown = document.ToMarkdown().ToMarkdown();
         RtfDocument roundTrip = MarkdownDocument.Parse(markdown).ToRtf();
@@ -506,7 +506,7 @@ public class RtfMarkdownConverterTests {
         table.Rows[0].Cells[0].AddParagraph("Under");
         table.Rows[0].Cells[1].AddParagraph("Super");
         table.Rows[0].Cells[2].AddParagraph("Sub");
-        table.Rows[1].Cells[0].AddParagraph().AddText("under").Underline(OfficeTextDecorationStyle.Single);
+        table.Rows[1].Cells[0].AddParagraph().AddText("under").UnderlineStyle(OfficeTextDecorationStyle.Single);
         table.Rows[1].Cells[1].AddParagraph().AddText("up").VerticalPosition = RtfVerticalPosition.Superscript;
         table.Rows[1].Cells[2].AddParagraph().AddText("down").VerticalPosition = RtfVerticalPosition.Subscript;
 

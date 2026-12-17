@@ -125,7 +125,10 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
         if (IsBound(nameof(Font))) text.FontFamily = Font;
         if (IsBound(nameof(BackgroundColor))) WordTextRunService.ApplyBackground(text, BackgroundColor);
         if (BoundSwitch(nameof(Strikethrough)) is bool strikethrough) text.Strikethrough = strikethrough;
-        if (BoundSwitch(nameof(DoubleStrikethrough)) is bool doublestrikethrough) text.DoubleStrikethrough = doublestrikethrough;
+        if (BoundSwitch(nameof(DoubleStrikethrough)) is bool doublestrikethrough) {
+            if (doublestrikethrough) text.StrikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.Double;
+            else if (text.StrikethroughStyle == OfficeIMO.OfficeTextDecorationStyle.Double) text.Strikethrough = false;
+        }
         if (CapsStyle.HasValue) text.Capitalization = CapsStyle.Value;
         if (IsBound(nameof(Spacing))) text.CharacterSpacing = Spacing.HasValue ? OfficeIMO.OfficeLength.Emus((long)Spacing.Value * 635) : (OfficeIMO.OfficeLength?)null;
         if (BoundSwitch(nameof(Outline)) is bool outline) text.Outline = outline;

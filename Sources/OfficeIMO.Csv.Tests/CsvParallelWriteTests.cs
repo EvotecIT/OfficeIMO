@@ -254,7 +254,7 @@ public class CsvParallelWriteTests
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             CsvDocument.WriteDataReader(
                 writer,
-                reader, CsvParallelTestOptions.With(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 1 })));
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 4, BatchSize = 1 })));
 
         Assert.Equal("format failed", exception.Message);
     }
@@ -290,7 +290,7 @@ public class CsvParallelWriteTests
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             CsvDocument.WriteDataReader(
                 writer,
-                reader, CsvParallelTestOptions.With(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 })));
+                reader, CsvParallelTestOptions.With(new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\n" }, new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 2 })));
 
         Assert.Equal("format failed first", exception.Message);
     }

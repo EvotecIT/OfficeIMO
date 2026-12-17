@@ -45,11 +45,11 @@ namespace OfficeIMO.Examples.Pdf {
                 })
                 .Paragraph(p => {
                     p.AddText("Decoration variants: ");
-                    p.AddText("double").Underline(OfficeIMO.OfficeTextDecorationStyle.Double);
+                    p.AddText("double").UnderlineStyle(OfficeIMO.OfficeTextDecorationStyle.Double);
                     p.AddText(", ");
-                    p.AddText("dotted").Underline(OfficeIMO.OfficeTextDecorationStyle.Dotted);
+                    p.AddText("dotted").UnderlineStyle(OfficeIMO.OfficeTextDecorationStyle.Dotted);
                     p.AddText(", ");
-                    p.AddText("wavy strike").Strikethrough(OfficeIMO.OfficeTextDecorationStyle.Wavy);
+                    p.AddText("wavy strike").StrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle.Wavy);
                     p.AddText("; H");
                     p.AddText("2").Subscript();
                     p.AddText("O and x");

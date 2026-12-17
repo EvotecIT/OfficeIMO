@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Spill");
 
             sheet.Cell(1, 1).Value("Excel Text Spill");
-            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(2, 1).Value("Plain text spills through blanks");
             sheet.Cell(2, 4).Value("Stop");
             sheet.Cell(2, 5).Value("occupied cell blocks");
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             for (int row = 2; row <= 5; row++) {
                 sheet.Cell(row, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
                 sheet.Cell(row, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Bold();
-                sheet.Cell(row, 5).FontColor(global::OfficeIMO.OfficeColor.Parse("475569"));
+                sheet.Cell(row, 5).Color(global::OfficeIMO.OfficeColor.Parse("475569"));
             }
 
             for (int row = 1; row <= 5; row++) {

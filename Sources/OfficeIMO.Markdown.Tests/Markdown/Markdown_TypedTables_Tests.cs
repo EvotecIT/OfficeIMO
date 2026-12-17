@@ -72,7 +72,7 @@ public sealed class Markdown_TypedTables_Tests {
     public void HeaderlessTablesAndRuntimeDataRetainTheirValues() {
         using var document = MarkdownDocument.Create();
         var headerless = document.AddTable(new[] { new Row { Name = "First", Amount = 2 } },
-            new OfficeTableOptions { IncludeHeaders = false });
+            new OfficeTableOptions { IncludeHeaderRow = false });
         Assert.Empty(headerless.Headers);
         Assert.Equal("First", Assert.Single(headerless.Rows)[0]);
         var metadata = document.AddTable((object)new { Project = "OfficeIMO", Version = "3.6" });

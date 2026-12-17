@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         public long OfficeIMOPublicUtf8Row() {
             _output.SetLength(0);
             using (CsvRowWriter writer = CsvRowWriter.CreateStream(_output,
-                       new CsvSaveOptions { IncludeHeader = false, NewLine = "\r\n" }, leaveOpen: true)) {
+                       new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\r\n" }, leaveOpen: true)) {
                 for (int row = 0; row < Rows; row++) {
                     for (int column = 0; column < Columns; column++) _row[column] = _columns[column].At(row);
                     if (row == 0) writer.WriteUtf8Row(Headers, _row);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             string?[][] fields = [["a,b", "a\"b", "a\rb\nc", "Zażółć 😀"], [null, "", "=SUM(A1)", " plain "]];
             using MemoryStream office = new MemoryStream();
             using (CsvRowWriter writer = CsvRowWriter.CreateStream(office,
-                       new CsvSaveOptions { IncludeHeader = false, NewLine = "\r\n" }, leaveOpen: true)) {
+                       new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\r\n" }, leaveOpen: true)) {
                 foreach (string?[] row in fields) writer.WriteUtf8Row(Headers,
                     row.Select(static value => value is null ? (ReadOnlyMemory<byte>?)null : Encoding.UTF8.GetBytes(value)).ToArray());
             }
@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             ValidateFields(peer, fields.Length, (row, column) => fields[row][column] ?? "");
             using MemoryStream marked = new MemoryStream();
             using (CsvRowWriter writer = CsvRowWriter.CreateStream(marked,
-                       new CsvSaveOptions { IncludeHeader = false, NewLine = "\r\n", NullValue = "NULL" }, leaveOpen: true))
+                       new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\r\n", NullValue = "NULL" }, leaveOpen: true))
                 writer.WriteUtf8Row(Headers, [null, ReadOnlyMemory<byte>.Empty, "ok"u8.ToArray(), "last"u8.ToArray()]);
             if (!marked.ToArray().AsSpan().SequenceEqual("NULL,,ok,last\r\n"u8))
                 throw new InvalidDataException("The CSV public UTF-8 API conflated a null marker with empty text.");

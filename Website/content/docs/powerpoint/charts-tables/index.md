@@ -46,7 +46,7 @@ slide.AddTitle("Sales by product");
 
 PowerPointTable table = slide.AddTable(rows, new PowerPointTableOptions {
     Order = { nameof(ProductSales.Product) },
-    IncludeHeaders = true,
+    IncludeHeaderRow = true,
     Left = OfficeLength.Centimeters(2), Top = OfficeLength.Centimeters(4.5),
     Width = OfficeLength.Centimeters(29.8), Height = OfficeLength.Centimeters(8)
 });

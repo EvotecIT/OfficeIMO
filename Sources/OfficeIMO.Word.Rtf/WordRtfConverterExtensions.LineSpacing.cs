@@ -13,10 +13,10 @@ public static partial class WordRtfConverterExtensions {
         return rule == null || rule == "auto";
     }
 
-    private static int? ToWordLineSpacingValue(int? value, bool? multiple) {
-        if (multiple == true || value >= 0 || !value.HasValue) return value;
+    private static int? ToWordLineSpacingValue(int? value) {
+        if (value >= 0 || !value.HasValue) return value;
         if (value == int.MinValue) {
-            throw new InvalidDataException("The RTF exact line-spacing magnitude exceeds the supported Word integer range.");
+            throw new InvalidDataException("The RTF line-spacing magnitude exceeds the supported Word integer range.");
         }
         return -value;
     }

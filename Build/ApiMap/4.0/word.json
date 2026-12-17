@@ -75,7 +75,7 @@
       "id": "word-collections-are-read-only",
       "title": "Word collections are read-only",
       "action": "readonly",
-      "replacement": "Properties and methods that returned `List<T>`, `Dictionary<TKey, TValue>` or `HashSet<T>` now return `IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>` or `IReadOnlyCollection<T>`: `Paragraphs`, `Tables`, `Sections`, `Rows`, `Cells`, `Lists`, `Bookmarks`, `Breaks`, `ExtractContentControlValues()` and the rest. Most of them were already snapshots, so adding or removing items never changed the document. Change `List<WordParagraph> x = ...` to `IReadOnlyList<WordParagraph>` or `var`, use `foreach` or LINQ instead of `ForEach`, `ConvertAll` and `FindIndex`, and call `.ToList()` where a mutable copy is needed. Edit the document through its methods (`AddParagraph`, `AddRow`, `Remove`). `WordTable.ColumnWidth` and `RowHeight` take and return `IReadOnlyList<...>`; assign a new list to change them."
+      "replacement": "Properties and methods that returned `List<T>`, `Dictionary<TKey, TValue>` or `HashSet<T>` now return `IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>` or `IReadOnlyCollection<T>`: `Paragraphs`, `Tables`, `Sections`, `Rows`, `Cells`, `Lists`, `Bookmarks`, `Breaks`, `ExtractContentControlValues()` and the rest. Most of them were already snapshots, so adding or removing items never changed the document. Change `List<WordParagraph> x = ...` to `IReadOnlyList<WordParagraph>` or `var`, use `foreach` or LINQ instead of `ForEach`, `ConvertAll` and `FindIndex`, and call `.ToList()` where a mutable copy is needed. Edit the document through its methods (`AddParagraph`, `AddRow`, `Remove`). `WordTable.ColumnWidths` and `RowHeight` take and return `IReadOnlyList<...>`; assign a new list to change them."
     },
     {
       "id": "live-word-maps",
@@ -2456,6 +2456,26 @@
         "WordRepeatingSection.TextItems"
       ],
       "replacement": "Replace `section.ExtractValue()` with `section.TextItems` to read text in document order. Assigning an empty sequence leaves one editable blank item."
+    },
+    {
+      "id": "word-targets-and-dimensions",
+      "title": "Preserve named frames and table dimensions",
+      "action": "change",
+      "old": [
+        "WordHyperlinkTargetFrame",
+        "WordTable.ColumnWidth",
+        "WordTable.RowHeight",
+        "WordEffectiveFormatting.Strike",
+        "WordEffectiveFormatting.DoubleStrike"
+      ],
+      "new": [
+        "WordHyperlink.TargetFrame",
+        "WordTable.ColumnWidths",
+        "WordTable.RowHeights",
+        "WordEffectiveFormatting.Strikethrough",
+        "WordEffectiveFormatting.StrikethroughStyle"
+      ],
+      "replacement": "Assign a string such as `\"_blank\"` or `\"reportPane\"` to `TargetFrame`. Use null to clear it. Use the plural dimension properties for row and column preferences. `GridColumnWidths` describes the logical grid. Formatted runs expose the exact underline and strike-through styles."
     }
   ]
 }

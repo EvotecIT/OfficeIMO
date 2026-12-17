@@ -27,7 +27,24 @@ public class ExcelCsvExtensionsTests {
             }
 
             string exported = Path.Combine(directory, "export.tsv");
-            imported["Import"].SaveAsCsv(exported);
+            var export = new ExcelCsvExportOptions();
+            export.Validate();
+            imported["Import"].SaveAsCsv(exported, export);
+            byte[] baseline = File.ReadAllBytes(exported);
+            Assert.Same(export.CsvSave, export.CsvSave);
+            export.Validate();
+            imported["Import"].SaveAsCsv(exported, export);
+            Assert.Equal(baseline, File.ReadAllBytes(exported));
+            var customized = export.Clone();
+            customized.CsvSave.Delimiter = ';';
+            using var separated = new MemoryStream();
+            imported["Import"].SaveAsCsv(separated, customized);
+            Assert.StartsWith("Id;Note", Encoding.UTF8.GetString(separated.ToArray()));
+            var windows = export.Clone();
+            windows.CsvSave.NewLine = "\r\n";
+            imported["Import"].SaveAsCsv(exported, windows);
+            Assert.StartsWith("Id\tNote\r\n", File.ReadAllText(exported));
+            imported["Import"].SaveAsCsv(exported, export.Clone());
             Assert.Equal("Id\tNote\n1\t\"open\n2\tsays \"hi\", twice\n", File.ReadAllText(exported));
         } finally { Directory.Delete(directory, recursive: true); }
     }
@@ -163,7 +180,15 @@ public class ExcelCsvExtensionsTests {
 
         Assert.Equal(2, skipped.ItemsWritten);
         Assert.True(skipped.HasLoss);
-        Assert.Contains(skipped.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
+        Assert.Single(skipped.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
+        using var parsed = CsvDocument.Parse("Name,Value\nAlpha,1\nBroken,\"one\"two\nBeta,2\n", options.CsvLoad);
+        Assert.Single(parsed.ParseErrors);
+        options.SheetName = "Parsed";
+        ExcelCsvReport loaded = document.ImportCsv(parsed, options);
+        Assert.Equal(skipped.ItemsWritten, loaded.ItemsWritten);
+        Assert.Single(loaded.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
+        ExcelCsvReport inserted = document.AddSheet("Sheet").ImportCsv(parsed, options);
+        Assert.Single(inserted.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
         Assert.DoesNotContain(clean.Diagnostics, diagnostic => diagnostic.Code == "CSV_EXCEL_RECORD_SKIPPED");
     }
 
@@ -257,14 +282,14 @@ public class ExcelCsvExtensionsTests {
         sheet.Cell(1, 2).Value(10);
         sheet.Cell(2, 1).Value("Beta");
         sheet.Cell(2, 2).Value(20);
-        var saveOptions = new CsvSaveOptions { IncludeHeader = true, NewLine = "\n" };
+        var saveOptions = new CsvSaveOptions { IncludeHeaderRow = true, NewLine = "\n" };
 
-        string exported = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HeaderRow = false }).ToCsv(new CsvSaveOptions { IncludeHeader = false, NewLine = saveOptions.NewLine });
-        CsvDocument csv = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HeaderRow = false });
+        string exported = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HasHeaderRow = false }).ToCsv(new CsvSaveOptions { IncludeHeaderRow = false, NewLine = saveOptions.NewLine });
+        CsvDocument csv = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HasHeaderRow = false });
         CsvRow[] rows = csv.AsEnumerable().ToArray();
 
         Assert.Equal("Alpha,10\nBeta,20\n", exported);
-        Assert.True(saveOptions.IncludeHeader);
+        Assert.True(saveOptions.IncludeHeaderRow);
         Assert.Equal(2, rows.Length);
         Assert.Equal("Alpha", rows[0][0]);
         Assert.Equal("Beta", rows[1][0]);
@@ -403,7 +428,7 @@ public class ExcelCsvExtensionsTests {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Reader.Csv." + Guid.NewGuid().ToString("N") + ".csv.gz");
         try {
             CsvDocument.Create()
-                .Header("Name", "Amount")
+                .Headers("Name", "Amount")
                 .AddRow("Alpha", 10.5m)
                 .AddRow("Beta", 11.75m)
                 .Save(path, new CsvSaveOptions {

@@ -12,7 +12,7 @@ public partial class ExcelSheet {
         IEnumerable<T> rows, OfficeTableOptions? options = null, int row = 1, int column = 1) {
         ValidateTypedTableOrigin(row, column);
         ValidateTypedTableOptions(options);
-        bool headers = options?.IncludeHeaders ?? true;
+        bool headers = options?.IncludeHeaderRow ?? true;
         var excelOptions = options as ExcelTableOptions;
         var projection = new ExcelObjectTableProjection(this, row, column, headers);
         string? range = projection.WriteRows(rows, excelOptions?.Projection, options);
@@ -44,7 +44,7 @@ public partial class ExcelSheet {
         cancellationToken.ThrowIfCancellationRequested();
         ValidateTypedTableOrigin(row, column);
         ValidateTypedTableOptions(options);
-        bool headers = options?.IncludeHeaders ?? true;
+        bool headers = options?.IncludeHeaderRow ?? true;
         int count = checked(data.Rows.Count + (headers ? 1 : 0));
         if (count == 0 || data.Columns.Count == 0 || count > ExcelA1.MaxRows - row + 1)
             throw new ArgumentException("The data table is empty or exceeds the native worksheet bounds.", nameof(data));

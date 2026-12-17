@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             CancellationToken cancellationToken,
             out DirectTabularPlan plan) {
             IExcelSheetTabularRowSource rows = source.Rows;
-            int rowOffset = source.IncludeHeaders ? 1 : 0;
+            int rowOffset = source.IncludeHeaderRow ? 1 : 0;
             int totalRows = checked(rows.RowCount + rowOffset);
             int columnCount = rows.ColumnCount;
             if (totalRows > 65_536 || columnCount > 256) {
@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             uint? lastDataRow = null;
 
             try {
-                if (source.IncludeHeaders) {
+                if (source.IncludeHeaderRow) {
                     ulong rowFingerprint = DirectRowFingerprintOffset;
                     for (int column = 0; column < columnCount; column++) {
                         int cellSlot = column;

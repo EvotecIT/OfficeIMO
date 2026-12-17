@@ -7,7 +7,7 @@ internal static partial class RtfHtmlWriter {
         run.Underline &&
         (run.UnderlineStyle != OfficeTextDecorationStyle.Single || run.UnderlineColorIndex.HasValue);
 
-    private static bool HasRichStrike(RtfRun run) => run.DoubleStrikethrough;
+    private static bool HasRichStrike(RtfRun run) => run.StrikethroughStyle == OfficeTextDecorationStyle.Double;
 
     private static void AppendTextDecorationStyle(StringBuilder builder, RtfRun run, RtfDocument document) {
         bool richUnderline = HasRichUnderline(run);

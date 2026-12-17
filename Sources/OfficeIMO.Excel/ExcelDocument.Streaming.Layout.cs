@@ -50,7 +50,7 @@ public partial class ExcelDocument {
             Title = options.Title;
             HeaderRow = FirstRow + (Title == null ? 0 : 1);
             if (HeaderRow > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(options.Address), "The title exceeds the worksheet bounds.");
-            DataRow = HeaderRow + (options.IncludeHeaders ? 1 : 0);
+            DataRow = HeaderRow + (options.IncludeHeaderRow ? 1 : 0);
             MaxRows = ExcelA1.MaxRows - DataRow + 1;
             if (MaxRows < 0) throw new ArgumentOutOfRangeException(nameof(options.Address), "The title and header exceed the worksheet bounds.");
             HeaderAttributes = new string?[headers.Count];
@@ -67,7 +67,7 @@ public partial class ExcelDocument {
                     AutoFitColumns[column] |= rule.AutoFit;
                 }
             }
-            int frozenRows = options.FreezeHeader && options.IncludeHeaders ? HeaderRow : 0;
+            int frozenRows = options.FreezeHeader && options.IncludeHeaderRow ? HeaderRow : 0;
             int frozenColumns = options.FreezeFirstColumn ? FirstColumn : 0;
             if (frozenRows >= ExcelA1.MaxRows || frozenColumns >= ExcelA1.MaxColumns)
                 throw new ArgumentOutOfRangeException(nameof(options.Address), "A freeze pane must leave a visible worksheet cell.");

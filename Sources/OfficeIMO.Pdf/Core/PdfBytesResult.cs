@@ -44,12 +44,6 @@ public sealed class PdfBytesResult : IOfficeResult<byte[]> {
     /// <summary>End-to-end create/open, mutation, and byte-generation evidence.</summary>
     public PdfPipelineReport Pipeline { get; }
 
-    /// <summary>Structured PDF output warnings captured for this byte-generation attempt.</summary>
-    public IReadOnlyList<PdfConversionWarning> Warnings => Report.Warnings;
-
-    /// <summary>True when PDF output produced a warning.</summary>
-    public bool HasWarnings => Report.HasWarnings;
-
     /// <summary>Returns generated PDF bytes or throws with diagnostics when generation failed.</summary>
     public byte[] RequireValue() {
         if (Succeeded) {

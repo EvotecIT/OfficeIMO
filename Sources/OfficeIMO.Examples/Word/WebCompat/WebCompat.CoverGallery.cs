@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word {
                 doc.AddParagraph("1. Executive Summary");
                 var t = doc.AddTable(2, 2, WordTableStyle.TableGrid);
                 t.Width = WordTableWidth.Percent(100);
-                t.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
+                t.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
                 t.Rows[0].Cells[0].AddParagraph("Name", true);
                 t.Rows[0].Cells[1].AddParagraph("Value", true);
                 t.Rows[1].Cells[0].AddParagraph("Example", true);
@@ -46,7 +46,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddPageBreak();
             doc.AddParagraph("1. Overview");
             var t = doc.AddTable(2, 2, WordTableStyle.TableGrid);
-            t.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(90) };
+            t.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(90) };
             t.Width = WordTableWidth.Percent(100);
             t.Rows[0].Cells[0].AddParagraph("10%", true);
             t.Rows[0].Cells[1].AddParagraph("90%", true);

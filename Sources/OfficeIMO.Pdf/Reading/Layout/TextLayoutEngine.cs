@@ -185,7 +185,9 @@ internal static partial class TextLayoutEngine {
         PdfTextLayoutOptions options,
         Action<long>? consumeWork,
         Action? cancellationCheck) {
-        if (options.IgnoreHeaderHeight.ToPoints() <= 0D && options.IgnoreFooterHeight.ToPoints() <= 0D) return spans;
+        if (!options.CropBoxOnly && options.IgnoreHeaderHeight.ToPoints() <= 0D && options.IgnoreFooterHeight.ToPoints() <= 0D) return spans;
+        PdfPageBox? boundary = options.CropBoxOnly ? page.GetGeometry().EffectiveBox : null;
+        if (options.CropBoxOnly && boundary == null) return Array.Empty<PdfTextSpan>();
         double visualHeight = page.GetVisualPageSize().Height;
         Matrix2D visualTransform = page.GetVisualPageTransform();
         double bodyTop = options.IgnoreHeaderHeight.ToPoints();
@@ -195,6 +197,7 @@ internal static partial class TextLayoutEngine {
             cancellationCheck?.Invoke();
             consumeWork?.Invoke(1);
             PdfTextSpan span = spans[index];
+            if (options.CropBoxOnly && !span.IsCompletelyWithinBox(boundary)) continue;
             double visualBaselineFromBottom = visualTransform.Transform(span.X, span.Y).Y;
             double visualBaselineFromTop = visualHeight - visualBaselineFromBottom;
             if ((options.IgnoreHeaderHeight.ToPoints() <= 0D || visualBaselineFromTop > bodyTop) &&
@@ -206,7 +209,7 @@ internal static partial class TextLayoutEngine {
     }
 
     /// <summary>Attempts to detect a two-column layout by finding a vertical low-coverage gutter.</summary>
-    public static ColumnLayout DetectColumns(List<TextLine> lines, double pageWidth, Options? options = null) {
+    public static ColumnLayout DetectColumns(List<TextLine> lines, double pageWidth, Options? options = null, double? cropLeft = null) {
         options ??= new Options();
         if (options.ForceSingleColumn || lines.Count == 0 || pageWidth <= 0) {
             return new ColumnLayout((options.MarginLeft, pageWidth - options.MarginRight), (0, 0), false);
@@ -219,7 +222,7 @@ internal static partial class TextLayoutEngine {
             for (int b = b0; b <= b1; b++) hist[b]++;
         }
         foreach (var ln in lines) {
-            AddCoverage(ln.XStart, ln.XEnd);
+            AddCoverage(ln.XStart - cropLeft.GetValueOrDefault(), ln.XEnd - cropLeft.GetValueOrDefault());
         }
         // Identify longest low-coverage run near middle of page
         int mid = bins / 2;
@@ -251,6 +254,13 @@ internal static partial class TextLayoutEngine {
         if (bestLen * options.BinWidth >= options.MinGutterWidth) {
             double gutterL = bestStart * options.BinWidth;
             double gutterR = (bestEnd + 1) * options.BinWidth;
+            if (cropLeft is double origin) {
+                // A margin is not a gutter. Assign every retained span to exactly one column,
+                // including text inside the crop but outside the usual page margins.
+                if (bestStart == 0 || bestEnd == bins - 1) return new ColumnLayout((origin, origin + pageWidth), (0, 0), false);
+                double split = origin + (gutterL + gutterR) / 2;
+                return new ColumnLayout((origin, split), (split, origin + pageWidth), true);
+            }
             var left = (options.MarginLeft, Math.Max(options.MarginLeft, gutterL));
             var right = (Math.Min(pageWidth - options.MarginRight, gutterR), pageWidth - options.MarginRight);
             return new ColumnLayout(left, right, true);
@@ -269,7 +279,7 @@ internal static partial class TextLayoutEngine {
             options?.ReadingDirection ?? PdfReadingDirection.Auto,
             topToBottom.Select(static line => line.Text));
         if (columns.IsTwoColumns) {
-            var left = lines.Where(l => l.XStart >= columns.Left.From && l.XStart <= columns.Left.To).OrderByDescending(l => l.Y);
+            var left = lines.Where(l => l.XStart >= columns.Left.From && (columns.Left.To == columns.Right.From ? l.XStart < columns.Left.To : l.XStart <= columns.Left.To)).OrderByDescending(l => l.Y);
             var right = lines.Where(l => l.XStart >= columns.Right.From && l.XStart <= columns.Right.To).OrderByDescending(l => l.Y);
             bool first = true;
             IEnumerable<IEnumerable<TextLine>> columnsInReadingOrder = direction == PdfReadingDirection.RightToLeft
@@ -706,8 +716,9 @@ internal static class PdfReadPageExtensions {
         PdfPageBox pageBox = geometry.EffectiveBox ?? geometry.MediaBox ?? new PdfPageBox("MediaBox", 0D, 0D, 612D, 792D);
         string? rotated = TextLayoutEngine.EmitQuarterTurnText(lines, pageBox, engineOpts, options);
         if (rotated is not null) return rotated;
+        if (options?.CropBoxOnly == true && lines.Count == 0) return string.Empty;
         var (w, _) = page.GetPageSize();
-        var layout = TextLayoutEngine.DetectColumns(lines, w, engineOpts);
+        var layout = TextLayoutEngine.DetectColumns(lines, w, engineOpts, options?.CropBoxOnly == true ? pageBox.Left : null);
         return TextLayoutEngine.EmitText(lines, layout, options);
     }
 
@@ -731,7 +742,7 @@ internal static class PdfReadPageExtensions {
         IReadOnlyList<PdfStructuredTable>? precomputedTables = null) {
         cancellationToken.ThrowIfCancellationRequested();
         cancellationCheck?.Invoke();
-        var (_, pageHeight) = page.GetPageSize();
+        var (_, pageHeight) = options?.CropBoxOnly == true ? page.GetTextPageSize() : page.GetPageSize();
         if (options is not null) {
             spans = TextLayoutEngine.FilterIgnoredPageBands(
                 spans,

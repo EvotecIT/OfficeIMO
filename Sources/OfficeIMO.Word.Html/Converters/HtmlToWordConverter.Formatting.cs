@@ -662,7 +662,7 @@ namespace OfficeIMO.Word.Html {
                 if (!formatting.Strike.Value) WordXmlEdits.ReplaceChild(run.ScopedRunPropertiesNode(), "strike", WRPrView.Order, "false");
             }
             if (formatting.DoubleStrike.HasValue) {
-                run.DoubleStrikethrough(formatting.DoubleStrike.Value);
+                if (formatting.DoubleStrike.Value) run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
                 if (!formatting.DoubleStrike.Value) WordXmlEdits.ReplaceChild(run.ScopedRunPropertiesNode(), "dstrike", WRPrView.Order, "false");
             }
             if (formatting.Superscript) run.Superscript();

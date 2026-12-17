@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
         public int LayoutIndex { get; set; }
 
         /// <summary>Whether the first generated table includes column headers.</summary>
-        public bool IncludeHeaders { get; set; } = true;
+        public bool IncludeHeaderRow { get; set; } = true;
 
         /// <summary>Whether continuation pages repeat column headers.</summary>
         public bool RepeatHeaders { get; set; } = true;
@@ -132,7 +132,7 @@ namespace OfficeIMO.PowerPoint {
 
             for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
                 PageSlice page = pages[pageIndex];
-                bool includeHeaders = pageIndex == 0 ? resolved.IncludeHeaders : resolved.RepeatHeaders;
+                bool includeHeaders = pageIndex == 0 ? resolved.IncludeHeaderRow : resolved.RepeatHeaders;
                 var context = new PowerPointTablePageContext(pageIndex, pages.Count, page.Offset, page.Count,
                     includeHeaders);
                 PowerPointSlide slide = AddSlide(resolved.MasterIndex, resolved.LayoutIndex);
@@ -145,7 +145,7 @@ namespace OfficeIMO.PowerPoint {
                     resolved.TableBounds.Top, resolved.TableBounds.Width, tableHeight);
                 PowerPointTable table = slide.AddTable(rows.GetRange(page.Offset, page.Count), bindings,
                     new PowerPointTableOptions {
-                        IncludeHeaders = includeHeaders, Left = tableBounds.Left, Top = tableBounds.Top,
+                        IncludeHeaderRow = includeHeaders, Left = tableBounds.Left, Top = tableBounds.Top,
                         Width = tableBounds.Width, Height = tableBounds.Height
                     });
                 ApplyRowHeights(table, resolved.MinimumRowHeight);
@@ -164,7 +164,7 @@ namespace OfficeIMO.PowerPoint {
             int pageIndex = 0;
             var pages = new List<PageSlice>();
             while (offset < rowCount) {
-                bool includeHeaders = pageIndex == 0 ? options.IncludeHeaders : options.RepeatHeaders;
+                bool includeHeaders = pageIndex == 0 ? options.IncludeHeaderRow : options.RepeatHeaders;
                 int derivedDataCapacity = physicalCapacity - (includeHeaders ? 1 : 0);
                 if (derivedDataCapacity <= 0) {
                     throw new InvalidOperationException(

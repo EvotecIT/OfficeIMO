@@ -19,7 +19,7 @@ public class ExcelTextFormattingTests {
                     .Bold().Italic()
                     .UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting)
                     .Strikethrough().Superscript()
-                    .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).FontColor(OfficeColor.Parse("336699"));
+                    .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
                 sheet.Range("A2:A3").UnderlineStyle(OfficeTextDecorationStyle.Double)
                     .Italic().Strikethrough().Subscript().FontSize(global::OfficeIMO.OfficeLength.Pixels(18));
                 sheet.Cell(4, 1).FontSize(global::OfficeIMO.OfficeLength.Inches(0.25));

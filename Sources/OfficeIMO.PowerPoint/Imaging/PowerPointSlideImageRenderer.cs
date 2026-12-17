@@ -411,9 +411,9 @@ namespace OfficeIMO.PowerPoint {
             _ => OfficeTextDecorationStyle.Single
         };
 
-        private static OfficeTextDecorationStyle MapStrikeStyle(PowerPointStrikeStyle? style) => style switch {
-            PowerPointStrikeStyle.Double => OfficeTextDecorationStyle.Double,
-            PowerPointStrikeStyle.Single => OfficeTextDecorationStyle.Single,
+        private static OfficeTextDecorationStyle MapStrikeStyle(OfficeTextDecorationStyle? style) => style switch {
+            OfficeTextDecorationStyle.Double => OfficeTextDecorationStyle.Double,
+            OfficeTextDecorationStyle.Single => OfficeTextDecorationStyle.Single,
             _ => OfficeTextDecorationStyle.None
         };
 

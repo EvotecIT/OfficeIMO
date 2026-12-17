@@ -47,7 +47,7 @@ internal static class RecordReadSmoke {
         foreach (bool readFirst in new[] { false, true }) {
             using var hiddenDocument = ExcelDocument.Create();
             ExcelTable hidden = hiddenDocument.AddSheet("Hidden").AddTable(expected,
-                new OfficeIMO.OfficeTableOptions { IncludeHeaders = false });
+                new OfficeIMO.OfficeTableOptions { IncludeHeaderRow = false });
             if (readFirst && !hidden.RowsAs<Row>().SequenceEqual(expected)) {
                 throw new InvalidOperationException("Materializing a headerless table lost its native column schema.");
             }

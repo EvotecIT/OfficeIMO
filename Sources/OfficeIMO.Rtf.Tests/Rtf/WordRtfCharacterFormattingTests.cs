@@ -58,7 +58,7 @@ public class WordRtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Double_Strike_And_Caps_Effects() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph.AddText("Double").DoubleStrikethrough();
+        paragraph.AddText("Double").StrikethroughStyle(OfficeTextDecorationStyle.Double);
         paragraph.AddText("Caps").Capitalization(OfficeCapitalization.AllCaps);
         paragraph.AddText("Small").SmallCaps();
         paragraph.AddText("Plain");
@@ -82,7 +82,7 @@ public class WordRtfCharacterFormattingTests {
     public void Rtf_To_Word_Bridge_Carries_Double_Strike_And_Caps_Effects() {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("Double").DoubleStrikethrough();
+        paragraph.AddText("Double").StrikethroughStyle(OfficeTextDecorationStyle.Double);
         paragraph.AddText("Caps").CapsStyle(RtfCapsStyle.Caps);
         paragraph.AddText("Small").CapsStyle(RtfCapsStyle.SmallCaps);
         paragraph.AddText("Plain");

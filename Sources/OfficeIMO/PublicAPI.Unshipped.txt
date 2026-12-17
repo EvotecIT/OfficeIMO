@@ -30,8 +30,14 @@
 *REMOVED*OfficeIMO.OfficeConversionOptions.ReaderPdf.get -> OfficeIMO.Pdf.PdfProjectionOptions?
 *REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.get -> OfficeIMO.IOfficeConversionSettings?
 *REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.set -> void
+*REMOVED*OfficeIMO.OfficeExcelValidationOptions.Capability.get -> OfficeIMO.Excel.ExcelPreflightCapability[]?
+*REMOVED*OfficeIMO.OfficeExcelValidationOptions.Capability.set -> void
 *REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.get -> long
 *REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.set -> void
+*REMOVED*OfficeIMO.OfficePdfValidationOptions.Capability.get -> OfficeIMO.Pdf.PdfPreflightCapability[]?
+*REMOVED*OfficeIMO.OfficePdfValidationOptions.Capability.set -> void
+*REMOVED*OfficeIMO.OfficePdfValidationOptions.ExternalValidation.get -> OfficeIMO.Pdf.PdfExternalValidationResult![]?
+*REMOVED*OfficeIMO.OfficePdfValidationOptions.ExternalValidation.set -> void
 *REMOVED*static OfficeIMO.OfficeConverter.Analyze(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination) -> OfficeIMO.OfficeConversionReport!
@@ -154,6 +160,8 @@ OfficeIMO.OfficeAccessibilityOptions.Password.set -> void
 OfficeIMO.OfficeAccessibilityOptions.OfficeAccessibilityOptions() -> void
 OfficeIMO.OfficeConversionOptions.WordPdf.get -> OfficeIMO.Word.Pdf.WordPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.PlainTextPdf.set -> void
+OfficeIMO.OfficePdfValidationOptions.ExternalValidationResults.get -> OfficeIMO.Pdf.PdfExternalValidationResult![]?
+OfficeIMO.OfficePdfValidationOptions.ExternalValidationResults.set -> void
 static OfficeIMO.OfficeBatchReport.Load(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeBatchReport!
 OfficeIMO.OfficeAccessibilityOptions.Profile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
 OfficeIMO.OfficeBatchReport.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
@@ -164,6 +172,8 @@ OfficeIMO.OfficeConversionOptions.HtmlPdf.set -> void
 OfficeIMO.OfficeConversionOptions.MarkdownPdf.set -> void
 OfficeIMO.OfficeAccessibilityOptions.Profile.set -> void
 OfficeIMO.OfficeConversionOptions.WordPdf.set -> void
+OfficeIMO.OfficePdfValidationOptions.Capabilities.get -> OfficeIMO.Pdf.PdfPreflightCapability[]?
+OfficeIMO.OfficePdfValidationOptions.Capabilities.set -> void
 static OfficeIMO.OfficeDocument.InspectAccessibility(object! document, OfficeIMO.OfficeAccessibilityOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeAccessibilityReport!
 OfficeIMO.OfficeAccessibilityOptions
 OfficeIMO.OfficeConversionOptions.HtmlPdf.get -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions?
@@ -171,6 +181,8 @@ static OfficeIMO.OfficeBatchOptions.Load(string! path, System.Threading.Cancella
 OfficeIMO.OfficeConversionOptions.PlainTextPdf.get -> OfficeIMO.Pdf.PdfTextImportOptions?
 OfficeIMO.OfficeConversionOptions.MarkdownPdf.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.ExcelPdf.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions?
+OfficeIMO.OfficeExcelValidationOptions.Capabilities.get -> OfficeIMO.Excel.ExcelPreflightCapability[]?
+OfficeIMO.OfficeExcelValidationOptions.Capabilities.set -> void
 static OfficeIMO.OfficeConverter.GetExtension(OfficeIMO.OfficeDocumentFormat format) -> string!
 static OfficeIMO.OfficeConverter.GetFormat(string! extension) -> OfficeIMO.OfficeDocumentFormat
 static OfficeIMO.OfficeBatchReport.ToItemEventJson(OfficeIMO.OfficeBatchItemReport! item) -> string!

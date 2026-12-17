@@ -20,8 +20,8 @@ namespace OfficeIMO.Word {
             List<List<OfficeXmlNode>> toggleSources = ToggleSources(paragraph);
             Bold = StyleToggle(toggleSources, "b");
             Italic = StyleToggle(toggleSources, "i");
-            Strike = StyleToggle(toggleSources, "strike");
-            DoubleStrike = Toggle(run, "dstrike");
+            StrikethroughStyle = Toggle(run, "dstrike") ? OfficeTextDecorationStyle.Double
+                : StyleToggle(toggleSources, "strike") ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             Hidden = StyleToggle(toggleSources, "vanish");
             bool caps = StyleToggle(toggleSources, "caps");
             bool smallCaps = StyleToggle(toggleSources, "smallCaps");
@@ -77,10 +77,9 @@ namespace OfficeIMO.Word {
         public OfficeTextDecorationStyle? UnderlineStyle { get; }
 
         /// <summary>Whether the text is struck through.</summary>
-        public bool Strike { get; }
-
-        /// <summary>Whether the text is struck through twice.</summary>
-        public bool DoubleStrike { get; }
+        public bool Strikethrough => StrikethroughStyle != OfficeTextDecorationStyle.None;
+        /// <summary>Resolved strike-through pattern.</summary>
+        public OfficeTextDecorationStyle StrikethroughStyle { get; }
 
         /// <summary>Whether the text is hidden.</summary>
         public bool Hidden { get; }

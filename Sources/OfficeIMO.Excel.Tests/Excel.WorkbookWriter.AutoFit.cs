@@ -212,7 +212,7 @@ public class StreamingAutoFitTests {
         int enumerations = 0;
         bool disposed = false;
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            AutoFit = true, SharedStrings = false, IncludeHeaders = headers, CreateTable = headers,
+            AutoFit = true, SharedStrings = false, IncludeHeaderRow = headers, CreateTable = headers,
             IncludeCellReferences = false, RequireStreaming = true
         }, leaveOpen: true)) {
             var result = await writer.WriteTable("Async", Rows(), new[] { "Number", "Text" }, (row, value) => row.Write(value[0]).Write(value[1]));

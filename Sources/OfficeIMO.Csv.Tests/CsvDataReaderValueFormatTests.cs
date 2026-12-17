@@ -22,7 +22,7 @@ public sealed class CsvDataReaderValueFormatTests {
     public void TypedColumnsMatchObjectColumns(string? dateTimeFormat, bool useUtc, string? nullValue) {
         DataTable table = CreateTable();
         var options = new CsvSaveOptions {
-            IncludeHeader = true,
+            IncludeHeaderRow = true,
             Culture = CultureInfo.InvariantCulture,
             DateTimeFormat = dateTimeFormat,
             ConvertToUtc = useUtc,
@@ -49,7 +49,7 @@ public sealed class CsvDataReaderValueFormatTests {
         table.Rows.Add(1);
         table.Rows.Add(2);
         var options = new CsvSaveOptions {
-            IncludeHeader = false,
+            IncludeHeaderRow = false,
             Culture = CultureInfo.InvariantCulture,
             NullValue = "\uD800",
             Encoding = new UTF8Encoding(false, true)

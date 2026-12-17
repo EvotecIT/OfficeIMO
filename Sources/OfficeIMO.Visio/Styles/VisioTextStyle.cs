@@ -37,12 +37,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Whether text is italic.</summary>
         public bool? Italic { get; set; }
 
-        /// <summary>Whether text is underlined. This compatibility property maps to a single underline.</summary>
+        /// <summary>Whether text is underlined. Enabling preserves a selected pattern.</summary>
         public bool? Underline {
             get => _underlineStyle.HasValue ? _underlineStyle.Value != OfficeTextDecorationStyle.None : (bool?)null;
-            set => _underlineStyle = value.HasValue
-                ? value.Value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None
-                : (OfficeTextDecorationStyle?)null;
+            set {
+                if (value != true || Underline != true)
+                    UnderlineStyle = value.HasValue
+                        ? value.Value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None
+                        : (OfficeTextDecorationStyle?)null;
+            }
         }
 
         /// <summary>Native underline variant. Visio supports none, single, and double.</summary>
@@ -54,12 +57,15 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        /// <summary>Whether text has strikethrough. This compatibility property maps to a single strike line.</summary>
+        /// <summary>Whether text has strikethrough. Enabling preserves a selected pattern.</summary>
         public bool? Strikethrough {
             get => _strikethroughStyle.HasValue ? _strikethroughStyle.Value != OfficeTextDecorationStyle.None : (bool?)null;
-            set => _strikethroughStyle = value.HasValue
-                ? value.Value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None
-                : (OfficeTextDecorationStyle?)null;
+            set {
+                if (value != true || Strikethrough != true)
+                    StrikethroughStyle = value.HasValue
+                        ? value.Value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None
+                        : (OfficeTextDecorationStyle?)null;
+            }
         }
 
         /// <summary>Native strikethrough variant. Visio supports none, single, and double.</summary>

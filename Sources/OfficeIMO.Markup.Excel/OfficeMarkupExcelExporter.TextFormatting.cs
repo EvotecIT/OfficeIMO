@@ -11,7 +11,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var fontColor = GetAttribute(attributes,
             "color", "font-color", "fontColor", "text-color", "textColor", "textcolor");
         if (!string.IsNullOrWhiteSpace(fontColor)) {
-            sheet.Cell(row, column).FontColor(OfficeColor.Parse(fontColor!));
+            sheet.Cell(row, column).Color(OfficeColor.Parse(fontColor!));
         }
 
         var fontName = GetAttribute(attributes, "font", "font-name", "fontName", "font-family", "fontFamily");

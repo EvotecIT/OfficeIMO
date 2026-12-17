@@ -255,14 +255,14 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(workbookPath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
+                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().Color(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
                 summary.Range("A1:B1").Merge();
                 summary.Cell(2, 1).Value("Metric").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(2, 2).Value("Value").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(2, 3).Value("Status").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(3, 1).Value("Revenue");
                 summary.Cell(3, 2).Value(12345.6).NumberFormat("\"$\"#,##0.00");
-                summary.Cell(3, 3).Value("On track").FontColor(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
+                summary.Cell(3, 3).Value("On track").Color(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
                 summary.Cell(4, 1).Value("Margin");
                 summary.Cell(4, 2).Value(0.257).NumberFormat("0.0%");
                 summary.SetHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });

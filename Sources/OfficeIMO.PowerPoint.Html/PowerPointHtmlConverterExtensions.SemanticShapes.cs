@@ -87,7 +87,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             run, paragraphs[0], cell.TextListStyleElement, cell.TextMasterStyleElement, tableTextStyles);
         return effective.Bold == true || effective.Italic == true
             || effective.UnderlineStyle is { } underline && underline != PptCore.PowerPointUnderlineStyle.None
-            || effective.StrikeStyle is { } strike && strike != PptCore.PowerPointStrikeStyle.None
+            || effective.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None
             || effective.Capitalization is { } capitalization && capitalization != OfficeCapitalization.None
             || effective.BaselinePercent.HasValue
             || effective.FontSizePoints.HasValue || !string.IsNullOrWhiteSpace(effective.FontName)
@@ -190,7 +190,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         AppendPowerPointDecorationStart(body, "underline", GetPowerPointUnderlineCssStyle(effective.UnderlineStyle?.ToOfficeStyle()));
         AppendPowerPointDecorationStart(body, "line-through", GetPowerPointStrikeCssStyle(effective.StrikeStyle));
         body.Append(OfficeHtmlText.Escape(text ?? run.Text));
-        AppendPowerPointDecorationEnd(body, effective.StrikeStyle.HasValue && effective.StrikeStyle.Value != PptCore.PowerPointStrikeStyle.None);
+        AppendPowerPointDecorationEnd(body, effective.StrikeStyle.HasValue && effective.StrikeStyle.Value != OfficeTextDecorationStyle.None);
         AppendPowerPointDecorationEnd(body, effective.UnderlineStyle.HasValue && effective.UnderlineStyle.Value != PptCore.PowerPointUnderlineStyle.None);
         if (hyperlink.Length > 0) body.Append("</a>");
     }
@@ -207,9 +207,9 @@ public static partial class PowerPointHtmlConverterExtensions {
             _ => "solid"
         };
 
-    private static string? GetPowerPointStrikeCssStyle(PptCore.PowerPointStrikeStyle? strike) => strike switch {
-        PptCore.PowerPointStrikeStyle.Double => "double",
-        PptCore.PowerPointStrikeStyle.Single => "solid",
+    private static string? GetPowerPointStrikeCssStyle(OfficeTextDecorationStyle? strike) => strike switch {
+        OfficeTextDecorationStyle.Double => "double",
+        OfficeTextDecorationStyle.Single => "solid",
         _ => null
     };
 

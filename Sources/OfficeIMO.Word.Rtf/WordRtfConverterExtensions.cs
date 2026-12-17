@@ -606,8 +606,7 @@ public static partial class WordRtfConverterExtensions {
         destination.Bold = source.Bold;
         destination.Italic = source.Italic;
         destination.UnderlineStyle = source.UnderlineStyle;
-        destination.Strikethrough = source.Strikethrough;
-        destination.DoubleStrikethrough = source.DoubleStrikethrough;
+        destination.StrikethroughStyle = source.StrikethroughStyle;
         destination.DirectHidden = source.DirectHidden;
         destination.Outline = source.Outline;
         destination.Shadow = source.Shadow;
@@ -1027,10 +1026,8 @@ public static partial class WordRtfConverterExtensions {
             linkedHyperlink.Anchor = field.HyperlinkField!.SubAddress;
         }
         string? targetFrameValue = field.HyperlinkField?.TargetFrame;
-        if (linkedHyperlink != null &&
-            !string.IsNullOrEmpty(targetFrameValue) &&
-            Enum.TryParse<WordHyperlinkTargetFrame>(targetFrameValue, true, out WordHyperlinkTargetFrame targetFrame)) {
-            linkedHyperlink.TargetFrame = targetFrame;
+        if (linkedHyperlink != null && !string.IsNullOrEmpty(targetFrameValue)) {
+            linkedHyperlink.TargetFrame = targetFrameValue;
         }
     }
 

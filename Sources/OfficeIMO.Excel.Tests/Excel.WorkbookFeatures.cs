@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests
                 sheet.Range("D1:E1").Merge().Unmerge();
                 sheet.Cell(6, 1).RichText(
                     new ExcelRichTextRun("Strong") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") },
-                    ExcelRichTextRun.Plain(" text"));
+                    new ExcelRichTextRun(" text"));
 
                 IReadOnlyList<ExcelRichTextRun> runs = sheet.Cell(6, 1).GetRichText();
                 Assert.Equal(2, runs.Count);

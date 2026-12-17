@@ -26,7 +26,7 @@ public sealed class CsvDataReaderFailureStateTests {
             : source == 2 ? "Id,Name\n\"10\",\"kept\"\n20\n30,later\n"
             : "Id,Name\n10,kept\n20\n30,later\n";
         var options = new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict };
-        if (source == 1) options.Header = new[] { "Id", "Name" };
+        if (source == 1) options.Headers = new[] { "Id", "Name" };
         if (source == 3) {
             options.Progress = new SyncProgress<CsvProgress>(_ => { });
             options.ProgressReportInterval = 1;

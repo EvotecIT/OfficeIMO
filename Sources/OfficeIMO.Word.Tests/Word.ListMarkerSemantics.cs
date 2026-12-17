@@ -649,7 +649,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
-        table.ColumnWidth = new List<int> { 3600 }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
+        table.ColumnWidths = new List<int> { 3600 }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Paragraphs[0].Text = "Plain cell line";
         for (int index = 1; index <= 14; index++) {
@@ -681,7 +681,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         outer.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
-        outer.ColumnWidth = new List<int> { 3600 }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
+        outer.ColumnWidths = new List<int> { 3600 }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
         WordTableCell cell = outer.Rows[0].Cells[0];
         WordParagraph before = cell.Paragraphs[0];
         before.Text = "BeforeNested " + string.Join(" ", Enumerable.Repeat("wrapped", 8));

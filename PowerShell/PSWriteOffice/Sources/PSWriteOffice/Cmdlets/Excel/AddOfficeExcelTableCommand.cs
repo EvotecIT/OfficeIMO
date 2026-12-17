@@ -239,7 +239,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
         ExcelTable? created = null;
         string range;
         if (NoTable) { sheet.WriteData(table, StartRow, StartColumn, includeHeaders: !NoHeader); range = ExcelA1.CellReference(StartRow, StartColumn) + ":" + ExcelA1.CellReference(StartRow + Math.Max(1, table.Rows.Count + (NoHeader ? 0 : 1)) - 1, StartColumn + table.Columns.Count - 1); }
-        else { created = ExcelHostHelpers.AddTable(sheet, table, new ExcelTableOptions { AutoFit = false, IncludeHeaders = !NoHeader, Name = resolvedName, Style = NoStyle ? ExcelTableStyle.None : Style, IncludeAutoFilter = !NoAutoFilter }, StartRow, StartColumn); range = created.Range!; }
+        else { created = ExcelHostHelpers.AddTable(sheet, table, new ExcelTableOptions { AutoFit = false, IncludeHeaderRow = !NoHeader, Name = resolvedName, Style = NoStyle ? ExcelTableStyle.None : Style, IncludeAutoFilter = !NoAutoFilter }, StartRow, StartColumn); range = created.Range!; }
         if (created != null) ExcelTableStyleOptionService.Apply(
             sheet,
             range,

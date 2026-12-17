@@ -182,6 +182,9 @@ internal static partial class RtfSemanticReader {
                 case "qr":
                     state.Alignment = OfficeAlignment.Right;
                     return;
+                case "qd":
+                    state.Alignment = OfficeAlignment.Distribute;
+                    return;
                 case "qj":
                     state.Alignment = OfficeAlignment.Justify;
                     return;
@@ -277,9 +280,11 @@ internal static partial class RtfSemanticReader {
                     return;
                 case "strike":
                     state.Strikethrough = !control.HasParameter || control.Parameter != 0;
+                    if (state.Strikethrough) state.DoubleStrikethrough = false;
                     return;
                 case "striked":
                     state.DoubleStrikethrough = !control.HasParameter || control.Parameter != 0;
+                    if (state.DoubleStrikethrough) state.Strikethrough = false;
                     return;
                 case "caps":
                     state.CapsStyle = !control.HasParameter || control.Parameter != 0 ? RtfCapsStyle.Caps : RtfCapsStyle.None;

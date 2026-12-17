@@ -117,7 +117,7 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
             ImageExportMode = ImageExportMode,
             MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,
             ImageSourceResolver = ImageSourceResolver,
-            Encoding = Encoding
+            Encoding = Encoding is { IsReadOnly: false } ? (System.Text.Encoding)Encoding.Clone() : Encoding
         };
         CopyOutputOptionsTo(copy);
         return copy;

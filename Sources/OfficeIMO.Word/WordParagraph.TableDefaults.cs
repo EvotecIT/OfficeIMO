@@ -11,13 +11,7 @@ public partial class WordParagraph {
         if (!cell.IsModel("tc") || cell.ModelChildren("p").Count() != 1 || cell.ModelChildren("tbl").Any()) return;
         OfficeXmlNode table = cell.Ancestor(W, "tbl");
         if (table.ModelChild("tblPr").ModelChild("tblStyle").Attribute(W, "val") != "OfficeIMOModern") return;
-        WordParagraphAlignment alignment = _document.EffectiveCreationTheme.TableStyle.NumberAlignment switch {
-            OfficeAlignment.Right => WordParagraphAlignment.Right,
-            OfficeAlignment.Center => WordParagraphAlignment.Center,
-            OfficeAlignment.Start => WordParagraphAlignment.Start,
-            OfficeAlignment.End => WordParagraphAlignment.End,
-            _ => WordParagraphAlignment.Left
-        };
+        WordParagraphAlignment alignment = WordTextFormattingMaps.ToWord(_document.EffectiveCreationTheme.TableStyle.NumberAlignment, null);
         bool numeric = WordNumericText.IsNumber(Text);
         OfficeXmlNode properties = paragraph.ModelChild("pPr");
         if (numeric && properties.ModelChild("jc").IsNone && properties.ModelChild("pStyle").IsNone && paragraph.ModelChildren("r").Count() == 1)

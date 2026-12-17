@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 1).Bold(true);
                     summary.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 3).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 3).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.ColumnWidth(1, ExcelColumnWidth.Characters(20));
                     // Row 3 stays free for the totals row that SetTableTotals adds below the table.
                     summary.Cell(4, 1).Value("First line\nSecond line");
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
 
                     sheet.Cell(2, 1).Value(12.34d);
                     sheet.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    sheet.Cell(2, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    sheet.Cell(2, 1).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     sheet.Cell(2, 1).Bold(true);
                     sheet.Cell(2, 1).Italic(true);
                     sheet.Cell(2, 1).Underline(true);
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
 
                     sheet.Cell(3, 1).Value("First line\nSecond line");
                     sheet.Range(3, 1, 3, 1).WrapText(); sheet.ColumnWidth(1, ExcelColumnWidth.Characters(20));
-                    sheet.Cell(3, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#445566"));
+                    sheet.Cell(3, 1).Color(global::OfficeIMO.OfficeColor.Parse("#445566"));
                     sheet.Cell(3, 1).Bold(true);
                     sheet.Cell(3, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
 
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
                     summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                     summary.Cell(2, 2).Bold(true);
                     summary.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 6).FontColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 6).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.ColumnWidth(2, ExcelColumnWidth.Characters(20));
                     summary.Cell(3, 2).Value("Wrapped\nRow");
                     summary.Range(3, 2, 3, 2).WrapText(); summary.ColumnWidth(2, ExcelColumnWidth.Characters(20));

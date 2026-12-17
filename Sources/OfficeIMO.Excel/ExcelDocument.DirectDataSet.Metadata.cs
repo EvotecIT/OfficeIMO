@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
 
             var sheetModel = candidate.Model.Sheets[0];
             if (!sheetModel.HasTable
-                || !sheetModel.IncludeHeaders
+                || !sheetModel.IncludeHeaderRow
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)) {
                 return false;
@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel {
             return sheetModel.HasTable
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)
-                || sheetModel.IncludeHeaders != includeHeaders;
+                || sheetModel.IncludeHeaderRow != includeHeaders;
         }
 
         private bool TryUpdateDeferredDirectWorksheetMetadata(
@@ -542,7 +542,7 @@ namespace OfficeIMO.Excel {
             }
 
             var sheetModel = candidate.Model.Sheets[0];
-            if (!sheetModel.IncludeHeaders
+            if (!sheetModel.IncludeHeaderRow
                 || !sheetModel.Table.HasKnownRowCount
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !TryGetDirectTabularSaveCandidateRange(sheet, out string usedRange)
@@ -575,7 +575,7 @@ namespace OfficeIMO.Excel {
             var sourceModel = candidate?.IsValid == true ? candidate.Model : _materializedDirectDataSetFastSaveModel;
             var sheetModel = sourceModel?.Sheets.FirstOrDefault(item => string.Equals(item.SheetName, sheet.Name, StringComparison.Ordinal));
             if (sheetModel == null
-                || !sheetModel.IncludeHeaders
+                || !sheetModel.IncludeHeaderRow
                 || column <= 0
                 || column > sheetModel.Table.ColumnCount
                 || !sheetModel.Table.HasKnownRowCount
@@ -645,7 +645,7 @@ namespace OfficeIMO.Excel {
             }
 
             var sheetModel = sourceModel.Sheets.FirstOrDefault(item => string.Equals(item.SheetName, sheet.Name, StringComparison.Ordinal));
-            if (sheetModel == null || !sheetModel.IncludeHeaders) {
+            if (sheetModel == null || !sheetModel.IncludeHeaderRow) {
                 return false;
             }
 
@@ -786,7 +786,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!sheetModel.IncludeHeaders || startRow != 1 || startColumn <= 0) {
+                if (!sheetModel.IncludeHeaderRow || startRow != 1 || startColumn <= 0) {
                     return false;
                 }
 

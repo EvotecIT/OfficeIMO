@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var invoice = document.AddSheet("Invoice");
-                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 invoice.Cell(2, 1).Value("Customer: {{Customer.Name}}");
 
                 var summary = document.AddSheet("Summary");
@@ -203,8 +203,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 sheet.Cell(2, 1).Value("{{Name}}");
                 sheet.Cell(2, 2).Value("{{Amount:currency}}");
                 sheet.Cell(3, 1).Value("Footer");
@@ -820,7 +820,7 @@ namespace OfficeIMO.Tests {
 
             using (var seed = ExcelDocument.Create()) {
                 var seedSheet = seed.AddSheet("Region Template");
-                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 seedSheet.Cell(2, 1).Value("Owner");
                 seedSheet.Cell(2, 2).Value("{{Owner}}");
                 seedSheet.Cell(3, 1).Value("Amount");

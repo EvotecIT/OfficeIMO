@@ -87,7 +87,7 @@ public class RtfHtmlCharacterFormatTests {
         RtfDocument document = RtfDocument.Create();
         int dark = document.AddColor(12, 34, 56);
         document.AddParagraph().AddText("Flag")
-            .Underline(OfficeTextDecorationStyle.DotDotDashHeavy)
+            .UnderlineStyle(OfficeTextDecorationStyle.DotDotDashHeavy)
             .UnderlineColor(dark);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
@@ -107,8 +107,8 @@ public class RtfHtmlCharacterFormatTests {
 
         RtfParagraph paragraph = Assert.Single(document.Paragraphs);
         RtfRun doubled = paragraph.Runs.Single(run => run.Text == "Double");
-        Assert.True(doubled.DoubleStrikethrough);
-        Assert.False(doubled.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, doubled.StrikethroughStyle);
+        Assert.True(doubled.Strikethrough);
 
         RtfRun plain = paragraph.Runs.Single(run => run.Text == " Plain");
         Assert.False(plain.Strikethrough);
@@ -118,22 +118,22 @@ public class RtfHtmlCharacterFormatTests {
         Assert.Contains(@"\striked Double\striked0", rtf, StringComparison.Ordinal);
 
         RtfRun roundTripDoubled = RtfDocument.Parse(rtf).Paragraphs[0].Runs.Single(run => run.Text == "Double");
-        Assert.True(roundTripDoubled.DoubleStrikethrough);
-        Assert.False(roundTripDoubled.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, roundTripDoubled.StrikethroughStyle);
+        Assert.True(roundTripDoubled.Strikethrough);
     }
 
     [Fact]
     public void RtfDocument_ToHtml_Renders_Double_Strike() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Double").DoubleStrikethrough();
+        document.AddParagraph().AddText("Double").StrikethroughStyle(OfficeTextDecorationStyle.Double);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
         Assert.Equal("<p><span style=\"text-decoration-line:line-through;text-decoration-style:double;--officeimo-rtf-strike-style:double;\">Double</span></p>", html);
 
         RtfRun roundTripDoubled = HtmlConversionDocument.Parse(html).ToRtf().Paragraphs[0].Runs.Single(run => run.Text == "Double");
-        Assert.True(roundTripDoubled.DoubleStrikethrough);
-        Assert.False(roundTripDoubled.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, roundTripDoubled.StrikethroughStyle);
+        Assert.True(roundTripDoubled.Strikethrough);
     }
 
     [Fact]

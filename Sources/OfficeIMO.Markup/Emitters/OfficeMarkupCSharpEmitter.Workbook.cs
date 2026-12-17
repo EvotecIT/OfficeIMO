@@ -97,7 +97,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
             }
 
             if (!string.IsNullOrWhiteSpace(fontColor)) {
-                sb.AppendLine($"{subject}.FontColor(OfficeIMO.OfficeColor.Parse({CsString(fontColor!)}));");
+                sb.AppendLine($"{subject}.Color(OfficeIMO.OfficeColor.Parse({CsString(fontColor!)}));");
             }
 
             if (!string.IsNullOrWhiteSpace(bold) && IsTruthy(bold!)) {

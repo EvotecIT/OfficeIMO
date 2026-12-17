@@ -43,7 +43,7 @@ public static partial class ExcelDataConversions {
         }
 
         CheckStart(startRow, startColumn);
-        bool headers = !(DataFormats.IsTable(format) && options?.CsvReader is { HasHeaderRow: false } && options.CsvReader.Header is null);
+        bool headers = !(DataFormats.IsTable(format) && options?.CsvReader is { HasHeaderRow: false } && options.CsvReader.Headers is null);
         Stream? spooled = null;
         try {
             if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken, format, options);

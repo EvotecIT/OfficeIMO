@@ -46,7 +46,7 @@ public sealed partial class WordPaperStyle {
         int[] widths = AllocateHeaderWidths(available, minima, weights);
         // Keep the serialized preferred width, fixed layout, grid and every row in agreement.
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)available * 635));
-        table.ColumnWidth = widths.Select(width => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)width * 635))).ToList();
+        table.ColumnWidths = widths.Select(width => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)width * 635))).ToList();
         WordXmlEdits.ReplaceChild(table.PropertiesNode(), "tblLayout", WTblPrView.Order).SetAttribute(W, "type", "fixed");
         table.RefreshGrid();
     }

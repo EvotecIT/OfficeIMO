@@ -5834,7 +5834,7 @@ namespace OfficeIMO.Tests {
                     paragraph.AddText("under ").UnderlineStyle(OfficeTextDecorationStyle.Single);
                     paragraph.AddText("sized ").FontSize(global::OfficeIMO.OfficeLength.Points(14));
                     paragraph.AddText("strike ").Strikethrough();
-                    paragraph.AddText("double ").DoubleStrikethrough();
+                    paragraph.AddText("double ").StrikethroughStyle(OfficeTextDecorationStyle.Double);
                     paragraph.AddText("outline ").Outline();
                     paragraph.AddText("shadow ").Shadow();
                     paragraph.AddText("emboss ").Emboss();

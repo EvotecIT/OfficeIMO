@@ -12,7 +12,7 @@ public partial class Word {
     public void HandoffAndRoundTrip_RefreshesTheDerivedGridOfALoadedTable() {
         using var fixture = WordDocument.Create();
         WordTable fixtureTable = fixture.AddTable(1, 2);
-        fixtureTable.ColumnWidth = new List<WordTableWidth?> {
+        fixtureTable.ColumnWidths = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(60)),
             WordTableWidth.Length(OfficeLength.Points(60))
         };

@@ -30,7 +30,7 @@ public class ExcelXStringPersistenceTests {
         using var saved = new MemoryStream();
         if (route == "Inline" || route == "Utf8") {
             using var writer = ExcelDocument.CreateWriter(saved, new ExcelWriterOptions {
-                IncludeHeaders = false, CreateTable = false, SharedStrings = false
+                IncludeHeaderRow = false, CreateTable = false, SharedStrings = false
             }, leaveOpen: true);
             writer.WriteTable("Text", Literals, new[] { "Value" }, (row, item) => {
 #if NET8_0_OR_GREATER

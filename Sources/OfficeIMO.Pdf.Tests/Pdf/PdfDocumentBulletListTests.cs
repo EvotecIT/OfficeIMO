@@ -147,7 +147,7 @@ public class PdfDocumentBulletListTests {
 
         runs[0] = PdfTextRun.Create("Mutated");
         runs.Add(PdfTextRun.Create(" Late"));
-        items[0] = PdfListItem.Plain("Late item");
+        items[0] = new PdfListItem("Late item");
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
         string text = pdf.GetPage(1).Text;
@@ -161,8 +161,8 @@ public class PdfDocumentBulletListTests {
     public void RichBullets_CanAnchorBookmarksOnListItems() {
         byte[] bytes = PdfDocument.Create()
             .RichBullets(new[] {
-                PdfListItem.Plain("Bookmarked bullet", "BulletAnchor"),
-                PdfListItem.Rich(new[] { PdfTextRun.Create("Second bookmarked bullet") }, "SecondBulletAnchor")
+                new PdfListItem("Bookmarked bullet", "BulletAnchor"),
+                new PdfListItem(new[] { PdfTextRun.Create("Second bookmarked bullet") }, "SecondBulletAnchor")
             })
             .Paragraph(p => p.AddBookmarkLink("Jump to second bullet", "SecondBulletAnchor", contents: "List bookmark jump"))
             .ToBytes();
@@ -186,8 +186,8 @@ public class PdfDocumentBulletListTests {
     public void RichListItems_CanRenderExplicitMarkers() {
         byte[] bytes = PdfDocument.Create()
             .RichNumbered(new[] {
-                PdfListItem.Plain("Alpha item", marker: "a)"),
-                PdfListItem.Plain("Roman item", marker: "iv)")
+                new PdfListItem("Alpha item", marker: "a)"),
+                new PdfListItem("Roman item", marker: "iv)")
             })
             .ToBytes();
 

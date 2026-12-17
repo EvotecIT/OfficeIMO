@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("10/90 percent widths");
             var tPct = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             tPct.Width = WordTableWidth.Percent(100); // 100%
-            tPct.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(90) };
+            tPct.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(90) };
             // Content rows
             tPct.Rows[0].Cells[0].AddParagraph("10%", true);
             tPct.Rows[0].Cells[1].AddParagraph("90%", true);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("DXA widths (sum smaller than container)");
             var tDxaSmall = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             tDxaSmall.Width = WordTableWidth.Percent(100); // 100%
-            tDxaSmall.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(120)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(120)) };
+            tDxaSmall.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(120)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(120)) };
             // Content rows
             tDxaSmall.Rows[0].Cells[0].AddParagraph("Left", true);
             tDxaSmall.Rows[0].Cells[1].AddParagraph("Right", true);
@@ -60,7 +60,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("30/70 (percent)");
             var t3070Pct = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             t3070Pct.Width = WordTableWidth.Percent(100); // 100%
-            t3070Pct.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
+            t3070Pct.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
             // Content rows
             t3070Pct.Rows[0].Cells[0].AddParagraph("30%", true);
             t3070Pct.Rows[0].Cells[1].AddParagraph("70%", true);
@@ -70,7 +70,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("30/70 (DXA equivalent)");
             var t3070Dxa = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             t3070Dxa.Width = WordTableWidth.Percent(100); // 100%
-            t3070Dxa.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(150)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(350)) };
+            t3070Dxa.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(150)), WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(350)) };
             // Content rows
             t3070Dxa.Rows[0].Cells[0].AddParagraph("~30% (DXA)", true);
             t3070Dxa.Rows[0].Cells[1].AddParagraph("~70% (DXA)", true);
@@ -89,7 +89,7 @@ namespace OfficeIMO.Examples.Word {
             tMergeTrueAuto.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             tMergeTrueAuto.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             for (int i = 0; i < 4; i++) tMergeTrueAuto.Rows[1].Cells[i].AddParagraph($"C{i+1}", true);
-            tMergeTrueAuto.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(20), WordTableWidth.Percent(20), WordTableWidth.Percent(50) };
+            tMergeTrueAuto.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(20), WordTableWidth.Percent(20), WordTableWidth.Percent(50) };
 
             // 4b) AutoFit to Window (100%) — same content, full width
             doc.AddParagraph().AddText("Merged header (true) — AutoFit to Window (100%)");
@@ -102,13 +102,13 @@ namespace OfficeIMO.Examples.Word {
             tMergeTrueFit.Rows[0].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             tMergeTrueFit.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             for (int i = 0; i < 4; i++) tMergeTrueFit.Rows[1].Cells[i].AddParagraph($"C{i+1}", true);
-            tMergeTrueFit.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(20), WordTableWidth.Percent(20), WordTableWidth.Percent(50) };
+            tMergeTrueFit.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(10), WordTableWidth.Percent(20), WordTableWidth.Percent(20), WordTableWidth.Percent(50) };
 
             // 5) Many columns (7) to test rounding (make last column very wide for contrast)
             doc.AddParagraph().AddText("7 columns (percent)");
             var t7 = doc.AddTable(2, 7, WordTableStyle.TableGrid);
             t7.Width = WordTableWidth.Percent(100);
-            t7.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(76) };
+            t7.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(4), WordTableWidth.Percent(76) };
             for (int c = 0; c < 7; c++) t7.Rows[0].Cells[c].AddParagraph($"H{c+1}", true);
             for (int c = 0; c < 7; c++) t7.Rows[1].Cells[c].AddParagraph($"D{c+1}", true);
 
@@ -138,7 +138,7 @@ namespace OfficeIMO.Examples.Word {
             // Use fixed layout at 60% to make Word Online honor the percentage strictly
             tNarrowPct.FixedWidth(60);
             tNarrowPct.Alignment = OfficeHorizontalAlignment.Center;
-            tNarrowPct.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
+            tNarrowPct.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             tNarrowPct.Rows[0].Cells[0].AddParagraph("L", true);
             tNarrowPct.Rows[0].Cells[1].AddParagraph("R", true);
             tNarrowPct.Rows[1].Cells[0].AddParagraph("L", true);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Examples.Word {
             // Build the inner table inside the single cell
             var inner = container.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableGrid);
             inner.FixedWidth(100); // inner 100% of container cell
-            inner.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
+            inner.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             inner.Rows[0].Cells[0].AddParagraph("Inner L", true);
             inner.Rows[0].Cells[1].AddParagraph("Inner R", true);
             inner.Rows[1].Cells[0].AddParagraph("Inner L", true);
@@ -163,7 +163,7 @@ namespace OfficeIMO.Examples.Word {
             var tNarrowPctLeft = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             tNarrowPctLeft.FixedWidth(60); // 60%
             tNarrowPctLeft.Alignment = OfficeHorizontalAlignment.Left;
-            tNarrowPctLeft.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
+            tNarrowPctLeft.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             tNarrowPctLeft.Rows[0].Cells[0].AddParagraph("L", true);
             tNarrowPctLeft.Rows[0].Cells[1].AddParagraph("R", true);
             tNarrowPctLeft.Rows[1].Cells[0].AddParagraph("L", true);
@@ -178,7 +178,7 @@ namespace OfficeIMO.Examples.Word {
             var innerFixed = containerFixed.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableGrid);
             innerFixed.FixedWidth(100); // inner 100% of container cell
             innerFixed.Width = WordTableWidth.Percent(100);
-            innerFixed.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
+            innerFixed.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             innerFixed.Rows[0].Cells[0].AddParagraph("Inner L", true);
             innerFixed.Rows[0].Cells[1].AddParagraph("Inner R", true);
             innerFixed.Rows[1].Cells[0].AddParagraph("Inner L", true);

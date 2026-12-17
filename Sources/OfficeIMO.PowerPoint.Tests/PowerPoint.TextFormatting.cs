@@ -345,6 +345,8 @@ namespace OfficeIMO.Tests {
             paragraph.BulletSize = null;
             Assert.Null(paragraph.BulletSizePercent);
             string beforeFailure = paragraph.ReadFixtureParagraph().OuterXml;
+            Assert.Throws<ArgumentOutOfRangeException>(() => paragraph.SpacingAfter = OfficeLength.Points(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => paragraph.LineSpacing = OfficeLineSpacing.Multiple(1e9));
             Assert.Throws<OverflowException>(() => paragraph.Hanging(global::OfficeIMO.OfficeLength.Emus(int.MinValue)));
             Assert.Equal(beforeFailure, paragraph.ReadFixtureParagraph().OuterXml);
             box.FontSize = global::OfficeIMO.OfficeLength.Inches(0.25);

@@ -11,7 +11,7 @@ public class CsvHeaderNormalizationTests
         var parsed = CsvDocument.Parse("Name,Name,Value\nAlpha,Beta,1\n");
         var row = Assert.Single(parsed.AsEnumerable());
 
-        Assert.Equal(new[] { "Name", "Name_2", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Name_2", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
         Assert.Equal("Beta", row.AsString("Name_2"));
     }
@@ -23,7 +23,7 @@ public class CsvHeaderNormalizationTests
             "Name,Name\nAlpha,Beta\n",
             new CsvLoadOptions { DuplicateHeaderBehavior = CsvDuplicateHeaderBehavior.Preserve });
 
-        Assert.Equal(new[] { "Name", "Name" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Name" }, parsed.Headers);
         Assert.Equal("Alpha", parsed.AsEnumerable().Single().AsString("Name"));
 
         using var reader = parsed.CreateDataReader();
@@ -47,7 +47,7 @@ public class CsvHeaderNormalizationTests
     {
         var parsed = CsvDocument.Parse("Name,Name,Name_2\nAlpha,Beta,Gamma\n");
 
-        Assert.Equal(new[] { "Name", "Name_3", "Name_2" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Name_3", "Name_2" }, parsed.Headers);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class CsvHeaderNormalizationTests
             ",H1,,H2\nAlpha,Beta,Gamma,Delta\n",
             new CsvLoadOptions { GenerateMissingHeaderNames = true });
 
-        Assert.Equal(new[] { "H3", "H1", "H4", "H2" }, parsed.Header);
+        Assert.Equal(new[] { "H3", "H1", "H4", "H2" }, parsed.Headers);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class CsvHeaderNormalizationTests
         var parsed = CsvDocument.Parse("#Fields: date time time\n2026-07-07 10:00 10:01\n", new CsvLoadOptions { Delimiter = ' ' });
         var row = Assert.Single(parsed.AsEnumerable());
 
-        Assert.Equal(new[] { "date", "time", "time_2" }, parsed.Header);
+        Assert.Equal(new[] { "date", "time", "time_2" }, parsed.Headers);
         Assert.Equal("10:00", row.AsString("time"));
         Assert.Equal("10:01", row.AsString("time_2"));
     }

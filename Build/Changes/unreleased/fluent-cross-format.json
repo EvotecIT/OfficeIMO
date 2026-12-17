@@ -1,0 +1,18 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Use consistent fluent text styles, table headers and validation settings. Preserve theme colors, named frames and PowerPoint highlights across conversions. Filter PDF text by crop box, honor worksheet headers, report skipped CSV rows and keep existing records when appending notebook output.",
+  "breaking": [
+    "general/decoration-fluent",
+    "general/table-header-direction",
+    "csv/csv-headers-and-output",
+    "word/word-targets-and-dimensions",
+    "excel/excel-font-resets",
+    "pdf/pdf-list-report",
+    "general/validation-and-destinations",
+    "general/authoring-implementation-types"
+  ]
+}

@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
                         1,
                         sheet.Table.ColumnCount,
                         rowCount,
-                        sheet.IncludeHeaders);
+                        sheet.IncludeHeaderRow);
                     WriteTable(archive, sheet, range);
                 }
 
@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
 
                 int columnCount = sheet.Table.ColumnCount;
                 string[] cellReferencePrefixes = CreateCellReferencePrefixes(columnCount);
-                if (sheet.IncludeHeaders) {
+                if (sheet.IncludeHeaderRow) {
                     const string headerRowReference = "1";
                     writer.Write("<row r=\"1\">");
                     for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
@@ -80,12 +80,12 @@ namespace OfficeIMO.Excel {
                 }
 
                 int rowCount = 0;
-                int maximumDataRows = ExcelA1.MaxRows - (sheet.IncludeHeaders ? 1 : 0);
+                int maximumDataRows = ExcelA1.MaxRows - (sheet.IncludeHeaderRow ? 1 : 0);
                 bool canCancel = ct.CanBeCanceled;
                 bool useBulkRead = ExcelSheet.CanUseBulkDataReaderValues(reader);
                 object?[] values = new object?[columnCount];
                 ExcelTabularRowWriter? declaredRowWriter = declaredStyles == null ? null : ExcelTabularRowWriter.Create(
-                    writer, sheet.IncludeHeaders ? 2 : 1, sheet.IncludeCellReferences, cellReferencePrefixes,
+                    writer, sheet.IncludeHeaderRow ? 2 : 1, sheet.IncludeCellReferences, cellReferencePrefixes,
                     columnWritePlan.StyleAttributes, columnWritePlan.ValueStyleColumns, sheet.UseCellValueNumberFormats,
                     dateTimeOffsetWriteStrategy, dateSystem, sharedStrings: null, declaredStyles);
                 CompactDataReaderRowWriter? typedRowWriter = declaredStyles == null && !sheet.IncludeCellReferences
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                         WriteReferencedDataReaderRow(
                             writer,
                             values,
-                            rowCount + (sheet.IncludeHeaders ? 2 : 1),
+                            rowCount + (sheet.IncludeHeaderRow ? 2 : 1),
                             cellReferencePrefixes,
                             columnWritePlan,
                             sheet.UseCellValueNumberFormats,

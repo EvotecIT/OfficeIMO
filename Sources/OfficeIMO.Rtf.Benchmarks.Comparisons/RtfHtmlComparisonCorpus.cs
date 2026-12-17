@@ -31,7 +31,7 @@ internal static class RtfHtmlComparisonCorpus {
         var accent = global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121);
         for (int index = 0; index < paragraphCount; index++) {
             RtfParagraph paragraph = document.AddParagraph();
-            paragraph.AddText($"Record {index + 1}: ").Bold().ForegroundColor = accent;
+            paragraph.AddText($"Record {index + 1}: ").Bold().Color = accent;
             paragraph.AddText("A deterministic RTF-to-HTML comparison with Unicode ");
             paragraph.AddText(index % 2 == 0 ? "zażółć gęślą jaźń" : "Καλημέρα Привет").Italic();
             paragraph.AddText(" and stable paragraph content.");

@@ -7,8 +7,7 @@ internal static partial class RtfHtmlWriter {
                left.Bold == right.Bold &&
                left.Italic == right.Italic &&
                left.UnderlineStyle == right.UnderlineStyle &&
-               left.Strikethrough == right.Strikethrough &&
-               left.DoubleStrikethrough == right.DoubleStrikethrough &&
+               left.StrikethroughStyle == right.StrikethroughStyle &&
                left.Hidden == right.Hidden &&
                left.Outline == right.Outline &&
                left.Shadow == right.Shadow &&

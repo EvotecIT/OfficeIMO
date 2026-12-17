@@ -70,7 +70,7 @@ public class CsvDocumentBasicsTests
     public void RoundTrip_ToString_ParsesBack()
     {
         var doc = CsvDocument.Create()
-            .Header("Name", "Age", "City");
+            .Headers("Name", "Age", "City");
 
         doc.AddRow("Przemek", 36, "Mikołów")
            .AddRow("Dominika", 30, "Mikołów");
@@ -78,7 +78,7 @@ public class CsvDocumentBasicsTests
         var text = doc.ToString();
         var parsed = CsvDocument.Parse(text);
 
-        Assert.Equal(doc.Header, parsed.Header);
+        Assert.Equal(doc.Headers, parsed.Headers);
         Assert.Equal(2, parsed.AsEnumerable().Count());
         Assert.Equal("Przemek", parsed.AsEnumerable().ElementAt(0).AsString("Name"));
         Assert.Equal(36, parsed.AsEnumerable().ElementAt(0).AsInt32("Age"));
@@ -89,7 +89,7 @@ public class CsvDocumentBasicsTests
     {
         var doc = CsvDocument.Create()
             .Delimiter(';')
-            .Header("Name", "Age");
+            .Headers("Name", "Age");
 
         doc.AddRow("Ala", 10)
            .AddRow("Ola", 12);
@@ -111,7 +111,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions { DetectDelimiter = true });
 
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Field1", "Field2", "Field3" }, parsed.Header);
+        Assert.Equal(new[] { "Field1", "Field2", "Field3" }, parsed.Headers);
         Assert.Equal("5,6,7,8", parsed.AsEnumerable().Single().AsString("Field2"));
     }
 
@@ -197,7 +197,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -210,7 +210,7 @@ public class CsvDocumentBasicsTests
     {
         var doc = CsvDocument.Create()
             .Delimiter(delimiter)
-            .Header("Id", "Value");
+            .Headers("Id", "Value");
 
         doc.AddRow(1, $"hello{delimiter}world");
         var text = doc.ToString();
@@ -248,7 +248,7 @@ public class CsvDocumentBasicsTests
     public void Empty_File_Produces_Empty_Document()
     {
         var parsed = CsvDocument.Parse(string.Empty);
-        Assert.Empty(parsed.Header);
+        Assert.Empty(parsed.Headers);
         Assert.Empty(parsed.AsEnumerable());
     }
 
@@ -257,7 +257,7 @@ public class CsvDocumentBasicsTests
     {
         var csv = "Name,Age\n";
         var parsed = CsvDocument.Parse(csv);
-        Assert.Equal(new[] { "Name", "Age" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Age" }, parsed.Headers);
         Assert.Empty(parsed.AsEnumerable());
     }
 
@@ -287,9 +287,9 @@ public class CsvDocumentBasicsTests
     {
         var parsed = CsvDocument.Parse(
             "Alpha,1\nBeta,2\n",
-            new CsvLoadOptions { Header = new[] { "Name", "Value" } });
+            new CsvLoadOptions { Headers = new[] { "Name", "Value" } });
 
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal(2, parsed.AsEnumerable().Count());
         Assert.Equal("Alpha", parsed.AsEnumerable().ElementAt(0).AsString("Name"));
     }
@@ -302,7 +302,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions { SkipInitialRecords = 2 });
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
     }
 
@@ -318,7 +318,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("1", row.AsString("Value"));
     }
 
@@ -334,7 +334,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -347,7 +347,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions { SkipInitialRecords = 1 });
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -366,7 +366,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
 
-        Assert.Equal(new[] { "date", "time" }, parsed.Header);
+        Assert.Equal(new[] { "date", "time" }, parsed.Headers);
         Assert.Equal("2026-06-25", row.AsString("date"));
         Assert.Equal("12:00", row.AsString("time"));
     }
@@ -379,7 +379,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions());
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -392,7 +392,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions());
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name" }, parsed.Header);
+        Assert.Equal(new[] { "Name" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
     }
 
@@ -405,7 +405,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -418,7 +418,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions());
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -431,7 +431,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions());
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -444,7 +444,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions());
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -458,7 +458,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -472,7 +472,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("A", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -489,7 +489,7 @@ public class CsvDocumentBasicsTests
 
         var rows = parsed.AsEnumerable().ToArray();
         Assert.Equal(',', parsed.Delimiter);
-        Assert.Equal(new[] { "Column1", "Column2", "Column3" }, parsed.Header);
+        Assert.Equal(new[] { "Column1", "Column2", "Column3" }, parsed.Headers);
         Assert.Equal("#a", rows[0].AsString("Column1"));
         Assert.Equal("b", rows[0].AsString("Column2"));
         Assert.Equal("1;2;3", rows[1].AsString("Column1"));
@@ -502,7 +502,7 @@ public class CsvDocumentBasicsTests
             "#Alpha,1\nBeta;2\n",
             new CsvLoadOptions {
                 DetectDelimiter = true,
-                Header = new[] { "Name", "Value" }
+                Headers = new[] { "Name", "Value" }
             });
 
         var rows = parsed.AsEnumerable().ToArray();
@@ -521,7 +521,7 @@ public class CsvDocumentBasicsTests
 
         var rows = parsed.AsEnumerable().ToArray();
         Assert.Equal(',', parsed.Delimiter);
-        Assert.Equal(new[] { "A", "B;C" }, parsed.Header);
+        Assert.Equal(new[] { "A", "B;C" }, parsed.Headers);
         Assert.Equal("#x", rows[0].AsString("A"));
         Assert.Equal("y", rows[0].AsString("B;C"));
         Assert.Equal("1;2;3", rows[1].AsString("A"));
@@ -563,7 +563,7 @@ public class CsvDocumentBasicsTests
         var parsed = CsvDocument.Parse(
             "metadata\nAlpha,1\nBeta,2\n",
             new CsvLoadOptions {
-                Header = new[] { "Name", "Value" },
+                Headers = new[] { "Name", "Value" },
                 SkipInitialRecords = 1
             });
 
@@ -586,7 +586,7 @@ public class CsvDocumentBasicsTests
 
         var rows = parsed.AsEnumerable().ToArray();
 
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal(2, rows.Length);
         Assert.Equal("Beta", rows[1].AsString("Name"));
     }
@@ -596,7 +596,7 @@ public class CsvDocumentBasicsTests
     {
         var parsed = CsvDocument.Parse("Name,,Value\nAlpha,Ignored,1\n");
 
-        Assert.Equal(new[] { "Name", "H1", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "H1", "Value" }, parsed.Headers);
         Assert.Equal("Ignored", parsed.AsEnumerable().Single().AsString("H1"));
     }
 
@@ -639,7 +639,7 @@ public class CsvDocumentBasicsTests
     {
         var parsed = CsvDocument.Parse("#Version: 1.0\nName,Value\nAlpha,1\n");
 
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Single(parsed.AsEnumerable());
         Assert.Equal("Alpha", parsed.AsEnumerable().Single().AsString("Name"));
     }
@@ -673,7 +673,7 @@ public class CsvDocumentBasicsTests
             "#Name,Value\nAlpha,1\n",
             new CsvLoadOptions { SkipCommentRowsBeforeHeader = false });
 
-        Assert.Equal(new[] { "#Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "#Name", "Value" }, parsed.Headers);
         Assert.Single(parsed.AsEnumerable());
         Assert.Equal("Alpha", parsed.AsEnumerable().Single()["#Name"]);
     }
@@ -685,7 +685,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
 
-        Assert.Equal(new[] { "#Tag", "Name" }, parsed.Header);
+        Assert.Equal(new[] { "#Tag", "Name" }, parsed.Headers);
         Assert.Equal("10", row.AsString("#Tag"));
         Assert.Equal("Alpha", row.AsString("Name"));
     }
@@ -713,7 +713,7 @@ public class CsvDocumentBasicsTests
 
         var row = Assert.Single(parsed.AsEnumerable());
 
-        Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
+        Assert.Equal(new[] { "Name", "Value" }, parsed.Headers);
         Assert.Equal("Alpha", row.AsString("Name"));
         Assert.Equal("1", row.AsString("Value"));
     }
@@ -730,7 +730,7 @@ public class CsvDocumentBasicsTests
             });
 
         Assert.Equal(';', parsed.Delimiter);
-        Assert.Equal(new[] { "A,B", "C" }, parsed.Header);
+        Assert.Equal(new[] { "A,B", "C" }, parsed.Headers);
     }
 
     [Fact]
@@ -785,7 +785,7 @@ public class CsvDocumentBasicsTests
             "#Version: 1.0\n#Fields: date time cs-uri\n2026-06-24 12:00 /index\n",
             new CsvLoadOptions { Delimiter = ' ' });
 
-        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Header);
+        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Headers);
         Assert.Single(parsed.AsEnumerable());
         Assert.Equal("/index", parsed.AsEnumerable().Single().AsString("cs-uri"));
     }
@@ -798,7 +798,7 @@ public class CsvDocumentBasicsTests
             new CsvLoadOptions { Delimiter = ' ' });
 
         var row = Assert.Single(parsed.AsEnumerable());
-        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Header);
+        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Headers);
         Assert.Equal("2026-06-24", row.AsString("date"));
         Assert.Equal("12:00", row.AsString("time"));
         Assert.Equal("/index", row.AsString("cs-uri"));
@@ -814,7 +814,7 @@ public class CsvDocumentBasicsTests
                 SkipCommentRows = true
             });
 
-        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Header);
+        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Headers);
         Assert.Single(parsed.AsEnumerable());
         Assert.Equal("/index", parsed.AsEnumerable().Single().AsString("cs-uri"));
     }
@@ -826,7 +826,7 @@ public class CsvDocumentBasicsTests
             "#Version: 1.0\n#Fields: date time cs-uri\n2026-06-24 12:00 /index\n",
             new CsvLoadOptions { Delimiter = ' ', Mode = CsvLoadMode.Stream });
 
-        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Header);
+        Assert.Equal(new[] { "date", "time", "cs-uri" }, parsed.Headers);
         Assert.Single(parsed.AsEnumerable());
         Assert.Equal("2026-06-24", parsed.AsEnumerable().Single().AsString("date"));
     }
@@ -835,7 +835,7 @@ public class CsvDocumentBasicsTests
     public void Formula_Injection_Policy_Preserves_Values_By_Default()
     {
         var doc = CsvDocument.Create()
-            .Header("=Header");
+            .Headers("=Header");
 
         doc.AddRow("=cmd");
 
@@ -854,7 +854,7 @@ public class CsvDocumentBasicsTests
     public void Formula_Injection_Policy_Escapes_Dangerous_Row_Values(string value, string expected)
     {
         var doc = CsvDocument.Create()
-            .Header("Value");
+            .Headers("Value");
 
         doc.AddRow(value);
 
@@ -870,7 +870,7 @@ public class CsvDocumentBasicsTests
     public void Formula_Injection_Policy_Escapes_Dangerous_Headers()
     {
         var doc = CsvDocument.Create()
-            .Header("=Header");
+            .Headers("=Header");
 
         doc.AddRow("safe");
 
@@ -901,7 +901,7 @@ public class CsvDocumentBasicsTests
     public void Formula_Injection_Policy_Preserves_Typed_Numbers_With_Text_Delimiters()
     {
         var document = CsvDocument.Create()
-            .Header("Number", "Text")
+            .Headers("Number", "Text")
             .AddRow(-1, "-cmd");
 
         string text = document.ToCsv(new CsvSaveOptions {

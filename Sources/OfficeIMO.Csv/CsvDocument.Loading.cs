@@ -479,20 +479,20 @@ public sealed partial class CsvDocument
 
     private static string[]? NormalizeExplicitHeader(CsvParsingSettings options)
     {
-        if (options.Header is null)
+        if (options.Headers is null)
         {
             return null;
         }
 
-        if (options.Header.Length == 0)
+        if (options.Headers.Length == 0)
         {
             throw new ArgumentException("Explicit header must contain at least one column.", nameof(options));
         }
 
-        var header = new string[options.Header.Length];
-        for (var i = 0; i < options.Header.Length; i++)
+        var header = new string[options.Headers.Length];
+        for (var i = 0; i < options.Headers.Length; i++)
         {
-            header[i] = options.Header[i] ?? string.Empty;
+            header[i] = options.Headers[i] ?? string.Empty;
         }
 
         return NormalizeParsedHeader(header, options).ToArray();

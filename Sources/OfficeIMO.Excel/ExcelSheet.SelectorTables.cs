@@ -29,7 +29,7 @@ public partial class ExcelSheet {
                 throw new ArgumentException("Table column names must be nonblank and unique.", nameof(columns));
             data.Columns.Add(header, typeof(object));
         }
-        bool includeHeaders = options?.IncludeHeaders ?? true;
+        bool includeHeaders = options?.IncludeHeaderRow ?? true;
         CancellationToken cancellation = cancellationToken;
         cancellation.ThrowIfCancellationRequested();
         IReadOnlyList<T> items = MaterializeObjectRowsBounded(rows, includeHeaders, row, cancellation);

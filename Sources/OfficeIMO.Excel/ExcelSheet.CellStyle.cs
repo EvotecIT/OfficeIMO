@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
                 Baseline = verticalText != null && ExcelTextFormattingTokens.TryParseOpenXmlValue(verticalText, out OfficeTextBaseline verticalStyle)
                     ? verticalStyle : null,
                 FontFamily = ExcelStylesheet.StyleCollection(font, "name").Attribute("val"),
-                IsFontFamilyExplicit = fontId != 0U,
+                IsFontFamilyExplicit = fontId != 0U && ExcelStylesheet.StyleCollection(font, "name").Exists,
                 OverridesTableFontColor = fontId != 0U && !HasSameFontColor(font, ExcelStylesheet.StyleEntry(stylesheet, "fonts", "font", 0U)),
                 FontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val") is double fontSize ? OfficeLength.Points(fontSize) : null,
                 FontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),

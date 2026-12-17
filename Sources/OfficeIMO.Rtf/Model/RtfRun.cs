@@ -26,23 +26,56 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
     /// <summary>Authored Italic override. Null inherits from the selected style; an explicit default clears that style value.</summary>
     public bool? DirectItalic { get; set; }
 
-    /// <summary>Whether the run is underlined. Setting this property uses single underline when enabled.</summary>
+    /// <summary>Whether the run is underlined. Enabling preserves the authored style or selects single underline.</summary>
     public bool Underline {
         get => UnderlineStyle != OfficeTextDecorationStyle.None;
-        set => UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        set {
+            if (!value) UnderlineStyle = OfficeTextDecorationStyle.None;
+            else if (!Underline) UnderlineStyle = OfficeTextDecorationStyle.Single;
+        }
     }
 
     /// <summary>Underline style for the run.</summary>
     public OfficeTextDecorationStyle UnderlineStyle { get => DirectUnderlineStyle ?? OfficeTextDecorationStyle.None; set => DirectUnderlineStyle = value; }
 
     /// <summary>Authored UnderlineStyle override. Null inherits from the selected style; an explicit default clears that style value.</summary>
-    public OfficeTextDecorationStyle? DirectUnderlineStyle { get; set; }
+    public OfficeTextDecorationStyle? DirectUnderlineStyle {
+        get => _underlineStyle;
+        set => _underlineStyle = ValidateUnderline(value);
+    }
+
+    private OfficeTextDecorationStyle? _underlineStyle;
+
+    internal static OfficeTextDecorationStyle? ValidateUnderline(OfficeTextDecorationStyle? value) {
+        if (value.HasValue && (uint)value.Value > (uint)OfficeTextDecorationStyle.WavyDouble) {
+            throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported RTF underline.");
+        }
+        return value;
+    }
 
     /// <summary>Whether the run is struck through.</summary>
-    public bool Strikethrough { get; set; }
+    public bool Strikethrough {
+        get => StrikethroughStyle != OfficeTextDecorationStyle.None;
+        set {
+            if (!value || !Strikethrough) StrikethroughStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        }
+    }
 
-    /// <summary>Whether the run uses double strikethrough.</summary>
-    public bool DoubleStrikethrough { get; set; }
+    /// <summary>Single, double or absent strike-through on this run.</summary>
+    public OfficeTextDecorationStyle StrikethroughStyle {
+        get => _strike;
+        set => _strike = value is OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.Double
+            ? value : throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
+    private OfficeTextDecorationStyle _strike;
+    internal bool DoubleStrikethrough {
+        get => _strike == OfficeTextDecorationStyle.Double;
+        set {
+            if (value) _strike = OfficeTextDecorationStyle.Double;
+            else if (DoubleStrikethrough) _strike = OfficeTextDecorationStyle.None;
+        }
+    }
 
     /// <summary>Whether the run is hidden text.</summary>
     public bool Hidden { get => DirectHidden ?? false; set => DirectHidden = value; }
@@ -78,12 +111,12 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
     private OfficeColor? _foregroundColor;
 
     /// <summary>Text colour, or <see langword="null"/> for the inherited or automatic colour.</summary>
-    public OfficeColor? ForegroundColor {
+    public OfficeColor? Color {
         get => RtfColorSlot.Get(ColorOwner, _foregroundColorIndex, _foregroundColor);
         set { _foregroundColor = value; _foregroundColorIndex = null; }
     }
 
-    // The one-based colour table index written to RTF; setting it replaces a colour set through ForegroundColor.
+    // The one-based colour table index written to RTF; setting it replaces a colour set through Color.
     internal int? ForegroundColorIndex { get => _foregroundColorIndex; set { _foregroundColorIndex = value; _foregroundColor = null; } }
 
     private int? _highlightColorIndex;
@@ -215,13 +248,6 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
         return this;
     }
 
-    /// <summary>Sets underline formatting to the requested RTF underline style.</summary>
-    [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetUnderline(OfficeTextDecorationStyle style) {
-        UnderlineStyle = style;
-        return this;
-    }
-
     /// <summary>Sets the underline color table index.</summary>
     [PowerForge.Fluent.FluentMutator]
     internal RtfRun SetUnderlineColor(int colorIndex) {
@@ -264,13 +290,6 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
     [PowerForge.Fluent.FluentMutator]
     internal RtfRun SetStrikethrough(bool value = true) {
         Strikethrough = value;
-        return this;
-    }
-
-    /// <summary>Enables double strike-through formatting.</summary>
-    [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetDoubleStrikethrough(bool value = true) {
-        DoubleStrikethrough = value;
         return this;
     }
 
@@ -347,7 +366,7 @@ public sealed partial class RtfRun : IRtfInline, IRtfColorElement {
 
     /// <summary>Sets the foreground color table index.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfRun SetForegroundColor(int colorIndex) {
+    internal RtfRun SetColor(int colorIndex) {
         if (colorIndex < 0) throw new ArgumentOutOfRangeException(nameof(colorIndex), "Color index cannot be negative.");
         ForegroundColorIndex = colorIndex;
         return this;

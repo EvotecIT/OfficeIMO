@@ -9,11 +9,24 @@ namespace OfficeIMO.Tests;
 
 public sealed class WordAuthoringChainsTests {
     [Fact]
+    public void TableAlignmentAndNamedThemeRolesSurviveWordSerialization() {
+        using var document = WordDocument.Create();
+        var roles = new[] { OfficeColor.Background2, OfficeColor.Hyperlink, OfficeColor.FollowedHyperlink };
+        foreach (var role in roles) document.AddParagraph("Color").Color = role;
+        var options = new OfficeTableOptions { Alignments = { OfficeAlignment.Distribute } };
+        document.AddTable(new IReadOnlyList<string>[] { new[] { "Title" } }, options);
+        using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(roles, loaded.Paragraphs.Where(run => run.Text == "Color").Select(run => run.Color!.Value).ToArray());
+        var cell = Assert.Single(loaded.Tables).Rows[0].Cells[0];
+        Assert.Equal(OfficeAlignment.Distribute, cell.Paragraphs[0].Alignment);
+    }
+
+    [Fact]
     public void TypographyAndThemeColorPersistThroughTheRunHandle() {
         using var document = WordDocument.Create();
         var run = document.AddParagraph("Styled");
-        Assert.Same(run, run.Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.Double)
-            .Strikethrough().Strikethrough(false).DoubleStrikethrough()
+        Assert.Same(run, run.Bold(value: true).Italic(value: true).UnderlineStyle(OfficeTextDecorationStyle.Double).Underline(value: true)
+            .Strikethrough(value: true).StrikethroughStyle(OfficeTextDecorationStyle.Double)
             .Superscript().Subscript().FontFamily("Aptos")
             .FontSize(OfficeLength.Points(13)).Color(OfficeColor.Accent3)
             .Alignment(OfficeAlignment.Center));
@@ -30,7 +43,17 @@ public sealed class WordAuthoringChainsTests {
         using var loaded = WordDocument.Load(new MemoryStream(bytes));
         var actual = loaded.Paragraphs.Single();
         Assert.Equal(OfficeColor.Accent3, actual.Color);
-        Assert.True(actual.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.EffectiveFormatting.StrikethroughStyle);
+        Assert.True(actual.EffectiveFormatting.Strikethrough);
+        WordFormattedRun projected = Assert.Single(actual.GetFormattedRuns());
+        Assert.True(projected.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, projected.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, projected.UnderlineStyle);
+        actual.Underline = false;
+        Assert.Equal(OfficeTextDecorationStyle.None, actual.UnderlineStyle);
+        actual.UnderlineStyle = null;
+        Assert.Null(actual.UnderlineStyle);
         Assert.Equal("Aptos", actual.FontFamily);
         Assert.Equal(OfficeLength.Points(13), actual.FontSize);
         Assert.Equal(OfficeAlignment.Center, actual.Alignment);

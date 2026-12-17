@@ -88,6 +88,7 @@ internal static class OfficeDestinationFormat {
         ["Keynote"] = new[] { ".key" },
         ["vCard"] = new[] { ".vcf", ".vcard" },
         ["iCalendar"] = new[] { ".ics", ".ical", ".ifb" },
+        ["VisioStencilCatalog"] = new[] { ".xml" },
         ["Visio"] = new[] { ".vsdx", ".vsdm", ".vstx", ".vstm", ".vssx", ".vssm", ".vsd", ".vss", ".vst", ".vdx", ".vsx", ".vtx" },
     };
 

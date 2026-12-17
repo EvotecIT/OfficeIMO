@@ -546,7 +546,7 @@ public static partial class WordOdtConverterExtensions {
         ApplyWordDecoration(source, target);
         if (source.FontSize.HasValue) target.FontSize = source.FontSize.Value;
         if (!string.IsNullOrWhiteSpace(source.FontFamily)) target.FontFamily = source.FontFamily;
-        if (OdfColor.TryParse(source.Color?.ToRgbHex(), out OdfColor color)) target.Color = color;
+        if (OdfColor.TryParse(source.ResolvedColor?.ToRgbHex(), out OdfColor color)) target.Color = color;
         if (OdfColor.TryParse(source.BackgroundColor?.ToRgbHex(), out OdfColor shading)) target.TextBackgroundColor = shading;
         else if (TryMapWordHighlight(source.Highlight?.ToString(), out OdfColor highlight)) target.TextBackgroundColor = highlight;
     }
@@ -566,8 +566,8 @@ public static partial class WordOdtConverterExtensions {
 
     private static void ApplyWordDecoration(WordRunInfo source, OdfStyle target) {
         (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
-        target.NativeLineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
-        target.NativeLineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
+        target.NativeLineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
+        target.NativeLineThroughType = source.StrikethroughStyle == OfficeTextDecorationStyle.Double ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.Baseline = source.Baseline;
         target.TextCase = source.Capitalization == OfficeCapitalization.AllCaps
             ? OfficeTextCase.Uppercase

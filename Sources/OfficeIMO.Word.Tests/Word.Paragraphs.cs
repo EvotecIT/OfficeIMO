@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
 
                 document.AddPageBreak();
 
-                paragraph = document.AddParagraph().Color(OfficeColor.Parse("#FFFF00")).CharacterSpacing(OfficeLength.Points(1)).DoubleStrikethrough();
+                paragraph = document.AddParagraph().Color(OfficeColor.Parse("#FFFF00")).CharacterSpacing(OfficeLength.Points(1)).StrikethroughStyle(OfficeTextDecorationStyle.Double);
 
                 document.AddPageBreak();
 

@@ -32,7 +32,7 @@ public class CsvTsvProfileTests {
     [InlineData("a\nb")]
     [InlineData("a\rb")]
     public void TsvSaveRejectsFieldsItCannotRepresent(string value) {
-        var document = CsvDocument.Create().Header("Id", "Value").AddRow(1, value);
+        var document = CsvDocument.Create().Headers("Id", "Value").AddRow(1, value);
         CsvSaveOptions options = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv);
         Assert.Throws<CsvException>(() => document.ToCsv(options));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tsv");
@@ -40,13 +40,13 @@ public class CsvTsvProfileTests {
             Assert.Throws<CsvException>(() => document.Save(path, options));
             Assert.Throws<CsvException>(() => document.Save(path));
         } finally { File.Delete(path); }
-        string quotes = CsvDocument.Create().Header("Id", "Value").AddRow(1, "say \"hi\"").ToCsv(options);
+        string quotes = CsvDocument.Create().Headers("Id", "Value").AddRow(1, "say \"hi\"").ToCsv(options);
         Assert.Equal("Id\tValue\n1\tsay \"hi\"\n", quotes);
     }
 
     [Fact]
     public void BackslashEscapesRoundTripPostgresCopyText() {
-        var document = CsvDocument.Create().Header("Id", "Value")
+        var document = CsvDocument.Create().Headers("Id", "Value")
             .AddRow(1, "tab\there")
             .AddRow(2, "line\nbreak\r\nend")
             .AddRow(3, "C:\\path \\N \"quoted\"");
@@ -85,7 +85,7 @@ public class CsvTsvProfileTests {
         Directory.CreateDirectory(directory);
         try {
             string source = Path.Combine(directory, "source" + extension);
-            CsvDocument.Create().Header("Id", "Note").AddRow(1, "\"open").AddRow(2, "a,b").Save(source);
+            CsvDocument.Create().Headers("Id", "Note").AddRow(1, "\"open").AddRow(2, "a,b").Save(source);
             CsvDocument loaded = CsvDocument.Load(source);
             Assert.Equal(new[] { "\"open", "a,b" }, loaded.AsEnumerable().Select(row => row.AsString("Note")).ToArray());
             using (CsvDataReader reader = CsvDocument.OpenReader(source)) {
@@ -169,7 +169,7 @@ public class CsvTsvProfileTests {
 #endif
 
     private static string[][] Rows(CsvDocument document) =>
-        document.AsEnumerable().Select(row => document.Header.Select(name => row.AsString(name) ?? string.Empty).ToArray()).ToArray();
+        document.AsEnumerable().Select(row => document.Headers.Select(name => row.AsString(name) ?? string.Empty).ToArray()).ToArray();
 
     private static string[][] Rows(CsvDataReader reader) {
         var rows = new List<string[]>();

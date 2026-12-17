@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Sets the native Excel underline style.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelColumnStyleByHeaderBuilder SetUnderline(OfficeTextDecorationStyle underlineStyle) =>
+        internal ExcelColumnStyleByHeaderBuilder SetUnderlineStyle(OfficeTextDecorationStyle underlineStyle) =>
             Style(ExcelStyleOperation.Underline(underlineStyle));
 
         /// <summary>Sets or clears strikethrough.</summary>

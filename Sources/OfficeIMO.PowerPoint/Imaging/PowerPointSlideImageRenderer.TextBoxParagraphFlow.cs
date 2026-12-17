@@ -108,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
             if (effective.Bold ?? fallbackBold) style |= OfficeFontStyle.Bold;
             if (effective.Italic ?? fallbackItalic) style |= OfficeFontStyle.Italic;
             if (effective.UnderlineStyle is { } underline && underline != PowerPointUnderlineStyle.None) style |= OfficeFontStyle.Underline;
-            if (effective.StrikeStyle is { } strike && strike != PowerPointStrikeStyle.None) style |= OfficeFontStyle.Strikethrough;
+            if (effective.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None) style |= OfficeFontStyle.Strikethrough;
             return style;
         }
 

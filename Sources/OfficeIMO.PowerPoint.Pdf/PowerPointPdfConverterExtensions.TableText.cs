@@ -92,6 +92,7 @@ public static partial class PowerPointPdfConverterExtensions {
             bold: resolvedBold ?? false,
             underline: underline is not null and not "none",
             color: ReadRunColor(cell, sources),
+            backgroundColor: ReadRunColor(cell, sources, "highlight"),
             italic: resolvedItalic ?? false,
             strikethrough: strike is "sngStrike" or "dblStrike",
             fontSize: ((double?)(ReadRunFontSize(sources) ?? fallbackFontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
@@ -142,10 +143,10 @@ public static partial class PowerPointPdfConverterExtensions {
     }
 
     private static global::OfficeIMO.OfficeColor? ReadRunColor(
-        PptCore.PowerPointTableCell cell, IEnumerable<OfficeXmlNode> sources) {
+        PptCore.PowerPointTableCell cell, IEnumerable<OfficeXmlNode> sources, string element = "solidFill") {
         PptCore.PowerPointThemeScope scope = PptCore.PowerPointThemeScope.For(cell.SlidePartRef.IsNone ? cell.OwnerPartRef : cell.SlidePartRef);
         foreach (OfficeXmlNode source in sources) {
-            OfficeXmlNode fill = source.Child(DrawingNamespace, "solidFill");
+            OfficeXmlNode fill = source.Child(DrawingNamespace, element);
             if (fill.IsNone) continue;
             string? slot = fill.Child(DrawingNamespace, "schemeClr").Attribute("val");
             OfficeXmlNode colorMap = slot is "bg1" or "tx1" or "bg2" or "tx2" or "accent1" or "accent2" or

@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.Benchmarks {
                 ExcelSheet sheet = document.AddSheet("Report");
                 for (int column = 1; column <= Columns; column++) {
                     sheet.Cell(1, column).Value("Header " + column);
-                    sheet.Cell(1, column).Bold().FillColor(OfficeColor.Parse("D9EAF7")).FontColor(OfficeColor.Parse("1F4E79"));
+                    sheet.Cell(1, column).Bold().FillColor(OfficeColor.Parse("D9EAF7")).Color(OfficeColor.Parse("1F4E79"));
                 }
                 if (StyleInBatch) sheet.Batch(WriteRows); else WriteRows(sheet);
                 sheet.AddTable("A1:L" + (RowCount + 1), hasHeader: true, name: "Report", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);

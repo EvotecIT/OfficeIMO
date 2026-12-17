@@ -234,7 +234,7 @@ public class CsvDbatoolsExportBenchmarks {
     }
 
     private static CsvSaveOptions CreateOfficeOptions() => new() {
-        IncludeHeader = false,
+        IncludeHeaderRow = false,
         Delimiter = ',',
         Culture = CultureInfo.InvariantCulture,
         DateTimeFormat = DateFormat,

@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Unable to infer column names. Use objects with properties or dictionaries, and check the Include and Exclude options.");
             }
 
-            bool includeHeader = options?.IncludeHeaders ?? true;
+            bool includeHeader = options?.IncludeHeaderRow ?? true;
             var table = CreateOptionsTable(list.Count + (includeHeader ? 1 : 0), columns.Length, options);
 
             int offset = includeHeader ? 1 : 0;

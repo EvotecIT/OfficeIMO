@@ -98,7 +98,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(WordTableWidthKind.Length, table.Width?.Kind);
         Assert.Equal(1210, table.Width?.LengthValue?.ToTwips());
         Assert.Equal(new[] { 810, 400 }, table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList());
-        Assert.Equal(new[] { 810, 400 }, table.ColumnWidth.Select(width => checked((int)width!.Value.LengthValue!.Value.ToTwips())).ToList());
+        Assert.Equal(new[] { 810, 400 }, table.ColumnWidths.Select(width => checked((int)width!.Value.LengthValue!.Value.ToTwips())).ToList());
         Assert.Empty(reopened.ValidateDocument());
     }
 

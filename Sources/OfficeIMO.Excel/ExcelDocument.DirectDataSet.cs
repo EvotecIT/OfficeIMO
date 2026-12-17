@@ -573,7 +573,7 @@ namespace OfficeIMO.Excel {
             if (sheetModel.HasTable
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)
-                || sheetModel.IncludeHeaders != includeHeaders) {
+                || sheetModel.IncludeHeaderRow != includeHeaders) {
                 return false;
             }
 
@@ -618,7 +618,7 @@ namespace OfficeIMO.Excel {
             if (sheetModel.HasTable
                 || !string.Equals(sheetModel.SheetName, sheet.Name, StringComparison.Ordinal)
                 || !string.Equals(sheetModel.Range, range, StringComparison.OrdinalIgnoreCase)
-                || sheetModel.IncludeHeaders != includeHeaders
+                || sheetModel.IncludeHeaderRow != includeHeaders
                 || sheetModel.Table.ColumnCount <= 0) {
                 return false;
             }

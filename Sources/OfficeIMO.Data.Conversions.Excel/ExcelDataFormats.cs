@@ -122,13 +122,13 @@ public static class ExcelDataFormats {
             ExcelWorkbookWriter? writer = null;
             try {
                 foreach (OfficeTable table in tables) {
-                    writer ??= ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeHeaders = table.IncludeHeader }, leaveOpen: true);
+                    writer ??= ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false }, leaveOpen: true);
                     // Structured data reports what a cell cannot hold through its conversion context.
                     DbDataReader cells = table.Rows is StructuredDataReader rows ? new ExcelValueReader(rows) : table.Rows;
-                    writer.WriteTable(ExcelDataConversions.SheetName(table.Name, used), cells, cancellationToken);
+                    writer.WriteReaderTable(ExcelDataConversions.SheetName(table.Name, used), cells, table.IncludeHeaderRow, cancellationToken);
                 }
 
-                writer ??= ExcelDocument.CreateWriter(output, leaveOpen: true);
+                writer ??= ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false }, leaveOpen: true);
             } finally {
                 writer?.Dispose();
             }

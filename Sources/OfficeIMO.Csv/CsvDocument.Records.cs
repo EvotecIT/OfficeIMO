@@ -112,7 +112,7 @@ public sealed partial class CsvDocument
     {
         var rawOptions = options?.Clone() ?? new CsvParsingSettings();
         rawOptions.HasHeaderRow = false;
-        rawOptions.Header = null;
+        rawOptions.Headers = null;
         rawOptions.SkipCommentRowsBeforeHeader = false;
         return rawOptions;
     }

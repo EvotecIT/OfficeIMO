@@ -46,7 +46,7 @@ internal static class SupportBulletin {
                 }
                 foreach (RtfRun run in cell.Paragraphs.SelectMany(paragraph => paragraph.Runs).Where(_ => header)) {
                     run.Bold = true;
-                    run.ForegroundColor = white;
+                    run.Color = white;
                 }
             }
         }
@@ -58,7 +58,7 @@ internal static class SupportBulletin {
             foreach (var run in paragraph.Runs) {
                 run.FontSize = OfficeLength.Points(size);
                 run.Bold = true;
-                run.ForegroundColor = navy;
+                run.Color = navy;
             }
         }
     }

@@ -21,7 +21,7 @@ public static class ExcelSheetCsvExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
         using DbDataReader reader = csv.CreateDataReader(resolved.CsvLoad, cancellationToken);
-        return Import(sheet, reader, resolved, cancellationToken);
+        return Import(sheet, reader, resolved, cancellationToken, csv);
     }
 
     /// <summary>
@@ -86,7 +86,7 @@ public static class ExcelSheetCsvExtensions {
 
         var headers = new string[reader.FieldCount];
         for (int index = 0; index < headers.Length; index++) headers[index] = reader.GetName(index);
-        document.Header(headers);
+        document.Headers(headers);
         var values = new object?[reader.FieldCount];
         while (reader.Read()) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -152,13 +152,13 @@ public static class ExcelSheetCsvExtensions {
         return report;
     }
 
-    internal static ExcelCsvReport Import(ExcelSheet sheet, IDataReader reader, CsvExcelExportOptions options, CancellationToken cancellationToken) {
+    internal static ExcelCsvReport Import(ExcelSheet sheet, IDataReader reader, CsvExcelExportOptions options, CancellationToken cancellationToken, CsvDocument? source = null) {
         cancellationToken.ThrowIfCancellationRequested();
         string delimiterText = reader is CsvDataReader csvReader
             ? csvReader.DelimiterText
             : options.CsvLoad.DelimiterText ?? options.CsvLoad.Delimiter.ToString();
         var diagnostics = new List<OfficeDiagnostic>();
-        if (!options.HeaderRow) diagnostics.Add(new OfficeDiagnostic(
+        if (!options.IncludeHeaderRow) diagnostics.Add(new OfficeDiagnostic(
             "CSV_EXCEL_HEADERS_OMITTED", OfficeDiagnosticSeverity.Warning, "CSV field names are not written to the workbook.",
             format: "Excel.Csv", lossKind: OfficeConversionLossKind.Omission));
         if (options.CsvLoad.InferSchema || options.CsvLoad.Schema != null) diagnostics.Add(new OfficeDiagnostic(
@@ -169,11 +169,12 @@ public static class ExcelSheetCsvExtensions {
 
         string tableName = string.IsNullOrWhiteSpace(options.TableName) ? sheet.Name : options.TableName!.Trim();
         ExcelDataReaderInsertResult imported = sheet.InsertDataReader(reader, options.StartRow, options.StartColumn,
-            options.HeaderRow, tableName, options.TableStyle, options.IncludeAutoFilter, options.CreateTable, options.AutoFit,
+            options.IncludeHeaderRow, tableName, options.TableStyle, options.IncludeAutoFilter, options.CreateTable, options.AutoFit,
             cancellationToken);
-        // Records skipped with CsvParseErrorAction.SkipRow are rows the worksheet does not receive.
-        if (reader is CsvDataReader { ParseErrors.Count: > 0 } parsed) {
-            foreach (CsvParseError error in parsed.ParseErrors) {
+        // A materialized document already skipped these rows. A streaming document reports the current pass only.
+        IReadOnlyList<CsvParseError>? errors = source?.InMemoryRows != null ? source.ParseErrors : (reader as CsvDataReader)?.ParseErrors;
+        if (errors != null) {
+            foreach (CsvParseError error in errors) {
                 diagnostics.Add(new OfficeDiagnostic("CSV_EXCEL_RECORD_SKIPPED", OfficeDiagnosticSeverity.Warning,
                     "The malformed CSV record on line " + error.LineNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + " was skipped: " + error.Message, format: "Excel.Csv", lossKind: OfficeConversionLossKind.Omission));
             }
@@ -186,7 +187,7 @@ public static class ExcelSheetCsvExtensions {
         ExcelReaderOptions source = options.ExcelReader;
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, source.CancellationToken);
         try {
-            ExcelReaderOptions effective = source.ForSheet(sheet.Name, options.Range, options.HeaderRow, linked.Token);
+            ExcelReaderOptions effective = source.ForSheet(sheet.Name, options.Range, options.HasHeaderRow, linked.Token);
             return sheet.CreateDataReader(effective).OwnLifetime(linked);
         } catch {
             linked.Dispose();

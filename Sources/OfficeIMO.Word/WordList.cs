@@ -122,7 +122,7 @@ public sealed partial class WordList : WordElement {
     /// <summary>Gets or sets whether the numbering symbols are underlined.</summary>
     public bool Underline {
         get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
-        set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+        set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : WordUnderlineStyle.None;
     }
 
     /// <summary>Gets or sets the underline style; <see langword="null"/> removes the direct value.</summary>

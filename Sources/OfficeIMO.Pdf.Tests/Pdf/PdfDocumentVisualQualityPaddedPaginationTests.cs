@@ -304,7 +304,7 @@ public partial class PdfDocumentVisualQualityTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) };
         PdfDocument document = PdfDocument.Create(options).Panel(panel => panel
             .Paragraph(p => p.AddText("Lead"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-            .List(new[] { PdfListItem.Rich(new[] { PdfTextRun.Create("A") }) }, style: new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(75), LineHeight = 1 }),
+            .List(new[] { new PdfListItem(new[] { PdfTextRun.Create("A") }) }, style: new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(75), LineHeight = 1 }),
             new PdfPanelStyle { Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(30)), KeepTogether = false, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }

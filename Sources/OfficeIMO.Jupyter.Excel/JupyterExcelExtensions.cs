@@ -16,15 +16,10 @@ public static class JupyterExcelExtensions {
     public static OfficeConversionReport SaveAsCsv(this JupyterOutput output, string path,
         CsvSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(
-            options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(options), fullPath);
-        OfficeConversionReport? report = null;
-        OfficeFileCommit.Write(fullPath, stream => report = output.SaveAsCsv(stream, options, cancellationToken), cancellationToken, conflict);
-        return OfficeConversionOutput.WithPath(report!, fullPath);
+        return SaveCsv(output, Path.GetFullPath(path), null, options, cancellationToken);
     }
 
-    /// <summary>Saves the table as CSV to a caller-owned stream, escaping formula-like text by default.</summary>
+    /// <summary>Saves the table as CSV to a caller-owned stream, replacing seekable contents and escaping formula-like text by default.</summary>
     /// <param name="output">Saved structured notebook output.</param>
     /// <param name="stream">Writable destination stream, left open.</param>
     /// <param name="options">CSV writing options, or null for the defaults.</param>
@@ -32,17 +27,19 @@ public static class JupyterExcelExtensions {
     /// <returns>The report.</returns>
     public static OfficeConversionReport SaveAsCsv(this JupyterOutput output, Stream stream,
         CsvSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        return SaveCsv(output, null, stream, options, cancellationToken);
+    }
+
+    private static OfficeConversionReport SaveCsv(JupyterOutput output, string? path, Stream? stream,
+        CsvSaveOptions? options, CancellationToken cancellationToken) {
         var timer = Stopwatch.StartNew();
+        CsvSaveOptions save = options?.Clone() ?? (path == null ? new CsvSaveOptions() : CsvProfiles.CreateDefaultSaveOptions(path));
+        if (save.ConfiguredFormulaInjectionPolicy == null) save.FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape;
         JupyterTable table = JupyterTable.Read(output, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (options?.ConfiguredFormulaInjectionPolicy == null) {
-            options = options?.Clone() ?? new CsvSaveOptions();
-            options.FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape;
-        }
-        using (CsvRowWriter csv = CsvRowWriter.CreateStream(stream, options, leaveOpen: true)) {
-            csv.WriteRows(table.Headers, ReadCsvRows(table, cancellationToken));
-        }
-        return new OfficeConversionReport("Jupyter Notebook output", "CSV", itemsWritten: table.RowCount, elapsed: timer.Elapsed);
+        OfficeConversionReport written = CsvDocument.WriteProjectedRows(path, stream, save, table.Headers,
+            ReadCsvRows(table, cancellationToken), table.RowCount, cancellationToken);
+        return new OfficeConversionReport("Jupyter Notebook output", "CSV", written.OutputPath, table.RowCount, timer.Elapsed, written.Diagnostics);
     }
 
     /// <summary>Saves the table as a one-sheet XLSX file through the Excel streaming writer.</summary>

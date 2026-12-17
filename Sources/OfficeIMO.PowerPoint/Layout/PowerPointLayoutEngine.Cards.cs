@@ -60,6 +60,7 @@ namespace OfficeIMO.PowerPoint {
                         item.SpaceBefore = k == 0 ? (paragraphs.Count == 0 ? 0D : 10D) : 3D;
                         item.Bullet = "–";
                         item.BulletColor = accent;
+                        item.ExplicitBulletColor = card.Color;
                         item.MarginLeft = 16D;
                         item.Indent = -16D;
                         paragraphs.Add(item);

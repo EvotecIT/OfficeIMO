@@ -31,10 +31,10 @@ public sealed class WordPaperHeaderSizingTests {
         Assert.Equal(available, saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
         Assert.Equal(available, saved.Width?.ToNativeValue());
         Assert.Equal(WordTableWidthKind.Length, saved.Width?.Kind);
-        Assert.Equal(saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList(), saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList());
+        Assert.Equal(saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList(), saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList());
         Assert.All(saved.Rows, row => Assert.Equal(saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList(), row.Cells.Select(cell => cell.Width!.Value.ToNativeValue())));
-        Assert.True(saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] > available * .05D);
-        Assert.True(saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] > saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1]);
+        Assert.True(saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] > available * .05D);
+        Assert.True(saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] > saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[1]);
         byte[] bytes = reopened.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         string? proof = Environment.GetEnvironmentVariable("OFFICEIMO_PAPER_PROOF_DIR");
         if (!string.IsNullOrWhiteSpace(proof)) {
@@ -48,14 +48,14 @@ public sealed class WordPaperHeaderSizingTests {
         using var independent = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var words = independent.GetPage(1).GetWords().ToArray();
         foreach (string word in new[] { "Authentication", "MTA-STS", "TLS-RPT", "Disposition" }) {
-            Assert.True(spans.Any(span => span.Text.Contains(word)), word + ": widths=" + string.Join(",", saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()) + " " + string.Join(" | ", spans.Select(span => $"{span.Text} @ {span.X},{span.Y} size={span.FontSize} width={span.Advance}")));
+            Assert.True(spans.Any(span => span.Text.Contains(word)), word + ": widths=" + string.Join(",", saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()) + " " + string.Join(" | ", spans.Select(span => $"{span.Text} @ {span.X},{span.Y} size={span.FontSize} width={span.Advance}")));
             PdfTextSpan span = Assert.Single(spans, span => span.Text.Contains(word));
             int column = Array.FindIndex(headers, header => header.Contains(word));
-            double left = checked((uint)(document.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) / 20D + saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList().Take(column).Sum() / 20D;
+            double left = checked((uint)(document.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) / 20D + saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList().Take(column).Sum() / 20D;
             Assert.True(span.X >= left, word + " starts outside its column");
             var independentWord = Assert.Single(words, candidate => candidate.Text == word);
-            Assert.True(independentWord.BoundingBox.Right <= left + saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[column] / 20D + .1D,
-                $"{family}: [{span.Text}] size={span.FontSize} font={span.BaseFont}: {word} at {span.X:0.###}..{span.X + span.Advance:0.###} exceeds {left:0.###}..{left + saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[column] / 20D:0.###}; widths={string.Join(",", saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList())}");
+            Assert.True(independentWord.BoundingBox.Right <= left + saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[column] / 20D + .1D,
+                $"{family}: [{span.Text}] size={span.FontSize} font={span.BaseFont}: {word} at {span.X:0.###}..{span.X + span.Advance:0.###} exceeds {left:0.###}..{left + saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[column] / 20D:0.###}; widths={string.Join(",", saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList())}");
         }
     }
 
@@ -70,7 +70,7 @@ public sealed class WordPaperHeaderSizingTests {
         style.FitTableColumnsToHeaders(table, 0, 1);
         double fallback = OfficeIMO.Drawing.OfficeStandardFontMetrics.MeasureFallbackWidth("W-W", 9, OfficeIMO.Drawing.OfficeFontStyle.Bold);
         Assert.Equal(fallback, OfficeIMO.Drawing.OfficeStandardFontMetrics.MeasureFallbackWidth("W\u00ADW", 9, OfficeIMO.Drawing.OfficeFontStyle.Bold));
-        Assert.True(table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] >= fallback * 20 + 2 * style.TableCellHorizontalPadding.ToTwips());
+        Assert.True(table.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] >= fallback * 20 + 2 * style.TableCellHorizontalPadding.ToTwips());
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class WordPaperHeaderSizingTests {
         int available = table.EstimateTableWidthInDxa();
         style.FitTableColumnsToHeaders(table, 1, 2);
         Assert.Equal(available, table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
-        Assert.InRange(Math.Abs(table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] - table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] * 2), 0, 2);
+        Assert.InRange(Math.Abs(table.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] - table.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] * 2), 0, 2);
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public sealed class WordPaperHeaderSizingTests {
         serialized.Position = 0;
         using WordDocument reopened = WordDocument.Load(serialized);
         WordTable saved = reopened.Tables[0];
-        Assert.InRange(Math.Abs(saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] - saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] * 2), 0, 2);
+        Assert.InRange(Math.Abs(saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] - saved.ColumnWidths.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] * 2), 0, 2);
         WordParagraph restored = saved.Rows[1].Cells[1].Paragraphs[0];
         Assert.Equal("Courier New", restored.FontFamily);
         Assert.Equal(12.5D, restored.FontSize?.ToPoints());

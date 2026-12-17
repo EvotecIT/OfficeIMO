@@ -18,7 +18,7 @@ namespace OfficeIMO.Word.Html {
             int width = Math.Max(1, Math.Min(2400, desired / columns));
             // Apply the computed width even at the cap; native defaults may fill the section.
             // Authored column and cell widths are applied afterward.
-            table.ColumnWidth = Enumerable.Repeat<WordTableWidth?>(WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)width * 635)), columns).ToList();
+            table.ColumnWidths = Enumerable.Repeat<WordTableWidth?>(WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)width * 635)), columns).ToList();
         }
     }
 }

@@ -1204,7 +1204,7 @@ namespace OfficeIMO.Tests {
                         .Italic()
                         .Underline()
                         .FontFamily("Consolas")
-                        .FontColor(global::OfficeIMO.OfficeColor.Parse("#123456"));
+                        .Color(global::OfficeIMO.OfficeColor.Parse("#123456"));
 
                     document.Save(xlsOutputPath);
                 }

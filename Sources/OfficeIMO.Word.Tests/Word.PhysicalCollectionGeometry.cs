@@ -10,21 +10,21 @@ public sealed class WordPhysicalCollectionGeometryTests {
     public void RowHeightsPreserveAbsentAndZeroConstraintsAndValidateBeforeChangingRows() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
-        table.RowHeight = new List<OfficeLength?> { OfficeLength.Points(12.35), null, OfficeLength.Zero };
-        Assert.Equal(new OfficeLength?[] { OfficeLength.Points(12.35), null, OfficeLength.Zero }, table.RowHeight);
+        table.RowHeights = new List<OfficeLength?> { OfficeLength.Points(12.35), null, OfficeLength.Zero };
+        Assert.Equal(new OfficeLength?[] { OfficeLength.Points(12.35), null, OfficeLength.Zero }, table.RowHeights);
         string before = table.Xml().OuterXml;
-        Assert.Throws<ArgumentOutOfRangeException>(() => table.RowHeight =
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.RowHeights =
             new List<OfficeLength?> { OfficeLength.Points(30), OfficeLength.Points(-1) });
         Assert.Equal(before, table.Xml().OuterXml);
-        Assert.Throws<OverflowException>(() => table.RowHeight =
+        Assert.Throws<OverflowException>(() => table.RowHeights =
             new List<OfficeLength?> { OfficeLength.Points(30), OfficeLength.Emus(long.MaxValue) });
         Assert.Equal(before, table.Xml().OuterXml);
-        Assert.Throws<ArgumentException>(() => table.RowHeight = new List<OfficeLength?> { null, null, null, null });
+        Assert.Throws<ArgumentException>(() => table.RowHeights = new List<OfficeLength?> { null, null, null, null });
         Assert.Equal(before, table.Xml().OuterXml);
         using var bytes = new MemoryStream(document.ToBytes());
         using var loaded = WordDocument.Load(bytes);
-        Assert.Equal(table.RowHeight, Assert.Single(loaded.Tables).RowHeight);
-        table.RowHeight = new List<OfficeLength?> { null };
+        Assert.Equal(table.RowHeights, Assert.Single(loaded.Tables).RowHeights);
+        table.RowHeights = new List<OfficeLength?> { null };
         Assert.Null(table.Rows[0].Height);
     }
 

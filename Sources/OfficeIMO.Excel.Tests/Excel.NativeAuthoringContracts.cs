@@ -96,7 +96,7 @@ public sealed class ExcelNativeAuthoringContracts {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Data");
         using DataTable rows = SampleTable();
-        ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "RevenueTable", IncludeHeaders = headers });
+        ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "RevenueTable", IncludeHeaderRow = headers });
         Assert.Same(sheet, table.Sheet);
         Assert.Equal(headers ? "A1:B3" : "A1:B2", table.Range);
         // Native totals metadata denotes the final row in the table's current reference.

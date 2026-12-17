@@ -20,7 +20,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph run = source.AddParagraph("Styled");
         run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-        run.DoubleStrikethrough = true;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.Baseline = OfficeTextBaseline.Superscript;
         run.Capitalization = OfficeCapitalization.SmallCaps;
 
@@ -35,7 +35,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         WordRunInfo converted = Assert.Single(Assert.Single(roundTrip.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>()).Runs);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, converted.UnderlineStyle);
-        Assert.True(converted.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Superscript, converted.Baseline);
         Assert.Equal(OfficeCapitalization.SmallCaps, converted.Capitalization);
     }
@@ -83,7 +83,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         PowerPointTextRun run = source.AddSlide().AddTextBox("Styled",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0];
         run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-        run.StrikethroughStyle = PowerPointStrikeStyle.Double;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.Subscript();
         run.Capitalization = OfficeCapitalization.SmallCaps;
 
@@ -98,7 +98,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using PowerPointDocument roundTrip = persisted.ToPowerPoint();
         PowerPointTextRun converted = roundTrip.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, converted.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, converted.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.StrikethroughStyle);
         Assert.True(converted.BaselinePercent < 0D);
         Assert.Equal(OfficeCapitalization.SmallCaps, converted.Capitalization);
     }

@@ -610,7 +610,7 @@ namespace OfficeIMO.Tests {
                 table.Columns.Add("Revenue", typeof(int));
                 table.Rows.Add("NA", 100);
 
-                Assert.Equal("A1:B1", sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = false, Name = "HeaderlessSales" }, row: 1, column: 1).Range!);
+                Assert.Equal("A1:B1", sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaderRow = false, Name = "HeaderlessSales" }, row: 1, column: 1).Range!);
 
                 var append = new DataTable();
                 append.Columns.Add("Region", typeof(string));

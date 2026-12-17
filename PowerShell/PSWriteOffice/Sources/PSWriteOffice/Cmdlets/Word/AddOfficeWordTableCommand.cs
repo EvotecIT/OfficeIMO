@@ -309,7 +309,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
     {
         if (context.CurrentTableCell == null)
         {
-            return context.Document.AddTable(normalizedRows, new WordTableOptions { Style = style, IncludeHeaders = includeHeader, LayoutMode = layout });
+            return context.Document.AddTable(normalizedRows, new WordTableOptions { Style = style, IncludeHeaderRow = includeHeader, LayoutMode = layout });
         }
 
         return AddTableToCell(context.CurrentTableCell, normalizedRows, style, includeHeader, layout);

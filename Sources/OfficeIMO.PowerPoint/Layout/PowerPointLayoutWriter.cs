@@ -50,6 +50,7 @@ namespace OfficeIMO.PowerPoint {
         internal string? Bullet { get; set; }
 
         internal string? BulletColor { get; set; }
+        internal OfficeColor? ExplicitBulletColor { get; set; }
         internal double MarginLeft { get; set; }
         internal double Indent { get; set; }
 
@@ -180,11 +181,15 @@ namespace OfficeIMO.PowerPoint {
             b.Append("<a:lnSpc><a:spcPts val=\"").Append(PowerPointLayoutMasterWriter.LineSpacingPoints(lineSize, p.LineHeight)).Append("\"/></a:lnSpc>");
             b.Append("<a:spcBef><a:spcPts val=\"").Append(I(p.SpaceBefore * 100D)).Append("\"/></a:spcBef>");
             b.Append("<a:spcAft><a:spcPts val=\"").Append(I(p.SpaceAfter * 100D)).Append("\"/></a:spcAft>");
+            if (p.NumberStart.HasValue || p.Bullet != null) {
+                string color = p.ExplicitBulletColor is { } bulletColor
+                    ? ExplicitColorXml(bulletColor, 1D)
+                    : ColorXml(p.BulletColor ?? _theme.Accent1);
+                b.Append("<a:buClr>").Append(color).Append("</a:buClr><a:buSzPct val=\"100000\"/>");
+            }
             if (p.NumberStart.HasValue) {
-                b.Append("<a:buClr>").Append(ColorXml(p.BulletColor ?? _theme.Accent1)).Append("</a:buClr><a:buSzPct val=\"100000\"/>");
                 b.Append("<a:buFont typeface=\"+mj-lt\"/><a:buAutoNum type=\"arabicPeriod\" startAt=\"").Append(p.NumberStart.Value).Append("\"/>");
             } else if (p.Bullet != null) {
-                b.Append("<a:buClr>").Append(ColorXml(p.BulletColor ?? _theme.Accent1)).Append("</a:buClr><a:buSzPct val=\"100000\"/>");
                 b.Append("<a:buFont typeface=\"Arial\" panose=\"020B0604020202020204\" pitchFamily=\"34\" charset=\"0\"/><a:buChar char=\"").Append(X(p.Bullet)).Append("\"/>");
             } else {
                 b.Append("<a:buNone/>");

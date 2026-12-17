@@ -126,7 +126,7 @@ public sealed class AddOfficeExcelSubtotalCommand : PSCmdlet
             ValueColumns = valueColumns,
             SummaryStartRow = SummaryStartRow,
             Function = Function,
-            IncludeHeader = !NoHeader.IsPresent,
+            IncludeHeaderRow = !NoHeader.IsPresent,
             IncludeGrandTotal = !NoGrandTotal.IsPresent,
             OutlineDetailRows = !NoOutline.IsPresent,
             HideDetailRows = HideDetailRows.IsPresent,

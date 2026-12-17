@@ -22,7 +22,7 @@ public sealed partial class ExportOfficeExcelCommand
         var options = new ExcelWriterOptions
         {
             SheetName = WorksheetName,
-            IncludeHeaders = !NoHeader.IsPresent,
+            IncludeHeaderRow = !NoHeader.IsPresent,
             CreateTable = !NoTable.IsPresent,
             TableName = string.IsNullOrWhiteSpace(TableName) ? "ReaderData" : TableName,
             TableStyle = style,

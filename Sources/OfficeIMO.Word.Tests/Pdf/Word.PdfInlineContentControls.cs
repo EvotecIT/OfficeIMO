@@ -351,7 +351,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         if (inTable) {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(tableWidth) * 635)));
-            table.ColumnWidth = new List<int> { tableWidth }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
+            table.ColumnWidths = new List<int> { tableWidth }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         } else paragraph = document.AddParagraph();
         paragraph.Edit(p => p.RemoveAllChildren());

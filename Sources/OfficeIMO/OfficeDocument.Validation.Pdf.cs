@@ -31,7 +31,7 @@ public static partial class OfficeDocument {
                         "The Office package-security policy applies to ZIP and compound containers. Native PDF security and permission evidence is retained in NativeReports.");
                     break;
                 }
-                foreach (var capability in settings.Capability ?? Array.Empty<PdfPreflightCapability>()) {
+                foreach (var capability in settings.Capabilities ?? Array.Empty<PdfPreflightCapability>()) {
                     if (!preflight.Can(capability)) diagnostics.Add(new OfficeDiagnostic("Pdf.Capability." + capability,
                         OfficeDiagnosticSeverity.Error, string.Join("; ", preflight.GetCapabilityDiagnostics(capability)), format: "PDF"));
                 }
@@ -68,8 +68,8 @@ public static partial class OfficeDocument {
                     ValidationNotApplicable(diagnostics, check, "PDF", "Select a formal Profile in PDF validation options.");
                     break;
                 }
-                if (settings.Proof || settings.ExternalValidation != null) {
-                    var proof = document.CreateComplianceArtifact(profile).AssessProof(settings.ExternalValidation);
+                if (settings.Proof || settings.ExternalValidationResults != null) {
+                    var proof = document.CreateComplianceArtifact(profile).AssessProof(settings.ExternalValidationResults);
                     evidence.Add(proof);
                     AddPdfValidationRequirements(proof.EffectiveRequirements, diagnostics);
                     foreach (var validator in proof.ExternalValidatorProofs) {

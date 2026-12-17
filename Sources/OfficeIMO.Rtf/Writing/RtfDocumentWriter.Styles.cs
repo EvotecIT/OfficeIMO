@@ -6,13 +6,13 @@ internal static partial class RtfDocumentWriter {
 
         builder.Append(@"{\stylesheet");
         foreach (RtfStyle style in document.Styles.OrderBy(style => style.Kind).ThenBy(style => style.Id)) {
-            WriteStyle(builder, style, unicodeSkipCount);
+            WriteStyle(builder, style, unicodeSkipCount, document);
         }
 
         builder.Append('}');
     }
 
-    private static void WriteStyle(StringBuilder builder, RtfStyle style, int unicodeSkipCount) {
+    private static void WriteStyle(StringBuilder builder, RtfStyle style, int unicodeSkipCount, RtfDocument document) {
         builder.Append('{');
         if (style.Kind == RtfStyleKind.Character) {
             builder.Append(@"\*\cs");
@@ -42,7 +42,7 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\spriority", style.Priority);
         AppendOptionalTwips(builder, @"\styrsid", style.RevisionSaveId);
         WriteStyleFormatting(builder, style);
-        WriteStyleParagraphFormatting(builder, style, unicodeSkipCount);
+        WriteStyleParagraphFormatting(builder, style, unicodeSkipCount, document);
         WriteStyleTableFormatting(builder, style);
 
         builder.Append(' ');
@@ -70,7 +70,7 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\highlight", style.HighlightColorIndex);
     }
 
-    private static void WriteStyleParagraphFormatting(StringBuilder builder, RtfStyle style, int unicodeSkipCount) {
+    private static void WriteStyleParagraphFormatting(StringBuilder builder, RtfStyle style, int unicodeSkipCount, RtfDocument document) {
         AppendOptionalStyleToggle(builder, @"\pagebb", style.PageBreakBefore);
         AppendOptionalStyleToggle(builder, @"\keepn", style.KeepWithNext);
         AppendOptionalStyleToggle(builder, @"\keep", style.KeepLinesTogether);
@@ -115,14 +115,10 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphBorder(builder, @"\brdrr", style.RightBorder);
 
         if (style.ParagraphAlignment.HasValue) {
-            builder.Append(style.ParagraphAlignment.Value switch {
-                OfficeAlignment.Center => @"\qc",
-                OfficeAlignment.Right => @"\qr",
-                OfficeAlignment.End => @"\qr",
-                OfficeAlignment.Justify => @"\qj",
-                OfficeAlignment.Distribute => @"\qd",
-                _ => @"\ql"
-            });
+            var direction = style.ParagraphDirection;
+            if (style.ParagraphAlignment is OfficeAlignment.Start or OfficeAlignment.End)
+                direction ??= document.ParagraphDirection(style.Id);
+            builder.Append(AlignmentControl(style.ParagraphAlignment.Value, direction));
         }
     }
 

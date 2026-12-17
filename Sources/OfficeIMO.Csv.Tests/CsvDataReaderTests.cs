@@ -164,7 +164,7 @@ public class CsvDataReaderTests
     public void GetBoolean_RequiresAnOpenInMemoryRow()
     {
         var doc = CsvDocument.Create()
-            .Header("Active")
+            .Headers("Active")
             .AddRow(true);
         doc.EnsureSchema(schema => schema.Column("Active").AsBoolean());
         using var reader = doc.CreateDataReader();
@@ -434,7 +434,7 @@ public class CsvDataReaderTests
         try
         {
             CsvDocument.Create()
-                .Header("Id", "DisplayName", "Score", "CreatedUtc")
+                .Headers("Id", "DisplayName", "Score", "CreatedUtc")
                 .AddRow(1, "Alice", 12.5m, new DateTime(2026, 1, 2, 3, 4, 5))
                 .AddRow(2, "Bob", 13.75m, new DateTime(2026, 1, 3, 4, 5, 6))
                 .Save(path, new CsvSaveOptions { CompressionType = CsvCompressionType.GZip });
@@ -516,7 +516,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithoutSchema_ConvertsObjectValuesToStringsAndDbNull()
     {
         var doc = CsvDocument.Create()
-            .Header("Id", "Missing")
+            .Headers("Id", "Missing")
             .AddRow(42, null);
 
         using var reader = doc.CreateDataReader();
@@ -637,7 +637,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithRequiredSchema_RejectsMissingValues()
     {
         var doc = CsvDocument.Create()
-            .Header("Id")
+            .Headers("Id")
             .AddRow(new object?[] { null });
         doc.EnsureSchema(schema => schema.Column("Id").AsInt32().Required());
 
@@ -654,7 +654,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithRequiredStringSchema_RejectsEmptyValues()
     {
         var doc = CsvDocument.Create()
-            .Header("Name")
+            .Headers("Name")
             .AddRow(string.Empty);
         doc.EnsureSchema(schema => schema.Column("Name").AsString().Required());
 
@@ -673,7 +673,7 @@ public class CsvDataReaderTests
     public void CreateDataReader_WithDefaultSchemaValue_IsNotDbNull()
     {
         var doc = CsvDocument.Create()
-            .Header("Id")
+            .Headers("Id")
             .AddRow(new object?[] { null });
         doc.EnsureSchema(schema => schema.Column("Id").AsInt32().Default(7));
 

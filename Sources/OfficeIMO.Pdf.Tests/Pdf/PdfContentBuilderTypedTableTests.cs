@@ -41,7 +41,7 @@ public sealed class PdfContentBuilderTypedTableTests {
             new Dictionary<string, object?> { ["Name"] = "Ada", ["Amount"] = 3, ["Ignored"] = "omit" },
             new Dictionary<string, object?> { ["Name"] = "Grace", ["Ignored"] = "omit" }
         };
-        var options = new OfficeTableOptions { IncludeHeaders = false };
+        var options = new OfficeTableOptions { IncludeHeaderRow = false };
         options.Include.UnionWith(new[] { "Name", "Amount" });
         options.Order.Add("Amount");
         using var document = PdfDocument.Create(builder => builder.Content(content => content.Table(rows, options)));
@@ -82,7 +82,7 @@ public sealed class PdfContentBuilderTypedTableTests {
         Assert.Equal(new[] { "Raw", "Text" }, Assert.Single(blocks[1].Rows));
         Assert.Equal("Explicit", Assert.Single(Assert.Single(blocks[2].Rows)));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create(builder => builder.Content(content => content.Table(
-            Array.Empty<Row>(), new OfficeTableOptions { IncludeHeaders = false }))));
+            Array.Empty<Row>(), new OfficeTableOptions { IncludeHeaderRow = false }))));
         using var readback = PdfPigDocument.Open(document.ToBytes());
         Assert.Single(readback.GetPages());
     }

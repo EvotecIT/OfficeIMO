@@ -29,7 +29,7 @@ public partial class Excel {
                 .Bold()
                 .Italic()
                 .Underline()
-                .FontColor(global::OfficeIMO.OfficeColor.Parse("112233"))
+                .Color(global::OfficeIMO.OfficeColor.Parse("112233"))
                 .FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
             sheet.Cell(1, 2).Value("PlainCell");
 

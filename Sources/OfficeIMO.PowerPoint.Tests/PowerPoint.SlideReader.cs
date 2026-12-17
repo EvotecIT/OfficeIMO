@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointTableContent table = Assert.Single(first.Tables);
             Assert.Equal("Sales table", table.Name);
-            Assert.True(table.HeaderRow);
+            Assert.True(table.HasHeaderRow);
             Assert.Equal(2, table.ColumnCount);
             Assert.Equal(new[] { "Region", "Revenue", "A" + Environment.NewLine + "B", "" },
                 table.Rows.SelectMany(row => row.Cells).Select(cell => cell.Text));

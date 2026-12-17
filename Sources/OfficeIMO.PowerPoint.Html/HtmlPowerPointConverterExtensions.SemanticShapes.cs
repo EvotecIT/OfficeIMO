@@ -320,15 +320,15 @@ public static partial class HtmlPowerPointConverterExtensions {
         } : OfficeIMO.OfficeTextDecorationStyle.Single;
     }
 
-    private static PptCore.PowerPointStrikeStyle? ResolveTargetStrike(IElement source, IReadOnlyDictionary<string, string> css) {
+    private static OfficeTextDecorationStyle? ResolveTargetStrike(IElement source, IReadOnlyDictionary<string, string> css) {
         if (Enum.TryParse(source.GetAttribute("data-officeimo-powerpoint-strike"), true,
-                out PptCore.PowerPointStrikeStyle native)
-            && Enum.IsDefined(typeof(PptCore.PowerPointStrikeStyle), native)) return native;
+                out OfficeTextDecorationStyle native)
+            && native is OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.Double) return native;
         if (!HasTargetDecoration(css, "line-through")) return null;
         return TryGetTargetCss(css, "text-decoration-style", out string style)
                && style.Equals("double", StringComparison.OrdinalIgnoreCase)
-            ? PptCore.PowerPointStrikeStyle.Double
-            : PptCore.PowerPointStrikeStyle.Single;
+            ? OfficeTextDecorationStyle.Double
+            : OfficeTextDecorationStyle.Single;
     }
 
     private static double? ResolveTargetBaseline(IElement source, IReadOnlyDictionary<string, string> css) {
@@ -528,14 +528,14 @@ public static partial class HtmlPowerPointConverterExtensions {
         };
     }
 
-    private static PptCore.PowerPointStrikeStyle? ResolvePowerPointStrike(HtmlSemanticRun source) {
+    private static OfficeTextDecorationStyle? ResolvePowerPointStrike(HtmlSemanticRun source) {
         if (source.DataAttributes.TryGetValue("data-officeimo-powerpoint-strike", out string? exact)
-            && Enum.TryParse(exact, ignoreCase: true, out PptCore.PowerPointStrikeStyle native)
-            && Enum.IsDefined(typeof(PptCore.PowerPointStrikeStyle), native)) return native;
+            && Enum.TryParse(exact, ignoreCase: true, out OfficeTextDecorationStyle native)
+            && native is OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.Double) return native;
         return source.StrikethroughStyle switch {
             OfficeTextDecorationStyle.None => null,
-            OfficeTextDecorationStyle.Double => PptCore.PowerPointStrikeStyle.Double,
-            _ => PptCore.PowerPointStrikeStyle.Single
+            OfficeTextDecorationStyle.Double => OfficeTextDecorationStyle.Double,
+            _ => OfficeTextDecorationStyle.Single
         };
     }
 

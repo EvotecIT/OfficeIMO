@@ -24,8 +24,8 @@ namespace OfficeIMO.Examples.Visio {
                 .TextColor(Color.DarkBlue)
                 .Bold()
                 .Italic()
-                .Underline(OfficeTextDecorationStyle.Double)
-                .Strikethrough(OfficeTextDecorationStyle.Single)
+                .UnderlineStyle(OfficeTextDecorationStyle.Double)
+                .StrikethroughStyle(OfficeTextDecorationStyle.Single)
                 .Baseline(OfficeTextBaseline.Superscript)
                 .Capitalization(VisioTextCapitalization.AllCaps)
                 .TransformTextCase(OfficeTextCase.TitleCase);

@@ -128,6 +128,10 @@ public sealed partial class RtfDocument {
         return result;
     }
 
+    internal RtfTextDirection? ParagraphDirection(int? styleId) =>
+        GetFormattingStyleChain(styleId ?? 0, RtfStyleKind.Paragraph).Reverse()
+            .Select(style => style.ParagraphDirection).FirstOrDefault(direction => direction.HasValue) ?? Settings.Direction;
+
     private IReadOnlyList<RtfStyle> GetFormattingStyleChain(int? id, RtfStyleKind kind) {
         var chain = new Stack<RtfStyle>();
         var visited = new HashSet<int>();

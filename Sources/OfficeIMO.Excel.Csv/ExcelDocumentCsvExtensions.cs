@@ -20,7 +20,7 @@ public static class ExcelDocumentCsvExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
         using DbDataReader reader = csv.CreateDataReader(resolved.CsvLoad, cancellationToken);
-        return ExcelSheetCsvExtensions.Import(AddSheet(document, resolved), reader, resolved, cancellationToken);
+        return ExcelSheetCsvExtensions.Import(AddSheet(document, resolved), reader, resolved, cancellationToken, csv);
     }
 
     /// <summary>

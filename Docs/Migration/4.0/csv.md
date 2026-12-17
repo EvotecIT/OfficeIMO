@@ -41,12 +41,12 @@ Cancellation and parse-error collection moved from the options to the call and i
 
 ## `CsvDocument.With...` methods
 
-Assign the property or call the generated method without the `With` prefix, for example `document.Delimiter = ';'` or `document.Delimiter(';')`. In PowerShell, call them through their class: `[OfficeIMO.Csv.CsvDocumentFluent]::Header($document, [string[]]@('Name', 'Qty'))`.
+Assign the property or call the generated method without the `With` prefix, for example `document.Delimiter = ';'` or `document.Delimiter(';')`. In PowerShell, call them through their class: `[OfficeIMO.Csv.CsvDocumentFluent]::Headers($document, [string[]]@('Name', 'Qty'))`.
 
 | Before | After |
 | --- | --- |
 | `WithDelimiter(';')` | `Delimiter(';')` |
-| `WithHeader("Name", "Qty")` | `Header("Name", "Qty")` |
+| `WithHeader("Name", "Qty")` | `Headers("Name", "Qty")` |
 | `WithCulture(culture)` | `Culture(culture)` |
 | `WithDateTimeFormats("yyyy-MM-dd")` | `DateTimeFormats("yyyy-MM-dd")` |
 | `WithEncoding(encoding)` | `Encoding(encoding)` |
@@ -70,12 +70,12 @@ Assign the property or call the generated method without the `With` prefix, for 
 | `ExcelCsvImportOptions` | `CsvExcelExportOptions` |  |
 | `ImportOptions.ReaderOptions` | `CsvLoad` | On CsvExcelExportOptions; ReaderOptions on ExcelCsvImportOptions is also CsvLoad. |
 | `ImportOptions.SheetName` | `SheetName` | Every other ImportOptions setting moves up the same way. |
-| `IncludeHeaders` | `HeaderRow` |  |
+| `IncludeHeaders` | `IncludeHeaderRow` |  |
 | `CreateOptions` | `ExcelDocument.Create(createOptions)` | Create the workbook, then call ImportCsv on it. |
 | `SaveOptions` | `ExcelDocument.Save(path, saveOptions)` | On CsvExcelExportOptions: import into a workbook you create and save it yourself, or let SaveAsExcel use the path extension. |
 | `ReadOptions` | `ExcelReader` | On ExcelCsvExportOptions. |
 | `SaveOptions` | `CsvSave` | On ExcelCsvExportOptions. |
-| `HeadersInFirstRow` | `HeaderRow` |  |
+| `HeadersInFirstRow` | `HasHeaderRow` |  |
 | `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |  |
 
 ## Excel CSV imports
@@ -187,3 +187,7 @@ Pass the token to the load, parse or read call instead of setting it on the opti
 | Before | After |
 | --- | --- |
 | `options.CsvSave = csv` | `options.CsvWriter = csv` |
+
+## Read and write column names
+
+Use `document.Headers("Name", "Value")` to replace all column names. CSV load, save and Excel bridge options support fluent setters. Converting skipped records reports the omissions. Use Report to accept those losses. MaxColumns also applies to structured output. An invalid formula-handling policy fails validation. Jupyter CSV output honors compression and append settings.

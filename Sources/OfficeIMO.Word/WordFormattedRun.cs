@@ -16,10 +16,16 @@ namespace OfficeIMO.Word {
         public bool Italic { get; }
 
         /// <summary>Indicates whether underline formatting is applied.</summary>
-        public bool Underline { get; }
+        public bool Underline => UnderlineStyle.HasValue && UnderlineStyle != OfficeTextDecorationStyle.None;
 
-        /// <summary>Indicates whether strike-through formatting is applied.</summary>
-        public bool Strikethrough { get; }
+        /// <summary>Direct underline pattern, or null when the run inherits it.</summary>
+        public OfficeTextDecorationStyle? UnderlineStyle { get; }
+
+        /// <summary>Indicates whether single or double strike-through formatting is applied.</summary>
+        public bool Strikethrough => StrikethroughStyle != OfficeTextDecorationStyle.None;
+
+        /// <summary>Single, double or absent strike-through.</summary>
+        public OfficeTextDecorationStyle StrikethroughStyle { get; }
 
         /// <summary>Indicates whether superscript formatting is applied.</summary>
         public bool Superscript { get; }
@@ -38,8 +44,8 @@ namespace OfficeIMO.Word {
             WordImage? image,
             bool bold,
             bool italic,
-            bool underline,
-            bool strike,
+            OfficeTextDecorationStyle? underline,
+            OfficeTextDecorationStyle strike,
             bool superscript,
             bool subscript,
             bool code,
@@ -48,8 +54,8 @@ namespace OfficeIMO.Word {
             Image = image;
             Bold = bold;
             Italic = italic;
-            Underline = underline;
-            Strikethrough = strike;
+            UnderlineStyle = underline;
+            StrikethroughStyle = strike;
             Superscript = superscript;
             Subscript = subscript;
             Code = code;

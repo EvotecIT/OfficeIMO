@@ -7,18 +7,21 @@ public sealed partial class RtfDocument {
     private Dictionary<RtfRun, AppliedThemeRun>? _appliedThemeRuns;
     private Dictionary<RtfStyle, int>? _appliedThemeStyleFonts;
     private int? _appliedThemeDefaultFont;
+    private OfficeTheme _colorTheme = OfficeTheme.Default;
 
     /// <summary>Explicitly applies shared theme typography, paragraph spacing and table appearance to this document.</summary>
     /// <remarks>
     /// Preserves content, emphasis, links, fields, media, numbering, declared headers and page/table geometry.
     /// Monospace and symbol faces are retained. Heading roles come from outline levels, never their appearance.
     /// Theme-owned fonts and base bold settings can be replaced by a later call on this model; after reloading,
-    /// loaded formatting is treated as authored. Loading, saving and converting do not call this method automatically.
+    /// loaded formatting is treated as authored. Authored color roles resolve to RGB when first bound to the color
+    /// table, using the applied theme or <see cref="OfficeTheme.Default"/> before a theme is applied. Loading, saving and converting do not call this method automatically.
     /// </remarks>
     /// <returns>The current document.</returns>
     public RtfDocument ApplyTheme(OfficeTheme theme) {
         ArgumentNullException.ThrowIfNull(theme);
         RtfTableTraversalGuard.ValidateDocument(this);
+        _colorTheme = theme;
         BindColors();
         var application = new ThemeApplication(this, theme, _appliedThemeRuns, _appliedThemeStyleFonts,
             _appliedThemeDefaultFont.HasValue && Settings.DefaultFontId == _appliedThemeDefaultFont);

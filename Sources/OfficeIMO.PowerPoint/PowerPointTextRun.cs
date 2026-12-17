@@ -248,7 +248,7 @@ namespace OfficeIMO.PowerPoint {
         public bool Underline {
             get => UnderlineStyle is { } style && style != OfficeTextDecorationStyle.None;
             set {
-                UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+                if (!value || !Underline) UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             }
         }
 
@@ -264,28 +264,28 @@ namespace OfficeIMO.PowerPoint {
         /// Gets or sets a value indicating whether the run is strikethrough.
         /// </summary>
         public bool Strikethrough {
-            get => StrikethroughStyle is { } style && style != PowerPointStrikeStyle.None;
+            get => StrikethroughStyle is { } style && style != OfficeTextDecorationStyle.None;
             set {
-                StrikethroughStyle = value ? PowerPointStrikeStyle.Single : PowerPointStrikeStyle.None;
+                if (!value || !Strikethrough) StrikethroughStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             }
         }
 
         /// <summary>
         /// Gets or sets the native DrawingML strike-through variant.
         /// </summary>
-        public PowerPointStrikeStyle? StrikethroughStyle {
+        public OfficeTextDecorationStyle? StrikethroughStyle {
             get => PropertiesElement.Attribute("strike") switch {
                 null => null,
-                "noStrike" => PowerPointStrikeStyle.None,
-                "sngStrike" => PowerPointStrikeStyle.Single,
-                "dblStrike" => PowerPointStrikeStyle.Double,
+                "noStrike" => OfficeTextDecorationStyle.None,
+                "sngStrike" => OfficeTextDecorationStyle.Single,
+                "dblStrike" => OfficeTextDecorationStyle.Double,
                 string other => throw new InvalidOperationException($"Unsupported DrawingML strike value '{other}'.")
             };
             set => SetProperty("strike", value switch {
                 null => null,
-                PowerPointStrikeStyle.None => "noStrike",
-                PowerPointStrikeStyle.Single => "sngStrike",
-                PowerPointStrikeStyle.Double => "dblStrike",
+                OfficeTextDecorationStyle.None => "noStrike",
+                OfficeTextDecorationStyle.Single => "sngStrike",
+                OfficeTextDecorationStyle.Double => "dblStrike",
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             });
         }

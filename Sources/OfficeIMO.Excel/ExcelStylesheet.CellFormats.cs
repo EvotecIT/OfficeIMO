@@ -99,10 +99,17 @@ internal sealed partial class ExcelStylesheet {
             case ExcelStyleOperationKind.Italic: return DeriveFont(baseStyle, font => SetFontProperty(font, "i", operation.Flag));
             case ExcelStyleOperationKind.Strike: return DeriveFont(baseStyle, font => SetFontProperty(font, "strike", operation.Flag));
             case ExcelStyleOperationKind.Underline:
-                return DeriveFont(baseStyle, font => SetFontProperty(font, "u", operation.Text != null,
-                    string.IsNullOrEmpty(operation.Text) ? null : operation.Text));
+                return DeriveFont(baseStyle, font => {
+                    if (operation.Text == string.Empty) {
+                        OfficeXmlNode existing = font.Child(Spreadsheet, "u");
+                        if (existing.Exists && existing.Attribute("val") != "none") return;
+                    }
+                    SetFontProperty(font, "u", operation.Text != null, string.IsNullOrEmpty(operation.Text) ? null : operation.Text);
+                });
             case ExcelStyleOperationKind.VerticalTextAlignment:
                 return DeriveFont(baseStyle, font => SetFontProperty(font, "vertAlign", true, operation.Text));
+            case ExcelStyleOperationKind.ClearFontProperty:
+                return DeriveFont(baseStyle, font => SetFontProperty(font, operation.Text!, false));
             case ExcelStyleOperationKind.FontName:
                 ExcelTextValidation.ThrowIfUnpairedSurrogate(operation.Text!, "fontName", "Font name");
                 return DeriveFont(baseStyle, font => {

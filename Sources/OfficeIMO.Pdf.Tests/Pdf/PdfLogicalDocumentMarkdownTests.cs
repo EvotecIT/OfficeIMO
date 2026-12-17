@@ -469,7 +469,7 @@ public partial class PdfDocumentReadResultTests {
     [Fact]
     public void ToMarkdown_InlinesWebLinksOnTheirTextAndDropsInternalLinkLines() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
-            .RichBullets(new[] { PdfListItem.Plain("Results section", "ResultsAnchor") })
+            .RichBullets(new[] { new PdfListItem("Results section", "ResultsAnchor") })
             .Paragraph(p => {
                 p.AddText("The source is on ");
                 p.AddLink("the project site", "https://officeimo.com/pdf");

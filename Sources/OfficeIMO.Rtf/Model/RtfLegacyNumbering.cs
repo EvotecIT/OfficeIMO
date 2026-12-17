@@ -54,12 +54,12 @@ public sealed partial class RtfLegacyNumbering : IRtfColorElement {
     private OfficeColor? _foregroundColor;
 
     /// <summary>Colour of the generated number text, represented by <c>\pncf</c>, or <see langword="null"/> for the text colour.</summary>
-    public OfficeColor? ForegroundColor {
+    public OfficeColor? Color {
         get => RtfColorSlot.Get(ColorOwner, _foregroundColorIndex, _foregroundColor);
         set { _foregroundColor = value; _foregroundColorIndex = null; }
     }
 
-    // The one-based colour table index written to RTF; setting it replaces a colour set through ForegroundColor.
+    // The one-based colour table index written to RTF; setting it replaces a colour set through Color.
     internal int? ForegroundColorIndex { get => _foregroundColorIndex; set { _foregroundColorIndex = value; _foregroundColor = null; } }
 
     /// <summary>Whether generated number text is bold, represented by <c>\pnb</c>.</summary>
@@ -75,7 +75,16 @@ public sealed partial class RtfLegacyNumbering : IRtfColorElement {
     public bool? SmallCaps { get; set; }
 
     /// <summary>Underline style for generated number text.</summary>
-    public OfficeTextDecorationStyle? UnderlineStyle { get; set; }
+    public OfficeTextDecorationStyle? UnderlineStyle {
+        get => _underlineStyle;
+        set => _underlineStyle = value switch {
+            null or OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.Double
+                or OfficeTextDecorationStyle.Dotted or OfficeTextDecorationStyle.Words => value,
+            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported RTF legacy numbering underline.")
+        };
+    }
+
+    private OfficeTextDecorationStyle? _underlineStyle;
 
     /// <summary>Whether generated number text is struck through, represented by <c>\pnstrike</c>.</summary>
     public bool? Strikethrough { get; set; }

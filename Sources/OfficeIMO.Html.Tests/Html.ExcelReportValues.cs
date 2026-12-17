@@ -117,6 +117,22 @@ public class HtmlExcelReportValues {
         Assert.False(sheet.Cell(1, 5).GetStyle().Bold);
     }
 
+    [Fact]
+    public void SemanticRichTextKeepsExplicitUnderlineOffInUnderlinedCells() {
+        const string html = """
+            <section class="officeimo-sheet" data-officeimo-sheet="Notes">
+              <table><tr><td style="text-decoration:underline">Before<span style="text-decoration:none">Plain</span></td></tr></table>
+            </section>
+            """;
+        using ExcelDocument imported = HtmlConversionDocument.Parse(html).ToExcel(
+            new HtmlExcelExportOptions { Mode = HtmlImportMode.Semantic });
+        using MemoryStream artifact = new MemoryStream(imported.ToBytes());
+        using ExcelDocument reopened = ExcelDocument.Load(artifact);
+        ExcelCell cell = Assert.Single(reopened.Sheets).Cell(1, 1);
+        Assert.True(cell.GetStyle().Underline);
+        Assert.Equal(OfficeTextDecorationStyle.None, Assert.Single(cell.GetRichText(), run => run.Text == "Plain").UnderlineStyle);
+    }
+
     [Theory]
     [InlineData("First\n", "Second")]
     [InlineData(" First", "  Second ")]

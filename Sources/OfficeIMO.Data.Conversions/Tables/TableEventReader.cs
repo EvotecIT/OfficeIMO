@@ -73,11 +73,11 @@ internal sealed class TableEventReader : DataEventReader {
         long start = input.CanSeek ? input.Position : 0;
         DbDataReader Open() {
             if (input.CanSeek) input.Position = start;
-            return CsvDocument.OpenReader(input, options);
+            return CsvDocument.OpenReader(input, options, context.CancellationToken);
         }
 
-        // Names given in Header still name the columns of a headerless input.
-        return new TableEventReader(Open, infer, !options.HasHeaderRow && options.Header is null, null, context);
+        // Names given in Headers still name the columns of a headerless input.
+        return new TableEventReader(Open, infer, !options.HasHeaderRow && options.Headers is null, null, context);
     }
 
     public override string? Location => _reader == null ? null : "row " + _row.ToString(CultureInfo.InvariantCulture);
@@ -85,6 +85,7 @@ internal sealed class TableEventReader : DataEventReader {
     private void InferColumns() {
         using DbDataReader reader = _open();
         do {
+            DataConversionEngine.CheckColumns(reader.FieldCount, Context);
             var kinds = new DataScalarKind?[reader.FieldCount];
             var mixed = new bool[reader.FieldCount];
             while (reader.Read()) {
@@ -143,6 +144,8 @@ internal sealed class TableEventReader : DataEventReader {
                     return true;
                 }
 
+                // Collect only from the final reader, never from the schema inference pass.
+                if (reader is CsvDataReader csv) Context.ReportSkippedRows(csv.ParseErrors);
                 _pending.Enqueue(new Pending(DataTokenType.EndArray));
                 if (_tableNames != null && reader.NextResult()) {
                     _result++;
@@ -160,6 +163,7 @@ internal sealed class TableEventReader : DataEventReader {
     }
 
     private void BeginResult(DbDataReader reader) {
+        DataConversionEngine.CheckColumns(reader.FieldCount, Context);
         if (_tableNames != null) _pending.Enqueue(new Pending(DataTokenType.PropertyName, text: _result < _tableNames.Count ? _tableNames[_result] : "table" + _result.ToString(CultureInfo.InvariantCulture)));
         _pending.Enqueue(new Pending(DataTokenType.StartArray));
         _kinds = _infer && _result < _inferred.Count ? _inferred[_result] : null;

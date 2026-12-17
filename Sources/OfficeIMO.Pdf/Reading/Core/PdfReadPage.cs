@@ -166,7 +166,7 @@ public sealed partial class PdfReadPage {
     /// no visible area to map, but the page's text is still content: it is laid out on the MediaBox instead.
     /// Visual and interaction geometry keep refusing such pages.
     /// </summary>
-    private (double Width, double Height) GetTextPageSize() {
+    internal (double Width, double Height) GetTextPageSize() {
         PdfPageGeometry geometry = GetGeometry();
         return geometry.HasEmptyEffectiveBoxIntersection && geometry.MediaBox is PdfPageBox mediaBox
             ? (mediaBox.Width, mediaBox.Height)

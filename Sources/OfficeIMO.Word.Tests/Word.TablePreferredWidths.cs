@@ -18,7 +18,7 @@ public partial class Word {
     public void PreferredWidths_SparseGridPreservesIndependentGeometryAndRefreshesDerivedWidths(string origin, bool clearWidth) {
         using WordDocument source = WordDocument.Create();
         WordTable sourceTable = source.AddTable(1, 2);
-        sourceTable.ColumnWidth = new List<WordTableWidth?> {
+        sourceTable.ColumnWidths = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Length(OfficeLength.Points(144))
         };
         if (origin != "derived") sourceTable.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(100), OfficeLength.Points(200) };
@@ -46,7 +46,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         using WordDocument copy = WordDocument.Create();
         WordTable sourceTable = source.AddTable(1, 2);
-        sourceTable.ColumnWidth = new List<WordTableWidth?> {
+        sourceTable.ColumnWidths = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Length(OfficeLength.Points(144))
         };
         if (authored) sourceTable.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
@@ -256,8 +256,8 @@ public partial class Word {
             WordTableWidth.Length(OfficeLength.Points(40)), null, WordTableWidth.Percent(37.02),
             WordTableWidth.Auto, WordTableWidth.Nil
         };
-        table.ColumnWidth = expected;
-        Assert.Equal(expected, table.ColumnWidth);
+        table.ColumnWidths = expected;
+        Assert.Equal(expected, table.ColumnWidths);
         Assert.All(table.Rows, row => Assert.Equal(expected, row.Cells.Select(cell => cell.Width)));
         string grid = table.Xml().GetFirstChild<W.TableGrid>()!.OuterXml;
         table.Width = null;
@@ -265,7 +265,7 @@ public partial class Word {
         byte[] bytes = document.ToBytes();
         using var reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Null(reopened.Tables[0].Width);
-        Assert.Equal(expected, reopened.Tables[0].ColumnWidth);
+        Assert.Equal(expected, reopened.Tables[0].ColumnWidths);
         Assert.Equal(grid, reopened.Tables[0].Xml().GetFirstChild<W.TableGrid>()!.OuterXml);
         Assert.Null(reopened.Tables[0].Rows[0].Cells[1].Xml().TableCellProperties!.TableCellWidth);
     }
@@ -274,7 +274,7 @@ public partial class Word {
     public void PreferredWidths_PercentAndLengthTransitionsRefreshOnlyTheFinalInterpretation() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2);
-        table.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
+        table.ColumnWidths = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
         table.Width = WordTableWidth.Length(OfficeLength.Points(200));
         Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidths);
         string preferences = string.Concat(table.Rows[0].Cells.Select(cell => cell.Xml().TableCellProperties!.TableCellWidth!.OuterXml));
@@ -295,7 +295,7 @@ public partial class Word {
         Assert.Equal(WordTableWidth.Percent(100), table.Width);
         table.ColumnWidthsPercentage(1, 3, 6);
         Assert.Equal(WordTableLayoutMode.Fixed, table.LayoutMode);
-        Assert.Equal(new WordTableWidth?[] { WordTableWidth.Percent(10), WordTableWidth.Percent(30), WordTableWidth.Percent(60) }, table.ColumnWidth);
+        Assert.Equal(new WordTableWidth?[] { WordTableWidth.Percent(10), WordTableWidth.Percent(30), WordTableWidth.Percent(60) }, table.ColumnWidths);
         int fullWidth = table.EstimateTableWidthInDxa();
         Assert.Equal(fullWidth, table.GridColumnWidths.Sum(width => width.ToTwips()));
         Assert.InRange(table.GridColumnWidths[1].ToTwips() / (double)table.GridColumnWidths[0].ToTwips(), 2.99, 3.01);
@@ -321,7 +321,7 @@ public partial class Word {
     public void PreferredWidths_InspectionWithoutGridNeverTurnsRelativePreferencesIntoPoints() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 3);
-        table.ColumnWidth = new List<WordTableWidth?> {
+        table.ColumnWidths = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Percent(37.02), null
         };
         table.GridColumnWidths = new List<OfficeLength>();

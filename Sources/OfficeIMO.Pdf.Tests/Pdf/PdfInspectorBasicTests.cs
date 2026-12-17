@@ -192,6 +192,10 @@ public partial class PdfInspectorTests {
         Assert.Throws<InvalidOperationException>(() => page.GetPageSize());
         // The page's text is still content; plain extraction lays it out on the MediaBox.
         Assert.Equal("Outside the crop", page.ExtractText().Trim());
+        using var loaded = PdfDocument.Load(pdf);
+        var options = new PdfTextLayoutOptions { CropBoxOnly = true };
+        Assert.Empty(loaded.ExtractText(options).Trim());
+        Assert.Empty(Assert.Single(loaded.ExtractStructuredPages(options)).Lines);
     }
 
     [Fact]

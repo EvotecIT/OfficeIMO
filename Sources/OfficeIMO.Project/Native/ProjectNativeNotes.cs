@@ -171,10 +171,10 @@ internal sealed class ProjectNativeNotes {
         b.UseDefaultCharacterFormatting == a.UseDefaultCharacterFormatting && b.StyleId == a.StyleId &&
         b.DirectBold == a.DirectBold && b.DirectItalic == a.DirectItalic && b.DirectHidden == a.DirectHidden &&
         b.DirectUnderlineStyle == a.DirectUnderlineStyle && b.UnderlineColor == a.UnderlineColor &&
-        b.Strikethrough == a.Strikethrough && b.DoubleStrikethrough == a.DoubleStrikethrough &&
+        b.StrikethroughStyle == a.StrikethroughStyle &&
         b.Outline == a.Outline && b.Shadow == a.Shadow && b.Emboss == a.Emboss && b.Imprint == a.Imprint &&
         b.CapsStyle == a.CapsStyle && b.VerticalPosition == a.VerticalPosition &&
-        b.FontId == a.FontId && b.FontSize == a.FontSize && b.ForegroundColor == a.ForegroundColor &&
+        b.FontId == a.FontId && b.FontSize == a.FontSize && b.Color == a.Color &&
         b.HighlightColor == a.HighlightColor && b.CharacterBackgroundColor == a.CharacterBackgroundColor &&
         b.CharacterShadingForegroundColor == a.CharacterShadingForegroundColor &&
         b.CharacterShadingPatternPercent == a.CharacterShadingPatternPercent && b.CharacterShadingPattern == a.CharacterShadingPattern &&
@@ -234,11 +234,11 @@ internal sealed class ProjectNativeNotes {
         foreach (IRtfInline inline in paragraph.Inlines) {
             if (inline is not RtfRun run) return true;
             RtfRun format = hasStyles ? document.ResolveRunFormatting(paragraph, run) : run;
-            if (format.Bold || format.Italic || format.Underline || format.Strikethrough || format.DoubleStrikethrough
+            if (format.Bold || format.Italic || format.Underline || format.Strikethrough
                 || format.Hidden || format.Outline || format.Shadow || format.Emboss || format.Imprint
                 || format.VerticalPosition != RtfVerticalPosition.Baseline || format.CapsStyle != RtfCapsStyle.None
                 || format.FontSize is { } fontSize && fontSize > OfficeLength.Zero && fontSize != OfficeLength.Points(12) || (format.FontId.HasValue && format.FontId != defaultFont)
-                || format.ForegroundColor.HasValue || format.HighlightColor.HasValue
+                || format.Color.HasValue || format.HighlightColor.HasValue
                 || format.CharacterScalePercent is not (null or 100) || format.CharacterOffset.GetValueOrDefault() != OfficeLength.Zero
                 || format.Kerning.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBorder.Style != RtfBorderStyle.None
                 || format.CharacterSpacing.GetValueOrDefault() != OfficeLength.Zero || format.CharacterBackgroundColor.HasValue || format.StyleId is > 0 || format.Hyperlink != null) return true;

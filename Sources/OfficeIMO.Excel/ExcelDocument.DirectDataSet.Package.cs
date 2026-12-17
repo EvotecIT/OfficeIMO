@@ -203,7 +203,7 @@ namespace OfficeIMO.Excel {
         private bool CanWriteMaterializedDirectDataSetPackage(DirectDataSetWorkbookModel model) {
             for (int i = 0; i < model.Sheets.Count; i++) {
                 var sheetModel = model.Sheets[i];
-                if (!sheetModel.IncludeHeaders) {
+                if (!sheetModel.IncludeHeaderRow) {
                     return false;
                 }
 
@@ -610,7 +610,7 @@ namespace OfficeIMO.Excel {
             out string? skipReason) {
             overlayCells = Array.Empty<DirectOverlayCell>();
             skipReason = null;
-            int directLastRow = sheetModel.Table.RowCount + (sheetModel.IncludeHeaders ? 1 : 0);
+            int directLastRow = sheetModel.Table.RowCount + (sheetModel.IncludeHeaderRow ? 1 : 0);
             List<DirectOverlayCell>? cells = null;
             Dictionary<uint, DirectOverlayStyleResolution>? styleResolutionCache = null;
             int nextRowIndex = 1;

@@ -74,13 +74,13 @@ namespace OfficeIMO.Excel {
             }
 
             var table = sheetModel.Table;
-            int dataStartRow = firstRow + (sheetModel.IncludeHeaders ? 1 : 0);
+            int dataStartRow = firstRow + (sheetModel.IncludeHeaderRow ? 1 : 0);
             var result = new string?[count];
             for (int i = 0; i < count; i++) {
                 (int row, int column) = cellAt(i);
                 int columnIndex = column - firstColumn;
                 if (columnIndex < 0 || columnIndex >= table.ColumnCount) return false;
-                if (sheetModel.IncludeHeaders && row == firstRow) {
+                if (sheetModel.IncludeHeaderRow && row == firstRow) {
                     result[i] = table.GetColumnName(columnIndex);
                     if (!IsPlainText(result[i])) return false;
                     continue;

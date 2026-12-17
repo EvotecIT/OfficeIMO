@@ -18,8 +18,7 @@ public static partial class WordRtfConverterExtensions {
             run.UnderlineColorIndex = GetOrAddColor(rtfDocument, underlineRed, underlineGreen, underlineBlue);
         }
 
-        run.Strikethrough = wordRun.Strikethrough;
-        run.DoubleStrikethrough = wordRun.DoubleStrikethrough;
+        run.StrikethroughStyle = wordRun.StrikethroughStyle;
         run.DirectHidden = ReadToggle(scopedProperties.ModelChild("vanish"));
         run.Outline = wordRun.Outline;
         run.Shadow = wordRun.Shadow;
@@ -73,8 +72,7 @@ public static partial class WordRtfConverterExtensions {
             }
         }
 
-        wordRun.Strikethrough = run.Strikethrough;
-        wordRun.DoubleStrikethrough = run.DoubleStrikethrough;
+        wordRun.StrikethroughStyle = run.StrikethroughStyle;
         wordRun.CapsStyle = ToWordCapsStyle(run.CapsStyle);
         wordRun.Outline = run.Outline;
         wordRun.Shadow = run.Shadow;

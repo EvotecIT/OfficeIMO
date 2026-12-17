@@ -3,27 +3,33 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfTextRun {
     /// <summary>Makes this run bold or regular weight.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetBold(bool bold = true) { Bold = bold; return this; }
+    internal PdfTextRun SetBold(bool value = true) { Bold = value; return this; }
 
     /// <summary>Makes this run italic or upright.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetItalic(bool italic = true) { Italic = italic; return this; }
+    internal PdfTextRun SetItalic(bool value = true) { Italic = value; return this; }
 
-    /// <summary>Adds a single underline to this run, or removes its underline.</summary>
+    /// <summary>Enables underline with the existing pattern or a single line, or disables it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetUnderline(bool underline = true) => SetUnderline(underline ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None);
+    internal PdfTextRun SetUnderline(bool value = true) {
+        if (value != Underline) UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        return this;
+    }
 
     /// <summary>Sets the underline pattern of this run. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> removes it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetUnderline(OfficeIMO.OfficeTextDecorationStyle style) { ValidateUnderlineStyle(style, nameof(style)); UnderlineStyle = style; return this; }
+    internal PdfTextRun SetUnderlineStyle(OfficeIMO.OfficeTextDecorationStyle value) { ValidateUnderlineStyle(value, nameof(value)); UnderlineStyle = value; return this; }
 
-    /// <summary>Adds a single strikethrough to this run, or removes its strikethrough.</summary>
+    /// <summary>Enables strikethrough with the existing pattern or a single line, or disables it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetStrikethrough(bool strikethrough = true) => SetStrikethrough(strikethrough ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None);
+    internal PdfTextRun SetStrikethrough(bool value = true) {
+        if (value != Strikethrough) StrikethroughStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+        return this;
+    }
 
     /// <summary>Sets the strikethrough pattern of this run. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> removes it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetStrikethrough(OfficeIMO.OfficeTextDecorationStyle style) { ValidateStrikethroughStyle(style, nameof(style)); StrikethroughStyle = style; return this; }
+    internal PdfTextRun SetStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle value) { ValidateStrikethroughStyle(value, nameof(value)); StrikethroughStyle = value; return this; }
 
     /// <summary>Sets the foreground colour of this run.</summary>
     [PowerForge.Fluent.FluentMutator]

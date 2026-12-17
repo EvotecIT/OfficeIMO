@@ -46,11 +46,19 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets the native connector-label underline variant.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioConnector SetUnderline(OfficeTextDecorationStyle style = OfficeTextDecorationStyle.Single) { EnsureTextStyle().UnderlineStyle = style; return this; }
+        internal VisioConnector SetUnderlineStyle(OfficeTextDecorationStyle? value) { EnsureTextStyle().UnderlineStyle = value; return this; }
+
+        /// <summary>Enables or disables the decoration without replacing a selected pattern.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioConnector SetUnderline(bool value = true) { EnsureTextStyle().Underline = value; return this; }
 
         /// <summary>Sets the native connector-label strikethrough variant.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioConnector SetStrikethrough(OfficeTextDecorationStyle style = OfficeTextDecorationStyle.Single) { EnsureTextStyle().StrikethroughStyle = style; return this; }
+        internal VisioConnector SetStrikethroughStyle(OfficeTextDecorationStyle? value) { EnsureTextStyle().StrikethroughStyle = value; return this; }
+
+        /// <summary>Enables or disables the decoration without replacing a selected pattern.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioConnector SetStrikethrough(bool value = true) { EnsureTextStyle().Strikethrough = value; return this; }
 
         /// <summary>Sets the native connector-label baseline placement.</summary>
         [PowerForge.Fluent.FluentMutator]

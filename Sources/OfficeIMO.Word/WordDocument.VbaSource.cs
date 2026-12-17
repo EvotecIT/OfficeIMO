@@ -6,6 +6,7 @@ public partial class WordDocument {
     /// <summary>Reads a detached, editable native VBA project; returns null when no project exists.</summary>
     public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
         options ??= new OfficeVbaReadOptions();
+        OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
         WordPartView? part = GetVbaPart(out _);
         return part == null ? null : OfficeVbaProject.Load(ReadVbaPart(part, options.MaxProjectBytes), options);
     }

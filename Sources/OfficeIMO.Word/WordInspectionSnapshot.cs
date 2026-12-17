@@ -259,15 +259,16 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the authored underline style.</summary>
         public OfficeTextDecorationStyle? UnderlineStyle { get; internal set; }
         /// <summary>Gets whether single or double strikethrough is authored directly on the run.</summary>
-        public bool Strikethrough { get; internal set; }
-        /// <summary>Gets whether double strikethrough is authored directly on the run.</summary>
-        public bool DoubleStrikethrough { get; internal set; }
+        public bool Strikethrough => StrikethroughStyle != OfficeTextDecorationStyle.None;
+        /// <summary>Gets the strike-through pattern authored directly on the run.</summary>
+        public OfficeTextDecorationStyle StrikethroughStyle { get; internal set; }
         /// <summary>Gets the directly authored run font size with Word's native half-point precision.</summary>
         public OfficeLength? FontSize { get; internal set; }
         /// <summary>Gets the font family authored directly on the run, without resolving inherited styles.</summary>
         public string? FontFamily { get; internal set; }
         /// <summary>Gets the text color authored directly on the run; automatic color reads as <see langword="null"/>.</summary>
         public OfficeColor? Color { get; internal set; }
+        internal OfficeColor? ResolvedColor { get; set; }
         /// <summary>Gets the named Word highlight color.</summary>
         public WordHighlightColor? Highlight { get; internal set; }
         /// <summary>Gets the background (run-shading fill) color authored directly on the run.</summary>

@@ -7,14 +7,7 @@ public partial class WordDocument {
         foreach (var row in table.Rows) {
             for (int column = 0; column < row.Cells.Count && column < options.Alignments.Count; column++) {
                 if (options.Alignments[column] is not { } alignment) continue;
-                var native = alignment switch {
-                    OfficeAlignment.Left => WordParagraphAlignment.Left,
-                    OfficeAlignment.Start => WordParagraphAlignment.Start,
-                    OfficeAlignment.Center => WordParagraphAlignment.Center,
-                    OfficeAlignment.Right => WordParagraphAlignment.Right,
-                    OfficeAlignment.End => WordParagraphAlignment.End,
-                    _ => WordParagraphAlignment.Both
-                };
+                var native = WordTextFormattingMaps.ToWord(alignment, null);
                 foreach (var paragraph in row.Cells[column].Paragraphs) paragraph.Justification = native;
             }
         }

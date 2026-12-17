@@ -23,7 +23,7 @@ public sealed partial class PdfDocument {
         alignment = Guard.LeftCenterRightAlign(alignment, nameof(options), "Table");
         var projectionOptions = pdfOptions?.Projection?.CreateProjectionSnapshot() ?? new ObjectFlattenerOptions();
         ObjectDataHelpers.ConfigureTableProjection(projectionOptions, options);
-        bool headers = options?.IncludeHeaders ?? true;
+        bool headers = options?.IncludeHeaderRow ?? true;
         var projection = new ObjectFlattener().FlattenRows(rows, projectionOptions, "PDF Table", headers ? 1 : 0);
         var paths = projection.Columns;
         if (paths.Count == 0) throw new ArgumentException("No columns could be resolved from the supplied data.", nameof(rows));

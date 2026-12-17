@@ -46,6 +46,7 @@ namespace OfficeIMO.Tests {
                 IReadOnlyList<ExcelRichTextRun> projectedRuns = result.Document.Sheets[0].Cell(1, 1).GetRichText();
                 Assert.Equal(2, projectedRuns.Count);
                 AssertRichTextRun(projectedRuns[0], "Inline ", bold: true, italic: false, underline: false, "FF123456", "Consolas", 13D);
+                Assert.Equal(OfficeTextDecorationStyle.None, projectedRuns[0].UnderlineStyle);
                 AssertRichTextRun(projectedRuns[1], "cell", bold: false, italic: true, underline: true, null, "Arial", 11D);
             } finally {
                 TryDelete(openXmlPath);

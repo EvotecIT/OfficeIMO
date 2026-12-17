@@ -4,6 +4,32 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public class PowerPointShapeBoundsTests {
         [Fact]
+        public void OddEmuCentersRemainFixedThroughResizeAndRejectInvalidGeometry() {
+            using var document = PowerPointDocument.Create();
+            var shape = document.AddSlide().AddTextBox("Center");
+            var center = OfficeLength.Emus(12701);
+            shape.Width = center;
+            shape.Height = center;
+            shape.CenterX = center;
+            shape.CenterY = center;
+            Assert.Equal(center, shape.CenterX);
+            Assert.Equal(center, shape.CenterY);
+            shape.Resize(OfficeLength.Emus(12702), OfficeLength.Emus(12703), PowerPointShapeAnchor.Center);
+            Assert.Equal(center, shape.CenterX);
+            Assert.Equal(center, shape.CenterY);
+            shape.Rotation = 12.5D;
+            var bounds = shape.Bounds;
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.Width = OfficeLength.Emus(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.Scale(double.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.Resize(center, center, (PowerPointShapeAnchor)999));
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.Rotation = double.PositiveInfinity);
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.Rotation = double.NaN);
+            Assert.Throws<ArgumentOutOfRangeException>(() => shape.Rotation = 40000D);
+            Assert.Equal(12.5D, shape.Rotation);
+            Assert.Equal(bounds, shape.Bounds);
+        }
+
+        [Fact]
         public void SlidePlacement_PreservesMixedUnitsAndNativeDefaultsOnReload() {
             using var stream = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {

@@ -71,7 +71,7 @@ public static class OdsDataFormats {
             ExcelWorkbookWriter? writer = null;
             try {
                 foreach (OfficeTable table in tables) {
-                    writer ??= ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { IncludeHeaders = table.IncludeHeader }, leaveOpen: true);
+                    writer ??= ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { IncludeHeaderRow = table.IncludeHeaderRow }, leaveOpen: true);
                     writer.WriteTable(UniqueName(table.Name, used), table.Rows, cancellationToken);
                 }
 

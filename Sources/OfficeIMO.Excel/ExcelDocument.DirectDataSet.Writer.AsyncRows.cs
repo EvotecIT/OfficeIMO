@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
             /// <summary>The range of the title, header and data rows a streamed table wrote, or null when it wrote none.</summary>
             private static string? GetStreamingDimension(DirectDataSetSheetModel sheet, int dataRows) {
                 StreamingWorksheetLayout? layout = sheet.StreamingLayout;
-                int rows = (layout?.Title != null ? 1 : 0) + (sheet.IncludeHeaders ? 1 : 0) + dataRows;
+                int rows = (layout?.Title != null ? 1 : 0) + (sheet.IncludeHeaderRow ? 1 : 0) + dataRows;
                 if (rows == 0) return null;
                 int firstRow = layout?.FirstRow ?? 1;
                 int firstColumn = layout?.FirstColumn ?? 1;
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
                         dateTimeOffsetWriteStrategy, dateSystem, sharedStrings);
                     writer.Write("</row>");
                 }
-                if (sheet.IncludeHeaders) {
+                if (sheet.IncludeHeaderRow) {
                     string headerRowReference = InvariantNumberText.Get(rowIndex);
                     writer.Write("<row r=\""); writer.Write(headerRowReference); writer.Write("\">");
                     for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {

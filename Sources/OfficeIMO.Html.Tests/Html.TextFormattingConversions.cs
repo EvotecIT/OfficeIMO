@@ -206,7 +206,7 @@ public class HtmlTextFormattingConversionTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph authored = source.AddParagraph("Styled");
         authored.Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.WavyDouble)
-            .DoubleStrikethrough().Superscript().SmallCaps()
+            .StrikethroughStyle(OfficeTextDecorationStyle.Double).Superscript().SmallCaps()
             .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
 
         HtmlTextConversionResult export = source.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeFontStyles = true });
@@ -223,7 +223,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
-        Assert.True(actual.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
         Assert.Equal(OfficeCapitalization.SmallCaps, actual.Capitalization);
         Assert.Equal("Aptos", actual.FontFamily);
@@ -236,7 +236,7 @@ public class HtmlTextFormattingConversionTests {
         ExcelSheet sheet = source.AddSheet("Text");
         sheet.Cell(1, 1).Value("Cell").Bold().Italic()
             .UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting).Strikethrough()
-            .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
         sheet.Cell(2, 1).RichText(
             new ExcelRichTextRun("Rich") {
                 Bold = true,
@@ -289,7 +289,7 @@ public class HtmlTextFormattingConversionTests {
         sheet.Cell(1, 1).Value("Anchor");
         sheet.Cell(1, 2).Bold().Italic()
             .UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting).Strikethrough()
-            .Subscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .Subscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(new ExcelHtmlExportOptions());
         Assert.Contains("data-officeimo-empty=\"true\"", html, StringComparison.Ordinal);
@@ -391,7 +391,7 @@ public class HtmlTextFormattingConversionTests {
             .Superscript()
             .FontFamily("Aptos")
             .FontSize(global::OfficeIMO.OfficeLength.Points(15))
-            .FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(new ExcelHtmlExportOptions());
         using ExcelDocument imported = HtmlConversionDocument
@@ -499,7 +499,7 @@ public class HtmlTextFormattingConversionTests {
         authored.Bold = true;
         authored.Italic = true;
         authored.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-        authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
+        authored.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         authored.Capitalization = OfficeCapitalization.SmallCaps;
         authored.BaselinePercent = 37.5D;
         authored.FontFamily = "Aptos";
@@ -527,7 +527,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
         Assert.Equal(OfficeCapitalization.SmallCaps, actual.Capitalization);
         Assert.Equal(37.5D, actual.BaselinePercent);
         Assert.Equal("Aptos", actual.FontFamily);
@@ -548,7 +548,7 @@ public class HtmlTextFormattingConversionTests {
         first.Language = "pl-PL";
         PowerPointTextRun second = paragraph.AddText("Second");
         second.Italic = true;
-        second.StrikethroughStyle = PowerPointStrikeStyle.Double;
+        second.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         second.BaselinePercent = -25D;
         second.FontFamily = "Aptos";
         second.Color = OfficeColor.Parse("336699");
@@ -583,7 +583,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Equal(OfficeCapitalization.SmallCaps, runs[0].Capitalization);
         Assert.Equal("pl-PL", runs[0].Language);
         Assert.True(runs[1].Italic);
-        Assert.Equal(PowerPointStrikeStyle.Double, runs[1].StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, runs[1].StrikethroughStyle);
         Assert.Equal(-25D, runs[1].BaselinePercent);
         Assert.Equal("Aptos", runs[1].FontFamily);
         Assert.Equal(OfficeColor.Parse("336699"), runs[1].Color);
@@ -917,7 +917,7 @@ public class HtmlTextFormattingConversionTests {
     public void StyledWordDocumentReachesEveryDirectAndPdfBackedImageFormat() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Styled").Bold().Italic()
-            .UnderlineStyle(OfficeTextDecorationStyle.WavyDouble).DoubleStrikethrough()
+            .UnderlineStyle(OfficeTextDecorationStyle.WavyDouble).StrikethroughStyle(OfficeTextDecorationStyle.Double)
             .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(18)).Color(OfficeColor.Parse("336699"));
         OfficeImageExportFormat[] formats = {
             OfficeImageExportFormat.Png,

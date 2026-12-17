@@ -73,7 +73,7 @@ internal static class WorkbookConversion {
     private static IEnumerable<OfficeTable> Tables(DbDataReader rows, IReadOnlyList<string> names) {
         int index = 0;
         do {
-            yield return new OfficeTable(index < names.Count ? names[index] : "Sheet" + (index + 1).ToString(CultureInfo.InvariantCulture), rows, includeHeader: false);
+            yield return new OfficeTable(index < names.Count ? names[index] : "Sheet" + (index + 1).ToString(CultureInfo.InvariantCulture), rows, includeHeaderRow: false);
             index++;
         } while (rows.NextResult());
     }
@@ -106,7 +106,7 @@ internal static class WorkbookConversion {
         CsvSaveOptions save = context.Options.CreateCsvSave(target == DataFormat.Tsv);
         OfficeConversionReport written;
         using (DbDataReader rows = reader.OpenReader(input, id,
-                   new OfficeTableReadRequest { Table = sheet ?? names[0], Range = context.Options.Range, HasHeaderRow = save.IncludeHeader }, cancellationToken)) {
+                   new OfficeTableReadRequest { Table = sheet ?? names[0], Range = context.Options.Range, HasHeaderRow = save.IncludeHeaderRow }, cancellationToken)) {
             DataConversionEngine.CheckColumns(rows.FieldCount, context);
             written = CsvDocument.WriteDataReader(output, rows, save, leaveOpen: true, cancellationToken);
         }
@@ -118,7 +118,7 @@ internal static class WorkbookConversion {
         OfficeTableFormat writer, DataConversionOptions options, CancellationToken cancellationToken) {
         string sourceName = DataFormats.Name(source), targetName = DataFormats.Name(target);
         // A headerless CSV or TSV writes no header row of generated names.
-        bool headers = !(DataFormats.IsTable(source) && options.CsvReader is { HasHeaderRow: false, Header: null });
+        bool headers = !(DataFormats.IsTable(source) && options.CsvReader is { HasHeaderRow: false, Headers: null });
         using StructuredDataReader rows = StructuredDataReader.Create(input, source, options, owned: null, text: false, cancellationToken);
         string fallback = rows.Context.Options.Sheet ?? "Data";
         IReadOnlyList<OfficeDiagnostic> written = writer.Write(output, DataFormats.Id(target), Tables(rows, fallback, headers), cancellationToken);

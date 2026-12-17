@@ -74,7 +74,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.True(runs[0].Bold);
         Assert.True(runs[0].Italic);
         Assert.Equal(OfficeTextDecorationStyle.Wavy, runs[0].UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, runs[0].StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, runs[0].StrikethroughStyle);
         Assert.Equal(OfficeCapitalization.SmallCaps, runs[0].Capitalization);
         Assert.Equal(30D, runs[0].BaselinePercent);
         Assert.Equal(OfficeLength.Points(18), runs[0].FontSize);
@@ -84,7 +84,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.False(runs[1].Bold);
         Assert.False(runs[1].Italic);
         Assert.Equal(OfficeTextDecorationStyle.None, runs[1].UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.None, runs[1].StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, runs[1].StrikethroughStyle);
         Assert.Equal(OfficeCapitalization.None, runs[1].Capitalization);
         Assert.Equal(0D, runs[1].BaselinePercent);
     }
@@ -222,7 +222,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointTextRun run = source.AddSlide().AddTextBox("Styled").Paragraphs.Single().Runs.Single();
         run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
-        run.StrikethroughStyle = PowerPointStrikeStyle.Double;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.FontFamily = "O'Brien Sans";
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
@@ -237,7 +237,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             .RequireValue();
         PowerPointTextRun actual = Assert.Single(Assert.Single(Assert.Single(imported.Slides).TextBoxes).Paragraphs).Runs.Single();
         Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
         Assert.Equal("O'Brien Sans", actual.FontFamily);
     }
 
@@ -299,7 +299,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             .RequireValue();
         WordParagraph actual = Assert.Single(imported.Paragraphs);
         Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.UnderlineStyle);
-        Assert.True(actual.DoubleStrikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
     }
 
     [Fact]

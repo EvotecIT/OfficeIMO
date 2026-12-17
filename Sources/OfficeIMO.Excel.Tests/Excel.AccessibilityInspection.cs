@@ -228,12 +228,12 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Colors");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).Value("Pale").FontColor(OfficeColor.FromRgb(0xCC, 0xCC, 0xCC)).FillColor(OfficeColor.White);
+                sheet.Cell(row, 1).Value("Pale").Color(OfficeColor.FromRgb(0xCC, 0xCC, 0xCC)).FillColor(OfficeColor.White);
             }
-            sheet.Cell(1, 2).Value("Readable").FontColor(OfficeColor.FromRgb(0x33, 0x33, 0x33)).FillColor(OfficeColor.White);
+            sheet.Cell(1, 2).Value("Readable").Color(OfficeColor.FromRgb(0x33, 0x33, 0x33)).FillColor(OfficeColor.White);
             // #949494 on white is about 3.03:1: too low for normal text, enough for large bold text.
-            sheet.Cell(1, 3).Value("Large").FontColor(OfficeColor.FromRgb(0x94, 0x94, 0x94)).Bold().FontSize(OfficeLength.Points(14));
-            sheet.Cell(2, 3).Value("Small").FontColor(OfficeColor.FromRgb(0x94, 0x94, 0x94));
+            sheet.Cell(1, 3).Value("Large").Color(OfficeColor.FromRgb(0x94, 0x94, 0x94)).Bold().FontSize(OfficeLength.Points(14));
+            sheet.Cell(2, 3).Value("Small").Color(OfficeColor.FromRgb(0x94, 0x94, 0x94));
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityLowContrast);
             Assert.Equal(2, findings.Count);

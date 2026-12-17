@@ -87,7 +87,12 @@ public sealed partial class RtfStyle : IRtfColorElement {
     public bool? TextHidden { get; set; }
 
     /// <summary>Optional direct underline setting carried by the stylesheet entry.</summary>
-    public OfficeTextDecorationStyle? UnderlineStyle { get; set; }
+    public OfficeTextDecorationStyle? UnderlineStyle {
+        get => _underlineStyle;
+        set => _underlineStyle = RtfRun.ValidateUnderline(value);
+    }
+
+    private OfficeTextDecorationStyle? _underlineStyle;
 
     /// <summary>Optional direct font size in points carried by the stylesheet entry.</summary>
     public OfficeLength? FontSize { get; set; }
@@ -99,12 +104,12 @@ public sealed partial class RtfStyle : IRtfColorElement {
     private OfficeColor? _foregroundColor;
 
     /// <summary>Text colour, or <see langword="null"/> for the inherited or automatic colour.</summary>
-    public OfficeColor? ForegroundColor {
+    public OfficeColor? Color {
         get => RtfColorSlot.Get(ColorOwner, _foregroundColorIndex, _foregroundColor);
         set { _foregroundColor = value; _foregroundColorIndex = null; }
     }
 
-    // The one-based colour table index written to RTF; setting it replaces a colour set through ForegroundColor.
+    // The one-based colour table index written to RTF; setting it replaces a colour set through Color.
     internal int? ForegroundColorIndex { get => _foregroundColorIndex; set { _foregroundColorIndex = value; _foregroundColor = null; } }
 
     private int? _highlightColorIndex;

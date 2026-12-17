@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(3, 1).Value("Beta");
             sheet.Cell(3, 2).Value(20.5d);
             sheet.Cell(4, 2).Formula("SUM(B2:B3)");
-            sheet.Range("A1:B1").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+            sheet.Range("A1:B1").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
             document.Save();
             return filePath;
         }

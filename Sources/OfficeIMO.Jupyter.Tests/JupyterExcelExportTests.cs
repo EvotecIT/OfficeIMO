@@ -34,6 +34,15 @@ public sealed class JupyterExcelExportTests {
         table.SaveAsCsv(literal, options);
         Assert.Contains("\n=2+3;-19;", Encoding.UTF8.GetString(literal.ToArray()));
 
+        using var reused = new MemoryStream(new byte[csv.Length + 99]);
+        reused.Position = 5;
+        table.SaveAsCsv(reused);
+        Assert.Equal(0, reused.Position);
+        Assert.Equal(csv.ToArray(), reused.ToArray());
+        var invalid = new CsvSaveOptions { FormulaInjectionPolicy = (CsvFormulaInjectionPolicy)999 };
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.SaveAsCsv(reused, invalid));
+        Assert.Equal(csv.ToArray(), reused.ToArray());
+
         using var destination = new MemoryStream();
         Assert.Equal(1, table.SaveAsExcel(destination).ItemsWritten);
         destination.Position = 0;
@@ -54,6 +63,22 @@ public sealed class JupyterExcelExportTests {
             Assert.Equal(csv.ToArray(), File.ReadAllBytes(csvPath));
             Assert.Throws<IOException>(() => table.SaveAsCsv(csvPath, new CsvSaveOptions { Delimiter = ';', FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(csv.ToArray(), File.ReadAllBytes(csvPath));
+            var append = new CsvSaveOptions { Append = true };
+            table.SaveAsCsv(csvPath, append);
+            Assert.True(append.IncludeHeaderRow);
+            Assert.Equal(csvText + csvText.Substring(csvText.IndexOf('\n') + 1), File.ReadAllText(csvPath));
+            // A preamble is not a record. The first append must still include the header.
+            File.WriteAllBytes(csvPath, Encoding.UTF8.GetPreamble());
+            append.Encoding = Encoding.UTF8;
+            table.SaveAsCsv(csvPath, append);
+            Assert.Equal(Encoding.UTF8.GetPreamble().Concat(csv.ToArray()).ToArray(), File.ReadAllBytes(csvPath));
+            string compressed = csvPath + ".gz";
+            table.SaveAsCsv(compressed);
+            using (var input = File.OpenRead(compressed))
+            using (var gzip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress))
+            using (var decoded = new StreamReader(gzip)) {
+                Assert.Equal(csvText, decoded.ReadToEnd());
+            }
             string excelPath = Path.Combine(directory, "table.xlsx");
             Assert.Equal(excelPath, table.SaveAsExcel(excelPath).OutputPath);
             using ExcelDocument reopened = ExcelDocument.Load(excelPath);

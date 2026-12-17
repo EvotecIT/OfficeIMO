@@ -99,7 +99,7 @@ public partial class PdfPageFootnoteTests {
                     KeepWithNext = false
                 });
         } else if (owner == "list") {
-            document.Content.NumberedList(new[] { PdfListItem.Rich(new[] { run }) }, style: new PdfListStyle {
+            document.Content.NumberedList(new[] { new PdfListItem(new[] { run }) }, style: new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(8), MarkerFontSize = global::OfficeIMO.OfficeLength.Points(8), MarkerFont = PdfStandardFont.Helvetica,
                 LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
                 ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = false, KeepWithNext = false

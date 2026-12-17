@@ -336,12 +336,12 @@ namespace OfficeIMO.PowerPoint {
                 HeaderPad = table.Dense ? pad * 0.5D + 1.5D : pad + 3D
             };
             metrics.RowHeight = metrics.BodySize * body.LineHeight + 2D * metrics.RowPad;
-            metrics.HeaderHeight = table.IncludeHeaders ? metrics.HeaderSize * header.LineHeight + 2D * metrics.HeaderPad : 0D;
+            metrics.HeaderHeight = table.IncludeHeaderRow ? metrics.HeaderSize * header.LineHeight + 2D * metrics.HeaderPad : 0D;
             int columns = table.Headers.Count;
             var natural = new double[columns];
             metrics.Numeric = new bool[columns];
             for (int c = 0; c < columns; c++) {
-                double w = table.IncludeHeaders ? WidestLine(table.Headers[c], metrics.HeaderSize, context.Theme.BodyFont, true) : 0D;
+                double w = table.IncludeHeaderRow ? WidestLine(table.Headers[c], metrics.HeaderSize, context.Theme.BodyFont, true) : 0D;
                 bool numeric = table.Rows.Count > 0;
                 foreach (IReadOnlyList<string> row in table.Rows) {
                     string value = c < row.Count ? row[c] ?? string.Empty : string.Empty;
@@ -367,7 +367,7 @@ namespace OfficeIMO.PowerPoint {
                 metrics.Widths = metrics.Widths.Select(w => w * scale).ToArray();
             }
 
-            if (table.IncludeHeaders) {
+            if (table.IncludeHeaderRow) {
                 int headerLines = 1;
                 for (int c = 0; c < columns; c++) {
                     headerLines = Math.Max(headerLines, PowerPointTextMeasure.LineCount(table.Headers[c], metrics.HeaderSize,
@@ -553,12 +553,12 @@ namespace OfficeIMO.PowerPoint {
             }
 
             var heights = new List<double>();
-            if (table.IncludeHeaders) heights.Add(metrics.HeaderHeight);
-            var xml = new StringBuilder("<a:tbl xmlns:a=\"").Append(PowerPointLayoutMasterWriter.NsA).Append("\"><a:tblPr firstRow=\"").Append(table.IncludeHeaders ? '1' : '0').Append("\" bandRow=\"")
+            if (table.IncludeHeaderRow) heights.Add(metrics.HeaderHeight);
+            var xml = new StringBuilder("<a:tbl xmlns:a=\"").Append(PowerPointLayoutMasterWriter.NsA).Append("\"><a:tblPr firstRow=\"").Append(table.IncludeHeaderRow ? '1' : '0').Append("\" bandRow=\"")
                 .Append(theme.TableBanding ? '1' : '0').Append("\"><a:tableStyleId>").Append(NoStyleTableId).Append("</a:tableStyleId></a:tblPr><a:tblGrid>");
             foreach (double w in metrics.Widths) xml.Append("<a:gridCol w=\"").Append(Emu(w)).Append("\"/>");
             xml.Append("</a:tblGrid>");
-            if (table.IncludeHeaders) {
+            if (table.IncludeHeaderRow) {
                 xml.Append("<a:tr h=\"").Append(Emu(metrics.HeaderHeight)).Append("\">");
                 for (int c = 0; c < table.Headers.Count; c++) {
                     xml.Append(Cell(table.Headers[c], true, c, theme.TableHeaderFill, headerPad, tintedHeader ? theme.Accent1 : theme.TableHeaderFill,
@@ -581,7 +581,7 @@ namespace OfficeIMO.PowerPoint {
 
             double width = metrics.Widths.Sum();
             double total = heights.Sum();
-            PowerPointTable result = writer.Slide.AddTableAt(Math.Max(1, table.Rows.Count + (table.IncludeHeaders ? 1 : 0)), Math.Max(1, table.Headers.Count),
+            PowerPointTable result = writer.Slide.AddTableAt(Math.Max(1, table.Rows.Count + (table.IncludeHeaderRow ? 1 : 0)), Math.Max(1, table.Headers.Count),
                 OfficeLength.Points(box.X), OfficeLength.Points(box.Y), OfficeLength.Points(width), OfficeLength.Points(total));
             result.AltText = PowerPointLayoutRun.FlattenBreaks(!string.IsNullOrWhiteSpace(table.Caption) ? table.Caption :
                 "Table with " + table.Rows.Count.ToString(CultureInfo.InvariantCulture) + " data rows. Columns: " + string.Join(", ", table.Headers) + ".");

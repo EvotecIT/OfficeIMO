@@ -44,12 +44,16 @@ public static partial class WordRtfConverterExtensions {
 
     private static void ApplyParagraphFormatting(WordParagraph destination, RtfParagraph source, RtfDocument document, RtfWordNumberingPlan numbering) {
         int? projectedNumberId = numbering.GetNumberId(source);
+        // Preserve the difference between inherited direction and an explicit LTR override.
+        // If there is no corresponding Word style, materialize the implicit RTF default instead.
+        var directDirection = source.Direction;
         source = document.GetParagraphFormatting(source);
         ApplyParagraphStyleAndNumbering(destination, source, document, projectedNumberId);
         // The common formatting path receives effective style tabs, including
         // paragraphs in tables, notes and running stories.
         ApplyTabStops(destination, source, document);
-        ApplyParagraphLayout(destination, source);
+        bool inheritsStyle = source.StyleId.HasValue && HasRtfStyle(document, source.StyleId.Value, RtfStyleKind.Paragraph);
+        ApplyParagraphLayout(destination, source, inheritsStyle ? directDirection : source.Direction);
 
         if (source.BackgroundColorIndex.HasValue) {
             string? color = GetColorHex(document, source.BackgroundColorIndex.Value);

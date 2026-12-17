@@ -203,7 +203,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         authored.Bold = true;
         authored.Italic = true;
         authored.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
-        authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
+        authored.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         authored.Subscript();
         authored.Capitalization = OfficeCapitalization.SmallCaps;
         authored.Color = OfficeColor.Parse("336699");

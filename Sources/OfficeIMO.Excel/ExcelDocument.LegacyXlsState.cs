@@ -540,7 +540,7 @@ namespace OfficeIMO.Excel {
                 || !ExcelA1.TryParseRange(sheet.Range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
                 || firstRow != 1
                 || firstColumn != 1
-                || lastRow != sheet.Table.RowCount + (sheet.IncludeHeaders ? 1 : 0)
+                || lastRow != sheet.Table.RowCount + (sheet.IncludeHeaderRow ? 1 : 0)
                 || lastColumn != sheet.Table.ColumnCount) {
                 return Skip(
                     "the deferred worksheet uses metadata or a non-contiguous shape " +
@@ -555,7 +555,7 @@ namespace OfficeIMO.Excel {
             source = new ExcelDirectTabularSource(
                 sheet.SheetName,
                 sheet.Table,
-                sheet.IncludeHeaders,
+                sheet.IncludeHeaderRow,
                 preserveMissingValues: sheet.OmitBlankCells,
                 useCellValueNumberFormats: sheet.UseCellValueNumberFormats);
             return true;

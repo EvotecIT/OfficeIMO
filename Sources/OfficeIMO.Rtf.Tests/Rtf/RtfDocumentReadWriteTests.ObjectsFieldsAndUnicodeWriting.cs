@@ -81,7 +81,7 @@ public partial class RtfDocumentReadWriteTests {
     public void Write_And_Read_Double_Strike_And_Caps_Effects_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Double").DoubleStrikethrough();
+        paragraph.AddText("Double").StrikethroughStyle(OfficeTextDecorationStyle.Double);
         paragraph.AddText(" Caps").CapsStyle(RtfCapsStyle.Caps);
         paragraph.AddText(" Small").CapsStyle(RtfCapsStyle.SmallCaps);
         paragraph.AddText(" plain");

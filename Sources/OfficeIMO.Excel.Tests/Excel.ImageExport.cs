@@ -4571,7 +4571,7 @@ namespace OfficeIMO.Tests {
             sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(86));
             sheet.Cell(1, 1)
                 .TextRotation(90)
-                .FontColor(global::OfficeIMO.OfficeColor.Parse("010203"))
+                .Color(global::OfficeIMO.OfficeColor.Parse("010203"))
                 .Bold()
                 .Italic()
                 .Underline();
@@ -4630,7 +4630,7 @@ namespace OfficeIMO.Tests {
             sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(96));
             sheet.Cell(1, 1)
                 .TextRotation(255)
-                .FontColor(global::OfficeIMO.OfficeColor.Parse("010203"))
+                .Color(global::OfficeIMO.OfficeColor.Parse("010203"))
                 .Bold();
 
             ExcelRange range = sheet.Range("A1:A1");

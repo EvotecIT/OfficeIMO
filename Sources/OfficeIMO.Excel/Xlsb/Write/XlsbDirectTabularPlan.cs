@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>Large tables retain the existing staged worksheet route.</summary>
         internal static bool CanCapture(ExcelDirectTabularSource source) =>
-            ((long)source.Rows.RowCount + (source.IncludeHeaders ? 1 : 0)) * source.Rows.ColumnCount <= MaximumCellSlots;
+            ((long)source.Rows.RowCount + (source.IncludeHeaderRow ? 1 : 0)) * source.Rows.ColumnCount <= MaximumCellSlots;
 
         internal static bool TryCreate(
             ExcelDateSystem dateSystem,
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             CancellationToken cancellationToken,
             out XlsbDirectTabularPlan plan) {
             ExcelCellValueBuffer? bufferedCells = ExcelDocument.GetBufferedTabularCells(source.Rows);
-            return bufferedCells != null && !source.IncludeHeaders && source.PreserveMissingValues
+            return bufferedCells != null && !source.IncludeHeaderRow && source.PreserveMissingValues
                 ? TryCreateBuffered(dateSystem, sheet, source, bufferedCells, sharedStrings, cancellationToken, out plan)
                 : TryCreateObjectRows(dateSystem, sheet, source, sharedStrings, cancellationToken, out plan);
         }
@@ -66,12 +66,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             CancellationToken cancellationToken,
             out XlsbDirectTabularPlan plan) {
             IExcelSheetTabularRowSource rows = source.Rows;
-            int rowOffset = source.IncludeHeaders ? 1 : 0;
+            int rowOffset = source.IncludeHeaderRow ? 1 : 0;
             var candidate = CreateCandidate(source, sharedStrings);
             bool captured = false;
             try {
                 candidate.InitializeStorage(source, sharedStrings, cancellationToken);
-                if (source.IncludeHeaders) {
+                if (source.IncludeHeaderRow) {
                     for (int column = 0; column < rows.ColumnCount; column++) {
                         candidate.CaptureText(column, rows.GetColumnName(column), sharedStrings);
                     }
@@ -147,7 +147,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static XlsbDirectTabularPlan CreateCandidate(
             ExcelDirectTabularSource source, XlsbSharedStringTable? sharedStrings) {
-            int totalRows = checked(source.Rows.RowCount + (source.IncludeHeaders ? 1 : 0));
+            int totalRows = checked(source.Rows.RowCount + (source.IncludeHeaderRow ? 1 : 0));
             if (totalRows > 1_048_576 || source.Rows.ColumnCount > 16_384) {
                 throw new NotSupportedException("Native XLSB saving supports 1,048,576 rows and 16,384 columns per worksheet.");
             }
@@ -180,7 +180,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             cancellationToken.ThrowIfCancellationRequested();
             // Metadata only guides the first rent. Capture still uses actual
             // values and grows when a mutable source exceeds this estimate.
-            return checked((source.IncludeHeaders ? ColumnCount : 0) + source.Rows.RowCount * textColumns);
+            return checked((source.IncludeHeaderRow ? ColumnCount : 0) + source.Rows.RowCount * textColumns);
         }
 
         private void CaptureText(int slot, string text, XlsbSharedStringTable? sharedStrings) {

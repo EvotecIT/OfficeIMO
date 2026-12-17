@@ -8,21 +8,21 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Sets the <see cref="WordParagraph.Bold"/> property.
         /// </summary>
-        /// <param name="isBold">Whether the text should be bold.</param>
+        /// <param name="value">Whether the text should be bold.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetBold(bool isBold = true) {
-            this.Bold = isBold;
+        internal WordParagraph SetBold(bool value = true) {
+            this.Bold = value;
             return this;
         }
         /// <summary>
         /// Sets the <see cref="WordParagraph.Italic"/> property.
         /// </summary>
-        /// <param name="isItalic">Whether the text should be italic.</param>
+        /// <param name="value">Whether the text should be italic.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetItalic(bool isItalic = true) {
-            this.Italic = isItalic;
+        internal WordParagraph SetItalic(bool value = true) {
+            this.Italic = value;
             return this;
         }
         /// <summary>
@@ -44,23 +44,13 @@ namespace OfficeIMO.Word {
             return this;
         }
         /// <summary>
-        /// Enables or disables single strikethrough on the text.
+        /// Enables or disables strikethrough on the text.
         /// </summary>
-        /// <param name="strikethrough">Whether the text should be struck through.</param>
+        /// <param name="value">Whether the text should be struck through.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetStrikethrough(bool strikethrough = true) {
-            this.Strikethrough = strikethrough;
-            return this;
-        }
-        /// <summary>
-        /// Enables or disables double strikethrough on the text.
-        /// </summary>
-        /// <param name="doubleStrikethrough">Whether the text should be double struck.</param>
-        /// <returns>The current paragraph instance.</returns>
-        [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetDoubleStrikethrough(bool doubleStrikethrough = true) {
-            this.DoubleStrikethrough = doubleStrikethrough;
+        internal WordParagraph SetStrikethrough(bool value = true) {
+            this.Strikethrough = value;
             return this;
         }
 

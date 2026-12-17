@@ -206,7 +206,7 @@ public class RtfPdfConverterTests {
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.Alignment(OfficeAlignment.Center);
         paragraph.AddText("Hello ");
-        paragraph.AddText("bold").Bold().ForegroundColor(red).FontSize(OfficeLength.Points(16));
+        paragraph.AddText("bold").Bold().Color(red).FontSize(OfficeLength.Points(16));
         paragraph.AddLineBreak();
         RtfRun monoRun = paragraph.AddText("mono");
         monoRun.FontId = mono;
@@ -309,7 +309,7 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         RtfRun run = document.AddParagraph().AddText("Formatted");
         run.UnderlineStyle = OfficeTextDecorationStyle.Double;
-        run.DoubleStrikethrough = true;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         run.CapsStyle = RtfCapsStyle.SmallCaps;
         run.CharacterScalePercent = 80;
         run.LanguageId = 1045;
@@ -321,8 +321,12 @@ public class RtfPdfConverterTests {
             result.Warnings,
             item => item.Code == "RunFormattingFlattened");
         Assert.Equal(nameof(RtfConversionAction.Flattened), warning.Details["RtfAction"]);
-        Assert.Contains("underline-style-or-color", warning.Details["Features"], StringComparison.Ordinal);
-        Assert.Contains("double-strike", warning.Details["Features"], StringComparison.Ordinal);
+        var block = Assert.IsType<PdfCore.RichParagraphBlock>(Assert.Single(result.Value.Blocks));
+        var projected = Assert.Single(block.Runs);
+        Assert.Equal(OfficeTextDecorationStyle.Double, projected.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, projected.StrikethroughStyle);
+        Assert.DoesNotContain("underline-style-or-color", warning.Details["Features"], StringComparison.Ordinal);
+        Assert.DoesNotContain("double-strike", warning.Details["Features"], StringComparison.Ordinal);
         Assert.Contains("text-effects", warning.Details["Features"], StringComparison.Ordinal);
         Assert.Contains("character-metrics", warning.Details["Features"], StringComparison.Ordinal);
         Assert.Contains("style-direction-or-language", warning.Details["Features"], StringComparison.Ordinal);

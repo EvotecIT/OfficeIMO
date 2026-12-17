@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_StreamingWriter_OutputLoadsWithValuesAndDimensions(bool includeHeaders, int rowCount, string? expectedRange) {
             string path = Path.Combine(_directoryWithFiles, $"StreamingRoundTrip-{includeHeaders}-{rowCount}.xlsb");
             var rows = Enumerable.Range(1, rowCount).Select(index => (Name: "Item " + index, Amount: index * 1.5D, Active: index % 2 == 0)).ToArray();
-            using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, path, new ExcelWriterOptions { IncludeHeaders = includeHeaders, CreateTable = false })) {
+            using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, path, new ExcelWriterOptions { IncludeHeaderRow = includeHeaders, CreateTable = false })) {
                 writer.WriteTable("Data", rows, new[] { "Name", "Amount", "Active" }, (row, item) => {
                     row.Write(item.Name);
                     row.Write(item.Amount);

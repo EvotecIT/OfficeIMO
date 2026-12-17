@@ -21,7 +21,7 @@ public enum PdfLogicalReadingOrderKind {
 }
 
 /// <summary>Controls which logical page content participates in shared reading-order analysis.</summary>
-public enum PdfLogicalReadingOrderScope {
+internal enum PdfLogicalReadingOrderScope {
     /// <summary>Orders the semantic body while excluding classified running headers and footers.</summary>
     SemanticBody,
     /// <summary>Orders all page content, including classified running headers and footers.</summary>

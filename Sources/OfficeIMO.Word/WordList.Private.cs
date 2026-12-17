@@ -57,6 +57,8 @@ public partial class WordList : WordElement {
             properties.RemoveChildren(WList, name);
             if (complexScript != null) properties.RemoveChildren(WList, complexScript);
             if (!value) return;
+            if (name == "strike") properties.RemoveChildren(WList, "dstrike");
+            if (name == "dstrike") properties.RemoveChildren(WList, "strike");
             AppendNumberingElement(properties, name);
             if (complexScript != null) AppendNumberingElement(properties, complexScript);
         }, create: value);

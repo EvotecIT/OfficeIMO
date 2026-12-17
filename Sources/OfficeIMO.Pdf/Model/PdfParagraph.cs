@@ -63,7 +63,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddTab(PdfTabLeaderStyle leader = PdfTabLeaderStyle.None, PdfTabAlignment alignment = PdfTabAlignment.Left) =>
         AddRun(CreateRun("\t", leader, alignment));
 
-    /// <summary>Appends a hyperlink run. It takes its size, font, background, baseline and decoration patterns from <see cref="RunDefaults"/>.</summary>
+    /// <summary>Appends a hyperlink run. It inherits formatting from <see cref="RunDefaults"/>.</summary>
     /// <param name="text">Link text.</param>
     /// <param name="uri">Absolute URI or catalog-base-relative URI to open.</param>
     /// <param name="color">Optional link colour; defaults to <see cref="PdfTextRunDefaults.Color"/>.</param>
@@ -72,7 +72,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddLink(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.Link(text, uri, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle).SetBold(d.Bold).SetItalic(d.Italic));
     }
 
     /// <summary>Appends a hyperlink run that points to a document bookmark.</summary>
@@ -84,7 +84,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddBookmarkLink(string text, string bookmarkName, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.LinkToBookmark(text, bookmarkName, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle).SetBold(d.Bold).SetItalic(d.Italic));
     }
 
     /// <summary>Appends an inline visual; flexible rules take their typography from <see cref="RunDefaults"/>.</summary>
@@ -107,8 +107,9 @@ public sealed class PdfParagraph {
     public PdfParagraph AddRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) {
         Guard.NotNull(runs, nameof(runs));
         foreach (PdfTextRun run in runs) {
-            if (run?.FootnoteReference is { } note) ValidateFootnote(note, nameof(runs));
-            _runs.Add(run!);
+            if (run == null) throw new ArgumentException("Paragraph runs cannot contain null entries.", nameof(runs));
+            if (run.FootnoteReference is { } note) ValidateFootnote(note, nameof(runs));
+            _runs.Add(run);
         }
         return this;
     }

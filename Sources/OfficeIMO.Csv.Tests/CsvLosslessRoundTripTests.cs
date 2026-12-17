@@ -139,7 +139,7 @@ public sealed class CsvLosslessRoundTripTests
     public void QuoteAndEscapeCharacters_RoundTripTextHoldingEveryQuote(char quote, char? escape, string expectedRecords)
     {
         string[] values = { "it's", "say \"hi\"", @"back\slash", @"both\'s", "a,b", "line\r\nbreak", "plain" };
-        var document = CsvDocument.Create().Header("Value");
+        var document = CsvDocument.Create().Headers("Value");
         foreach (string value in values)
         {
             document.AddRow(value);
@@ -207,15 +207,15 @@ public sealed class CsvLosslessRoundTripTests
 
         var document = CsvDocument.Parse("#,'unfinished\nName,Value\nAlpha,1\n", options);
 
-        Assert.Equal(new[] { "Name", "Value" }, document.Header);
+        Assert.Equal(new[] { "Name", "Value" }, document.Headers);
         Assert.Equal("Alpha", document.AsEnumerable().Single()[0]);
     }
 
     [Fact]
     public async Task CustomQuoting_SaveAsyncWritesALastRecordWithoutLineBreak()
     {
-        var document = CsvDocument.Create().Header("Value").AddRow("it's");
-        var options = new CsvSaveOptions { IncludeHeader = false, QuoteCharacter = '\'', NewLine = string.Empty };
+        var document = CsvDocument.Create().Headers("Value").AddRow("it's");
+        var options = new CsvSaveOptions { IncludeHeaderRow = false, QuoteCharacter = '\'', NewLine = string.Empty };
         using var synchronous = new MemoryStream();
         using var asynchronous = new MemoryStream();
 
@@ -233,7 +233,7 @@ public sealed class CsvLosslessRoundTripTests
         File.WriteAllText(path, "keep");
         try
         {
-            var document = CsvDocument.Create().Header("Value").AddRow("x");
+            var document = CsvDocument.Create().Headers("Value").AddRow("x");
 
             Assert.Throws<ArgumentException>(() => document.Save(path, new CsvSaveOptions { QuoteCharacter = ',' }));
             Assert.Throws<ArgumentException>(() => CsvRowWriter.CreateFile(path, new CsvSaveOptions { QuoteCharacter = ',' }));
@@ -310,7 +310,7 @@ public sealed class CsvLosslessRoundTripTests
 
                 break;
             case "Document":
-                var document = CsvDocument.Create().Header(names);
+                var document = CsvDocument.Create().Headers(names);
                 foreach (DataRow row in table.Rows)
                 {
                     document.AddRow(row.ItemArray.Select(value => value is DBNull ? null : value).ToArray());

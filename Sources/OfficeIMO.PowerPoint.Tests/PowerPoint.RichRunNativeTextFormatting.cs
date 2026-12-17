@@ -5,6 +5,32 @@ namespace OfficeIMO.Tests;
 
 public class PowerPointRichRunNativeTextFormattingTests {
     [Fact]
+    public void TextColorsRetainNativeThemeSlotsAfterReopening() {
+        var colors = new[] {
+            OfficeColor.Background, OfficeColor.Background2, OfficeColor.Text, OfficeColor.TextMuted,
+            OfficeColor.Accent1, OfficeColor.Accent2, OfficeColor.Accent3, OfficeColor.Accent4,
+            OfficeColor.Accent5, OfficeColor.Accent6, OfficeColor.Hyperlink, OfficeColor.FollowedHyperlink
+        };
+        using var document = PowerPointDocument.Create();
+        var slide = document.AddSlide(PowerPointSlideLayoutType.Blank);
+        foreach (var color in colors) {
+            var run = slide.AddTextBox("Theme").Paragraphs.Single().Runs.Single();
+            run.Color = color;
+            run.BackgroundColor = color;
+            Assert.Equal(color, run.Color);
+            Assert.Equal(color, run.BackgroundColor);
+        }
+        using var saved = new MemoryStream(document.ToBytes());
+        using var reopened = PowerPointDocument.Load(saved);
+        var runs = reopened.Slides.Single().TextBoxes.Select(box => box.Paragraphs.Single().Runs.Single()).ToArray();
+        Assert.Equal(colors.Length, runs.Length);
+        for (int i = 0; i < colors.Length; i++) {
+            Assert.Equal(colors[i], runs[i].Color);
+            Assert.Equal(colors[i], runs[i].BackgroundColor);
+        }
+    }
+
+    [Fact]
     public void RichRunNativeStylesRoundTripWithoutBooleanFlattening() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pptx");
         try {
@@ -14,7 +40,11 @@ public class PowerPointRichRunNativeTextFormattingTests {
                 authoredRun.Bold = true;
                 authoredRun.Italic = true;
                 authoredRun.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
-                authoredRun.StrikethroughStyle = PowerPointStrikeStyle.Double;
+                authoredRun.StrikethroughStyle = OfficeTextDecorationStyle.Double;
+                authoredRun.Bold(value: true).Italic(value: true).Underline(value: true).Strikethrough(value: true);
+                new PowerPointTextStyle(strikethrough: true).WithUnderline(true).Apply(authoredRun);
+                Assert.Equal(OfficeTextDecorationStyle.Double, PowerPointTextStyle.Body
+                    .WithUnderlineStyle(OfficeTextDecorationStyle.Double).WithUnderline(true).UnderlineStyle);
                 authoredRun.Capitalization = OfficeCapitalization.SmallCaps;
                 authoredRun.Superscript();
                 authoredRun.FontFamily = "Aptos";
@@ -33,7 +63,7 @@ public class PowerPointRichRunNativeTextFormattingTests {
             Assert.True(actual.Underline);
             Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
             Assert.True(actual.Strikethrough);
-            Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, actual.StrikethroughStyle);
             Assert.Equal(OfficeCapitalization.SmallCaps, actual.Capitalization);
             Assert.Equal(30D, actual.BaselinePercent);
             Assert.Equal("Aptos", actual.FontFamily);

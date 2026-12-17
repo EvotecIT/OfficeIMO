@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
             ExcelDataSetImportResult result;
             using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
                 RequireStreaming = true,
-                IncludeHeaders = false,
+                IncludeHeaderRow = false,
                 CreateTable = true,
                 Address = "C5",
                 Title = "Results"
@@ -504,7 +504,7 @@ namespace OfficeIMO.Tests {
             var destination13 = output;
 
             var writeOptions13 = new ExcelWriterOptions {
-                IncludeHeaders = false,
+                IncludeHeaderRow = false,
                 Address = address,
                 Title = title
             };
@@ -790,7 +790,7 @@ namespace OfficeIMO.Tests {
             var destination22 = output;
 
             var writeOptions22 = new ExcelWriterOptions {
-                IncludeHeaders = false
+                IncludeHeaderRow = false
             };
 
             using (var workbookWriter22 = ExcelDocument.CreateWriter(destination22, writeOptions22, leaveOpen: true)) {

@@ -8,7 +8,8 @@ public sealed partial class PowerPointDocument {
     public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
         ThrowIfDisposed();
         options ??= new OfficeVbaReadOptions();
-        if (options.MaxProjectBytes <= 0 || !TryReadPackageVbaProject(options.MaxProjectBytes, inspectSignature: false,
+        OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
+        if (!TryReadPackageVbaProject(options.MaxProjectBytes, inspectSignature: false,
             out _, out byte[]? bytes, validateForSource: true)) {
             ReadPackageVbaSnapshot(options.MaxProjectBytes, inspectSignature: false, out bytes);
         }

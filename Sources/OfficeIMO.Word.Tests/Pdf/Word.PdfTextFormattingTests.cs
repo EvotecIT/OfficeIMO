@@ -16,7 +16,7 @@ public sealed class WordPdfTextFormattingTests {
         authored.Bold = true;
         authored.Italic = true;
         authored.UnderlineStyle = OfficeTextDecorationStyle.Dotted;
-        authored.DoubleStrikethrough = true;
+        authored.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         authored.VerticalTextAlignment = WordVerticalTextPosition.Superscript;
         authored.CapsStyle = WordCapsStyle.Caps;
         authored.Color = OfficeColor.Parse("336699");

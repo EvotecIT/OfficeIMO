@@ -1549,8 +1549,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (font != null) {
                     projectedRun.Bold = font.Bold;
                     projectedRun.Italic = font.Italic;
-                    projectedRun.Underline = font.Underline;
-                    projectedRun.UnderlineStyle = ExcelStylesheet.GetLegacyUnderlineStyle(font.UnderlineStyle);
+                    projectedRun.UnderlineStyle = ExcelStylesheet.GetLegacyUnderlineStyle(font.UnderlineStyle)
+                        ?? (font.Underline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
                     projectedRun.FontFamily = font.Name;
                     projectedRun.FontSize = font.Size.HasValue ? OfficeLength.Points(font.Size.Value) : (OfficeLength?)null;
                     projectedRun.Baseline = ExcelStylesheet.GetLegacyVerticalTextAlignment(font.Escapement);

@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArgumentNullException.ThrowIfNull(source);
 
             IExcelSheetTabularRowSource rows = source.Rows;
-            int rowOffset = source.IncludeHeaders ? 1 : 0;
+            int rowOffset = source.IncludeHeaderRow ? 1 : 0;
             int totalRows = ValidateDirectTabularDimensions(source);
             object?[]? flatValues = rows.TryGetFlatValues(out object?[] candidateValues, out int flatColumnCount)
                 && flatColumnCount == rows.ColumnCount
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteDirectDimension(writer, totalRows, rows.ColumnCount);
             writer.WriteRecord(BrtBeginSheetData);
 
-            if (source.IncludeHeaders && rows.ColumnCount != 0) {
+            if (source.IncludeHeaderRow && rows.ColumnCount != 0) {
                 WriteDirectRowHeader(writer, 0, rows.ColumnCount);
                 for (int column = 0; column < rows.ColumnCount; column++) {
                     WriteDirectTextCell(writer, column, rows.GetColumnName(column), sharedStrings);
@@ -108,7 +108,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             EstimateDirectWorksheetCapacity(ValidateDirectTabularDimensions(source), source.Rows.ColumnCount);
 
         private static int ValidateDirectTabularDimensions(ExcelDirectTabularSource source) {
-            int totalRows = checked(source.Rows.RowCount + (source.IncludeHeaders ? 1 : 0));
+            int totalRows = checked(source.Rows.RowCount + (source.IncludeHeaderRow ? 1 : 0));
             if (totalRows > 1_048_576 || source.Rows.ColumnCount > 16_384) {
                 throw new NotSupportedException("Native XLSB saving supports 1,048,576 rows and 16,384 columns per worksheet.");
             }

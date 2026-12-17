@@ -85,7 +85,7 @@ public sealed class ArrowUtf8ProjectionTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream,
             options: new CsvLoadOptions {
-            Header = explicitHeader ? header : null, HasHeaderRow = !explicitHeader,
+            Headers = explicitHeader ? header : null, HasHeaderRow = !explicitHeader,
         });
         Assert.Equal(header, Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray());
         List<RecordBatch> batches = await ReadBatches(reader, new ArrowReadOptions { BatchSize = 17 }, asynchronous);

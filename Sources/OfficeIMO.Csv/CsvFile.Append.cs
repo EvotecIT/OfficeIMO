@@ -7,10 +7,11 @@ internal static partial class CsvFile
 {
     // Inspect only the final encoded character, retaining the same file handle for
     // writing so a competing writer cannot change the boundary after inspection.
-    internal static bool NeedsAppendRecordSeparator(Stream stream, Encoding encoding)
+    internal static bool NeedsAppendRecordSeparator(Stream stream, Encoding encoding, out bool hasRecords)
     {
         long length = stream.Length;
         byte[] preamble = encoding.GetPreamble();
+        hasRecords = false;
         if (length == 0) return false;
         byte[] carriageReturn = encoding.GetBytes("\r");
         byte[] lineFeed = encoding.GetBytes("\n");
@@ -26,6 +27,7 @@ internal static partial class CsvFile
         }
         stream.Position = length;
         if (length == preamble.Length && EndsWith(tail, preamble)) return false;
+        hasRecords = true;
         return !EndsWith(tail, carriageReturn) && !EndsWith(tail, lineFeed);
     }
 
@@ -85,7 +87,7 @@ internal static partial class CsvFile
         return true;
     }
 
-    private static TextWriter CreateAppendTextWriter(string path, CsvSaveOptions options, int bufferSize)
+    internal static TextWriter CreateAppendTextWriter(string path, CsvSaveOptions options, int bufferSize, bool omitRepeatedHeader = false)
     {
         if (ResolveCompression(options.CompressionType, path) != CsvCompressionType.None)
             throw new NotSupportedException("Appending to compressed CSV files is not supported.");
@@ -94,7 +96,8 @@ internal static partial class CsvFile
             FileAccess.ReadWrite, FileShare.Read, bufferSize, FileOptions.SequentialScan);
         try
         {
-            bool needsSeparator = NeedsAppendRecordSeparator(stream, encoding);
+            bool needsSeparator = NeedsAppendRecordSeparator(stream, encoding, out bool hasRecords);
+            if (omitRepeatedHeader && hasRecords) options.IncludeHeaderRow = false;
             var writer = new StreamWriter(new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen: false),
                 EncodingAt(stream, encoding), bufferSize);
             return needsSeparator ? new AppendBoundaryWriter(writer, options.NewLine) : writer;

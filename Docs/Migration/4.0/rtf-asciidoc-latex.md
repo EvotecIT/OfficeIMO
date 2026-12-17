@@ -6,13 +6,13 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeI
 
 ## RTF `Set...` methods
 
-Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor, with the same arguments: `paragraph.AddText("Total").Bold().FontSize(12).ForegroundColor(red)`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`.
+Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor, with the same arguments: `paragraph.AddText("Total").Bold().FontSize(OfficeLength.Points(12)).Color(red)`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `RtfRun.SetBold()` | `RtfRun.Bold()` |  |
 | `RtfRun.SetFontSize(...)` | `RtfRun.FontSize(...)` |  |
-| `RtfRun.SetForegroundColor(...)` | `RtfRun.ForegroundColor(...)` |  |
+| `RtfRun.SetForegroundColor(...)` | `RtfRun.Color(...)` |  |
 | `RtfRun.SetCharacterShading(...)` | `RtfRun.CharacterShading(...)` |  |
 | `RtfRun.SetInsertedRevision(...)` | `RtfRun.InsertedRevision(...)` |  |
 | `RtfRun.SetDeletedRevision(...)` | `RtfRun.DeletedRevision(...)` |  |
@@ -406,9 +406,9 @@ Set and read colours as `OfficeColor?`. The colour table is managed for you: sav
 
 | Before | After |
 | --- | --- |
-| `run.ForegroundColorIndex = document.AddColor(r, g, b)` | `run.ForegroundColor = OfficeColor.FromRgb(r, g, b)` |
+| `run.ForegroundColorIndex = document.AddColor(r, g, b)` | `run.Color = OfficeColor.FromRgb(r, g, b)` |
 | `border.ColorIndex(index)` | `border.Color(color)` |
-| `document.GetColor(run.ForegroundColorIndex.Value)` | `run.ForegroundColor` |
+| `document.GetColor(run.ForegroundColorIndex.Value)` | `run.Color` |
 
 ## RTF frames and borders
 

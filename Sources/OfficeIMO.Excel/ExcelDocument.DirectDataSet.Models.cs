@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    double[] columnWidths = sheet.Table.CalculateColumnWidths(sheet.IncludeHeaders, dateTimeOffsetWriteStrategy, ct);
+                    double[] columnWidths = sheet.Table.CalculateColumnWidths(sheet.IncludeHeaderRow, dateTimeOffsetWriteStrategy, ct);
                     sheets[i] = new DirectDataSetSheetModel(
                         sheet.Index,
                         sheet.SheetName,
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
                         sheet.Range,
                         sheet.Table,
                         sheet.TableStyle,
-                        sheet.IncludeHeaders,
+                        sheet.IncludeHeaderRow,
                         sheet.IncludeAutoFilter,
                         sheet.HasTable,
                         autoFitColumns: true,
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
                         sheet.Range,
                         sheet.Table,
                         sheet.TableStyle,
-                        sheet.IncludeHeaders,
+                        sheet.IncludeHeaderRow,
                         includeAutoFilter,
                         sheet.HasTable,
                         sheet.AutoFitColumns,
@@ -188,7 +188,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    double[] columnWidths = sheet.Table.CalculateColumnWidths(sheet.IncludeHeaders, dateTimeOffsetWriteStrategy, ct, columnIndexes);
+                    double[] columnWidths = sheet.Table.CalculateColumnWidths(sheet.IncludeHeaderRow, dateTimeOffsetWriteStrategy, ct, columnIndexes);
                     if (sheet.ColumnWidths != null && sheet.ColumnWidths.Length == columnWidths.Length) {
                         var mergedWidths = new double[columnWidths.Length];
                         Array.Copy(sheet.ColumnWidths, mergedWidths, mergedWidths.Length);
@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel {
                         sheet.Range,
                         sheet.Table,
                         sheet.TableStyle,
-                        sheet.IncludeHeaders,
+                        sheet.IncludeHeaderRow,
                         sheet.IncludeAutoFilter,
                         sheet.HasTable,
                         autoFitColumns: false,
@@ -549,7 +549,7 @@ namespace OfficeIMO.Excel {
                 Range = range;
                 Table = table;
                 TableStyle = tableStyle;
-                IncludeHeaders = includeHeaders;
+                IncludeHeaderRow = includeHeaders;
                 IncludeAutoFilter = includeAutoFilter;
                 HasTable = hasTable;
                 AutoFitColumns = autoFitColumns;
@@ -577,7 +577,7 @@ namespace OfficeIMO.Excel {
                     Range,
                     Table,
                     TableStyle,
-                    IncludeHeaders,
+                    IncludeHeaderRow,
                     IncludeAutoFilter,
                     HasTable,
                     AutoFitColumns,
@@ -606,7 +606,7 @@ namespace OfficeIMO.Excel {
                     Range,
                     Table,
                     tableStyle,
-                    IncludeHeaders,
+                    IncludeHeaderRow,
                     IncludeAutoFilter,
                     HasTable,
                     AutoFitColumns,
@@ -645,7 +645,7 @@ namespace OfficeIMO.Excel {
                     Range,
                     Table,
                     TableStyle,
-                    IncludeHeaders,
+                    IncludeHeaderRow,
                     IncludeAutoFilter,
                     HasTable,
                     AutoFitColumns,
@@ -673,7 +673,7 @@ namespace OfficeIMO.Excel {
 
             internal ExcelTableStyle TableStyle { get; }
 
-            internal bool IncludeHeaders { get; }
+            internal bool IncludeHeaderRow { get; }
 
             internal bool IncludeAutoFilter { get; }
 

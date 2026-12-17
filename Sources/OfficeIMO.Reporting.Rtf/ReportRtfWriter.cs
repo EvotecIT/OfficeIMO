@@ -162,7 +162,7 @@ internal sealed partial class ReportRtfWriter {
         run.Bold = part.Bold || source.IsFieldHeading;
         run.Italic = source.Appearance.Italic;
         run.Underline = source.Decoration.Underline;
-        run.ForegroundColor = Color(part.TextRgb);
+        run.Color = Color(part.TextRgb);
         run.HighlightColor = Color(source.Appearance.BackgroundRgb);
         if (source.Appearance.FontFamily is { Length: > 0 } family) {
             if (!_fontIds.TryGetValue(family, out int fontId)) {

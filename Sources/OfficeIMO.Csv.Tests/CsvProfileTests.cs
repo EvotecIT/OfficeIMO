@@ -100,12 +100,12 @@ public class CsvProfileTests {
         var options = new CsvLoadOptions { Encoding = useDefaultEncoding ? null : new UTF8Encoding(false), DetectEncodingFromByteOrderMarks = false };
         using var source = new MemoryStream(bytes);
         var document = CsvDocument.Load(source, options);
-        Assert.Equal("\uFEFFId", document.Header[0]);
+        Assert.Equal("\uFEFFId", document.Headers[0]);
         string path = Path.GetTempFileName();
         try {
             File.WriteAllBytes(path, bytes);
             using var reader = CsvDocument.OpenReader(path, options: new CsvLoadOptions { Encoding = useDefaultEncoding ? null : new UTF8Encoding(false), DetectEncodingFromByteOrderMarks = false });
-            Assert.Equal(document.Header[0], reader.GetName(0));
+            Assert.Equal(document.Headers[0], reader.GetName(0));
         } finally { File.Delete(path); }
     }
 
@@ -113,7 +113,7 @@ public class CsvProfileTests {
     [InlineData(CsvProfile.Strict, false)]
     [InlineData(CsvProfile.Spreadsheet, true)]
     public void SaveProfilesKeepTypedNumbersAndApplyTextFormulaPolicy(CsvProfile profile, bool escape) {
-        var document = CsvDocument.Create().Header("Formula", "Number", "Text", "Unicode");
+        var document = CsvDocument.Create().Headers("Formula", "Number", "Text", "Unicode");
         document.AddRow("=1+2", -12, "  @SUM(A1)", "Żółć");
         byte[] bytes = document.ToBytes(CsvProfiles.CreateSaveOptions(profile));
         Assert.Equal(escape, bytes.Take(3).SequenceEqual(new byte[] { 0xEF, 0xBB, 0xBF }));

@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
             run.Strikethrough = false;
 
             Assert.Equal(OfficeTextDecorationStyle.None, run.UnderlineStyle);
-            Assert.Equal(PowerPointStrikeStyle.None, run.StrikethroughStyle);
+            Assert.Equal(OfficeTextDecorationStyle.None, run.StrikethroughStyle);
             A.RunProperties explicitProperties = run.ReadFixtureRunProperties()!;
             Assert.Equal(A.TextUnderlineValues.None, explicitProperties.Underline!.Value);
             Assert.Equal(A.TextStrikeValues.NoStrike, explicitProperties.Strike!.Value);

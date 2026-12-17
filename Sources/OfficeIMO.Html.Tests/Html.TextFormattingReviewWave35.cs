@@ -79,8 +79,8 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
             """).ConvertToWordWithEvidence().RequireValue();
 
         WordParagraph run = Assert.Single(imported.Paragraphs);
-        Assert.True(run.DoubleStrikethrough);
-        Assert.False(run.Strikethrough);
+        Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
+        Assert.True(run.Strikethrough);
     }
 
     [Fact]

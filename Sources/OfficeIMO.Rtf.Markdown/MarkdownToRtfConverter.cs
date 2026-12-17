@@ -862,7 +862,7 @@ internal static class MarkdownToRtfConverter {
         if (style.Bold) run.Bold();
         if (style.Italic) run.Italic();
         if (style.Strikethrough) run.Strikethrough();
-        if (style.Underline) run.Underline(OfficeTextDecorationStyle.Single);
+        if (style.Underline) run.Underline();
         if (style.HighlightColorIndex.HasValue) run.HighlightColor(style.HighlightColorIndex.Value);
         if (style.FontId.HasValue) run.FontId = style.FontId.Value;
         if (style.VerticalPosition.HasValue) run.VerticalPosition = style.VerticalPosition.Value;

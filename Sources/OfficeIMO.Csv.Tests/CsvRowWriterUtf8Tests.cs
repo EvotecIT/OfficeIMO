@@ -14,7 +14,7 @@ public class CsvRowWriterUtf8Tests
         new object[] { new CsvSaveOptions { NewLine = "\r\n", QuoteMode = CsvQuoteMode.Always } },
         new object[] { new CsvSaveOptions { Delimiter = '\t', QuoteMode = CsvQuoteMode.Never, EscapeMode = CsvEscapeMode.Backslash, QuoteFields = new[] { "Missing", "Empty" } } },
         new object[] { new CsvSaveOptions { QuoteFields = new[] { "Missing", "Empty", "Text" } } },
-        new object[] { new CsvSaveOptions { DelimiterText = "|λ|", NewLine = "\n", IncludeHeader = false } },
+        new object[] { new CsvSaveOptions { DelimiterText = "|λ|", NewLine = "\n", IncludeHeaderRow = false } },
         new object[] { new CsvSaveOptions { Delimiter = ';', NullValue = "=NULL;", FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
         new object[] { new CsvSaveOptions { Delimiter = '\'', FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
         new object[] { new CsvSaveOptions { DelimiterText = "'=", FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
@@ -149,7 +149,7 @@ public class CsvRowWriterUtf8Tests
     {
         using var output = new MemoryStream();
         output.Write(Encoding.UTF8.GetBytes("prefix\n"));
-        var writer = CsvRowWriter.CreateStream(output, new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" }, leaveOpen: true);
+        var writer = CsvRowWriter.CreateStream(output, new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\n" }, leaveOpen: true);
         writer.WriteUtf8Row(new[] { "A" }, Encode(new[] { "value" }));
         writer.Dispose();
         Assert.Equal("prefix\nvalue\n", Encoding.UTF8.GetString(output.ToArray()));
@@ -171,7 +171,7 @@ public class CsvRowWriterUtf8Tests
             Assert.Equal(expected, File.ReadAllBytes(path));
             // Exercise the append separator with a pre-existing file that has no newline.
             File.WriteAllText(path, "Name\nfirst", options.Encoding!);
-            options.IncludeHeader = false;
+            options.IncludeHeaderRow = false;
             using (var writer = CsvRowWriter.CreateFile(path, options, append: true, bufferSize: 16))
                 writer.WriteUtf8Row(new[] { "Name" }, Encode(new[] { "second 🚀" }));
             byte[] preamble = options.Encoding!.GetPreamble();

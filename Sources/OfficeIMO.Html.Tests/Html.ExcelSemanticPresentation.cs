@@ -38,7 +38,7 @@ public class HtmlExcelSemanticPresentation {
         ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Report");
         sheet.Cell(1, 1).Value("Title band");
-        sheet.Cell(1, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
+        sheet.Cell(1, 1).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
         sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("17365D"));
         sheet.Cell(2, 1).Value("Amount"); sheet.Cell(2, 2).Value("Share"); sheet.Cell(2, 3).Value("Due"); sheet.Cell(2, 4).Value("Ready");
         sheet.Cell(3, 1).Value(1234567.5).NumberFormat("#,##0.00");
@@ -53,8 +53,8 @@ public class HtmlExcelSemanticPresentation {
     [Fact]
     public void SemanticTablesShowFillsNumberFormatsAndSpreadsheetAlignmentByDefault() {
         using ExcelDocument workbook = CreateReportWorkbook();
-        workbook.Sheets[0].Cell(5, 1).Value("Authored near-white").FontColor(OfficeColor.Parse("F8F8F8"));
-        workbook.Sheets[0].Cell(6, 1).Value("White on gradient").FontColor(OfficeColor.White)
+        workbook.Sheets[0].Cell(5, 1).Value("Authored near-white").Color(OfficeColor.Parse("F8F8F8"));
+        workbook.Sheets[0].Cell(6, 1).Value("White on gradient").Color(OfficeColor.White)
             .GradientFill(OfficeColor.Parse("123456"), OfficeColor.Parse("654321"));
         string html = workbook.ToHtml(null, out OfficeConversionReport report);
 

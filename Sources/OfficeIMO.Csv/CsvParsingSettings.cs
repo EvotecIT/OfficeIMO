@@ -18,14 +18,14 @@ internal sealed class CsvParsingSettings
 
     /// <summary>
     /// Gets or sets whether the first record in the file represents the header row. Default is <c>true</c>.
-    /// Ignored when <see cref="Header"/> is provided; in that case the first record is treated as data.
+    /// Ignored when <see cref="Headers"/> is provided; in that case the first record is treated as data.
     /// </summary>
     public bool HasHeaderRow { get; set; } = true;
 
     /// <summary>
     /// Gets or sets explicit header names to use for the CSV data. When provided, no input row is consumed as the header.
     /// </summary>
-    public string[]? Header { get; set; }
+    public string[]? Headers { get; set; }
 
     /// <summary>
     /// Gets or sets the number of parsed records to skip before header discovery or data emission. Default is <c>0</c>.
@@ -298,8 +298,10 @@ internal sealed class CsvParsingSettings
     internal CsvParsingSettings Clone()
     {
         var clone = (CsvParsingSettings)MemberwiseClone();
+        if (Culture is { IsReadOnly: false }) clone.Culture = (CultureInfo)Culture.Clone();
+        if (Encoding is { IsReadOnly: false }) clone.Encoding = (Encoding)Encoding.Clone();
         clone.OperationCancellationToken = default;
-        clone.Header = Header is null ? null : (string[])Header.Clone();
+        clone.Headers = Headers is null ? null : (string[])Headers.Clone();
         clone.DateTimeFormats = DateTimeFormats is null ? null : (string[])DateTimeFormats.Clone();
         clone.DelimiterCandidates = DelimiterCandidates is null ? null : (char[])DelimiterCandidates.Clone();
         // ParseErrors belongs to the read, not the configuration: internal snapshots of one read share the list.

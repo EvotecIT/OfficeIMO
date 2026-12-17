@@ -77,10 +77,10 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         _ => throw new ArgumentOutOfRangeException(nameof(style))
     };
 
-    private static PowerPointStrikeStyle ToPowerPointStrike(OfficeTextDecorationStyle style) => style switch {
-        OfficeTextDecorationStyle.None => PowerPointStrikeStyle.None,
-        OfficeTextDecorationStyle.Double => PowerPointStrikeStyle.Double,
-        _ => PowerPointStrikeStyle.Single
+    private static OfficeTextDecorationStyle ToPowerPointStrike(OfficeTextDecorationStyle style) => style switch {
+        OfficeTextDecorationStyle.None => OfficeTextDecorationStyle.None,
+        OfficeTextDecorationStyle.Double => OfficeTextDecorationStyle.Double,
+        _ => OfficeTextDecorationStyle.Single
     };
 
     private static void ApplyBaseline(PowerPointTextRun run, OfficeTextBaseline baseline) {

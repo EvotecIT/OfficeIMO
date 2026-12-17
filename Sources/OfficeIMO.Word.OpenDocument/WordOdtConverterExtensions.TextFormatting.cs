@@ -133,8 +133,8 @@ public static partial class WordOdtConverterExtensions {
         WordParagraph target) {
         target.UnderlineToken = MapOdfUnderline(underline, underlineStyle, underlineType);
         bool hasStrike = strike == true && strikeStyle != OdfTextDecorationStyle.None && strikeType != OdfTextDecorationType.None;
-        target.DoubleStrikethrough = hasStrike && strikeType == OdfTextDecorationType.Double;
-        target.Strikethrough = hasStrike && !target.DoubleStrikethrough;
+        target.StrikethroughStyle = !hasStrike ? OfficeTextDecorationStyle.None
+            : strikeType == OdfTextDecorationType.Double ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.Single;
         target.VerticalTextAlignment = position switch {
             OfficeTextBaseline.Superscript => WordVerticalTextPosition.Superscript,
             OfficeTextBaseline.Subscript => WordVerticalTextPosition.Subscript,

@@ -158,8 +158,7 @@ internal static partial class RtfHtmlReader {
             target.DirectBold = source.DirectBold;
             target.DirectItalic = source.DirectItalic;
             target.DirectUnderlineStyle = source.DirectUnderlineStyle;
-            target.Strikethrough = source.Strikethrough;
-            target.DoubleStrikethrough = source.DoubleStrikethrough;
+            target.StrikethroughStyle = source.StrikethroughStyle;
             target.DirectHidden = source.DirectHidden;
             target.Outline = source.Outline;
             target.Shadow = source.Shadow;

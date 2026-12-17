@@ -39,24 +39,46 @@ namespace OfficeIMO.Word {
 
         /// <summary>Adds or replaces the VBA project from a <c>vbaProject.bin</c> file.</summary>
         /// <param name="path">Path to a <c>vbaProject.bin</c> file extracted from a macro-enabled document.</param>
-        public WordVbaProject AddVbaProject(string path) {
+        public WordVbaProject AddVbaProject(string path) =>
+            AddVbaProject(path, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+
+        /// <summary>Adds or replaces the VBA project from a <c>vbaProject.bin</c> file.</summary>
+        /// <param name="path">Path to a <c>vbaProject.bin</c> file extracted from a macro-enabled document.</param>
+        /// <param name="maxBytes">Maximum accepted project size in bytes.</param>
+        public WordVbaProject AddVbaProject(string path, long maxBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             if (!File.Exists(path)) throw new FileNotFoundException($"File '{path}' doesn't exist.", path);
-            return AddVbaProject(File.ReadAllBytes(path));
+            using var source = File.OpenRead(path);
+            return AddVbaProject(source, maxBytes);
         }
 
         /// <summary>Adds or replaces the VBA project from bytes.</summary>
         /// <param name="bytes">Contents of a <c>vbaProject.bin</c> file.</param>
-        public WordVbaProject AddVbaProject(byte[] bytes) {
+        public WordVbaProject AddVbaProject(byte[] bytes) =>
+            AddVbaProject(bytes, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+
+        /// <summary>Adds or replaces the VBA project from bytes.</summary>
+        /// <param name="bytes">Contents of a <c>vbaProject.bin</c> file.</param>
+        /// <param name="maxBytes">Maximum accepted project size in bytes.</param>
+        public WordVbaProject AddVbaProject(byte[] bytes, long maxBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             if (bytes == null || bytes.Length == 0) throw new ArgumentNullException(nameof(bytes));
+            if (bytes.LongLength > maxBytes) throw new InvalidDataException("VBA project exceeds the configured maximum size.");
             return InstallVbaBinary(bytes);
         }
 
         /// <summary>Adds or replaces the VBA project from a readable stream.</summary>
         /// <param name="stream">Stream containing <c>vbaProject.bin</c>.</param>
-        /// <param name="maxBytes">Optional maximum number of bytes accepted from the stream.</param>
-        public WordVbaProject AddVbaProject(Stream stream, long? maxBytes = null) {
-            return AddVbaProject(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
+        public WordVbaProject AddVbaProject(Stream stream) =>
+            AddVbaProject(stream, OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+
+        /// <summary>Adds or replaces the VBA project from a readable stream.</summary>
+        /// <param name="stream">Stream containing <c>vbaProject.bin</c>.</param>
+        /// <param name="maxBytes">Maximum number of bytes accepted from the stream.</param>
+        public WordVbaProject AddVbaProject(Stream stream, long maxBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+            return AddVbaProject(OfficeStreamReader.ReadAllBytes(stream, maxBytes), maxBytes);
         }
 
         /// <summary>Removes the VBA project from the document.</summary>

@@ -590,7 +590,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
         var options = new CsvLoadOptions
         {
             HasHeaderRow = Header is null && !NoHeader.IsPresent,
-            Header = Header,
+            Headers = Header,
             SkipInitialRecords = SkipRows,
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = DetectDelimiter ? null : Delimiter,

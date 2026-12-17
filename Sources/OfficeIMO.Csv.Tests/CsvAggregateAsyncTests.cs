@@ -316,7 +316,7 @@ public sealed class CsvAggregateAsyncTests {
     public async Task HeaderlessCompressedBomInputRetainsItsFirstRecord() {
         using var encoded = new MemoryStream();
         await CsvDocument.Parse("Id,Name\n1,Żółć\n2,last\n").SaveAsync(encoded,
-            new CsvSaveOptions { IncludeHeader = false, Encoding = new UnicodeEncoding(false, true), CompressionType = CsvCompressionType.GZip });
+            new CsvSaveOptions { IncludeHeaderRow = false, Encoding = new UnicodeEncoding(false, true), CompressionType = CsvCompressionType.GZip });
         using var input = new AsyncInput(encoded.ToArray(), 2);
         AsyncState result = await CsvDocument.AggregateRowsAsParallelAsync(input,
             static () => new AsyncState(),

@@ -713,7 +713,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private static void ApplyPowerPointTextSemantics(PowerPointTextRun source, OdfStyle target) {
         (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapPowerPointUnderline(source.UnderlineStyle);
         target.NativeLineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
-        target.NativeLineThroughType = source.StrikethroughStyle == PowerPointStrikeStyle.Double
+        target.NativeLineThroughType = source.StrikethroughStyle == OfficeTextDecorationStyle.Double
             ? OdfTextDecorationType.Double
             : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.Baseline = MapPowerPointTextPosition(source.BaselinePercent);

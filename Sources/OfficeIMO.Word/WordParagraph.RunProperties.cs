@@ -23,11 +23,11 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Gets or sets a value indicating whether the run is underlined. Setting <see langword="true"/> keeps an existing
-        /// underline style or writes a single underline; setting <see langword="false"/> removes the direct underline.
+        /// underline style or writes a single underline; setting <see langword="false"/> overrides inherited underlining.
         /// </summary>
         public bool Underline {
             get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
-            set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+            set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : WordUnderlineStyle.None;
         }
 
         /// <summary>
@@ -79,14 +79,33 @@ namespace OfficeIMO.Word {
         /// Gets or sets a value indicating whether the run is struck through.
         /// </summary>
         public bool Strikethrough {
-            get => ReadOnOff(RunPropertiesNode.Child(W, "strike"));
-            set => SetRunToggle("strike", value);
+            get => StrikethroughStyle != OfficeTextDecorationStyle.None;
+            set {
+                if (!value || !Strikethrough) StrikethroughStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+            }
+        }
+
+        /// <summary>Single, double or absent strike-through on the current run.</summary>
+        public OfficeTextDecorationStyle StrikethroughStyle {
+            get => DoubleStrikethrough ? OfficeTextDecorationStyle.Double
+                : ReadOnOff(RunPropertiesNode.Child(W, "strike")) ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
+            set {
+                switch (value) {
+                    case OfficeTextDecorationStyle.Single: SetRunToggle("strike", true); break;
+                    case OfficeTextDecorationStyle.Double: SetRunToggle("dstrike", true); break;
+                    case OfficeTextDecorationStyle.None:
+                        SetRunToggle("strike", false);
+                        SetRunToggle("dstrike", false);
+                        break;
+                    default: throw new ArgumentOutOfRangeException(nameof(value));
+                }
+            }
         }
 
         /// <summary>
         /// Gets or sets a value indicating whether the run has a double strikethrough.
         /// </summary>
-        public bool DoubleStrikethrough {
+        internal bool DoubleStrikethrough {
             get => ReadOnOff(RunPropertiesNode.Child(W, "dstrike"));
             set => SetRunToggle("dstrike", value);
         }
@@ -361,8 +380,11 @@ namespace OfficeIMO.Word {
         // On adds a fresh element without a value; off removes it.
         private void SetRunToggle(string name, bool value) {
             OfficeXmlNode properties = EditRunProperties();
-            if (value) ReplaceChild(properties, name, WRPrView.Order);
-            else RemoveChild(properties, name);
+            if (value) {
+                if (name == "strike") RemoveChild(properties, "dstrike");
+                if (name == "dstrike") RemoveChild(properties, "strike");
+                ReplaceChild(properties, name, WRPrView.Order);
+            } else RemoveChild(properties, name);
         }
 
         // A value replaces the element; null removes it. Returns the run properties.

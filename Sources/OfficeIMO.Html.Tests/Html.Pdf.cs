@@ -2056,8 +2056,8 @@ public sealed class HtmlPdfTests {
         var source = PdfCore.PdfDocument.Create();
         if (useList) {
             source.RichNumbered(new[] {
-                PdfCore.PdfListItem.Rich(new[] { PdfCore.PdfTextRun.Link("Open", uri), PdfCore.PdfTextRun.Create("AI") }),
-                PdfCore.PdfListItem.Plain("Next item")
+                new PdfCore.PdfListItem(new[] { PdfCore.PdfTextRun.Link("Open", uri), PdfCore.PdfTextRun.Create("AI") }),
+                new PdfCore.PdfListItem("Next item")
             });
         } else {
             source.Paragraph(paragraph => {

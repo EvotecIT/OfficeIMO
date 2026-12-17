@@ -9,10 +9,10 @@ public sealed partial class MarkdownDocument {
     public TableBlock AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(
         IEnumerable<T> rows, OfficeTableOptions? options = null) {
         ValidateTableOptions(options);
-        var data = ObjectDataHelpers.ProjectTypedTable(rows, options?.IncludeHeaders ?? true,
+        var data = ObjectDataHelpers.ProjectTypedTable(rows, options?.IncludeHeaderRow ?? true,
             maximumRows: 10000, maximumColumns: 100, options: options);
         var builder = new MarkdownTableBuilder();
-        if (options?.IncludeHeaders ?? true) builder.Headers(data.Headers);
+        if (options?.IncludeHeaderRow ?? true) builder.Headers(data.Headers);
         foreach (var row in data.Rows)
             builder.Row(row.Select(value => MarkdownTableBuilder.FormatValue(value)).ToArray());
         return AddTableBlock(builder, options);
@@ -24,7 +24,7 @@ public sealed partial class MarkdownDocument {
     public TableBlock AddTable(object? data, OfficeTableOptions? options = null) {
         ValidateTableOptions(options);
         var builder = new MarkdownTableBuilder().FromAny(data, options);
-        if (options?.IncludeHeaders == false) builder.Build().HeaderList.Clear();
+        if (options?.IncludeHeaderRow == false) builder.Build().HeaderList.Clear();
         return AddTableBlock(builder, options);
     }
 

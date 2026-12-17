@@ -53,6 +53,13 @@ internal sealed class DataConversionContext {
         if (location != null && finding.Locations.Count < MaxLocations) finding.Locations.Add(location);
     }
 
+    internal void ReportSkippedRows(IReadOnlyList<OfficeIMO.Csv.CsvParseError> errors) {
+        foreach (var error in errors) {
+            Report("CSV_RECORD_SKIPPED", OfficeConversionLossKind.Omission, "A malformed delimited record was skipped.",
+                "line " + error.LineNumber.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+
     public bool HasLoss {
         get {
             foreach (Finding finding in _findings.Values) {

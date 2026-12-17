@@ -17,7 +17,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     public void ApplyingThemeRetainsNativeLinksAndChangesSubsequentStatusDefaults() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Theme");
-        sheet.Cell(1, 1).Value("Linked").FontColor(OfficeColor.Accent1);
+        sheet.Cell(1, 1).Value("Linked").Color(OfficeColor.Accent1);
         var theme = OfficeTheme.Dark.WithPalette(OfficeTheme.Dark.Palette.With(
             accent1: OfficeColor.Parse("#123456"), danger: OfficeColor.Parse("#654321")));
         document.ApplyTheme(theme);
@@ -94,7 +94,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         using var output = new MemoryStream();
         var options = new ExcelWriterOptions {
             Address = "C3", Title = "Orders", BoldHeaders = true, FreezeHeader = true, FreezeFirstColumn = true,
-            CreateTable = true, IncludeHeaders = headers, TableStyle = ExcelTableStyle.None, AutoFit = true,
+            CreateTable = true, IncludeHeaderRow = headers, TableStyle = ExcelTableStyle.None, AutoFit = true,
             ColumnFormat = new ExcelColumnFormatPlan().AddFormat("Amount", "0.000"),
             DocumentProperties = new Dictionary<string, object?> { ["Author"] = "Owner", ["Title"] = "Native export", ["Company"] = "Example", ["Created"] = new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc) },
             SaveOptions = new ExcelSaveOptions { ValidatePackage = true }

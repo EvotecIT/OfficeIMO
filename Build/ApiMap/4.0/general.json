@@ -14,7 +14,7 @@
       "new": [
         "YamlMapping.Set"
       ],
-      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
+      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. For single-value formatting calls, prefer positional arguments or the parameter names listed below. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Use the matching method on fluent authoring models. For overloads accepting both a value and a configuration callback, cast a null to the value type to clear it. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
       "example": {
         "language": "csharp",
         "before": "paragraph.SetBold().SetFontSize(OfficeLength.Points(12)).SetColor(red);\ncell.SetValue(\"Total\").SetBold();",
@@ -1442,6 +1442,83 @@
         "Timestamp"
       ],
       "replacement": "Use `image.Grayscale` for Word and PowerPoint, including fluent setters. Read `attachment.Timestamp` in Access. The native attachment column remains `FileTimeStamp`."
+    },
+    {
+      "id": "decoration-fluent",
+      "title": "Choose a text decoration pattern",
+      "action": "change",
+      "old": [
+        "RtfRun.Underline(style)",
+        "PdfTextRun.Underline(style)",
+        "PdfTextRun.Strikethrough(style)",
+        "WordParagraph.DoubleStrikethrough",
+        "RtfRun.DoubleStrikethrough",
+        "PowerPointStrikeStyle"
+      ],
+      "new": [
+        "UnderlineStyle",
+        "StrikethroughStyle",
+        "OfficeTextDecorationStyle"
+      ],
+      "replacement": "Use `.UnderlineStyle(OfficeTextDecorationStyle.Double)` or `.StrikethroughStyle(OfficeTextDecorationStyle.Double)` to select a pattern. This also applies to Visio shapes and connectors. For Excel column formats use `.UnderlineStyle(style)`. On text runs, `.Underline()` and `.Strikethrough()` retain an active pattern. Pass false to turn it off. Check `StrikethroughStyle == OfficeTextDecorationStyle.Double` to distinguish double lines. Word, PowerPoint and RTF strike-through support None, Single and Double. Use positional arguments for the formatting switches or name the argument `value` on Word paragraphs, Excel cells, PowerPoint and PDF text runs. In RTF, use `Color` on runs, styles and legacy numbering. Unsupported accounting underlines are rejected by formats without an equivalent."
+    },
+    {
+      "id": "table-header-direction",
+      "title": "Distinguish source headers from output rows",
+      "action": "rename",
+      "old": [
+        "OfficeTableOptions.IncludeHeaders",
+        "ExcelWriterOptions.IncludeHeaders",
+        "OfficeTable.IncludeHeader",
+        "CsvSaveOptions.IncludeHeader",
+        "ExcelCsvExportOptions.HeaderRow",
+        "CsvExcelExportOptions.HeaderRow",
+        "PowerPointTableContent.HeaderRow"
+      ],
+      "new": [
+        "IncludeHeaderRow",
+        "HasHeaderRow"
+      ],
+      "replacement": "Use `HasHeaderRow` when reading the first row as field names and `IncludeHeaderRow` when writing the names above the data. The latter also applies to Excel subtotal output, PowerPoint pagination and layout tables and markup emitters. For `OfficeTable` use the named argument `includeHeaderRow`. Each worksheet now honors its own setting. Page headers and row numbers keep their existing meanings."
+    },
+    {
+      "id": "validation-and-destinations",
+      "title": "Validate inputs before writing",
+      "action": "change",
+      "old": [
+        "OfficePdfValidationOptions.Capability",
+        "OfficeExcelValidationOptions.Capability",
+        "OfficePdfValidationOptions.ExternalValidation",
+        "AddVbaProject(Stream, long?)"
+      ],
+      "new": [
+        "Capabilities",
+        "ExternalValidationResults",
+        "AddVbaProject(Stream, long)"
+      ],
+      "replacement": "Pass capability arrays through `Capabilities` and PDF validation results through `ExternalValidationResults`. Detached VBA reads validate both limits even without a project. Word and Excel use a 64 MiB limit for raw VBA attachments from files, streams or bytes. Pass an explicit positive `maxBytes` to override it. Native iWork edits retain their source kind. Save Visio stencil manifests as XML. Repeated Markdown table header calls replace the previous labels."
+    },
+    {
+      "id": "authoring-implementation-types",
+      "title": "Use public document and inspection models",
+      "action": "internalize",
+      "old": [
+        "WordDocumentVariables",
+        "WordTableWidthUnit",
+        "RtfTableCellBorderSide",
+        "OneNotePageVisualSnapshot",
+        "PdfRedactionBatchRecord",
+        "OfficeXmlPackageSignatureFormat",
+        "OfficeHatchPatternKind",
+        "HtmlEditableLayoutRegionKinds",
+        "PdfLogicalReadingOrderScope"
+      ],
+      "new": [
+        "WordDocument.DocumentVariables",
+        "WordTableWidth",
+        "PdfRedactionBatchResult"
+      ],
+      "replacement": "Use document variables, typed table widths, parsed cell borders and the public inspection and conversion results. The native token types, renderer snapshots, signature selectors and manifest records used internally by these models are no longer exported."
     }
   ]
 }

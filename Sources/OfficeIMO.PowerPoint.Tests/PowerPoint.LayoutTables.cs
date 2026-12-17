@@ -11,7 +11,7 @@ public sealed class PowerPointLayoutTableTests {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
         var table = new PowerPointLayoutTable(new[] { "Service", "Count" },
             Enumerable.Range(1, 7).Select(index => (IReadOnlyList<string>)new[] { "Service " + index, index.ToString() }).ToArray()) {
-            IncludeHeaders = includeHeaders, MaxRows = 3
+            IncludeHeaderRow = includeHeaders, MaxRows = 3
         };
         var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "table-content"));
         options.ApplyTheme = false;

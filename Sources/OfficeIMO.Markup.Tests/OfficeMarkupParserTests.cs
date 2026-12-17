@@ -868,7 +868,7 @@ Revenue,120,
         Assert.Contains(@"GetOrAddSheet(@""Data"").Cell(2, 3).Formula(@""=B2*2"")", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").NumberFormat(@""#,##0"")", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").FillColor(OfficeIMO.OfficeColor.Parse(@""#D9EAD3""))", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").FontColor(OfficeIMO.OfficeColor.Parse(@""#112233""))", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Color(OfficeIMO.OfficeColor.Parse(@""#112233""))", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Bold()", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Italic()", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Underline()", code, StringComparison.Ordinal);
@@ -910,7 +910,7 @@ Revenue,120,
         Assert.Contains("[OfficeIMO.Excel.ExcelCellFluent]::Formula((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Cell(2, 3), '=B2*2')", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::NumberFormat((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), '#,##0')", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::FillColor((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#D9EAD3'))", code, StringComparison.Ordinal);
-        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::FontColor((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#112233'))", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Color((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#112233'))", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Bold((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Italic((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Underline((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);

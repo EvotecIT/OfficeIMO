@@ -43,11 +43,19 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets the native underline variant for the whole-shape text.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetUnderline(OfficeTextDecorationStyle style = OfficeTextDecorationStyle.Single) { EnsureTextStyle().UnderlineStyle = style; return this; }
+        internal VisioShape SetUnderlineStyle(OfficeTextDecorationStyle? value) { EnsureTextStyle().UnderlineStyle = value; return this; }
+
+        /// <summary>Enables or disables the decoration without replacing a selected pattern.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioShape SetUnderline(bool value = true) { EnsureTextStyle().Underline = value; return this; }
 
         /// <summary>Sets the native strikethrough variant for the whole-shape text.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetStrikethrough(OfficeTextDecorationStyle style = OfficeTextDecorationStyle.Single) { EnsureTextStyle().StrikethroughStyle = style; return this; }
+        internal VisioShape SetStrikethroughStyle(OfficeTextDecorationStyle? value) { EnsureTextStyle().StrikethroughStyle = value; return this; }
+
+        /// <summary>Enables or disables the decoration without replacing a selected pattern.</summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioShape SetStrikethrough(bool value = true) { EnsureTextStyle().Strikethrough = value; return this; }
 
         /// <summary>Sets the native baseline placement for the whole-shape text.</summary>
         [PowerForge.Fluent.FluentMutator]

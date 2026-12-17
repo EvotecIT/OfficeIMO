@@ -45,9 +45,9 @@ namespace OfficeIMO.Excel {
                 int rowIndex = 1;
                 var overlayCells = metadata?.OverlayCells;
                 var overlayCellsByRow = CreateOverlayCellsByRow(overlayCells);
-                int directLastRow = rowCount + (sheet.IncludeHeaders ? 1 : 0);
+                int directLastRow = rowCount + (sheet.IncludeHeaderRow ? 1 : 0);
                 bool hasInlineOverlayCells = HasOverlayCellsAtOrBefore(overlayCells, directLastRow);
-                if (sheet.IncludeHeaders) {
+                if (sheet.IncludeHeaderRow) {
                     const string headerRowReference = "1";
                     writer.Write("<row r=\"1\">");
                     for (int c = 0; c < columnCount; c++) {
@@ -641,7 +641,7 @@ namespace OfficeIMO.Excel {
                     return sheet.Range.Length == 0 ? "A1" : sheet.Range;
                 }
 
-                int lastRow = sheet.Table.RowCount + (sheet.IncludeHeaders ? 1 : 0);
+                int lastRow = sheet.Table.RowCount + (sheet.IncludeHeaderRow ? 1 : 0);
                 int lastColumn = sheet.Table.ColumnCount;
                 for (int i = 0; i < overlayCells.Count; i++) {
                     if (overlayCells[i].IsDeleted) {

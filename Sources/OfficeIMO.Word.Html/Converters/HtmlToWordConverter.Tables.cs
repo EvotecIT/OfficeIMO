@@ -303,7 +303,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (widths.Count == cols) {
-                wordTable.ColumnWidth = widths;
+                wordTable.ColumnWidths = widths;
             }
         }
 
