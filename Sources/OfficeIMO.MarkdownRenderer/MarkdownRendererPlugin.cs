@@ -242,10 +242,10 @@ public sealed class MarkdownRendererPlugin {
     public void Apply(MarkdownRendererOptions options) {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (!options.TryMarkPluginApplied(Id)) {
-            return;
-        }
+        options.PluginApplications.Apply(Id, () => ApplyCore(options));
+    }
 
+    private void ApplyCore(MarkdownRendererOptions options) {
         for (int i = 0; i < _fenceOptionSchemas.Count; i++) {
             options.ApplyFenceOptionSchema(_fenceOptionSchemas[i]);
         }
@@ -275,8 +275,8 @@ public sealed class MarkdownRendererPlugin {
     public bool IsApplied(MarkdownRendererOptions options) {
         ArgumentNullException.ThrowIfNull(options);
 
-        if (options.HasPluginId(Id)) {
-            return true;
+        if (options.PluginApplications.Applied(Id) is bool applied) {
+            return applied;
         }
 
         for (int i = 0; i < _registrations.Count; i++) {

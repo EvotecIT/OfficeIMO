@@ -1,6 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>A format-neutral citation-data record.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyItem {
     internal IDictionary<string, string> BibFieldNames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     internal IDictionary<string, string> EndNoteFieldNames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

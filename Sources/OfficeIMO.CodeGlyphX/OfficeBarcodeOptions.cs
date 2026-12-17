@@ -7,6 +7,7 @@ namespace OfficeIMO.CodeGlyphX;
 /// Size, appearance and accessibility of a QR code or barcode placed by the OfficeIMO CodeGlyphX adapters.
 /// Every property is optional; the defaults produce a scannable symbol at a sensible document size.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeBarcodeOptions {
     /// <summary>
     /// Width of the whole symbol, including its quiet zone. Two-dimensional codes default to 1.25 inches; linear,

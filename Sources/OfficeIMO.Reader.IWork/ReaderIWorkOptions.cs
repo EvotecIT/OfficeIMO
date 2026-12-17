@@ -3,9 +3,10 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.Reader.IWork;
 
 /// <summary>Controls the bounded Reader projection of Pages, Numbers, and Keynote sources.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderIWorkOptions {
     /// <summary>Gets or sets source package and semantic limits, also applied independently to emitted Reader image uses and comment payloads. Repeated uses count separately; comment text, author and native entry paths are charged before formatting.</summary>
-    public IWorkLoadOptions? ReadOptions { get; set; }
+    public IWorkLoadOptions? LoadOptions { get; set; }
 
     /// <summary>Gets or sets the maximum number of columns materialized in each Reader table. Default: 256.</summary>
     public int MaxTableColumns { get; set; } = 256;
@@ -21,7 +22,7 @@ public sealed class ReaderIWorkOptions {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxTableColumns, 16_384);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxProjectedTableCells, 1);
         return new ReaderIWorkOptions {
-            ReadOptions = ReadOptions?.Snapshot(),
+            LoadOptions = LoadOptions?.Snapshot(),
             MaxTableColumns = MaxTableColumns,
             MaxProjectedTableCells = MaxProjectedTableCells,
             IncludeAssetPayloads = IncludeAssetPayloads

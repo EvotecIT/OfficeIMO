@@ -191,8 +191,8 @@ namespace OfficeIMO.Excel {
                 DifferentialFontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
                 DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
                 DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
-                DifferentialFontStrike = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
-                DifferentialFontUnderline = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "u")),
+                DifferentialFontStrikethrough = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
+                DifferentialFontUnderlineStyle = ReadDifferentialUnderline(ExcelStylesheet.StyleCollection(font, "u")),
                 DifferentialFontName = string.IsNullOrWhiteSpace(fontName) ? null : fontName,
                 DifferentialFontSize = fontSize is > 0D ? OfficeLength.Points(fontSize.Value) : null,
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(BuildBorderSnapshot(border, ResolveColor)),
@@ -466,6 +466,13 @@ namespace OfficeIMO.Excel {
                 && foreground.Attribute("rgb") is string rgb && rgb.Length == 8
                 && foreground.Attribute("indexed") == null && foreground.Attribute("theme") == null
                 && foreground.Attribute("tint") == null && foreground.Attribute("auto") == null;
+        }
+
+        private static OfficeTextDecorationStyle? ReadDifferentialUnderline(OfficeXmlNode element) {
+            if (element.IsNone) return null;
+            if (ExcelTextFormattingTokens.TryParseOpenXmlValue(element.Attribute("val"), out OfficeTextDecorationStyle style))
+                return style;
+            return ReadDifferentialBoolean(element) == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
         }
 
         private static bool? ReadDifferentialBoolean(OfficeXmlNode element) {

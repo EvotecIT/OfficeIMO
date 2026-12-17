@@ -15,6 +15,7 @@ public enum AsciiDocAdmonitionKind {
 }
 
 /// <summary>Source-backed admonition paragraph.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocAdmonitionBlock : AsciiDocBlock {
     private readonly AsciiDocEditableInlineContent _content;
 

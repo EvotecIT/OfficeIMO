@@ -3,6 +3,7 @@ using OfficeIMO.Email.AddressBook;
 namespace OfficeIMO.Reader.Email;
 
 /// <summary>Options for bounded OAB entry projection through OfficeIMO.Reader.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderEmailAddressBookOptions {
     private int _maxEntries = 10_000;
     private int _maxMultiValueItems = 100;

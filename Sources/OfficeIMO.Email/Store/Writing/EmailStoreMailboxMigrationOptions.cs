@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Loss, item-budget, and durable checkpoint policy for Thunderbird mailbox migration.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreMailboxMigrationOptions {
 
     /// <summary>Whether reported conversion losses block publication.</summary>

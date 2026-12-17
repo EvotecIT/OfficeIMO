@@ -1,5 +1,6 @@
 namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>Updates target spreadsheet locale, time zone, and calculation settings.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsUpdateSpreadsheetPropertiesRequest : GoogleSheetsRequest {
         /// <summary>Creates a spreadsheet-properties request.</summary>
         public GoogleSheetsUpdateSpreadsheetPropertiesRequest() : base("updateSpreadsheetProperties") { }
@@ -27,6 +28,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Adds or configures a worksheet in the target spreadsheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddSheetRequest : GoogleSheetsRequest {
         /// <summary>Creates an add-sheet request.</summary>
         public GoogleSheetsAddSheetRequest() : base("addSheet") {
@@ -57,6 +59,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Writes cell values into a worksheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsUpdateCellsRequest : GoogleSheetsRequest {
         private readonly List<GoogleSheetsCellData> _cells = new List<GoogleSheetsCellData>();
 
@@ -78,6 +81,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Applies one validation rule to an entire worksheet range without materializing every target cell.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsSetDataValidationRequest : GoogleSheetsRequest {
         /// <summary>Creates a range validation request.</summary>
         public GoogleSheetsSetDataValidationRequest() : base("setDataValidation") {
@@ -102,6 +106,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Adds a named range to the target spreadsheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddNamedRangeRequest : GoogleSheetsRequest {
         /// <summary>Creates an add-named-range request.</summary>
         public GoogleSheetsAddNamedRangeRequest() : base("addNamedRange") {
@@ -120,6 +125,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Adds a protected sheet/range to the target spreadsheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddProtectedRangeRequest : GoogleSheetsRequest {
         /// <summary>Creates a protected-range request.</summary>
         public GoogleSheetsAddProtectedRangeRequest() : base("addProtectedRange") {
@@ -142,6 +148,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Applies a Google Sheets basic filter to a range.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsSetBasicFilterRequest : GoogleSheetsRequest {
         /// <summary>Creates a basic-filter request.</summary>
         public GoogleSheetsSetBasicFilterRequest() : base("setBasicFilter") {
@@ -166,6 +173,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Adds a filter view to a worksheet range.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddFilterViewRequest : GoogleSheetsRequest {
         /// <summary>Creates a filter-view request.</summary>
         public GoogleSheetsAddFilterViewRequest() : base("addFilterView") {
@@ -192,6 +200,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Adds a native Google Sheets table to the worksheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddTableRequest : GoogleSheetsRequest {
         /// <summary>Creates an add-table request.</summary>
         public GoogleSheetsAddTableRequest() : base("addTable") {
@@ -232,6 +241,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Merges a rectangular range in the target worksheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsMergeCellsRequest : GoogleSheetsRequest {
         /// <summary>Creates a merge-cells request.</summary>
         public GoogleSheetsMergeCellsRequest() : base("mergeCells") {
@@ -254,6 +264,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Updates row or column dimension properties in the target worksheet.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsUpdateDimensionPropertiesRequest : GoogleSheetsRequest {
         /// <summary>Creates a row- or column-dimension update request.</summary>
         public GoogleSheetsUpdateDimensionPropertiesRequest() : base("updateDimensionProperties") {
@@ -276,6 +287,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Adds a row or column outline group.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddDimensionGroupRequest : GoogleSheetsRequest {
         /// <summary>Creates an outline-group request.</summary>
         public GoogleSheetsAddDimensionGroupRequest() : base("addDimensionGroup") { }
@@ -290,6 +302,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Adds one supported conditional-formatting rule.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddConditionalFormatRuleRequest : GoogleSheetsRequest {
         /// <summary>Creates a conditional-formatting request.</summary>
         public GoogleSheetsAddConditionalFormatRuleRequest() : base("addConditionalFormatRule") { }
@@ -308,6 +321,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Adds a chart backed by a generated hidden data range.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddChartRequest : GoogleSheetsRequest {
         /// <summary>Creates a chart request backed by hidden sheet data.</summary>
         public GoogleSheetsAddChartRequest() : base("addChart") { }
@@ -332,6 +346,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Adds a supported pivot table at a destination cell.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsAddPivotTableRequest : GoogleSheetsRequest {
         /// <summary>Creates a pivot-table request.</summary>
         public GoogleSheetsAddPivotTableRequest() : base("addPivotTable") { }
@@ -356,6 +371,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>A source column grouped on a pivot-table axis.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsPivotGroup {
         /// <summary>Gets or sets the column offset within the source range.</summary>
         public int SourceColumnOffset { get; set; }
@@ -366,6 +382,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>A source column aggregated in a pivot table.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsPivotValue {
         /// <summary>Gets or sets the column offset within the source range.</summary>
         public int SourceColumnOffset { get; set; }
@@ -376,6 +393,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Deletes spreadsheet-scoped developer metadata matching a key.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsDeleteDeveloperMetadataRequest : GoogleSheetsRequest {
         /// <summary>Creates a metadata-deletion request.</summary>
         public GoogleSheetsDeleteDeveloperMetadataRequest() : base("deleteDeveloperMetadata") { }
@@ -384,6 +402,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Creates spreadsheet-scoped developer metadata.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsCreateDeveloperMetadataRequest : GoogleSheetsRequest {
         /// <summary>Creates a metadata-write request.</summary>
         public GoogleSheetsCreateDeveloperMetadataRequest() : base("createDeveloperMetadata") { }
@@ -407,6 +426,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// Cell payload for the provider-neutral Google Sheets batch.
     /// Row and column indexes are zero-based to align with the Google Sheets API.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsCellData {
         /// <summary>Gets or sets the zero-based row index.</summary>
         public int RowIndex { get; set; }
@@ -477,6 +497,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Normalized cell formatting payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsCellStyle {
         /// <summary>Gets or sets the source workbook style-table index.</summary>
         public uint SourceStyleIndex { get; set; }
@@ -519,6 +540,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Rich-text run formatting beginning at a UTF-16 character index.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsTextFormatRun {
         /// <summary>Gets or sets the run's starting UTF-16 offset within cell text.</summary>
         public int StartIndex { get; set; }
@@ -529,6 +551,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Provider-neutral border payload used by the Google Sheets compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsCellBorders {
         /// <summary>Gets or sets the left border.</summary>
         public GoogleSheetsBorderSide? Left { get; set; }
@@ -543,6 +566,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Provider-neutral single-border-side payload.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsBorderSide {
         /// <summary>Gets or sets the mapped border style.</summary>
         public string? Style { get; set; }
@@ -553,6 +577,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Provider-neutral comment payload used by the Google Sheets compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsComment {
         /// <summary>Gets or sets the source comment author, when present.</summary>
         public string? Author { get; set; }
@@ -563,6 +588,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Filter criteria keyed by the absolute zero-based sheet column index required by the Google Sheets API.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsFilterColumnCriteria {
         /// <summary>Gets or sets the absolute zero-based worksheet column index.</summary>
         public int ColumnId { get; set; }
@@ -575,6 +601,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Provider-neutral boolean condition used by Google Sheets filter criteria.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsBooleanCondition {
         /// <summary>Gets or sets the Sheets condition type.</summary>
         public string Type { get; set; } = string.Empty;
@@ -585,6 +612,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Provider-neutral table-column metadata for Google Sheets tables.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsTableColumn {
         /// <summary>Gets or sets the zero-based column position within the table.</summary>
         public int ColumnIndex { get; set; }
@@ -601,6 +629,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Provider-neutral table-column validation metadata for native Google Sheets tables.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsDataValidationRule {
         /// <summary>Gets or sets the Sheets validation-condition type.</summary>
         public string ConditionType { get; set; } = string.Empty;
@@ -615,6 +644,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     /// <summary>
     /// Hyperlink metadata attached to a compiled cell payload.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSheetsHyperlink {
         /// <summary>Gets or sets whether the target points outside the spreadsheet.</summary>
         public bool IsExternal { get; set; }

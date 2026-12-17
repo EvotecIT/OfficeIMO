@@ -48,6 +48,7 @@ public static partial class OfficeDocument {
 }
 
 /// <summary>Settings for <see cref="OfficeDocument.InspectAccessibility(object, OfficeAccessibilityOptions?, CancellationToken)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeAccessibilityOptions {
     /// <summary>Built-in policy profile. Strict turns structural warnings into errors and requires a document title.</summary>
     public OfficeAccessibilityPolicyProfile Profile { get; set; } = OfficeAccessibilityPolicyProfile.Default;

@@ -11,7 +11,7 @@ internal static class PowerPointReaderAdapter {
     internal const long DefaultModernMaxInputBytes = 512L * 1024L * 1024L;
 
     internal static ReaderPowerPointOptions Clone(ReaderPowerPointOptions? source) => new ReaderPowerPointOptions {
-        IncludeNotes = source?.IncludeNotes ?? true,
+        IncludeSpeakerNotes = source?.IncludeSpeakerNotes ?? true,
         IncludeTables = source?.IncludeTables ?? true,
         IncludeHiddenShapes = source?.IncludeHiddenShapes ?? true,
         IncludeHiddenSlides = source?.IncludeHiddenSlides ?? true
@@ -131,7 +131,7 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
             presentation, sourceName, readerOptions, options, cancellationToken);
         var chunks = presentation.ExtractMarkdownChunks(
                 new PowerPointExtractionExtensions.PowerPointExtractOptions {
-                    IncludeNotes = options.IncludeNotes,
+                    IncludeNotes = options.IncludeSpeakerNotes,
                     IncludeTables = options.IncludeTables,
                     IncludeHiddenShapes = options.IncludeHiddenShapes,
                     IncludeHiddenSlides = options.IncludeHiddenSlides,

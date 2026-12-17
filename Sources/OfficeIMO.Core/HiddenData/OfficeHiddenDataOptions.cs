@@ -3,6 +3,7 @@ using OfficeIMO.Provenance;
 namespace OfficeIMO;
 
 /// <summary>Selects which hidden-data categories <c>RemoveHiddenData</c> removes from a document.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeHiddenDataOptions {
     private OfficeHiddenDataKind _kinds = OfficeHiddenDataKind.Default;
     private string _anonymousAuthor = "Author";

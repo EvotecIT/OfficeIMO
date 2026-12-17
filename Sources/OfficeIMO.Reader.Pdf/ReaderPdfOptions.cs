@@ -5,6 +5,7 @@ namespace OfficeIMO.Reader.Pdf;
 /// <summary>
 /// Options for PDF ingestion through the OfficeIMO.Reader adapter.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderPdfOptions {
     private PdfLoadOptions _loadOptions = new PdfLoadOptions();
 

@@ -200,7 +200,7 @@ public sealed class ReaderPowerPointExtractionTests {
         hidden.AddImage(imageStream);
         PowerPointSlide last = presentation.AddSlide();
         last.AddTextBox("Last public slide");
-        var formatOptions = new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeNotes = false, IncludeHiddenShapes = false };
+        var formatOptions = new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeSpeakerNotes = false, IncludeHiddenShapes = false };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPowerPointHandler(formatOptions).Build();
 
         using var stream = new MemoryStream(presentation.ToBytes(), writable: false);

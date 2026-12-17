@@ -526,10 +526,8 @@ namespace OfficeIMO.Excel {
                 Bold = format.FontBold ?? style.Bold,
                 IsExplicitlyNotBold = format.FontBold.HasValue ? !format.FontBold.Value : style.IsExplicitlyNotBold,
                 Italic = format.FontItalic ?? style.Italic,
-                Underline = format.FontUnderline ?? style.Underline,
-                UnderlineStyle = format.FontUnderline.HasValue
-                    ? format.FontUnderline.Value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None
-                    : style.UnderlineStyle,
+                Underline = format.FontUnderlineStyle is { } underline ? underline != OfficeTextDecorationStyle.None : style.Underline,
+                UnderlineStyle = format.FontUnderlineStyle ?? style.UnderlineStyle,
                 Strikethrough = format.FontStrike ?? style.Strikethrough,
                 Baseline = style.Baseline,
                 FontFamily = string.IsNullOrWhiteSpace(format.FontName) ? style.FontFamily : format.FontName,

@@ -33,3 +33,42 @@ static OfficeIMO.Toml.TomlDocument.Parse(string! text, OfficeIMO.Toml.TomlLoadOp
 OfficeIMO.Toml.TomlLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Toml.TomlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Toml.TomlLoadOptions.OnReport.set -> void
+OfficeIMO.Toml.TomlLoadOptionsFluent
+OfficeIMO.Toml.TomlMergeOptionsFluent
+OfficeIMO.Toml.TomlReaderOptionsFluent
+OfficeIMO.Toml.TomlSaveOptionsFluent
+OfficeIMO.Toml.TomlSerializerOptionsFluent
+OfficeIMO.Toml.TomlWriterOptionsFluent
+static OfficeIMO.Toml.TomlLoadOptionsFluent.Configure(this OfficeIMO.Toml.TomlLoadOptions! tomlLoadOptions, System.Action<OfficeIMO.Toml.TomlLoadOptions!>! configure) -> OfficeIMO.Toml.TomlLoadOptions!
+static OfficeIMO.Toml.TomlLoadOptionsFluent.MaxDepth(this OfficeIMO.Toml.TomlLoadOptions! tomlLoadOptions, int value) -> OfficeIMO.Toml.TomlLoadOptions!
+static OfficeIMO.Toml.TomlLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Toml.TomlLoadOptions! tomlLoadOptions, long value) -> OfficeIMO.Toml.TomlLoadOptions!
+static OfficeIMO.Toml.TomlLoadOptionsFluent.MaxNodes(this OfficeIMO.Toml.TomlLoadOptions! tomlLoadOptions, int value) -> OfficeIMO.Toml.TomlLoadOptions!
+static OfficeIMO.Toml.TomlLoadOptionsFluent.MaxScalarLength(this OfficeIMO.Toml.TomlLoadOptions! tomlLoadOptions, int value) -> OfficeIMO.Toml.TomlLoadOptions!
+static OfficeIMO.Toml.TomlMergeOptionsFluent.Lists(this OfficeIMO.Toml.TomlMergeOptions! tomlMergeOptions, OfficeIMO.OfficeListMerge! value) -> OfficeIMO.Toml.TomlMergeOptions!
+static OfficeIMO.Toml.TomlReaderOptionsFluent.IncludeComments(this OfficeIMO.Toml.TomlReaderOptions! tomlReaderOptions, bool value = true) -> OfficeIMO.Toml.TomlReaderOptions!
+static OfficeIMO.Toml.TomlReaderOptionsFluent.MaxDepth(this OfficeIMO.Toml.TomlReaderOptions! tomlReaderOptions, int value) -> OfficeIMO.Toml.TomlReaderOptions!
+static OfficeIMO.Toml.TomlReaderOptionsFluent.MaxInputBytes(this OfficeIMO.Toml.TomlReaderOptions! tomlReaderOptions, long? value) -> OfficeIMO.Toml.TomlReaderOptions!
+static OfficeIMO.Toml.TomlReaderOptionsFluent.MaxNodes(this OfficeIMO.Toml.TomlReaderOptions! tomlReaderOptions, int value) -> OfficeIMO.Toml.TomlReaderOptions!
+static OfficeIMO.Toml.TomlReaderOptionsFluent.MaxScalarLength(this OfficeIMO.Toml.TomlReaderOptions! tomlReaderOptions, int value) -> OfficeIMO.Toml.TomlReaderOptions!
+static OfficeIMO.Toml.TomlSaveOptionsFluent.Configure(this OfficeIMO.Toml.TomlSaveOptions! tomlSaveOptions, System.Action<OfficeIMO.Toml.TomlSaveOptions!>! configure) -> OfficeIMO.Toml.TomlSaveOptions!
+static OfficeIMO.Toml.TomlSaveOptionsFluent.FileConflict(this OfficeIMO.Toml.TomlSaveOptions! tomlSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Toml.TomlSaveOptions!
+static OfficeIMO.Toml.TomlSaveOptionsFluent.LossPolicy(this OfficeIMO.Toml.TomlSaveOptions! tomlSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Toml.TomlSaveOptions!
+static OfficeIMO.Toml.TomlSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Toml.TomlSaveOptions! tomlSaveOptions, long value) -> OfficeIMO.Toml.TomlSaveOptions!
+static OfficeIMO.Toml.TomlSaveOptionsFluent.Progress(this OfficeIMO.Toml.TomlSaveOptions! tomlSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Toml.TomlSaveOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.Converter(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.Toml.TomlConverter! item) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.Converters(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Toml.TomlConverter!>! items) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.DefaultIgnoreCondition(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.OfficeIgnoreCondition value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.NullHandling(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.Toml.TomlNullHandling value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.PropertyNamingPolicy(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.OfficeNamingPolicy? value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.ReaderOptions(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.Toml.TomlReaderOptions? value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.ReaderOptions(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, System.Action<OfficeIMO.Toml.TomlReaderOptions!>! configure) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.TypeInfoResolver(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.Toml.ITomlTypeInfoResolver? value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.UnmappedMemberHandling(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.OfficeUnmappedMemberHandling value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.WriterOptions(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, OfficeIMO.Toml.TomlWriterOptions? value) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlSerializerOptionsFluent.WriterOptions(this OfficeIMO.Toml.TomlSerializerOptions! tomlSerializerOptions, System.Action<OfficeIMO.Toml.TomlWriterOptions!>! configure) -> OfficeIMO.Toml.TomlSerializerOptions!
+static OfficeIMO.Toml.TomlWriterOptionsFluent.Configure(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, System.Action<OfficeIMO.Toml.TomlWriterOptions!>! configure) -> OfficeIMO.Toml.TomlWriterOptions!
+static OfficeIMO.Toml.TomlWriterOptionsFluent.FileConflict(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Toml.TomlWriterOptions!
+static OfficeIMO.Toml.TomlWriterOptionsFluent.LossPolicy(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Toml.TomlWriterOptions!
+static OfficeIMO.Toml.TomlWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, long value) -> OfficeIMO.Toml.TomlWriterOptions!
+static OfficeIMO.Toml.TomlWriterOptionsFluent.NewLine(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, string! value) -> OfficeIMO.Toml.TomlWriterOptions!
+static OfficeIMO.Toml.TomlWriterOptionsFluent.Progress(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Toml.TomlWriterOptions!

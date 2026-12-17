@@ -3,6 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.Reader;
 
 /// <summary>Options for deterministic table cleanup.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentTableNormalizationOptions {
     /// <summary>Trim column names and cell values.</summary>
     public bool TrimValues { get; set; } = true;

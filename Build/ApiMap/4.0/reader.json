@@ -9,6 +9,90 @@
   ],
   "entries": [
     {
+      "id": "adapter-loading",
+      "title": "Native load options on reader adapters",
+      "action": "rename",
+      "replacement": "Pass the same native options through `LoadOptions`. Excel keeps `ReadOptions` because it accepts `ExcelReaderOptions`.",
+      "renames": [
+        {
+          "old": "ReaderAsciiDocOptions.ParseOptions",
+          "new": "ReaderAsciiDocOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderLatexOptions.ParseOptions",
+          "new": "ReaderLatexOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderOneNoteOptions.OneNoteOptions",
+          "new": "ReaderOneNoteOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderHtmlOptions.ConversionOptions",
+          "new": "ReaderHtmlOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderMarkdownOptions.ParserOptions",
+          "new": "ReaderMarkdownOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderChmOptions.ReadOptions",
+          "new": "ReaderChmOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderDjVuOptions.ReadOptions",
+          "new": "ReaderDjVuOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderDocBookOptions.ReadOptions",
+          "new": "ReaderDocBookOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderIWorkOptions.ReadOptions",
+          "new": "ReaderIWorkOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderOpmlOptions.ReadOptions",
+          "new": "ReaderOpmlOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderPublisherOptions.ReadOptions",
+          "new": "ReaderPublisherOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderXpsOptions.ReadOptions",
+          "new": "ReaderXpsOptions.LoadOptions"
+        },
+        {
+          "old": "ReaderRtfOptions.RtfLoadOptions",
+          "new": "ReaderRtfOptions.LoadOptions"
+        }
+      ]
+    },
+    {
+      "id": "projection-selection",
+      "title": "Table headers and slide notes",
+      "action": "rename",
+      "replacement": "Excel Reader uses the sheet, range and header settings from `ReadOptions` when you omit the corresponding outer value. Use `SheetNumber = 1` for the first sheet or `ReadOptions.SheetIndex = 0`. Set `HasHeaderRow = true` explicitly to override a nested false value. With neither value set, the first row supplies column names. Only the slide option changes for notes.",
+      "renames": [
+        {
+          "old": "ReaderCsvOptions.HeadersInFirstRow",
+          "new": "ReaderCsvOptions.HasHeaderRow"
+        },
+        {
+          "old": "ReaderExcelOptions.HeadersInFirstRow",
+          "new": "ReaderExcelOptions.HasHeaderRow"
+        },
+        {
+          "old": "ReaderOpenDocumentOptions.HeadersInFirstRow",
+          "new": "ReaderOpenDocumentOptions.HasHeaderRow"
+        },
+        {
+          "old": "ReaderPowerPointOptions.IncludeNotes",
+          "new": "ReaderPowerPointOptions.IncludeSpeakerNotes"
+        }
+      ]
+    },
+    {
       "id": "reader-project",
       "title": "Project schedules in Reader",
       "action": "behavior",
@@ -41,7 +125,7 @@
         "ReaderCsvOptions.ReaderCsvOptions",
         "ReaderJsonOptions.ReaderJsonOptions"
       ],
-      "replacement": "`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged."
+      "replacement": "`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. For CSV, use `HasHeaderRow` for the first-row policy."
     },
     {
       "id": "reader-to-markdown",

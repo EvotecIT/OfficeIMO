@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Options controlling how read-result assets are materialized outside the read result envelope.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentAssetMaterializationOptions {
     /// <summary>
     /// Creates the destination directory when it does not exist. Defaults to true.

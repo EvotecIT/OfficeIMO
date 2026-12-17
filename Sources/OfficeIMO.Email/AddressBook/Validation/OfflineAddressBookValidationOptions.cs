@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.AddressBook;
 
 /// <summary>Bounds and selection for an explicit integrity pass.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfflineAddressBookValidationOptions {
     private string? _addressListId;
 

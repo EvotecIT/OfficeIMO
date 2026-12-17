@@ -3,6 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>Bounds the solid-paint, positioned Latin-text drawing interchange profile.</summary>
 /// <remarks>The producer and consumer must register the same licensed static TrueType faces.
 /// Font bytes and fallback font registries are not carried by the drawing payload.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDrawingPortableOptions {
     /// <summary>Creates an export profile bound to one explicit font family.</summary>
     public OfficeDrawingPortableOptions(string fontFamily) {

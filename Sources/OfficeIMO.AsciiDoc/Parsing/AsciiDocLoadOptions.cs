@@ -9,6 +9,7 @@ public enum AsciiDocDocumentProfile {
 }
 
 /// <summary>Options controlling lossless AsciiDoc parsing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocLoadOptions {
     /// <summary>Creates parsing options for the requested named profile.</summary>
     public static AsciiDocLoadOptions CreateProfile(AsciiDocDocumentProfile profile) =>

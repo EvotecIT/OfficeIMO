@@ -4,6 +4,14 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Excel`, `OfficeIMO.Markup.Excel`. [All 4.0 changes](README.md)
 
+## Conditional formatting and projection limits
+
+Use `DifferentialFontUnderlineStyle` for double and accounting underlines. Boolean underline settings preserve an enabled pattern. The selector and `DataTable` overloads now enforce the row, column and cell limits you supply through `ExcelTableOptions.Projection`.
+
+| Before | After |
+| --- | --- |
+| `ExcelConditionalFormattingInfo.DifferentialFontStrike` | `ExcelConditionalFormattingInfo.DifferentialFontStrikethrough` |
+
 ## Excel embedded payloads use the shared inspection API
 
 Call `GetEmbeddedPayloads()` for bounded metadata. Length can be unknown until read. To get lengths and digests, call `GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true })`. Open a detached stream with `using Stream payload = workbook.OpenEmbeddedPayload(id, maxBytes)` and copy it to your destination.

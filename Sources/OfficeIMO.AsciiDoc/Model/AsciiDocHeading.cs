@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>AsciiDoc document title or section heading.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocHeading : AsciiDocBlock {
     private readonly AsciiDocEditableInlineContent _content;
 

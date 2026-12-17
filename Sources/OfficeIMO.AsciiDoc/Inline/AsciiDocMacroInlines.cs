@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Source-backed inline macro such as <c>image:icon.svg[]</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public class AsciiDocMacroInline : AsciiDocInline {
     private string _name;
     private string _target;
@@ -41,6 +42,7 @@ public class AsciiDocMacroInline : AsciiDocInline {
 }
 
 /// <summary>A named or anonymous footnote definition, or a reference to a named footnote.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocFootnoteInline : AsciiDocMacroInline {
     private readonly AsciiDocEditableInlineContent _content;
     internal AsciiDocFootnoteInline(AsciiDocSyntaxNode syntax, string id, string content, AsciiDocInlineSequence inlines)
@@ -55,6 +57,7 @@ public sealed class AsciiDocFootnoteInline : AsciiDocMacroInline {
 }
 
 /// <summary>Inline STEM expression using <c>stem:</c>, <c>latexmath:</c>, or <c>asciimath:</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocStemInline : AsciiDocMacroInline {
     internal AsciiDocStemInline(AsciiDocSyntaxNode syntax, string name, string expression) : base(syntax, name, string.Empty, expression) { }
 
@@ -69,6 +72,7 @@ public sealed class AsciiDocStemInline : AsciiDocMacroInline {
 }
 
 /// <summary>Inline passthrough whose content is excluded from normal substitutions.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocPassthroughInline : AsciiDocInline {
     private string _content;
 

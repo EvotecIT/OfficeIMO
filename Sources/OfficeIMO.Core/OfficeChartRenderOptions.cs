@@ -11,6 +11,7 @@ namespace OfficeIMO;
 /// <see cref="OfficeDiagnostic.Format"/>. Formatting that every fidelity draws as an approximation, such as a number
 /// format drawn as General, is also reported as <c>chart-approximation</c>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeChartRenderOptions {
     /// <summary>
     /// What to do with formatting the shared chart renderer cannot reproduce exactly.

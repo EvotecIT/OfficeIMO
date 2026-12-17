@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Controls saving a report as RDL.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RdlExportOptions : OfficeOutputOptions {
     /// <summary>
     /// Writes a ZIP package with Report.rdl, the child reports and a Manifest.xml that maps their datasets and link parameters.

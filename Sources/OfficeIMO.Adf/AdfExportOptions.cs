@@ -9,6 +9,7 @@ namespace OfficeIMO.Adf;
 /// <see cref="OfficeOutputOptions.FileConflict"/> has no effect, and <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class AdfMarkdownExportOptions : OfficeOutputOptions {
     private AdfProcessingOptions _limits = new AdfProcessingOptions();
 
@@ -55,6 +56,7 @@ public sealed class AdfMarkdownExportOptions : OfficeOutputOptions {
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the HTML text as UTF-8; <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class AdfHtmlExportOptions : OfficeOutputOptions {
     private AdfProcessingOptions _limits = new AdfProcessingOptions();
 
@@ -107,6 +109,7 @@ public sealed class AdfHtmlExportOptions : OfficeOutputOptions {
 /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>; <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownAdfExportOptions : OfficeOutputOptions {
     private AdfProcessingOptions _limits = new AdfProcessingOptions();
 
@@ -152,6 +155,7 @@ public sealed class MarkdownAdfExportOptions : OfficeOutputOptions {
 /// The report includes any destination validation issues and always a warning for the intermediate Markdown projection, so
 /// <see cref="OfficeLossPolicy.Fail"/> always rejects this conversion. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlAdfExportOptions : OfficeOutputOptions {
     private AdfProcessingOptions _limits = new AdfProcessingOptions();
 

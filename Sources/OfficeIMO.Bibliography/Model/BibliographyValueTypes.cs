@@ -1,6 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>A personal or literal organization name.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyName {
     /// <summary>Given name.</summary>
     public string? Given { get; set; }
@@ -31,6 +32,7 @@ public sealed class BibliographyName {
 }
 
 /// <summary>A contributor and their role.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyContributor {
     /// <summary>Initializes a contributor.</summary>
     public BibliographyContributor(BibliographyContributorRole role, BibliographyName name) {
@@ -45,6 +47,7 @@ public sealed class BibliographyContributor {
 }
 
 /// <summary>A possibly partial or literal bibliographic date.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyDate {
     /// <summary>Date role.</summary>
     public BibliographyDateRole Role { get; set; } = BibliographyDateRole.Issued;
@@ -67,6 +70,7 @@ public sealed class BibliographyDate {
 }
 
 /// <summary>A typed identifier such as DOI, PMID, ISBN, or ISSN.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyIdentifier {
     private string _scheme;
     private string _value;
@@ -92,6 +96,7 @@ public sealed class BibliographyIdentifier {
 }
 
 /// <summary>An ordered native field retained outside the typed model.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyNativeField {
     private readonly string _originalValue;
     private readonly bool _rawValueRepresentsOriginalValue;
@@ -164,6 +169,7 @@ public sealed class BibliographyNativeField {
 }
 
 /// <summary>An ordered document-level directive or value outside citation records.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyNativeEntry {
     /// <summary>Initializes a document-level native entry.</summary>
     public BibliographyNativeEntry(BibliographyFormat format, string kind, string value, string? name = null) {

@@ -11,6 +11,7 @@ namespace OfficeIMO.OpenDocument.Odt.Pdf;
 /// the ones on <see cref="WordImageOptions"/> for the call, which keeps only its Word-specific settings. This object's
 /// <see cref="OfficeOutputOptions.LossPolicy"/> also judges the findings of the conversion stage.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdtImageExportOptions : OfficeImageExportOptions {
     private OdtWordExportOptions _conversionOptions = new();
     private WordImageExportOptions _imageOptions = new();

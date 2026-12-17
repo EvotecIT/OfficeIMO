@@ -66,7 +66,7 @@ public sealed class OdsCell {
         set => EnsureStyle().Italic = value;
     }
     /// <summary>Explicit or inherited underline state.</summary>
-    public bool? Underline { get => Resolve(style => style.Underline); set => EnsureStyle().Underline = value; }
+    public bool? Underline { get => Resolve(style => style.Underline); set { if (value != true || Underline != true) EnsureStyle().Underline = value; } }
     /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
     public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(style => style.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Explicit or inherited native underline pattern.</summary>
@@ -74,7 +74,7 @@ public sealed class OdsCell {
     /// <summary>Explicit or inherited underline line count.</summary>
     internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(style => style.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Explicit or inherited strikethrough state.</summary>
-    public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set => EnsureStyle().Strikethrough = value; }
+    public bool? Strikethrough { get => Resolve(style => style.Strikethrough); set { if (value != true || Strikethrough != true) EnsureStyle().Strikethrough = value; } }
     /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
     public OfficeTextDecorationStyle? StrikethroughStyle { get => Resolve(style => style.StrikethroughStyle); set => EnsureStyle().StrikethroughStyle = value; }
     /// <summary>Explicit or inherited native strikethrough pattern.</summary>
@@ -111,21 +111,29 @@ public sealed class OdsCell {
         }
         set => EnsureStyle().BackgroundColor = value;
     }
-    /// <summary>Explicit or inherited horizontal text alignment token.</summary>
-    public string? TextAlign {
-        get => ResolveReference(style => style.TextAlign);
-        set => EnsureStyle().TextAlign = value;
+    /// <summary>Explicit or inherited horizontal text alignment, or null for unspecified or unmapped native tokens.</summary>
+    public OfficeAlignment? Alignment {
+        get => OdfAlignment.ParseAlignment(AlignmentToken);
+        set {
+            string? token = OdfAlignment.FormatAlignment(value);
+            EnsureStyle().TextAlign = token;
+        }
     }
+    internal string? AlignmentToken => ResolveReference(style => style.TextAlign);
     /// <summary>Explicit or inherited table-cell horizontal alignment source token.</summary>
     public string? TextAlignSource {
         get => ResolveReference(style => style.CellTextAlignSource);
         set => EnsureStyle().CellTextAlignSource = value;
     }
-    /// <summary>Explicit or inherited table-cell vertical alignment token.</summary>
-    public string? VerticalAlign {
-        get => ResolveReference(style => style.CellVerticalAlign);
-        set => EnsureStyle().CellVerticalAlign = value;
+    /// <summary>Explicit or inherited table-cell vertical alignment, or null for unspecified or unmapped native tokens.</summary>
+    public OfficeTextVerticalAlignment? VerticalAlignment {
+        get => OdfAlignment.ParseVertical(VerticalAlignmentToken);
+        set {
+            string? token = OdfAlignment.FormatVertical(value);
+            EnsureStyle().CellVerticalAlign = token;
+        }
     }
+    internal string? VerticalAlignmentToken => ResolveReference(style => style.CellVerticalAlign);
     /// <summary>Explicit or inherited table-cell wrapping token.</summary>
     public string? WrapOption {
         get => ResolveReference(style => style.CellWrapOption);
@@ -484,12 +492,14 @@ public sealed class OdsCellRun {
     public OfficeColor? Color => Cell.Color;
     /// <summary>Explicit or inherited prototype cell background color.</summary>
     public OfficeColor? BackgroundColor => Cell.BackgroundColor;
-    /// <summary>Explicit or inherited prototype horizontal text alignment token.</summary>
-    public string? TextAlign => Cell.TextAlign;
+    /// <summary>Explicit or inherited prototype horizontal text alignment, or null for unspecified or unmapped native tokens.</summary>
+    public OfficeAlignment? Alignment => Cell.Alignment;
+    internal string? AlignmentToken => Cell.AlignmentToken;
     /// <summary>Explicit or inherited prototype horizontal alignment source token.</summary>
     public string? TextAlignSource => Cell.TextAlignSource;
-    /// <summary>Explicit or inherited prototype vertical alignment token.</summary>
-    public string? VerticalAlign => Cell.VerticalAlign;
+    /// <summary>Explicit or inherited prototype vertical alignment, or null for unspecified or unmapped native tokens.</summary>
+    public OfficeTextVerticalAlignment? VerticalAlignment => Cell.VerticalAlignment;
+    internal string? VerticalAlignmentToken => Cell.VerticalAlignmentToken;
     /// <summary>Explicit or inherited prototype wrapping token.</summary>
     public string? WrapOption => Cell.WrapOption;
     /// <summary>Simple hyperlink target stored in the prototype cell, when present.</summary>

@@ -5,6 +5,7 @@ namespace OfficeIMO.DocBook;
 /// <summary>
 /// Typed common-structure view over a DocBook element. Unknown elements and attributes remain in the backing XML.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DocBookNode {
     private readonly DocBookDocument _document;
     internal XElement Element { get; }

@@ -16,8 +16,8 @@ public sealed class ProjectionPolicyTests {
         var conversionBase = new Uri("https://other.invalid/unrelated/");
         var htmlOptions = ReaderHtmlOptions.CreateOfficeIMOProfile();
         htmlOptions.HtmlToMarkdownOptions!.BaseUri = callerBase == "markdown" ? projectionBase : null;
-        htmlOptions.ConversionOptions = new HtmlLoadOptions { BaseUri = conversionBase };
-        if (callerBase == "normalization") htmlOptions.ConversionOptions.NormalizationOptions = new HtmlNormalizationOptions {
+        htmlOptions.LoadOptions = new HtmlLoadOptions { BaseUri = conversionBase };
+        if (callerBase == "normalization") htmlOptions.LoadOptions.NormalizationOptions = new HtmlNormalizationOptions {
             BaseUri = projectionBase, BaseElementBaseUri = projectionBase
         };
         var options = new ReaderChmOptions { HtmlOptions = htmlOptions };
@@ -34,10 +34,10 @@ public sealed class ProjectionPolicyTests {
         Assert.DoesNotContain("example.invalid", result.Markdown!);
         Assert.DoesNotContain("other.invalid", result.Markdown!);
         Assert.Equal(callerBase == "markdown" ? projectionBase : null, htmlOptions.HtmlToMarkdownOptions.BaseUri);
-        Assert.Equal(conversionBase, htmlOptions.ConversionOptions.BaseUri);
+        Assert.Equal(conversionBase, htmlOptions.LoadOptions.BaseUri);
         if (callerBase == "normalization") {
-            Assert.Equal(projectionBase, htmlOptions.ConversionOptions.NormalizationOptions!.BaseUri);
-            Assert.Equal(projectionBase, htmlOptions.ConversionOptions.NormalizationOptions.BaseElementBaseUri);
+            Assert.Equal(projectionBase, htmlOptions.LoadOptions.NormalizationOptions!.BaseUri);
+            Assert.Equal(projectionBase, htmlOptions.LoadOptions.NormalizationOptions.BaseElementBaseUri);
         }
     }
 
@@ -48,8 +48,8 @@ public sealed class ProjectionPolicyTests {
         using var cancelled = new CancellationTokenSource();
         int calls = 0;
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();
-        options.ConversionOptions = new HtmlLoadOptions();
-        options.ConversionOptions.UrlPolicy.ResolvedUrlTransform = value => {
+        options.LoadOptions = new HtmlLoadOptions();
+        options.LoadOptions.UrlPolicy.ResolvedUrlTransform = value => {
             calls++;
             cancelled.Cancel();
             return value;
@@ -96,9 +96,9 @@ public sealed class ProjectionPolicyTests {
     public void ReaderAppliesDocumentAndProjectionTransformsOnceToLinksAndImages(bool chm, bool filtered) {
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();
         options.HtmlToMarkdownOptions!.BaseUri = new Uri("https://example.invalid/guide/topic.html");
-        options.ConversionOptions = new HtmlLoadOptions();
-        options.ConversionOptions.UrlPolicy.ResolvedUrlTransform = uri => uri + "?document=1";
-        options.ConversionOptions.ResourceUrlPolicy.ResolvedUrlTransform = uri => uri + "?document=1";
+        options.LoadOptions = new HtmlLoadOptions();
+        options.LoadOptions.UrlPolicy.ResolvedUrlTransform = uri => uri + "?document=1";
+        options.LoadOptions.ResourceUrlPolicy.ResolvedUrlTransform = uri => uri + "?document=1";
         options.HtmlToMarkdownOptions.UrlPolicy.ResolvedUrlTransform = uri => uri + "&projection=1";
         options.HtmlToMarkdownOptions.ResourceUrlPolicy = new HtmlUrlPolicy { ResolvedUrlTransform = uri => uri + "&projection=1" };
         if (filtered) options.HtmlToMarkdownOptions.ElementFilters.Add(element => false);
@@ -118,9 +118,9 @@ public sealed class ProjectionPolicyTests {
     [InlineData(true)]
     public void ReaderPreparedProjectionKeepsDocumentRestrictionsOnProjectionTransforms(bool chm) {
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();
-        options.ConversionOptions = new HtmlLoadOptions();
-        options.ConversionOptions.UrlPolicy.DisallowFileUrls = true;
-        options.ConversionOptions.ResourceUrlPolicy.DisallowFileUrls = true;
+        options.LoadOptions = new HtmlLoadOptions();
+        options.LoadOptions.UrlPolicy.DisallowFileUrls = true;
+        options.LoadOptions.ResourceUrlPolicy.DisallowFileUrls = true;
         options.HtmlToMarkdownOptions!.UrlPolicy.ResolvedUrlTransform = uri => "file:///private/link";
         options.HtmlToMarkdownOptions.ResourceUrlPolicy = new HtmlUrlPolicy { ResolvedUrlTransform = uri => "file:///private/image" };
         options.HtmlToMarkdownOptions.ElementFilters.Add(element => false);

@@ -254,7 +254,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (fontFamily != null) target.FontFamily(fontFamily);
         if (style.Color.HasValue) target.Color(OfficeColor.Parse(style.Color.Value.ToString()));
         if (style.BackgroundColor.HasValue) target.FillColor(OfficeColor.Parse(style.BackgroundColor.Value.ToString()));
-        string? textAlign = style.TextAlign;
+        string? textAlign = style.AlignmentToken;
         string? textAlignSource = style.TextAlignSource;
         ExcelHorizontalAlignment? horizontal = null;
         if (textAlignSource == "fix" && textAlign == null ||
@@ -271,7 +271,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
         }
         ExcelVerticalAlignment? vertical = null;
-        switch (style.VerticalAlign) {
+        switch (style.VerticalAlignmentToken) {
             case "top": vertical = ExcelVerticalAlignment.Top; break;
             case "middle": vertical = ExcelVerticalAlignment.Center; break;
             case "bottom": vertical = ExcelVerticalAlignment.Bottom; break;

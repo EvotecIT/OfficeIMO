@@ -8,6 +8,7 @@ namespace OfficeIMO.Chm;
 /// reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and
 /// <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ChmEpubExportOptions : OfficeOutputOptions {
     private ChmConversionOptions _conversionOptions = new ChmConversionOptions();
     private EpubManuscriptOptions _epubOptions = new EpubManuscriptOptions();

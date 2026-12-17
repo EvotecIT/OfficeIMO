@@ -2,6 +2,7 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Limits and settings for extracting an archive to a directory. Every reading limit of
 /// <see cref="ArchiveReaderOptions"/> applies, with the same defaults.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ArchiveExtractionOptions : ArchiveReaderOptions {
     /// <summary>Allowed package formats. Null permits every supported format.
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.

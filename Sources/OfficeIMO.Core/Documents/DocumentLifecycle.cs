@@ -17,12 +17,14 @@ public enum DocumentPersistenceMode {
 }
 
 /// <summary>Common lifecycle policy for a newly created document.</summary>
+[PowerForge.Fluent.Fluent]
 public class DocumentCreateOptions {
     /// <summary>Controls when the document is written to its associated destination.</summary>
     public DocumentPersistenceMode PersistenceMode { get; set; } = DocumentPersistenceMode.Explicit;
 }
 
 /// <summary>Common lifecycle and reporting policy for a loaded document.</summary>
+[PowerForge.Fluent.Fluent]
 public class DocumentLoadOptions : DocumentCreateOptions {
     /// <summary>Controls whether the loaded document may be modified.</summary>
     public DocumentAccessMode AccessMode { get; set; } = DocumentAccessMode.ReadWrite;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>One occurrence of payment instructions, a credit transfer account, card, or direct debit data.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoicePayment {
     /// <summary>UNCL 4461 payment means code (BT-81), for example 58 for SEPA credit transfer.</summary>
     public string MeansCode { get; set; } = string.Empty;
@@ -25,6 +26,7 @@ public sealed class InvoicePayment {
 }
 
 /// <summary>Payee credit transfer account.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceBankAccount {
     /// <summary>IBAN or local account identifier (BT-84).</summary>
     public string Identifier { get; set; } = string.Empty;

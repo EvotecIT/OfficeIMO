@@ -20,6 +20,7 @@ public enum OfficeDocumentQueryOperator {
 }
 
 /// <summary>Ranking, query and resource settings for ranked document and chunk search.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentRankingOptions {
     /// <summary>BM25 term-frequency saturation, zero or more. Default: 1.2.</summary>
     public double K1 { get; set; } = 1.2;

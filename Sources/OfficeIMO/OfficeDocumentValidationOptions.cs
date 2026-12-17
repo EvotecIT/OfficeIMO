@@ -6,6 +6,7 @@ using OfficeIMO.Word;
 namespace OfficeIMO;
 
 /// <summary>Native policies consumed by OfficeDocument.Validate. No setting enables repair or saving.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentValidationOptions {
     /// <summary>Package limits and active-content policy.</summary>
     public OfficePackageSecurityOptions? Security { get; set; }
@@ -30,6 +31,7 @@ public sealed class OfficeDocumentValidationOptions {
 }
 
 /// <summary>Read-only workbook checks, retaining native feature and repair-hint evidence.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeExcelValidationOptions {
     /// <summary>Doctor policy. RepairDefinedNames is rejected by validation.</summary>
     public ExcelWorkbookDoctorOptions Doctor { get; set; } = new();
@@ -42,6 +44,7 @@ public sealed class OfficeExcelValidationOptions {
 }
 
 /// <summary>PDF checks performed without rewriting either document.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficePdfValidationOptions {
     /// <summary>Optional formal profile; null uses the document's configured profile.</summary>
     public PdfComplianceProfile? Profile { get; set; }

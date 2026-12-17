@@ -1,6 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Editable semantic invoice shared by XML writers and presentation adapters.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class Invoice {
     /// <summary>Adds a line, assigning an unused positive numeric identifier when its identifier is empty.</summary>
     /// <param name="line">Caller-created line. An explicit duplicate identifier is rejected before the collection changes.</param>

@@ -6,6 +6,32 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public class OpenDocumentOdgRichTextTests {
     [Fact]
+    public void DecorationTogglesPreserveInheritedAndDirectPatternsAndClearExplicitOverrides() {
+        var document = OdgDocument.Create();
+        var box = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 15, 5), "");
+        var paragraph = box.Paragraphs[0];
+        paragraph.StrikethroughStyle = OfficeTextDecorationStyle.Dotted;
+        var run = paragraph.AddRun("Marked");
+        run.Strikethrough = true;
+        run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+        run.Underline = true;
+        var cleared = paragraph.AddRun("Reset");
+        cleared.StrikethroughStyle = OfficeTextDecorationStyle.DottedHeavy;
+        cleared.Strikethrough = null;
+        cleared.UnderlineStyle = OfficeTextDecorationStyle.Words;
+        cleared.Underline = null;
+
+        foreach (var read in RoundTrips(document)) {
+            var runs = read.Pages[0].Shapes[0].Paragraphs[0].Runs;
+            Assert.Equal(OfficeTextDecorationStyle.Dotted, runs[0].StrikethroughStyle);
+            Assert.Equal(OfficeTextDecorationStyle.WavyDouble, runs[0].UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Dotted, runs[1].StrikethroughStyle);
+            Assert.Null(runs[1].UnderlineStyle);
+            Assert.Null(runs[1].Underline);
+        }
+    }
+
+    [Fact]
     public void TargetedRunEditInIndependentDrawPreservesGeometryAndNativeStyles() {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var shape = document.Pages[0].Shapes[0];
@@ -76,7 +102,7 @@ public class OpenDocumentOdgRichTextTests {
         Assert.Equal(paragraphStyle.Color, nested.Color); Assert.True(nested.Bold); Assert.True(nested.Italic);
         sibling.Bold = false;
         Assert.True(parent.Bold); Assert.False(sibling.Bold); Assert.NotEqual(spanStyle.Name, sibling.StyleName); Assert.Null(spanStyle.Bold);
-        paragraph.TextAlign = "center"; paragraph.MarginLeft = OfficeLength.Centimeters(.25);
+        paragraph.Alignment = OfficeAlignment.Center; paragraph.MarginLeft = OfficeLength.Centimeters(.25);
         Assert.Null(paragraphStyle.TextAlign);
         var link = parent.AddHyperlink("Highlight", "#anchor"); parent.BackgroundColor = OfficeColor.Parse("#FFCC00");
         link.StyleName = document.Styles.CreateNamed("Transparent", OdfStyleFamily.Text).Name;
@@ -84,7 +110,7 @@ public class OpenDocumentOdgRichTextTests {
         Assert.Null(link.BackgroundColor);
         foreach (var read in RoundTrips(document)) {
             var p = read.Pages[0].Shapes[0].Paragraphs.Single();
-            Assert.Equal("center", p.TextAlign); Assert.Equal(.25, p.MarginLeft?.ToCentimeters()); Assert.False(p.Runs.Last().Bold);
+            Assert.Equal(OfficeAlignment.Center, p.Alignment); Assert.Equal(.25, p.MarginLeft?.ToCentimeters()); Assert.False(p.Runs.Last().Bold);
             Assert.True(p.Runs[1].Italic); Assert.Null(p.Hyperlinks.Single().BackgroundColor);
         }
     }

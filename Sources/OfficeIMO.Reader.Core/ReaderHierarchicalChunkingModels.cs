@@ -10,6 +10,7 @@ public static class ReaderChunkHierarchySchema {
 }
 
 /// <summary>Options for bounded, token-aware hierarchical chunking.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderHierarchicalChunkingOptions {
     /// <summary>Maximum tokens in each output chunk, including optional context. Default: 800.</summary>
     public int MaxTokens { get; set; } = 800;

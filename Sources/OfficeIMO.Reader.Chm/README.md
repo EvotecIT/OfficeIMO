@@ -8,7 +8,7 @@ using OfficeIMO.Reader.Chm;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddChmHandler(new ReaderChmOptions {
-        ReadOptions = new OfficeIMO.Chm.ChmLoadOptions {
+        LoadOptions = new OfficeIMO.Chm.ChmLoadOptions {
             MaxInputBytes = 64L * 1024 * 1024
         }
     })
@@ -31,7 +31,7 @@ dotnet add package OfficeIMO.Reader.Chm
 
 | Property | Default | Purpose |
 |---|---|---|
-| `ReadOptions` | `new ChmLoadOptions()` | Archive limits. `MaxInputBytes` also becomes the handler's input limit. |
+| `LoadOptions` | `new ChmLoadOptions()` | Archive limits. `MaxInputBytes` also becomes the handler's input limit. |
 | `ConversionOptions` | `new ChmConversionOptions()` | Topic selection and aggregate projection limits. |
 | `HtmlOptions` | `ReaderHtmlOptions.CreateOfficeIMOProfile()` | Rich HTML reader settings applied to every topic. |
 

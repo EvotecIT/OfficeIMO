@@ -31,6 +31,7 @@ public enum OfflineAddressBookIdentityMatchSource {
 }
 
 /// <summary>Per-lookup policy for non-address fallbacks and returned ambiguity evidence.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfflineAddressBookIdentityResolutionOptions {
 
     /// <summary>Whether an untyped non-address value may match an exact directory account name.</summary>

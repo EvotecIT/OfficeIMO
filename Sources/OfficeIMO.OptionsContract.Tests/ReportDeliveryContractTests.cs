@@ -44,6 +44,11 @@ public sealed class ReportDeliveryContractTests {
     private static bool ReturnsAPlainValue(MethodInfo method) {
         Type result = method.ReturnType;
         if (result.IsGenericType && result.GetGenericTypeDefinition() == typeof(Task<>)) result = result.GetGenericArguments()[0];
+        // A fluent property assignment such as LoadOptions(value) only stores configuration.
+        // Match the actual setter call so a conversion with a similar name still needs a report.
+        if (method.IsDefined(typeof(ExtensionAttribute), false) && method.GetParameters() is [var receiver, var value]
+            && receiver.ParameterType == method.ReturnType && method.ReturnType.GetProperty(method.Name) is { SetMethod: { } setter } property
+            && property.PropertyType == value.ParameterType && Calls(method).Contains(setter)) return false;
         return ConversionName.IsMatch(method.Name) && !typeof(Delegate).IsAssignableFrom(method.DeclaringType) && !method.IsAbstract
             && !method.IsSpecialName && !CarriesAReport(result) && !TakesOutput(result)
             && (method.GetParameters().Any(parameter => TakesOutput(parameter.ParameterType)) || ConfiguredByConstructor(method));

@@ -6,6 +6,7 @@ namespace OfficeIMO.Mhtml;
 /// Explicit policy for resources absent from an MHTML archive and delegated to a caller resolver.
 /// Embedded MIME resources are not network resources and remain governed by the shared HTML byte/count limits.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MhtmlRemoteResourcePolicy {
     private readonly HashSet<string> _allowedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 

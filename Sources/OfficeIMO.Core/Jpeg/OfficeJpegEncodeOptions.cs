@@ -3,6 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// JPEG encoding options.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeJpegEncodeOptions : OfficeImageEncodeOptions {
     /// <inheritdoc />
     public override OfficeImageExportFormat Format => OfficeImageExportFormat.Jpeg;

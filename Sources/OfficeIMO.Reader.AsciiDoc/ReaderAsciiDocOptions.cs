@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.AsciiDoc;
 
 /// <summary>Options for adapting native AsciiDoc documents to Reader chunks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderAsciiDocOptions {
     /// <summary>Emits one logical chunk per supported source block. Defaults to true.</summary>
     public bool ChunkByBlock { get; set; } = true;
@@ -15,7 +16,7 @@ public sealed class ReaderAsciiDocOptions {
     public bool IncludeDiagnostics { get; set; } = true;
 
     /// <summary>Native parser options.</summary>
-    public AsciiDocLoadOptions ParseOptions { get; set; } = new AsciiDocLoadOptions();
+    public AsciiDocLoadOptions LoadOptions { get; set; } = new AsciiDocLoadOptions();
 
     /// <summary>Markdown projection options.</summary>
     public AsciiDocMarkdownExportOptions MarkdownOptions { get; set; } = new AsciiDocMarkdownExportOptions();
@@ -24,7 +25,7 @@ public sealed class ReaderAsciiDocOptions {
 internal static class ReaderAsciiDocOptionsCloner {
     internal static ReaderAsciiDocOptions Clone(ReaderAsciiDocOptions? options) {
         ReaderAsciiDocOptions source = options ?? new ReaderAsciiDocOptions();
-        AsciiDocLoadOptions parse = source.ParseOptions ?? new AsciiDocLoadOptions();
+        AsciiDocLoadOptions parse = source.LoadOptions ?? new AsciiDocLoadOptions();
         AsciiDocMarkdownExportOptions markdown = source.MarkdownOptions?.Clone() ?? new AsciiDocMarkdownExportOptions();
         // The reader returns conversion losses as chunk warnings, so a loss never stops the read.
         markdown.LossPolicy = OfficeLossPolicy.Report;
@@ -33,7 +34,7 @@ internal static class ReaderAsciiDocOptionsCloner {
             IncludeComments = source.IncludeComments,
             IncludeAttributes = source.IncludeAttributes,
             IncludeDiagnostics = source.IncludeDiagnostics,
-            ParseOptions = new AsciiDocLoadOptions {
+            LoadOptions = new AsciiDocLoadOptions {
                 Profile = parse.Profile,
                 MaxInputCharacters = parse.MaxInputCharacters,
                 MaxInputBytes = parse.MaxInputBytes,

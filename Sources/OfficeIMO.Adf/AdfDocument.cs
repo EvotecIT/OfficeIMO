@@ -10,6 +10,7 @@ namespace OfficeIMO.Adf;
 /// <summary>
 /// Represents an Atlas Document Format document while retaining fields that OfficeIMO does not yet understand.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class AdfDocument {
     private List<AdfNode>? _content;
     private Dictionary<string, JsonElement>? _extensionData;
@@ -87,6 +88,7 @@ public sealed partial class AdfDocument {
 }
 
 /// <summary>An ADF content node.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AdfNode {
     private List<AdfNode>? _content;
     private List<AdfMark>? _marks;
@@ -173,6 +175,7 @@ public sealed class AdfNode {
 }
 
 /// <summary>An ADF text mark such as strong, emphasis, code, or link.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AdfMark {
     private Dictionary<string, JsonElement>? _attributes;
     private Dictionary<string, JsonElement>? _extensionData;

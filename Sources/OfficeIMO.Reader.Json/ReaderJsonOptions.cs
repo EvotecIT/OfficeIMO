@@ -7,6 +7,7 @@ namespace OfficeIMO.Reader.Json;
 /// The adapter checks the limits in one pass over the input before it builds the document or emits chunks.
 /// Exceeding a limit throws <see cref="OfficeLimitExceededException"/> named after the property.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderJsonOptions {
     /// <summary>
     /// Rows per emitted chunk.

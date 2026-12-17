@@ -19,6 +19,7 @@ public enum OfficeIccRasterConversionStatus {
 }
 
 /// <summary>Limits and rendering intent for explicit packed-sample ICC conversion.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeIccRasterConversionOptions {
     /// <summary>Largest accepted value of <see cref="MaxProfileBytes"/>: 4 MiB.</summary>
     public static int MaxProfileBytesCeiling => 4 * 1024 * 1024;

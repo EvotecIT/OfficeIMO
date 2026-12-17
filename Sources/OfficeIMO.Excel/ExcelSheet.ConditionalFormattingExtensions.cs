@@ -61,8 +61,8 @@ namespace OfficeIMO.Excel {
                 DifferentialFontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
                 DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
                 DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
-                DifferentialFontStrike = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
-                DifferentialFontUnderline = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "u")),
+                DifferentialFontStrikethrough = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
+                DifferentialFontUnderlineStyle = ReadDifferentialUnderline(ExcelStylesheet.StyleCollection(font, "u")),
                 DifferentialFontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val"),
                 DifferentialFontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val") is double fontSize ? OfficeLength.Points(fontSize) : null,
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(

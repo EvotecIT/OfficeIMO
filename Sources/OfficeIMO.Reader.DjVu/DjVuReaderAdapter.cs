@@ -81,7 +81,7 @@ internal static class DjVuReaderAdapter {
     }
 
     private static DjVuLoadOptions Limits(ReaderOptions reader, ReaderDjVuOptions options) {
-        var limits = options.ReadOptions.Clone();
+        var limits = options.LoadOptions.Clone();
         if (reader.MaxInputBytes.HasValue) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, reader.MaxInputBytes.Value);
         return limits;
     }
@@ -101,7 +101,7 @@ internal static class DjVuReaderAdapter {
             Value = document.Pages.Count.ToString(CultureInfo.InvariantCulture), ValueType = "count" });
         long assetBytes = 0, chunkCharacters = 0, blockCharacters = 0;
         var pageImageTime = reader.LayoutTimeout == Timeout.InfiniteTimeSpan ? null : new PageImageTime(reader.LayoutTimeout);
-        foreach (var page in DjVuPageSelection.Select(document, options.PageNumbers, options.ReadOptions.MaxPages, token)) {
+        foreach (var page in DjVuPageSelection.Select(document, options.PageNumbers, options.LoadOptions.MaxPages, token)) {
             token.ThrowIfCancellationRequested();
             int pageOrder = pages.Count + 1;
             var location = new ReaderLocation { Path = source.Path, Page = page.Number, LogicalOrder = pageOrder };
@@ -124,7 +124,7 @@ internal static class DjVuReaderAdapter {
                 Check(blocks.Count + 1L, limits?.MaxBlocks, nameof(ReaderResourceLimits.MaxBlocks));
                 // Sibling zones may overlap. Bound their retained strings before copying,
                 // independently of the compact native text layer and chunk projections.
-                Check(blockCharacters + zone.CharacterLength, options.ReadOptions.MaxTextCharacters, nameof(DjVuLoadOptions.MaxTextCharacters));
+                Check(blockCharacters + zone.CharacterLength, options.LoadOptions.MaxTextCharacters, nameof(DjVuLoadOptions.MaxTextCharacters));
                 blockCharacters += zone.CharacterLength;
                 var display = page.GetDisplayBounds(zone.Bounds);
                 var block = new OfficeDocumentBlock { Id = "djvu-page-" + page.Number + "-word-" + pageBlocks.Count, Kind = "word",
@@ -135,7 +135,7 @@ internal static class DjVuReaderAdapter {
             }
             if (pageBlocks.Count == 0 && text.Text.Length != 0) {
                 Check(blocks.Count + 1L, limits?.MaxBlocks, nameof(ReaderResourceLimits.MaxBlocks));
-                Check(blockCharacters + text.Text.Length, options.ReadOptions.MaxTextCharacters, nameof(DjVuLoadOptions.MaxTextCharacters));
+                Check(blockCharacters + text.Text.Length, options.LoadOptions.MaxTextCharacters, nameof(DjVuLoadOptions.MaxTextCharacters));
                 blockCharacters += text.Text.Length;
                 var block = new OfficeDocumentBlock { Id = "djvu-page-" + page.Number + "-text", Kind = "paragraph", Text = text.Text, Location = location };
                 blocks.Add(block); pageBlocks.Add(block);

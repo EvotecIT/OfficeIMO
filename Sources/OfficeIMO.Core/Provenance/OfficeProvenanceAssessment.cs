@@ -80,6 +80,7 @@ public interface IOfficeProvenanceSignalDetector {
 }
 
 /// <summary>Configures a combined provenance assessment.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceAssessmentOptions {
     /// <summary>Gets structural provenance limits.</summary>
     public OfficeProvenanceOptions Structural { get; } = new OfficeProvenanceOptions();

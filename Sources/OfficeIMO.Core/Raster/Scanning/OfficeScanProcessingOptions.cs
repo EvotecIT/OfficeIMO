@@ -11,6 +11,7 @@ public enum OfficeScanColorMode {
 }
 
 /// <summary>Bounded, opt-in scan cleanup. The supplied source image is never modified.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeScanProcessingOptions {
     /// <summary>Explicit clockwise quarter-turns, applied before deskew. Must be zero through three.</summary>
     public int ClockwiseQuarterTurns { get; set; }

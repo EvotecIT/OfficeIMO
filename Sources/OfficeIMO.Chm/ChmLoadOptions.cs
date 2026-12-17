@@ -3,6 +3,7 @@ using OfficeIMO.Html.Dom;
 namespace OfficeIMO.Chm;
 
 /// <summary>Finite budgets and inert HTML services for loading a compiled help book.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ChmLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

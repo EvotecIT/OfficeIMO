@@ -1,6 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>Shared options for projecting typed rows into an editable native table.</summary>
+[PowerForge.Fluent.Fluent]
 public class OfficeTableOptions {
     /// <summary>Includes a first row containing the selected member names. Defaults to true.</summary>
     public bool IncludeHeaderRow { get; set; } = true;

@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>One source-backed description list item.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocDescriptionListItem {
     private readonly AsciiDocEditableInlineContent _term;
     private readonly AsciiDocEditableInlineContent _description;

@@ -9,6 +9,7 @@ namespace OfficeIMO.Email;
 /// references in the body are kept only when <see cref="HtmlRenderOptions.ResourceResolver"/> is set, and then only those that
 /// <see cref="HtmlRenderOptions.ResourceUrlPolicy"/> admits are passed to it; without a resolver they are removed.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailImageExportOptions : HtmlRenderOptions {
     /// <summary>Creates a continuous message preview; paged output remains available through the shared mode setting.</summary>
     public EmailImageExportOptions() => Mode = HtmlRenderMode.Continuous;

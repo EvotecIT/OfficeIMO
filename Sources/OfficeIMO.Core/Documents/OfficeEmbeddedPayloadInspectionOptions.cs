@@ -1,6 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>Bounds one inert embedded-payload inventory and its selected reads. Native document input and parser limits apply separately.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeEmbeddedPayloadInspectionOptions {
     /// <summary>Maximum payload descriptors admitted. Default: 512.</summary>
     public int MaxPayloads { get; set; } = 512;

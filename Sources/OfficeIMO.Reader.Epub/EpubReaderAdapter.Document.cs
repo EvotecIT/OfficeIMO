@@ -68,7 +68,7 @@ internal static partial class EpubReaderAdapter {
                     virtualPath,
                     readerOptions,
                     kind != ReaderInputKind.Epub
-                        ? new ReaderHtmlOptions { ConversionOptions = CreateChapterConversionOptions(kind) }
+                        ? new ReaderHtmlOptions { LoadOptions = CreateChapterConversionOptions(kind) }
                         : null,
                     cancellationToken: cancellationToken);
                 foreach (string capability in htmlResult.CapabilitiesUsed) {

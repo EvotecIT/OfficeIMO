@@ -13,6 +13,7 @@ public enum AsciiDocTableFormat {
 }
 
 /// <summary>Typed source-backed AsciiDoc table.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocTableBlock : AsciiDocDelimitedBlock {
     private AsciiDocTable _table;
     private AsciiDocLoadOptions _tableOptions = new AsciiDocLoadOptions();
@@ -151,6 +152,7 @@ public sealed class AsciiDocTableRow {
 }
 
 /// <summary>Source-backed table cell.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocTableCell {
     private string _content;
     private bool _isModified;

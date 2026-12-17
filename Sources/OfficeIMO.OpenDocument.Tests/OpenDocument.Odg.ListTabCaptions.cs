@@ -83,7 +83,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
                 paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(50), profile, profile == "char" ? "," : null) });
             }
         }
-        foreach (var paragraph in shape.Paragraphs) { paragraph.FontSize = OfficeLength.Points(10); paragraph.TextAlign = "left"; }
+        foreach (var paragraph in shape.Paragraphs) { paragraph.FontSize = OfficeLength.Points(10); paragraph.Alignment = OfficeAlignment.Left; }
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ProjectDrawing().RequireSupported();

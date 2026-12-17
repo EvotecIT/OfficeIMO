@@ -42,6 +42,7 @@ public enum OfficeTextIntegrityRisk {
 }
 
 /// <summary>Bounds Unicode text-integrity inspection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeTextIntegrityOptions {
     /// <summary>Maximum encoded bytes accepted by file inspection. Defaults to 64 MiB.</summary>
     public long MaxEncodedBytes { get; set; } = 64L * 1024L * 1024L;

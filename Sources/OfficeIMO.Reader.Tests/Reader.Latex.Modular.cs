@@ -336,7 +336,7 @@ public sealed class ReaderLatexModularTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         stream.Position = 5;
         Assert.Throws<IOException>(() => LatexReaderAdapter.Read(stream, readerOptions: new ReaderOptions { MaxInputBytes = readerLimit },
-            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexLoadOptions { MaxInputBytes = nativeLimit } }).ToArray());
+            latexOptions: new ReaderLatexOptions { LoadOptions = new LatexLoadOptions { MaxInputBytes = nativeLimit } }).ToArray());
         Assert.Equal(5, stream.Position);
         Assert.True(stream.CanRead);
     }
@@ -377,7 +377,7 @@ public sealed class ReaderLatexModularTests {
     public void NativeParserLimitExceptionsRetainTheirType() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         Assert.Throws<InvalidDataException>(() => LatexReaderAdapter.Read(stream,
-            latexOptions: new ReaderLatexOptions { ParseOptions = new LatexLoadOptions { MaxInputCharacters = 8 } }).ToArray());
+            latexOptions: new ReaderLatexOptions { LoadOptions = new LatexLoadOptions { MaxInputCharacters = 8 } }).ToArray());
         Assert.Equal(0, stream.Position);
     }
 
@@ -597,15 +597,15 @@ public sealed class ReaderLatexModularTests {
             MaxInputBytes = 8, MaxExpansionInputLength = 123, MaxExpansionTokenCount = 7
         };
         parse.VerbatimEnvironmentNames.Add("opaque");
-        ReaderLatexOptions clone = ReaderLatexOptionsCloner.Clone(new ReaderLatexOptions { ParseOptions = parse });
-        Assert.Equal(8, clone.ParseOptions.MaxInputBytes);
-        Assert.Equal(123, clone.ParseOptions.MaxExpansionInputLength);
-        Assert.Equal(7, clone.ParseOptions.MaxExpansionTokenCount);
+        ReaderLatexOptions clone = ReaderLatexOptionsCloner.Clone(new ReaderLatexOptions { LoadOptions = parse });
+        Assert.Equal(8, clone.LoadOptions.MaxInputBytes);
+        Assert.Equal(123, clone.LoadOptions.MaxExpansionInputLength);
+        Assert.Equal(7, clone.LoadOptions.MaxExpansionTokenCount);
         parse.VerbatimEnvironmentNames.Clear();
-        Assert.Contains("opaque", clone.ParseOptions.VerbatimEnvironmentNames);
+        Assert.Contains("opaque", clone.LoadOptions.VerbatimEnvironmentNames);
         using var limited = new MemoryStream(Encoding.UTF8.GetBytes(Source));
         Assert.Throws<IOException>(() => LatexReaderAdapter.Read(limited, latexOptions: clone).ToArray());
-        clone.ParseOptions.MaxInputBytes = long.MaxValue;
+        clone.LoadOptions.MaxInputBytes = long.MaxValue;
         const string opaque = "\\documentclass{article}\\begin{document}\\begin{opaque}\\section{FAKE}\\end{opaque}\\end{document}";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(opaque));
         ReaderChunk[] chunks = LatexReaderAdapter.Read(input, latexOptions: clone).ToArray();

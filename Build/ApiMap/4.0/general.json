@@ -8,6 +8,12 @@
   ],
   "entries": [
     {
+      "id": "fluent-option-receivers",
+      "title": "Chain options across packages",
+      "action": "change",
+      "replacement": "Import the namespace of the options type and the namespace of its base type, including `OfficeIMO` for shared document and table settings. Use extension syntax such as `new ReaderCsvOptions().ChunkRows(100).HasHeaderRow(false)`. Shared settings now use generic extensions that preserve the concrete receiver. Replace direct calls to format-specific static helpers with extension calls and recompile. Cast a null argument to the property type when a configuration callback overload also exists."
+    },
+    {
       "id": "set-methods-drop-the-prefix",
       "title": "`Set...` methods drop the prefix",
       "action": "rename",

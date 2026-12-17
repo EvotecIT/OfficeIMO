@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Finite input and retained-evidence limits for passive image metadata inspection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeImageMetadataInspectionOptions {
     /// <summary>Maximum encoded input bytes. Default: 16 MiB; hard ceiling: 128 MiB.</summary>
     public int MaxInputBytes { get; set; } = 16 * 1024 * 1024;

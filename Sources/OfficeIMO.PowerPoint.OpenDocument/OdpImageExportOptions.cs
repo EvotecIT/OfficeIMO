@@ -10,6 +10,7 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 /// the ones on <see cref="PowerPointImageOptions"/> for the call, which keeps only its PowerPoint-specific settings. This object's
 /// <see cref="OfficeOutputOptions.LossPolicy"/> also judges the findings of the conversion stage.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdpImageExportOptions : OfficeImageExportOptions {
     private OdpPowerPointExportOptions _conversionOptions = new();
     private PowerPointImageExportOptions _imageOptions = new();

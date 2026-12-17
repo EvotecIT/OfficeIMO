@@ -182,6 +182,7 @@ public sealed class OfficeProvenanceReport {
 }
 
 /// <summary>Bounds structural provenance inspection and removal.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceOptions {
     internal CancellationToken CancellationToken { get; set; }
     internal OfficeProvenanceOptions Snapshot(CancellationToken cancellationToken) {
@@ -213,6 +214,7 @@ public sealed class OfficeProvenanceOptions {
 }
 
 /// <summary>Controls selective provenance removal.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceRemovalOptions {
     /// <summary>Whether embedded C2PA Manifest Stores are removed. Defaults to true.</summary>
     public bool RemoveC2paManifests { get; set; } = true;
@@ -367,6 +369,7 @@ public enum OfficeProvenanceVerificationStatus {
 }
 
 /// <summary>Neutral options for optional cryptographic provenance verification.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceVerificationOptions {
     /// <summary>Maximum provider runtime. Defaults to 30 seconds.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);

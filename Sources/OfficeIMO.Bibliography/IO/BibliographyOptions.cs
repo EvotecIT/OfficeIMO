@@ -1,6 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>Bounded bibliography parsing options.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyLoadOptions {
     /// <summary>Maximum encoded input bytes. Defaults to 64 MiB.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
@@ -52,6 +53,7 @@ public enum BibliographyWriterMode {
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output. Bibliography output is not culture-formatted and
 /// reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographySaveOptions : OfficeOutputOptions {
     /// <summary>Destination format. Null keeps the associated file format, infers a new path’s recognized format, or uses the source format for streams and other destinations.</summary>
     public BibliographyFormat? Format { get; set; }

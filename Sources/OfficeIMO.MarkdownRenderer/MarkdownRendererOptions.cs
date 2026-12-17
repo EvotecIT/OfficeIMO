@@ -5,9 +5,10 @@ namespace OfficeIMO.MarkdownRenderer;
 /// <summary>
 /// Options controlling how Markdown is parsed and rendered to HTML for a WebView/browser host.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownRendererOptions {
-    private readonly List<string> _appliedPluginIds = new List<string>();
-    private readonly List<string> _appliedFeaturePackIds = new List<string>();
+    internal MarkdownApplicationState PluginApplications { get; } = new();
+    internal MarkdownApplicationState FeaturePackApplications { get; } = new();
     private readonly List<MarkdownFenceOptionSchema> _fenceOptionSchemas = new List<MarkdownFenceOptionSchema>();
 
     /// <summary>
@@ -331,7 +332,7 @@ public sealed class MarkdownRendererOptions {
     /// <summary>
     /// Stable ids of host-level feature packs already applied to this renderer configuration.
     /// </summary>
-    public IReadOnlyList<string> AppliedFeaturePackIds => _appliedFeaturePackIds;
+    public IReadOnlyList<string> AppliedFeaturePackIds => FeaturePackApplications.AppliedIds;
 
     /// <summary>
     /// Registered fence option schemas available to renderer plugins and host integrations.
@@ -341,10 +342,11 @@ public sealed class MarkdownRendererOptions {
     /// <summary>
     /// Applies a fenced-block renderer plugin without duplicating existing language registrations.
     /// </summary>
-    public void ApplyPlugin(MarkdownRendererPlugin plugin) {
+    public MarkdownRendererOptions ApplyPlugin(MarkdownRendererPlugin plugin) {
         ArgumentNullException.ThrowIfNull(plugin);
 
         plugin.Apply(this);
+        return this;
     }
 
     /// <summary>
@@ -359,10 +361,11 @@ public sealed class MarkdownRendererOptions {
     /// <summary>
     /// Applies a host-level feature pack once.
     /// </summary>
-    public void ApplyFeaturePack(MarkdownRendererFeaturePack featurePack) {
+    public MarkdownRendererOptions ApplyFeaturePack(MarkdownRendererFeaturePack featurePack) {
         ArgumentNullException.ThrowIfNull(featurePack);
 
         featurePack.Apply(this);
+        return this;
     }
 
     /// <summary>
@@ -377,14 +380,11 @@ public sealed class MarkdownRendererOptions {
     /// <summary>
     /// Registers a fence option schema once.
     /// </summary>
-    public void ApplyFenceOptionSchema(MarkdownFenceOptionSchema schema) {
+    public MarkdownRendererOptions ApplyFenceOptionSchema(MarkdownFenceOptionSchema schema) {
         ArgumentNullException.ThrowIfNull(schema);
 
-        if (HasFenceOptionSchema(schema)) {
-            return;
-        }
-
-        _fenceOptionSchemas.Add(schema);
+        if (!HasFenceOptionSchema(schema)) _fenceOptionSchemas.Add(schema);
+        return this;
     }
 
     /// <summary>
@@ -429,64 +429,6 @@ public sealed class MarkdownRendererOptions {
         }
 
         optionSet = null!;
-        return false;
-    }
-
-    internal bool TryMarkFeaturePackApplied(string featurePackId) {
-        if (string.IsNullOrWhiteSpace(featurePackId)) {
-            return false;
-        }
-
-        for (int i = 0; i < _appliedFeaturePackIds.Count; i++) {
-            if (string.Equals(_appliedFeaturePackIds[i], featurePackId, StringComparison.OrdinalIgnoreCase)) {
-                return false;
-            }
-        }
-
-        _appliedFeaturePackIds.Add(featurePackId);
-        return true;
-    }
-
-    internal bool TryMarkPluginApplied(string pluginId) {
-        if (string.IsNullOrWhiteSpace(pluginId)) {
-            return false;
-        }
-
-        for (int i = 0; i < _appliedPluginIds.Count; i++) {
-            if (string.Equals(_appliedPluginIds[i], pluginId, StringComparison.OrdinalIgnoreCase)) {
-                return false;
-            }
-        }
-
-        _appliedPluginIds.Add(pluginId);
-        return true;
-    }
-
-    internal bool HasFeaturePackId(string featurePackId) {
-        if (string.IsNullOrWhiteSpace(featurePackId)) {
-            return false;
-        }
-
-        for (int i = 0; i < _appliedFeaturePackIds.Count; i++) {
-            if (string.Equals(_appliedFeaturePackIds[i], featurePackId, StringComparison.OrdinalIgnoreCase)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    internal bool HasPluginId(string pluginId) {
-        if (string.IsNullOrWhiteSpace(pluginId)) {
-            return false;
-        }
-
-        for (int i = 0; i < _appliedPluginIds.Count; i++) {
-            if (string.Equals(_appliedPluginIds[i], pluginId, StringComparison.OrdinalIgnoreCase)) {
-                return true;
-            }
-        }
-
         return false;
     }
 

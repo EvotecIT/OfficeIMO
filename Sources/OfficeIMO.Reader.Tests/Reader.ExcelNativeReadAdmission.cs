@@ -38,7 +38,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     [InlineData("MaxSharedStringItems", 1, "zip")]
     public async Task ReaderProjectionKeepsNativeAdmissionTerminal(string name, long maximum, string route) {
         byte[] bytes = Workbook();
-        var format = new ReaderExcelOptions { HeadersInFirstRow = false, ReadOptions = Configure(name, maximum) };
+        var format = new ReaderExcelOptions { HasHeaderRow = false, ReadOptions = Configure(name, maximum) };
         var options = new ReaderOptions { Projection = route == "zip" ? ReaderProjection.Full : ReaderProjection.TextAndMetadata };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(format).AddArchiveHandler().Build();
         string directory = Path.Combine(Path.GetTempPath(), "excel-admission-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
@@ -75,7 +75,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     [Fact]
     public void OrdinaryLoadedProjectionRetainsCallerAndFullOutput() {
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(Workbook()));
-        OfficeDocumentReadResult result = document.ReadDocument("source.xlsx", formatOptions: new ReaderExcelOptions { HeadersInFirstRow = false });
+        OfficeDocumentReadResult result = document.ReadDocument("source.xlsx", formatOptions: new ReaderExcelOptions { HasHeaderRow = false });
         Assert.Contains(result.Chunks, chunk => chunk.Text!.Contains("first", StringComparison.Ordinal));
         Assert.NotEmpty(document.ToBytes()); Assert.Equal(2, document.Sheets.Count);
     }
@@ -122,7 +122,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
     [Fact]
     public void LoadedProjectionDoesNotRetroactivelyAdmitPackageInput() {
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(Workbook()));
-        var format = new ReaderExcelOptions { HeadersInFirstRow = false, ReadOptions = new ExcelReaderOptions { MaxInputBytes = 1, MaxMetadataPartBytes = 1, MaxWorksheets = 1 } };
+        var format = new ReaderExcelOptions { HasHeaderRow = false, ReadOptions = new ExcelReaderOptions { MaxInputBytes = 1, MaxMetadataPartBytes = 1, MaxWorksheets = 1 } };
         OfficeDocumentReadResult result = document.ReadDocument("source.xlsx", new ReaderOptions { Projection = ReaderProjection.TextAndMetadata }, format);
         Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("first", StringComparison.Ordinal));
         Assert.Equal(2, document.Sheets.Count);
@@ -133,9 +133,9 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(Workbook()));
         Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument("source.xlsx",
             new ReaderOptions { Projection = ReaderProjection.TextAndMetadata },
-            new ReaderExcelOptions { HeadersInFirstRow = false, ReadOptions = Configure(nameof(ExcelReaderOptions.MaxSharedStringItems), 1) }));
+            new ReaderExcelOptions { HasHeaderRow = false, ReadOptions = Configure(nameof(ExcelReaderOptions.MaxSharedStringItems), 1) }));
         Assert.Equal(2, document.Sheets.Count); Assert.NotEmpty(document.ToBytes());
-        OfficeDocumentReadResult recovered = document.ReadDocument("source.xlsx", formatOptions: new ReaderExcelOptions { HeadersInFirstRow = false });
+        OfficeDocumentReadResult recovered = document.ReadDocument("source.xlsx", formatOptions: new ReaderExcelOptions { HasHeaderRow = false });
         Assert.Contains(recovered.Chunks, chunk => chunk.Text.Contains("second", StringComparison.Ordinal));
     }
 

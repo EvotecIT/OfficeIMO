@@ -13,6 +13,7 @@ public enum CpioArchiveFormat {
 }
 
 /// <summary>Metadata and format settings for <see cref="CpioArchiveWriter"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CpioArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>The ASCII header variant. Defaults to newc.</summary>
     public CpioArchiveFormat Format { get; set; }

@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Ocr.Tesseract;
 
 /// <summary>Controls opt-in provisioning of immutable, checksum-verified Tesseract language data.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class TesseractLanguageDataOptions {
     /// <summary>Optional cache root. A versioned per-user OfficeIMO cache is used by default.</summary>
     public string? CacheDirectory { get; set; }

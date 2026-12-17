@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>One named parameter attached to an iCalendar or vCard content line.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ContentLineParameter {
     private readonly List<string> _values = new List<string>();
 

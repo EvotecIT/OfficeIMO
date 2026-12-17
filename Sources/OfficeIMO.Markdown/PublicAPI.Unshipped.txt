@@ -114,6 +114,15 @@
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.Drawing.OfficeVisualThemeKind kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.ResolveOrDefault(OfficeIMO.Markdown.MarkdownVisualTheme? theme, bool applyDefaultTheme = true) -> OfficeIMO.Markdown.MarkdownVisualTheme?
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.Drawing.OfficeVisualThemeKind value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Alignments(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeAlignment?>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Caption(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string? value) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Exclude(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Exclude(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Include(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Include(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Name(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string? value) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
 OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.MarkdownAssetOutputMode
 OfficeIMO.Markdown.MarkdownAssetOutputMode.Include = 0 -> OfficeIMO.Markdown.MarkdownAssetOutputMode
@@ -551,6 +560,4 @@ static OfficeIMO.Markdown.MarkdownLoadOptions.CreateProfile(OfficeIMO.Markdown.M
 static OfficeIMO.Markdown.MarkdownSaveOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AbbreviationDefinitionRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownMetadataRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.FrontMatterRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownMetadataRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
-static OfficeIMO.Markdown.MarkdownTableOptionsFluent.ColumnAlignment(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Markdown.MarkdownTableOptions!
-static OfficeIMO.Markdown.MarkdownTableOptionsFluent.IncludeHeaderRow(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownTableOptions!
 virtual OfficeIMO.Markdown.MarkdownVisitor.VisitMany(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownObject!>? nodes) -> void

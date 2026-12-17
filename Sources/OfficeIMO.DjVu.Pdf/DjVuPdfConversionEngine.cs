@@ -29,7 +29,7 @@ internal static class DjVuPdfConversionEngine {
             readerOptions.ResourceLimits.MaxAssetBytes = settings.MaxTotalImageBytes;
             var input = document.ReadDocument(formatOptions: new ReaderDjVuOptions {
                 PageNumbers = missing, ImageMode = ReaderDjVuImageMode.MissingTextPages, RenderOptions = settings.RenderOptions,
-                ReadOptions = document.ReadOptions, MaxPageImages = pages.Length, MaxPageImageBytes = settings.MaxImageBytesPerPage,
+                LoadOptions = document.ReadOptions, MaxPageImages = pages.Length, MaxPageImageBytes = settings.MaxImageBytesPerPage,
                 MaxTotalPageImageBytes = settings.MaxTotalImageBytes
             }, options: readerOptions, cancellationToken: token);
             ocr = await input.ApplyOcrAsync(settings.OcrEngine, settings.OcrOptions, token).ConfigureAwait(false);

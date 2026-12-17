@@ -12,6 +12,7 @@ public sealed class AdfLoadOptions : AdfProcessingOptions {
 /// <summary>Options for <see cref="AdfDocument.ToJson(AdfSaveOptions?, CancellationToken)"/>: layout and output limits.</summary>
 /// <remarks>The JSON is returned as text, so the local output settings of <see cref="OfficeOutputOptions"/> stay at their defaults;
 /// <see cref="Limits"/> bounds the graph and the serialized size.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class AdfSaveOptions : OfficeOutputOptions {
     private AdfProcessingOptions _limits = new AdfProcessingOptions();
 

@@ -9,6 +9,7 @@ namespace OfficeIMO.DjVu;
 /// background layer and must be opaque. SVG output embeds the page raster, so <see cref="OfficeImageExportOptions.SvgTextAsPaths"/>
 /// must stay false.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class DjVuImageExportOptions : OfficeImageExportOptions {
     /// <summary>Default for <see cref="Gamma"/>: the conventional display gamma.</summary>
     public const double DefaultGamma = 2.2D;

@@ -10,18 +10,18 @@ internal static partial class OpmlReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, reader.MaxInputBytes);
         ReaderOpmlOptions adapter = ReaderOpmlOptionsCloner.Clone(opmlOptions);
-        ApplyReaderLimit(adapter.ReadOptions, reader.MaxInputBytes);
+        ApplyReaderLimit(adapter.LoadOptions, reader.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        return BuildDocumentResult(OpmlDocument.Load(path, adapter.ReadOptions, cancellationToken), path, reader, adapter, cancellationToken);
+        return BuildDocumentResult(OpmlDocument.Load(path, adapter.LoadOptions, cancellationToken), path, reader, adapter, cancellationToken);
     }
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderOpmlOptions? opmlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderOpmlOptions adapter = ReaderOpmlOptionsCloner.Clone(opmlOptions);
-        ApplyReaderLimit(adapter.ReadOptions, reader.MaxInputBytes);
+        ApplyReaderLimit(adapter.LoadOptions, reader.MaxInputBytes);
         string name = string.IsNullOrWhiteSpace(sourceName) ? "document.opml" : sourceName!;
-        return BuildDocumentResult(OpmlDocument.Load(stream, adapter.ReadOptions, cancellationToken), name, reader, adapter, cancellationToken);
+        return BuildDocumentResult(OpmlDocument.Load(stream, adapter.LoadOptions, cancellationToken), name, reader, adapter, cancellationToken);
     }
 
     private static OfficeDocumentReadResult BuildDocumentResult(OpmlDocument document, string sourceName, ReaderOptions reader, ReaderOpmlOptions options, CancellationToken cancellationToken) {

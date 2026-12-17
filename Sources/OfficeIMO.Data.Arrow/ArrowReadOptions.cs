@@ -3,6 +3,7 @@ using Apache.Arrow.Types;
 namespace OfficeIMO.Data.Arrow;
 
 /// <summary>Controls bounded conversion from a data reader to Apache Arrow record batches.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ArrowReadOptions {
     private int _batchSize = 65_536;
     private int _decimalPrecision = 29;

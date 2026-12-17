@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Settings for loading RDL and RDLC files.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RdlReportLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

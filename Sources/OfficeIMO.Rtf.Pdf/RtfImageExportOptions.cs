@@ -7,6 +7,7 @@ namespace OfficeIMO.Rtf.Pdf;
 /// Controls page image export of a <see cref="RtfDocument"/>, which lays the document out as PDF pages and renders them.
 /// <see cref="OfficeImageExportOptions.PageSelector"/> selects pages by position in the laid-out document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfImageExportOptions : OfficeImageExportOptions {
     private RtfPdfExportOptions _layoutOptions = new RtfPdfExportOptions();
 

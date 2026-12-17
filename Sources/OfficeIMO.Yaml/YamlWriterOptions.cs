@@ -16,6 +16,7 @@ namespace OfficeIMO.Yaml;
 /// <see cref="OfficeFileConflictPolicy.Replace"/> and <see cref="OfficeOutputOptions.Culture"/> and
 /// <see cref="OfficeOutputOptions.Progress"/> stay null.</para>
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlWriterOptions : OfficeOutputOptions {
     /// <summary>Gets the shared default options. The instance must not be modified.</summary>
     internal static YamlWriterOptions Default { get; } = new YamlWriterOptions();

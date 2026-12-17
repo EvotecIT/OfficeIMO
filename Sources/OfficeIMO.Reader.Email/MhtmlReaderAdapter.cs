@@ -129,13 +129,13 @@ internal static class MhtmlReaderAdapter {
             projection.UrlPolicy.AllowedUrlSchemes.Add(archive.BaseUri.Scheme);
         }
         options.HtmlToMarkdownOptions = projection;
-        var conversion = options.ConversionOptions?.Clone() ?? OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
+        var conversion = options.LoadOptions?.Clone() ?? OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
         conversion.BaseUri ??= archive.BaseUri;
         if (conversion.ResourceUrlPolicy.RestrictUrlSchemes) {
             conversion.ResourceUrlPolicy.AllowedUrlSchemes.Add("cid");
             conversion.ResourceUrlPolicy.AllowedUrlSchemes.Add(archive.BaseUri.Scheme);
         }
-        options.ConversionOptions = conversion;
+        options.LoadOptions = conversion;
         return options;
     }
 

@@ -29,7 +29,7 @@ internal static class PowerPointStreamingTextReader {
             using PowerPointSlideReader reader = PowerPointSlideReader.Open(stream, loadOptions, cancellationToken);
             PowerPointExtractionExtensions.PowerPointExtractOptions extract = PowerPointExtractionExtensions.Snapshot(
                 new PowerPointExtractionExtensions.PowerPointExtractOptions {
-                    IncludeNotes = options.IncludeNotes,
+                    IncludeNotes = options.IncludeSpeakerNotes,
                     IncludeTables = options.IncludeTables,
                     IncludeHiddenShapes = options.IncludeHiddenShapes,
                     IncludeMarkdown = false
@@ -37,7 +37,7 @@ internal static class PowerPointStreamingTextReader {
             int maxChars = PowerPointExtractionExtensions.ResolveMaxChars(new PowerPointExtractChunkingOptions { MaxChars = readerOptions.MaxChars });
             var chunks = new List<ReaderChunk>();
             var projection = new StreamedSlideProjection();
-            foreach (PowerPointSlideContent slide in reader.ReadSlides(options.IncludeNotes, cancellationToken)) {
+            foreach (PowerPointSlideContent slide in reader.ReadSlides(options.IncludeSpeakerNotes, cancellationToken)) {
                 if (!options.IncludeHiddenSlides && slide.Hidden) continue;
                 foreach (PowerPointExtractChunk chunk in PowerPointExtractionExtensions.ExtractSlideChunks(slide, extract, maxChars, sourceName, cancellationToken)) {
                     chunks.Add(PowerPointReaderAdapter.ToReaderChunk(chunk, chunks.Count, sourceName, null));

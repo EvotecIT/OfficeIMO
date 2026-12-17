@@ -157,7 +157,7 @@ public sealed class OdsCellStyleInheritanceTests {
         Assert.Equal(new long[] { 0, 1 }, runs.Select(run => run.StartColumn));
         Assert.All(runs, run => Assert.Equal(1, run.RepeatCount));
         Assert.Equal(new[] { left.Name, right.Name }, runs.Select(run => run.EffectiveStyleName));
-        Assert.Equal(new[] { "left", "right" }, runs.Select(run => run.TextAlign));
+        Assert.Equal(new OfficeAlignment?[] { OfficeAlignment.Left, OfficeAlignment.Right }, runs.Select(run => run.Alignment));
         Assert.Single(document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell"));
     }
 

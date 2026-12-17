@@ -5,6 +5,7 @@ namespace OfficeIMO.Reader;
 /// exceeding them terminates the operation rather than returning silently incomplete evidence.
 /// Owning format parser limits remain in force and formulas, macros and external targets remain inert.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderInspectionOptions {
     /// <summary>Include review comments and their authors, replies and resolution state when supported.</summary>
     public bool IncludeComments { get; set; } = true;

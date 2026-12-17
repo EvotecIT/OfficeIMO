@@ -12,6 +12,7 @@ public interface IYamlTypeInfoResolver {
 /// Settings for <see cref="YamlSerializer"/>. An instance caches the metadata it creates, so reuse one per configuration.
 /// It becomes read-only when first used; changing it afterwards throws.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlSerializerOptions {
     private readonly ConcurrentDictionary<Type, YamlTypeInfo> _cache = new ConcurrentDictionary<Type, YamlTypeInfo>();
     private readonly OfficeIMO.Core.Internal.OfficeOptionList<YamlConverter> _converters;

@@ -3,6 +3,7 @@ namespace OfficeIMO.Archives;
 /// <summary>Settings for <see cref="ArchiveCodec.Compress(Stream, Stream, ArchiveCompression, ArchiveCompressionOptions?, CancellationToken)"/>
 /// and <see cref="ArchiveCodec.CreateCompressionStream"/>. The defaults give the same bytes for the same input on every
 /// platform and target framework.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ArchiveCompressionOptions {
     private ArchiveCompressionLevel _compressionLevel;
     private int? _partSize;

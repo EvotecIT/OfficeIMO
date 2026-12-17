@@ -1,6 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>Limits and precedence for an explicit bibliography reference-resolution operation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class BibliographyReferenceOptions {
     /// <summary>Resolves BibTeX/BibLaTeX <c>crossref</c> fields. Existing child values take precedence.</summary>
     public bool ResolveCrossref { get; set; } = true;

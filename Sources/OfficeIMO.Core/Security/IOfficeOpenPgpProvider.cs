@@ -31,6 +31,7 @@ public sealed class OfficeOpenPgpKeySet {
 }
 
 /// <summary>Resource limits and policy for OpenPGP operations.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeOpenPgpOptions {
     /// <summary>Maximum encoded message, signature, or key buffer size.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;

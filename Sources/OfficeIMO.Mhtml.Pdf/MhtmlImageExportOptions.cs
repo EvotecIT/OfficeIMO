@@ -7,6 +7,7 @@ namespace OfficeIMO.Mhtml;
 /// Controls page image export of a <see cref="MhtmlDocument"/>, which lays the document out as PDF pages and renders them.
 /// <see cref="OfficeImageExportOptions.PageSelector"/> selects pages by position in the laid-out document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MhtmlImageExportOptions : OfficeImageExportOptions {
     private HtmlPdfExportOptions _layoutOptions = new HtmlPdfExportOptions();
 

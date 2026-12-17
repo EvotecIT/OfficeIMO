@@ -43,7 +43,7 @@ by a newline when both are present. The assets retain page locations and survive
 JSON transport. Descriptions do not create text blocks, chunks or native story
 structure. Missing descriptions are not inferred.
 
-`ReaderXpsOptions.ReadOptions` controls package expansion, part, page and XML limits.
+`ReaderXpsOptions.LoadOptions` controls package expansion, part, page and XML limits.
 Registration snapshots these limits, and `ReaderOptions.MaxInputBytes` can tighten
 them. Stream input follows Reader's whole-stream snapshot contract, restores a
 seekable stream's position and leaves the caller's stream open. Source hashes cover

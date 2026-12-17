@@ -105,11 +105,11 @@ internal static class ReaderCommandUtilities
                 },
                 PowerPoint = new OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions
                 {
-                    IncludeNotes = includePowerPointNotes
+                    IncludeSpeakerNotes = includePowerPointNotes
                 },
                 Excel = new OfficeIMO.Reader.Excel.ReaderExcelOptions
                 {
-                    HeadersInFirstRow = excelHeadersInFirstRow,
+                    HasHeaderRow = excelHeadersInFirstRow,
                     ChunkRows = excelChunkRows ?? 200,
                     SheetName = string.IsNullOrWhiteSpace(excelSheetName) ? null : excelSheetName,
                     A1Range = string.IsNullOrWhiteSpace(excelA1Range) ? null : excelA1Range

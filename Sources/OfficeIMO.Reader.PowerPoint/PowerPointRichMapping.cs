@@ -106,7 +106,7 @@ internal static partial class PowerPointRichMapping {
                 }
             }
 
-            if (options.IncludeNotes && slide.Notes.TryGetExistingText(out string notesText)) {
+            if (options.IncludeSpeakerNotes && slide.Notes.TryGetExistingText(out string notesText)) {
                 string notesAnchor = "powerpoint-slide-" + slideNumber.ToString("D4", CultureInfo.InvariantCulture) + "-notes";
                 slideBlocks.Add(new OfficeDocumentBlock {
                     Id = notesAnchor,

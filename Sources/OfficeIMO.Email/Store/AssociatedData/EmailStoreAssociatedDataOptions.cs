@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds and scope for reading folder-associated information (FAI).</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreAssociatedDataOptions {
 
     /// <summary>Optional folder scope; null includes the entire Store.</summary>

@@ -9,6 +9,7 @@ namespace OfficeIMO.Visio {
     /// and the cached model of Visio 2003–2010 binary files (<c>.vsd</c>, <c>.vss</c>, <c>.vst</c>). What a legacy source could not
     /// carry into the model reaches <see cref="OnReport"/>.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioLoadOptions {
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static VisioLoadOptions UntrustedDefaults => new VisioLoadOptions {

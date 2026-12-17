@@ -5,6 +5,7 @@ namespace OfficeIMO.Reader.Visio;
 /// <summary>
 /// Options for Visio ingestion registered through <see cref="OfficeDocumentReaderBuilderVisioExtensions"/>.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderVisioOptions {
     /// <summary>
     /// When true, emits per-page SVG preview asset metadata in read results.

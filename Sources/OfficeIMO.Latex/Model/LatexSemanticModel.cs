@@ -7,6 +7,7 @@ internal interface ILatexSourceEdit {
 }
 
 /// <summary>Required or optional command argument.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexArgument : ILatexSourceEdit {
     private string? _content;
     private readonly LatexSourceText _source;
@@ -104,6 +105,7 @@ public sealed class LatexCommand {
 }
 
 /// <summary>Source-backed begin/end LaTeX environment.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexEnvironment : ILatexSourceEdit {
     private string? _content;
     private readonly LatexSourceText _source;
@@ -171,6 +173,7 @@ public enum LatexMathKind {
 }
 
 /// <summary>Source-backed LaTeX math region; expressions are transported, not typeset.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexMath : ILatexSourceEdit {
     private string? _content;
     private readonly LatexSourceText _source;
@@ -232,6 +235,7 @@ public sealed class LatexMath : ILatexSourceEdit {
 }
 
 /// <summary>Profile heading command.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexHeading {
     internal LatexHeading(LatexCommand command, int level) {
         Command = command;
@@ -264,6 +268,7 @@ public sealed class LatexHeading {
 }
 
 /// <summary>Source-backed paragraph region within the document environment.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexParagraph : ILatexSourceEdit {
     private string _content;
     private bool _isModified;

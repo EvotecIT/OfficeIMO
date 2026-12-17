@@ -6,6 +6,7 @@ namespace OfficeIMO.Email;
 /// <see cref="OfficeOutputOptions.Progress"/> must stay null. <see cref="OfficeOutputOptions.FileConflict"/> supports
 /// <see cref="OfficeFileConflictPolicy.Replace"/> and <see cref="OfficeFileConflictPolicy.Fail"/>.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailHtmlExportOptions : OfficeOutputOptions {
     /// <summary>
     /// Writes every attachment into the resource folder next to the HTML file and links it below the message. Embedded body

@@ -4,6 +4,18 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography`, `OfficeIMO.OneNote.Markdown`, `OfficeIMO.Confluence`, `OfficeIMO.DocBook`, `OfficeIMO.Opml`, `OfficeIMO.Comic`, `OfficeIMO.Mobi`, `OfficeIMO.Fb2`, `OfficeIMO.Chm`, `OfficeIMO.Project`, `OfficeIMO.Data.Parquet`. [All 4.0 changes](README.md)
 
+## Draw and Calc text alignment
+
+Use `OfficeAlignment` for horizontal alignment and `OfficeTextVerticalAlignment.Center` for the native vertical value `middle`. A null assignment removes a direct setting. Native tokens remain available through `OdfStyle`. Keep `TextAlignSource` for the source of the alignment. For exact line patterns use `UnderlineStyle` and `StrikethroughStyle`.
+
+| Before | After |
+| --- | --- |
+| `OdfTextParagraph.TextAlign` | `OdfTextParagraph.Alignment` |
+| `OdsCell.TextAlign` | `OdsCell.Alignment` |
+| `OdsCellRun.TextAlign` | `OdsCellRun.Alignment` |
+| `OdsCell.VerticalAlign` | `OdsCell.VerticalAlignment` |
+| `OdsCellRun.VerticalAlign` | `OdsCellRun.VerticalAlignment` |
+
 ## Access designers, code-behind and macros
 
 Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResourceCollection` still implements `IReadOnlyList<AccessResourceInfo>`. Use `AccessApplicationObject` for catalog identity and native streams.

@@ -16,6 +16,7 @@ public enum ReaderVisualExportFormat {
 /// <summary>
 /// Options controlling how visual export bundles are materialized.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderVisualExportMaterializationOptions {
     /// <summary>
     /// Creates the destination directory when it does not exist. Defaults to true.

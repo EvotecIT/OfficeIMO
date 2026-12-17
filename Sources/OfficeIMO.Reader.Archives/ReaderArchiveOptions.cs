@@ -5,6 +5,7 @@ namespace OfficeIMO.Reader.Archives;
 /// <summary>
 /// Controls archive input, which members are read, nested archives and optional container kinds for archive ingestion.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderArchiveOptions {
     /// <summary>Which archive members are read: counts, sizes, depth, compression ratio and order.</summary>
     public ArchiveTraversalOptions? Traversal { get; set; }

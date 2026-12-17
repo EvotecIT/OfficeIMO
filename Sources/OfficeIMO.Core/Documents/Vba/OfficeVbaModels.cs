@@ -44,6 +44,7 @@ public sealed class OfficeVbaReference {
 }
 
 /// <summary>Limits the materialized compound streams and expanded module source.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeVbaReadOptions {
     /// <summary>Gets or sets the maximum input and aggregate compound-stream bytes; defaults to 64 MiB.</summary>
     public long MaxProjectBytes { get; set; } = 64L * 1024 * 1024;
@@ -52,6 +53,7 @@ public sealed class OfficeVbaReadOptions {
 }
 
 /// <summary>Controls explicit signature invalidation and bounded VBA output.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeVbaEditOptions {
     /// <summary>Gets or sets whether a document adapter may remove its existing VBA signatures; defaults to rejection.</summary>
     public bool RemoveSignatures { get; set; }

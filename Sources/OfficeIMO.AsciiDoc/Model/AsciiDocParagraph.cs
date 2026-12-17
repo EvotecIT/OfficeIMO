@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>AsciiDoc paragraph with source-preserving block boundaries.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocParagraph : AsciiDocBlock {
     private readonly AsciiDocEditableInlineContent _content;
 

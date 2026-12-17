@@ -19,6 +19,7 @@ internal enum ZipCompressionMethod {
 }
 
 /// <summary>Settings for <see cref="ZipArchiveWriter"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>The default member compression. Inputs known to be empty when added are stored. If an input's
     /// length is unknown when opened, an empty member may retain the selected compression method.

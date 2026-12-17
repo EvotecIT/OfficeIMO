@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for every package. [All 4.0 changes](README.md)
 
+## Chain options across packages
+
+Import the namespace of the options type and the namespace of its base type, including `OfficeIMO` for shared document and table settings. Use extension syntax such as `new ReaderCsvOptions().ChunkRows(100).HasHeaderRow(false)`. Shared settings now use generic extensions that preserve the concrete receiver. Replace direct calls to format-specific static helpers with extension calls and recompile. Cast a null argument to the property type when a configuration callback overload also exists.
+
 ## `Set...` methods drop the prefix
 
 Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. Use positional arguments for single-value formatting calls when parameter names have changed. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Use the matching method on fluent authoring models. For overloads accepting both a value and a configuration callback, cast a null to the value type to clear it. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.

@@ -109,7 +109,7 @@ internal static class CsvReaderAdapter {
             }
 
             var values = record.Select(static value => value ?? string.Empty).ToArray();
-            if (headers == null && options.HeadersInFirstRow) {
+            if (headers == null && options.HasHeaderRow) {
                 headers = values;
                 continue;
             }
@@ -291,7 +291,7 @@ internal static class CsvReaderAdapter {
         var normalized = new ReaderCsvOptions {
             MaxColumns = source.MaxColumns,
             ChunkRows = source.ChunkRows,
-            HeadersInFirstRow = source.HeadersInFirstRow,
+            HasHeaderRow = source.HasHeaderRow,
             IncludeMarkdown = source.IncludeMarkdown
         };
 

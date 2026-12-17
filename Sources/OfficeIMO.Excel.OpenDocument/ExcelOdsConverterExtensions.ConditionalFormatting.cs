@@ -217,7 +217,7 @@ public static partial class ExcelOdsConverterExtensions {
                     DifferentialFontBold = plan.Bold,
                     DifferentialFontItalic = plan.Italic,
                     DifferentialFontUnderline = plan.Underline,
-                    DifferentialFontStrike = plan.Strike,
+                    DifferentialFontStrikethrough = plan.Strike,
                     DifferentialFontName = plan.FontName,
                     DifferentialFontSize = plan.FontSizePoints.HasValue ? global::OfficeIMO.OfficeLength.Points(plan.FontSizePoints.Value) : null
                 });

@@ -2,6 +2,7 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Settings and finite limits for <see cref="ArchiveCodec.Decompress(Stream, Stream, ArchiveDecompressionOptions?, CancellationToken)"/>:
 /// gzip, bzip2, xz, lzip, LZ4, Zstandard, LZMA-alone, Unix compress and Brotli streams.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ArchiveDecompressionOptions {
     /// <summary>The stream's compression. Null (the default) detects gzip, bzip2, xz, lzip, LZ4, Zstandard and Unix
     /// compress from their signatures. Brotli and LZMA-alone streams carry no signature and must be named.</summary>

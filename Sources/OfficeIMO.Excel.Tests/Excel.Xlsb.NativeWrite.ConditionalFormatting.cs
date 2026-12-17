@@ -158,7 +158,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             ExcelSheet sheet = AddData(document);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                 Range = "A1:B4", Type = "expression", Formulas = new[] { "A1>2" },
-                DifferentialFontBold = true, DifferentialFontItalic = true, DifferentialFontUnderline = true, DifferentialFontStrike = true,
+                DifferentialFontBold = true, DifferentialFontItalic = true, DifferentialFontUnderline = true, DifferentialFontStrikethrough = true,
                 DifferentialFontColorArgb = "FF9C0006", DifferentialFontName = "Arial", DifferentialFontSize = OfficeLength.Points(14),
                 DifferentialFillColorArgb = "FFFFEB9C",
                 DifferentialBorder = new ExcelCellBorderInfo(left: ExcelBorderSideInfo.FromArgb("thin", "FF0000FF"), top: ExcelBorderSideInfo.FromArgb("double", "FF00B050"))
@@ -187,7 +187,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         Assert.True(styled.DifferentialFontBold);
         Assert.True(styled.DifferentialFontItalic);
         Assert.True(styled.DifferentialFontUnderline);
-        Assert.True(styled.DifferentialFontStrike);
+        Assert.True(styled.DifferentialFontStrikethrough);
         Assert.Equal("FF9C0006", styled.DifferentialFontColorArgb);
         Assert.Equal("Arial", styled.DifferentialFontName);
         Assert.Equal(14D, styled.DifferentialFontSize!.Value.ToPoints(), 3);

@@ -114,6 +114,7 @@ public sealed class OfficeProvenanceSigningRequest {
 }
 
 /// <summary>Bounds provider-backed C2PA signing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeProvenanceSigningOptions {
     /// <summary>Maximum provider execution time. Defaults to two minutes.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(2);

@@ -9,6 +9,7 @@ namespace OfficeIMO.Archives;
 /// <see cref="OfficeOutputOptions.LossPolicy"/> says. <see cref="OfficeOutputOptions.Progress"/> reports after each added entry and
 /// when the archive is finished. Archives hold no culture-dependent values, so <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public class ArchiveWriterOptions : OfficeOutputOptions {
     /// <summary>Creates writer options with the defaults.</summary>
     public ArchiveWriterOptions() {

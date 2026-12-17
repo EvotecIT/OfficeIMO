@@ -59,7 +59,7 @@ public sealed class OpenDocumentOdgTransformedImageTextTests {
         document.Styles.FindInPart(OdfStyleFamily.Graphic, name, "content.xml")!
             .SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         var paragraph = image.AddParagraph(caption); paragraph.FontFamily = Family;
-        paragraph.FontSize = OfficeLength.Points(10); paragraph.TextAlign = alignment;
+        paragraph.FontSize = OfficeLength.Points(10); paragraph.Alignment = (OfficeAlignment)Enum.Parse(typeof(OfficeAlignment), alignment, true);
         if (translated) {
             if (group == null) image.NativeTransform = "translate(40pt 0pt)";
             else group.TransformChildren(OdfDrawingTransform.Parse("translate(40pt 0pt)"));

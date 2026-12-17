@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Limits for a read-only analysis of regular items in an open archive.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailArchiveAnalysisOptions {
     /// <summary>Maximum regular references projected across all folders.</summary>
     public int MaxItems { get; set; } = 10000;

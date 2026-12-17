@@ -5,6 +5,7 @@ namespace OfficeIMO.OneNote.Markdown;
 /// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OneNoteMarkdownExportOptions : OfficeOutputOptions {
     /// <summary>Includes conflict copies after their current page.</summary>
     public bool IncludeConflictPages { get; set; }

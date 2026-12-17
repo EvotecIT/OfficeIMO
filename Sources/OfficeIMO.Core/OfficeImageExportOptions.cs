@@ -9,6 +9,7 @@ namespace OfficeIMO;
 /// Format packages derive from this type for format-neutral settings and keep format-specific layout settings in
 /// their own options. <see cref="Scale"/> 1 is 96 pixels per inch in every format.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public class OfficeImageExportOptions : OfficeOutputOptions {
     /// <summary>Default maximum number of pixels allocated for one raster export.</summary>
     public static long DefaultMaxRasterPixels => 50_000_000L;

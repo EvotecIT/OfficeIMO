@@ -5,6 +5,7 @@ namespace OfficeIMO.Drawing;
 /// describes an image: accessibility text, opacity, scaling interpolation, an optional clip and whether it goes behind
 /// existing content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDrawingImageOptions {
     /// <summary>Text that describes the image for assistive technology. Ignored when <see cref="Decorative"/> is true.</summary>
     public string? AltText { get; set; }

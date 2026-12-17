@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Controls bounded lightweight item enumeration from an open store.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStoreEnumerationOptions {
     private string? _folderId;
 

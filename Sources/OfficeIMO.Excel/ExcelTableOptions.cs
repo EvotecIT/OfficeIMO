@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel;
 /// <summary>Controls native Excel table creation and optional bounded nested-object projection.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ExcelTableOptions : OfficeTableOptions {
-    /// <summary>Gets or sets flattening, column selection, formatting and materialization limits.</summary>
+    /// <summary>Gets or sets nested-object projection settings. DataTable and selector inputs use only the row, column and cell limits from these settings.</summary>
     public ObjectFlattenerOptions? Projection { get; set; }
     /// <summary>Gets or sets whether eligible table columns are automatically fitted. Defaults to true.</summary>
     public bool AutoFit { get; set; } = true;

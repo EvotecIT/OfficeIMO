@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>PNG encoding options.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficePngEncodeOptions : OfficeImageEncodeOptions {
     /// <inheritdoc />
     public override OfficeImageExportFormat Format => OfficeImageExportFormat.Png;

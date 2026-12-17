@@ -289,7 +289,7 @@ public sealed class ReaderHtmlModularTests {
         HtmlUrlPolicy resourcePolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
         resourcePolicy.ResolvedUrlTransform = url => new Uri(url).Host == "allowed.example" ? url : null;
         conversion.ResourceUrlPolicy = resourcePolicy;
-        var options = new ReaderHtmlOptions { ConversionOptions = conversion, HtmlToMarkdownOptions = projection };
+        var options = new ReaderHtmlOptions { LoadOptions = conversion, HtmlToMarkdownOptions = projection };
         string html = "<div><img alt='fallback'><noscript>&lt;img src='https://" + host +
             "/image.png' alt='fallback'&gt;</noscript></div>";
 
@@ -514,8 +514,8 @@ public sealed class ReaderHtmlModularTests {
         Assert.NotNull(untrustedProfile.HtmlToMarkdownOptions);
         Assert.Equal(MarkdownImageRenderingMode.PortableMarkdown, untrustedProfile.HtmlToMarkdownOptions.Output.ImageRenderingMode);
         Assert.Equal(64, untrustedProfile.HtmlToMarkdownOptions.MaxInputCharacters);
-        Assert.NotNull(untrustedProfile.ConversionOptions);
-        Assert.Equal(64, untrustedProfile.ConversionOptions.Limits.MaxInputCharacters);
+        Assert.NotNull(untrustedProfile.LoadOptions);
+        Assert.Equal(64, untrustedProfile.LoadOptions.Limits.MaxInputCharacters);
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => ReaderHtmlOptions.CreateUntrustedHtmlProfile(0));
         Assert.Equal("maxInputCharacters", exception.ParamName);
@@ -555,17 +555,17 @@ public sealed class ReaderHtmlModularTests {
         Assert.Same(options.Encoding, clone.Encoding);
         Assert.NotNull(clone.HtmlToMarkdownOptions.Output);
         Assert.NotSame(options.HtmlToMarkdownOptions.Output, clone.HtmlToMarkdownOptions.Output);
-        Assert.NotNull(clone.ConversionOptions);
-        Assert.NotSame(options.ConversionOptions, clone.ConversionOptions);
-        Assert.NotSame(options.ConversionOptions!.Limits, clone.ConversionOptions.Limits);
+        Assert.NotNull(clone.LoadOptions);
+        Assert.NotSame(options.LoadOptions, clone.LoadOptions);
+        Assert.NotSame(options.LoadOptions!.Limits, clone.LoadOptions.Limits);
 
         clone.HtmlToMarkdownOptions.MaxInputCharacters = 128;
-        clone.ConversionOptions.Limits.MaxInputCharacters = 128;
+        clone.LoadOptions.Limits.MaxInputCharacters = 128;
 
         Assert.Equal(64, options.HtmlToMarkdownOptions.MaxInputCharacters);
         Assert.Equal(128, clone.HtmlToMarkdownOptions.MaxInputCharacters);
-        Assert.Equal(64, options.ConversionOptions.Limits.MaxInputCharacters);
-        Assert.Equal(128, clone.ConversionOptions.Limits.MaxInputCharacters);
+        Assert.Equal(64, options.LoadOptions.Limits.MaxInputCharacters);
+        Assert.Equal(128, clone.LoadOptions.Limits.MaxInputCharacters);
     }
 
     [Fact]

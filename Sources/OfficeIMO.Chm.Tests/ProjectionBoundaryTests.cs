@@ -99,7 +99,7 @@ public sealed class ProjectionBoundaryTests {
         using var cancelled = new CancellationTokenSource();
         var parser = new CancellingParser(cancelled);
         var reader = new OfficeDocumentReaderBuilder().AddHtmlHandler(new ReaderHtmlOptions {
-            ConversionOptions = new HtmlLoadOptions { ParserProvider = parser }
+            LoadOptions = new HtmlLoadOptions { ParserProvider = parser }
         }).Build();
         using var stream = new MemoryStream(ChmFixture.Html("<p>Text</p>"));
         Assert.ThrowsAny<OperationCanceledException>(() => {

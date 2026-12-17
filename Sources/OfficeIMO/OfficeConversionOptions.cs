@@ -34,6 +34,7 @@ namespace OfficeIMO;
 /// the target has no form for, such as an Outlook note in EML, with either loss policy; save it with OfficeIMO.Email to accept that. Set a culture on the adapter that formats values; the
 /// router reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Default output limit of a routed conversion, 256 MiB.</summary>
     public static long DefaultConversionMaxOutputBytes => 256L * 1024 * 1024;

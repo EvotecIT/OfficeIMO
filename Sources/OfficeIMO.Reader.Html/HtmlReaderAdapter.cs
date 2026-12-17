@@ -139,7 +139,7 @@ internal static partial class HtmlReaderAdapter {
     }
 
     private static HtmlLoadOptions CreateConversionOptions(ReaderHtmlOptions options, Uri? projectionBaseUri) {
-        HtmlLoadOptions conversionOptions = options.ConversionOptions?.Clone()
+        HtmlLoadOptions conversionOptions = options.LoadOptions?.Clone()
             ?? HtmlLoadOptions.UntrustedDefaults;
         conversionOptions.BodyContentsOnly = false;
         conversionOptions.IncludeNormalizedHtml = false;

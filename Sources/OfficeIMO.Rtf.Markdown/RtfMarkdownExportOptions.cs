@@ -8,6 +8,7 @@ namespace OfficeIMO.Rtf.Markdown;
 /// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfMarkdownExportOptions : OfficeOutputOptions {
     private MarkdownSaveOptions _output = new MarkdownSaveOptions();
 

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Limits and decoding settings for loading an mbox mailbox.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailMailboxLoadOptions {
     internal static EmailMailboxLoadOptions Defaults { get; } = new EmailMailboxLoadOptions();
 

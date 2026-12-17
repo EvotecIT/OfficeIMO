@@ -16,7 +16,7 @@ public sealed class ReaderTests {
         if (boundary == "characters") html.Limits.MaxInputCharacters = 20;
         if (boundary == "nodes") html.Limits.MaxHtmlNodes = 3;
         if (boundary == "depth") html.Limits.MaxHtmlDepth = 2;
-        var options = new ReaderChmOptions { HtmlOptions = new ReaderHtmlOptions { ConversionOptions = html } };
+        var options = new ReaderChmOptions { HtmlOptions = new ReaderHtmlOptions { LoadOptions = html } };
         var reader = new OfficeDocumentReaderBuilder().AddChmHandler(options).Build();
         using var stream = new MemoryStream(ChmFixture.Book());
         Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(stream, "manual.chm"));
@@ -30,7 +30,7 @@ public sealed class ReaderTests {
     public void ReaderRetainsCallerUrlPolicyAndArchiveRelativeLinks() {
         var html = new HtmlLoadOptions();
         html.UrlPolicy.AllowedUrlSchemes.Clear();
-        var options = new ReaderChmOptions { HtmlOptions = new ReaderHtmlOptions { ConversionOptions = html } };
+        var options = new ReaderChmOptions { HtmlOptions = new ReaderHtmlOptions { LoadOptions = html } };
         var reader = new OfficeDocumentReaderBuilder().AddChmHandler(options).Build();
         using var stream = new MemoryStream(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/topic.html"] = ChmFixture.Html("<a href='https://example.invalid/'>External</a><a href='other.html'>Internal</a>"),

@@ -79,7 +79,7 @@ internal sealed partial class PublisherReadProjection {
 
     private void Characters(long count) {
         _token.ThrowIfCancellationRequested();
-        if (count > _options.ReadOptions!.Limits.MaxTextCharacters - _characters)
+        if (count > _options.LoadOptions!.Limits.MaxTextCharacters - _characters)
             throw new InvalidDataException("Publisher Reader projection text limit exceeded.");
         _characters += count;
     }

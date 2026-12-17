@@ -50,8 +50,8 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode font = differential.CreateElement(ConditionalStylesNamespace, "font");
                 if (definition.DifferentialFontBold is bool bold) AddConditionalStyleChild(font, "b").SetBooleanAttribute("val", bold);
                 if (definition.DifferentialFontItalic is bool italic) AddConditionalStyleChild(font, "i").SetBooleanAttribute("val", italic);
-                if (definition.DifferentialFontStrike is bool strike) AddConditionalStyleChild(font, "strike").SetBooleanAttribute("val", strike);
-                if (definition.DifferentialFontUnderline is bool underline) AddConditionalStyleChild(font, "u").SetAttribute("val", underline ? "single" : "none");
+                if (definition.DifferentialFontStrikethrough is bool strike) AddConditionalStyleChild(font, "strike").SetBooleanAttribute("val", strike);
+                if (definition.DifferentialFontUnderlineStyle is { } underline) AddConditionalStyleChild(font, "u").SetAttribute("val", underline.ToOpenXmlToken());
                 if (definition.DifferentialFontSize is { } size) AddConditionalStyleChild(font, "sz").SetDoubleAttribute("val", size.ToPoints());
                 if (!string.IsNullOrWhiteSpace(definition.DifferentialFontColorArgb)) {
                     AddConditionalStyleChild(font, "color").SetAttribute("rgb", NormalizeHexColor(definition.DifferentialFontColorArgb!));
@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
             !string.IsNullOrWhiteSpace(definition.DifferentialFontColorArgb) ||
             definition.DifferentialFontBold.HasValue ||
             definition.DifferentialFontItalic.HasValue ||
-            definition.DifferentialFontStrike.HasValue ||
+            definition.DifferentialFontStrikethrough.HasValue ||
             definition.DifferentialFontUnderline.HasValue ||
             !string.IsNullOrWhiteSpace(definition.DifferentialFontName) ||
             definition.DifferentialFontSize.HasValue;

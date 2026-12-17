@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Controls a verified atomic rewrite used to mutate an existing Unicode PST.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStorePstMutationOptions {
     private string? _backupPath;
     private Encoding _pstPasswordEncoding = Encoding.ASCII;

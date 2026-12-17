@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Explicit preprocessing options for attributes, conditionals, and includes.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocProcessorOptions {
     /// <summary>Named profile assigned to the original and processed documents.</summary>
     public AsciiDocDocumentProfile Profile { get; set; } = AsciiDocDocumentProfile.OfficeIMO;

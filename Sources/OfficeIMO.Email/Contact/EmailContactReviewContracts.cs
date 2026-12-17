@@ -23,6 +23,7 @@ public sealed class EmailContactSource {
 }
 
 /// <summary>Bounded offline contact review policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailContactReviewOptions {
     /// <summary>Maximum contact sources; exceeding this fails instead of returning an incomplete review.</summary>
     public int MaxContacts { get; set; } = 1000;

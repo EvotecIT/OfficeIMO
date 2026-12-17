@@ -11,11 +11,11 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointTextStyle(global::OfficeIMO.OfficeLength? fontSize = null, string? fontFamily = null, global::OfficeIMO.OfficeColor? color = null,
             bool? bold = null, bool? italic = null, bool? underline = null, global::OfficeIMO.OfficeColor? backgroundColor = null,
             bool? strikethrough = null)
-            : this(fontSize, fontFamily, color, bold, italic, underline, backgroundColor, strikethrough, null) { }
+            : this(fontSize, fontFamily, color, bold, italic, underline, backgroundColor, strikethrough, null, null) { }
 
         private PowerPointTextStyle(global::OfficeIMO.OfficeLength? fontSize, string? fontFamily, global::OfficeIMO.OfficeColor? color,
             bool? bold, bool? italic, bool? underline, global::OfficeIMO.OfficeColor? backgroundColor, bool? strikethrough,
-            OfficeTextDecorationStyle? underlineStyle) {
+            OfficeTextDecorationStyle? underlineStyle, OfficeTextDecorationStyle? strikethroughStyle) {
             FontSize = fontSize;
             FontFamily = fontFamily;
             Color = color;
@@ -24,7 +24,8 @@ namespace OfficeIMO.PowerPoint {
             Underline = underlineStyle.HasValue ? underlineStyle.Value != OfficeTextDecorationStyle.None : underline;
             UnderlineStyle = underlineStyle;
             BackgroundColor = backgroundColor;
-            Strikethrough = strikethrough;
+            Strikethrough = strikethroughStyle.HasValue ? strikethroughStyle.Value != OfficeTextDecorationStyle.None : strikethrough;
+            StrikethroughStyle = strikethroughStyle;
         }
 
         /// <summary>
@@ -67,6 +68,9 @@ namespace OfficeIMO.PowerPoint {
         /// Strikethrough formatting.
         /// </summary>
         public bool? Strikethrough { get; }
+
+        /// <summary>Exact strike variant. Null leaves the variant unspecified.</summary>
+        public OfficeTextDecorationStyle? StrikethroughStyle { get; }
 
         /// <summary>
         /// Run background (DrawingML highlight) color; alpha below 255 is written as native opacity.
@@ -121,7 +125,8 @@ namespace OfficeIMO.PowerPoint {
             }
             if (UnderlineStyle.HasValue) run.UnderlineStyle = UnderlineStyle;
             else if (Underline != null) run.Underline = Underline.Value;
-            if (Strikethrough != null) {
+            if (StrikethroughStyle.HasValue) run.StrikethroughStyle = StrikethroughStyle;
+            else if (Strikethrough != null) {
                 run.Strikethrough = Strikethrough.Value;
             }
             if (BackgroundColor.HasValue) {
@@ -151,10 +156,10 @@ namespace OfficeIMO.PowerPoint {
                 paragraph.SetItalic(Italic.Value);
             }
             if (UnderlineStyle.HasValue) {
-                OfficeTextDecorationStyle underlineStyle = UnderlineStyle.Value;
-                paragraph.FormatRuns(run => run.UnderlineStyle = underlineStyle);
+                paragraph.SetUnderlineStyle(UnderlineStyle);
             } else if (Underline != null) paragraph.SetUnderline(Underline.Value);
-            if (Strikethrough != null) {
+            if (StrikethroughStyle.HasValue) paragraph.SetStrikethroughStyle(StrikethroughStyle);
+            else if (Strikethrough != null) {
                 paragraph.SetStrikethrough(Strikethrough.Value);
             }
             if (BackgroundColor.HasValue) {
@@ -166,35 +171,35 @@ namespace OfficeIMO.PowerPoint {
         /// Returns a copy with a new font size.
         /// </summary>
         public PowerPointTextStyle WithFontSize(global::OfficeIMO.OfficeLength? fontSize) {
-            return new PowerPointTextStyle(fontSize, FontFamily, Color, Bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(fontSize, FontFamily, Color, Bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle, StrikethroughStyle);
         }
 
         /// <summary>
         /// Returns a copy with a new font family.
         /// </summary>
         public PowerPointTextStyle WithFontFamily(string? fontFamily) {
-            return new PowerPointTextStyle(FontSize, fontFamily, Color, Bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(FontSize, fontFamily, Color, Bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle, StrikethroughStyle);
         }
 
         /// <summary>
         /// Returns a copy with a new color.
         /// </summary>
         public PowerPointTextStyle WithColor(global::OfficeIMO.OfficeColor? color) {
-            return new PowerPointTextStyle(FontSize, FontFamily, color, Bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, color, Bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle, StrikethroughStyle);
         }
 
         /// <summary>
         /// Returns a copy with bold formatting updated.
         /// </summary>
         public PowerPointTextStyle WithBold(bool? bold) {
-            return new PowerPointTextStyle(FontSize, FontFamily, Color, bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, Color, bold, Italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle, StrikethroughStyle);
         }
 
         /// <summary>
         /// Returns a copy with italic formatting updated.
         /// </summary>
         public PowerPointTextStyle WithItalic(bool? italic) {
-            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, italic, Underline, BackgroundColor, Strikethrough, UnderlineStyle, StrikethroughStyle);
         }
 
         /// <summary>
@@ -202,28 +207,35 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public PowerPointTextStyle WithUnderline(bool? underline) {
             return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, underline, BackgroundColor, Strikethrough,
-                underline == true && Underline == true ? UnderlineStyle : null);
+                underline == true && Underline == true ? UnderlineStyle : null, StrikethroughStyle);
         }
 
         /// <summary>
         /// Returns a copy with strikethrough formatting updated.
         /// </summary>
         public PowerPointTextStyle WithStrikethrough(bool? strikethrough) {
-            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, Underline, BackgroundColor, strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, Underline, BackgroundColor, strikethrough, UnderlineStyle,
+                strikethrough == true && Strikethrough == true ? StrikethroughStyle : null);
         }
 
         /// <summary>
         /// Returns a copy with a new run background (highlight) color.
         /// </summary>
         public PowerPointTextStyle WithBackgroundColor(global::OfficeIMO.OfficeColor? backgroundColor) {
-            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, Underline, backgroundColor, Strikethrough, UnderlineStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, Underline, backgroundColor, Strikethrough, UnderlineStyle, StrikethroughStyle);
         }
 
         /// <summary>Returns a copy with a native underline variant; null clears the underline override.</summary>
         public PowerPointTextStyle WithUnderlineStyle(OfficeTextDecorationStyle? underlineStyle) {
             if (underlineStyle.HasValue && !Enum.IsDefined(typeof(OfficeTextDecorationStyle), underlineStyle.Value))
                 throw new ArgumentOutOfRangeException(nameof(underlineStyle));
-            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, null, BackgroundColor, Strikethrough, underlineStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, null, BackgroundColor, Strikethrough, underlineStyle, StrikethroughStyle);
+        }
+
+        /// <summary>Returns a copy with a native strike variant. Null clears the override.</summary>
+        public PowerPointTextStyle WithStrikethroughStyle(OfficeTextDecorationStyle? strikethroughStyle) {
+            _ = PowerPointTextValueMaps.WriteStrikethrough(strikethroughStyle);
+            return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, Underline, BackgroundColor, null, UnderlineStyle, strikethroughStyle);
         }
 
         /// <summary>Applies requested formatting to the paragraph defaults (<c>a:defRPr</c>) inherited by new placeholder text.</summary>
@@ -235,7 +247,8 @@ namespace OfficeIMO.PowerPoint {
             if (Italic.HasValue) properties.SetAttribute("i", Italic.Value ? "1" : "0");
             if (UnderlineStyle.HasValue) properties.SetAttribute("u", PowerPointTextValueMaps.WriteUnderline(UnderlineStyle));
             else if (Underline.HasValue && (!Underline.Value || properties.Attribute("u") is null or "none")) properties.SetAttribute("u", Underline.Value ? "sng" : "none");
-            if (Strikethrough.HasValue && (!Strikethrough.Value || properties.Attribute("strike") is null or "noStrike")) properties.SetAttribute("strike", Strikethrough.Value ? "sngStrike" : "noStrike");
+            if (StrikethroughStyle.HasValue) properties.SetAttribute("strike", PowerPointTextValueMaps.WriteStrikethrough(StrikethroughStyle));
+            else if (Strikethrough.HasValue && (!Strikethrough.Value || properties.Attribute("strike") is null or "noStrike")) properties.SetAttribute("strike", Strikethrough.Value ? "sngStrike" : "noStrike");
             if (BackgroundColor.HasValue) PowerPointTextPropertyFormatting.SetBackgroundColor(properties, BackgroundColor, theme);
         }
     }

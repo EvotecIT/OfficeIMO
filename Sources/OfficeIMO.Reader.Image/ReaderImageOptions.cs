@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.Image;
 
 /// <summary>Controls standalone image projection into the Reader document model.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderImageOptions {
     /// <summary>
     /// Gets or sets whether the source bytes are retained as a materializable document asset. Default: false; asset

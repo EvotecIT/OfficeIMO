@@ -4,6 +4,7 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Mhtml;
 
 /// <summary>Settings for loading an MHTML archive: the bounded MIME reader and the HTML parse of the root document.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MhtmlLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

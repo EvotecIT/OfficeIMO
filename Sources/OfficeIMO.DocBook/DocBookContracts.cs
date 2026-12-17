@@ -133,6 +133,7 @@ public static class DocBookSchemaProfiles {
 }
 
 /// <summary>Root kind and writer profile for <see cref="DocBookDocument.Create(DocBookCreateOptions?)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DocBookCreateOptions {
     /// <summary>The root element: an article or a book. Defaults to <see cref="DocBookDocumentKind.Article"/>.</summary>
     public DocBookDocumentKind Kind { get; set; } = DocBookDocumentKind.Article;
@@ -141,6 +142,7 @@ public sealed class DocBookCreateOptions {
 }
 
 /// <summary>Controls secure DocBook parsing limits.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DocBookLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
@@ -174,6 +176,7 @@ public sealed class DocBookLoadOptions {
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
 /// DocBook saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class DocBookSaveOptions : OfficeOutputOptions {
     /// <summary>Creates save options with the defaults.</summary>
     public DocBookSaveOptions() {
@@ -214,6 +217,7 @@ public sealed class DocBookSaveOptions : OfficeOutputOptions {
 }
 
 /// <summary>Controls bounded common-structure validation diagnostics.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DocBookValidationOptions {
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;
@@ -230,6 +234,7 @@ public sealed class DocBookValidationOptions {
 /// <see cref="OfficeOutputOptions.OnReport"/> receives a <see cref="DocBookConversionReport"/>; <see cref="OfficeOutputOptions.LossPolicy"/>
 /// <see cref="OfficeLossPolicy.Fail"/> refuses a conversion that reports loss.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class DocBookConversionOptions : OfficeOutputOptions {
     /// <summary>Source path recorded on the shared model by <see cref="DocBookDocument.ToOfficeDocumentModel(DocBookConversionOptions?, CancellationToken)"/>.</summary>
     public string? SourcePath { get; set; }

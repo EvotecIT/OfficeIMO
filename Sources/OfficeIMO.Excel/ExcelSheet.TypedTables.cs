@@ -20,11 +20,6 @@ public partial class ExcelSheet {
             if (!headers) throw new ArgumentException("A headerless table requires at least one row.", nameof(rows));
             var schema = ObjectDataHelpers.ProjectTypedTable(Array.Empty<T>(), true,
                 maximumColumns: ExcelA1.MaxColumns - column + 1, options: options);
-            if (excelOptions?.Projection is { } limits) {
-                ExcelObjectTableProjection.EnsureRowsFromColumnLimit(schema.Headers.Length, limits.MaxColumns);
-                if (schema.Headers.Length > limits.MaxCells)
-                    throw new InvalidDataException($"The table header exceeds the {limits.MaxCells}-cell materialization limit.");
-            }
             for (int field = 0; field < schema.Headers.Length; field++) CellValue(row, column + field, schema.Headers[field]);
             range = ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(row, column + schema.Headers.Length - 1);
         }
@@ -53,6 +48,7 @@ public partial class ExcelSheet {
         data = projected ?? data;
         if (data.Columns.Count > ExcelA1.MaxColumns - column + 1)
             throw new ArgumentException("The data table is empty or exceeds the native worksheet bounds.", nameof(data));
+        if (projected == null) ValidateFlatTableSize(data, options, data.Columns.Count);
         InsertDataTable(data, row, column, headers, (options as ExcelTableOptions)?.ExecutionMode,
             cancellationToken);
         string range = ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(row + count - 1, column + data.Columns.Count - 1);

@@ -51,7 +51,7 @@ public static class OfficeDocumentReaderBuilderCsvExtensions {
         return new ReaderCsvOptions {
             MaxColumns = options.MaxColumns,
             ChunkRows = options.ChunkRows,
-            HeadersInFirstRow = options.HeadersInFirstRow,
+            HasHeaderRow = options.HasHeaderRow,
             IncludeMarkdown = options.IncludeMarkdown
         };
     }

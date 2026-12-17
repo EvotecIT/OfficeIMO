@@ -1565,6 +1565,21 @@
 *REMOVED*static OfficeIMO.Word.WordThemeFluent.Color(this OfficeIMO.Word.WordTheme! wordTheme, OfficeIMO.Word.WordThemeColor color, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordTheme!
 *REMOVED*static OfficeIMO.Word.WordWatermarkFluent.Rotation(this OfficeIMO.Word.WordWatermark! wordWatermark, int? value) -> OfficeIMO.Word.WordWatermark!
 *REMOVED*static StringExtensions.FindAndReplace(this string! str, string! oldValue, string! newValue, System.StringComparison comparisonType, ref int count) -> string!
+*REMOVED*static OfficeIMO.Word.WordChartOptionsFluent.Height(this OfficeIMO.Word.WordChartOptions! wordChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordChartOptions!
+*REMOVED*static OfficeIMO.Word.WordChartOptionsFluent.Title(this OfficeIMO.Word.WordChartOptions! wordChartOptions, string? value) -> OfficeIMO.Word.WordChartOptions!
+*REMOVED*static OfficeIMO.Word.WordChartOptionsFluent.Width(this OfficeIMO.Word.WordChartOptions! wordChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordChartOptions!
+*REMOVED*static OfficeIMO.Word.WordCreateOptionsFluent.PersistenceMode(this OfficeIMO.Word.WordCreateOptions! wordCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Word.WordCreateOptions!
+*REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.AccessMode(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.DocumentAccessMode value) -> OfficeIMO.Word.WordLoadOptions!
+*REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.PersistenceMode(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Word.WordLoadOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Alignments(this OfficeIMO.Word.WordTableOptions! wordTableOptions, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeAlignment?>! items) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Caption(this OfficeIMO.Word.WordTableOptions! wordTableOptions, string? value) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Exclude(this OfficeIMO.Word.WordTableOptions! wordTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Exclude(this OfficeIMO.Word.WordTableOptions! wordTableOptions, string! item) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Include(this OfficeIMO.Word.WordTableOptions! wordTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Include(this OfficeIMO.Word.WordTableOptions! wordTableOptions, string! item) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Name(this OfficeIMO.Word.WordTableOptions! wordTableOptions, string? value) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Order(this OfficeIMO.Word.WordTableOptions! wordTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Word.WordTableOptions!
+*REMOVED*static OfficeIMO.Word.WordTableOptionsFluent.Order(this OfficeIMO.Word.WordTableOptions! wordTableOptions, string! item) -> OfficeIMO.Word.WordTableOptions!
 OfficeIMO.Word.Legacy.DocCompoundFeature
 OfficeIMO.Word.Legacy.DocCompoundFeature.Code.get -> string!
 OfficeIMO.Word.Legacy.DocCompoundFeature.Description.get -> string!
@@ -2836,10 +2851,6 @@ static OfficeIMO.Word.WordChartFluent.RadialLayout(this OfficeIMO.Word.WordChart
 static OfficeIMO.Word.WordChartFluent.SecondaryValueAxis(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.ValueAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.ValueAxisTitleTextStyle(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
-static OfficeIMO.Word.WordChartOptionsFluent.AltText(this OfficeIMO.Word.WordChartOptions! wordChartOptions, string? value) -> OfficeIMO.Word.WordChartOptions!
-static OfficeIMO.Word.WordChartOptionsFluent.AltTextTitle(this OfficeIMO.Word.WordChartOptions! wordChartOptions, string? value) -> OfficeIMO.Word.WordChartOptions!
-static OfficeIMO.Word.WordChartOptionsFluent.Decorative(this OfficeIMO.Word.WordChartOptions! wordChartOptions, bool value = true) -> OfficeIMO.Word.WordChartOptions!
-static OfficeIMO.Word.WordChartOptionsFluent.IncludeDataSummary(this OfficeIMO.Word.WordChartOptions! wordChartOptions, bool value = true) -> OfficeIMO.Word.WordChartOptions!
 static OfficeIMO.Word.WordCommentFluent.Created(this OfficeIMO.Word.WordComment! wordComment, System.DateTime? value) -> OfficeIMO.Word.WordComment!
 static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordDocument.Create(System.IO.Stream! stream, System.Action<OfficeIMO.Word.WordDocumentScope!>! compose, OfficeIMO.Word.WordCreateOptions? options = null) -> OfficeIMO.Word.WordDocument!
@@ -3016,8 +3027,6 @@ static OfficeIMO.Word.WordTableOfContentsFluent.Levels(this OfficeIMO.Word.WordT
 static OfficeIMO.Word.WordTableOfContentsFluent.Text(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, string! value) -> OfficeIMO.Word.WordTableOfContents!
 static OfficeIMO.Word.WordTableOfContentsFluent.TextNoContent(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, string! value) -> OfficeIMO.Word.WordTableOfContents!
 static OfficeIMO.Word.WordTableOfContentsFluent.TitleParagraph(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContents!
-static OfficeIMO.Word.WordTableOptionsFluent.ColumnAlignment(this OfficeIMO.Word.WordTableOptions! wordTableOptions, OfficeIMO.OfficeAlignment? item) -> OfficeIMO.Word.WordTableOptions!
-static OfficeIMO.Word.WordTableOptionsFluent.IncludeHeaderRow(this OfficeIMO.Word.WordTableOptions! wordTableOptions, bool value = true) -> OfficeIMO.Word.WordTableOptions!
 static OfficeIMO.Word.WordTablePositionFluent.TablePositionXAlignment(this OfficeIMO.Word.WordTablePosition! wordTablePosition, OfficeIMO.Word.WordHorizontalPlacement? value) -> OfficeIMO.Word.WordTablePosition!
 static OfficeIMO.Word.WordTableRowFluent.AllowRowBreakAcrossPages(this OfficeIMO.Word.WordTableRow! wordTableRow, bool value = true) -> OfficeIMO.Word.WordTableRow!
 static OfficeIMO.Word.WordTableRowFluent.RepeatHeaderRow(this OfficeIMO.Word.WordTableRow! wordTableRow, bool value = true) -> OfficeIMO.Word.WordTableRow!
@@ -3031,9 +3040,6 @@ static OfficeIMO.Word.WordTextBoxOptionsFluent.Wrapping(this OfficeIMO.Word.Word
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAddresses(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAnchors(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkTooltips(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchCase(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchMode(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, OfficeIMO.OfficeTextMatchMode value) -> OfficeIMO.Word.WordTextSearchOptions!
-static OfficeIMO.Word.WordTextSearchOptionsFluent.WholeWords(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordThemeFluent.Color(this OfficeIMO.Word.WordTheme! wordTheme, OfficeIMO.OfficeColorRole role, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordTheme!
 static OfficeIMO.Word.WordWatermarkFluent.Rotation(this OfficeIMO.Word.WordWatermark! wordWatermark, double? value) -> OfficeIMO.Word.WordWatermark!
 static OfficeIMO.Word.WordWatermarkOptionsFluent.Color(this OfficeIMO.Word.WordWatermarkOptions! wordWatermarkOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordWatermarkOptions!
@@ -3059,3 +3065,58 @@ OfficeIMO.Word.WordLoadOptions.Clone() -> OfficeIMO.Word.WordLoadOptions!
 OfficeIMO.Word.WordListLevel.LeftIndent.get -> OfficeIMO.OfficeLength
 OfficeIMO.Word.WordListLevel.LeftIndent.set -> void
 static OfficeIMO.Word.WordListLevelFluent.LeftIndent(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
+OfficeIMO.Word.WordCaptionListRefreshOptionsFluent
+OfficeIMO.Word.WordCustomXmlPartFluent
+OfficeIMO.Word.WordFormFieldFluent
+OfficeIMO.Word.WordIndexRefreshOptionsFluent
+OfficeIMO.Word.WordProtectionOptionsFluent
+OfficeIMO.Word.WordWriterOptionsFluent
+OfficeIMO.Word.WordWriterParagraphOptionsFluent
+OfficeIMO.Word.WordWriterRunOptionsFluent
+OfficeIMO.Word.WordWriterSectionOptionsFluent
+static OfficeIMO.Word.WordCaptionListRefreshOptionsFluent.SequenceIdentifier(this OfficeIMO.Word.WordCaptionListRefreshOptions! wordCaptionListRefreshOptions, string? value) -> OfficeIMO.Word.WordCaptionListRefreshOptions!
+static OfficeIMO.Word.WordCaptionListRefreshOptionsFluent.Title(this OfficeIMO.Word.WordCaptionListRefreshOptions! wordCaptionListRefreshOptions, string? value) -> OfficeIMO.Word.WordCaptionListRefreshOptions!
+static OfficeIMO.Word.WordCustomXmlPartFluent.Xml(this OfficeIMO.Word.WordCustomXmlPart! wordCustomXmlPart, string! value) -> OfficeIMO.Word.WordCustomXmlPart!
+static OfficeIMO.Word.WordFormFieldFluent.CalculateOnExit(this OfficeIMO.Word.WordFormField! wordFormField, bool value = true) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.CheckBoxSize(this OfficeIMO.Word.WordFormField! wordFormField, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.Checked(this OfficeIMO.Word.WordFormField! wordFormField, bool value = true) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.DefaultChecked(this OfficeIMO.Word.WordFormField! wordFormField, bool value = true) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.DefaultIndex(this OfficeIMO.Word.WordFormField! wordFormField, int value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.DefaultText(this OfficeIMO.Word.WordFormField! wordFormField, string? value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.Enabled(this OfficeIMO.Word.WordFormField! wordFormField, bool value = true) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.Field(this OfficeIMO.Word.WordFormField! wordFormField, System.Action<OfficeIMO.Word.WordField!>! configure) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.Items(this OfficeIMO.Word.WordFormField! wordFormField, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.MaxLength(this OfficeIMO.Word.WordFormField! wordFormField, int value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.Name(this OfficeIMO.Word.WordFormField! wordFormField, string? value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.SelectedIndex(this OfficeIMO.Word.WordFormField! wordFormField, int value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.Text(this OfficeIMO.Word.WordFormField! wordFormField, string! value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.TextFormat(this OfficeIMO.Word.WordFormField! wordFormField, string? value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordFormFieldFluent.TextType(this OfficeIMO.Word.WordFormField! wordFormField, OfficeIMO.Word.WordFormFieldTextType value) -> OfficeIMO.Word.WordFormField!
+static OfficeIMO.Word.WordIndexRefreshOptionsFluent.BookmarkName(this OfficeIMO.Word.WordIndexRefreshOptions! wordIndexRefreshOptions, string? value) -> OfficeIMO.Word.WordIndexRefreshOptions!
+static OfficeIMO.Word.WordIndexRefreshOptionsFluent.EntryType(this OfficeIMO.Word.WordIndexRefreshOptions! wordIndexRefreshOptions, string? value) -> OfficeIMO.Word.WordIndexRefreshOptions!
+static OfficeIMO.Word.WordIndexRefreshOptionsFluent.Title(this OfficeIMO.Word.WordIndexRefreshOptions! wordIndexRefreshOptions, string? value) -> OfficeIMO.Word.WordIndexRefreshOptions!
+static OfficeIMO.Word.WordProtectionOptionsFluent.Password(this OfficeIMO.Word.WordProtectionOptions! wordProtectionOptions, string? value) -> OfficeIMO.Word.WordProtectionOptions!
+static OfficeIMO.Word.WordProtectionOptionsFluent.Type(this OfficeIMO.Word.WordProtectionOptions! wordProtectionOptions, OfficeIMO.Word.WordDocumentProtectionType value) -> OfficeIMO.Word.WordProtectionOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.CompressionLevel(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, System.IO.Compression.CompressionLevel value) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.Configure(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, System.Action<OfficeIMO.Word.WordWriterOptions!>! configure) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.FileConflict(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.LossPolicy(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, long value) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.MaxResources(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, int value) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterOptionsFluent.Progress(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordWriterParagraphOptionsFluent.ListId(this OfficeIMO.Word.WordWriterParagraphOptions! wordWriterParagraphOptions, int? value) -> OfficeIMO.Word.WordWriterParagraphOptions!
+static OfficeIMO.Word.WordWriterParagraphOptionsFluent.StyleId(this OfficeIMO.Word.WordWriterParagraphOptions! wordWriterParagraphOptions, string? value) -> OfficeIMO.Word.WordWriterParagraphOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.Bold(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, bool? value = true) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.Color(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.FontFamily(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, string? value) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.FontSize(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.Italic(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, bool? value = true) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.StyleId(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, string? value) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterRunOptionsFluent.Underline(this OfficeIMO.Word.WordWriterRunOptions! wordWriterRunOptions, bool? value = true) -> OfficeIMO.Word.WordWriterRunOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.BreakType(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.Word.WordSectionBreakType value) -> OfficeIMO.Word.WordWriterSectionOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.Footer(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, string? value) -> OfficeIMO.Word.WordWriterSectionOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.Header(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, string? value) -> OfficeIMO.Word.WordWriterSectionOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.Margin(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordWriterSectionOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.Orientation(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficePageOrientation value) -> OfficeIMO.Word.WordWriterSectionOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.PageHeight(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordWriterSectionOptions!
+static OfficeIMO.Word.WordWriterSectionOptionsFluent.PageWidth(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordWriterSectionOptions!

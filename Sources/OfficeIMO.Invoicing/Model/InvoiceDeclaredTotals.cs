@@ -1,6 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Source-declared invoice totals. Null means the field was absent, not zero.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceDeclaredTotals {
     /// <summary>Sum of line net amounts (BT-106).</summary>
     public decimal? LineNetTotal { get; set; }
@@ -19,6 +20,7 @@ public sealed class InvoiceDeclaredTotals {
 }
 
 /// <summary>Source-declared VAT breakdown.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceDeclaredTax {
     /// <summary>VAT category, rate and exemption information.</summary>
     public InvoiceTaxCategory Category { get; set; } = new InvoiceTaxCategory();

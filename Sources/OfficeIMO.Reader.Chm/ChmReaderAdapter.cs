@@ -6,13 +6,13 @@ namespace OfficeIMO.Reader.Chm;
 
 internal static class ChmReaderAdapter {
     internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions reader, ReaderChmOptions options, CancellationToken token) =>
-        Project(DocumentReaderEngine.ReadAdapterInput(path, reader, token, options.ReadOptions.MaxInputBytes), reader, options, token);
+        Project(DocumentReaderEngine.ReadAdapterInput(path, reader, token, options.LoadOptions.MaxInputBytes), reader, options, token);
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? name, ReaderOptions reader, ReaderChmOptions options, CancellationToken token) =>
-        Project(DocumentReaderEngine.ReadAdapterInput(stream, name ?? "document.chm", reader, token, options.ReadOptions.MaxInputBytes), reader, options, token);
+        Project(DocumentReaderEngine.ReadAdapterInput(stream, name ?? "document.chm", reader, token, options.LoadOptions.MaxInputBytes), reader, options, token);
 
     private static OfficeDocumentReadResult Project(ReaderAdapterInputSnapshot input, ReaderOptions reader, ReaderChmOptions options, CancellationToken token) {
-        ChmDocument book = ChmDocument.Load(input.Bytes, options.ReadOptions, token);
+        ChmDocument book = ChmDocument.Load(input.Bytes, options.LoadOptions, token);
         IReadOnlyList<ChmTopic> topics = book.SelectTopics(options.ConversionOptions);
         var documents = new List<OfficeDocumentReadResult>(topics.Count);
         var chunks = new List<ReaderChunk>();
@@ -24,10 +24,10 @@ internal static class ChmReaderAdapter {
             string html = topic.ReadHtml(token); ChmDocument.ReserveCharacters(ref characters, html.Length, options.ConversionOptions);
             string virtualPath = input.Source.Path + "!" + topic.Path;
             ReaderHtmlOptions htmlOptions = options.HtmlOptions.Clone();
-            htmlOptions.ConversionOptions = book.CreateHtmlOptions(topic.Path, htmlOptions.ConversionOptions);
+            htmlOptions.LoadOptions = book.CreateHtmlOptions(topic.Path, htmlOptions.LoadOptions);
             if (htmlOptions.HtmlToMarkdownOptions != null)
-                htmlOptions.HtmlToMarkdownOptions.BaseUri = htmlOptions.ConversionOptions.BaseUri;
-            ChmDocument.LimitHtmlNodes(htmlOptions.ConversionOptions, nodes, options.ConversionOptions);
+                htmlOptions.HtmlToMarkdownOptions.BaseUri = htmlOptions.LoadOptions.BaseUri;
+            ChmDocument.LimitHtmlNodes(htmlOptions.LoadOptions, nodes, options.ConversionOptions);
             OfficeDocumentReadResult projected = HtmlReaderAdapter.ReadContentDocument(html, virtualPath, reader, htmlOptions, token, out int topicNodes);
             ChmDocument.ReserveHtmlNodes(ref nodes, topicNodes, options.ConversionOptions);
             string prefix = "chm-topic-" + (++topicIndex).ToString("D5", CultureInfo.InvariantCulture) + "-";

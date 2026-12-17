@@ -4,6 +4,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// Options controlling math rendering (KaTeX) when used in a WebView/browser context.
 /// Math is authored as plain text delimiters (for example <c>$...$</c> or <c>$$...$$</c>) and rendered client-side.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownMathOptions {
     /// <summary>Enable math rendering support. Default: true.</summary>
     public bool Enabled { get; set; } = true;

@@ -18,6 +18,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
     }
 
     /// <summary>Controls optimistic-concurrency behavior for an existing presentation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSlidesReplaceOptions {
         /// <summary>Gets or sets the replacement conflict mode; defaults to requiring a revision.</summary>
         public GoogleSlidesRevisionConflictMode ConflictMode { get; set; } = GoogleSlidesRevisionConflictMode.RequireRevision;
@@ -27,6 +28,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
     }
 
     /// <summary>Destination, fidelity, and replacement choices for Slides export.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSlidesSaveOptions : OfficeOutputOptions {
         /// <summary>Gets or sets the presentation title; blank uses the source title or <c>Presentation</c>.</summary>
         public string? Title { get; set; }
@@ -89,6 +91,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
     }
 
     /// <summary>Controls how a Google presentation is loaded into OfficeIMO.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleSlidesImportOptions {
         /// <summary>Gets or sets Drive-export or native Slides API import; defaults to Drive export.</summary>
         public GoogleWorkspaceImportMode Mode { get; set; } = GoogleWorkspaceImportMode.DriveExport;

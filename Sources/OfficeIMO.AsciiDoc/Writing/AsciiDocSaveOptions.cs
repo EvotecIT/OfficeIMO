@@ -17,6 +17,7 @@ public enum AsciiDocWriterMode {
 /// and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement character.
 /// AsciiDoc saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocSaveOptions : OfficeOutputOptions {
     /// <summary>Creates save options with the defaults.</summary>
     public AsciiDocSaveOptions() {

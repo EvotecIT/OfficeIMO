@@ -194,6 +194,15 @@
 *REMOVED*static OfficeIMO.Project.ProjectWorkEquation.Units(OfficeIMO.Project.ProjectWork work, decimal workingMinutes) -> OfficeIMO.Project.ProjectUnits
 *REMOVED*static OfficeIMO.Project.ProjectWorkEquation.Work(decimal workingMinutes, OfficeIMO.Project.ProjectUnits units) -> OfficeIMO.Project.ProjectWork
 *REMOVED*static OfficeIMO.Project.ProjectWorkEquation.WorkCost(OfficeIMO.Project.ProjectWork totalWork, OfficeIMO.Project.ProjectWork overtimeWork, decimal standardHourlyRate, decimal overtimeHourlyRate, decimal costPerUse = 0) -> decimal
+*REMOVED*static OfficeIMO.Project.ProjectAssignmentFluent.Guid(this OfficeIMO.Project.ProjectAssignment! projectAssignment, System.Guid? value) -> OfficeIMO.Project.ProjectAssignment!
+*REMOVED*static OfficeIMO.Project.ProjectCalendarFluent.Guid(this OfficeIMO.Project.ProjectCalendar! projectCalendar, System.Guid? value) -> OfficeIMO.Project.ProjectCalendar!
+*REMOVED*static OfficeIMO.Project.ProjectCalendarFluent.Name(this OfficeIMO.Project.ProjectCalendar! projectCalendar, string? value) -> OfficeIMO.Project.ProjectCalendar!
+*REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.AccessMode(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, OfficeIMO.DocumentAccessMode value) -> OfficeIMO.Project.ProjectLoadOptions!
+*REMOVED*static OfficeIMO.Project.ProjectLoadOptionsFluent.PersistenceMode(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Project.ProjectLoadOptions!
+*REMOVED*static OfficeIMO.Project.ProjectResourceFluent.Guid(this OfficeIMO.Project.ProjectResource! projectResource, System.Guid? value) -> OfficeIMO.Project.ProjectResource!
+*REMOVED*static OfficeIMO.Project.ProjectResourceFluent.Name(this OfficeIMO.Project.ProjectResource! projectResource, string? value) -> OfficeIMO.Project.ProjectResource!
+*REMOVED*static OfficeIMO.Project.ProjectTaskFluent.Guid(this OfficeIMO.Project.ProjectTask! projectTask, System.Guid? value) -> OfficeIMO.Project.ProjectTask!
+*REMOVED*static OfficeIMO.Project.ProjectTaskFluent.Name(this OfficeIMO.Project.ProjectTask! projectTask, string? value) -> OfficeIMO.Project.ProjectTask!
 OfficeIMO.Project.ProjectAssignment.MaterialRateScale.get -> OfficeIMO.Project.ProjectRateUnit?
 OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
 OfficeIMO.Project.ProjectAssignment.RichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectAssignment!
@@ -645,3 +654,7 @@ OfficeIMO.Project.ProjectLoadOptions.MaxXmlCharacters.get -> long
 OfficeIMO.Project.ProjectLoadOptions.MaxXmlCharacters.set -> void
 static OfficeIMO.Project.ProjectLoadOptionsFluent.MaxXmlCharacters(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, long value) -> OfficeIMO.Project.ProjectLoadOptions!
 OfficeIMO.Project.ProjectLoadOptions.Clone() -> OfficeIMO.Project.ProjectLoadOptions!
+OfficeIMO.Project.ProjectEntityFluent
+OfficeIMO.Project.ProjectNamedEntityFluent
+static OfficeIMO.Project.ProjectEntityFluent.Guid<TSelf>(this TSelf! projectEntity, System.Guid? value) -> TSelf!
+static OfficeIMO.Project.ProjectNamedEntityFluent.Name<TSelf>(this TSelf! projectNamedEntity, string? value) -> TSelf!

@@ -9,6 +9,7 @@ namespace OfficeIMO.Markup.PowerPoint;
 /// limits the written presentation. The conversion reports no progress and formats no culture-dependent values, so
 /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkupPowerPointExportOptions : OfficeOutputOptions {
     // Markup can expand into many peer shapes, so the default export does not run the quadratic pairwise collision scan.
     private PowerPointDeckPreflightOptions _preflightOptions = new PowerPointDeckPreflightOptions { DetectShapeCollisions = false };

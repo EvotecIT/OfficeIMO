@@ -1,5 +1,6 @@
 namespace OfficeIMO.Word {
     /// <summary>Settings for <see cref="WordSettings.Protect(WordProtectionOptions?)"/>.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordProtectionOptions {
         /// <summary>Gets or sets the editing restriction. Defaults to <see cref="WordDocumentProtectionType.ReadOnly"/>.</summary>
         public WordDocumentProtectionType Type { get; set; } = WordDocumentProtectionType.ReadOnly;

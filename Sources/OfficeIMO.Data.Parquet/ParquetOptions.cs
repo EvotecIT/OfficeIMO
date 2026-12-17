@@ -13,6 +13,7 @@ public enum ParquetCompression {
 }
 
 /// <summary>Controls projection, row-group selection and read limits.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ParquetReadOptions {
     /// <summary>Gets or sets the top-level column names to read, in output order. Null selects all columns.</summary>
     public IReadOnlyList<string>? Columns { get; set; }
@@ -54,6 +55,7 @@ public sealed class ParquetReadOptions {
 /// writer reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must
 /// stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ParquetWriteOptions : OfficeOutputOptions {
     /// <summary>Creates write options with the defaults.</summary>
     public ParquetWriteOptions() {

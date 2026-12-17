@@ -11,6 +11,7 @@ using BcX509Certificate = Org.BouncyCastle.X509.X509Certificate;
 namespace OfficeIMO.Security;
 
 /// <summary>Limits and network policy for <see cref="CertificateRevocationFetcher"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class CertificateRevocationFetcherOptions {
     /// <summary>Time allowed for one HTTP exchange, including redirects. Defaults to 15 seconds.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(15);

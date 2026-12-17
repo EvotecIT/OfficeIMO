@@ -39,6 +39,7 @@ namespace OfficeIMO.GoogleWorkspace.Sync {
     }
 
     /// <summary>Limits and filters used while reading user and shared-drive change feeds.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleWorkspaceChangeReadOptions {
         /// <summary>Gets the mutable list of additional shared drives to track, alongside those already in the checkpoint.</summary>
         public IList<string> SharedDriveIds { get; } = new List<string>();

@@ -10,6 +10,7 @@ namespace OfficeIMO;
 /// without explicit colors resolve against the theme of the document that owns the chart. Chart-specific
 /// rendering settings belong on this type so every chart owner reads them the same way.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeChartImageExportOptions : OfficeImageExportOptions {
     /// <summary>Creates chart image options with the defaults.</summary>
     public OfficeChartImageExportOptions() { }

@@ -18,7 +18,7 @@ internal static partial class XpsReaderAdapter {
         return result;
     }
     private static XpsLoadOptions Limits(ReaderOptions reader, ReaderXpsOptions options) {
-        var limits = options.ReadOptions.Clone();
+        var limits = options.LoadOptions.Clone();
         if (reader.MaxInputBytes is long maximum) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, maximum);
         return limits;
     }

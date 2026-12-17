@@ -1,6 +1,7 @@
 namespace OfficeIMO.Xps;
 
 /// <summary>Options applied when loading XPS and OpenXPS packages. The defaults are bounded for untrusted input.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class XpsLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
@@ -17,6 +18,7 @@ public sealed class XpsLoadOptions {
 }
 
 /// <summary>Resource budgets applied while reading an XPS package, after the input size check. Every limit must be positive.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class XpsReadLimits {
     /// <summary>Maximum expanded bytes across all parts (default 256 MiB).</summary>
     public long MaxExpandedBytes { get; set; } = 256L * 1024 * 1024;
@@ -37,6 +39,7 @@ public sealed class XpsReadLimits {
 }
 
 /// <summary>Options applied when creating an XPS document.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class XpsCreateOptions {
     /// <summary>The fixed-page markup dialect of the new document. Default: <see cref="XpsFormat.OpenXps"/>.</summary>
     public XpsFormat Format { get; set; } = XpsFormat.OpenXps;

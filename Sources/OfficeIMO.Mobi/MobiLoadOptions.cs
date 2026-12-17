@@ -1,6 +1,7 @@
 namespace OfficeIMO.Mobi;
 
 /// <summary>Controls how <see cref="MobiDocument.Load(Stream, MobiLoadOptions?, CancellationToken)"/> reads a book.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MobiLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

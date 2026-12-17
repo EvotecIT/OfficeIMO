@@ -53,6 +53,7 @@ public enum OfficeContentCleanupCapability {
 }
 
 /// <summary>Bounds concealment and indirect prompt-injection inspection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeContentSafetyOptions {
     /// <summary>Maximum encoded input bytes accepted before a parser or package loader runs. Defaults to 256 MiB.</summary>
     public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
@@ -219,6 +220,7 @@ public sealed class OfficeContentCleanupSelection {
 }
 
 /// <summary>Controls explicit artifact cleanup and signature invalidation policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeContentCleanupOptions {
     /// <summary>Inspection thresholds used before and after cleanup.</summary>
     public OfficeContentSafetyOptions Inspection { get; set; } = new OfficeContentSafetyOptions();

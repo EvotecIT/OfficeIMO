@@ -21,6 +21,7 @@ namespace OfficeIMO.GoogleWorkspace.Sync {
     public delegate Task GoogleWorkspaceSyncOperation(GoogleWorkspaceSyncItem item, CancellationToken cancellationToken);
 
     /// <summary>Controls dry-run, failure, cancellation, and lossy-action approval behavior.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleWorkspaceSyncApplyOptions {
         /// <summary>Gets or sets whether eligible items are reported as planned without invoking the operation; defaults to true.</summary>
         public bool DryRun { get; set; } = true;

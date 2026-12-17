@@ -12,6 +12,7 @@ namespace OfficeIMO.Yaml;
 /// limits the encoded output. YAML saves format no culture-dependent values and report no progress, so
 /// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class YamlSaveOptions : OfficeOutputOptions {
     /// <summary>Creates save options with the defaults.</summary>
     public YamlSaveOptions() {

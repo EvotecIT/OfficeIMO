@@ -11,6 +11,7 @@ namespace OfficeIMO.Visio.ChartForgeX;
 /// do not apply and <see cref="OfficeOutputOptions.Culture"/> must stay null. The conversion returns its report in the result, so
 /// <see cref="OfficeOutputOptions.OnReport"/> is not called.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeVisioVisualOptions : OfficeOutputOptions {
     /// <summary>Overrides graph styling. When null, card, border, and text colors follow the source theme with portable Arial text.</summary>
     public OfficeIMO.Visio.VisioStyleTheme? NativeTheme { get; set; }

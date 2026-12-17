@@ -53,6 +53,7 @@ public sealed class WordMarkdownLocation {
 /// <summary>
 /// Chunking options for Word-to-Markdown extraction.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordMarkdownChunkingOptions {
     /// <summary>
     /// Maximum characters per emitted chunk (best-effort; chunk boundaries are block-aligned).

@@ -2,6 +2,7 @@ using OfficeIMO.GoogleWorkspace;
 
 namespace OfficeIMO.GoogleWorkspace.Drive {
     /// <summary>Grantee, role, discovery, and notification settings for creating a Drive permission.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDrivePermissionCreateOptions {
         /// <summary>Gets or sets the grantee type. The default is <c>user</c>.</summary>
         public string Type { get; set; } = "user";
@@ -20,6 +21,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
     }
 
     /// <summary>Corpus, paging, removal, and field options for reading a Drive change feed.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDriveChangeListOptions {
         /// <summary>Gets or sets a shared-drive identifier for a drive-specific change feed.</summary>
         public string? DriveId { get; set; }

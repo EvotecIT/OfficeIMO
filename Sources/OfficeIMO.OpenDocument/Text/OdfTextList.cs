@@ -1,6 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>A native Draw text list with preserved levels, numbering, and continuation declarations.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OdfTextList {
     private readonly OdfDocument _document;
     private readonly XElement _element;

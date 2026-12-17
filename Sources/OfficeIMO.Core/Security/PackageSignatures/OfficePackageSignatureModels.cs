@@ -15,6 +15,7 @@ public enum OfficePackageSignatureValidationState {
 }
 
 /// <summary>Bounded structural OPC signature inspection policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficePackageSignatureInspectionOptions {
     /// <summary>Maximum encoded package bytes. Defaults to 512 MiB.</summary>
     public long MaxPackageBytes { get; set; } = 512L * 1024L * 1024L;
@@ -193,6 +194,7 @@ public sealed class OfficePackageSignatureInfo {
 }
 
 /// <summary>Caller policy for cryptographic OPC signature validation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficePackageSignatureValidationOptions {
     /// <summary>Structural and resource policy.</summary>
     public OfficePackageSignatureInspectionOptions Inspection { get; } = new OfficePackageSignatureInspectionOptions();

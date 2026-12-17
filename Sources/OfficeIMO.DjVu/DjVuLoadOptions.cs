@@ -1,6 +1,7 @@
 namespace OfficeIMO.DjVu;
 
 /// <summary>Limits applied to the owned source, document structure and expanded codec data.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class DjVuLoadOptions {
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }

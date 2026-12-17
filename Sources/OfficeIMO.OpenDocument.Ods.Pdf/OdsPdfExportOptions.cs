@@ -10,6 +10,7 @@ namespace OfficeIMO.OpenDocument.Ods.Pdf;
 /// <see cref="OfficeLossPolicy.Fail"/>. Its shared settings (loss, file conflict, culture, progress and output size) replace the
 /// ones on <see cref="ExcelPdfOptions"/> for the call.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class OdsPdfExportOptions : OfficeOutputOptions {
     private OdsExcelExportOptions _conversionOptions = new();
     private ExcelPdf.ExcelPdfExportOptions _pdfOptions = new();
@@ -60,6 +61,7 @@ public sealed class OdsPdfExportOptions : OfficeOutputOptions {
 /// This object's <see cref="OfficeOutputOptions.LossPolicy"/> covers both stages. Its shared settings replace the ones on
 /// <see cref="PdfExcelOptions"/> for the call.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfOdsExportOptions : OfficeOutputOptions {
     private PdfExcel.PdfExcelExportOptions _pdfOptions = new();
     private ExcelOdsExportOptions _openDocumentOptions = new();

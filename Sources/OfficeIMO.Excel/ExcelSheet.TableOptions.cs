@@ -19,10 +19,30 @@ public partial class ExcelSheet {
         }
     }
 
+    // Explicit tables already have flat columns. Count the selected width and reserve the header
+    // before enumerating rows or calling user selectors and formatters.
+    private static int FlatTableRowLimit(OfficeTableOptions? options, int columns) {
+        if (options is not ExcelTableOptions { Projection: { } limits }) return int.MaxValue;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limits.MaxRows, nameof(limits.MaxRows));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limits.MaxColumns, nameof(limits.MaxColumns));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limits.MaxCells, nameof(limits.MaxCells));
+        ExcelObjectTableProjection.EnsureRowsFromColumnLimit(columns, limits.MaxColumns);
+        long rows = limits.MaxCells / columns - (options.IncludeHeaderRow ? 1 : 0);
+        if (rows < 0) throw new InvalidDataException($"The table header exceeds the {limits.MaxCells}-cell materialization limit.");
+        return (int)Math.Min(limits.MaxRows, rows);
+    }
+
+    private static void ValidateFlatTableSize(DataTable data, OfficeTableOptions? options, int columns) {
+        int maximumRows = FlatTableRowLimit(options, columns);
+        if (data.Rows.Count > maximumRows)
+            throw new InvalidDataException($"AddTable exceeds the {maximumRows}-row materialization limit.");
+    }
+
     private static DataTable ProjectDataTable(DataTable data, OfficeTableOptions options, int maximumColumns) {
         string[] names = ObjectDataHelpers.SelectTableColumns(data.Columns.Cast<DataColumn>().Select(column => column.ColumnName), options);
         if (names.Length == 0 || names.Length > maximumColumns)
             throw new ArgumentException("The selected columns are empty or exceed the native worksheet bounds.", nameof(data));
+        ValidateFlatTableSize(data, options, names.Length);
         var projected = new DataTable(data.TableName);
         try {
             foreach (string name in names)

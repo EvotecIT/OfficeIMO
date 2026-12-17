@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>Streaming structured-data conversions between JSON, JSON Lines, YAML, TOML, XML, CSV and TSV for OfficeIMO, with loss reporting through OfficeConversionReport.</Description>
 
     <VersionPrefix>4.0.0</VersionPrefix>

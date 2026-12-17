@@ -3,6 +3,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Options controlling opt-in data URI generation for materializable assets.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentAssetDataUriOptions {
     /// <summary>
     /// Maximum payload size to inline. Defaults to 64 KiB. Set to null for no size cap.

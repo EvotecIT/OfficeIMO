@@ -19,7 +19,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var shape = document.Pages[0].Shapes[0];
             shape.Text = text; var paragraph = Assert.Single(shape.Paragraphs);
             paragraph.FontFamily = font; paragraph.FontSize = OfficeLength.Points(30);
-            paragraph.Italic = true; paragraph.TextAlign = "center";
+            paragraph.Italic = true; paragraph.Alignment = OfficeAlignment.Center;
             foreach (var read in RoundTrips(document)) {
                 var drawing = read.Pages[0].ProjectDrawing().Value;
                 var group = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());

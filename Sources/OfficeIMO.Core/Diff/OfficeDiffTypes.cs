@@ -81,6 +81,7 @@ public readonly struct OfficeDiffEdit : IEquatable<OfficeDiffEdit> {
 }
 
 /// <summary>Settings for <see cref="OfficeDiff"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDiffOptions {
     /// <summary>Alignment strategy. The default is <see cref="OfficeDiffAlgorithm.Myers"/>.</summary>
     public OfficeDiffAlgorithm Algorithm { get; set; } = OfficeDiffAlgorithm.Myers;

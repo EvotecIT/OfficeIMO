@@ -9,6 +9,7 @@ namespace OfficeIMO.Chm;
 /// formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and
 /// <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class ChmPdfExportOptions : OfficeOutputOptions {
     private ChmConversionOptions _conversionOptions = new ChmConversionOptions();
     private HtmlPdfExportOptions _htmlPdfOptions = new HtmlPdfExportOptions();

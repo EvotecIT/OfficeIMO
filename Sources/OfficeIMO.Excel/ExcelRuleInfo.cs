@@ -50,9 +50,28 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets whether the rule's differential format requests italic text, when present.</summary>
         public bool? DifferentialFontItalic { get; set; }
         /// <summary>Gets or sets whether the rule's differential format requests underlined text, when present.</summary>
-        public bool? DifferentialFontUnderline { get; set; }
+        public bool? DifferentialFontUnderline {
+            get => DifferentialFontUnderlineStyle is { } style ? style != OfficeTextDecorationStyle.None : null;
+            set {
+                if (value != true || DifferentialFontUnderline != true)
+                    DifferentialFontUnderlineStyle = value switch {
+                        true => OfficeTextDecorationStyle.Single,
+                        false => OfficeTextDecorationStyle.None,
+                        null => null
+                    };
+            }
+        }
+        private OfficeTextDecorationStyle? _differentialFontUnderlineStyle;
+        /// <summary>Gets or sets the exact underline in the differential format. Null inherits the cell formatting.</summary>
+        public OfficeTextDecorationStyle? DifferentialFontUnderlineStyle {
+            get => _differentialFontUnderlineStyle;
+            set {
+                if (value.HasValue) _ = value.Value.ToOpenXmlToken();
+                _differentialFontUnderlineStyle = value;
+            }
+        }
         /// <summary>Gets or sets whether the rule's differential format requests struck-through text, when present.</summary>
-        public bool? DifferentialFontStrike { get; set; }
+        public bool? DifferentialFontStrikethrough { get; set; }
         /// <summary>Gets or sets the rule's differential format font family, when present.</summary>
         public string? DifferentialFontName { get; set; }
         /// <summary>Gets or sets the rule's physical differential font size, when present. Authored sizes must be between 1 and 409 points.</summary>

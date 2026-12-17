@@ -7,7 +7,7 @@ internal static class PublisherReaderAdapter {
         ReaderPublisherOptions options, CancellationToken token) {
         ReaderPublisherOptions operation = options.Clone();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(path, settings, token,
-            operation.ReadOptions!.MaxInputBytes);
+            operation.LoadOptions!.MaxInputBytes);
         return Project(input, settings, operation, token);
     }
 
@@ -16,13 +16,13 @@ internal static class PublisherReaderAdapter {
         ReaderPublisherOptions operation = options.Clone();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(stream,
             string.IsNullOrWhiteSpace(name) ? "document.pub" : name, settings, token,
-            operation.ReadOptions!.MaxInputBytes);
+            operation.LoadOptions!.MaxInputBytes);
         return Project(input, settings, operation, token);
     }
 
     private static OfficeDocumentReadResult Project(ReaderAdapterInputSnapshot input, ReaderOptions settings,
         ReaderPublisherOptions options, CancellationToken token) {
-        PublisherDocument document = PublisherDocument.Load(input.Bytes, options.ReadOptions, token);
+        PublisherDocument document = PublisherDocument.Load(input.Bytes, options.LoadOptions, token);
         OfficeDocumentReadResult result = new PublisherReadProjection(document, input.Source.Path!, settings, options, token).Build();
         result.Source = input.Source;
         foreach (ReaderChunk chunk in result.Chunks) DocumentReaderEngine.ApplyAdapterSource(chunk, input, settings.ComputeHashes);

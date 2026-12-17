@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reporting.Html;
 
 /// <summary>Controls HTML export of a report.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReportHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Whether the HTML keeps the printed pages or reflows for the screen. Defaults to <see cref="ReportHtmlLayout.Pages"/>.</summary>
     public ReportHtmlLayout Layout { get; set; }

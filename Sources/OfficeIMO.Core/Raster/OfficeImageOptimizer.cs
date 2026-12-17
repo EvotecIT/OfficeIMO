@@ -17,6 +17,7 @@ public enum OfficeImageOptimizationStatus {
 }
 
 /// <summary>Placement-derived policy for resizing and re-encoding an image.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeImageOptimizationRequest {
     private int _targetPixelWidth;
     private int _targetPixelHeight;

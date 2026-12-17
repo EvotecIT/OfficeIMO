@@ -31,6 +31,7 @@ namespace OfficeIMO.GoogleWorkspace {
     /// <summary>
     /// Shared preflight policy used by domain translators.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleWorkspaceFidelityPolicy {
         /// <summary>Gets or sets the severity threshold that blocks remote mutation. The default is <see cref="GoogleWorkspacePreflightMode.FailOnErrors"/>.</summary>
         public GoogleWorkspacePreflightMode PreflightMode { get; set; } = GoogleWorkspacePreflightMode.FailOnErrors;

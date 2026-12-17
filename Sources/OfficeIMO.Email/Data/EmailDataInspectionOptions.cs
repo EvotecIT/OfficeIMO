@@ -4,6 +4,7 @@ using OfficeIMO.Email.Store;
 namespace OfficeIMO.Email.Data;
 
 /// <summary>Owner-level read limits and finite metadata samples for a local email-data inspection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailDataInspectionOptions {
     private EmailDataOpenOptions _openOptions = CreateInspectionOpenOptions();
 

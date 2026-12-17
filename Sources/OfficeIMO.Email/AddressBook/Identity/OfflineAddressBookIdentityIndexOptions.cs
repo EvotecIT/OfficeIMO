@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.AddressBook;
 
 /// <summary>Bounds and matching policy used while building an offline directory identity index.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfflineAddressBookIdentityIndexOptions {
     private string? _addressListId;
 

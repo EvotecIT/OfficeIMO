@@ -4,6 +4,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Settings for saving Access report pages as PDF.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AccessPdfExportOptions : OfficeOutputOptions {
     /// <summary>Starts with LossPolicy set to Fail.</summary>
     public AccessPdfExportOptions() => LossPolicy = OfficeLossPolicy.Fail;
@@ -29,6 +30,7 @@ public sealed class AccessPdfExportOptions : OfficeOutputOptions {
 }
 
 /// <summary>Settings for saving Access report pages as one self-contained HTML file.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AccessHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Starts with LossPolicy set to Fail.</summary>
     public AccessHtmlExportOptions() => LossPolicy = OfficeLossPolicy.Fail;
@@ -57,6 +59,7 @@ public sealed class AccessHtmlExportOptions : OfficeOutputOptions {
 }
 
 /// <summary>Settings for rendering Access report pages as images. A scale of one renders 96 pixels per inch.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AccessImageExportOptions : OfficeImageExportOptions {
     /// <summary>Starts with PNG output. An export that would lose content fails.</summary>
     public AccessImageExportOptions() => LossPolicy = OfficeLossPolicy.Fail;

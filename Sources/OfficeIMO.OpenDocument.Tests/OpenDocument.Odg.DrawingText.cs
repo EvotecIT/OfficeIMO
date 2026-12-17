@@ -10,11 +10,11 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8), "Rich");
         shape.FontFamily = "Liberation Sans"; shape.FontSize = OfficeLength.Points(16);
-        var first = shape.AddParagraph("Regular "); first.TextAlign = "center"; first.MarginLeft = OfficeLength.Points(8); first.LineSpacing = OfficeLineSpacing.Multiple(1.5);
+        var first = shape.AddParagraph("Regular "); first.Alignment = OfficeAlignment.Center; first.MarginLeft = OfficeLength.Points(8); first.LineSpacing = OfficeLineSpacing.Multiple(1.5);
         var parent = first.AddRun("Bold "); parent.Bold = true; parent.Color = OfficeColor.Parse("#123456");
         var nested = parent.AddRun("Small"); nested.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Fo + "font-size", "75%"); nested.Italic = true;
         var link = first.AddHyperlink(" Help", "https://example.invalid/help"); link.Underline = true;
-        var last = shape.AddParagraph("Last"); last.TextAlign = "end"; last.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(22)); last.MarginTop = OfficeLength.Points(3);
+        var last = shape.AddParagraph("Last"); last.Alignment = OfficeAlignment.End; last.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(22)); last.MarginTop = OfficeLength.Points(3);
         string xml = document.GetXml("content.xml").ToString();
         var result = page.ProjectDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(xml, document.GetXml("content.xml").ToString());
@@ -64,6 +64,22 @@ public sealed class OpenDocumentOdgDrawingTextTests {
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Limits:text:" + feature && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal("javascript:alert(1)", p.Hyperlinks.Single().Href);
+    }
+
+    [Theory]
+    [InlineData("width", "bold", OfficeTextDecorationStyle.Thick)]
+    [InlineData("mode", "skip-white-space", OfficeTextDecorationStyle.Words)]
+    public void PartialDecorationKeepsItsNativePatternWhenEnabled(string suffix, string token, OfficeTextDecorationStyle expected) {
+        using var document = OdgDocument.Create();
+        var style = document.Styles.CreateNamed("Partial", OdfStyleFamily.Text);
+        foreach (string kind in new[] { "underline", "line-through" })
+            style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + $"text-{kind}-{suffix}", token);
+        style.Underline = style.Strikethrough = true;
+        Assert.Equal(expected, style.UnderlineStyle);
+        Assert.Equal(expected, style.StrikethroughStyle);
+        style.Underline = style.Strikethrough = null;
+        Assert.Null(style.UnderlineStyle);
+        Assert.Null(style.StrikethroughStyle);
     }
 
     [Theory]

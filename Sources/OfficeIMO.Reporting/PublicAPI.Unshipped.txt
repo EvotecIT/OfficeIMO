@@ -25,3 +25,24 @@ static OfficeIMO.Reporting.ReportDataExportExtensions.SaveAsXml(this OfficeIMO.R
 static OfficeIMO.Reporting.ReportDataExportExtensions.SaveAsXml(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportDataExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.Reporting.ReportDataExportExtensions.SaveAsXmlAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! stream, OfficeIMO.Reporting.ReportDataExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.Reporting.ReportDataExportExtensions.SaveAsXmlAsync(this OfficeIMO.Reporting.ReportDocument! report, string! path, OfficeIMO.Reporting.ReportDataExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Reporting.ReportDataExportOptionsFluent
+OfficeIMO.Reporting.ReportDataFluent
+OfficeIMO.Reporting.ReportInventoryOptionsFluent
+static OfficeIMO.Reporting.ReportDataExportOptionsFluent.Configure(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, System.Action<OfficeIMO.Reporting.ReportDataExportOptions!>! configure) -> OfficeIMO.Reporting.ReportDataExportOptions!
+static OfficeIMO.Reporting.ReportDataExportOptionsFluent.FileConflict(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Reporting.ReportDataExportOptions!
+static OfficeIMO.Reporting.ReportDataExportOptionsFluent.LossPolicy(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Reporting.ReportDataExportOptions!
+static OfficeIMO.Reporting.ReportDataExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, long value) -> OfficeIMO.Reporting.ReportDataExportOptions!
+static OfficeIMO.Reporting.ReportDataExportOptionsFluent.Progress(this OfficeIMO.Reporting.ReportDataExportOptions! reportDataExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Reporting.ReportDataExportOptions!
+static OfficeIMO.Reporting.ReportDataFluent.Configure(this OfficeIMO.Reporting.ReportData! reportData, System.Action<OfficeIMO.Reporting.ReportData!>! configure) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.MaxCells(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.MaxPages(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.MaxRows(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.MaxWork(this OfficeIMO.Reporting.ReportData! reportData, int value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.PrintDate(this OfficeIMO.Reporting.ReportData! reportData, System.DateTimeOffset? value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.RefreshedAt(this OfficeIMO.Reporting.ReportData! reportData, System.DateTimeOffset? value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportDataFluent.TimeZone(this OfficeIMO.Reporting.ReportData! reportData, System.TimeZoneInfo! value) -> OfficeIMO.Reporting.ReportData!
+static OfficeIMO.Reporting.ReportInventoryOptionsFluent.Formats(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportFormat!>! value) -> OfficeIMO.Reporting.ReportInventoryOptions!
+static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
+static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxEntries(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
+static OfficeIMO.Reporting.ReportInventoryOptionsFluent.MaxFileBytes(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, int value) -> OfficeIMO.Reporting.ReportInventoryOptions!
+static OfficeIMO.Reporting.ReportInventoryOptionsFluent.Recurse(this OfficeIMO.Reporting.ReportInventoryOptions! reportInventoryOptions, bool value = true) -> OfficeIMO.Reporting.ReportInventoryOptions!

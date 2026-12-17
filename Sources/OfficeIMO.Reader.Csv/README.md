@@ -33,7 +33,7 @@ using OfficeIMO.Reader.Csv;
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddCsvHandler(new ReaderCsvOptions {
         ChunkRows = 100,
-        HeadersInFirstRow = true,
+        HasHeaderRow = true,
         IncludeMarkdown = true
     })
     .Build();

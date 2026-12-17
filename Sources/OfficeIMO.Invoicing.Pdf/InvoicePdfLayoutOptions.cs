@@ -5,6 +5,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Invoicing.Pdf;
 
 /// <summary>Controls generated labels and locale-sensitive formatting in the visible invoice PDF.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoicePdfLayoutOptions {
     private readonly List<InvoicePdfLanguagePack> _languages = new List<InvoicePdfLanguagePack>();
     private readonly List<InvoicePdfApproval> _approvals = new List<InvoicePdfApproval>();

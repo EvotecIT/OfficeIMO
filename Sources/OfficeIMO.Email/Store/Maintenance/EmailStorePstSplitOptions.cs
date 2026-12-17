@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Query, size-estimation, verification, and commit policy for PST splitting.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailStorePstSplitOptions {
 
     /// <summary>

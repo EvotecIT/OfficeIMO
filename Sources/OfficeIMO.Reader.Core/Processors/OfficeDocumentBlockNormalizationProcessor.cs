@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader;
 
 /// <summary>Options for deterministic block, heading, and list normalization.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentBlockNormalizationOptions {
     /// <summary>Trim block text.</summary>
     public bool TrimText { get; set; } = true;

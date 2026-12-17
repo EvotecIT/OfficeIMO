@@ -11,6 +11,7 @@ public enum OfficeDocumentProcessorFailureBehavior {
 }
 
 /// <summary>Execution options for an ordered document processor pipeline.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentProcessingOptions {
     /// <summary>Failure behavior. The default preserves fail-fast behavior.</summary>
     public OfficeDocumentProcessorFailureBehavior FailureBehavior { get; set; } = OfficeDocumentProcessorFailureBehavior.Throw;

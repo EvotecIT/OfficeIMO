@@ -104,13 +104,13 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets whether the content control text is bold.</summary>
         public bool Bold {
-            get => !RunProperties.WChild("b").IsNone;
+            get => RunProperties.WChild("b").OnOff() == true;
             set => ToggleRunProperty(value, "b", "bCs");
         }
 
         /// <summary>Gets or sets whether the content control text is italic.</summary>
         public bool Italic {
-            get => !RunProperties.WChild("i").IsNone;
+            get => RunProperties.WChild("i").OnOff() == true;
             set => ToggleRunProperty(value, "i", "iCs");
         }
 

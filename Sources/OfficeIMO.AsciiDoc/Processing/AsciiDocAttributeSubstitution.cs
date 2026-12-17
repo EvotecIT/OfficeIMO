@@ -11,6 +11,7 @@ public enum AsciiDocUndefinedAttributeBehavior {
 }
 
 /// <summary>Bounded attribute-reference substitution options.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocAttributeSubstitutionOptions {
     /// <summary>Maximum recursive expansion passes.</summary>
     public int MaxDepth { get; set; } = 32;

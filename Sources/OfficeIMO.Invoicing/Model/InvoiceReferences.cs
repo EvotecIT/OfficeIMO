@@ -1,6 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Invoice note and optional UNTDID 4451 subject code.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceNote {
     internal static bool HasEncodedSubject(string text) => text.Length >= 5 && text[0] == '#' && text[4] == '#' &&
         text.Substring(1, 3).All(character => character >= 'A' && character <= 'Z');
@@ -23,6 +24,7 @@ public sealed class InvoiceReference {
 }
 
 /// <summary>Service or invoice period.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoicePeriod {
     /// <summary>Inclusive start date.</summary>
     public DateTime? Start { get; set; }
@@ -31,6 +33,7 @@ public sealed class InvoicePeriod {
 }
 
 /// <summary>Supporting document, represented by a reference, external URI or embedded bytes.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceSupportingDocument {
     /// <summary>Document reference (BT-122).</summary>
     public string Reference { get; set; } = string.Empty;
@@ -47,6 +50,7 @@ public sealed class InvoiceSupportingDocument {
 }
 
 /// <summary>Delivery information separate from the buyer's legal address.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceDelivery {
     /// <summary>Recipient's name (BT-70).</summary>
     public string? Name { get; set; }

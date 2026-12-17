@@ -3,6 +3,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Invoicing.Pdf;
 
 /// <summary>Defines the colors and geometry used by the optional modern invoice presentation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoicePdfTheme {
     private double _cornerRadius = 7D;
 

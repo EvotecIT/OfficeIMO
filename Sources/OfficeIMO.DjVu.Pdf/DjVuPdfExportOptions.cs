@@ -10,6 +10,7 @@ namespace OfficeIMO.DjVu.Pdf;
 /// on <see cref="PdfOptions"/> limits the selected pages. The conversion formats no culture-dependent values and reports no
 /// progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxImageBytesPerPage"/>: 32 MiB.</summary>
     public static long DefaultMaxImageBytesPerPage => 32L * 1024 * 1024;

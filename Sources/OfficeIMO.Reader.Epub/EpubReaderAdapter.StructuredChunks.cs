@@ -97,7 +97,7 @@ internal static partial class EpubReaderAdapter {
         HtmlLoadOptions conversionOptions = CreateChapterConversionOptions(kind);
         AllowEpubVirtualFileLocations(conversionOptions.UrlPolicy);
         AllowEpubVirtualFileLocations(conversionOptions.ResourceUrlPolicy);
-        htmlOptions.ConversionOptions = conversionOptions;
+        htmlOptions.LoadOptions = conversionOptions;
     }
 
     private static HtmlLoadOptions CreateChapterConversionOptions(ReaderInputKind kind) {

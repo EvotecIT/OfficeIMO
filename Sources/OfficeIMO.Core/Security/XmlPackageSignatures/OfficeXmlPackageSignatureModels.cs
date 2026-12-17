@@ -11,6 +11,7 @@ internal enum OfficeXmlPackageSignatureFormat {
 }
 
 /// <summary>Bounded creation and validation policy for ODF/EPUB XML signatures.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeXmlPackageSignatureOptions {
     /// <summary>Maximum package bytes. Defaults to 512 MiB.</summary>
     public long MaxPackageBytes { get; set; } = 512L * 1024L * 1024L;

@@ -12,6 +12,7 @@ public enum OpmlVersion {
 }
 
 /// <summary>The OPML version for <see cref="OpmlDocument.Create(OpmlCreateOptions?)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OpmlCreateOptions {
     /// <summary>The declared OPML version. Defaults to <see cref="OpmlVersion.Opml20"/>.</summary>
     public OpmlVersion Version { get; set; } = OpmlVersion.Opml20;

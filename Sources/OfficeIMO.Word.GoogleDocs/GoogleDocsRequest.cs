@@ -2,6 +2,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Base request emitted by the Google Docs batch compiler.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public abstract class GoogleDocsRequest {
         /// <summary>Initializes the provider-neutral request kind.</summary>
         protected GoogleDocsRequest(string kind) {
@@ -21,6 +22,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Inserts one paragraph block into the target Google Doc.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsInsertParagraphRequest : GoogleDocsRequest {
         /// <summary>Creates an insert-paragraph request.</summary>
         public GoogleDocsInsertParagraphRequest() : base("insertParagraph") {
@@ -33,6 +35,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Inserts one table block into the target Google Doc.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsInsertTableRequest : GoogleDocsRequest {
         /// <summary>Creates an insert-table request.</summary>
         public GoogleDocsInsertTableRequest() : base("insertTable") {
@@ -49,6 +52,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized header/footer segment payload compiled from OfficeIMO snapshot data.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsSegment {
         private readonly List<GoogleDocsRequest> _requests = new List<GoogleDocsRequest>();
 
@@ -82,6 +86,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized paragraph payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsParagraph {
         private readonly List<GoogleDocsParagraphRun> _runs = new List<GoogleDocsParagraphRun>();
         private readonly List<GoogleDocsTabStop> _tabStops = new List<GoogleDocsTabStop>();
@@ -161,6 +166,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized run payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsParagraphRun {
         /// <summary>Gets or sets the run text.</summary>
         public string Text { get; set; } = string.Empty;
@@ -195,6 +201,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized hyperlink payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsLink {
         /// <summary>Gets or sets an external link URI.</summary>
         public string? Uri { get; set; }
@@ -205,6 +212,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized inline image payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsInlineImage {
         /// <summary>Gets or sets the source image file path, when available.</summary>
         public string? FilePath { get; set; }
@@ -231,6 +239,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized footnote payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsFootnote {
         private readonly List<GoogleDocsParagraph> _paragraphs = new List<GoogleDocsParagraph>();
 
@@ -248,6 +257,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized table payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsTable {
         private readonly List<GoogleDocsTableRow> _rows = new List<GoogleDocsTableRow>();
         private readonly List<double> _columnWidthPoints = new List<double>();
@@ -286,6 +296,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized table row payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsTableRow {
         private readonly List<GoogleDocsTableCell> _cells = new List<GoogleDocsTableCell>();
 
@@ -303,6 +314,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// <summary>
     /// Normalized table cell payload used by the compiler output.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsTableCell {
         private readonly List<GoogleDocsParagraph> _paragraphs = new List<GoogleDocsParagraph>();
 
@@ -336,6 +348,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Normalized border on one table-cell side.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsTableCellBorder {
         /// <summary>Gets or sets the border style.</summary>
         public string? Style { get; set; }
@@ -346,6 +359,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Normalized border on one paragraph side.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsParagraphBorder {
         /// <summary>Gets or sets the border style.</summary>
         public string? Style { get; set; }
@@ -358,6 +372,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>A tab stop compiled from paragraph formatting.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsTabStop {
         /// <summary>Gets or sets tab alignment.</summary>
         public string? Alignment { get; set; }
@@ -368,6 +383,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Page and section layout projected from a Word section.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsSectionStyle {
         /// <summary>Gets or sets the requested page orientation.</summary>
         public string? Orientation { get; set; }

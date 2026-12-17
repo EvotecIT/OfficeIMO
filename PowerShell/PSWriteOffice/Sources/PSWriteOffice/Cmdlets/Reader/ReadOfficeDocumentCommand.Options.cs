@@ -32,7 +32,7 @@ public sealed partial class ReadOfficeDocumentCommand {
             }
             if (Bound(nameof(Range))) options.A1Range = Range;
             if (ChunkRows.HasValue) options.ChunkRows = ChunkRows.Value;
-            if (Bound(nameof(NoHeaderRow))) options.HeadersInFirstRow = !NoHeaderRow;
+            if (Bound(nameof(NoHeaderRow))) options.HasHeaderRow = !NoHeaderRow;
         }
         if (word) {
             var options = configuration.Formats.Word = OfficeReadConfiguration.Copy(configuration.Formats.Word);
@@ -41,7 +41,7 @@ public sealed partial class ReadOfficeDocumentCommand {
         }
         if (powerPoint) {
             var options = configuration.Formats.PowerPoint = OfficeReadConfiguration.Copy(configuration.Formats.PowerPoint);
-            options.IncludeNotes = !NoNotes;
+            options.IncludeSpeakerNotes = !NoNotes;
         }
         if (markdown) {
             var options = configuration.Formats.Markdown = OfficeReadConfiguration.Copy(configuration.Formats.Markdown);

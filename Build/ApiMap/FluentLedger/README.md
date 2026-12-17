@@ -30,6 +30,10 @@ but was not built for it stops the run rather than being skipped.
 The tool reuses the surface inventory's metadata loader and source matcher (`../SurfaceAnalysis`). Source is read
 only to find each member's file and line and what its body returns.
 
+## Consumer checks
+
+For each framework the ledger compiles property calls on public, non-generic classes marked `[Fluent]` and on options, requests, limits and settings classes even if a generator attribute is missing. It checks writable properties classified as `generated` with a typed value in the receiver namespace and respects explicit `[NoFluent]` exclusions. Each call must bind unambiguously and return the concrete receiver, including inherited generic extensions. The full Linux build runs this check against both release surfaces. The inventory also describes generation candidates outside these families.
+
 ## What is in scope
 
 A public class, struct or interface is an authoring receiver when it has a public settable property, or a public

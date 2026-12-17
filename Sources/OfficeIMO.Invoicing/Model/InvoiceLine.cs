@@ -1,6 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>VAT category, rate and exemption information.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceTaxCategory {
     /// <summary>UNCL 5305 category: S, Z, E, AE, K, G, O, L or M.</summary>
     public string Code { get; set; } = "S";
@@ -15,6 +16,7 @@ public sealed class InvoiceTaxCategory {
 }
 
 /// <summary>Line or document-level allowance or charge.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceAllowanceCharge {
     /// <summary>True for a charge; false for an allowance.</summary>
     public bool IsCharge { get; set; }
@@ -39,6 +41,7 @@ public sealed class InvoiceAllowanceCharge {
 }
 
 /// <summary>Product classification identifier and its list metadata.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceItemClassification {
     /// <summary>Classification value (BT-158).</summary>
     public string Value { get; set; } = string.Empty;
@@ -51,6 +54,7 @@ public sealed class InvoiceItemClassification {
 }
 
 /// <summary>Item attribute (BG-32).</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceItemAttribute {
     /// <summary>Attribute name (BT-160).</summary>
     public string Name { get; set; } = string.Empty;
@@ -61,6 +65,7 @@ public sealed class InvoiceItemAttribute {
 }
 
 /// <summary>Invoice line including item, quantity, price, adjustments and VAT.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class InvoiceLine {
     /// <summary>Line identifier (BT-126).</summary>
     public string Id { get; set; } = string.Empty;

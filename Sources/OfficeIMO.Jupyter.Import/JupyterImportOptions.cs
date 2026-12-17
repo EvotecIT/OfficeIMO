@@ -1,6 +1,7 @@
 namespace OfficeIMO.Jupyter.Import;
 
 /// <summary>Controls resource limits and caller-selected inputs for notebook import.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class JupyterImportOptions {
     /// <summary>Resource limits for the individual input and the imported notebook.</summary>
     public JupyterLoadOptions Limits { get; set; } = JupyterLoadOptions.UntrustedDefaults;

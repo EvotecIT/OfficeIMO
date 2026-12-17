@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.Jupyter;
 
 /// <summary>Controls bounded Jupyter Notebook projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderJupyterOptions {
     /// <summary>Gets or sets whether code cells are included. Default: true.</summary>
     public bool IncludeCodeCells { get; set; } = true;

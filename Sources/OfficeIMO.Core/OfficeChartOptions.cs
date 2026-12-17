@@ -1,6 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>Shared title, size and accessibility settings for an editable native chart.</summary>
+[PowerForge.Fluent.Fluent]
 public class OfficeChartOptions {
     /// <summary>Gets or sets the chart title. Null keeps the format's default title behavior.</summary>
     public string? Title { get; set; }

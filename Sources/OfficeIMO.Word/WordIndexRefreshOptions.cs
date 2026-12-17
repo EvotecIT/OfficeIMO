@@ -1,5 +1,6 @@
 namespace OfficeIMO.Word {
     /// <summary>Settings for <see cref="WordTableOfContents.RefreshIndex(WordIndexRefreshOptions?)"/>.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordIndexRefreshOptions {
         /// <summary>Gets or sets the title shown above the generated index. Defaults to <c>Index</c>.</summary>
         public string? Title { get; set; }

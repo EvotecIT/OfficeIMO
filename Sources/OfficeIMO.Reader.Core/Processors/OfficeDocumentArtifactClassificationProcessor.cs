@@ -3,6 +3,7 @@ using System.Text;
 namespace OfficeIMO.Reader;
 
 /// <summary>Options for repeated page-boundary artifact classification.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentArtifactClassificationOptions {
     /// <summary>Minimum number of distinct pages on which boundary text must repeat.</summary>
     public int MinimumPageOccurrences { get; set; } = 2;

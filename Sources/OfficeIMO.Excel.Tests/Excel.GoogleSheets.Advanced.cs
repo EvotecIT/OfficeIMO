@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests
                 Type = "CellIs",
                 Operator = "GreaterThan",
                 Formulas = new[] { "0" },
-                DifferentialFontStrike = strike
+                DifferentialFontStrikethrough = strike
             });
 
             GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);

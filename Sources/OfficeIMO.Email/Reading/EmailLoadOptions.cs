@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Resource limits, content storage and preservation settings for loading one email artifact.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class EmailLoadOptions {
     internal static EmailLoadOptions Defaults { get; } = new EmailLoadOptions();
 

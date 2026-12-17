@@ -25,10 +25,10 @@ internal static partial class OpenDocumentReaderAdapter {
             int columnCount = (int)Math.Min(sourceColumns, MaxTableColumns);
             long headerRow = range.FirstRow;
             string[] columns = Enumerable.Range(0, columnCount).Select(index => {
-                string value = formatOptions.HeadersInFirstRow ? budget.Read(sheet.GetValue(headerRow, range.FirstColumn + index).ToString()) : string.Empty;
+                string value = formatOptions.HasHeaderRow ? budget.Read(sheet.GetValue(headerRow, range.FirstColumn + index).ToString()) : string.Empty;
                 return value.Length == 0 ? "Column " + (index + 1).ToString(CultureInfo.InvariantCulture) : value;
             }).ToArray();
-            long dataStart = checked(range.FirstRow + (formatOptions.HeadersInFirstRow ? 1 : 0));
+            long dataStart = checked(range.FirstRow + (formatOptions.HasHeaderRow ? 1 : 0));
             long availableDataRows = Math.Max(0, checked(range.LastRow - dataStart + 1));
             int emittedRows = (int)Math.Min(availableDataRows, maxRows);
             var rows = new List<IReadOnlyList<string>>(emittedRows);

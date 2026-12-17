@@ -68,13 +68,11 @@ public sealed class OdfStyle {
     }
     /// <summary>True when text underline is explicitly enabled by this style.</summary>
     public bool? Underline {
-        get => ReadDecorationToggle(TextProperties,
-            OdfNamespaces.Style + "text-underline-style",
-            OdfNamespaces.Style + "text-underline-type");
-        set => WriteDecorationToggle(
-            OdfNamespaces.Style + "text-underline-style",
-            OdfNamespaces.Style + "text-underline-type",
-            value);
+        get => UnderlineStyle is { } style ? style != OfficeTextDecorationStyle.None : null;
+        set {
+            if (value != true || Underline != true)
+                WriteDecoration("underline", value switch { true => OfficeTextDecorationStyle.Single, false => OfficeTextDecorationStyle.None, null => null });
+        }
     }
     /// <summary>Explicit native ODF underline line style.</summary>
     internal OdfTextDecorationStyle? NativeUnderlineStyle {
@@ -102,13 +100,11 @@ public sealed class OdfStyle {
         TextProperties, OdfNamespaces.Style + "text-underline-style");
     /// <summary>True when text strike-through is explicitly enabled by this style.</summary>
     public bool? Strikethrough {
-        get => ReadDecorationToggle(TextProperties,
-            OdfNamespaces.Style + "text-line-through-style",
-            OdfNamespaces.Style + "text-line-through-type");
-        set => WriteDecorationToggle(
-            OdfNamespaces.Style + "text-line-through-style",
-            OdfNamespaces.Style + "text-line-through-type",
-            value);
+        get => StrikethroughStyle is { } style ? style != OfficeTextDecorationStyle.None : null;
+        set {
+            if (value != true || Strikethrough != true)
+                WriteDecoration("line-through", value switch { true => OfficeTextDecorationStyle.Single, false => OfficeTextDecorationStyle.None, null => null });
+        }
     }
     /// <summary>Explicit native ODF line-through style.</summary>
     internal OdfTextDecorationStyle? NativeLineThroughStyle {
@@ -395,15 +391,6 @@ public sealed class OdfStyle {
         SetAttribute(element, attribute, value.HasValue ? (value.Value ? trueValue : falseValue) : null);
     }
 
-    private static bool? ReadDecorationToggle(XElement? element, XName styleAttribute, XName typeAttribute) {
-        string? style = (string?)element?.Attribute(styleAttribute);
-        string? type = (string?)element?.Attribute(typeAttribute);
-        if (style == null && type == null) return null;
-        if (string.Equals(style, "none", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(type, "none", StringComparison.OrdinalIgnoreCase)) return false;
-        return true;
-    }
-
     private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind) {
         string? Attribute(string suffix) => ((string?)properties?.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix)))?.Trim().ToLowerInvariant();
         string? style = Attribute("style"), type = Attribute("type"), width = Attribute("width"), mode = Attribute("mode");
@@ -544,16 +531,6 @@ public sealed class OdfStyle {
         OfficeTextCase.Capitalize => "capitalize",
         _ => throw new ArgumentOutOfRangeException(nameof(value))
     };
-
-    private void WriteDecorationToggle(XName styleAttribute, XName typeAttribute, bool? value) {
-        XElement properties = GetProperties(OdfNamespaces.Style + "text-properties");
-        SetAttribute(properties, styleAttribute, value.HasValue ? (value.Value ? "solid" : "none") : null);
-        if (value == false) {
-            SetAttribute(properties, typeAttribute, "none");
-        } else if (value == true && string.Equals((string?)properties.Attribute(typeAttribute), "none", StringComparison.OrdinalIgnoreCase)) {
-            SetAttribute(properties, typeAttribute, "single");
-        }
-    }
 
     private static OdfLength? ReadLength(XElement? element, XName attribute) {
         string? value = (string?)element?.Attribute(attribute);

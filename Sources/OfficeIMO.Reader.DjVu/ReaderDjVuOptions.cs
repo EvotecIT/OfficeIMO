@@ -13,9 +13,10 @@ public enum ReaderDjVuImageMode {
 }
 
 /// <summary>Native DjVu limits and optional page images, snapshotted when the handler is registered.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderDjVuOptions {
     /// <summary>Owned document limits and explicit indirect component resolver.</summary>
-    public DjVuLoadOptions ReadOptions { get; set; } = new DjVuLoadOptions();
+    public DjVuLoadOptions LoadOptions { get; set; } = new DjVuLoadOptions();
     /// <summary>Page-image policy. Text-only ingestion is the default.</summary>
     public ReaderDjVuImageMode ImageMode { get; set; }
     /// <summary>One-based source pages in requested output order. Null selects all pages; duplicates are rejected.</summary>
@@ -31,7 +32,7 @@ public sealed class ReaderDjVuOptions {
     /// <summary>Creates an independent, validated settings snapshot.</summary>
     public ReaderDjVuOptions Clone() {
         var copy = (ReaderDjVuOptions)MemberwiseClone();
-        copy.ReadOptions = (ReadOptions ?? throw new ArgumentNullException(nameof(ReadOptions))).Clone();
+        copy.LoadOptions = (LoadOptions ?? throw new ArgumentNullException(nameof(LoadOptions))).Clone();
         copy.RenderOptions = (RenderOptions ?? throw new ArgumentNullException(nameof(RenderOptions))).Clone();
         copy.PageNumbers = PageNumbers == null ? null : Array.AsReadOnly(PageNumbers.ToArray());
         if (!Enum.IsDefined(typeof(ReaderDjVuImageMode), ImageMode)) throw new ArgumentOutOfRangeException(nameof(ImageMode));

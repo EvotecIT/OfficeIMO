@@ -10,17 +10,17 @@ internal static partial class OpmlReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, reader.MaxInputBytes);
         ReaderOpmlOptions adapter = ReaderOpmlOptionsCloner.Clone(opmlOptions);
-        ApplyReaderLimit(adapter.ReadOptions, reader.MaxInputBytes);
+        ApplyReaderLimit(adapter.LoadOptions, reader.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        return Build(OpmlDocument.Load(path, adapter.ReadOptions, cancellationToken), path, reader, adapter, cancellationToken).ToArray();
+        return Build(OpmlDocument.Load(path, adapter.LoadOptions, cancellationToken), path, reader, adapter, cancellationToken).ToArray();
     }
 
     internal static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderOpmlOptions? opmlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderOpmlOptions adapter = ReaderOpmlOptionsCloner.Clone(opmlOptions);
-        ApplyReaderLimit(adapter.ReadOptions, reader.MaxInputBytes);
-        return Build(OpmlDocument.Load(stream, adapter.ReadOptions, cancellationToken), string.IsNullOrWhiteSpace(sourceName) ? "document.opml" : sourceName!, reader, adapter, cancellationToken).ToArray();
+        ApplyReaderLimit(adapter.LoadOptions, reader.MaxInputBytes);
+        return Build(OpmlDocument.Load(stream, adapter.LoadOptions, cancellationToken), string.IsNullOrWhiteSpace(sourceName) ? "document.opml" : sourceName!, reader, adapter, cancellationToken).ToArray();
     }
 
     internal static IEnumerable<ReaderChunk> Read(OpmlDocument document, string sourceName = "document.opml", ReaderOptions? readerOptions = null, ReaderOpmlOptions? opmlOptions = null, CancellationToken cancellationToken = default) =>

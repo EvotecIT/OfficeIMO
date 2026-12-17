@@ -61,6 +61,7 @@ public sealed class OcrEngineCapabilities {
 /// One engine-neutral recognition request. Document formats map their source objects into this contract without
 /// making OCR providers depend on Reader, PDF, Word, Excel, PowerPoint, or another format package.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OcrRequest {
     /// <summary>Requested operation. Existing callers and providers default to text recognition.</summary>
     public OcrOperation Operation { get; set; }

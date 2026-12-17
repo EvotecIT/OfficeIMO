@@ -27,6 +27,7 @@ public enum LegacyInertContentKind {
 }
 
 /// <summary>Hard resource limits shared by managed legacy importers.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LegacyImportLimits {
     // The source size cap. Callers set it through MaxInputBytes on the format's load or import options,
     // which copies it here for the readers.

@@ -11,3 +11,14 @@ OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxXmlCharacters.get -> long
 OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxXmlCharacters.set -> void
 OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.OnReport.set -> void
+OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptionsFluent
+static OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent.Configure(this OfficeIMO.Reporting.Rdl.RdlExportOptions! rdlExportOptions, System.Action<OfficeIMO.Reporting.Rdl.RdlExportOptions!>! configure) -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+static OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent.FileConflict(this OfficeIMO.Reporting.Rdl.RdlExportOptions! rdlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+static OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent.LossPolicy(this OfficeIMO.Reporting.Rdl.RdlExportOptions! rdlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+static OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Reporting.Rdl.RdlExportOptions! rdlExportOptions, long value) -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+static OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent.Package(this OfficeIMO.Reporting.Rdl.RdlExportOptions! rdlExportOptions, bool value = true) -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+static OfficeIMO.Reporting.Rdl.RdlExportOptionsFluent.Progress(this OfficeIMO.Reporting.Rdl.RdlExportOptions! rdlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Reporting.Rdl.RdlExportOptions!
+static OfficeIMO.Reporting.Rdl.RdlReportLoadOptionsFluent.Configure(this OfficeIMO.Reporting.Rdl.RdlReportLoadOptions! rdlReportLoadOptions, System.Action<OfficeIMO.Reporting.Rdl.RdlReportLoadOptions!>! configure) -> OfficeIMO.Reporting.Rdl.RdlReportLoadOptions!
+static OfficeIMO.Reporting.Rdl.RdlReportLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Reporting.Rdl.RdlReportLoadOptions! rdlReportLoadOptions, long value) -> OfficeIMO.Reporting.Rdl.RdlReportLoadOptions!
+static OfficeIMO.Reporting.Rdl.RdlReportLoadOptionsFluent.MaxXmlCharacters(this OfficeIMO.Reporting.Rdl.RdlReportLoadOptions! rdlReportLoadOptions, long value) -> OfficeIMO.Reporting.Rdl.RdlReportLoadOptions!

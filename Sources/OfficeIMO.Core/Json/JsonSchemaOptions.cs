@@ -15,6 +15,7 @@ public enum JsonSchemaDraft : byte {
 /// The limits bound the work an untrusted schema or document can cause. Every limit reached is reported as a finding,
 /// so a result is never silently incomplete.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class JsonSchemaOptions {
     private int _maxErrors = 100;
     private int _maxDepth = 256;

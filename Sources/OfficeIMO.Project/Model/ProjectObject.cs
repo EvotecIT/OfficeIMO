@@ -37,6 +37,7 @@ public abstract class ProjectObject {
 }
 
 /// <summary>An entity whose stable UID is separate from its display position.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract class ProjectEntity : ProjectObject {
     internal ProjectEntity(ProjectDocument document, int uid) : base(document) { Uid = uid; }
     /// <summary>Stable identity used by relationships; not renumbered during save.</summary>
@@ -47,6 +48,7 @@ public abstract class ProjectEntity : ProjectObject {
 }
 
 /// <summary>A named task, resource, or calendar with a stable identity.</summary>
+[PowerForge.Fluent.Fluent]
 public abstract class ProjectNamedEntity : ProjectEntity {
     internal ProjectNamedEntity(ProjectDocument document, int uid) : base(document, uid) { }
     private string? _name;

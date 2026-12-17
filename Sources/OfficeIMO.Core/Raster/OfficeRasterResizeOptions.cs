@@ -2,6 +2,7 @@ namespace OfficeIMO.Drawing {
     /// <summary>How <see cref="OfficeRasterImage.Resize"/> fits and samples the image.</summary>
     /// <remarks>Stretch returns the requested size, Contain fits inside it without padding, and Cover fills it and crops the overflow evenly.
     /// Settings are read when the resize starts; later changes do not affect it.</remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class OfficeRasterResizeOptions {
         /// <summary>Requested width or width bound; set by the resize call.</summary>
         internal int? Width { get; set; }

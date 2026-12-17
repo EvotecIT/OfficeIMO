@@ -17,6 +17,7 @@ namespace OfficeIMO;
 /// network response, stops where it is.
 /// </para>
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public abstract class OfficeOutputOptions {
     /// <summary>Default for <see cref="MaxOutputBytes"/>: 1 GiB.</summary>
     public static long DefaultMaxOutputBytes => 1024L * 1024L * 1024L;

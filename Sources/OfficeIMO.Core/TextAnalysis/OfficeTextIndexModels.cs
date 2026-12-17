@@ -1,6 +1,7 @@
 namespace OfficeIMO.TextAnalysis;
 
 /// <summary>Ranking, analysis and resource limits for an <see cref="OfficeTextIndex"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeTextIndexOptions {
     /// <summary>BM25 term-frequency saturation. Must be zero or more. Default: 1.2.</summary>
     public double K1 { get; set; } = 1.2;
@@ -31,6 +32,7 @@ public sealed class OfficeTextIndexOptions {
 }
 
 /// <summary>Per-query limits and output settings for <see cref="OfficeTextIndex"/> searches.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeTextIndexSearchOptions {
     /// <summary>Operator between adjacent clauses when query text is parsed. Default: <see cref="OfficeTextQueryOperator.And"/>.</summary>
     public OfficeTextQueryOperator DefaultOperator { get; set; } = OfficeTextQueryOperator.And;

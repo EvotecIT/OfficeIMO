@@ -120,7 +120,7 @@ public sealed class OdtParagraph {
     /// <summary>Explicit or inherited underline state.</summary>
     public bool? Underline {
         get => ResolveStyleValue(style => style.Underline);
-        set => EnsureStyle().Underline = value;
+        set { if (value != true || Underline != true) EnsureStyle().Underline = value; }
     }
     /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
     public OfficeTextDecorationStyle? UnderlineStyle {
@@ -151,7 +151,7 @@ public sealed class OdtParagraph {
     /// <summary>Explicit or inherited strike-through state.</summary>
     public bool? Strikethrough {
         get => ResolveStyleValue(style => style.Strikethrough);
-        set => EnsureStyle().Strikethrough = value;
+        set { if (value != true || Strikethrough != true) EnsureStyle().Strikethrough = value; }
     }
     /// <summary>Explicit or inherited native line-through style.</summary>
     internal OdfTextDecorationStyle? NativeLineThroughStyle {
@@ -224,9 +224,9 @@ public sealed class OdtParagraph {
 
     /// <summary>Explicit or inherited horizontal paragraph alignment.</summary>
     public OfficeAlignment? Alignment {
-        get => ParseAlignment(ResolveStyleValue(style => style.TextAlign));
+        get => OdfAlignment.ParseAlignment(ResolveStyleValue(style => style.TextAlign));
         set {
-            string? token = FormatAlignment(value);
+            string? token = OdfAlignment.FormatAlignment(value);
             EnsureStyle().TextAlign = token;
         }
     }
@@ -466,30 +466,6 @@ public sealed class OdtParagraph {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
     }
 
-    private static OfficeAlignment? ParseAlignment(string? value) {
-        switch (value?.ToLowerInvariant()) {
-            case "start": return OfficeAlignment.Start;
-            case "left": return OfficeAlignment.Left;
-            case "center": return OfficeAlignment.Center;
-            case "right": return OfficeAlignment.Right;
-            case "end": return OfficeAlignment.End;
-            case "justify": return OfficeAlignment.Justify;
-            default: return null;
-        }
-    }
-
-    private static string? FormatAlignment(OfficeAlignment? value) {
-        switch (value) {
-            case OfficeAlignment.Start: return "start";
-            case OfficeAlignment.Left: return "left";
-            case OfficeAlignment.Center: return "center";
-            case OfficeAlignment.Right: return "right";
-            case OfficeAlignment.End: return "end";
-            case OfficeAlignment.Justify: return "justify";
-            case null: return null;
-            default: throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported OpenDocument paragraph alignment.");
-        }
-    }
 
     private void Dirty() => _document.MarkPartDirty(_partPath);
 }

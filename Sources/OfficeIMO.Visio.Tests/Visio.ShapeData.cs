@@ -175,7 +175,8 @@ namespace OfficeIMO.Tests {
             schema.ApplyTo(server);
             page.SelectShapes(shape => shape.Text == "API").ShapeData(schema);
             VisioConnector connector = page.AddConnector(server, api, ConnectorKind.Dynamic);
-            page.SelectConnectors(current => current == connector).ShapeData(schema, overwriteValues: true);
+            page.SelectConnectors(current => current == connector).ShapeData(schema, overwriteValues: true)
+                .ShapeData("Port", "443", "Service port", VisioShapeDataType.Number, "TCP port", "0");
 
             Assert.Equal("Operations", server.GetShapeDataValue("Owner"));
             Assert.Equal("Unassigned", api.GetShapeDataValue("Owner"));
@@ -204,6 +205,11 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Operations", loadedServer.GetShapeDataValue("Owner"));
             Assert.Equal("High", loadedApi.GetShapeDataValue("Risk"));
             Assert.Equal("Medium", loadedConnector.GetShapeDataValue("Risk"));
+            var port = loadedConnector.FindShapeData("Port")!;
+            Assert.Equal("443", port.Value);
+            Assert.Equal(VisioShapeDataType.Number, port.Type);
+            Assert.Equal("TCP port", port.Prompt);
+            Assert.Null(loadedServer.FindShapeData("Port"));
             Assert.Equal("Low;Medium;High", loadedServer.FindShapeData("Risk")!.Format);
             Assert.Equal("020", loadedServer.FindShapeData("Risk")!.SortKey);
             Assert.True(loadedServer.FindShapeData("Risk")!.Verify);

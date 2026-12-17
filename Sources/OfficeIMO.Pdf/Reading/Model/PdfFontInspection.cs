@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Controls bounded inspection of font resources declared by PDF pages and nested Form XObjects.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfFontInspectionOptions {
     /// <summary>
     /// Parses bounded embedded OpenType and TrueType programs into

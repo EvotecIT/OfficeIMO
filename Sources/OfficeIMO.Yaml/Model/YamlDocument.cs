@@ -11,6 +11,7 @@ namespace OfficeIMO.Yaml;
 /// <para>Loading enforces the limits in <see cref="YamlLoadOptions"/>, including the alias-expansion bound that stops
 /// "billion laughs" inputs, and resolves every alias to its anchor. Malformed input throws <see cref="YamlException"/>.</para>
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed partial class YamlDocument : IDisposable {
     internal readonly string _source;
     internal readonly YamlTextEncoding _encoding;

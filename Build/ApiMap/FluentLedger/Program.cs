@@ -53,7 +53,9 @@ using (var process = Process.Start(start) ?? throw new InvalidOperationException
     var counts = new List<string>();
     foreach (string framework in frameworks) {
         var ledger = new Ledger(config, source);
-        var rows = ledger.Build(new MetadataCatalog(root, config.Packages.Where(package => ReleaseScope.Targets(root, package, framework)).ToArray(), framework), framework);
+        var catalog = new MetadataCatalog(root, config.Packages.Where(package => ReleaseScope.Targets(root, package, framework)).ToArray(), framework);
+        var rows = ledger.Build(catalog, framework);
+        Console.WriteLine($"{framework}: {FluentCallContracts.Verify(catalog, rows, framework)} verified fluent authoring calls");
         counts.Add($"{framework}: {ledger.PublicTypes} public types, {ledger.Receivers} authoring receivers, {rows.Count} members");
         foreach (var row in rows) {
             var key = (row.Id, row.Receiver);

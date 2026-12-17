@@ -2,6 +2,7 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Finite limits and settings for reading an archive: opening it, reading members from it and, through
 /// <see cref="ArchiveExtractionOptions"/>, extracting it.</summary>
+[PowerForge.Fluent.Fluent]
 public class ArchiveReaderOptions {
     /// <summary>The archive's file name, used when a stream carries no name of its own. A .br or .tar.br name selects Brotli,
     /// a .lzma name selects LZMA-alone, and a single compressed file is extracted under this name without its compression

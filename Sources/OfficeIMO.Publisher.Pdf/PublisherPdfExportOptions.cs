@@ -7,6 +7,7 @@ namespace OfficeIMO.Publisher.Pdf;
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written PDF. The conversion formats no culture-dependent values
 /// and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PublisherPdfExportOptions : OfficeOutputOptions {
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions();
 

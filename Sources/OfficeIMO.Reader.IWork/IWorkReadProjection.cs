@@ -42,7 +42,7 @@ internal sealed partial class IWorkReadProjection {
         _readerOptions = readerOptions;
         _options = options;
         _cancellationToken = cancellationToken;
-        _projectionBudget = new IWorkProjectionBudget((options.ReadOptions ?? new IWorkLoadOptions()).Snapshot());
+        _projectionBudget = new IWorkProjectionBudget((options.LoadOptions ?? new IWorkLoadOptions()).Snapshot());
     }
 
     internal void AddNumbers(IWorkNumbersProjection source) {

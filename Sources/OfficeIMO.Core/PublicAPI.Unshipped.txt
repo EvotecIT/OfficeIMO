@@ -3472,3 +3472,656 @@ OfficeIMO.IOfficeStagingGuard.EnsureStagingDirectoryAllowedAsync(string! directo
 OfficeIMO.Drawing.OfficeDrawingText.OfficeDrawingText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.OfficeTextVerticalAlignment.Top, double rotationDegrees = 0, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeIMO.Drawing.OfficeTextPadding? padding = null, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextBaseline baseline = OfficeIMO.OfficeTextBaseline.Normal) -> void
 OfficeIMO.Drawing.OfficeRichTextRun.OfficeRichTextRun(string? text, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color, bool bold = false, bool italic = false, bool underline = false, string? fontFamily = null, bool strikethrough = false, OfficeIMO.OfficeColor? backgroundColor = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextBaseline baseline = OfficeIMO.OfficeTextBaseline.Normal, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null) -> void
 OfficeIMO.Drawing.OfficeRichTextRun.WithAutomaticPairKerningThreshold(double? threshold) -> OfficeIMO.Drawing.OfficeRichTextRun!
+OfficeIMO.ContentSafety.OfficeContentCleanupOptionsFluent
+OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent
+OfficeIMO.Data.CollectionColumnMappingFluent
+OfficeIMO.Data.ObjectFlattenerOptionsFluent
+OfficeIMO.Data.OfficeTableReadRequestFluent
+OfficeIMO.Data.ParallelRowMappingOptionsFluent
+OfficeIMO.Data.RowMappingColumnOptionsExtensions
+OfficeIMO.Data.RowMappingColumnOptionsFluent
+OfficeIMO.Diff.OfficeChangeSetOptionsFluent
+OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent
+OfficeIMO.Diff.OfficeDiffOptionsFluent
+OfficeIMO.DocumentCreateOptionsFluent
+OfficeIMO.DocumentLoadOptionsFluent
+OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent
+OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent
+OfficeIMO.Drawing.OfficeDrawingQualityOptionsFluent
+OfficeIMO.Drawing.OfficeFontFaceCollectionFluent
+OfficeIMO.Drawing.OfficeIccRasterConversionOptionsFluent
+OfficeIMO.Drawing.OfficeImageEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeImageMetadataFluent
+OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent
+OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent
+OfficeIMO.Drawing.OfficeInkRenderOptionsFluent
+OfficeIMO.Drawing.OfficeInkStrokeFluent
+OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeMathRenderOptionsFluent
+OfficeIMO.Drawing.OfficePngEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent
+OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent
+OfficeIMO.Drawing.OfficeRasterTextOptionsFluent
+OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent
+OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent
+OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent
+OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent
+OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent
+OfficeIMO.Entities.EntityFinderOptionsFluent
+OfficeIMO.Entities.EntityMaskOptionsFluent
+OfficeIMO.Json.JsonSchemaOptionsFluent
+OfficeIMO.Legacy.LegacyImportLimitsFluent
+OfficeIMO.OfficeChartImageExportOptionsFluent
+OfficeIMO.OfficeChartOptionsFluent
+OfficeIMO.OfficeChartRenderOptionsFluent
+OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent
+OfficeIMO.OfficeHiddenDataOptionsFluent
+OfficeIMO.OfficeImageExportOptionsFluent
+OfficeIMO.OfficeImageSourcePolicyFluent
+OfficeIMO.OfficeOpenXmlPackageOptionsFluent
+OfficeIMO.OfficeOperationLimitsFluent
+OfficeIMO.OfficeOutputOptionsFluent
+OfficeIMO.OfficePackageSecurityOptionsFluent
+OfficeIMO.OfficeRemoteLoadOptionsFluent
+OfficeIMO.OfficeTableOptionsFluent
+OfficeIMO.OfficeTextSearchOptionsFluent
+OfficeIMO.OfficeVbaEditOptionsFluent
+OfficeIMO.OfficeVbaReadOptionsFluent
+OfficeIMO.Provenance.OfficeProvenanceAssessmentOptionsFluent
+OfficeIMO.Provenance.OfficeProvenanceOptionsFluent
+OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent
+OfficeIMO.Provenance.OfficeProvenanceSigningOptionsFluent
+OfficeIMO.Provenance.OfficeProvenanceTransformationOptionsFluent
+OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent
+OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent
+OfficeIMO.Security.CertificateValidationOptionsFluent
+OfficeIMO.Security.CmsEnvelopeOptionsFluent
+OfficeIMO.Security.CmsSigningOptionsFluent
+OfficeIMO.Security.CmsVerificationOptionsFluent
+OfficeIMO.Security.OfficeOpenPgpOptionsFluent
+OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent
+OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent
+OfficeIMO.Security.OfficePackageSigningOptionsFluent
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent
+OfficeIMO.Security.OfficeVbaSigningOptionsFluent
+OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent
+OfficeIMO.Security.XmlDigitalSignatureCreationRequestFluent
+OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent
+OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptionsFluent
+OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent
+OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent
+static OfficeIMO.ContentSafety.OfficeContentCleanupOptionsFluent.Inspection(this OfficeIMO.ContentSafety.OfficeContentCleanupOptions! officeContentCleanupOptions, OfficeIMO.ContentSafety.OfficeContentSafetyOptions! value) -> OfficeIMO.ContentSafety.OfficeContentCleanupOptions!
+static OfficeIMO.ContentSafety.OfficeContentCleanupOptionsFluent.Inspection(this OfficeIMO.ContentSafety.OfficeContentCleanupOptions! officeContentCleanupOptions, System.Action<OfficeIMO.ContentSafety.OfficeContentSafetyOptions!>! configure) -> OfficeIMO.ContentSafety.OfficeContentCleanupOptions!
+static OfficeIMO.ContentSafety.OfficeContentCleanupOptionsFluent.SignatureMutationPolicy(this OfficeIMO.ContentSafety.OfficeContentCleanupOptions! officeContentCleanupOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.ContentSafety.OfficeContentCleanupOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.DetectInstructionLikeText(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, bool value = true) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.IncludeNonPrimaryContent(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, bool value = true) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.IncludeTextIntegrityEvidence(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, bool value = true) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaxCharacters(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, int value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaxExpandedPackageBytes(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, long value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaxFindings(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, int value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaxInputBytes(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, long value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaxPackageEntries(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, int value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaxPreviewCharacters(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, int value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MaximumTinyFontSize(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.ContentSafety.OfficeContentSafetyOptionsFluent.MinimumVisibleContrastRatio(this OfficeIMO.ContentSafety.OfficeContentSafetyOptions! officeContentSafetyOptions, double value) -> OfficeIMO.ContentSafety.OfficeContentSafetyOptions!
+static OfficeIMO.Data.CollectionColumnMappingFluent.HeaderPrefix(this OfficeIMO.Data.CollectionColumnMapping! collectionColumnMapping, string? value) -> OfficeIMO.Data.CollectionColumnMapping!
+static OfficeIMO.Data.CollectionColumnMappingFluent.KeyProperty(this OfficeIMO.Data.CollectionColumnMapping! collectionColumnMapping, string! value) -> OfficeIMO.Data.CollectionColumnMapping!
+static OfficeIMO.Data.CollectionColumnMappingFluent.ValueProperty(this OfficeIMO.Data.CollectionColumnMapping! collectionColumnMapping, string! value) -> OfficeIMO.Data.CollectionColumnMapping!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.CollectionJoinWith(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.CollectionMode(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, OfficeIMO.Data.CollectionMode value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.Columns(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]? value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.DictionaryEntryJoinWith(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.DictionaryKeyValueSeparator(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.ExcludeProperties(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.ExpandProperties(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.ExpandProperty(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string! item) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.HeaderCase(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, OfficeIMO.Data.HeaderCase value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.HeaderPrefixTrimPaths(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.Ignore(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.IncludeFullObjects(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, bool value = true) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.IncludeProperties(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.MaxCells(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, long value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.MaxCollectionItems(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, int value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.MaxColumns(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, int value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.MaxDepth(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, int value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.MaxRows(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, int value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.NullPolicy(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, OfficeIMO.Data.NullPolicy value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.PinnedFirst(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.ObjectFlattenerOptionsFluent.PinnedLast(this OfficeIMO.Data.ObjectFlattenerOptions! objectFlattenerOptions, string![]! value) -> OfficeIMO.Data.ObjectFlattenerOptions!
+static OfficeIMO.Data.OfficeTableReadRequestFluent.HasHeaderRow(this OfficeIMO.Data.OfficeTableReadRequest! officeTableReadRequest, bool value = true) -> OfficeIMO.Data.OfficeTableReadRequest!
+static OfficeIMO.Data.OfficeTableReadRequestFluent.InferTypes(this OfficeIMO.Data.OfficeTableReadRequest! officeTableReadRequest, bool value = true) -> OfficeIMO.Data.OfficeTableReadRequest!
+static OfficeIMO.Data.OfficeTableReadRequestFluent.Range(this OfficeIMO.Data.OfficeTableReadRequest! officeTableReadRequest, string? value) -> OfficeIMO.Data.OfficeTableReadRequest!
+static OfficeIMO.Data.OfficeTableReadRequestFluent.Table(this OfficeIMO.Data.OfficeTableReadRequest! officeTableReadRequest, string? value) -> OfficeIMO.Data.OfficeTableReadRequest!
+static OfficeIMO.Data.ParallelRowMappingOptionsFluent.BatchSize(this OfficeIMO.Data.ParallelRowMappingOptions! parallelRowMappingOptions, int? value) -> OfficeIMO.Data.ParallelRowMappingOptions!
+static OfficeIMO.Data.ParallelRowMappingOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Data.ParallelRowMappingOptions! parallelRowMappingOptions, int? value) -> OfficeIMO.Data.ParallelRowMappingOptions!
+static OfficeIMO.Data.RowMappingColumnOptionsExtensions.Culture(this OfficeIMO.Data.RowMappingColumnOptions! options, System.Globalization.CultureInfo? value) -> OfficeIMO.Data.RowMappingColumnOptions!
+static OfficeIMO.Data.RowMappingColumnOptionsFluent.Configure(this OfficeIMO.Data.RowMappingColumnOptions! rowMappingColumnOptions, System.Action<OfficeIMO.Data.RowMappingColumnOptions!>! configure) -> OfficeIMO.Data.RowMappingColumnOptions!
+static OfficeIMO.Data.RowMappingColumnOptionsFluent.DateTimeFormats(this OfficeIMO.Data.RowMappingColumnOptions! rowMappingColumnOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Data.RowMappingColumnOptions!
+static OfficeIMO.Data.RowMappingColumnOptionsFluent.Optional(this OfficeIMO.Data.RowMappingColumnOptions! rowMappingColumnOptions, bool value = true) -> OfficeIMO.Data.RowMappingColumnOptions!
+static OfficeIMO.Diff.OfficeChangeSetOptionsFluent.Configure(this OfficeIMO.Diff.OfficeChangeSetOptions! officeChangeSetOptions, System.Action<OfficeIMO.Diff.OfficeChangeSetOptions!>! configure) -> OfficeIMO.Diff.OfficeChangeSetOptions!
+static OfficeIMO.Diff.OfficeChangeSetOptionsFluent.DetectMoves(this OfficeIMO.Diff.OfficeChangeSetOptions! officeChangeSetOptions, bool value = true) -> OfficeIMO.Diff.OfficeChangeSetOptions!
+static OfficeIMO.Diff.OfficeChangeSetOptionsFluent.IncludeWhitespaceOnlyChanges(this OfficeIMO.Diff.OfficeChangeSetOptions! officeChangeSetOptions, bool value = true) -> OfficeIMO.Diff.OfficeChangeSetOptions!
+static OfficeIMO.Diff.OfficeChangeSetOptionsFluent.MinimumMoveLength(this OfficeIMO.Diff.OfficeChangeSetOptions! officeChangeSetOptions, int value) -> OfficeIMO.Diff.OfficeChangeSetOptions!
+static OfficeIMO.Diff.OfficeChangeSetOptionsFluent.NewSource(this OfficeIMO.Diff.OfficeChangeSetOptions! officeChangeSetOptions, string? value) -> OfficeIMO.Diff.OfficeChangeSetOptions!
+static OfficeIMO.Diff.OfficeChangeSetOptionsFluent.OldSource(this OfficeIMO.Diff.OfficeChangeSetOptions! officeChangeSetOptions, string? value) -> OfficeIMO.Diff.OfficeChangeSetOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.Changes(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, OfficeIMO.Diff.OfficeChangeSet? value) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.ContextLines(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, int value) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.DiffOptions(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, OfficeIMO.Diff.OfficeDiffOptions? value) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.DiffOptions(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, System.Action<OfficeIMO.Diff.OfficeDiffOptions!>! configure) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.NewTitle(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, string! value) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.OldTitle(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, string! value) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent.Title(this OfficeIMO.Diff.OfficeDiffHtmlOptions! officeDiffHtmlOptions, string! value) -> OfficeIMO.Diff.OfficeDiffHtmlOptions!
+static OfficeIMO.Diff.OfficeDiffOptionsFluent.Algorithm(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, OfficeIMO.Diff.OfficeDiffAlgorithm value) -> OfficeIMO.Diff.OfficeDiffOptions!
+static OfficeIMO.Diff.OfficeDiffOptionsFluent.IgnoreCase(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, bool value = true) -> OfficeIMO.Diff.OfficeDiffOptions!
+static OfficeIMO.Diff.OfficeDiffOptionsFluent.IgnoreWhitespace(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, bool value = true) -> OfficeIMO.Diff.OfficeDiffOptions!
+static OfficeIMO.Diff.OfficeDiffOptionsFluent.MaxWorkUnits(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, long value) -> OfficeIMO.Diff.OfficeDiffOptions!
+static OfficeIMO.Diff.OfficeDiffOptionsFluent.SemanticCleanup(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, bool value = true) -> OfficeIMO.Diff.OfficeDiffOptions!
+static OfficeIMO.Diff.OfficeDiffOptionsFluent.Timeout(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, System.TimeSpan? value) -> OfficeIMO.Diff.OfficeDiffOptions!
+static OfficeIMO.DocumentCreateOptionsFluent.PersistenceMode<TSelf>(this TSelf! documentCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> TSelf!
+static OfficeIMO.DocumentLoadOptionsFluent.AccessMode<TSelf>(this TSelf! documentLoadOptions, OfficeIMO.DocumentAccessMode value) -> TSelf!
+static OfficeIMO.DocumentLoadOptionsFluent.Configure<TSelf>(this TSelf! documentLoadOptions, System.Action<TSelf!>! configure) -> TSelf!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.AltText(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, string? value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.AltTextTitle(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, string? value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.BehindContent(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, bool value = true) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.ClipPath(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, OfficeIMO.Drawing.OfficeClipPath? value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.ClipX(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, double value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.ClipY(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, double value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.Decorative(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, bool value = true) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.Interpolate(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, bool value = true) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.Opacity(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, double value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
+static OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent.MaxCommands(this OfficeIMO.Drawing.OfficeDrawingPortableOptions! officeDrawingPortableOptions, int value) -> OfficeIMO.Drawing.OfficeDrawingPortableOptions!
+static OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent.MaxDepth(this OfficeIMO.Drawing.OfficeDrawingPortableOptions! officeDrawingPortableOptions, int value) -> OfficeIMO.Drawing.OfficeDrawingPortableOptions!
+static OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent.MaxElements(this OfficeIMO.Drawing.OfficeDrawingPortableOptions! officeDrawingPortableOptions, int value) -> OfficeIMO.Drawing.OfficeDrawingPortableOptions!
+static OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent.MaxJsonCharacters(this OfficeIMO.Drawing.OfficeDrawingPortableOptions! officeDrawingPortableOptions, int value) -> OfficeIMO.Drawing.OfficeDrawingPortableOptions!
+static OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent.MaxTextCharacters(this OfficeIMO.Drawing.OfficeDrawingPortableOptions! officeDrawingPortableOptions, int value) -> OfficeIMO.Drawing.OfficeDrawingPortableOptions!
+static OfficeIMO.Drawing.OfficeDrawingQualityOptionsFluent.BoundsTolerance(this OfficeIMO.Drawing.OfficeDrawingQualityOptions! officeDrawingQualityOptions, double value) -> OfficeIMO.Drawing.OfficeDrawingQualityOptions!
+static OfficeIMO.Drawing.OfficeDrawingQualityOptionsFluent.DetectTextOverlap(this OfficeIMO.Drawing.OfficeDrawingQualityOptions! officeDrawingQualityOptions, bool value = true) -> OfficeIMO.Drawing.OfficeDrawingQualityOptions!
+static OfficeIMO.Drawing.OfficeDrawingQualityOptionsFluent.OverlapTolerance(this OfficeIMO.Drawing.OfficeDrawingQualityOptions! officeDrawingQualityOptions, double value) -> OfficeIMO.Drawing.OfficeDrawingQualityOptions!
+static OfficeIMO.Drawing.OfficeFontFaceCollectionFluent.Configure(this OfficeIMO.Drawing.OfficeFontFaceCollection! officeFontFaceCollection, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Drawing.OfficeFontFaceCollection!
+static OfficeIMO.Drawing.OfficeFontFaceCollectionFluent.FontProgramProvider(this OfficeIMO.Drawing.OfficeFontFaceCollection! officeFontFaceCollection, OfficeIMO.Drawing.IOfficeFontProgramProvider? value) -> OfficeIMO.Drawing.OfficeFontFaceCollection!
+static OfficeIMO.Drawing.OfficeIccRasterConversionOptionsFluent.MaxManagedBytes(this OfficeIMO.Drawing.OfficeIccRasterConversionOptions! officeIccRasterConversionOptions, long value) -> OfficeIMO.Drawing.OfficeIccRasterConversionOptions!
+static OfficeIMO.Drawing.OfficeIccRasterConversionOptionsFluent.MaxPixels(this OfficeIMO.Drawing.OfficeIccRasterConversionOptions! officeIccRasterConversionOptions, long value) -> OfficeIMO.Drawing.OfficeIccRasterConversionOptions!
+static OfficeIMO.Drawing.OfficeIccRasterConversionOptionsFluent.MaxProfileBytes(this OfficeIMO.Drawing.OfficeIccRasterConversionOptions! officeIccRasterConversionOptions, int value) -> OfficeIMO.Drawing.OfficeIccRasterConversionOptions!
+static OfficeIMO.Drawing.OfficeIccRasterConversionOptionsFluent.RenderingIntent(this OfficeIMO.Drawing.OfficeIccRasterConversionOptions! officeIccRasterConversionOptions, OfficeIMO.Drawing.OfficeIccRenderingIntent value) -> OfficeIMO.Drawing.OfficeIccRasterConversionOptions!
+static OfficeIMO.Drawing.OfficeImageEncodeOptionsFluent.DpiX<TSelf>(this TSelf! officeImageEncodeOptions, double value) -> TSelf!
+static OfficeIMO.Drawing.OfficeImageEncodeOptionsFluent.DpiY<TSelf>(this TSelf! officeImageEncodeOptions, double value) -> TSelf!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.ExifProfile(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, byte[]? value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.HorizontalResolution(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, double value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.IccProfile(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, byte[]? value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.IptcProfile(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, byte[]? value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.Resolution(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, OfficeIMO.Drawing.OfficeImageResolution! value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.ResolutionUnits(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, OfficeIMO.Drawing.OfficeImageResolutionUnit value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.VerticalResolution(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, double value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataFluent.XmpProfile(this OfficeIMO.Drawing.OfficeImageMetadata! officeImageMetadata, byte[]? value) -> OfficeIMO.Drawing.OfficeImageMetadata!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxExifFields(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxExifValueBytes(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxIccTags(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxInputBytes(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxProfileBytes(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxRetainedExifBytes(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxRetainedXmpCharacters(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxValueCharacters(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxXmlNodes(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageMetadataInspectionOptionsFluent.MaxXmpProperties(this OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! officeImageMetadataInspectionOptions, int value) -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.AllowUpscaling(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, bool value = true) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.JpegBackground(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.OfficeColor value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.JpegOptimizeHuffman(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, bool value = true) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.JpegProgressive(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, bool value = true) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.JpegQuality(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, int value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.JpegSubsampling(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeJpegSubsampling value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.KeepOriginalWhenNotSmaller(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, bool value = true) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.MetadataPolicy(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeImageMetadataPolicy value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.MetadataSelection(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeImageMetadataKinds value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.Mode(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeImageOptimizationMode value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.OutputDpiX(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, double? value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.OutputDpiY(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, double? value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.OutputFormat(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.OfficeImageFormat? value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.PngCompression(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficePngCompression value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.PreserveAspectRatio(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, bool value = true) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.ResamplingColorSpace(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeRasterResamplingColorSpace value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.ResamplingMode(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeRasterResamplingMode value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.TargetPixelHeight(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, int value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.TargetPixelWidth(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, int value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.TiffCompression(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeTiffCompression value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeImageOptimizationRequestFluent.TiffPredictor(this OfficeIMO.Drawing.OfficeImageOptimizationRequest! officeImageOptimizationRequest, OfficeIMO.Drawing.OfficeTiffPredictor value) -> OfficeIMO.Drawing.OfficeImageOptimizationRequest!
+static OfficeIMO.Drawing.OfficeInkRenderOptionsFluent.HighlighterOpacityFactor(this OfficeIMO.Drawing.OfficeInkRenderOptions! officeInkRenderOptions, double value) -> OfficeIMO.Drawing.OfficeInkRenderOptions!
+static OfficeIMO.Drawing.OfficeInkRenderOptionsFluent.MinPressureFactor(this OfficeIMO.Drawing.OfficeInkRenderOptions! officeInkRenderOptions, double value) -> OfficeIMO.Drawing.OfficeInkRenderOptions!
+static OfficeIMO.Drawing.OfficeInkRenderOptionsFluent.PressureSensitive(this OfficeIMO.Drawing.OfficeInkRenderOptions! officeInkRenderOptions, bool value = true) -> OfficeIMO.Drawing.OfficeInkRenderOptions!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Bias(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, OfficeIMO.Drawing.OfficeInkBias value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Color(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, OfficeIMO.OfficeColor value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.FitToCurve(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, bool value = true) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Height(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, double value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Highlighter(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, bool value = true) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.IgnorePressure(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, bool value = true) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.LanguageId(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, uint? value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Opacity(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, double value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognitionAlternative(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, string! item) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognitionAlternatives(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognizedText(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, string? value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.TipShape(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, OfficeIMO.Drawing.OfficeInkTipShape value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Transform(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, OfficeIMO.Drawing.OfficeTransform? value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.Width(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, double value) -> OfficeIMO.Drawing.OfficeInkStroke!
+static OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent.Background(this OfficeIMO.Drawing.OfficeJpegEncodeOptions! officeJpegEncodeOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Drawing.OfficeJpegEncodeOptions!
+static OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent.OptimizeHuffman(this OfficeIMO.Drawing.OfficeJpegEncodeOptions! officeJpegEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeJpegEncodeOptions!
+static OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent.Progressive(this OfficeIMO.Drawing.OfficeJpegEncodeOptions! officeJpegEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeJpegEncodeOptions!
+static OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent.Quality(this OfficeIMO.Drawing.OfficeJpegEncodeOptions! officeJpegEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeJpegEncodeOptions!
+static OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent.Subsampling(this OfficeIMO.Drawing.OfficeJpegEncodeOptions! officeJpegEncodeOptions, OfficeIMO.Drawing.OfficeJpegSubsampling value) -> OfficeIMO.Drawing.OfficeJpegEncodeOptions!
+static OfficeIMO.Drawing.OfficeJpegEncodeOptionsFluent.WriteJfifHeader(this OfficeIMO.Drawing.OfficeJpegEncodeOptions! officeJpegEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeJpegEncodeOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.BackgroundColor(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.Color(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.DisplayStyle(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, bool value = true) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.Font(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, OfficeIMO.Drawing.OfficeFontInfo value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.Fonts(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, OfficeIMO.Drawing.OfficeFontFaceCollection! value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.Fonts(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.MatrixGap(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, double value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.Padding(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, double value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.PreferFontMathMetrics(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, bool value = true) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.RuleGap(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, double value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.RuleThickness(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, double value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.Scale(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, double value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficeMathRenderOptionsFluent.ScriptScale(this OfficeIMO.Drawing.OfficeMathRenderOptions! officeMathRenderOptions, double value) -> OfficeIMO.Drawing.OfficeMathRenderOptions!
+static OfficeIMO.Drawing.OfficePngEncodeOptionsFluent.Compression(this OfficeIMO.Drawing.OfficePngEncodeOptions! officePngEncodeOptions, OfficeIMO.Drawing.OfficePngCompression value) -> OfficeIMO.Drawing.OfficePngEncodeOptions!
+static OfficeIMO.Drawing.OfficePngEncodeOptionsFluent.Effort(this OfficeIMO.Drawing.OfficePngEncodeOptions! officePngEncodeOptions, OfficeIMO.Drawing.OfficeImageEncodingEffort value) -> OfficeIMO.Drawing.OfficePngEncodeOptions!
+static OfficeIMO.Drawing.OfficePngEncodeOptionsFluent.WritePhysicalResolution(this OfficeIMO.Drawing.OfficePngEncodeOptions! officePngEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficePngEncodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.ApplyExifOrientation(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.FrameIndex(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, int value) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.FrameLossPolicy(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, OfficeIMO.Drawing.OfficeRasterFrameLossPolicy value) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.ImageCodec(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.JpegAllowTruncatedData(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.JpegHighQualityChroma(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.MaxDecodedPixels(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, long value) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.MaxEncodedBytes(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, int value) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterDecodeOptionsFluent.MaxFrames(this OfficeIMO.Drawing.OfficeRasterDecodeOptions! officeRasterDecodeOptions, int value) -> OfficeIMO.Drawing.OfficeRasterDecodeOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Jpeg(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeJpegEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Jpeg(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeJpegEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.MaxEncodedBytes(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, long value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Metadata(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeImageMetadata? value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Metadata(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeImageMetadata!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Png(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficePngEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Png(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficePngEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.RequireMetadataPreservation(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Resolution(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeImageResolution? value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Tiff(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeTiffEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Tiff(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeTiffEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Webp(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, OfficeIMO.Drawing.OfficeWebpEncodeOptions! value) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.Webp(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, System.Action<OfficeIMO.Drawing.OfficeWebpEncodeOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterEncodingOptionsFluent.WriteResolutionMetadata(this OfficeIMO.Drawing.OfficeRasterEncodingOptions! officeRasterEncodingOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterEncodingOptions!
+static OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent.ColorSpace(this OfficeIMO.Drawing.OfficeRasterResizeOptions! officeRasterResizeOptions, OfficeIMO.Drawing.OfficeRasterResamplingColorSpace value) -> OfficeIMO.Drawing.OfficeRasterResizeOptions!
+static OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent.Fit(this OfficeIMO.Drawing.OfficeRasterResizeOptions! officeRasterResizeOptions, OfficeIMO.OfficeImageFit value) -> OfficeIMO.Drawing.OfficeRasterResizeOptions!
+static OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent.ResamplingMode(this OfficeIMO.Drawing.OfficeRasterResizeOptions! officeRasterResizeOptions, OfficeIMO.Drawing.OfficeRasterResamplingMode value) -> OfficeIMO.Drawing.OfficeRasterResizeOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Clip(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.DiagnosticSink(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.OfficeDiagnostic! item) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.DiagnosticSink(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeDiagnostic!>! items) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.DiagnosticSource(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, string? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Font(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.Drawing.OfficeTrueTypeFont? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.FontFamily(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, string? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.FontSize(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, double value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.FontStyle(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.Drawing.OfficeFontStyle value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Fonts(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.Drawing.OfficeFontFaceCollection? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Fonts(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.HorizontalAlignment(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.LineHeight(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, double value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.OutlineColor(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.OutlineWidth(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, double value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.ShadowColor(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.ShadowOffsetX(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, double value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.ShadowOffsetY(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, double value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.TextShapingLanguage(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, string? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.TextShapingProvider(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.Drawing.IOfficeTextShapingProvider? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.VerticalAlignment(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Wrap(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
+static OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent.BottomLeft(this OfficeIMO.Drawing.OfficeScanPerspectiveOptions! officeScanPerspectiveOptions, OfficeIMO.Drawing.OfficePoint value) -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions!
+static OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent.BottomRight(this OfficeIMO.Drawing.OfficeScanPerspectiveOptions! officeScanPerspectiveOptions, OfficeIMO.Drawing.OfficePoint value) -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions!
+static OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent.MaxPixels(this OfficeIMO.Drawing.OfficeScanPerspectiveOptions! officeScanPerspectiveOptions, long value) -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions!
+static OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent.MaxWorkingBytes(this OfficeIMO.Drawing.OfficeScanPerspectiveOptions! officeScanPerspectiveOptions, long value) -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions!
+static OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent.TopLeft(this OfficeIMO.Drawing.OfficeScanPerspectiveOptions! officeScanPerspectiveOptions, OfficeIMO.Drawing.OfficePoint value) -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions!
+static OfficeIMO.Drawing.OfficeScanPerspectiveOptionsFluent.TopRight(this OfficeIMO.Drawing.OfficeScanPerspectiveOptions! officeScanPerspectiveOptions, OfficeIMO.Drawing.OfficePoint value) -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.BackgroundRadius(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.BilevelThreshold(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int? value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.BlackPoint(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.ClockwiseQuarterTurns(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.ColorMode(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, OfficeIMO.Drawing.OfficeScanColorMode value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.Deskew(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, bool value = true) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.Gamma(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, double value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MaxAnalysisOperations(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, long value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MaxAnalysisSamples(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MaxDimension(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int? value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MaxPixels(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, long value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MaxWorkingBytes(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, long value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MaximumDeskewAngleDegrees(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, double value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.MinimumDeskewConfidence(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, double value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.NormalizeBackground(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, bool value = true) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.StraightenDegrees(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, double value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeScanProcessingOptionsFluent.WhitePoint(this OfficeIMO.Drawing.OfficeScanProcessingOptions! officeScanProcessingOptions, int value) -> OfficeIMO.Drawing.OfficeScanProcessingOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.Configure(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, System.Action<OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!>! configure) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.DefaultFontFamily(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, string! value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.Fonts(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.MaxContentSafetyVisualComparisons(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, int value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.MaxContentSafetyVisualPixels(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, long value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.MaxElements(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, int value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.MaxGeometryCommands(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, int value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.MaxViewportDimension(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, double value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.MaxViewportPixels(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, double value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.ViewportHeight(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, double? value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptionsFluent.ViewportWidth(this OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions! officeSvgDrawingReaderOptions, double? value) -> OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions!
+static OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent.Compression(this OfficeIMO.Drawing.OfficeTiffEncodeOptions! officeTiffEncodeOptions, OfficeIMO.Drawing.OfficeTiffCompression value) -> OfficeIMO.Drawing.OfficeTiffEncodeOptions!
+static OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent.Predictor(this OfficeIMO.Drawing.OfficeTiffEncodeOptions! officeTiffEncodeOptions, OfficeIMO.Drawing.OfficeTiffPredictor value) -> OfficeIMO.Drawing.OfficeTiffEncodeOptions!
+static OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent.Resolution(this OfficeIMO.Drawing.OfficeTiffEncodeOptions! officeTiffEncodeOptions, OfficeIMO.Drawing.OfficeImageResolution? value) -> OfficeIMO.Drawing.OfficeTiffEncodeOptions!
+static OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent.WriteResolution(this OfficeIMO.Drawing.OfficeTiffEncodeOptions! officeTiffEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeTiffEncodeOptions!
+static OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent.Effort(this OfficeIMO.Drawing.OfficeWebpEncodeOptions! officeWebpEncodeOptions, OfficeIMO.Drawing.OfficeImageEncodingEffort value) -> OfficeIMO.Drawing.OfficeWebpEncodeOptions!
+static OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent.Mode(this OfficeIMO.Drawing.OfficeWebpEncodeOptions! officeWebpEncodeOptions, OfficeIMO.Drawing.OfficeWebpEncodingMode value) -> OfficeIMO.Drawing.OfficeWebpEncodeOptions!
+static OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent.Quality(this OfficeIMO.Drawing.OfficeWebpEncodeOptions! officeWebpEncodeOptions, int value) -> OfficeIMO.Drawing.OfficeWebpEncodeOptions!
+static OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent.WritePhysicalResolution(this OfficeIMO.Drawing.OfficeWebpEncodeOptions! officeWebpEncodeOptions, bool value = true) -> OfficeIMO.Drawing.OfficeWebpEncodeOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.ContextWindow(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, int value) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.Countries(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.Country(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, string! item) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.ExcludeScheme(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, string! item) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.ExcludeSchemes(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.IncludeScheme(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, string! item) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.IncludeSchemes(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.Kind(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, OfficeIMO.Entities.EntityKind item) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.Kinds(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityKind>! items) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.Languages(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, System.Collections.Generic.IReadOnlyCollection<string!>? value) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.MaxInputCharacters(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, int value) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.MaxMatches(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, int value) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.MinimumConfidence(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, double value) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityFinderOptionsFluent.OverlapPolicy(this OfficeIMO.Entities.EntityFinderOptions! entityFinderOptions, OfficeIMO.Entities.EntityOverlapPolicy value) -> OfficeIMO.Entities.EntityFinderOptions!
+static OfficeIMO.Entities.EntityMaskOptionsFluent.FixedCharacter(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, char value) -> OfficeIMO.Entities.EntityMaskOptions!
+static OfficeIMO.Entities.EntityMaskOptionsFluent.FixedLength(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, int? value) -> OfficeIMO.Entities.EntityMaskOptions!
+static OfficeIMO.Entities.EntityMaskOptionsFluent.PseudonymKey(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, byte[]? value) -> OfficeIMO.Entities.EntityMaskOptions!
+static OfficeIMO.Entities.EntityMaskOptionsFluent.Sensitivities(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntitySensitivity>! items) -> OfficeIMO.Entities.EntityMaskOptions!
+static OfficeIMO.Entities.EntityMaskOptionsFluent.Sensitivity(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, OfficeIMO.Entities.EntitySensitivity item) -> OfficeIMO.Entities.EntityMaskOptions!
+static OfficeIMO.Entities.EntityMaskOptionsFluent.Style(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, OfficeIMO.Entities.EntityMaskStyle value) -> OfficeIMO.Entities.EntityMaskOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.BaseUri(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, string? value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.Configure(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.Action<OfficeIMO.Json.JsonSchemaOptions!>! configure) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.Draft(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, OfficeIMO.Json.JsonSchemaDraft? value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxDepth(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxErrors(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxEvaluationSteps(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, long value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.RegexTimeout(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.TimeSpan value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.ValidateFormats(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxCompoundStreams(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
+static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxImagePixels(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
+static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxItems(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
+static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxRecords(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
+static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxResourceBytes(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, long value) -> OfficeIMO.Legacy.LegacyImportLimits!
+static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxTextCharacters(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
+static OfficeIMO.OfficeChartImageExportOptionsFluent.Height(this OfficeIMO.OfficeChartImageExportOptions! officeChartImageExportOptions, int? value) -> OfficeIMO.OfficeChartImageExportOptions!
+static OfficeIMO.OfficeChartImageExportOptionsFluent.Width(this OfficeIMO.OfficeChartImageExportOptions! officeChartImageExportOptions, int? value) -> OfficeIMO.OfficeChartImageExportOptions!
+static OfficeIMO.OfficeChartOptionsFluent.AltText<TSelf>(this TSelf! officeChartOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeChartOptionsFluent.AltTextTitle<TSelf>(this TSelf! officeChartOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeChartOptionsFluent.Decorative<TSelf>(this TSelf! officeChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.OfficeChartOptionsFluent.Height<TSelf>(this TSelf! officeChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
+static OfficeIMO.OfficeChartOptionsFluent.IncludeDataSummary<TSelf>(this TSelf! officeChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.OfficeChartOptionsFluent.Title<TSelf>(this TSelf! officeChartOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeChartOptionsFluent.Width<TSelf>(this TSelf! officeChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
+static OfficeIMO.OfficeChartRenderOptionsFluent.ExpandToMinimumCanvas(this OfficeIMO.OfficeChartRenderOptions! officeChartRenderOptions, bool value = true) -> OfficeIMO.OfficeChartRenderOptions!
+static OfficeIMO.OfficeChartRenderOptionsFluent.Fidelity(this OfficeIMO.OfficeChartRenderOptions! officeChartRenderOptions, OfficeIMO.OfficeChartFidelity value) -> OfficeIMO.OfficeChartRenderOptions!
+static OfficeIMO.OfficeChartRenderOptionsFluent.Layout(this OfficeIMO.OfficeChartRenderOptions! officeChartRenderOptions, OfficeIMO.OfficeChartLayout? value) -> OfficeIMO.OfficeChartRenderOptions!
+static OfficeIMO.OfficeChartRenderOptionsFluent.Style(this OfficeIMO.OfficeChartRenderOptions! officeChartRenderOptions, OfficeIMO.OfficeChartStyle? value) -> OfficeIMO.OfficeChartRenderOptions!
+static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.IncludeSha256(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, bool value = true) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
+static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxPayloadBytes(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, long value) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
+static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxPayloads(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, int value) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
+static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxReadBytes(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, long value) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
+static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxTotalPayloadBytes(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, long value) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
+static OfficeIMO.OfficeHiddenDataOptionsFluent.AnonymousAuthor(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, string! value) -> OfficeIMO.OfficeHiddenDataOptions!
+static OfficeIMO.OfficeHiddenDataOptionsFluent.Kinds(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, OfficeIMO.OfficeHiddenDataKind value) -> OfficeIMO.OfficeHiddenDataOptions!
+static OfficeIMO.OfficeHiddenDataOptionsFluent.Provenance(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!>! configure) -> OfficeIMO.OfficeHiddenDataOptions!
+static OfficeIMO.OfficeHiddenDataOptionsFluent.QuarantineAttachments(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, bool value = true) -> OfficeIMO.OfficeHiddenDataOptions!
+static OfficeIMO.OfficeHiddenDataOptionsFluent.TrackedChanges(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, OfficeIMO.OfficeTrackedChangesAction value) -> OfficeIMO.OfficeHiddenDataOptions!
+static OfficeIMO.OfficeImageExportOptionsFluent.BackgroundColor<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.OfficeColor value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.ChartRendering<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.OfficeChartRenderOptions! value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.ChartRendering<TSelf>(this TSelf! officeImageExportOptions, System.Action<OfficeIMO.OfficeChartRenderOptions!>! configure) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.Fonts<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.Drawing.OfficeFontFaceCollection! value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.Fonts<TSelf>(this TSelf! officeImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.Format<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.OfficeImageExportFormat value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.ImageCodec<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.MaxDegreeOfParallelism<TSelf>(this TSelf! officeImageExportOptions, int value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.MaxOutputHeight<TSelf>(this TSelf! officeImageExportOptions, int? value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.MaxOutputWidth<TSelf>(this TSelf! officeImageExportOptions, int? value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.MaxOutputs<TSelf>(this TSelf! officeImageExportOptions, int value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.MaxRasterPixels<TSelf>(this TSelf! officeImageExportOptions, long value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.MaxTotalRasterPixels<TSelf>(this TSelf! officeImageExportOptions, long value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.PageSelector<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.OfficePageSelector? value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.RasterEncoding<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.Drawing.OfficeRasterEncodingOptions! value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.RasterEncoding<TSelf>(this TSelf! officeImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterEncodingOptions!>! configure) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.RasterOverflowBehavior<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.OfficeRasterOverflowBehavior value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.RenderTimeout<TSelf>(this TSelf! officeImageExportOptions, System.TimeSpan value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.Scale<TSelf>(this TSelf! officeImageExportOptions, double value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.SvgResourceIdPrefix<TSelf>(this TSelf! officeImageExportOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.SvgSizeUnit<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.Drawing.OfficeSvgSizeUnit value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.SvgTextAsPaths<TSelf>(this TSelf! officeImageExportOptions, bool value = true) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.TextShapingLanguage<TSelf>(this TSelf! officeImageExportOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeImageExportOptionsFluent.TextShapingProvider<TSelf>(this TSelf! officeImageExportOptions, OfficeIMO.Drawing.IOfficeTextShapingProvider? value) -> TSelf!
+static OfficeIMO.OfficeImageSourcePolicyFluent.AllowedDirectories(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.AllowedDirectory(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, string! item) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.AllowedScheme(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, string! item) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.AllowedSchemes(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.Configure(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, System.Action<OfficeIMO.OfficeImageSourcePolicy!>! configure) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.IncludeDataUris(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, bool value = true) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.IncludeLocalFiles(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, bool value = true) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.IncludeRemoteImages(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, bool value = true) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.MaxDataUriBytes(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, long value) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.RemoteLoadOptions(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, OfficeIMO.OfficeRemoteLoadOptions! value) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeImageSourcePolicyFluent.RemoteLoadOptions(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, System.Action<OfficeIMO.OfficeRemoteLoadOptions!>! configure) -> OfficeIMO.OfficeImageSourcePolicy!
+static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.CompatibilityLevel(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlCompatibilityLevel value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
+static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MarkupCompatibilityMode(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
+static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MarkupCompatibilityTargetVersion(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlFileFormatVersion value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
+static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MaxCharactersInPart(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, long value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
+static OfficeIMO.OfficeOperationLimitsFluent.MaxInputBytes(this OfficeIMO.OfficeOperationLimits! officeOperationLimits, long value) -> OfficeIMO.OfficeOperationLimits!
+static OfficeIMO.OfficeOperationLimitsFluent.MaxOutputBytes(this OfficeIMO.OfficeOperationLimits! officeOperationLimits, long value) -> OfficeIMO.OfficeOperationLimits!
+static OfficeIMO.OfficeOperationLimitsFluent.MaxXmlCharactersInPart(this OfficeIMO.OfficeOperationLimits! officeOperationLimits, long value) -> OfficeIMO.OfficeOperationLimits!
+static OfficeIMO.OfficeOutputOptionsFluent.Configure<TSelf>(this TSelf! officeOutputOptions, System.Action<TSelf!>! configure) -> TSelf!
+static OfficeIMO.OfficeOutputOptionsFluent.FileConflict<TSelf>(this TSelf! officeOutputOptions, OfficeIMO.OfficeFileConflictPolicy value) -> TSelf!
+static OfficeIMO.OfficeOutputOptionsFluent.LossPolicy<TSelf>(this TSelf! officeOutputOptions, OfficeIMO.OfficeLossPolicy value) -> TSelf!
+static OfficeIMO.OfficeOutputOptionsFluent.MaxOutputBytes<TSelf>(this TSelf! officeOutputOptions, long value) -> TSelf!
+static OfficeIMO.OfficeOutputOptionsFluent.Progress<TSelf>(this TSelf! officeOutputOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> TSelf!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.ActiveX(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, OfficeIMO.OfficePackageContentPolicy value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.EmbeddedPayloads(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, OfficeIMO.OfficePackageContentPolicy value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.ExternalRelationships(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, OfficeIMO.OfficePackageContentPolicy value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.Macros(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, OfficeIMO.OfficePackageContentPolicy value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxCompressionRatio(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, double value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxPackageBytes(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, long value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxPartCount(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, int value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxPartUncompressedBytes(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, long value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxRelationships(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, int value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxTotalUncompressedBytes(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, long value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficePackageSecurityOptionsFluent.MaxXmlCharactersInPart(this OfficeIMO.OfficePackageSecurityOptions! officePackageSecurityOptions, long value) -> OfficeIMO.OfficePackageSecurityOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.AllowPrivateNetworkAddresses(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, bool value = true) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.AllowedContentType(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, string! item) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.AllowedContentTypes(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.AllowedHost(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, string! item) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.AllowedHosts(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.MaxRedirects(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, int value) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.MaxResponseBytes(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, long value) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.Timeout(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, System.TimeSpan value) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeRemoteLoadOptionsFluent.UserAgent(this OfficeIMO.OfficeRemoteLoadOptions! officeRemoteLoadOptions, string? value) -> OfficeIMO.OfficeRemoteLoadOptions!
+static OfficeIMO.OfficeTableOptionsFluent.Alignments<TSelf>(this TSelf! officeTableOptions, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeAlignment?>! items) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Caption<TSelf>(this TSelf! officeTableOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.ColumnAlignment<TSelf>(this TSelf! officeTableOptions, OfficeIMO.OfficeAlignment? item) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Configure<TSelf>(this TSelf! officeTableOptions, System.Action<TSelf!>! configure) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Exclude<TSelf>(this TSelf! officeTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Exclude<TSelf>(this TSelf! officeTableOptions, string! item) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Include<TSelf>(this TSelf! officeTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Include<TSelf>(this TSelf! officeTableOptions, string! item) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.IncludeHeaderRow<TSelf>(this TSelf! officeTableOptions, bool value = true) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Name<TSelf>(this TSelf! officeTableOptions, string? value) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Order<TSelf>(this TSelf! officeTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> TSelf!
+static OfficeIMO.OfficeTableOptionsFluent.Order<TSelf>(this TSelf! officeTableOptions, string! item) -> TSelf!
+static OfficeIMO.OfficeTextSearchOptionsFluent.MatchCase<TSelf>(this TSelf! officeTextSearchOptions, bool value = true) -> TSelf!
+static OfficeIMO.OfficeTextSearchOptionsFluent.MatchMode<TSelf>(this TSelf! officeTextSearchOptions, OfficeIMO.OfficeTextMatchMode value) -> TSelf!
+static OfficeIMO.OfficeTextSearchOptionsFluent.WholeWords<TSelf>(this TSelf! officeTextSearchOptions, bool value = true) -> TSelf!
+static OfficeIMO.OfficeVbaEditOptionsFluent.MaxExpandedBytes(this OfficeIMO.OfficeVbaEditOptions! officeVbaEditOptions, int value) -> OfficeIMO.OfficeVbaEditOptions!
+static OfficeIMO.OfficeVbaEditOptionsFluent.MaxProjectBytes(this OfficeIMO.OfficeVbaEditOptions! officeVbaEditOptions, long value) -> OfficeIMO.OfficeVbaEditOptions!
+static OfficeIMO.OfficeVbaEditOptionsFluent.MaxRecoveryBytes(this OfficeIMO.OfficeVbaEditOptions! officeVbaEditOptions, int value) -> OfficeIMO.OfficeVbaEditOptions!
+static OfficeIMO.OfficeVbaEditOptionsFluent.RemoveSignatures(this OfficeIMO.OfficeVbaEditOptions! officeVbaEditOptions, bool value = true) -> OfficeIMO.OfficeVbaEditOptions!
+static OfficeIMO.OfficeVbaReadOptionsFluent.MaxExpandedBytes(this OfficeIMO.OfficeVbaReadOptions! officeVbaReadOptions, int value) -> OfficeIMO.OfficeVbaReadOptions!
+static OfficeIMO.OfficeVbaReadOptionsFluent.MaxProjectBytes(this OfficeIMO.OfficeVbaReadOptions! officeVbaReadOptions, long value) -> OfficeIMO.OfficeVbaReadOptions!
+static OfficeIMO.Provenance.OfficeProvenanceAssessmentOptionsFluent.InspectTextIntegrity(this OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions! officeProvenanceAssessmentOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions!
+static OfficeIMO.Provenance.OfficeProvenanceAssessmentOptionsFluent.Structural(this OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions! officeProvenanceAssessmentOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions!
+static OfficeIMO.Provenance.OfficeProvenanceAssessmentOptionsFluent.TextIntegrity(this OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions! officeProvenanceAssessmentOptions, System.Action<OfficeIMO.Provenance.OfficeTextIntegrityOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions!
+static OfficeIMO.Provenance.OfficeProvenanceAssessmentOptionsFluent.Verification(this OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions! officeProvenanceAssessmentOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.MaxAssetBytes(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, long value) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.MaxCarriers(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, int value) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.MaxContainerEntries(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, int value) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.MaxEmbeddedAssets(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, int value) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.MaxExpandedContainerBytes(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, long value) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.MaxManifestBytes(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, long value) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceOptionsFluent.ProcessEmbeddedAssets(this OfficeIMO.Provenance.OfficeProvenanceOptions! officeProvenanceOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.Limits(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.MaxEmbeddedAssets(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, int value) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.MaxOutputBytes(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, long? value) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.ProcessEmbeddedAssets(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.RemoveAiSourceMetadata(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.RemoveC2paManifests(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.RemoveExternalC2paReferences(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.RequireStructurallyValidCarrier(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceRemovalOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Provenance.OfficeProvenanceRemovalOptions! officeProvenanceRemovalOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!
+static OfficeIMO.Provenance.OfficeProvenanceSigningOptionsFluent.FileConflict(this OfficeIMO.Provenance.OfficeProvenanceSigningOptions! officeProvenanceSigningOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Provenance.OfficeProvenanceSigningOptions!
+static OfficeIMO.Provenance.OfficeProvenanceSigningOptionsFluent.IncludeRawReport(this OfficeIMO.Provenance.OfficeProvenanceSigningOptions! officeProvenanceSigningOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceSigningOptions!
+static OfficeIMO.Provenance.OfficeProvenanceSigningOptionsFluent.MaxReportBytes(this OfficeIMO.Provenance.OfficeProvenanceSigningOptions! officeProvenanceSigningOptions, long value) -> OfficeIMO.Provenance.OfficeProvenanceSigningOptions!
+static OfficeIMO.Provenance.OfficeProvenanceSigningOptionsFluent.Timeout(this OfficeIMO.Provenance.OfficeProvenanceSigningOptions! officeProvenanceSigningOptions, System.TimeSpan value) -> OfficeIMO.Provenance.OfficeProvenanceSigningOptions!
+static OfficeIMO.Provenance.OfficeProvenanceTransformationOptionsFluent.Claim(this OfficeIMO.Provenance.OfficeProvenanceTransformationOptions! officeProvenanceTransformationOptions, OfficeIMO.Provenance.OfficeProvenanceClaim? value) -> OfficeIMO.Provenance.OfficeProvenanceTransformationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceTransformationOptionsFluent.Inspection(this OfficeIMO.Provenance.OfficeProvenanceTransformationOptions! officeProvenanceTransformationOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceTransformationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceTransformationOptionsFluent.Policy(this OfficeIMO.Provenance.OfficeProvenanceTransformationOptions! officeProvenanceTransformationOptions, OfficeIMO.Provenance.OfficeProvenanceTransformationPolicy value) -> OfficeIMO.Provenance.OfficeProvenanceTransformationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceTransformationOptionsFluent.Removal(this OfficeIMO.Provenance.OfficeProvenanceTransformationOptions! officeProvenanceTransformationOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceTransformationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceTransformationOptionsFluent.Signing(this OfficeIMO.Provenance.OfficeProvenanceTransformationOptions! officeProvenanceTransformationOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceSigningOptions!>! configure) -> OfficeIMO.Provenance.OfficeProvenanceTransformationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.AllowNetworkAccess(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.AllowedListPath(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, string? value) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.IncludeRawReport(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, bool value = true) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.MaxReportBytes(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, long value) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.Timeout(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, System.TimeSpan value) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.TrustAnchorsPath(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, string? value) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeProvenanceVerificationOptionsFluent.TrustConfigurationPath(this OfficeIMO.Provenance.OfficeProvenanceVerificationOptions! officeProvenanceVerificationOptions, string? value) -> OfficeIMO.Provenance.OfficeProvenanceVerificationOptions!
+static OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent.IgnoreLeadingByteOrderMark(this OfficeIMO.Provenance.OfficeTextIntegrityOptions! officeTextIntegrityOptions, bool value = true) -> OfficeIMO.Provenance.OfficeTextIntegrityOptions!
+static OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent.IncludeTypographicSpaces(this OfficeIMO.Provenance.OfficeTextIntegrityOptions! officeTextIntegrityOptions, bool value = true) -> OfficeIMO.Provenance.OfficeTextIntegrityOptions!
+static OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent.IncludeVariationSelectors(this OfficeIMO.Provenance.OfficeTextIntegrityOptions! officeTextIntegrityOptions, bool value = true) -> OfficeIMO.Provenance.OfficeTextIntegrityOptions!
+static OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent.MaxCharacters(this OfficeIMO.Provenance.OfficeTextIntegrityOptions! officeTextIntegrityOptions, int value) -> OfficeIMO.Provenance.OfficeTextIntegrityOptions!
+static OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent.MaxEncodedBytes(this OfficeIMO.Provenance.OfficeTextIntegrityOptions! officeTextIntegrityOptions, long value) -> OfficeIMO.Provenance.OfficeTextIntegrityOptions!
+static OfficeIMO.Provenance.OfficeTextIntegrityOptionsFluent.MaxFindings(this OfficeIMO.Provenance.OfficeTextIntegrityOptions! officeTextIntegrityOptions, int value) -> OfficeIMO.Provenance.OfficeTextIntegrityOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.Configure(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.DisableCertificateDownloads(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, bool value = true) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.ExtraCertificates(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.Action<System.Security.Cryptography.X509Certificates.X509Certificate2Collection!>! configure) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.RevocationFlag(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.Security.Cryptography.X509Certificates.X509RevocationFlag value) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.RevocationMode(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.Security.Cryptography.X509Certificates.X509RevocationMode value) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.UrlRetrievalTimeout(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.TimeSpan value) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.ValidateChain(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, bool value = true) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.VerificationFlags(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.Security.Cryptography.X509Certificates.X509VerificationFlags value) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CertificateValidationOptionsFluent.VerificationTime(this OfficeIMO.Security.CertificateValidationOptions! certificateValidationOptions, System.DateTime? value) -> OfficeIMO.Security.CertificateValidationOptions!
+static OfficeIMO.Security.CmsEnvelopeOptionsFluent.ContentEncryptionAlgorithm(this OfficeIMO.Security.CmsEnvelopeOptions! cmsEnvelopeOptions, OfficeIMO.Security.CmsContentEncryptionAlgorithm value) -> OfficeIMO.Security.CmsEnvelopeOptions!
+static OfficeIMO.Security.CmsEnvelopeOptionsFluent.MaxContentBytes(this OfficeIMO.Security.CmsEnvelopeOptions! cmsEnvelopeOptions, long value) -> OfficeIMO.Security.CmsEnvelopeOptions!
+static OfficeIMO.Security.CmsEnvelopeOptionsFluent.MaxEncodedBytes(this OfficeIMO.Security.CmsEnvelopeOptions! cmsEnvelopeOptions, long value) -> OfficeIMO.Security.CmsEnvelopeOptions!
+static OfficeIMO.Security.CmsEnvelopeOptionsFluent.MaxRecipients(this OfficeIMO.Security.CmsEnvelopeOptions! cmsEnvelopeOptions, int value) -> OfficeIMO.Security.CmsEnvelopeOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.Configure(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, System.Action<OfficeIMO.Security.CmsSigningOptions!>! configure) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.ContentTypeOid(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, string? value) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.DigestAlgorithm(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, System.Security.Cryptography.HashAlgorithmName value) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.IncludeCertificateChain(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, bool value = true) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.IncludeSigningTime(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, bool value = true) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.MaxContentBytes(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, long value) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.SigningTime(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, System.DateTimeOffset? value) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsSigningOptionsFluent.UsePadesBaseline(this OfficeIMO.Security.CmsSigningOptions! cmsSigningOptions, bool value = true) -> OfficeIMO.Security.CmsSigningOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.CertificateValidation(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, OfficeIMO.Security.CertificateValidationOptions! value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.CertificateValidation(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxCertificates(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, int value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxContentBytes(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, long value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxEncodedBytes(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, long value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxSigners(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, int value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxTimestampTokenBytes(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, long value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxTimestampTokens(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, int value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.MaxTotalTimestampBytes(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, long value) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.CmsVerificationOptionsFluent.ValidateTimestamps(this OfficeIMO.Security.CmsVerificationOptions! cmsVerificationOptions, bool value = true) -> OfficeIMO.Security.CmsVerificationOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.AllowMissingIntegrityProtection(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, bool value = true) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.AllowWeakHashAlgorithms(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, bool value = true) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.MaxInputBytes(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, long value) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.MaxNestingDepth(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, int value) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.MaxOutputBytes(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, long value) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.MaxSignatures(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, int value) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.MinimumKeyBits(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, int value) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficeOpenPgpOptionsFluent.VerificationTime(this OfficeIMO.Security.OfficeOpenPgpOptions! officeOpenPgpOptions, System.DateTimeOffset? value) -> OfficeIMO.Security.OfficeOpenPgpOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxCertificateBytes(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxCertificates(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, int value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxPackageBytes(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxPackageParts(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, int value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxPartBytes(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxSignatureBytes(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxSignatureParts(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, int value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxSignedReferences(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, int value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxTotalCertificateBytes(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.MaxTotalDigestBytes(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureInspectionOptionsFluent.VerifyDigests(this OfficeIMO.Security.OfficePackageSignatureInspectionOptions! officePackageSignatureInspectionOptions, bool value = true) -> OfficeIMO.Security.OfficePackageSignatureInspectionOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.CertificateValidation(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.Inspection(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, System.Action<OfficeIMO.Security.OfficePackageSignatureInspectionOptions!>! configure) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.MaxTimestampBytes(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, long value) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.MaxTimestampTokens(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, int value) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.TimestampCertificateValidation(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.ValidateCertificateTrust(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, bool value = true) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSignatureValidationOptionsFluent.ValidateTimestamps(this OfficeIMO.Security.OfficePackageSignatureValidationOptions! officePackageSignatureValidationOptions, bool value = true) -> OfficeIMO.Security.OfficePackageSignatureValidationOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.AdditionalCertificates(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, System.Collections.Generic.IReadOnlyCollection<System.Security.Cryptography.X509Certificates.X509Certificate2!>? value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.HashAlgorithm(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, string! value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.IncludePackageRelationships(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, bool value = true) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.IncludePartRelationships(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, bool value = true) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxCertificateBytes(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, long value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxCertificates(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, int value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxPackageBytes(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, long value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxPackageParts(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, int value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxPartBytes(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, long value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxSignatureBytes(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, long value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxSignedReferences(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, int value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxTotalCertificateBytes(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, long value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.MaxTotalDigestBytes(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, long value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.PartUris(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, System.Collections.Generic.IReadOnlyCollection<string!>? value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.SignatureId(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, string? value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficePackageSigningOptionsFluent.SigningTime(this OfficeIMO.Security.OfficePackageSigningOptions! officePackageSigningOptions, System.DateTimeOffset? value) -> OfficeIMO.Security.OfficePackageSigningOptions!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.CmsVerification<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, System.Action<OfficeIMO.Security.CmsVerificationOptions!>! configure) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.MaxMacroProjectBytes<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, long value) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.MaxRelationships<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, int value) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.MaxSignatureBytes<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, long value) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.MaxTotalSignatureBytes<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, long value) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.Package<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, System.Action<OfficeIMO.Security.OfficePackageSignatureInspectionOptions!>! configure) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.RequireTimestamp<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, bool value = true) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.RequireV3Signature<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, bool value = true) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSignatureInspectionOptionsFluent.ValidateCms<TSelf>(this TSelf! officeVbaSignatureInspectionOptions, bool value = true) -> TSelf!
+static OfficeIMO.Security.OfficeVbaSigningOptionsFluent.AllowPackageSignatureInvalidation(this OfficeIMO.Security.OfficeVbaSigningOptions! officeVbaSigningOptions, bool value = true) -> OfficeIMO.Security.OfficeVbaSigningOptions!
+static OfficeIMO.Security.OfficeVbaSigningOptionsFluent.CmsSigning(this OfficeIMO.Security.OfficeVbaSigningOptions! officeVbaSigningOptions, System.Action<OfficeIMO.Security.CmsSigningOptions!>! configure) -> OfficeIMO.Security.OfficeVbaSigningOptions!
+static OfficeIMO.Security.OfficeVbaSigningOptionsFluent.ValidateWithWindowsSipWhenAvailable(this OfficeIMO.Security.OfficeVbaSigningOptions! officeVbaSigningOptions, bool value = true) -> OfficeIMO.Security.OfficeVbaSigningOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.AdditionalCertificates(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, System.Collections.Generic.IReadOnlyCollection<System.Security.Cryptography.X509Certificates.X509Certificate2!>? value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.CertificateValidation(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, System.Action<OfficeIMO.Security.CertificateValidationOptions!>! configure) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxCertificateBytes(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, long value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxCertificates(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, int value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxEntries(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, int value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxEntryBytes(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, long value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxPackageBytes(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, long value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxSignatureBytes(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, long value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxSignatures(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, int value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxTotalCertificateBytes(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, long value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.MaxTotalDigestBytes(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, long value) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.OfficeXmlPackageSignatureOptionsFluent.ValidateCertificateTrust(this OfficeIMO.Security.OfficeXmlPackageSignatureOptions! officeXmlPackageSignatureOptions, bool value = true) -> OfficeIMO.Security.OfficeXmlPackageSignatureOptions!
+static OfficeIMO.Security.XmlDigitalSignatureCreationRequestFluent.AdditionalCertificates(this OfficeIMO.Security.XmlDigitalSignatureCreationRequest! xmlDigitalSignatureCreationRequest, System.Collections.Generic.IReadOnlyCollection<System.Security.Cryptography.X509Certificates.X509Certificate2!>? value) -> OfficeIMO.Security.XmlDigitalSignatureCreationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureCreationRequestFluent.MaxObjectBytes(this OfficeIMO.Security.XmlDigitalSignatureCreationRequest! xmlDigitalSignatureCreationRequest, long value) -> OfficeIMO.Security.XmlDigitalSignatureCreationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureCreationRequestFluent.MaxOutputBytes(this OfficeIMO.Security.XmlDigitalSignatureCreationRequest! xmlDigitalSignatureCreationRequest, long value) -> OfficeIMO.Security.XmlDigitalSignatureCreationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureCreationRequestFluent.SigningCertificate(this OfficeIMO.Security.XmlDigitalSignatureCreationRequest! xmlDigitalSignatureCreationRequest, System.Action<System.Security.Cryptography.X509Certificates.X509Certificate2!>! configure) -> OfficeIMO.Security.XmlDigitalSignatureCreationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.AllowedCanonicalizationMethods(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, System.Collections.Generic.IReadOnlyCollection<string!>! value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.AllowedDigestMethods(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, System.Collections.Generic.IReadOnlyCollection<string!>! value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.AllowedReferenceTransforms(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, System.Collections.Generic.IReadOnlyCollection<string!>! value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.AllowedSignatureMethods(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, System.Collections.Generic.IReadOnlyCollection<string!>! value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.MaxReferences(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, int value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.MaxSignatureBytes(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, long value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.Security.XmlDigitalSignatureVerificationRequestFluent.MaxTotalDigestWorkBytes(this OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! xmlDigitalSignatureVerificationRequest, long value) -> OfficeIMO.Security.XmlDigitalSignatureVerificationRequest!
+static OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptionsFluent.AccentFolding(this OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions! officeTextAnalyzerOptions, bool value = true) -> OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions!
+static OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptionsFluent.CaseFolding(this OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions! officeTextAnalyzerOptions, bool value = true) -> OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions!
+static OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptionsFluent.MaxTokenLength(this OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions! officeTextAnalyzerOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions!
+static OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptionsFluent.Normalization(this OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions! officeTextAnalyzerOptions, OfficeIMO.TextAnalysis.OfficeTextNormalization value) -> OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.Analyzer(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions! value) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.Analyzer(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, System.Action<OfficeIMO.TextAnalysis.OfficeTextAnalyzerOptions!>! configure) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.B(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, double value) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.K1(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, double value) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.MaxDocuments(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.MaxFieldCharacters(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexOptionsFluent.MaxTokens(this OfficeIMO.TextAnalysis.OfficeTextIndexOptions! officeTextIndexOptions, long value) -> OfficeIMO.TextAnalysis.OfficeTextIndexOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.DefaultOperator(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, OfficeIMO.TextAnalysis.OfficeTextQueryOperator value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.IncludeHighlights(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, bool value = true) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxClauses(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxPostingsVisited(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, long value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxPrefixExpansions(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
+static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxResults(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!

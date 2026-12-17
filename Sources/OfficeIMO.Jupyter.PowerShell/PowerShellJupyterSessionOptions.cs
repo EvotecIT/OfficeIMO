@@ -1,6 +1,7 @@
 namespace OfficeIMO.Jupyter.PowerShell;
 
 /// <summary>Configures where and how a notebook session runs PowerShell.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerShellJupyterSessionOptions {
     /// <summary>Gets or sets where cells run. The default starts a separate PowerShell process.</summary>
     public PowerShellJupyterIsolation Isolation { get; set; }

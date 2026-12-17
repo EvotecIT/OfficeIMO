@@ -29,8 +29,13 @@ dotnet add package OfficeIMO.Reader.Excel
 ## Select a worksheet
 
 Set `ReaderExcelOptions.SheetName` to a literal worksheet name, or `SheetNumber`
-to its one-based position. Omit both to read every worksheet; setting both is an
-error. A numeric name such as `"2"` remains a name. Positional selection is resolved
+to its one-based position. Setting both is an error. When both are omitted, Reader
+uses `ReadOptions.SheetName` or the zero-based `ReadOptions.SheetIndex`. Without
+a selection, Reader reads every worksheet. An explicit `A1Range` or `HasHeaderRow`
+overrides the corresponding setting in `ReadOptions` independently. The defaults
+are the used range and a header row.
+
+A numeric name such as `"2"` remains a name. Positional selection is resolved
 once per workbook and applies to chunks, rich content, assets and inspection
 without changing the registered options. A position outside the workbook fails.
 
@@ -135,7 +140,7 @@ Rows are read in blocks of `ReaderExcelOptions.ChunkRows`. When a block's Markdo
 `ReaderOptions.MaxChars`, it is split between rows into several chunks that each repeat the title and header,
 so no row is dropped; a single row longer than `MaxChars` stays whole in its own chunk with a warning.
 Each chunk and its row table cite the emitted worksheet interval. The first chunk
-includes the selected range's first row when `HeadersInFirstRow` is enabled.
+includes the selected range's first row when `HasHeaderRow` is enabled.
 Repeated header text in later chunks comes from that first row.
 
 Reader table extraction admits at most 1,000,000 projected cell positions across

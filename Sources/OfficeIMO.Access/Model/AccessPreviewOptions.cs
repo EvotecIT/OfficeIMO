@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     /// <summary>Settings for form previews and report layout. No setting runs events, macros or queries.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class AccessPreviewOptions {
         /// <summary>Culture for numbers and dates. Default is the invariant culture.</summary>
         public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;

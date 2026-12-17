@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Shared native-artifact limits for HTML import adapters such as Excel and PowerPoint.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlImportLimits {
     /// <summary>Maximum semantic sheets, slides, or equivalent top-level containers.</summary>
     public int MaxSemanticContainers { get; set; } = 1_000;

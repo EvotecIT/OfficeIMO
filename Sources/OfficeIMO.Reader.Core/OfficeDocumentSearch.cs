@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader;
 
 /// <summary>Controls normalized block search in a document read result.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeDocumentSearchOptions {
     /// <summary>When true, uses case-sensitive ordinal matching.</summary>
     public bool MatchCase { get; set; }

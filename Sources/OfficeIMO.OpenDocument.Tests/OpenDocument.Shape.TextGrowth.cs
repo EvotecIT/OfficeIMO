@@ -15,7 +15,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         var document = Create("Alpha beta gamma delta END\nShort", height: 60); var box = document.Pages[0].Shapes[0];
         box.AutoGrowWidth = true; box.WrapText = wrap;
         box.Paragraphs[0].MarginLeft = OfficeLength.Points(8); box.Paragraphs[0].MarginRight = OfficeLength.Points(6);
-        box.Paragraphs[0].EnsureStyle().TextIndent = OfficeLength.Points(4); box.Paragraphs[0].TextAlign = "right";
+        box.Paragraphs[0].EnsureStyle().TextIndent = OfficeLength.Points(4); box.Paragraphs[0].Alignment = OfficeAlignment.Right;
         using var stream = new MemoryStream();
         if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream);
         stream.Position = 0; var loaded = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
@@ -94,7 +94,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     public void RightAlignedUnderlinedWidthGrowthContainsCompletePaint() {
         var document = Create("Alpha beta gamma delta END", height: 60); var page = document.Pages[0]; var box = page.Shapes[0];
         box.AutoGrowWidth = true; box.WrapText = false;
-        box.Paragraphs[0].TextAlign = "right"; box.Paragraphs[0].Underline = true;
+        box.Paragraphs[0].Alignment = OfficeAlignment.Right; box.Paragraphs[0].Underline = true;
         string[] before = XmlState(document);
         var result = page.ProjectDrawing().RequireSupported();
         Assert.False(result.Report.HasSkippedOrUnsupported); Assert.True(Paint(result).Shape.Width > 40);
@@ -106,7 +106,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     public void UnsupportedWidthGrowthKeepsOrdinaryFixedFrameAlignment() {
         var document = Create("Alpha beta gamma delta END", height: 60); var page = document.Pages[0]; var box = page.Shapes[0];
         box.WrapText = false; box.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Middle;
-        box.Paragraphs[0].TextAlign = "right"; box.Paragraphs[0].Underline = true;
+        box.Paragraphs[0].Alignment = OfficeAlignment.Right; box.Paragraphs[0].Underline = true;
         string ordinary = OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value);
         box.AutoGrowWidth = true; string[] before = XmlState(document);
         var result = page.ProjectDrawing();

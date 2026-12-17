@@ -17,6 +17,7 @@ public enum LatexMacroExpansion {
 }
 
 /// <summary>Options for dependency-free LaTeX parsing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexLoadOptions {
     private HashSet<string> _verbatimEnvironmentNames = new HashSet<string>(StringComparer.Ordinal) {
         "verbatim", "verbatim*", "Verbatim", "lstlisting", "minted", "comment"

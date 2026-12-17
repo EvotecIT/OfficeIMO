@@ -1138,7 +1138,7 @@ namespace OfficeIMO.Tests {
                 Type = "CellIs",
                 Operator = "GreaterThan",
                 Formulas = new[] { "0" },
-                DifferentialFontStrike = true
+                DifferentialFontStrikethrough = true
             });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1").CreateVisualSnapshot();

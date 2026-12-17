@@ -12,6 +12,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     /// reports it, and <see cref="OfficeLossPolicy.Fail"/> reports that content as an error, so the preflight in
     /// <see cref="FidelityPolicy"/> refuses the export before anything is sent to Google.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class GoogleDocsSaveOptions : OfficeOutputOptions {
         /// <summary>Gets or sets the Drive destination or existing document target.</summary>
         public GoogleDriveFileLocation Location { get; set; } = new GoogleDriveFileLocation();
@@ -45,6 +46,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Per-feature fallbacks when a Word feature cannot be mapped faithfully to native Docs content. They apply while <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Report"/>.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsUnsupportedFeatureOptions {
         /// <summary>Gets or sets handling for floating content; defaults to skipping it with a warning.</summary>
         public UnsupportedFeatureMode FloatingContent { get; set; } = UnsupportedFeatureMode.Skip;
@@ -83,6 +85,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Explicit tab selection for reads and writes.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsTabOptions {
         /// <summary>Gets or sets the tab targeting strategy; defaults to first tab.</summary>
         public GoogleDocsTabStrategy Strategy { get; set; } = GoogleDocsTabStrategy.FirstTab;
@@ -101,6 +104,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Collaboration policy for replacing an existing Google document.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class GoogleDocsReplaceOptions {
         /// <summary>Gets or sets the conflict mode; defaults to requiring an exact revision.</summary>
         public GoogleDocsRevisionConflictMode ConflictMode { get; set; } = GoogleDocsRevisionConflictMode.RequireRevision;

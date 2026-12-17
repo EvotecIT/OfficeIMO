@@ -29,7 +29,7 @@ internal sealed class OfficeReadConfiguration {
                     result.Formats.Pdf.LoadOptions = policy;
                     break;
                 case OfficeIMO.Markdown.MarkdownLoadOptions markdown:
-                    result.Formats.Markdown = Copy(result.Formats.Markdown); result.Formats.Markdown.ParserOptions = markdown; break;
+                    result.Formats.Markdown = Copy(result.Formats.Markdown); result.Formats.Markdown.LoadOptions = markdown; break;
                 case OfficeIMO.Excel.ExcelReaderOptions excel:
                     result.Formats.Excel = Copy(result.Formats.Excel); result.Formats.Excel.ReadOptions = excel; break;
                 default: throw new PSArgumentException("Unsupported read options type: " + (value?.GetType().FullName ?? "null") + ". Use ReaderOptions, ReaderAllOptions or a registered format's Reader options.");

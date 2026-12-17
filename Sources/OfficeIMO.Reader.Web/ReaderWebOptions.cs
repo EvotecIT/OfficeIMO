@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reader.Web;
 
 /// <summary>Controls bounded HTTP retrieval before content enters an existing Reader pipeline.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderWebOptions {
     /// <summary>Default maximum downloaded response size: 64 MiB.</summary>
     public static long DefaultMaxResponseBytes => 64L * 1024L * 1024L;

@@ -19,6 +19,7 @@ public enum ReaderTableExportFormat {
 /// <summary>
 /// Options controlling how table export bundles are materialized.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderTableExportMaterializationOptions {
     /// <summary>
     /// Creates the destination directory when it does not exist. Defaults to true.

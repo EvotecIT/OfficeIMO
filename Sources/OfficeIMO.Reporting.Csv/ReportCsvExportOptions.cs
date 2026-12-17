@@ -1,6 +1,7 @@
 namespace OfficeIMO.Reporting.Csv;
 
 /// <summary>Controls CSV export of one report dataset.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReportCsvExportOptions : OfficeOutputOptions {
     /// <summary>The dataset to write. Null writes the only dataset of a report that has just one.</summary>
     public string? DatasetName { get; set; }

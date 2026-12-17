@@ -4,6 +4,7 @@ using OfficeIMO.Reader.Html;
 namespace OfficeIMO.Reader.Email;
 
 /// <summary>Controls direct email, mailbox, calendar, and vCard ingestion.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderEmailOptions {
     /// <summary>Controls concealed HTML in derived Reader content. Selected bodies are inspected under either policy.</summary>
     public EmailConcealedTextPolicy ConcealedTextPolicy { get; set; }
@@ -21,6 +22,7 @@ public sealed class ReaderEmailOptions {
 }
 
 /// <summary>Options for registering every email-related handler from this package.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ReaderEmailHandlersOptions {
     /// <summary>Direct message, mailbox, calendar, and vCard options.</summary>
     public ReaderEmailOptions? Artifacts { get; set; }

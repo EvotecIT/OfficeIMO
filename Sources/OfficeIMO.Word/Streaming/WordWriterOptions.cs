@@ -9,6 +9,7 @@ namespace OfficeIMO.Word;
 /// no loss, no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.LossPolicy"/> has no effect and
 /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class WordWriterOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the ZIP compression level. The default favors throughput.</summary>
     public CompressionLevel CompressionLevel { get; set; } = CompressionLevel.Fastest;
@@ -44,6 +45,7 @@ public sealed class WordWriterOptions : OfficeOutputOptions {
 }
 
 /// <summary>Identifies the style and numbering of a single streamed paragraph.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordWriterParagraphOptions {
     /// <summary>Gets or sets a declared paragraph style identifier.</summary>
     public string? StyleId { get; set; }
@@ -53,6 +55,7 @@ public sealed class WordWriterParagraphOptions {
 }
 
 /// <summary>Formats a streamed text run or the run defaults of a declared style.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordWriterRunOptions {
     /// <summary>Gets or sets a declared character style identifier.</summary>
     public string? StyleId { get; set; }
@@ -92,6 +95,7 @@ public sealed class WordWriterRun {
 }
 
 /// <summary>Specifies page size, margins and default running text for a streamed section.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordWriterSectionOptions {
     /// <summary>Gets or sets the break type used by the section.</summary>
     public WordSectionBreakType BreakType { get; set; }

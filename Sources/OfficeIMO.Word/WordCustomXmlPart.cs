@@ -11,6 +11,7 @@ namespace OfficeIMO.Word {
     /// Add one with <see cref="WordDocument.AddCustomXmlPart(string)"/>, find one with <see cref="WordDocument.GetCustomXmlPart(string)"/>,
     /// and bind a content control to one of its nodes with <see cref="WordStructuredDocumentTag.Bind"/>.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordCustomXmlPart {
         internal static readonly XNamespace DataStore = "http://schemas.openxmlformats.org/officeDocument/2006/customXml";
         private readonly WordDocument _document;

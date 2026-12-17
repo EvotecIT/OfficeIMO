@@ -11,6 +11,7 @@ public enum LatexListKind {
 }
 
 /// <summary>Source-backed LaTeX list item.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexListItem : ILatexSourceEdit {
     private string _content;
     private bool _isModified;
@@ -67,6 +68,7 @@ public sealed class LatexList {
 }
 
 /// <summary>Source-backed <c>\includegraphics</c> invocation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexImage {
     internal LatexImage(LatexCommand command) { Command = command; }
     /// <summary>Backing command.</summary>
@@ -84,6 +86,7 @@ public sealed class LatexImage {
 }
 
 /// <summary>Semantic figure environment.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexFigure {
     internal LatexFigure(
         LatexEnvironment environment,
@@ -117,6 +120,7 @@ public sealed class LatexFigure {
 }
 
 /// <summary>Source-backed tabular cell.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LatexTableCell : ILatexSourceEdit {
     private string _content;
     private bool _isModified;

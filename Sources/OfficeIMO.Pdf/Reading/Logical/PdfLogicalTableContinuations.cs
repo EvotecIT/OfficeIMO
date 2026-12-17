@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls bounded recovery of tables split across adjacent PDF pages.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfLogicalTableContinuationOptions {
     /// <summary>Maximum merged body rows. Values less than or equal to zero retain all rows. Default: 0.</summary>
     public int MaxRows { get; set; }

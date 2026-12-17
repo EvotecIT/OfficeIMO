@@ -10,19 +10,21 @@ public static class HtmlToMarkdownOptionsExtensions {
     /// <summary>
     /// Applies a renderer plugin's HTML-ingestion contract to HTML-to-markdown options.
     /// </summary>
-    public static void ApplyPlugin(this HtmlMarkdownExportOptions options, MarkdownRendererPlugin plugin) {
+    public static HtmlMarkdownExportOptions ApplyPlugin(this HtmlMarkdownExportOptions options, MarkdownRendererPlugin plugin) {
         ArgumentNullException.ThrowIfNull(options);
 
         ArgumentNullException.ThrowIfNull(plugin);
 
-        if (!options.TryMarkPluginApplied(plugin.Id)) {
-            return;
+        if (options.HasPluginId(plugin.Id)) {
+            return options;
         }
 
         AddDocumentTransforms(options.DocumentTransforms, plugin.HtmlDocumentTransforms);
         AddElementBlockConverters(options.ElementBlockConverters, plugin.HtmlElementBlockConverters);
         AddInlineElementConverters(options.InlineElementConverters, plugin.HtmlInlineElementConverters);
         AddRoundTripHints(options.VisualElementRoundTripHints, plugin.VisualElementRoundTripHints);
+        options.TryMarkPluginApplied(plugin.Id);
+        return options;
     }
 
     /// <summary>
@@ -44,13 +46,13 @@ public static class HtmlToMarkdownOptionsExtensions {
     /// <summary>
     /// Applies a renderer feature pack's HTML-ingestion contract to HTML-to-markdown options.
     /// </summary>
-    public static void ApplyFeaturePack(this HtmlMarkdownExportOptions options, MarkdownRendererFeaturePack featurePack) {
+    public static HtmlMarkdownExportOptions ApplyFeaturePack(this HtmlMarkdownExportOptions options, MarkdownRendererFeaturePack featurePack) {
         ArgumentNullException.ThrowIfNull(options);
 
         ArgumentNullException.ThrowIfNull(featurePack);
 
-        if (!options.TryMarkFeaturePackApplied(featurePack.Id)) {
-            return;
+        if (options.HasFeaturePackId(featurePack.Id)) {
+            return options;
         }
 
         for (int i = 0; i < featurePack.Plugins.Count; i++) {
@@ -61,6 +63,8 @@ public static class HtmlToMarkdownOptionsExtensions {
         AddElementBlockConverters(options.ElementBlockConverters, featurePack.HtmlElementBlockConverters);
         AddInlineElementConverters(options.InlineElementConverters, featurePack.HtmlInlineElementConverters);
         AddRoundTripHints(options.VisualElementRoundTripHints, featurePack.VisualElementRoundTripHints);
+        options.TryMarkFeaturePackApplied(featurePack.Id);
+        return options;
     }
 
     /// <summary>

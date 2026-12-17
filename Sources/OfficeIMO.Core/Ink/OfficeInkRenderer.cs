@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Settings used to project reusable ink into an <see cref="OfficeDrawing"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class OfficeInkRenderOptions {
     /// <summary>Default opacity multiplier used for strokes marked as highlighters.</summary>
     public const double DefaultHighlighterOpacityFactor = 0.4D;

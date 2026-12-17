@@ -5,6 +5,26 @@ namespace OfficeIMO.Tests;
 
 public class PowerPointRichRunNativeTextFormattingTests {
     [Fact]
+    public void ParagraphAndCopiedStyleWriteExactDecorationsToRuns() {
+        using var document = PowerPointDocument.Create();
+        var slide = document.AddSlide(PowerPointSlideLayoutType.Blank);
+        var direct = slide.AddTextBox("Direct").Paragraphs.Single();
+        direct.AddText(" second");
+        direct.UnderlineStyle(OfficeTextDecorationStyle.Wavy).StrikethroughStyle(OfficeTextDecorationStyle.Double);
+        var style = PowerPointTextStyle.Body.WithStrikethroughStyle(OfficeTextDecorationStyle.Double)
+            .WithUnderlineStyle(OfficeTextDecorationStyle.Wavy).WithBold(true).WithStrikethrough(true);
+        style.Apply(slide.AddTextBox("Styled").Paragraphs.Single());
+        using var saved = new MemoryStream(document.ToBytes());
+        using var reopened = PowerPointDocument.Load(saved);
+        var runs = reopened.Slides.Single().TextBoxes.SelectMany(box => box.Paragraphs.Single().Runs).ToArray();
+        Assert.Equal(3, runs.Length);
+        Assert.All(runs, run => {
+            Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
+        });
+    }
+
+    [Fact]
     public void TextColorsRetainNativeThemeSlotsAfterReopening() {
         var colors = new[] {
             OfficeColor.Background, OfficeColor.Background2, OfficeColor.Text, OfficeColor.TextMuted,

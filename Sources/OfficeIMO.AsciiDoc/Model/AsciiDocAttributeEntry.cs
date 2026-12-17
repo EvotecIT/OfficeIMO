@@ -1,6 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>AsciiDoc document attribute assignment or unset entry.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class AsciiDocAttributeEntry : AsciiDocBlock {
     private string _name;
     private string _value;
