@@ -2,8 +2,7 @@
   "$schema": "../changes.schema.json",
   "kind": "changed",
   "packages": [
-    "OfficeIMO.Core",
-    "OfficeIMO.Drawing"
+    "OfficeIMO.Core"
   ],
   "description": "`OfficeColor` parsing and drawing shapes changed, and the image codecs and format helpers are internal.",
   "breaking": [

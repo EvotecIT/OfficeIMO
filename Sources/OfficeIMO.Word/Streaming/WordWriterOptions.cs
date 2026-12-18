@@ -18,8 +18,9 @@ public sealed class WordWriterOptions : OfficeOutputOptions {
     /// <remarks>Paragraphs, runs, table rows and uses of the same image do not consume this budget.</remarks>
     public int MaxResources { get; set; } = 4096;
 
-    /// <summary>Keeps the destination stream open after the writer is disposed. Applies to the stream overload only. Defaults to false.</summary>
-    public bool LeaveOpen { get; set; }
+    /// <summary>Keeps the destination stream open after the writer is disposed. Applies to the stream overload only. Defaults to true;
+    /// set it to false to hand the stream to the writer.</summary>
+    public bool LeaveOpen { get; set; } = true;
 
     /// <summary>Creates an independent copy.</summary>
     public WordWriterOptions Clone() => (WordWriterOptions)CloneCore();

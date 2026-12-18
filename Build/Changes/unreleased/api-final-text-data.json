@@ -9,7 +9,7 @@
     "OfficeIMO.Markup",
     "OfficeIMO.Adf",
     "OfficeIMO.Jupyter",
-    "OfficeIMO.Reader",
+    "OfficeIMO.Reader.Core",
     "OfficeIMO.Csv",
     "OfficeIMO.Data.Conversions",
     "OfficeIMO.Yaml",

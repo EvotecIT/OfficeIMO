@@ -17,7 +17,7 @@ try {
     var created = IWorkKeynoteDocument.Create();
     created.AddSlide(OfficeColor.Parse("E6F2FF")).AddText("Zażółć gęślą jaźń\nA😀B — café",
         OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(840), OfficeLength.Points(260),
-        fontName: "Arial", fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
+        fontFamily: "Arial", fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
     created.AddSlide();
     string createdPath = Path.Combine(outputRoot, "created.key");
     created.Save(createdPath);

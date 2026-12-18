@@ -6,7 +6,7 @@
   "packages": [
     "OfficeIMO.Access",
     "OfficeIMO.OpenDocument",
-    "OfficeIMO.iWork",
+    "OfficeIMO.IWork",
     "OfficeIMO.Epub",
     "OfficeIMO.OneNote",
     "OfficeIMO.Publisher",

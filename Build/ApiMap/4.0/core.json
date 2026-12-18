@@ -4,8 +4,7 @@
   "id": "core",
   "title": "OfficeIMO.Core and drawing",
   "packages": [
-    "OfficeIMO.Core",
-    "OfficeIMO.Drawing"
+    "OfficeIMO.Core"
   ],
   "entries": [
     {

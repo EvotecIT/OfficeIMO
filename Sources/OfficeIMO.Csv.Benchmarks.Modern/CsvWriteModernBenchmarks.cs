@@ -3,6 +3,7 @@ using System.Globalization;
 using BenchmarkDotNet.Attributes;
 using CsvHelper;
 using CsvHelperWriter = CsvHelper.CsvWriter;
+using CsvHelperWriterOptions = CsvHelper.CsvWriterOptions;
 
 namespace OfficeIMO.Csv.Benchmarks;
 
@@ -18,7 +19,7 @@ namespace OfficeIMO.Csv.Benchmarks;
 /// </summary>
 [MemoryDiagnoser]
 public class CsvWriteModernBenchmarks : CsvWriteBenchmarkBase {
-    private static readonly CsvWriterOptions CsvHelperOptions = new() {
+    private static readonly CsvHelperWriterOptions CsvHelperOptions = new() {
         NewLine = NewLine,
         FormatProvider = CultureInfo.InvariantCulture,
         WriteByteOrderMark = false

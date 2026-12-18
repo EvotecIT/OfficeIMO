@@ -239,6 +239,12 @@ public partial class ExcelDocument {
                     using var completed = File.OpenRead(_stagedPath!);
                     completed.CopyTo(_stagedDestination);
                 }
+                if (!_failed && _leaveOpen && _path == null) {
+                    // A caller's stream stays open, so push buffered output through to it.
+                    if (_stagedDestination != null) _stagedDestination.Flush();
+                    else if (_encryptedDestination != null) _encryptedDestination.Flush();
+                    else _output.Flush();
+                }
                 if (!_failed && _path != null) {
                     EnsureWithinWriterLimit(new FileInfo(_temporaryPath!).Length, _options);
                     OfficeFileCommit.CommitTemporaryFileAtomically(_temporaryPath!, _path, _conflict);

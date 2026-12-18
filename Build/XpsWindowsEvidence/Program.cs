@@ -35,10 +35,10 @@ internal static class Program {
                 OfficeRasterImage native = RenderNative(sourcePath, fixture.PageIndex);
                 XpsDocument reopened = XpsDocument.Load(sourcePath);
                 OfficeRasterImage managed = reopened.Pages[fixture.PageIndex].ToDrawing()
-                    .ToRasterImage(new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White });
+                    .ToRasterImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.White });
                 byte[] pdf = reopened.ToPdf().ToBytes();
                 OfficeRasterImage pdfRaster = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages[fixture.PageIndex].ToDrawing()
-                    .ToRasterImage(new OfficeDrawingRasterRenderOptions { Scale = 4D / 3D, Background = OfficeColor.White });
+                    .ToRasterImage(new OfficeImageExportOptions { Scale = 4D / 3D, BackgroundColor = OfficeColor.White });
                 File.WriteAllBytes(Path.Combine(directory, "native.png"), native.ToBytes(OfficeImageExportFormat.Png));
                 File.WriteAllBytes(Path.Combine(directory, "managed.png"), managed.ToBytes(OfficeImageExportFormat.Png));
                 File.WriteAllBytes(Path.Combine(directory, "pdf.png"), pdfRaster.ToBytes(OfficeImageExportFormat.Png));
@@ -125,7 +125,7 @@ internal static class Program {
         if (edited.Documents.Count != 2 || edited.Pages.Count != 3 || edited.Pages[pageIndex].ExtractText() != text)
             throw new InvalidDataException("Editing the WPF input lost document sequence, pages or text.");
         OfficeRasterImage painted = RenderNative(editPath, pageIndex);
-        OfficeRasterImage managed = edited.Pages[pageIndex].ToDrawing().ToRasterImage(new OfficeDrawingRasterRenderOptions { Background = OfficeColor.White });
+        OfficeRasterImage managed = edited.Pages[pageIndex].ToDrawing().ToRasterImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.White });
         var green = OfficeColor.FromRgb(0, 255, 0);
         if (painted.GetPixel(185, 145) != green || managed.GetPixel(185, 145) != green)
             throw new InvalidDataException("The independently produced package's loaded edit was not visible in both renderers.");

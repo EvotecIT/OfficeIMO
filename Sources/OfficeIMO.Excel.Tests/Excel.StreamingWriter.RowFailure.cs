@@ -14,7 +14,7 @@ public partial class Excel {
         var actual = Assert.Throws<FormatException>(() => {
             using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
                 AutoFit = autoFit, CreateTable = false, SharedStrings = false,
-                Format = format
+                Format = format, LeaveOpen = false
             });
             writer.WriteTable("Data", new[] { 42 }, new[] { "Id", "Value" }, (row, item) => {
                 row.Write(item);

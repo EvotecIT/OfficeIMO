@@ -2,8 +2,7 @@
   "$schema": "../changes.schema.json",
   "kind": "changed",
   "packages": [
-    "OfficeIMO.Core",
-    "OfficeIMO.Drawing"
+    "OfficeIMO.Core"
   ],
   "description": "`OfficeRasterImage` is the one entry point for raster images: `Load`, `LoadAsync` and `TryLoad` read a file, stream or bytes; `Resize`, `Crop`, `Rotate`, `Flip`, `AutoOrient`, `Apply(OfficeRasterFilter)` and `DrawText` process it; and `Save`, `SaveAsync` and `ToBytes` write it, picking the format from the file extension when saving to a path. `OfficeRasterFrames` loads and saves animations and multi-page TIFF files the same way. Images report `PixelFormat`, expose rows and pixel copies as spans, and carry the EXIF, XMP and ICC `Metadata` they were loaded with. The static decoder, encoder, resampler, transform, filter, text, PNG writer and file writer classes are internal.",
   "breaking": [

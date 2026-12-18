@@ -4,7 +4,7 @@
   "id": "reader",
   "title": "OfficeIMO.Reader",
   "packages": [
-    "OfficeIMO.Reader",
+    "OfficeIMO.Reader.Core",
     "OfficeIMO.Reader.Rtf"
   ],
   "entries": [

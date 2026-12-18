@@ -1,0 +1,16 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Csv",
+    "OfficeIMO.Data.Parquet",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Toml",
+    "OfficeIMO.Word"
+  ],
+  "description": "Readers and writers no longer close a stream or text writer the caller passed in: `LeaveOpen` defaults to `true` on the CSV, TOML, Excel, Word, archive, compression and Parquet options, matching `Load(stream)`, `Save(stream)` and the other readers. Set `LeaveOpen = false` to hand the stream over.",
+  "breaking": [
+    "general/caller-streams-stay-open"
+  ]
+}

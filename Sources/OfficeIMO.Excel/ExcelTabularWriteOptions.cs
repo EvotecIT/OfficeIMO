@@ -22,8 +22,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Theme of a workbook created by <see cref="ExcelDocument.CreateWriter(string, ExcelWriterOptions?)"/>. Null uses <see cref="OfficeTheme.Modern"/>.</summary>
         public OfficeTheme? Theme { get; set; }
 
-        /// <summary>Keeps the destination stream open after the writer is disposed. Applies to stream writers only. Defaults to false.</summary>
-        public bool LeaveOpen { get; set; }
+        /// <summary>Keeps the destination stream open after the writer is disposed. Applies to stream writers only. Defaults to true;
+        /// set it to false to hand the stream to the writer.</summary>
+        public bool LeaveOpen { get; set; } = true;
 
         /// <summary>Worksheet name.</summary>
         public string SheetName { get; set; } = "Data";

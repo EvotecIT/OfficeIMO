@@ -61,8 +61,8 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
     public int MaxDegreeOfParallelism { get; set; } = 1;
 
     /// <summary>Keeps the destination stream open after the writer is disposed. Applies to
-    /// <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/> only. Defaults to false.</summary>
-    public bool LeaveOpen { get; set; }
+    /// <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/> only. Defaults to true; set it to false to hand the stream to the writer.</summary>
+    public bool LeaveOpen { get; set; } = true;
 
     /// <summary>Creates an independent copy.</summary>
     public ArchiveWriterOptions Clone() => (ArchiveWriterOptions)CloneCore();

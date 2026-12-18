@@ -14,8 +14,9 @@ public sealed class TomlWriterOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the line break: <c>"\n"</c> (the default) or <c>"\r\n"</c>.</summary>
     public string NewLine { get; set; } = "\n";
 
-    /// <summary>Keeps the destination stream or text writer open when the writer is disposed. Defaults to false.</summary>
-    public bool LeaveOpen { get; set; }
+    /// <summary>Keeps the destination stream or text writer open when the writer is disposed. Defaults to true; set it to
+    /// false to hand the destination to the writer.</summary>
+    public bool LeaveOpen { get; set; } = true;
 
     /// <summary>Creates an independent copy.</summary>
     public TomlWriterOptions Clone() => (TomlWriterOptions)CloneCore();

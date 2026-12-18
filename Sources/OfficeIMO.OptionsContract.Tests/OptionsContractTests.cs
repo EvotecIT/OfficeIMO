@@ -120,6 +120,23 @@ public sealed class OptionsContractTests {
     }
 
     [Fact]
+    public void CancellationIsAParameterNeverASetting() {
+        // Covers every options and settings type, not only the output options checked above, plus any type that lets the caller
+        // assign a token. An immutable request or context handed to a provider for one call may carry that call's token read-only.
+        string[] offenders = ShippedTypes()
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Where(property => (Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) == typeof(CancellationToken))
+                .Where(property => property.SetMethod?.IsPublic == true || SettingsName.IsMatch(type.Name))
+                .Select(property => type.FullName + "." + property.Name))
+            .ToArray();
+
+        Assert.True(offenders.Length == 0,
+            "Take the CancellationToken as the last method parameter instead of a property:\n" + string.Join("\n", offenders));
+    }
+
+    private static readonly Regex SettingsName = new("(Options|Settings)$", RegexOptions.CultureInvariant);
+
+    [Fact]
     public void LoadHasOneOverloadPerSource() {
         string[] offenders = PublicMethods()
             .Where(method => method.IsStatic && method.Name is ("Load" or "LoadAsync") && method.GetParameters().Length > 0)

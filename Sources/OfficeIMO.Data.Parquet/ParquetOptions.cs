@@ -46,8 +46,8 @@ public sealed class ParquetReaderOptions {
     public bool TemporalAsInteger { get; set; }
     /// <summary>Keeps the source stream open when the reader is disposed. Applies to the stream overloads of
     /// <see cref="ParquetFile.Open(Stream, ParquetReaderOptions?, CancellationToken)"/> and
-    /// <see cref="ParquetFile.OpenColumns(Stream, ParquetReaderOptions?, CancellationToken)"/>. Defaults to false.</summary>
-    public bool LeaveOpen { get; set; }
+    /// <see cref="ParquetFile.OpenColumns(Stream, ParquetReaderOptions?, CancellationToken)"/>. Defaults to true; set it to false to hand the stream to the reader.</summary>
+    public bool LeaveOpen { get; set; } = true;
 }
 
 /// <summary>Controls row grouping, encoding and output limits.</summary>

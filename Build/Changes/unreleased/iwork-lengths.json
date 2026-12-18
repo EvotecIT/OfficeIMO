@@ -3,7 +3,7 @@
   "kind": "changed",
   "pr": 4512,
   "packages": [
-    "OfficeIMO.iWork"
+    "OfficeIMO.IWork"
   ],
   "description": "iWork positions, sizes, margins, indents, spacing, tab stops, table sizes and font sizes are `OfficeLength` values, in both the read model and the creation and editing methods.",
   "breaking": [

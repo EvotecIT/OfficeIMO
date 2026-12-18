@@ -14,15 +14,26 @@ internal static class PowerPointWorkloads {
                 OfficeLength.Points(600), OfficeLength.Points(50));
             slide.AddTextBox(Content.Sentence(index) + "\n" + Content.Sentence(index + 1), OfficeLength.Points(40),
                 OfficeLength.Points(80), OfficeLength.Points(600), OfficeLength.Points(100));
+#if OFFICEIMO_RELEASE
             PowerPointTable table = slide.AddTable(4, 4, OfficeLength.Points(40), OfficeLength.Points(200),
                 OfficeLength.Points(400), OfficeLength.Points(150));
+#else
+            PowerPointTable table = slide.AddTable(4, 4, new PowerPointTableOptions {
+                Left = OfficeLength.Points(40), Top = OfficeLength.Points(200), Width = OfficeLength.Points(400), Height = OfficeLength.Points(150)
+            });
+#endif
             for (int row = 0; row < 4; row++) {
                 for (int column = 0; column < 4; column++) table.GetCell(row, column).Text = Content.Cell(index, row, column);
             }
             if (index % 5 == 0) {
                 using var image = new MemoryStream(Content.Image, writable: false);
+#if OFFICEIMO_RELEASE
+                slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png, OfficeLength.Points(480), OfficeLength.Points(200),
+                    OfficeLength.Points(120), OfficeLength.Points(60));
+#else
                 slide.AddImage(image, OfficeLength.Points(480), OfficeLength.Points(200),
                     OfficeLength.Points(120), OfficeLength.Points(60));
+#endif
             }
         }
         return deck.ToBytes();

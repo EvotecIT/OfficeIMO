@@ -3,7 +3,6 @@
   "kind": "changed",
   "packages": [
     "OfficeIMO.Core",
-    "OfficeIMO.Drawing",
     "OfficeIMO.Security",
     "OfficeIMO.Provenance.C2pa",
     "OfficeIMO.Ocr.Process",
