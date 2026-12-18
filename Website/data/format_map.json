@@ -1022,7 +1022,7 @@
       "package": "OfficeIMO.Csv",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "DbfDataReader.Open(path), then new CsvRowWriter(writer, options).WriteDataReader(reader)",
+      "api": "DbfDataReader.Open(path), then CsvDocument.CreateWriter(writer, options).WriteDataReader(reader)",
       "surfaces": [
         "dotnet"
       ]

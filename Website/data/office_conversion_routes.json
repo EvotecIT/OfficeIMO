@@ -3874,7 +3874,7 @@
       "sourceExtensions":[ ".dbf" ],
       "targetExtension":".csv",
       "packageId":"OfficeIMO.Csv",
-      "api":"DbfDataReader.Open(path), then new CsvRowWriter(writer, options).WriteDataReader(reader)",
+      "api":"DbfDataReader.Open(path), then CsvDocument.CreateWriter(writer, options).WriteDataReader(reader)",
       "description":"Export typed DBF rows and supported memos through DBAClientX.Dbf; binary values become Base64.",
       "fidelity":"Semantic",
       "textFormatting":"DataOnly",
